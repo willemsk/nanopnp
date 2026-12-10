@@ -1,9 +1,8 @@
 # WP8.08 — Molecular
 
-**Status: a draft, not started; one decision waits for the author's marks on a choice panel.** Drafted and
-grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high effort; the rulings RUL-8.08-1 and RUL-8.08-2
-recorded, D10 grounded again and D9's choice panel drawn at `3b4bf92` by Opus 5.5 at high effort. Serial, by the
-author. Inherits the Phase 8 plan's entry,
+**Status: planned, not started.** Drafted and grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high
+effort; D10 grounded again and D9's panel drawn at `3b4bf92` by Opus 5.5 at high effort; finished on the panel's
+mark at `9876d17` the same day by Opus 5.5 at high effort. Serial, by the author. Inherits the Phase 8 plan's entry,
 [WP8.07's builds in the frame](wp8.07-continuum.md), [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
@@ -14,11 +13,13 @@ identifiers here are pointers.
 
 **What changes.** Molecular is the third suite in the new workbench. Select a molecular model in the project tree
 and six tools stand under it: Prepare structure, Ensemble, Protonation, Charge edit, View and Exposed values, each
-row showing whether its part is built. The molecule is drawn once and kept as you move between the tools. You pick
-a residue by clicking it, or by keys from a list. As you ruled, the titratable groups stand in a table beside the
-molecule, with a filter, where today three windows open over it. A structure file is taken from the
-workbench's computer or from yours. When one of the structure's seven checks stops a build, as a file
-that lies tilted stops every first one, the workbench says it in plain words with what to change. Today's workbench keeps Molecular, one flag away.
+row showing whether its part is built. The molecule is drawn once and kept as you move between the tools. You pick a
+residue by clicking it, or by keys from a list. As you ruled, the titratable groups stand in a table beside the
+molecule, with a filter, where today three windows open over it. The 3D background and the charge colours stay your
+settings, and the View tool changes them for one model alone, as you marked. A structure file is taken from the
+workbench's computer or from yours. When one of the structure's seven checks stops a build, as a file that lies
+tilted stops every first one, the workbench says it in plain words with what to change. Today's workbench keeps
+Molecular, one flag away.
 
 **Cost.** One carried session, 9 to 14 agent hours, and about six times you act: three questions, the choice
 panel's marks, this plan's merge, the digest's cards and the package's merge. No new download.
@@ -27,18 +28,16 @@ panel's marks, this plan's merge, the digest's cards and the package's merge. No
 time it. A click on a thin cartoon may miss its residue; the list always reaches it. Without a graphics card the
 molecule turns slowly, as today.
 
-**Your call.** Mark the choice panel: View setting the charge colours beside the 3D background (A), or the
-background alone with the colours in the settings window (B). *Recommendation:* A, since the window covers the
-view whose colours it changes. Then this plan is finished for your merge.
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change.
 
 ## Execution brief
 
 **Scope.** The Phase 8 plan's WP8.08 entry: Molecular's move, with REV-241's points the polish pass held and
 Molecular's part of REV-262. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; IF-09, FR-31,
 FR-34; QR-13, QR-16; §5.3.5; WB-24, WB-30, WB-39, WB-40, WB-48, WB-75 to WB-79, WB-89; RUL-P8.3-1, RUL-P8.3-4,
-RUL-P8.3-5; criteria 3, 4, 6 and 8 (K1 to K4, K11, C3, P1). **To amend at the finish, with the rulings:** VER-106,
-new, and Appendix A; VER-102 (m); VER-103 (l), (m); ADR-004's *Plugins*; the design document's Molecular rows and a
-row per ruling; the record `specification/history/wp8.08-molecular.md`.
+RUL-P8.3-5; criteria 3, 4, 6 and 8 (K1 to K4, K11, C3, P1). **Amended with the plan:** VER-106, new, and
+Appendix A; VER-102 (m); VER-103 (l), (m); ADR-004's *Plugins*; WB-30, WB-90 to WB-92 and the design document's
+Molecular View row; the record `specification/history/wp8.08-molecular.md`.
 
 ### Decisions
 
@@ -52,7 +51,7 @@ row per ruling; the record `specification/history/wp8.08-molecular.md`.
 | D6. A structure file | A new field kind, `file`: *Browse…* over the frame's folder browser, and *From this computer…*, the system's picker, sent inside the write, at most 64 MB. Either is copied into the project's inputs. The trajectory stays a typed path | WB-40, "Both"; ADR-004's five routes; decided by the plan |
 | D7. Prepare | As today: tilt, azimuth, the *cis* end, the registration residues and the centre are held by the server until *Save prepared structure*, which writes the file, names it in the model and starts *Build ensemble*. Chains are a text box and a folded table of the file's chains | WB-40; REV-243 is WP8.14's; decided by the plan |
 | D8. Charge edit | As today: edits on a model that is no variant are staged by the server until *Save as variant*, a section of the form. A write may answer with the item to select | §8.2.19 U6; §8.2.31 AG9 to AG11; decided by the plan |
-| D9. The settings and the view | **The author's, open.** Recommended: View's form sets *Background* and *Charge colours*, the user's two settings; the settings window stays as ruled. The author asked to compare both by eye first: the choice panel `docs/design/choices/07-molecular-view.html`, round 1 of the digest `molecular` | WB-30, WB-39; REV-241; the ruling at the panel's marks |
+| D9. The settings and the view | The settings keep the 3D background and the charge colours, every view's default; View overrides both for the selected model's views, held with its look, not saved; *As in the settings* follows the setting again | WB-30, WB-39, WB-92; REV-241; ruled by the author, RUL-8.08-3 |
 | D10. A stopped build | Each of the structure's seven checks is said in the workbench's words, with its numbers, what to change and a link to the value; the channel's drift, no named check, keeps the library's message | WB-89, WB-91; ruled by the author, RUL-8.08-2 |
 | D11. Exposed values | As Physics' and Continuum's; an edit's value is labelled *Charge change of edit 1* | RUL-8.06-2, RUL-8.06-3; decided by the plan |
 | D12. REV-241's other points | Each is checked on Molecular's screens and recorded met or fixed; five glossary terms are added and marked on their fields. The PQR point stays WP8.17's | RUL-P8.3-4; decided by the plan |
@@ -176,13 +175,13 @@ src/nanopnp/gui/workbench/suites/molecular.py    web/plugins/molecular/plugin.js
 tests/tier1/gui_molecular.py  test_gui_molecular.py
 ```
 
-**The interface** (item 1). In `workbench-api.d.ts` and the example's copy, `scenes.d.ts`, `forms.py`,
-`scenes.py`, `interface.py` and `app.py`:
+**The interface** (item 1). In `workbench-api.d.ts`, its example's copy, `scenes.d.ts`, `forms.py`, `scenes.py`,
+`interface.py` and `app.py`:
 
 ```ts
 // Field.kind adds "file"; Field: accepts?: string[]; folder?: string
-// a served write of a file: {field, value: <a path on the server>} or {field, file: {name, data}}, data base64
-// a served write may answer {select: "<kind>/<name>"}: the host selects that item
+// a file's write: {field, value: <server path>} or {field, file: {name, data: <base64>}}
+// a write may answer {select: "<kind>/<name>"}, selected by the host
 // ViewRef: beside?: "right" | "down"
 // MoleculeScene: background: "#rrggbb" | "theme"; picked?: string[];
 //   bar?: {title: string; low: string; high: string; stops: string[]};
@@ -191,31 +190,28 @@ tests/tier1/gui_molecular.py  test_gui_molecular.py
 //   writes?: {pick?: string}; context?: Record<string, string>
 ```
 
-`interface.Text(text, media_type)` is a read's answer that `_call` sends as it is, as it does `Arrays`.
+`_call` sends `interface.Text(text, media_type)`, a read's answer, as it is, as `Arrays`.
 
 **The host** (item 2). `Form.tsx` draws a `file` field as the file's name, *Browse…* and *From this computer…*.
-*Browse…* opens a dialog over `Browse`, which gains `accepts`, listing the files whose names end in one of them,
-and opens in `folder`. *From this computer…* is a hidden file input; a file over 64 MB is refused at the field:
-"A file over 64 MB is not sent from this computer. Put it on the workbench's computer and browse to it."
-`served.ts` selects a write's `select`. `openViews` opens a `beside` view by `workspace.split` where it is newly
-opened and the dock has one area.
+*Browse…* opens a dialog over `Browse`, which gains `accepts`, the files' suffixes listed, and opens in `folder`.
+*From this computer…*, a hidden file input, refuses a file over 64 MB at the field: "A file over 64 MB is not sent.
+Put it on the workbench's computer and browse to it." `served.ts` selects a write's `select`. `openViews` splits the
+area for a `beside` view newly opened where the dock has one area.
 
-**The views** (item 3). The molecule loads a document only where it or its files' names differ from the one
-shown; else it sets the background and the selection alone. `picked` is selected as `bridge.js:show` does; a
-click on a residue sends `{...context, key}` to `writes.pick`. `theme` takes the page's `--canvas-plot` and
-follows a change of theme. `bar` is drawn under the canvas, its gradient outlined at 3:1. `probe()` gains
-`picked` and `loads`. The table draws a cell with no `$` as text; with `filter`, a box in its strip keeps the
-rows that hold each typed word, and the line reads "n of N rows"; a row with a key is picked by a click or Enter,
-sends `{...context, key}`, and a picked row is marked and scrolled into view. The gallery's molecule gains an
-annotation, a bar and a pick; its table keys and a filter.
+**The views** (item 3). The molecule loads a document only where it or its files' names changed, else sets the
+background and selection alone; `picked` is selected as `bridge.js:show` does; a residue clicked sends
+`{...context, key}` to `writes.pick`. `theme` takes the page's `--canvas-plot` and follows the theme. `bar` stands
+under the canvas, outlined at 3:1. `probe()` gains `picked` and `loads`. The table draws a cell with no `$` as
+text; `filter` puts a box in its strip, keeping the rows that hold each typed word, "n of N rows"; a keyed row
+picked by a click or Enter sends `{...context, key}`; a picked row is marked and scrolled into view. The
+gallery's molecule and table gain each.
 
-**The logic** (item 4). `gui/web/molecular.py` gains D1's list: on `MolecularModel`, `parent()`, `variant()`,
-`inputs()`, `source()`, `record()`, `raw_source()`, `chains()`, `edits(staged)`, `in_place()`,
-`readout(tool) -> list[tuple[str, object, str | None]]`, `warnings(tool)`, `unbuilt(tool)`, which for a PQR model
-returns "reads its atoms and charges from a PQR file", and `build_held()`; and `Draft`, `draft(model)`,
-`prepare_choices(model, draft, typed=)`, `estimate(model, draft)` and `save_prepared(model, draft) -> Path`,
-which hold what `estimate` and `save_prepared` of the pane do. `SymmetryGateError.__init__` takes `criterion`
-and `numbers` as `GeometryGateError`'s does, and each raise names them:
+**The logic** (item 4). `gui/web/molecular.py` gains D1's list, methods of `MolecularModel` with `chains()`,
+`edits(staged)`, `readout(tool)`, `warnings(tool)`, `unbuilt(tool)`, for a PQR model "reads its atoms and charges
+from a PQR file", and `build_held()`; and `Draft`, `draft(model)`, `prepare_choices(model, draft, typed=)`,
+`estimate(model, draft)` and `save_prepared(model, draft) -> Path`, the pane's two moved.
+`SymmetryGateError.__init__` takes `criterion` and `numbers` as `GeometryGateError`'s does, and each raise names
+them:
 
 | Criterion | Numbers | Title; field |
 |---|---|---|
@@ -227,7 +223,7 @@ and `numbers` as `GeometryGateError`'s does, and each raise names them:
 | `channel coverage` | `planes_open`, `planes`, `limit` | *No channel runs the length of the structure*; `structure.source.chains` |
 | `channel convergence` | `iterations`, `turn_rad`, `move_nm` | *The pore's axis could not be found*, a report asked; none |
 
-`checks.CHECKS` gains these seven rows, the remedies as `_say` writes the region's. `label_of` names
+`checks.CHECKS` gains the seven, worded as `_say` words the region's. `label_of` names
 `charge.edits.<k>.<leaf>` "<Leaf> of edit <k+1>". The glossary gains `pka`, `titration`, `point-group`,
 `cis-and-trans` and `registration-residues`.
 
@@ -240,14 +236,14 @@ writes  set(root, item, tool, field=None, value=None, reset=False, action=None, 
         pick(root, model, key=None)
 ```
 
-It holds by project and model the look (`representation`, `colour`, `frame`, `overlay`, `clip`, `picked`,
-`find`), the draft and the staged edits. A view's subject is `{source: "molecular/<read>", item, model, title}`,
-the molecule's with `part`: `orientation` for Prepare, `structure` for the others; Protonation, Charge edit and
-View also open `views:table` on `groups`, `beside: "right"`; Exposed values opens `views:table` on `exposed`.
-`scene` calls `molview.scene` with `structure_url` and `annotation_url` the addresses of `file`,
-`api/read/molecular/file?model=…&what=…&v=<stamp>`, and lists each in `files` under itself; `bar` where the
-colouring is the charge and a protonation or a PQR stands. `file` returns `structure_text` or the annotation as
-`Text`. The colouring opens as the charge where one stands, else the chain.
+It holds by project and model the look (`representation`, `colour`, `frame`, `overlay`, `clip`, `picked`, `find`,
+and `background` and `charges`, None until View sets them), the draft and the staged edits. A view's subject is
+`{source: "molecular/<read>", item, model, title}`, the molecule's with `part`, `orientation` for Prepare, else
+`structure`; Protonation, Charge edit and View also open `views:table` on `groups`, `beside: "right"`; Exposed
+values `views:table` on `exposed`. `scene` gives `molview.scene` the addresses of `file`,
+`api/read/molecular/file?model=…&what=…&v=<stamp>`, each in `files` under itself, and `bar` where the colouring is a
+charge that stands. `file` returns, as `Text`, `structure_text` or the annotation in the look's `charges`, else the
+setting's; the stamp names the colours. The colouring opens as the charge where it stands.
 
 | Tool | Its form, after the notes and the build |
 |---|---|
@@ -255,26 +251,24 @@ colouring is the charge and a protonation or a PQR stands. `file` returns `struc
 | Ensemble | Its three fields; *Frame shown*, a number; *Overlay the frames* |
 | Protonation | Its three fields; *Colour by*; *Find a residue*; the folded tables *States left unapplied*, a toggle a row, and the warnings, grouped by message |
 | Charge edit | *Residue*, a choice a pick sets; *Edit*; *State* or a number; *Add edit*; the table *Edits*, each with *Remove*; *Save as variant*: its name, *Linked* or *Full copy*, the action held until an edit is staged; *Colour by* |
-| View | *Representation*, *Colour by*, *Background*, *Charge colours*, *Cut away the front half*, *Find a residue* |
+| View | *Representation*, *Colour by*, *Background* and *Charge colours*, each first *As in the settings (<value>)*, *Cut away the front half*, *Find a residue* |
 
-Each form ends with its `readout` as a table *Built*. The notes are the linked variant's, the PQR model's, a
-build's progress, the file's problem, the stage's warnings each with *Dismiss*, and the last refusal as
-Continuum's `blocked` writes it. `set` writes a case value through `Project.models`, the look and the draft to
-the side, the two settings as `FrameSide.setting` does, and names `molecular:model`, the frame's file topics and
-`frame:settings`.
+Each form ends with `readout`, the table *Built*. Notes: the linked variant's, the PQR model's, a build's progress,
+the file's problem, the warnings with *Dismiss*, the last refusal as Continuum's `blocked`. `set` writes a case
+value through `Project.models`, the look and the draft to the side, and names `molecular:model` and the frame's file
+topics; a scene's topics hold `frame:settings`.
 
-**The fixture** (item 7). `pore.py:build(folder, residues=None) -> Path` cuts chains A to L of the repository's
-2WCD file, to `residues` where given, creates a project `pore` with the models `pore`, the file as deposited with
-point group C12, and `pore-prepared`, on `prepared_pore`'s file with the *cis* end `wider`, built to its
-protonation. `gui_views.serve` takes a project's folder in place of a state; a states file's server may name
-`{"project": "pore"}`, built once into the kit's cache.
+**The fixture** (item 7). `pore.py:build(folder, residues=None) -> Path` cuts chains A to L of the repository's 2WCD
+file, to `residues` where given, into a project `pore`: the model `pore`, the file as deposited, point group C12,
+and `pore-prepared`, on `prepared_pore`'s file, *cis* end `wider`, built to its protonation. `gui_views.serve` takes
+a project's folder for a state; a states file's server may name `{"project": "pore"}`, built once into the kit's
+cache.
 
-**The measures and the digest** (items 8, 9). `molecular.states.json`, on the whole pore: each tool; Prepare
+**The measures and the digest** (items 8, 9). `molecular.states.json`, the whole pore: each tool; Prepare
 blocked by the tilt and after *Estimate*; Protonation with a residue picked and the table filtered; Charge edit
 with an edit staged; View cut away; the PQR model of `charged-tube`; the file dialog; one dark; one at 2560. P1 on
 *Structure*, `viewsP1` taking `measures.molecule`, a view and its steps, as `grip` gives P2's; the table's first
-draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular on
-the same project.
+draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 
 ### Work items
 
@@ -309,7 +303,7 @@ the same project.
 | `tests/tier1/test_gui_views_others.py` | 1 | VER-103 (l), (m), new | As VER-103 (l) and (m) state, on the gallery's reads | Exact |
 | `tests/tier1/test_gui_molecular.py`, new | 1 | VER-106, new | As VER-106 states, on `gui_molecular.py:served`, which serves `pore.py`'s project of residues 100 to 130, and `charged-tube` as `gui_physics.py:served` does | Exact: each number shown is the text `Look.text` gives of the library's value |
 
-Each runs as `uv run pytest <its file>`. Item 8's kept scripts, not tests (N1), measure K1 to K3, K11 and P1 as
+Item 8's kept scripts, not tests (N1), measure K1 to K3, K11 and P1 as
 *Implementation details* says, K4 by the walk and C3 by VER-106; a miss is fixed or put to the author
 (RUL-P7.1-8).
 
@@ -324,36 +318,4 @@ Each runs as `uv run pytest <its file>`. Item 8's kept scripts, not tests (N1), 
 
 ### Open questions
 
-D9 waits for the author's marks on its choice panel; the plan is finished on that ruling.
-
-### Drafted for the finish
-
-The finishing helper moves these into the specification and removes this section.
-
-- **VER-106.** Molecular in the rebuilt workbench prepares, builds and edits a molecular model through served
-  tools, a residue picked by keys alone, and every value it shows is the library's. In a headless Chromium, on the
-  fixture project of residues 100 to 130 and on the state `charged-tube`: (a) each loads Molecular with no banner,
-  each tool's row selected shows its form and draws its views, with no console error, no page error and no
-  request off the origin; on `pore`, (b) *Build ensemble* ends with Prepare's and Ensemble's rows *blocked*, the
-  note in the workbench's words with the tilt and its limit as the server's text, the library's message under
-  *Details*, its link selecting Prepare's row and focusing the structure file; (c) *Estimate* shows the tilt of
-  `orient_pore`'s record, and *Save prepared structure* writes a file into the inputs that the model's file then
-  names, the build runs through the queue and both rows end *built*; on `pore-prepared`, (d) *Structure* builds
-  its viewer once through Ensemble, Protonation, Charge edit and View, and *Orientation* once; (e) a residue
-  found by keys alone and one clicked in the molecule are each drawn selected, and no file is read again; (f) the
-  groups' table holds a row per group of `titration_states`, each number its text, a row picked by Enter selects
-  its residue, a typed filter leaves the rows that hold it, and the form's net charge is the artefact's;
-  (g) a pH typed stands in the file, Protonation's row reads *not built*, and after *Build molecular model*
-  *built*; (h) an edit added is staged, *Save as variant* writes a linked variant that holds the edit alone, the
-  tree selects it, and its built net charge differs from its parent's by twelve times the edit's change;
-  (i) a file given from this computer stands in the inputs with the same bytes, and the model names it; (j) a
-  value exposed stands in `exposes:` under its leaf, and in the form and the table under its field's label; on
-  `charged-tube`, (k) the four building rows show no state, each with its reason, their values are held, and View
-  draws the atoms. Each assertion separate; the skip as VER-105's.
-- **VER-102 (m).** A `file` field takes a path chosen in the frame's browser, listing the files of its suffixes
-  alone, and a file from this computer, whose bytes the write receives; a write's `select` selects its item; a
-  view named `beside` opens in a second area.
-- **VER-103 (l), (m).** (l) A residue clicked in the molecule is written with its key; the scene's `picked` is
-  drawn selected with no file read again; the bar shows the scene's texts; a `theme` background follows the
-  theme. (m) A table's row picked by a click and by Enter is written with its key and drawn picked; the filter
-  leaves the rows that hold each typed word.
+None: D5, D9 and D10 are ruled (RUL-8.08-1 to RUL-8.08-3).
