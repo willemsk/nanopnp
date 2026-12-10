@@ -1,6 +1,6 @@
 # WP8.08 hand-off
 
-**Step.** Implement, fifth helper: item 8 begun, not ticked. The branch is `claude/elegant-babbage-oofv8w`; no
+**Step.** Implement: item 8 begun, not ticked; a helper fixed the failed land of `c8798e6`. The branch is `claude/elegant-babbage-oofv8w`; no
 package PR is open yet.
 
 **Done.**
@@ -14,6 +14,10 @@ package PR is open yet.
   keys walk's `slow` actions wait for the draw (K3 light's `find-residue` timed out on the first load); the file
   dialog opens by the keys (K2's compact "fill" was a row hovered). REV-8.08-1: a PQR model opens on Prepare,
   deferred to WP8.17.
+- `225afb8` fix: a build whose child is still spawning is not taken for one that stopped. The land's push gate
+  failed VER-105 c and VER-106 c (a row never built). The queue marks an entry running before it spawns the
+  child, and a poll on another thread in that window failed the build as "Stopped" and removed its case folder.
+  `SolverProcess.ended` now needs an exit code; a build's and a run's poll read it.
 
 **Measured** (Chromium 158 on SwiftShader, 1440 × 900, the whole pore), the RUN before `c8798e6`.
 
@@ -23,6 +27,8 @@ package PR is open yet.
 - K11 met: 3 tabs wired, 1 separator, 50 to 58.
 - P1 met: 1 build, 1 canvas, 1 mount, draws 33 hidden and 41 shown; the Titratable groups table's first draw
   2,912 ms after the row's click.
+- The land fix: with a 1 s pause in the child's start, the build failed as "Stopped" before it and ended
+  `done` after it; a whole push selection rerun before it failed VER-106 g the same way.
 - After `c8798e6`, K1 on `prepare-blocked`, `protonation-picked`, `pqr`, both themes: 0 of 6 with a violation.
 
 **Decided.**
@@ -32,7 +38,7 @@ package PR is open yet.
 
 **Open.** None.
 
-**Next.** Read the RUN's result, `<git common dir>/wp8.08/kit.log` (the JSON line before `exit`) and the shots in
+**Next.** Once the land has pushed `225afb8`, go on as before: read the RUN's result, `<git common dir>/wp8.08/kit.log` (the JSON line before `exit`) and the shots in
 `<git common dir>/wp8.08/kit/shots/`: K2 and K3 met in both themes, the Titratable groups table's head whole, the
 degrees, Chains folded. A fault left: fix it and hand back `RUN` again. Else hand back `WORKER` for K4's walk by
 `np-reviewer`, after `docs/design/audit/wp8.07-criteria.md`, into `docs/design/audit/wp8.08-criteria.md`; check
