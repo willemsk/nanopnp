@@ -6,7 +6,8 @@ argument-hint: "wp n"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4), on Sonnet 5.5 at medium effort (§8.2.56 BF1). Helpers
+This is the package's main session (§8.4.4), on Sonnet 5.5 at medium effort (§8.2.56 BF1); on
+another model, say so in the first reply, since every wake rereads this context, and go on. Helpers
 do each step and commit; this session asks the author, starts the helpers and the agents they ask
 for, runs the hunt, lands, holds the PR's subscription and check-in, and keeps the task list. It
 edits and commits nothing itself; `just land` commits its measures line (RUL-p771-1). What a helper
@@ -46,7 +47,7 @@ plan's ticks: one task each for the plan, its merge, each work item once the pla
 
 ## 3. A helper
 
-Start each helper in the foreground with `Agent`: `np-planner` for the plan, `np-builder` to
+Start each helper with `Agent`, `run_in_background: false`: `np-planner` for the plan, `np-builder` to
 implement, `np-shipper` to ship. Its file sets its model and effort; pass them only as `planner.md` says.
 
 **A planner's model and the lanes**: before each `np-planner`, read `planner.md` beside this file
@@ -75,10 +76,16 @@ Only an `np-planner` after its `ASK` is resumed instead, as `ASK` says.
 
 **Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no`, an `np-builder` worker's
 included, is landed before it is served or passed on, but a planner's `ASK`, landed while the author
-answers. Run `uv run just land <log>`, adding `--lease <sha>` or `--onto-main` as `land:` says, and
-wait as the core's *Gate and push* says.
+answers. Start `uv run just land <log>` with Bash `run_in_background`, adding `--lease <sha>` or
+`--onto-main` as `land:` says, then wait in the same turn, `until grep -q '^exit ' <log>; do sleep
+10; done`, and again if the 10-minute limit ends it. End no turn while a land runs: its unpushed
+commits trip the environment's stop hook. The land's own notice, once its log is read, ends the turn
+with an empty reply.
 
-- `land: pushed <sha>`: serve the hand-back, giving a `REVIEW` prompt that sha as its head.
+- `land: pushed <sha>`: where `.git/np-pr-title` exists, open the PR now, so that its first CI runs
+  on the landed head: `gh api "repos/{owner}/{repo}/pulls" -f head=<branch> -f base=main -F
+  title=@.git/np-pr-title -F body=@.git/np-pr.md`; delete both files and give the next helper the
+  PR's number. Then serve the hand-back, giving a `REVIEW` prompt that sha as its head.
 - `land: failed at <step>`: keep the hand-back; start a fresh `np-builder` with the prompt below,
   land its commits, then serve the kept hand-back. A failure at `the push` itself, not at `the push
   gate`, is retried once first; a second failure at the same step is `BLOCKED`.
@@ -93,7 +100,7 @@ where it is the merge, a new comment or review by the repository's owner or the 
 their own, or, after a ship's `WAIT`, a CI result or the check-in. Another person's new comment or
 review is told to the author in one line with its link and starts nothing (§8.2.67 BQ2);
 `conflicts.yml`'s new comment is told with the command it names. Any other event ends the turn at
-once, with nothing printed, read or loaded.
+once with an empty reply: no text, no tool call.
 
 The kinds:
 
@@ -102,17 +109,17 @@ The kinds:
   start its land in the background, then ask. Where the answers are in and the land has pushed under
   240 s after the hand-back, resume that planner with `SendMessage` to its agent id, with the answers
   and the land's line, and ask no model; otherwise start a fresh one as §3 says.
-- `WORKER`: start the named agent in the foreground, prompt unchanged: a project agent on its file's
+- `WORKER`: start the named agent, prompt unchanged: a project agent on its file's
   model and effort, another on the named model at `effort: "high"`. Pass on its reply.
-- `LANES`: start one `np-builder` per lane in one message, in the foreground, each with
+- `LANES`: start one `np-builder` per lane in one message, each with
   `isolation: "worktree"` and its prompt unchanged, the land's sha as the base where the land moved
   the head (`lanes.md`, *The fan-out*). If a worker runs in the background anyway, end the turn until
   both reply. Then a fresh `np-builder` gets the base and both replies unchanged, a `NO WORKTREE`
   included; it joins and hands back `DONE`.
 - `REVIEW`: where its prompt ends `The hunt's findings: <to be added>`, first run the hunt on the
   landed head as `np-ship/wp.md` §4 says, from this session itself, never inside an `Agent`, and
-  fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` in
-  the foreground with the prompt, at `effort: "medium"` where the block says so. Pass on its reply
+  fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with
+  the prompt, at `effort: "medium"` where the block says so. Pass on its reply
   with the hunt's findings as it got them.
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at its delay in
   place of an earlier one, and end the turn. On a wake that starts work, start a fresh `np-shipper`
@@ -143,8 +150,11 @@ The kinds:
 ## 5. The rules
 
 - One helper at a time; a `LANES` hand-back's two workers run together.
+- Every `Agent` call sets `run_in_background: false`. A helper in the background leaves its edits
+  in the tree when this session's turn ends, and the environment's stop hook turns each such end
+  into another turn.
 - A helper, a worker or the reviewer may still be running when `Agent` returns: end the turn and
   wait for its hand-back or reply; a launch notice is not one. Meanwhile the tree is the agent's: a
-  stop hook that asks for a commit or a push gets neither.
+  stop hook that asks for a commit or a push gets neither, and a one-line reply.
 - Of a helper's work, read its hand-backs, its note and the plan's ticks.
 - Start no helper or agent while a land or a `RUN` runs.

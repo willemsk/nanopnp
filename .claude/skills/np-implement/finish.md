@@ -52,7 +52,7 @@ Confirm these yourself:
 
 Then read `.claude/workflow/finish.md`, and open or reuse the PR by its *PR contract*, its In brief as
 `.claude/workflow/author.md` says. A new PR states under **Verification** that the review waits for
-`/np-ship`. A helper does this before its hand-back, as `helper.md` says.
+`/np-ship`. A helper of `/np-carry` writes a new PR for the main session to open, as `helper.md` says.
 
 Report the PR link, the identifiers discharged, the tag the repository gives the merge, counted in
 merge order from the last version tag, so that a package merged first takes it (or that it gets none;
