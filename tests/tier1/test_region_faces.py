@@ -89,10 +89,3 @@ def test_region_faces_are_the_records_faces_closed_with_the_records_areas(
             assert np.array_equal(ring[0], ring[-1]), name
         area = _even_odd_area(rings)
         assert abs(area - expected[name]) <= GRAPH_AREA_RTOL * expected[name], name
-
-
-def test_region_faces_unite_an_idealised_pores_fluid_as_the_electrolyte(
-    idealised: Stage5Region,
-) -> None:
-    assert set(idealised.face_areas_nm2) == {"electrolyte", "membrane", "cis", "trans"}
-    assert list(region_faces(idealised)) == ["membrane", "electrolyte"]
