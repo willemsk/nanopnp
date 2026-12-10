@@ -10,12 +10,12 @@
 | run the `/code-review` hunt, or start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
 | land, gate and push | commits, and gives its next hand-back `land: yes`, or `onto-main` where the branch is behind `main` |
 | read CI after committing | hands back `WAIT` with `land: yes` first: the PR's checks are still the old head's |
-| wait for CI, schedule a check-in | hands back `WAIT` |
+| wait for CI | hands back `WAIT` |
 | run a command of over about 4 minutes that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` (`handbacks.md`) |
 | publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4; `handbacks.md`) |
 | read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5; `handbacks.md`) |
 | make the task list (`np-implement/wp.md`) | leaves it to the main session; sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
-| run `checkpoint.sh`, subscribe or unsubscribe, cancel a check-in | skips it |
+| run `checkpoint.sh` | skips it |
 | print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
 
 **You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):
@@ -83,7 +83,7 @@ the branch's `HEAD`.
   a small finding fixed after the review (§8.2.58 BH1); then the whole prompt. A full review's prompt
   ends `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1); a second
   start of the same review writes them in.
-- `WAIT`: `pr: <number>` and the steward's check-in delay.
+- `WAIT`: `pr: <number>` and the checks it waits on.
 - `LANES`, `RUN`, `PUBLISH`, `MARKS`: the body its section of `handbacks.md`, beside this file, gives.
 - `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary or
   the ship's report whole.

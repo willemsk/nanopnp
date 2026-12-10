@@ -95,13 +95,15 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   the agents a helper asks for, publishes by default a digest that a helper built and handed back
   as `PUBLISH`, since a helper has no artifact tool (RUL-8.06-4), reads by default a digest's marks
   for a helper that handed back `MARKS`, once the author says they are in, and passes the round's
-  rows on unchanged (RUL-8.06-5), holds the pull request's subscription
-  and check-in, and measures. It keeps the task list, which the two share, a task per stage and per
-  work item; a helper sets its own items' tasks and may add tasks for steps of its stretch
-  (RUL-p808-1). While it waits on a pull request, only the merge, the owner's new comment or
-  review or their edit of their own, and after a ship's `WAIT` a CI result or the check-in start work; any other event ends its
-  turn without a word (RUL-p808-3, RUL-p808-4). A helper commits under the commit hook. A helper
-  runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
+  rows on unchanged (RUL-8.06-5), and measures. It keeps the task list, which the two share, a task
+  per stage and per work item; a helper sets its own items' tasks and may add tasks for steps of its
+  stretch (RUL-p808-1). No session watches a pull request: none subscribes to its activity or
+  schedules a check-in. A session that waits on one says what for and ends its turn, and the author
+  says when CI has run, when to check, or that it merged (RUL-p821-1). On the pull request, only the
+  owner's new comment or review or their edit of their own is the author's word; another person's
+  new comment or review and `conflicts.yml`'s comment are told to the author and start nothing, and
+  any other comment or edit goes without a word (RUL-p808-3, RUL-p808-4). A helper commits under the
+  commit hook. A helper runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
   back; a failed land goes to a fresh `np-builder` with its log. The main session asks for each helper
