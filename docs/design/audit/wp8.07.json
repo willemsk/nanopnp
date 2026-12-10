@@ -1,5 +1,5 @@
 {
-  "about": "WP8.07's Continuum measured against the Phase 8 plan's criteria 3, 4, 6 and 8 (D12), over .claude/scripts/gui/continuum.states.json, on 10 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader. K1 axe-core in each of its 11 states in both themes: the three tools on the charged tube; Region with the membrane picked, with the reservoir's grip chosen by keys, not built after a typed thickness, and blocked by the junction gate after a reservoir of 6 nm; Mesh by SICN with a band outlined, and with the wall picked; the refused state's model; Mesh at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 17 key actions over the three tools, keys alone, in both themes (a grip chosen by ] and stepped by Shift+ArrowUp, a domain picked by [ and Enter, a band and a part pressed, a probe placed, *Build region* by Enter), then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Region's and Mesh's maps and the quality plot in two areas: `render_workbench.py --kit <out> --states .claude/scripts/gui/continuum.states.json --only k1,k2,k3,k11 --json --shots <out>/shots`. C1 and C2 on the gallery's mesh map, the trial's fixture (fixture.sh, 109,694 triangles), and P2 on Region's map of the fixture's project, the membrane's cis grip dragged 30 steps of 4 px along z, each timed to the frame at which its bar is within 1 px of the pointer along z: `render_workbench.py --frames <out> --states <the same> --marks c1,c2,p2 --json`. C3 is VER-105's (g), test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh: a probe's SICN and gamma equal the element's from its corners within 1e-12 relative, its text the server's. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.07-criteria.md. The marks are the run after the fixes in faults_fixed; the first run's misses are there.",
+  "about": "WP8.07's Continuum measured against the Phase 8 plan's criteria 3, 4, 6 and 8 (D12), over .claude/scripts/gui/continuum.states.json, on 10 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader. K1 axe-core in each of its 11 states in both themes: the three tools on the charged tube; Region with the membrane picked, with the reservoir's grip chosen by keys, not built after a typed thickness, and blocked by the junction gate after a reservoir of 6 nm; Mesh by SICN with a band outlined, and with the wall picked; the refused state's model; Mesh at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 17 key actions over the three tools, keys alone, in both themes (a grip chosen by ] and stepped by Shift+ArrowUp, a domain picked by [ and Enter, a band and a part pressed, a probe placed, *Build region* by Enter), then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Region's and Mesh's maps and the quality plot in two areas: `render_workbench.py --kit <out> --states .claude/scripts/gui/continuum.states.json --only k1,k2,k3,k11 --json --shots <out>/shots`. C1 and C2 on the gallery's mesh map, the trial's fixture (fixture.sh, 109,694 triangles), and P2 on Region's map of the fixture's project, the membrane's cis grip dragged 30 steps of 4 px along z, each timed to the frame at which its bar is within 1 px of the pointer along z: `render_workbench.py --frames <out> --states <the same> --marks c1,c2,p2 --json`. C3 is VER-105's (g), test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh: a probe's SICN and gamma equal the element's from its corners within 1e-12 relative, its text the server's. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.07-criteria.md, which fixed eight faults at 57afd91 and left no fail. K1, K2, K3 and K11 were measured again after 57afd91 (`--only k1,k2,k3,k11`), with the same counts and no page error, the six regions then reached in 34 presses of Tab and 33 of Shift+Tab and the focus after Build region on Cancel; P2 was measured again (`--marks p2`), as the fixes add the domains' names to Region's map: median 31.1 ms, p95 31.5 ms, 0 missed. C1 and C2 were not, as the gallery's mesh map changes only its names' capitals. The marks are the run after the fixes in faults_fixed; the first run's misses are there.",
   "marks": {
     "K1": {
       "met": true,
@@ -20,14 +20,35 @@
       },
       "tab_presses_to_every_region": {
         "light": [
-          33,
-          32
+          34,
+          33
         ],
         "dark": [
-          33,
-          32
+          34,
+          33
         ]
       }
+    },
+    "K4": {
+      "met": true,
+      "criteria": 55,
+      "pass": 40,
+      "fail": 0,
+      "not_applicable": 15,
+      "level_A": {
+        "pass": 23,
+        "fail": 0,
+        "not_applicable": 8
+      },
+      "level_AA": {
+        "pass": 17,
+        "fail": 0,
+        "not_applicable": 7
+      },
+      "failing": [],
+      "faults_fixed": 8,
+      "fixed_at": "57afd91",
+      "walk": "wp8.07-criteria.md"
     },
     "K11": {
       "met": true,
@@ -86,8 +107,8 @@
       "steps": 30,
       "counted": 27,
       "missed": 0,
-      "median_ms": 30.5,
-      "p95_ms": 31.3
+      "median_ms": 31.1,
+      "p95_ms": 31.5
     },
     "C3": {
       "met": true,
@@ -103,7 +124,15 @@
     "The reservoir's grip chosen by keys wrote its label past the plot's right edge, cut by the legend to 'Reservoir radius 30 n'; a chosen grip's label stands on the side of the grip with the more room (furniture.ts).",
     "A membrane face's segment ran past the plot over the legend to the view's edge; a grip's segment is drawn within the plot, as a cut's is (furniture.ts).",
     "Mesh's colour bar was titled 'sicn' or 'gamma' and its legend named the materials in lower case; the bar says SICN or Gamma and the legend Region's names (plane.py).",
-    "Words: a colouring refused listed the colourings as a Python tuple; it lists them in words (suites/continuum.py)."
+    "Words: a colouring refused listed the colourings as a Python tuple; it lists them in words (suites/continuum.py).",
+    "K4 (2.4.3): Build region and Build mesh, held by their own press while the build runs, dropped the focus to the page; a control held by its own action gives the focus to Cancel, and back to the build once it ends (Properties.tsx).",
+    "K4 (4.1.3): a domain picked on Mesh's map was said 'Nothing picked.' and 'Enter picks it' while the form showed it pressed; the picked domain is drawn picked on Mesh's map as on Region's, so the readout says it (plane.py).",
+    "K4 (1.4.1): Region's domains and Mesh's materials were told apart by their fills and the key's swatches alone; each is named inside it, in the layers Domain names and Material names (plane.py).",
+    "K4 (2.4.6): the cis and the trans grips both read 'Membrane thickness 2.8 nm'; each is said by its label first (map/view.ts).",
+    "K4 (2.4.6): a part's size box had its row toggle's name, 'Protein'; it is 'Size, protein' (suites/continuum.py).",
+    "K4 (2.4.6): the Built and the quality bands' tables headed an empty second column; one head names each (suites/continuum.py).",
+    "K4 (2.4.6): the layers 'pore' and 'mesh' are 'Pore outline' and 'Mesh', and the maps' material names are the key's capitalised words (plane.py).",
+    "K4 (3.3.2): a held choice with no value read 'Select an item'; it reads None (Form.tsx)."
   ],
   "page_errors": 0
 }
