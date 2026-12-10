@@ -278,7 +278,7 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 - [x] 2. The host: the `file` field and its dialog, a write's `select`, a view `beside`, the guide's page and the
   example (D5, D6, D8); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and
   `uv run just docs` pass. **Executor:** main
-- [ ] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
+- [x] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
   (D3 to D5); done when `tests/tier1/test_gui_views_others.py` passes. **Executor:** main
 - [ ] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
   done when `tests/tier1/test_structure_axis.py`, `tests/tier1/test_gui_viewmodels.py` and
