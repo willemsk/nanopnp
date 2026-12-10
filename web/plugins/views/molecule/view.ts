@@ -279,7 +279,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return `${lib.StructureProperties.chain.auth_asym_id(location)}:${lib.StructureProperties.residue.auth_seq_id(location)}${code}`;
   };
 
-  // A residue as the groups' table writes it, its name, number and chain.
+  // A residue in words: its name, its number and its chain.
   const nameOf = (location: Location): string => {
     const [chain, number] = keyOf(location).split(":");
     return `${lib.StructureProperties.atom.auth_comp_id(location)} ${number}, chain ${chain}`;

@@ -1502,6 +1502,8 @@ code {
   border: 0;
   padding: 4px 0;
   margin: -4px 0;
+  /* A short term, as pKa, is still 24 px wide (WCAG 2.2 2.5.8). */
+  min-width: 24px;
   cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;
