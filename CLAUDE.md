@@ -27,6 +27,7 @@ Open-source Python reimplementation of the **ePNP-NS** framework for biological 
 - `uv sync --all-extras` creates or refreshes `.venv` from `uv.lock`; in a session with a stale
   `.venv`, add `--frozen` to install `uv.lock` as it is. The gate and CI fail on a stale lock.
 - `uv add [--group dev] <pkg>` adds a dependency. After a hand edit of `pyproject.toml`, run `uv lock`.
+  An update of one follows `docs/project/updating-a-dependency.md`.
 
 ## Commands
 
@@ -100,39 +101,15 @@ one phase each, each with its position page `docs/plans/phase-<n>/current.md`. �
 workflow's rules and pauses; §8.4.5 the agents, the models and the kept scripts. A choice put to the
 author follows `.claude/workflow/author.md`.
 
-- `/np-plan <project | phase n | amend n | wp n> [review]` puts the decisions to the author and
-  commits the plan, or reviews it and summarises it for approval. A package's plan is its own PR,
-  `docs: plan WP<n>: <title>`, which the author approves by merging.
-- `/np-implement [wp <n>]` builds the plan, gates, pushes and opens the PR.
-- `/np-ship [wp <n> | phase <n>]` runs the `/code-review` hunt in the main session, has
-  `np-reviewer` review the package and the hunt's findings and fix them once, and drives CI to
-  green. The repository tags the merge; a phase's close folds the notes for the release.
-- `/np-carry wp <n>` runs all three in one session through fresh helpers, which commit; its main
-  session lands each hand-back with `just land`, with `--onto-main` where the branch is behind
-  `main`.
-- A package's build, or a code chore's, may run two lanes in worktrees where the author chose it
-  before planning (`.claude/workflow/lanes.md` says when the split pays).
+- `/np-plan`, `/np-implement`, `/np-ship` and `/np-carry` plan, build, ship and carry a work
+  package; each skill says how, and `.claude/workflow/core.md` holds what they share.
 - `/np-chore <what>` makes one change no package owns, in its own session, as a `chore:` PR the
   author merges. `/np-adopt <pr> [take]` reviews an outside PR (code, tests and one note) without
   checking it out; with `take`, a chore cherry-picks its reviewed commits and adds the records.
 
-**Models:** by role, fixed in `.claude/agents/` (§8.4.5). `/np-plan` asks first, and plans on Fable 5.2
-at high effort, or on Opus 5.5 at xhigh when Fable's quota is spent; under `/np-carry`, a later plan
-helper runs on the model the author picks for it, Sonnet, Opus or Fable at high. Opus 5.5 at high
-builds and reviews; Sonnet 5.5 at medium ships, fixing a red CI's format and lint alone, and runs
-`/np-carry`'s main session. Every session and agent names its effort. A scoped item goes to a
-Sonnet 5.5 sub-agent; Haiku 5.5 takes only mechanical, repetitive, fully specified work under 100k
-tokens of context.
-
-**Code review reports** go to `docs/code_reviews/`, named after their unit as §8.4.6 says:
-`wp6.17.md` for a package, `pr641.md` for a chore, `-2` on a second report.
-
-**Open items** (§8.4.6) outlive the session that found them: a deferral to a later package, a doubt
-only the author can settle, or a finding whose fix is more than a small edit. Each is a file
-`docs/project/review/REV-<unit>-<k>.md` (`REV-6.17-1`, `REV-p641-1` for a chore) until the commit
-that resolves it sets its `status` to `fixed`. A small finding, a doubt among them whose fix moves
-no ruling, gets no item: the session that finds it fixes it, and a review, a ship or a chore is not
-done until it does (§8.2.58 BH1). A PR body is never the only record of an open item.
+**Models:** by role, fixed in `.claude/agents/` and the core's *Models and executors* (§8.4.5).
+Every session and agent names its effort. A scoped item goes to a Sonnet 5.5 sub-agent; Haiku 5.5
+takes only mechanical, repetitive, fully specified work under 100k tokens of context.
 
 ## Git
 
@@ -141,21 +118,14 @@ done until it does (§8.2.58 BH1). A PR body is never the only record of an open
 - A version is a git tag, never a number in `pyproject.toml` or the package (§2.7). The repository
   tags each merge; a session tags nothing (§8.4.1; `CONTRIBUTING.md`, *Versions and releases*).
 - `main` keeps a linear history. Rebase a branch on `main`, never merge `main` into it, and push a
-  rebased branch with `--force-with-lease` (`.claude/workflow/core.md`, *Gate and push*).
+  rebased branch with `--force-with-lease` (`.claude/workflow/land.md`, step 7).
 
 ## Durable learnings
 
 Write a durable fact, with its source, as a concept in the relevant `knowledge/` directory, new or
-existing, by `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`:
-
-- Mark each claim `[tested: <test>]`, naming a test in scope, or `[verified]`, with a source footnote.
-- A new concept is `knowledge/<folder>/<slug>.md`, with no number in its name or title, and `title`
-  and `description` in its front matter.
-- Its log line is a note, `knowledge/log.d/<date>-<name>.md`. Never edit `knowledge/log.md` or add a
-  line to an `index.md`: a phase's close folds the notes into the log (`knowledge/log.d/README.md`)
-  and writes the listing (`uv run just listing <folder>`).
-
-Status and scope opinions belong in the specification.
+existing, by `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`: it says where the
+concept goes, how each claim is marked and how its log line is written. A `[tested: <test>]` mark
+names a test in scope.
 
 ## Do NOT
 

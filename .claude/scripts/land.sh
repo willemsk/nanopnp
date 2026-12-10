@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Land the current branch: the core's *Gate and push*, steps 1 to 6, in order, stopping at the
-# first failure (`.claude/workflow/core.md`; WP6.07 D7, §8.2.56 BF1).
+# Land the current branch: `land.md`'s steps 1 to 6, in order, stopping at the first failure
+# (`.claude/workflow/land.md`, which the core's *Gate and push* points to; WP6.07 D7, §8.2.56 BF1).
 #
 #   land.sh [--lease <sha> | --onto-main]
 #
@@ -15,7 +15,7 @@
 #    a failure of the log is named and the land goes on (RUL-p771-1). 5. Runs the push gate.
 #    6. Pushes, retrying after 2, 4, 8 and 16 s.
 #
-# `--lease <sha>` is for a branch rewritten on `main` (the core, step 7): it skips the rebase and
+# `--lease <sha>` is for a branch rewritten on `main` (`land.md`, step 7): it skips the rebase and
 # pushes with `--force-with-lease=<branch>:<sha>`.
 #
 # `--onto-main` brings a branch behind `main` up to date (§8.4.4; the concurrent-development plan,

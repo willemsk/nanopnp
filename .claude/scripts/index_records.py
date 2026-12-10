@@ -51,7 +51,7 @@ FOLDERS: dict[str, tuple[str, str, str]] = {
         "code-reviews.md",
         "The code reviews",
         "One report per review: numbered in order up to the last serial one, then named after "
-        "its package or pull request (CLAUDE.md, *Code review reports*). Each line "
+        "its package or pull request (SPECIFICATION.md §8.4.6). Each line "
         "quotes the report's own header line: date, commit, scope, focus and status.",
     ),
     "docs/design/reviews": (

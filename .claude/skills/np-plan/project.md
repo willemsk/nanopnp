@@ -20,8 +20,8 @@ Commit nothing in this turn.
    - the phase plan in flight, its *Open decisions*, and the end-of-phase report of the last closed
      phase;
    - each later phase plan or input note under `docs/plans/`.
-2. Versions agree, as `rulings.md` says.
-3. Draft the decisions and put them to the author as `rulings.md` says. Each decision names the
+2. Versions agree, as `round.md` says.
+3. Draft the decisions and put them to the author as `round.md` says. Each decision names the
    phases it moves, and for each phase its deliverable, gate, estimate and release.
 
 ## A rescoping round
@@ -50,7 +50,7 @@ In one commit, `docs: re-plan the project (p<number>)`:
 - `docs/plans/current.md`: its stream lines, its "not to be re-decided" entries and its other sections,
   within its *Handoff Rules*; the project plan says which phases run together, at most three (§8.4.4).
 
-Gate, push and open its PR as `rulings.md`'s *Finishing* says; its body names the phases as planned
+Gate, push and open its PR as `round.md`'s *Finishing* says; its body names the phases as planned
 again.
 
 Report the paths, the PR, the rulings, the phases as they now are, the open decisions and their

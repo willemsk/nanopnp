@@ -31,7 +31,7 @@ The core's *Records* table says what each record gets.
   packages (§8.4.4).
 - Update the stream's position page, `docs/plans/phase-<p>/current.md`, in place, within the word
   target of the *Handoff Rules* of `docs/plans/current.md`. Edit no other stream's page, nor
-  `docs/plans/current.md` itself (the core's *Streams*).
+  `docs/plans/current.md` itself (`package.md`'s *Streams*).
 - Change both plans' **Status** lines with the summary. The WP plan's line becomes
   `**Status: delivered, <date>.**`. The phase plan's roll-up moves `WP<n>` to the delivered list.
 

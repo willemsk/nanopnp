@@ -28,7 +28,7 @@
      `CITATION.cff` its `version` and `date-released` (`CONTRIBUTING.md`, *Versions and releases*).
      Only a close folds, and one close is open at a time (§8.4.4).
    - `docs/plans/current.md` drops the stream's line, or, where no other stream is open, puts
-     `No stream is open.` and the next step there (the core's *Streams*). The stream's
+     `No stream is open.` and the next step there (`.claude/workflow/package.md`'s *Streams*). The stream's
      `phase-<n>/current.md` says the phase is closed and points at the next.
    - The three platforms pass on this tree (§8.2.50 AZ8): dispatch `ci.yml` on the close's branch
      with no inputs (`mcp__github__actions_run_trigger`, `run_workflow`), confirm the run's head SHA,
@@ -41,6 +41,6 @@
 5. **The tag.** The merge sets `CITATION.cff`'s version with its `CHANGELOG.md` section, so `tag.yml`
    tags it `vX.Y.0` alone, no alpha, and publishes the Release (`CONTRIBUTING.md`, *Versions and
    releases*). Push and dispatch nothing after the merge. A later `/np-ship phase <n>` reports the
-   tag as `wp.md` §7 does.
+   tag as `merged.md` does.
 
 Report as `wp.md` §6 does, adding the close's confirmations and the tag the merge will take.

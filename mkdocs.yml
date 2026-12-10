@@ -470,6 +470,7 @@ nav:
       - project/index.md
       - Contributing: project/contributing.md
       - Adding a physics model: project/physics-models.md
+      - Updating a dependency: project/updating-a-dependency.md
       - Modularity report: _generated/project/modularity.md
       - Modularity findings: _generated/project/modularity-findings.md
       - Architecture survey: project/architecture-survey.md

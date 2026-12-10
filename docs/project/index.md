@@ -8,6 +8,7 @@ against a written specification. It is pre-alpha and single-maintainer.
 |---|---|
 | [Contributing](contributing.md) | Setting up, the quality gate, and what a change has to carry |
 | [Adding a physics model](physics-models.md) | The §5.4.3 interface, walked through `poisson` |
+| [Updating a dependency](updating-a-dependency.md) | How a maintainer's session takes a dependency update, with the number-stability walks before and after |
 | [Modularity report](../_generated/project/modularity.md) | The architecture measured against its own claims, and the `MOD-nn` findings it logs |
 | [Modularity findings](../_generated/project/modularity-findings.md) | The findings log: each `MOD-nn`, its status and the ruling behind it |
 | [Architecture survey](architecture-survey.md) | The workbench and the library surveyed for robustness and extension on 21 November 2026, the evidence behind REV-272 |

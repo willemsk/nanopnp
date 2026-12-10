@@ -19,7 +19,7 @@ argument-hint: <project | phase n | amend n | wp n> [review]
    wrote it, and under `/np-carry` each later helper's.
 3. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md`.
 4. Read the level's file, `${CLAUDE_SKILL_DIR}/<level>.md`; `project`, `phase` and `amend` also read
-   `rulings.md` beside it.
+   `round.md` and `rulings.md` beside it.
 5. Without `review`, follow the level's file, which ends with *The pause*. With `review`, follow
    *The review* of `${CLAUDE_SKILL_DIR}/review.md`: the self-check and the manager's summary.
 

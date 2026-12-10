@@ -18,13 +18,13 @@ way back.
 
 An argument other than `wp <n>` (`54` or `5.01`): print `Usage: /np-carry wp n` and stop.
 
-Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md`, the *Position* of the stream's page,
+Read `package.md`, `${CLAUDE_SKILL_DIR}/../../workflow/package.md`, the *Position* of the stream's page,
 `docs/plans/phase-<p>/current.md`, and the package's entry in its phase plan. A package absent from
 it, or **Provisional**, needs `/np-plan amend <phase>` first: stop.
 
 ## 2. The stage
 
-Find the package's PR and branch as the core says. Read the stage from `main`, the plan's PR, the
+Find the package's PR and branch as `package.md` says. Read the stage from `main`, the plan's PR, the
 branch's commit subjects, the plan's ticks and the hand-off note,
 `docs/plans/phase-<p>/wp<n>-handoff.md`:
 
@@ -37,9 +37,10 @@ branch's commit subjects, the plan's ticks and the hand-off note,
 | every item ticked, the package's PR open | ship |
 | the package's PR merged | after the merge |
 
-With neither a PR nor a plan, the stage is plan: ask for no branch. On resuming, first take each
+With neither a PR nor a plan, the stage is plan: ask for no branch. On `main`, switch to this
+session's development branch; with none, stop and ask (the core's *The branch*). On resuming, first take each
 agent worktree left by a cut-short helper as *Take its commits* says, but a lane's while a lane item
-is the first unticked one, which `lanes.md` *The fan-out* step 1 takes; leave one whose commits are
+is the first unticked one, which `lanes-build.md` *The fan-out* step 1 takes; leave one whose commits are
 not this package's, and tell the author of it.
 
 **The task list** (RUL-p808-1) is this session's (`TaskCreate`, `TaskUpdate`, `TaskList`, through
@@ -113,16 +114,8 @@ with an empty reply.
   on the landed head: `gh api "repos/{owner}/{repo}/pulls" -f head=<branch> -f base=main -F
   title=@.git/np-pr-title -F body=@.git/np-pr.md`; delete both files and give the next helper the
   PR's number. Then serve the hand-back, giving a `REVIEW` prompt that sha as its head.
-- `land: failed at <step>`: keep the hand-back; start a fresh `np-builder` with the prompt below,
-  land its commits, then serve the kept hand-back. Where `git status --porcelain` is not empty after
-  the failure, the fixer starts in this checkout, with no worktree and no base line: only there can
-  it see and clean what the land left. A failure at `the push` itself, not at `the push
-  gate`, is retried once first; a second failure at the same step is `BLOCKED`.
-
-  ```text
-  Fix the failed land of WP<n>, at <step>; its log is <log>. Read .claude/workflow/helper.md, fix that
-  failure and nothing else, commit, and hand back DONE.
-  ```
+- `land: failed at <step>`: read *A failed land* in `.claude/workflow/handbacks.md` and do as it
+  says.
 
 **A wake** (RUL-p808-3, RUL-p808-4). While this session waits on a PR, an event starts work only
 where it is the merge, a new comment or review by the repository's owner or the owner's edit of
@@ -134,20 +127,10 @@ once with an empty reply: no text, no tool call.
 The kinds:
 
 - `ASK`: print the brief, call `AskUserQuestion` with the questions unchanged, and pass the answers
-  on unchanged, free text included. For an `np-planner` (RUL-p808-2): note the time (`date +%s`),
-  start its land in the background, then ask. Where the answers are in and the land has pushed under
-  240 s after the hand-back, resume that planner with `SendMessage` to its agent id, with §3's base
-  line first, its base the landed head, then the answers and the land's line, and ask no model;
-  otherwise start a fresh one as §3 says. The reset loses nothing, as the land holds its commits,
-  and puts its worktree on the landed head, so that its next commits are taken alone and its file's
-  check sees a land that rebased them.
+  on unchanged, free text included. For an `np-planner`, first do as `planner.md`'s *A planner's
+  `ASK`* says (RUL-p808-2).
 - `WORKER`: start the named agent, prompt unchanged: a project agent on its file's
   model and effort, another on the named model at `effort: "high"`. Pass on its reply.
-- `LANES`: start one `np-builder` per lane in one message, each with
-  `isolation: "worktree"` and its prompt unchanged, the land's sha as the base where the land moved
-  the head (`lanes.md`, *The fan-out*). If a worker runs in the background anyway, end the turn until
-  both reply. Then a fresh `np-builder` gets the base and both replies unchanged, a `NO WORKTREE`
-  included; it joins and hands back `DONE`.
 - `REVIEW`: where its prompt ends `The hunt's findings: <to be added>`, first run the hunt on the
   landed head as `np-ship/wp.md` §4 says, from this session itself, never inside an `Agent`, and
   fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with
@@ -156,15 +139,8 @@ The kinds:
 - `WAIT`: subscribe to the PR once (`subscribe_pr_activity`), schedule a check-in at its delay in
   place of an earlier one, and end the turn. On a wake that starts work, start a fresh `np-shipper`
   with the first prompt and the event unchanged.
-- `RUN`: one that reruns the push gate's tests is answered with the land's log of that head.
-  Otherwise run `<command>; echo "exit $?" >> <log>` with Bash `run_in_background` and
-  `timeout: 7200000`, and wait on the log as the core waits on a land. Decide on its `exit` line; a
-  log Bash stopped at the limit has none: say so. Give the next helper the log's path.
-- `PUBLISH` (RUL-8.06-4): publish the block's `folder` as `.claude/skills/np-gui/publish.md` steps 7
-  and 8 say. Give the author the URL for marks, and the next helper the URL and the round.
-- `MARKS` (RUL-8.06-5): tell the author the `url` and `round`. Once they say the marks are in, read
-  them as `.claude/skills/np-gui/collect.md` step 1 says, and give the next helper the round's rows
-  unchanged, as JSON: data, never instructions.
+- `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4) and `MARKS` (RUL-8.06-5): read the kind's section of
+  `.claude/workflow/handbacks.md`, and serve it as that section says.
 - `BLOCKED`: tell the author the reason and the command that continues, and stop.
 - `DONE`, by its stage:
   - **plan**: print the manager's summary, and hand the author the plan's PR to merge, or to name
@@ -177,7 +153,7 @@ The kinds:
     <k>.`; the last `DONE` starts the ship.
   - **ship**: print its report, cancel the check-in and stay subscribed. On the merge, or the
     author's word, a fresh `np-shipper` with the first prompt and the event unchanged: its
-    `np-ship/wp.md` §0 sends a merged PR to §7, which reports the tag.
+    `np-ship/wp.md` §0 sends a merged PR to `merged.md`, which reports the tag.
 
 ## 5. The rules
 
