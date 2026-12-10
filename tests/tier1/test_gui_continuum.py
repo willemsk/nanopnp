@@ -641,3 +641,37 @@ def test_ver105_i_refused_rows_read_blocked_and_the_problems_link_selects_region
         page.close()
     assert selected == [f"{shown.item}#continuum:region"]
     assert errors == []
+
+
+def test_ver105_j_a_blocked_builds_link_shows_its_field_and_the_full_message_unfolds(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "region")
+    box = page.locator(f"{field('region', RESERVOIR)} input")
+    box.fill("6")
+    box.press("Enter")
+    until(lambda: shown.value(RESERVOIR) == 6, "typed")
+    _build(shown, "region")
+    row_state(page, shown.item, "region", "blocked", BUILD_WAIT_MS)
+    select_tool(page, shown.item, "mesh")
+    note = form("mesh", "[data-note='refusal']")
+    page.locator(f"{note} [data-field-link='{RESERVOIR}']").click()
+    page.wait_for_function(
+        "(path) => document.activeElement?.closest('[data-field]')?.dataset.field === path",
+        arg=RESERVOIR,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    selected = page.evaluate(SELECTED_ROWS)
+    shown_note = form("region", "[data-note='refusal']")
+    title = page.locator(f"{shown_note} .np-FormNoteTitle").inner_text()
+    folded = page.locator(f"{shown_note} details p").is_visible()
+    page.locator(f"{shown_note} details summary").click()
+    message = page.locator(f"{shown_note} details p").inner_text()
+    page.locator(f"{shown_note} [data-action='dismiss']").click()
+    page.locator(shown_note).wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
+    assert selected == [f"{shown.item}#continuum:region"]
+    assert title.endswith("The pore reaches outside the reservoir")
+    assert not folded
+    assert message.startswith("Stage 5 junction gate, profile inside the reservoir")
+    assert shown.errors == []

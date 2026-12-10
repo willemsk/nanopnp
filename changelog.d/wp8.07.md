@@ -1,5 +1,5 @@
 WP8.07: Continuum, the second suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-34; QR-13,
-QR-16; VER-102 (l); VER-103 (j), (k); VER-105; WB-87, WB-88; RUL-8.07-1, RUL-8.07-2; REV-245, REV-262). The
+QR-16; VER-102 (l); VER-103 (j), (k); VER-105; WB-87 to WB-89; RUL-8.07-1 to RUL-8.07-3; REV-245, REV-262). The
 [plan](../docs/plans/phase-8/wp8.07-continuum.md) records the work, [the record of the
 measures](../docs/design/audit/wp8.07.json) each mark, and [the audit](../docs/design/audit/wp8.07-criteria.md)
 Continuum against WCAG 2.2.
@@ -26,10 +26,18 @@ Continuum against WCAG 2.2.
   drawn in the accent, or `held` with its reason, drawn disabled; a served tool may name a read `states`, which
   returns a `ToolState`, `{state, word}`, by tool id, drawn on the tool's row; a map's marks may list `handles`
   (`HandleMark`), each moved by the write `handle` with `{id, at_nm}`; a plot's series may be drawn as `steps`;
-  a form's table may set `folds`, its title a button that folds its rows away. No part of version 0 breaks.
+  a form's table may set `folds`, its title a button that folds its rows away; an `Action` may name a `field`,
+  drawn as a link that shows that field; a `Note` may hold a `detail`, folded under *Details*. No part of version
+  0 breaks.
+- **Added**: a gate's error, and the `Refusal` a build reports, carry the check that failed and what it measured,
+  `criterion` and `numbers`, for the region's, the wall's and the mesh quality's checks. The region's check that
+  the pore lies inside the reservoir now names `geometry.reservoir.radius_nm`.
 - **Changed** (development): `render_workbench.py --kit` measures Continuum over `continuum.states.json`; the
   states file's `measures` may name a `grip`, which `frames.cjs` drags to time P2; `shoot.cjs` takes `{focus:
   <selector>}`.
+- **Changed**: a build of Continuum's region or mesh that a check stops says so in the workbench's own words: a
+  plain title, what is wrong with its numbers rounded, what to change, and a link to that value, the library's
+  message folded under *Details* (RUL-8.07-3). It read "Region blocked by a check" over the library's message.
 - **Changed**: a form says a held reason once, at its first field or action held for it; the others keep it for a
   screen reader alone. Mesh's part tables and its quality bands fold. A choice with no value reads *Choose one*,
   not "Select an item". A changed value's mark stands centred on its box's line. A name on the (r, z) map that

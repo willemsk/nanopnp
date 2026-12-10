@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import (
     DOMAIN_FIELDS,
     GLOBAL,
@@ -17,7 +18,7 @@ from nanopnp.gui.web.continuum import (
     WALL,
     ContinuumModel,
 )
-from nanopnp.gui.web.fields import FIELDS, plain
+from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.plane import (
     COLOURINGS,
     DOMAINS,
@@ -61,6 +62,7 @@ from nanopnp.mesh.sizing import SIZES
 from nanopnp.pipeline.checks import options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
@@ -515,6 +517,7 @@ class _Form:
         self.changes = {change.path: change.kind for change in listed}
         self.problem = model.problem()
         self.refusal = model.refusal()
+        self.said = None if self.refusal is None else said(self.refusal[1], self.context.look.text)
         self.usable = self.loads and self.problem is None
 
     def text(self, value: object, unit: str = "") -> str:
@@ -578,19 +581,30 @@ class _Form:
                 )
             )
         if self.refusal is not None:
-            stage, blocked = self.refusal
-            named = model.refused_path(blocked)
-            check = f"the {FIELDS[named].label.lower()} check" if named in FIELDS else "a check"
-            notes.append(
-                FormNote(
-                    id="refusal",
-                    tone="error",
-                    title=f"{STAGE_TITLES.get(stage, stage)} blocked by {check}",
-                    lines=[plain(blocked.message)],
-                    actions=[Action(id="dismiss", label="Dismiss")],
-                )
-            )
+            notes.append(self.blocked(*self.refusal))
         return FormSection(notes=notes, actions=self.actions(progress is not None))
+
+    def blocked(self, stage: str, refusal: Refusal) -> FormNote:
+        # A check the workbench words keeps the library's message one click away (RUL-8.07-3).
+        message = plain(refusal.message)
+        worded = self.said
+        if worded is None:
+            title = f"The build of the {STAGE_TITLES.get(stage, stage).lower()} stopped"
+            lines, detail = [message], None
+            field = self.model.refused_path(refusal)
+        else:
+            title, lines, detail, field = worded.title, list(worded.lines), [message], worded.field
+        links = (
+            [] if field not in FIELDS else [Action(id="show", label=label_of(field), field=field)]
+        )
+        return FormNote(
+            id="refusal",
+            tone="error",
+            title=title,
+            lines=lines,
+            detail=detail,
+            actions=[*links, Action(id="dismiss", label="Dismiss")],
+        )
 
     def gate(self) -> FormNote:
         found = self.model.gate() if self.usable else None
@@ -678,6 +692,7 @@ class _Form:
         named = [
             *(() if self.problem is None else self.problem.case_paths),
             *(() if self.refusal is None else self.refusal[1].case_paths),
+            *(() if self.said is None or self.said.field is None else (self.said.field,)),
         ]
         if path not in named:
             return {}

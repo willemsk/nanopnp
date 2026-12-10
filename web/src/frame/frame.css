@@ -1705,6 +1705,24 @@ code {
   padding: 6px 0 0;
 }
 
+.np-FormNoteDetail {
+  margin: 4px 0 0;
+}
+
+.np-FormNoteDetail > summary {
+  min-height: 24px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.np-FormNoteDetail > .np-FormNoteLine {
+  color: var(--muted);
+}
+
+.np-FormNote .np-Actions > .np-Link {
+  align-self: center;
+}
+
 .np-FormTable {
   margin: 6px 12px;
 }

@@ -3,6 +3,7 @@
 // laid out. The read's JSON writes an unset member as null; the form holds it as absent, but a field's value.
 
 import { useEffect, useState } from "react";
+import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Table, Tool } from "../workbench-api";
@@ -31,13 +32,19 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     const id = String(each.id);
     const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
     const held = typeof each.held === "string" ? each.held : undefined;
+    const path = typeof each.field === "string" ? each.field : undefined;
     return {
       id,
       label: String(each.label),
       ...(icon && { icon }),
       ...(each.primary === true && { primary: true }),
       ...(held && { held }),
-      run: () => write({ action: id }),
+      ...(path && { field: path }),
+      run: path
+        ? async () => {
+            await commands.execute("app:show-field", { item, path });
+          }
+        : () => write({ action: id }),
     };
   };
   const field = (each: Raw): Field => {
@@ -56,6 +63,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const note = (each: Raw): Note => ({
     ...(present(each) as unknown as Note),
     lines: parts(each.lines) as unknown as string[],
+    ...(Array.isArray(each.detail) && { detail: each.detail.map(String) }),
     actions: parts(each.actions).map(action),
   });
   const row = (each: Raw): Row => ({

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, numbered
 
 __all__ = ["RegionGateError", "at_point"]
 
@@ -16,6 +16,8 @@ class RegionGateError(NanopnpError):
     ----------
     criterion
         The criterion that failed, e.g. ``"chord clearance"``.
+    numbers
+        What it measured, by name, a length in nm where the name ends ``_nm``.
     """
 
     exit_code = EXIT_GATE
@@ -32,8 +34,10 @@ class RegionGateError(NanopnpError):
         case_paths: Sequence[str] = (),
         file: str | None = None,
         rule: Sequence[str] = (),
+        numbers: Mapping[str, float] | None = None,
     ) -> None:
         self.criterion = criterion
+        self.numbers = numbered(numbers)
         self.measured = measured
         self.threshold = threshold
         self.where = where
