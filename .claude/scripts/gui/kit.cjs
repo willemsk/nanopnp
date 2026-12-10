@@ -619,7 +619,7 @@ async function frameLooks(browser, spec) {
 
 // What a frame check reads: the page's state, the open dialog's name, the chord shown for a command,
 // and a served form's marks: the tree's selected tool rows, the focused field, the count of changed
-// values, the form's notes and its tables' rows as `<table>/<row>`.
+// values, the form's notes, its tables' rows as `<table>/<row>` and each tool row's state by its row.
 function frameSnap() {
   const s = window.__nanopnp.state();
   const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
@@ -635,7 +635,8 @@ function frameSnap() {
   const changed = Number(document.querySelector("[data-changed-count]")?.dataset.changedCount ?? NaN);
   const notes = [...document.querySelectorAll(`${form} [data-note]`)].map((e) => e.dataset.note);
   const listed = [...document.querySelectorAll(`${form} [data-table] [data-row]`)].map((e) => `${e.closest("[data-table]").dataset.table}/${e.dataset.row}`);
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed };
+  const states = Object.fromEntries([...document.querySelectorAll("[data-tool-row][data-state]")].map((e) => [e.dataset.toolRow, e.dataset.state]));
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, states };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.

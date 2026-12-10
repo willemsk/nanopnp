@@ -437,17 +437,33 @@ export class Furniture {
       const isChosen = (chosen?.kind === "handle" && chosen.id === handle.id) || moving;
       const at = dragged?.kind === "handle" && moving ? dragged.at : handle.at_nm;
       const { ends, grip } = handleOf(handle, at, camera, plot);
-      const segment = { x1: ends[0], y1: ends[1], x2: ends[2], y2: ends[3] };
       const group = shape("g", { "data-handle": handle.id }, "np-map-handle");
       const chosenClass = isChosen ? " np-map-mark-chosen" : "";
-      group.append(shape("line", segment, "np-map-mark-halo"), shape("line", segment, `np-map-mark${chosenClass}`));
       if (grip !== null) {
+        // The segment is drawn within the plot alone, as a cut is: past it stand the bars and the legend.
+        const [low, high] = handle.axis === "r" ? [0, plot.height] : [0, plot.width];
+        const kept = (value: number): number => Math.max(low, Math.min(high, value));
+        const segment =
+          handle.axis === "r"
+            ? { x1: ends[0], y1: kept(ends[1]), x2: ends[2], y2: kept(ends[3]) }
+            : { x1: kept(ends[0]), y1: ends[1], x2: kept(ends[2]), y2: ends[3] };
+        group.append(shape("line", segment, "np-map-mark-halo"), shape("line", segment, `np-map-mark${chosenClass}`));
         const [x, y] = grip;
         const [w, h] = handle.axis === "r" ? [GRIP_WIDE_PX, GRIP_LONG_PX] : [GRIP_LONG_PX, GRIP_WIDE_PX];
         group.append(
           shape("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 2 }, `np-map-grip${chosenClass}`),
         );
-        if (isChosen) group.append(text(x + GRIP_LONG_PX, y - GRIP_LONG_PX, handle.text));
+        if (isChosen) {
+          // The label stands on the side of the grip with the more room, so that the plot's edge clips none of it.
+          const left = x > plot.width / 2;
+          const words = text(
+            x + (left ? -GRIP_LONG_PX : GRIP_LONG_PX),
+            y + (y < 2 * GRIP_LONG_PX ? GRIP_LONG_PX : -GRIP_LONG_PX),
+            handle.text,
+          );
+          if (left) words.setAttribute("text-anchor", "end");
+          group.append(words);
+        }
       }
       parts.push(group);
     }
