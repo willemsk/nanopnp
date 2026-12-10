@@ -39,7 +39,8 @@ branch's commit subjects, the plan's ticks and the hand-off note,
 
 With neither a PR nor a plan, the stage is plan: ask for no branch. On resuming, first take each
 agent worktree left by a cut-short helper as *Take its commits* says, but a lane's while a lane item
-is the first unticked one, which `lanes.md` *The fan-out* step 1 takes.
+is the first unticked one, which `lanes.md` *The fan-out* step 1 takes; leave one whose commits are
+not this package's, and tell the author of it.
 
 **The task list** (RUL-p808-1) is this session's (`TaskCreate`, `TaskUpdate`, `TaskList`, through
 `ToolSearch`). At the start, on resuming and after each hand-back, bring it to the stage and the
@@ -57,11 +58,11 @@ implement, `np-shipper` to ship. Its file sets its model and effort; pass them o
 otherwise, starts with this line, `<base>` being this checkout's `HEAD`:
 
 ```text
-Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, and never push, rebase or merge.
+Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, on the worktree's own branch, and never check out another branch, push, rebase or merge.
 ```
 
-This checkout then stays clean while the agent works, so the stop hook finds nothing on any turn
-that ends meanwhile. An agent that reads only, such as `ci-log-classifier`, needs none. A host that
+This checkout then holds none of the agent's edits while it works, so the stop hook finds none on a
+turn that ends meanwhile. An agent that reads only, such as `ci-log-classifier`, needs none. A host that
 starts no worktree leaves the agent in this checkout, as before.
 
 **A planner's model and the lanes**: before each `np-planner`, read `planner.md` beside this file
@@ -89,11 +90,15 @@ Serve each `HANDBACK`, then start a fresh helper of the same agent with the answ
 Only an `np-planner` after its `ASK` is resumed instead, as `ASK` says.
 
 **Take its commits** (RUL-p817-2). After each hand-back or reply of an agent started in a worktree,
-find it in `git worktree list`: the `.claude/worktrees/agent-*` entry on a `worktree-agent-*` branch,
-while a fan-out runs the joiner's, not a lane's. Run `git cherry-pick --ff $(git merge-base HEAD
-<branch>)..<branch>`; a conflict is `BLOCKED`. Then `git worktree remove --force --force <path>` and
-`git branch -D <branch>`, but for an `np-planner`'s `ASK`: that worktree stays until the planner is
-resumed and hands back again, or a fresh one starts. A hand-back with no worktree is taken as it is.
+find its worktree: the `.claude/worktrees/agent-*` entry on a `worktree-agent-*` branch that `git
+worktree list` gained while it ran, while a fan-out runs the joiner's, not a lane's. Run `git
+merge-base HEAD <branch>`; where that is not the branch's tip, run `git cherry-pick --ff
+<it>..<branch>`, as two plain commands. A conflict is `BLOCKED`, after `git cherry-pick --abort`,
+and so is a worktree that `git -C <path> status --short` shows changed: keep it, since its removal
+would discard what it holds. Then `git worktree remove --force --force <path>` and `git branch -D
+<branch>`, but for an `np-planner`'s `ASK`: that worktree stays until the planner is resumed and
+hands back again, and is removed before a fresh one starts. A hand-back with no worktree is taken as
+it is.
 
 **Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no`, an `np-builder` worker's
 included, is landed before it is served or passed on, but a planner's `ASK`, landed while the author
@@ -128,8 +133,11 @@ The kinds:
 - `ASK`: print the brief, call `AskUserQuestion` with the questions unchanged, and pass the answers
   on unchanged, free text included. For an `np-planner` (RUL-p808-2): note the time (`date +%s`),
   start its land in the background, then ask. Where the answers are in and the land has pushed under
-  240 s after the hand-back, resume that planner with `SendMessage` to its agent id, with the answers
-  and the land's line, and ask no model; otherwise start a fresh one as §3 says.
+  240 s after the hand-back, resume that planner with `SendMessage` to its agent id, with §3's base
+  line first, its base the landed head, then the answers and the land's line, and ask no model;
+  otherwise start a fresh one as §3 says. The reset loses nothing, as the land holds its commits,
+  and puts its worktree on the landed head, so that its next commits are taken alone and its file's
+  check sees a land that rebased them.
 - `WORKER`: start the named agent, prompt unchanged: a project agent on its file's
   model and effort, another on the named model at `effort: "high"`. Pass on its reply.
 - `LANES`: start one `np-builder` per lane in one message, each with
@@ -175,7 +183,8 @@ The kinds:
   background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)):
   its worktree keeps this checkout clean either way.
 - A helper, a worker or the reviewer may still be running when `Agent` returns: end the turn and
-  wait for its hand-back or reply; a launch notice is not one. An agent left in this checkout owns it
-  meanwhile: a stop hook that asks for a commit or a push gets neither, and a one-line reply.
+  wait for its hand-back or reply; a launch notice is not one. Meanwhile a stop hook that asks for a
+  commit or a push gets neither, and a one-line reply: an agent left in this checkout owns it, and
+  commits taken from a reply with no `land:`, such as the reviewer's, wait for the next land.
 - Of a helper's work, read its hand-backs, its note and the plan's ticks.
 - Start no helper or agent while a land or a `RUN` runs.

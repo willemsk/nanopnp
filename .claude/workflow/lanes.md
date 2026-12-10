@@ -73,7 +73,8 @@ join*.
    and sits at `HEAD`, its fan-out's base. Cherry-pick such a branch's commits in the plan's order,
    remove it as *The join*'s step 4 does, and give the workers only the lane items no branch held: a
    lane whose items all came back starts no worker, and where none is left go to *The join*'s step 3.
-   Leave any other worktree, and tell the author of it. Then note the base, `git rev-parse HEAD`,
+   Your own worktree, `git rev-parse --show-toplevel`, under `/np-carry` (RUL-p817-2), is none of
+   them, though it sits at `HEAD`. Leave any other worktree, and tell the author of it. Then note the base, `git rev-parse HEAD`,
    after the last commit before the fan-out (under `/np-carry`, the hand-off note's): each worker
    builds on it.
 2. Start one `np-builder` per lane, both in one message, in the foreground (`run_in_background:
@@ -143,8 +144,8 @@ fresh `np-builder` in its own worktree (RUL-p817-2), from which the main session
    <j>)`, with the records from the workers' replies. An item a worker stopped on stays unticked and
    is built serially after the join, as `main`; a chore ticks nothing and makes such a piece itself
    after the join.
-4. Remove each worktree and its branch: `git worktree remove --force --force <path>`, `git branch -D
-   <branch>`. An agent's changed worktree is locked: one `--force` is refused.
+4. Remove each lane's worktree and its branch, never your own: `git worktree remove --force --force
+   <path>`, `git branch -D <branch>`. An agent's changed worktree is locked: one `--force` is refused.
 5. Land (the core's *Gate and push*); a `/np-carry` helper hands back `DONE` with `land: yes`.
 
 The PR's **Measured** names the lanes and their two estimates beside the measured build, so later
