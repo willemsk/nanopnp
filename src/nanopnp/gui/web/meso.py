@@ -20,7 +20,6 @@ from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.study import STAGES, charge_record
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
-from nanopnp.pipeline.case import resolve
 from nanopnp.plot.data import (
     ChargeVolumes,
     DensityAtoms,
@@ -106,16 +105,7 @@ class MesoModel(ContinuumModel):
 
     def resolved(self) -> ResolvedCase | None:
         """Return the model's case resolved, or None where it does not resolve."""
-        return self._once("resolved", self._resolved)
-
-    def _resolved(self) -> ResolvedCase | None:
-        case = self.case()
-        if case is None:
-            return None
-        try:
-            return resolve(case, base=case.source.base)
-        except REFUSED:
-            return None
+        return self._resolved()
 
     # -- the charge's record ------------------------------------------------------------------
 

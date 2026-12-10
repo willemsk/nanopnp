@@ -64,7 +64,7 @@ class Opened:
     def later(self, key: Hashable, delay_s: float, call: Callable[[], None]) -> None:
         """Run ``call`` once ``delay_s`` seconds have passed, in place of the call ``key`` held.
 
-        The pump runs it on the server's loop, at its first tick after the delay.
+        The pump runs it in a worker thread, at its first tick after the delay.
         """
         with self._lock:
             self._later[key] = (time.monotonic() + delay_s, call)
@@ -100,7 +100,8 @@ async def pump(opened: Opened, events: Events) -> None:
             queue.tick()
         except Exception:
             logger.exception("the queue's tick failed")
-        opened.run_due()
+        # A call due may resolve a case and start a build: off the loop, as a write runs.
+        await asyncio.to_thread(opened.run_due)
         if queue.moved != seen:
             seen = queue.moved
             events.publish(QUEUE_TOPICS)

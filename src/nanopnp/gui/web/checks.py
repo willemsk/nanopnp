@@ -77,7 +77,7 @@ Words = Callable[[_Facts], str]
 
 @dataclass(frozen=True)
 class _Check:
-    title: str
+    title: str | Words
     lines: tuple[Words, ...]
     field: str | Callable[[dict[str, str]], str | None] | None = None
 
@@ -123,6 +123,11 @@ def _domain_field(named: dict[str, str]) -> str | None:
     return _DOMAIN_REMEDY.get(named["name"], _DOMAIN_ELSE)[1]
 
 
+def _reaching(facts: _Facts) -> str:
+    # The reservoir's check runs on the pore's outline and on the shell's ring, an offset its own.
+    return "ion-exclusion shell" if "offset_nm" in facts.numbers else "pore"
+
+
 def _offset_limit(facts: _Facts) -> str:
     room = facts["least_nm"] - facts["h_c_nm"]
     if room <= 0.0:
@@ -154,11 +159,11 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
         "RegionGateError",
         "profile inside the reservoir",
         _Check(
-            "The pore reaches outside the reservoir",
+            lambda f: f"The {_reaching(f)} reaches outside the reservoir",
             _say(
                 lambda f: (
-                    f"A point of the pore is {f.nm('distance_nm')} from the reservoir's "
-                    f"centre. The reservoir radius is {f.nm('radius_nm')}."
+                    f"A point of the {_reaching(f)} is {f.nm('distance_nm')} from the "
+                    f"reservoir's centre. The reservoir radius is {f.nm('radius_nm')}."
                 ),
                 lambda f: f"Make the reservoir radius larger than {f.nm('distance_nm')}.",
             ),
@@ -325,5 +330,6 @@ def said(refusal: Refusal, text: Text) -> Said | None:
             # A check raised without the numbers its words need: the library's words stand.
             return None
         field = check.field(facts.named) if callable(check.field) else check.field
-        return Said(check.title, lines, field)
+        title = check.title(facts) if callable(check.title) else check.title
+        return Said(title, lines, field)
     return None

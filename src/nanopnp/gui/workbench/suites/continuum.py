@@ -241,9 +241,7 @@ class ContinuumSide:
         where = {"root": str(shown.project.root), "model": shown.name, "tool": noun}
         if noun == "region":
             with shown.keyed_once():
-                handles = [
-                    _handle_mark(shown, handle, context.look) for handle in region_handles(shown)
-                ]
+                handles = [_handle_mark(handle, context.look) for handle in region_handles(shown)]
             return scenes.marks(
                 handles=handles,
                 writes={"handle": f"{NAME}/handle", "pick": f"{NAME}/pick"},
@@ -399,7 +397,8 @@ class ContinuumSide:
         if project is None or str(project.root) != root or name not in project.items("continuum"):
             return
         model = ContinuumModel(project, name, self.opened.bench.queue)
-        if model.build_held() is not None:
+        # A held edit's reason stands on Build region; a file that forms no case, in its note.
+        if model.build_held() is not None or model.case() is None:
             return
         if model.building:
             # A cancelled build holds the model until the queue reads its end.
@@ -565,9 +564,11 @@ class _Form:
         progress = model.progress()
         if progress is not None:
             k, n, title, began = progress
-            said = f"Building: stage {k} of {n}, {title}"
-            if began is not None:
-                said += f", started at {time.strftime('%H:%M:%S', time.localtime(began))}"
+            if began is None:
+                said = f"Waiting for the queue: the build walks {n} stages"
+            else:
+                started = time.strftime("%H:%M:%S", time.localtime(began))
+                said = f"Building: stage {k} of {n}, {title}, started at {started}"
             notes.append(FormNote(id="progress", tone="info", lines=[f"{said}."]))
         if self.tool.id == "mesh":
             notes.append(self.gate())
@@ -889,8 +890,9 @@ class _Form:
         return [self.side.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
 
 
-def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401
-    _, value = handle_value(model, handle.id, handle.at_nm)
+def _handle_mark(handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401
+    # The grip stands at the file's value: a face at t/2, an edge or a wall at its radius.
+    value = 2.0 * abs(handle.at_nm) if handle.id.startswith("thickness:") else handle.at_nm
     return {
         "id": handle.id,
         "label": handle.label,

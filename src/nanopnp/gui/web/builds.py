@@ -124,6 +124,8 @@ class _Build:
     """The stages the walk selects, in its order, which a build's progress counts."""
     began: float | None = None
     """When its process started, in seconds since the epoch; None while it waits."""
+    reported: bool = False
+    """Whether the walk has named a stage: until it does, its place is the first of ``order``."""
 
 
 @dataclass
@@ -409,6 +411,7 @@ class BuiltModel:
                 self._keyed.clear()
             if isinstance(event, Stage):
                 build.stage = event.name
+                build.reported = True
             elif isinstance(event, Finished):
                 self.queue.set(build.entry, "done")
                 held.build = None
@@ -456,8 +459,10 @@ class BuiltModel:
         if build is None:
             return None
         order = build.order or (build.stage,)
-        k = order.index(build.stage) + 1 if build.stage in order else 1
-        return k, len(order), STAGE_TITLES.get(build.stage, build.stage), build.began
+        # Until the walk names a stage it is at the first it selects, a molecular one among them.
+        stage = build.stage if build.reported else order[0]
+        k = order.index(stage) + 1 if stage in order else 1
+        return k, len(order), STAGE_TITLES.get(stage, stage), build.began
 
     def unbuilt(self, tool: str) -> str | None:
         """Return why a tool's stage does not run for this model, its state's word, or None."""
@@ -527,10 +532,14 @@ class BuiltModel:
         selected = self._selected(upto) or ()
         order = tuple(stage for stage in walk_order() if stage in selected)
 
+        started: list[float] = []
+
         def start() -> None:
             process.start()
+            # The pump may start the entry before the build below is held, on the server's loop.
+            started.append(time.time())
             if held.build is not None and held.build.process is process:
-                held.build.began = time.time()
+                held.build.began = started[0]
 
         entry = self.queue.add(
             f"{self.name} to {upto}",
@@ -547,6 +556,8 @@ class BuiltModel:
         held.build = _Build(
             process, entry, folder, upto, walked[0] if walked else self.stages[0], order
         )
+        if started:
+            held.build.began = started[0]
         self.queue.pump()
 
     def request(self, case: Path, upto: str) -> RunRequest:
