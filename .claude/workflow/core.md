@@ -1,59 +1,19 @@
 # The workflow core
 
 Each level of `/np-plan`, `/np-implement` and `/np-ship` reads this file, then its own (§8.4.4).
+`WP<n>` reads `WP54` in Phase 4 and `WP5.01` from Phase 5 (§8.4.4).
 
 ## Reading order
 
 Read the plan of the level, then what the level's file lists. `/np-plan` reads
 `docs/plans/current.md` first, then the position page of the stream it plans for,
 `docs/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the stream's page only to
-update it.
+update it. `/np-implement`, `/np-ship` and `/np-carry` then read `package.md` beside this file: *The
+package's PR and branch* finds the package they work on, and *Streams* rules the open streams.
 
 ## The branch
 
 On `main`, switch to this session's development branch. With none, stop and ask before you write.
-
-## The package's PR and branch
-
-`/np-implement` and `/np-ship` work on the head of the package's PR, never inferred from
-`git branch --show-current`. `WP<n>` reads `WP54` in Phase 4 and `WP5.01` from Phase 5 (§8.4.4).
-
-A package has two pull requests (§8.4.4). The plan's, `docs: plan WP<n>: <title>` with no em dash,
-carries the plan, its new requirement identifiers and its ruling record; the author approves the plan
-by merging it. The package's, `feat: WP<n> — <what it delivers>`, carries the build from `main`; the
-steps below find it.
-
-1. Find the PR among the open PRs against `main`: with `wp <n>`, a title with `WP<n>` and an em dash
-   after it; without, a title that names a package.
-   - One match: take it. Several: ask.
-   - None, and the plan is on `main`: `/np-implement` works on the session's branch, on `wp <n>` or
-     else the package the stream's `current.md` names next. Where that branch still holds the merged
-     plan's commits, restart it (`git checkout -B <branch> origin/main`) and land its first commit
-     with `--lease <the sha last pushed>` (step 7 of *Gate and push*).
-   - None, and the plan's PR is open: the plan waits for the author's merge. Stop and say so.
-   - None otherwise: ask for the PR or branch.
-2. Run `git fetch origin <head>`. If a local `<head>` has commits that `origin/<head>` lacks, check it
-   out, keep them, and gate and push them; otherwise run `git checkout -B <head> origin/<head>`.
-   Never reset a branch that holds unpushed commits. Read the plan from this tree.
-3. The command authorises pushes to that head, whatever a session instruction says about its own
-   branch. If the harness refuses the push, stop and say so.
-
-## Streams
-
-§8.4.4 rules the streams: up to three, each one phase, built one package at a time, with one close
-open at a time. `docs/plans/current.md` holds one line per open stream: its phase, its series and a
-link to its page. A phase plan adds the line and its close removes it; no other package edits it,
-however many streams are open. The line holds no state and no next step (the stream's page does).
-A close that leaves no stream open puts `No stream is open.` and the next step in its place, and
-the next phase plan replaces that line. While more than one stream is open:
-
-- `/np-implement`, `/np-ship` and `/np-carry` take `wp <n>`. Without it, ask which package.
-- Edit only your stream's position page, `docs/plans/phase-<p>/current.md`.
-- What your package needs from another stream is named in your phase plan. Until it is merged, the
-  package waits for it, or the phase plan is amended (`/np-plan amend`).
-- A branch behind `main` is brought up to date by `just land <log> --onto-main` (*Gate and push*,
-  step 7), which renumbers each requirement identifier the branch adds under a number `main` holds.
-  Review items, review reports and ruling records are named after their unit and need none.
 
 ## Normativity
 
@@ -61,14 +21,18 @@ the next phase plan replaces that line. While more than one stream is open:
 the plan is wrong. Behaviour the specification does not permit is a **spec amendment**: decide it now
 and write it in the same commit, with the identifier, the NOTE, and an amended tolerance with its
 derivation. Never diverge quietly, and never slacken a tolerance to fit a number (the steward's
-*Tier 2 failures*). State each rule in the present tense; history goes in the log, `CHANGELOG.md`,
+`failures.md`, *Tier 2 failures*). State each rule in the present tense; history goes in the log, `CHANGELOG.md`,
 the plans and §8.2.
 
 ## Models and executors
 
-Each role's model is `CLAUDE.md`'s *Models* (§8.4.5; §8.2.56 BF1, BF9). The author picks a session's
+Each role's model is fixed in `.claude/agents/` (§8.4.5; §8.2.56 BF1, BF9). `/np-plan` asks first, and
+plans on Fable 5.2 at high effort, or on Opus 5.5 at xhigh when Fable's quota is spent; under
+`/np-carry`, a later plan helper runs on the model the author picks for it, Sonnet, Opus or Fable at
+high. Opus 5.5 at high builds and reviews; Sonnet 5.5 at medium ships, fixing a red CI's format and
+lint alone, and runs `/np-carry`'s main session. The author picks a session's
 model, so each pause's prompt names the model of the next step. A survey goes to Sonnet, or to Haiku
-where *Models* allows; read what it returns before you use it. Physics and numerics decisions stay
+where `CLAUDE.md`'s *Models* allows; read what it returns before you use it. Physics and numerics decisions stay
 in this session.
 
 ## Records
@@ -79,7 +43,14 @@ in this session.
 | `specification/history/` | A ruling round's record (`np-plan/rulings.md`) |
 | `knowledge/` | Durable findings (`CLAUDE.md`, *Durable learnings*) |
 | The WP's plan | The current Execution brief; short `> **Outcome — <what changed>.**` annotations that link the evidence; the numbers the plan asks for |
-| `docs/project/review/` | A `REV-<unit>-<k>` file for each item left open that outlives the session (`CLAUDE.md`, *Open items*); none for a small finding |
+| `docs/project/review/` | A `REV-<unit>-<k>` file for each item left open that outlives the session (*Open items* below); none for a small finding |
+
+**Open items** (§8.4.6) outlive the session that found them: a deferral to a later package, a doubt
+only the author can settle, or a finding whose fix is more than a small edit. Each is a file
+`docs/project/review/REV-<unit>-<k>.md` (`REV-6.17-1`, `REV-p641-1` for a chore) until the commit
+that resolves it sets its `status` to `fixed`. A small finding, a doubt among them whose fix moves
+no ruling, gets no item: the session that finds it fixes it, and a review, a ship or a chore is not
+done until it does (§8.2.58 BH1). A PR body is never the only record of an open item.
 
 ## Gate and push
 
@@ -87,48 +58,17 @@ in this session.
 session that runs `/np-plan`, `/np-implement` or `/np-ship` itself, runs `just land` and waits on it.
 A helper of `/np-carry`, the reviewer and a worker commit under the commit hook and land nothing: a
 helper hands back `land: yes`, or `land: onto-main` where the branch is behind `main`
-(`helper.md`). Step 1, and step 7's rewrite by hand, are the committer's.
+(`helper.md`). Step 1, and step 7's rewrite by hand, are the committer's (`land.md`).
 
-**`just land` runs steps 1 to 6**, with `--onto-main` step 7's update first, and stops at the first
-failure (§8.2.56; `.claude/scripts/land.sh`). Start it with Bash `run_in_background`,
+**`just land` runs steps 1 to 6** of `land.md`, beside this file, with `--onto-main` step 7's update
+first, and stops at the first failure (§8.2.56; `.claude/scripts/land.sh`). Start it with Bash `run_in_background`,
 `uv run just land <log>`, then wait in the same turn, in the foreground,
 `until grep -q '^exit ' <log>; do sleep 10; done`, again if the 10-minute limit ends the wait. Its
 last lines are `land: pushed <sha>` or `land: failed at <step>`, and `exit <status>`. Fix a failure
 and land again, or under `/np-carry` give it to a fresh `np-builder`; end the turn only on a push.
-Where `land` cannot run, a session runs the steps by hand:
-
-1. `uv run .claude/scripts/decisions.py --check` passes: each ruling has its one `holds-now.yaml`
-   entry and each review item's file parses. The decisions pages, the review register and the
-   indexes of the plans and reviews are built with the site and never committed; `uv run just
-   records` writes them for a local read (§8.2.67 BQ6).
-2. `git status` is clean.
-3. If the change touches a documentation source, run `uv run just docs` first; it writes the
-   navigation to the ignored `mkdocs.generated.yml` and leaves the tree clean. The sources are
-   `SPECIFICATION.md`, `specification/`, `knowledge/`, `CHANGELOG.md`, `examples/*/README.md`,
-   `data/corrections/`, `docs/` outside `plans/` and `code_reviews/`, `mkdocs.yml`, and docstrings
-   in `src/`.
-4. Rebase on an existing `origin/<head>`, unless step 7 rewrote the branch on `main`.
-5. Run the push gate and push only a tree it passed (§8.4.2; §7.6); a pass of the commit hook never
-   stands in for it.
-   1. Start it with Bash `run_in_background`:
-      `.claude/hooks/gate.sh run > <log> 2>&1; echo "exit $?" >> <log>`, or `uv run just gate <log>`.
-   2. Wait for it as for the land above.
-   3. Push when the log ends in `exit 0`, and end the turn only then: a turn that ends on an
-      unpushed commit trips the environment's stop hook.
-6. Run `git push -u origin <branch>`. On a network failure, retry after 2, 4, 8 and 16 s.
-7. `main` keeps a linear history and takes a pull request only when it is up to date with it
-   (§8.4.4). Bring a branch up to it with `uv run just land <log> --onto-main`, the log first, never
-   a merge. It rebases on `origin/main`, keeps both sides of a Markdown or YAML record where both
-   only added lines, takes `main`'s `uv.lock` and locks again, renumbers each requirement identifier
-   `main` took (`duplicates.py --renumber`), and pushes with a lease. On any other conflict it stops
-   and names the paths: resolve them by hand, then land with `--lease <the sha last pushed>`; a
-   conflict resolved by hand in code is reviewed on its own diff at medium effort. A branch whose
-   commits `main` took in another form, as a plan's PR merged before its build, is rebuilt on
-   `origin/main` from its own new commits (`git cherry-pick`) and landed with
-   `uv run just land <log> --lease <the sha last pushed>`, on the package's own branch only. A tick
-   names no commit (§8.4.4), so a rewrite moves none. A commit an Outcome or a review report names
-   is the pull request's own, kept by `refs/pull/<n>/head`; a merge's rewrite of it is not
-   corrected (RUL-P6.19-4).
+Where `land` cannot run, a session runs the steps by hand, as `land.md` says. Read its step 7 where a
+branch is behind `main`, where `main` took its commits in another form, or where a land stops on a
+conflict.
 
 ## Finishing
 

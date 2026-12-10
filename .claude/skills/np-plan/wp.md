@@ -60,13 +60,6 @@ recommendation first, and record the rulings as `rulings.md` says. A package tha
 sees usually has two to four; a mechanical one may have none, and the report says why. The build's
 and the ship's models are the agents' (§8.2.56 BF1), not the plan's to propose.
 
-**Under `/np-carry`, the plan is two helpers** (§8.2.56 BF2). The first ends here: it writes the
-plan's file with `### Grounding` and drafted `### Decisions`, the author's marked, commits
-`docs: WP<n> plan draft`, gates and pushes, and hands back `ASK` with the note
-(`.claude/workflow/helper.md`). The second, that helper resumed or a fresh one reading the note
-and the draft, as `helper.md` says (RUL-p808-2), records the rulings, writes the rest, runs the
-self-check and finishes.
-
 ## Scope of one work package
 
 One PR, green on tiers 1 and 2 before the stream's next package starts. A package its own PR cannot
@@ -128,7 +121,7 @@ assertion each. An oracle looser than its decision is a defect.
 ### The stream's `current.md`
 
 In `docs/plans/phase-<p>/current.md`, link the planned package and its live dependencies, another
-stream's among them. Edit no other stream's page, nor `docs/plans/current.md` (the core's
+stream's among them. Edit no other stream's page, nor `docs/plans/current.md` (`.claude/workflow/package.md`'s
 *Streams*). The page's word target is in the *Handoff Rules* of `docs/plans/current.md`.
 
 ## Finishing
@@ -144,7 +137,7 @@ stream's among them. Edit no other stream's page, nor `docs/plans/current.md` (t
 4. Open the plan's PR by `.claude/workflow/finish.md`'s *PR contract*, which sets its title. Its In
    brief is the plan's; *What this delivers* says the plan is in and its merge approves it;
    *Verification* ticks the plan's gate and self-check. The author approves by merging, which claims
-   the package on `main`; the build opens its own PR from `main` (the core's *The package's PR and
+   the package on `main`; the build opens its own PR from `main` (`package.md`'s *The package's PR and
    branch*).
 5. Report the path, the PR, the close calls, what the grounding pass changed, each spec amendment and
    the open questions. Then pause as `SKILL.md`'s *The pause* says; `/np-implement` runs in a later

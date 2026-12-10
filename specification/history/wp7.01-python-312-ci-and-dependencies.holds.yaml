@@ -1,6 +1,6 @@
 RUL-7.01-1: 'VER-62; VER-80; §8.1''s Phase 7 row and gate; §2.7''s v0.8 row; its bound is RUL-7.01-4''s'
 RUL-7.01-2: '§2.6; pyproject.toml''s lower bounds'
 RUL-7.01-3: 'superseded by RUL-7.01-6'
-RUL-7.01-4: 'VER-62; VER-80; §8.1''s Phase 7 row and gate; §2.7''s v0.8 row; §8.4.4; the fold''s bound (`merge_number_stability.py --update`); CONTRIBUTING.md''s Updating a dependency'
+RUL-7.01-4: 'VER-62; VER-80; §8.1''s Phase 7 row and gate; §2.7''s v0.8 row; §8.4.4; the fold''s bound (`merge_number_stability.py --update`); `docs/project/updating-a-dependency.md`, which CONTRIBUTING.md''s Updating a dependency points to'
 RUL-7.01-5: 'FR-09; FR-10; VER-62; §5.2.2''s note on the region''s grid'
 RUL-7.01-6: 'open: the first nightly run after the merge; §8.2.50 AZ8 and §7.6 stand'

@@ -6,25 +6,25 @@
 |---|---|
 | ask the author | hands back `ASK` |
 | start an agent: an item's worker, `np-builder` for a fix, a read | hands back `WORKER` |
-| start a plan's two lanes (`lanes.md`, *The fan-out*) | hands back `LANES` |
+| start a plan's two lanes (`lanes-build.md`, *The fan-out*) | hands back `LANES` (`handbacks.md`) |
 | run the `/code-review` hunt, or start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
 | land, gate and push | commits, and gives its next hand-back `land: yes`, or `onto-main` where the branch is behind `main` |
 | read CI after committing | hands back `WAIT` with `land: yes` first: the PR's checks are still the old head's |
 | wait for CI, schedule a check-in | hands back `WAIT` |
-| run a command of over about 4 minutes that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
-| publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4) |
-| read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5) |
+| run a command of over about 4 minutes that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` (`handbacks.md`) |
+| publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4; `handbacks.md`) |
+| read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5; `handbacks.md`) |
 | make the task list (`np-implement/wp.md`) | leaves it to the main session; sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
 | run `checkpoint.sh`, subscribe or unsubscribe, cancel a check-in | skips it |
 | print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
 
 **You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):
 follow that line first. Your commits stay on your worktree's branch; the main session takes them
-before it lands, so the note and the plan's ticks you commit reach it that way. Skip the core's
-checkout of the package's branch (*The package's PR and branch*, step 2): that branch is the main
-checkout's, and a commit on it there would move it under that checkout. A path the level's files
-put under `<git dir>` goes under `$(git rev-parse --git-common-dir)`: your worktree's own git
-directory goes with the worktree.
+before it lands, so the note and the plan's ticks you commit reach it that way. Skip the checkout of
+the package's branch (`package.md`, *The package's PR and branch*, step 2): that branch is the main
+checkout's, and a commit on it there would move it under that checkout. A path the level's files put
+under `<git dir>` goes under `$(git rev-parse --git-common-dir)`: your worktree's own git directory
+goes with the worktree.
 
 **Every hand-back ends you** (§8.2.56 BF2). A fresh helper of your agent goes on from your hand-off
 note, so write it to need nothing else of this session. Only an `np-planner`'s `ASK` may instead be
@@ -43,8 +43,7 @@ names the land's push gate, the carried tests or Tier 2, run the test files the 
 any `ci` test file its code reaches (a browser test of a screen it changes, a heavy benchmark of the
 numerics it changes), a browser test with `NANOPNP_REQUIRE_BROWSER=1` so that it fails rather than
 skips where no browser launches (`NANOPNP_CHROMIUM` names one where Playwright's own is absent),
-commit, and hand back with `land: yes`. A `RUN` names its tests by file or node id, with `--slow` where one is `slow`, and never
-a marker selection or the carried tests, which the land already runs.
+commit, and hand back with `land: yes`.
 
 ## The hand-off note
 
@@ -73,26 +72,19 @@ land: <yes | no | lease <sha> | onto-main>
 ```
 
 `land:` is `yes` where you committed since the last push; `lease <sha>` where you rewrote the branch
-on `main`, with the sha last pushed (the core's *Gate and push*, step 7); `onto-main` where the
+on `main`, with the sha last pushed (`land.md`, step 7); `onto-main` where the
 branch is behind `main`; else `no`. The next helper's prompt ends with the land's `land: pushed <sha>`,
 the branch's `HEAD`.
 
 - `ASK`: the round's brief, then a fenced JSON array of at most three questions in
   `AskUserQuestion`'s shape, as `.claude/workflow/author.md` writes them.
 - `WORKER`: `agent: <type>`, `model: <name>` (none for a project agent), then its whole prompt.
-- `LANES`: `base: <sha>`, then per lane, in the join's order, `lane: <L>` and its whole prompt
-  (`lanes.md`, *The fan-out*). The next helper joins.
 - `REVIEW`: `agent: np-reviewer`; `effort: medium` for the review of a pulled-in finding (BF8) or of
   a small finding fixed after the review (§8.2.58 BH1); then the whole prompt. A full review's prompt
   ends `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1); a second
   start of the same review writes them in.
 - `WAIT`: `pr: <number>` and the steward's check-in delay.
-- `RUN`: the command, its output to a log under `$(git rev-parse --git-common-dir)`, by its
-  absolute path; it writes no tracked file.
-- `PUBLISH`: `folder:` the built page's folder (`<s>/digest/<topic>/out/`, or where `digest.py
-  build` wrote it); `topic:`; `round:`; `url-file:` `<s>/gallery/<topic>/url`; `url:` from that
-  file for a later round, or `none`.
-- `MARKS`: `url:`, `topic:`, `round:` the round to collect, and `digest:` its `digest.json`.
+- `LANES`, `RUN`, `PUBLISH`, `MARKS`: the body its section of `handbacks.md`, beside this file, gives.
 - `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary or
   the ship's report whole.
 - `BLOCKED`: the reason, whether the tree is clean, and the command that continues.

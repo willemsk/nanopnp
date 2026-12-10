@@ -20,11 +20,11 @@ Commit nothing in this turn.
    `vX.Y.0` tag is published or is the author's next step. If not, say so **first**, and put the close
    first in the round. Either finish it, or get a ruling that Phase n overlaps it and what Phase n must
    not do before it lands.
-3. Versions agree, as `rulings.md` says.
+3. Versions agree, as `round.md` says.
 
 ### 2. Collect what the phase inherits
 
-Read what `rulings.md`'s *What a phase inherits* lists. Keep a list of each item that needs a decision.
+Read what `round.md`'s *What a phase inherits* lists. Keep a list of each item that needs a decision.
 
 ### 3. Survey the codebase and put the decisions to the author
 
@@ -32,7 +32,7 @@ Read what `rulings.md`'s *What a phase inherits* lists. Keep a list of each item
    exists, what is refused today with the name of a later phase, and which seams take what the phase
    needs. From it, write the **"true of the codebase today"** list yourself: about five facts, each
    with its file and function.
-2. Draft the decisions and put them to the author, as `rulings.md` says.
+2. Draft the decisions and put them to the author, as `round.md` says.
 
 ## Turn 2 — the write-up
 
@@ -75,13 +75,13 @@ estimate moved.
 Target 2,500 words, up to 10% over, without the report (§8.4.4). Review checks each phase plan from Phase 4 on against these
 caps (§8.2.11 L7).
 
-**`docs/plans/current.md` and the stream's page** (the core's *Streams*):
+**`docs/plans/current.md` and the stream's page** (`.claude/workflow/package.md`'s *Streams*):
 
 - Write `docs/plans/phase-<n>/current.md`, the stream's position page: its In brief, and its Position
   with Phase n planned and `/np-plan wp <n>` next, within the *Handoff Rules* of `current.md`.
 - In `docs/plans/current.md`, add Phase n's stream line beside those of the streams still open, up to
   three (§8.4.4), in place of the line `No stream is open.` where there is one: its phase, its series
-  and a link to its page, with no state and no next step, which the stream's page holds (the core's
+  and a link to its page, with no state and no next step, which the stream's page holds (`package.md`'s
   *Streams*). Replace the "not to be re-decided" entries that the rulings supersede.
 - The plan names, for each package, what it needs from another open stream and the package that
   delivers it.
@@ -91,7 +91,7 @@ caps (§8.2.11 L7).
 
 1. Commit on the working branch: `docs: Phase <n> plan and the author's rulings (P<n>.<k>)`, with the
    identifiers and ruling numbers in the body.
-2. Gate, push and open the PR as `rulings.md`'s *Finishing* says. Its body names the package sequence.
+2. Gate, push and open the PR as `round.md`'s *Finishing* says. Its body names the package sequence.
    The author merges it before the first package is planned.
 3. Report these, then stop:
    - the paths and the PR;

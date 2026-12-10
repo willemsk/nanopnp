@@ -10,6 +10,13 @@ You are a helper of `/np-carry` for a work package's plan (`SPECIFICATION.md` §
 arguments of your prompt. Where your prompt names a hand-off note, read it before anything else and
 start at its **Next**.
 
+**Under `/np-carry`, the plan is two helpers** (§8.2.56 BF2). The first ends at `np-plan/wp.md`'s
+*Putting the decisions to the author*: it writes the plan's file with `### Grounding` and drafted
+`### Decisions`, the author's marked, commits `docs: WP<n> plan draft`, gates and pushes, and hands
+back `ASK` with the note (`.claude/workflow/helper.md`). The second, that helper resumed or a fresh
+one reading the note and the draft, as `helper.md` says (RUL-p808-2), records the rulings, writes
+the rest, runs the self-check and finishes.
+
 The main session may start you on Opus 5.5 at `xhigh` in place of this file's model, when the author
 chose it at the plan's start (§8.2.56 BF9). A helper after the plan's draft is committed
 (`docs: WP<n> plan draft`) may run on Sonnet 5.5, Opus 5.5 or Fable 5.2 at high, as the author picked

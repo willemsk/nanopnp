@@ -9,10 +9,10 @@ runs before the commit (§8.2.56 BF3).
 
 ## The review
 
-1. **The head.** For `wp`, take the plan's open PR, `docs: plan WP<n>: <title>` (the core's *The
+1. **The head.** For `wp`, take the plan's open PR, `docs: plan WP<n>: <title>` (`.claude/workflow/package.md`'s *The
    package's PR and branch*). For another level, take the open PR whose title is the level's commit
    subject. Fetch it and check out
-   its head as the core says. The tree is clean. Read the plan, `docs/plans/current.md` and the
+   its head as `package.md` says. The tree is clean. Read the plan, `docs/plans/current.md` and the
    stream's `docs/plans/phase-<p>/current.md` from it.
 2. **The review.** For `wp`, run *The self-check* below and write its result as the report. For
    another level, call the skill directly from this session, never inside an `Agent`:

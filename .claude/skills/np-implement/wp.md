@@ -7,7 +7,7 @@ when the author sets `NANOPNP_AUTO_SHIP=1` and the session runs on the ship's mo
 
 ## Load the brief
 
-1. Find the package's PR and branch (the core). Then read the WP's plan whole.
+1. Find the package's PR and branch (`.claude/workflow/package.md`). Then read the WP's plan whole.
    - Its decisions are binding, subject to the specification. If a decision is wrong, correct it in the
      brief and in the specification.
    - Its `### Grounding` is what the code held when the plan was written. If a fact is no longer true,
@@ -34,25 +34,13 @@ no task, a deferred item's included, and adds a task only for a step of its stre
 **`finish.md`**, beside this file, holds the compaction checkpoint, *Keeping the record straight* and
 *Finishing*. Read it when each checkpoint comes, or when the last item is done, and not before then.
 
-**Sub-agent items** (§8.2.16 R6, R11). If an item's **Executor** names a sub-agent, give the item to a
-new agent of that type and model (Agent tool). Give it:
-
-- the item's text and its done-criterion;
-- the plan's *Implementation details* for the item;
-- the clauses the item cites;
-- this file's *How the work lands*.
-
-Items marked `main` stay in this session.
-
-- The worker edits, runs the item's checks and commits. It replies with the commit and the checks it
-  ran, and nothing more. This session ticks the item.
-- Before the next item, run the item's check again yourself. If it fails, revert the commit and give
-  the item to a new worker once, then to the next model.
-- Do not read the worker's files into this session.
+**Sub-agent items** (§8.2.16 R6, R11). An item whose **Executor** names a sub-agent goes to a new agent
+of that type and model, as `sub-agent.md` beside this file says. Items marked `main` stay in this
+session.
 
 **Lane items** (RUL-p722-1). An item whose executor names a lane is built in its lane's worktree, at
 once with the other lane's, and joined: where the first unticked item is a lane item and the join
-item is unticked, read `.claude/workflow/lanes.md` and follow its *The fan-out*, or, where the lanes'
+item is unticked, read `.claude/workflow/lanes-build.md` and follow its *The fan-out*, or, where the lanes'
 replies are in your prompt or your hand-off note, its *The join*. A helper of `/np-carry` hands back
 `LANES` at the fan-out. A lane item left unticked after the join is
 built here, serially.
@@ -74,21 +62,9 @@ several commits. Where this file or
 `finish.md` says to gate and push, a session run directly lands as the core says; a helper of
 `/np-carry` commits and hands back with `land: yes`, and the main session lands (§8.2.56 BF11).
 
-An item that changes a screen (`src/nanopnp/gui/`, the front end, `docs/design/`) runs `/np-gui render
-<target>` and reads each changed screen before its commit; before it builds the screen it reads the
-`impeccable:impeccable` craft floor, where the host has the plugin (`/np-gui`). A page error or a failed check stops the
-item.
-
-**A screen or a message.** Before the commit of an item that writes a string a user reads or a screen,
-check it against the standing rules (`docs/design/workbench.md`):
-
-- no requirement, ruling or finding identifier or section number in the string; the identifier goes
-  to the error's `rule`, a comment at the line or the documentation (WB-80);
-- plain words, no Python repr of a list or a mapping, a constraint as a short formula (WB-81);
-- a form's row on one line with its unit and reset icon, its words across the panel (WB-82);
-- a child row set in under its parent with a guide line (WB-83); a long name in a table on one line,
-  whole in its tooltip (WB-84); a key on a plot of two series or more (WB-85); a title on its
-  content's left edge (WB-86).
+**A screen or a message.** An item that changes a screen (`src/nanopnp/gui/`, the front end,
+`docs/design/`), or writes a string a user reads, first reads `screens.md` beside this file, and
+follows it before its commit.
 
 Write the tests of an item with the item, from the plan's *Verification* rows. The plan commits no
 tests. Each test is in the test scope and is named as `CLAUDE.md`'s *Testing* says (§8.2.13 N1).

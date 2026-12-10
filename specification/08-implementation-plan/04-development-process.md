@@ -216,7 +216,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   §8.2.61 BK1, BK2; `.claude/workflow/finish.md`)
 * `just land` runs the push's mechanics in one command: the records' check, the
   documentation build where a source changed, the rebase, the push gate and the push with retries
-  (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*). A main session runs it,
+  (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*; `.claude/workflow/land.md`). A main session runs it,
   `/np-carry`'s or one that runs a command itself; a helper never does. (§8.2.56 BF1, BF11)
 * `main` takes a pull request only when it is up to date with it. A pull request behind `main` is
   brought up to date with GitHub's *Update branch* button, or with `just land <log> --onto-main` where
@@ -304,7 +304,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   package adds is born in the plan's pull request, with its rows in its tier's table and the
   traceability matrix, and so is the package's ruling record; a ruling taken at the build or the ship
   is a row of that record. (§8.2.67 BQ3, BQ9; the concurrent-development plan, D4;
-  `.claude/workflow/core.md`, *The package's PR and branch*)
+  `.claude/workflow/package.md`, *The package's PR and branch*)
 * A choice put to the author carries what a reader who does not code needs to judge it: what is
   decided and why it is open, and for each option what the user gets, what it costs, how hard it is
   to undo and what it touches, with the recommendation's reason and what would change it. A

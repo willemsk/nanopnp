@@ -6,7 +6,7 @@ tools: Read, Grep, Glob
 omitClaudeMd: true
 ---
 You are given a log file path. Return three things: the failing step; the first error, quoted
-verbatim with its line number; and the failure class, quoted from `.claude/skills/steward/SKILL.md`
+verbatim with its line number; and the failure class, quoted from `.claude/skills/steward/failures.md`
 under *Failure classes*, with its line number. The caller confirms the class on your quoted lines
 before it stands down on a failure. A Tier 2 failure you label only "physics evidence: main session" and do
 not explain. If no class fits, say so and quote the nearest. Propose no fix.

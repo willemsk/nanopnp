@@ -9,8 +9,8 @@ CI's format and lint; the reviewer and `np-builder` write every other fix. As `n
 
 Run `.claude/hooks/checkpoint.sh clear`.
 
-1. Find them as the core's *The package's PR and branch* says. With no open match, look among the
-   closed PRs (`pulls?state=closed`) by the same title rule; a merged one goes to §7.
+1. Find them as `.claude/workflow/package.md`'s *The package's PR and branch* says. With no open match, look among the
+   closed PRs (`pulls?state=closed`) by the same title rule; a merged one goes to `merged.md` beside this file.
 2. No PR, and the branch holds nothing past `origin/main`: stop. A plan on `main` is not a build.
 3. **Resuming.** Where the PR's **Verification** records a completed review and the commits after
    its reviewed head are only hand-off notes, the reviewer's, `docs: WP<n> review recorded` and
@@ -27,7 +27,7 @@ proves nothing. Confirm:
   `git diff origin/main... -- CHANGELOG.md knowledge/log.md` is empty, but at a phase's close.
 
 On `main`, or at `origin/main`: stop and ask. Behind `main`: `uv run just land <log> --onto-main`
-(the core's *Gate and push*, step 7). A conflict it cannot repair is resolved by hand on the
+(`.claude/workflow/land.md`, step 7). A conflict it cannot repair is resolved by hand on the
 author's word, and a resolution in code is reviewed on its own diff at medium effort.
 
 ## 2. Push
@@ -122,23 +122,3 @@ Where another stream has a PR open, say that the second to merge is first brough
 author's, and the repository tags it (§8.4.1).
 
 Cancel each fallback check-in, unsubscribe, and stop. A later `/np-ship` resumes and subscribes again.
-
-## 7. After the merge
-
-`.github/workflows/tag.yml` tags the merged commit and starts its release; this session pushes and
-dispatches nothing.
-
-1. `git fetch origin main --tags`. The merged commit is the PR's `merge_commit_sha`, or under a
-   rebase merge its last commit on `main`.
-2. Report the lowest tag `git tag --contains <merged commit>` lists, with its `tag.yml` run and the
-   `release.yml` run it started. A cancelled run is tagged at the next push, on that push's commit:
-   say so.
-3. Where the package added `changelog.d/wp<n>.md` and no tag holds the commit, or a run failed,
-   report it with the run's link and the author's repair, `<tag>` from
-   `.github/scripts/next_tag.sh <merged commit>`:
-
-   ```bash
-   gh workflow run tag.yml --ref main -f tag=<tag> -f sha=<merged commit>
-   ```
-
-   Then stop.

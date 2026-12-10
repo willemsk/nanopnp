@@ -476,7 +476,7 @@ BE3: the WP6.06 plan
 BE4: '§5.2''s NOTE on stage 1; VER-48'
 BE5: '§5.2''s NOTE on stage 1; VER-48'
 BE6: '§5.2''s NOTE on stage 1; IF-02''s NOTE on preparation; VER-48'
-BF1: '§8.4.4; §8.4.5; `CLAUDE.md` *Models*; its planning model amended by BF9'
+BF1: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; its planning model amended by BF9'
 BF2: '§8.4.4; §8.4.5; its "no helper is resumed" amended by RUL-p808-2'
 BF3: §8.4.4
 BF4: '§8.4.4; §8.4.5; its no code-review fork amended by BK1'
@@ -484,22 +484,22 @@ BF5: '§8.4.4; its review''s model and effort amended by BF8, its rows for small
 BF6: '§8.4.5; its plugins are the account''s, not the project''s to disable'
 BF7: the WP6.07 plan
 BF8: §8.4.4; §8.4.5
-BF9: '§8.4.4; §8.4.5; `CLAUDE.md` *Models*; amended for a plan''s later helpers by RUL-p683-1'
+BF9: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; amended for a plan''s later helpers by RUL-p683-1'
 BF10: 'the Phase 6 plan; the WP6.07 plan; §8.4.1, unchanged'
-BF11: '§7.6; §8.4.2; §8.4.4; §8.4.5; `CLAUDE.md` *The gate* and *Implementation workflow*'
+BF11: '§7.6; §8.4.2; §8.4.4; §8.4.5; `CLAUDE.md` *The gate*; `.claude/workflow/core.md`, *Gate and push*'
 BG1: '§8.4.4; `.claude/skills/np-chore/`'
 BG2: '§8.4.4; `.claude/skills/np-chore/`; §8.2.56 BF11 stands; its worktree refusal amended by BH1; set aside for one chore by BQ8; its "where no carry is running" amended by BQ3'
 BG3: '§8.4.4; `.claude/agents/np-reviewer.md`; `.claude/skills/np-chore/`; its rows for small findings and its failed land amended by BH1'
 BG4: '§8.4.4; its rebase at the ship amended by BQ7'
 BG5: '§8.4.4; `ci.yml`; `.claude/skills/np-chore/`'
 BG6: '§8.4.4; §8.4.5; `.claude/skills/np-chore/`'
-BH1: '§8.4.4; §8.4.6; `CLAUDE.md` *Open items*; `.claude/agents/`; `.claude/skills/`; `.claude/workflow/`'
+BH1: '§8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*; `.claude/agents/`; `.claude/skills/`; `.claude/workflow/`'
 BI1: 'VER-80; the Phase 6 plan'
 BI2: 'VER-80; §7.6''s NOTE on the per-push selection'
 BJ1: spent
 BJ2: spent
 BJ3: spent
-BK1: '§8.4.4; §8.4.5; `CLAUDE.md` *Implementation workflow*; `.claude/agents/np-reviewer.md`; `.claude/skills/`'
+BK1: '§8.4.4; §8.4.5; `.claude/agents/np-reviewer.md`; `.claude/skills/`'
 BK2: §8.4.4
 BK3: '§8.4.4; `.claude/skills/np-chore/`; its paths widened by BK4'
 BK4: '§8.4.4; `.claude/skills/np-chore/`; its paths widened by BK5'
@@ -522,12 +522,12 @@ BO1: 'NUM-22 and its NOTE on the preconditioner; the Phase 6 plan''s WP6.15 entr
 BP1: 'VER-84; its NOTE; the Phase 6 plan'
 BQ1: '§8.4.4; §8.4.5'
 BQ2: '§8.4.4, its two doors; §8.4.5; `.claude/skills/np-adopt/`; `CONTRIBUTING.md`, *Two doors*; `guard.yml`; AY5 stands; its report of a bot''s comment amended by RUL-p808-3'
-BQ3: '§8.4.4; `core.md`, *Streams*; `docs/plans/current.md` and each `docs/plans/phase-<n>/current.md`; `np-chore` refuses on its own checkout alone; `mirror_items.py`''s `in-progress`'
+BQ3: '§8.4.4; `package.md`, *Streams*; `docs/plans/current.md` and each `docs/plans/phase-<n>/current.md`; `np-chore` refuses on its own checkout alone; `mirror_items.py`''s `in-progress`'
 BQ4: '§8.4.1; §2.7''s Versioning NOTE; `CONTRIBUTING.md`, *Versions and releases*; `CHANGELOG.md`''s head'
 BQ5: '§8.4.6; `docs/project/review/`; `findings.py`, `decisions.py`, `duplicates.py`, `mirror_items.py`'
 BQ6: '§8.4.4, §8.4.5, VER-79; `decisions.py`, `index_records.py`, `generate.py`; the site is Read the Docs'
 BQ7: '§8.4.4; `land.sh --onto-main`; `main`''s ruleset, its `CI result` check under the strict policy (REV-295, fixed)'
 BQ8: spent
-BQ9: '`np-plan/rulings.md`; §8.4; §8.4.4; §8.4.6; `CLAUDE.md`; `duplicates.py --renumber`, `keep_both.py`, `land.sh --onto-main`'
+BQ9: '`np-plan/rulings.md`; §8.4; §8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*; `np-reviewer.md`; `duplicates.py --renumber`, `keep_both.py`, `land.sh --onto-main`'
 BQ10: '§8.4.4; `conflicts.yml`; `steward/SKILL.md`'
 BQ11: '§8.4.1; `tag.yml`, `next_tag.sh`, `release.yml`'
