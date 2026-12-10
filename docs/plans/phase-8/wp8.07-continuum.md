@@ -335,6 +335,8 @@ WP8.09.
   > dark shots are unjudged. The crops were checked by eye in this session, not by describer agents. Two faults
   > seen while choosing are not cards: Region's key lists the domains as Protein, Membrane, Electrolyte, and
   > Mesh's as Electrolyte, Protein, Membrane, against D10; and Expose's empty choice reads "Select an item".
+  > The main session published it as a new page, round 1 with the `db` capability, at
+  > <https://claude.ai/artifact/Wq1xGJEjzVk82bSz8VbYVq>.
 - [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
 
