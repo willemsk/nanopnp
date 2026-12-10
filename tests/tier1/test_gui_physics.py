@@ -142,7 +142,12 @@ def test_ver104_a_each_state_shows_each_tools_form_and_view_with_no_error_or_out
             refused = page.locator(VIEW_REFUSAL).all_text_contents()
         finally:
             page.close()
-        outside = [url for url in asked if not url.startswith(f"{found.origin}/")]
+        # A blob of the page's own origin is a file the molecule read, swapped in memory.
+        outside = [
+            url
+            for url in asked
+            if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
+        ]
         assert banners == 0
         assert all(count >= 1 for count in drawn_views.values()), drawn_views
         assert all(count >= 1 for count in formed.values()), formed
