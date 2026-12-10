@@ -52,6 +52,8 @@ const HIT_PROBE_PX = 8;
 // An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
 const FINE_NM = 0.01;
 const COARSE_NM = 0.1;
+// The margin, in CSS pixels, around what a handle brought into view is framed with.
+const BRING_MARGIN_PX = 24;
 const PAN_SHARE = 0.1;
 const SCALE_LIMITS = [1e-3, 1e7];
 // How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
@@ -559,9 +561,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const [low, high] = handle.span_nm;
     const [rs, zs] = handle.axis === "r" ? [[handle.at_nm], [low, high]] : [[low, high], [handle.at_nm]];
     const box = [Math.min(r0, ...rs), Math.max(r1, ...rs), Math.min(z0, ...zs), Math.max(z1, ...zs)];
+    // A margin keeps a grip on the box's edge whole inside the plot, within reach of the pointer.
     const scale = Math.min(
-      at.plot.width / Math.max(box[1] - box[0], 1e-9),
-      at.plot.height / Math.max(box[3] - box[2], 1e-9),
+      Math.max(at.plot.width - 2 * BRING_MARGIN_PX, 1) / Math.max(box[1] - box[0], 1e-9),
+      Math.max(at.plot.height - 2 * BRING_MARGIN_PX, 1) / Math.max(box[3] - box[2], 1e-9),
     );
     camera = { centre: [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], scale };
     fitted = false;
@@ -1147,6 +1150,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         layers: scene?.head.layers.map((layer) => layer.id) ?? [],
         shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
         triangles: drawing.triangles(),
+        outlined: drawing.outlined(),
         picked:
           scene?.head.layers
             .filter((layer) => (layer.kind === "lines" || layer.kind === "regions") && layer.role === "picked")

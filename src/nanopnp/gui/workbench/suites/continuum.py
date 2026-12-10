@@ -249,10 +249,10 @@ class ContinuumSide:
                 context=where,
             )
         probes = []
-        at = self.look(shown)["probe"]
-        if noun == "mesh" and at is not None:
+        look = self.look(shown)
+        if noun == "mesh" and look["probe"] is not None:
             with shown.keyed_once():
-                probes.append(_probe_mark(shown, at))
+                probes.append(_probe_mark(shown, look["probe"], look["colour"]))
         return scenes.marks(
             probes=probes,
             writes={"probe": f"{NAME}/probe", "pick": f"{NAME}/pick", "clear": f"{NAME}/clear"},
@@ -882,7 +882,8 @@ def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, ob
     }
 
 
-def _probe_mark(model: ContinuumModel, at: tuple[float, float]) -> dict[str, object]:
+def _probe_mark(model: ContinuumModel, at: tuple[float, float], colour: str) -> dict[str, object]:
+    # The probe's value is the quality the elements are coloured by; SICN by material.
     r_nm, z_nm = at
     element = mesh_element_at(model, r_nm, z_nm)
     sicn, gamma = mesh_quality(model, "sicn"), mesh_quality(model, "gamma")
@@ -891,7 +892,7 @@ def _probe_mark(model: ContinuumModel, at: tuple[float, float]) -> dict[str, obj
     return {
         "r_nm": r_nm,
         "z_nm": z_nm,
-        "value": float(sicn[element]),
+        "value": float((gamma if colour == "gamma" else sicn)[element]),
         "text": f"Element {element}: SICN {sicn[element]:.3f}, gamma {gamma[element]:.3f}",
     }
 
