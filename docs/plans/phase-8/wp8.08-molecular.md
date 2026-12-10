@@ -343,6 +343,12 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > filter or in its readout. Prepare's deposited file stands with no axis by design, the axis drawn once stage 1 has
   > aligned it. VER-106 (f) waits for the molecule before it picks by the keys: a race seen once in five runs.
 
+  > **Outcome — the review.** [The report](../../code_reviews/wp8.08.md): eight findings, seven fixed (a variant's
+  > save clears the parent's staged edits; a chain click keeps `+` groups; the colours reload on a charge or radius
+  > edit; a refused file is not copied; a refused residue leaves the box; the docstring is one line; one test outside
+  > the test scope dropped). Left to the author, REV-8.08-3 (staged edits outlive a recreated model, WP8.17). Measured:
+  > 2 sessions, 19 sub-agents, 10.5 agent hours.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |

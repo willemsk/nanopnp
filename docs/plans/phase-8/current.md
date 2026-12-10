@@ -2,7 +2,7 @@
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.06 delivered and merged, the
 last as `v0.9.0-alpha.4`; the rebuild planned as WP8.03 to WP8.19; WP8.07, Continuum, merged as `v0.9.0-alpha.5`;
-WP8.08, Molecular, built on 10 December 2026, its pull request #816 waiting for the review.** Navigation;
+WP8.08, Molecular, built and reviewed on 10 December 2026, its pull request #816 waiting for CI and the merge.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -47,9 +47,9 @@ verdicts on the cards are in and every check passes.
   ([the record](../../design/audit/wp8.07.json)); its digest ruled
   ([the record](../../design/reviews/2026-12-10-continuum.md)); reviewed ([the report](../../code_reviews/wp8.07.md)).
   Open: REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls).
-- **WP8.08, Molecular, is built** ([its plan](wp8.08-molecular.md);
+- **WP8.08, Molecular, is built and reviewed** ([its plan](wp8.08-molecular.md);
   [RUL-8.08-1 to RUL-8.08-3](../../../specification/history/wp8.08-molecular.md)): VER-106 passes; every mark is met
   ([the record](../../design/audit/wp8.08.json)); its digest ruled
-  ([the record](../../design/reviews/2026-12-10-molecular-2.md)). Open: REV-8.08-1 (WP8.17), REV-8.08-2 (WP8.09).
-- **Next:** the review, `/np-ship wp 8.08`, on pull request #816.
+  ([the record](../../design/reviews/2026-12-10-molecular-2.md)); reviewed ([the report](../../code_reviews/wp8.08.md)); to merge as `v0.9.0-alpha.6` if next after WP8.07. Open: REV-8.08-1 and REV-8.08-3 (WP8.17), REV-8.08-2 (WP8.09).
+- **Next:** CI green on pull request #816, then the merge; then WP8.09.
 - **Waiting on the author:** the merge of #816, after the review.
