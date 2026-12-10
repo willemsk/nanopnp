@@ -66,8 +66,8 @@ it. A mount that throws or rejects shows its reason in the view's panel.
 
 A view does not draw its settings: its handle's `properties()` returns a `Form`, which the workbench draws
 in the properties pane while the view is active, and a tool's `pane()` returns one for its suite. A form
-is sections of `Field`s, each a number with its unit, a text, a choice or a toggle, with its default and
-its changed mark. The workbench draws each field's reset where the field gives `reset`, and calls `set`
+is sections of `Field`s, each a number with its unit, a text, a choice, a toggle or a file, with its default
+and its changed mark. The workbench draws each field's reset where the field gives `reset`, and calls `set`
 with each value the user commits; a `set` that rejects with `{refusal}` shows the refusal at the field.
 After a value changes, `workbench.views.changed(id)` has the pane read the form again. A field's `terms`
 name the glossary's terms its help uses. The example's one toggle, *List the studies*, is such a field.
@@ -76,7 +76,11 @@ A field's value is null where it is unset, and an unset number is drawn empty. A
 one sentence under its box, such as what an empty value stands for; `held`, why it cannot be changed
 now, which draws it disabled with the reason under it; and `aside`, a sentence set aside beside it with
 the outlined diamond, as a value the model does not apply. A choice's option may be `held` with its
-reason too. A refusal's `tone` is `blocks`, drawn as an error, where it stops a build, and `preview`,
+reason too. A `file` field is drawn as the file's name with two buttons: *Browse…* opens the workbench's
+listing of the folders of the computer it runs on, in the field's `folder`, its files those whose names end in
+one of `accepts`, and `set` gets the path chosen; *From this computer…* opens the browser's own picker, and
+`send` gets `{name, data}`, the file's bytes in base64. A file over 64 MB is not sent: the field says to put it
+on the workbench's computer and browse to it. A refusal's `tone` is `blocks`, drawn as an error, where it stops a build, and `preview`,
 drawn in the warning colour with ●, where it only warns. A section holds, in order, its `notes`, each
 with its tone, its title, its sentences, a list, its actions and a `detail`, sentences folded under
 *Details* one click away, as a library's full message beside the note's own words; its fields; its `tables`, each one box
@@ -100,7 +104,8 @@ kind, a molecular model's under Molecular, a continuum model's under Meso and Co
 under Physics and a study's under Study; an item's own row stands for the suite's first tool. The
 properties pane shows the selected tool's form, titled by the item and the tool. A tool's `views(item)`
 names the views it opens for the item, each a kind and a subject: selecting its row opens each that is
-not open and brings the first forward, and a suite shown the first time opens its first tool's for the
+not open and brings the first forward; a view that names `beside`, `right` or `down`, and is opened where the
+workspace has one area, stands in a second area to the right of or under it, as a table beside a molecule, and a suite shown the first time opens its first tool's for the
 open item of its kind. A tool's `paths` are the case paths its form holds: a link in the problems or the
 changed values, or the command `app:show-field` with `{item, path}`, selects the row of the tool whose
 paths hold the path and focuses its field.
@@ -110,15 +115,16 @@ returns: `served: {read: "form", write: "set"}` names the two. The workbench cal
 and `tool`, and builds the form from the plain data it returns, which
 `nanopnp.gui.workbench.forms.ServedForm` and its parts model; a field's `resets` offers its reset. It calls
 the write with `root`, the folder of the project the page laid out, `item` and `tool`, and one of
-`{field, value}`, `{field, reset: true}` and `{action}`. A write that refuses shows its refusal at the
-field, or for an action in a notice. The workbench reads the form again after its own write and on each
+`{field, value}`, `{field, file}`, `{field, reset: true}` and `{action}`. A write that refuses shows its
+refusal at the field, or for an action in a notice. A write that returns `{"select": "<kind>/<name>"}` has
+the workbench select that item in the project tree, as an item the action made. The workbench reads the form again after its own write and on each
 of the tool's `topics`, which the write names by `context.changed(topic)`. A write acts on the project it
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
 another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
 action, in the accent, or `held` with the reason it cannot run now, which it draws disabled with the reason
 under it. A held reason is said once a form: a later field or action held for the same reason keeps it for a
 screen reader alone. A table that `folds` has its title as a button that folds its rows away and shows them
-again; a link to a field in a folded table unfolds it.
+again; it opens unfolded, or folded where it is `folded` too. A link to a field in a folded table unfolds it.
 
 A served tool that builds a part of its item may also name a read `states`: `served: {read: "form", write:
 "set", states: "states"}`. The workbench calls it with `item` and gets each tool's `ToolState` by tool id,
@@ -185,7 +191,9 @@ and the Python side reads the project.
 A read or a write returns plain data, which the page receives as JSON, so a NaN or an infinite number in
 it is the function's failure. A read that returns many numbers returns
 `nanopnp.gui.workbench.interface.Arrays(head, arrays)`, which the page receives as typed arrays by
-`workbench.server.arrays(name)`; the arrays may hold NaN, and the head, JSON, may not. A `NanopnpError`
+`workbench.server.arrays(name)`; the arrays may hold NaN, and the head, JSON, may not. A read that returns
+`nanopnp.gui.workbench.interface.Text(text, media_type)` sends the text as it is, as a structure's file
+that a molecule's document names. A `NanopnpError`
 it raises is a refusal, whose message the page's promise rejects with as `{refusal}`; a view shows it in
 its panel by `workbench.views.refused(id, reason)`. Any other exception is logged with its traceback,
 and the page gets only its type's name. `read("summary")` calls the plugin's own read, and
@@ -211,9 +219,9 @@ beside its page as `scenes.d.ts`:
 |---|---|---|
 | `views:map` | `Arrays`: a `MapHead` and its arrays, points in nm and values in the display unit | `scenes.field(fields, quantity, look=...)`, or `scenes.from_plane(plane, look=...)` for a drawing of the plane |
 | `views:plot` | A `PlotScene`: a `scenes.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
-| `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names | `scenes.molecule(document, files, background=...)` |
+| `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names, the residues picked and a colour bar | `scenes.molecule(document, files, background=..., picked=..., bar=..., pick=..., context=...)` |
 | `views:equations` | An `EquationsScene`: a block of LaTeX per equation, each with its definitions and notes, then titled lists and tables of sentences | `scenes.equations(written, lists=..., tables=...)` |
-| `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes | `scenes.table(title, columns, rows, notes=...)` |
+| `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes, each row's key and a filter | `scenes.table(title, columns, rows, notes=..., keys=..., picked=..., filter=..., pick=..., context=...)` |
 
 Every number a shared view shows as text is the server's: the page places points and ticks its axes, and
 writes nothing else. A scene's texts follow the user's figures and number style through `context.look`,
@@ -238,7 +246,15 @@ choose a `surface` layer's colour map and type its range: it reads its
 source again with the parameters `palette`, `low` and `high`, so a read that builds a field's map takes
 them and passes them to `scenes.field` as `palette=` and `typed=(low, high)`. A molecule's `files` maps
 each name its document reads to an address relative to the page, such as the plugin's own
-`plugins/<name>/structure.pdb`.
+`plugins/<name>/structure.pdb`; the view reads the files again only where the document or its files' names
+change, so a scene that changes its background or its picks alone is drawn at once. Its `background` is
+`#rrggbb` or `theme`, the page's plot canvas, which follows the theme. Its `picked` residues, each
+`<chain>:<number><insertion code>` as `A:57`, are drawn selected, and a residue clicked writes `pick` with
+the scene's `context` and `{key}`; its `bar`, a title, the two ends' texts and the colours from low to high,
+stands under the canvas. A table's `keys` give each row a key, null for a row that picks nothing: a keyed
+row picked by a click or by Enter writes `pick` with the `context` and `{key}`, and the rows whose keys are
+`picked` are marked, the first scrolled into view. A table with `filter` has a box whose words keep the
+rows that hold each, and says how many of its rows it shows.
 
 A map's `lines` or `regions` layer that names a `pick` can be picked, where its marks give the write
 `pick`: a click within 6 px of the line, or `[` and `]` to choose a line and Enter, writes `pick` with
@@ -246,7 +262,8 @@ A map's `lines` or `regions` layer that names a `pick` can be picked, where its 
 `context`, values its read put there, such as the project's folder and the model the map shows, so that
 the write knows which it acts on. A map whose scene has no layer writes its first note in its body and
 disables its tools. A sentence of an equations scene's lists and tables, and a cell of a table scene,
-write their mathematics between `$` signs; a table with no row shows its first note in its place.
+write their mathematics between `$` signs, a cell with no `$` drawn as plain text; a table with no row
+shows its first note in its place.
 
 A plot's chart is built of `Chart`, `Panel`, `Axis`, `Series`, `Band` and `Rule`, which a plugin
 imports from `nanopnp.gui.workbench.scenes`: those six names are the plugin interface's import surface

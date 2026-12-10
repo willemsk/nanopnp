@@ -147,6 +147,8 @@ def _voids(atoms: np.ndarray) -> _Voids:
                 f"Channel gate: the {len(atoms)} heavy atoms span no volume to triangulate, so "
                 "they enclose no channel.",
                 case_paths=("structure.symmetry.axis",),
+                criterion="channel",
+                numbers={"atoms": len(atoms)},
             ) from None
     simplices = np.asarray(mesh.simplices, dtype=np.int64)
     centres, sound = circumcentres(local, simplices)
@@ -414,6 +416,13 @@ def channel_axis(
                 "channel in the structure.",
                 case_paths=("structure.symmetry.axis",),
                 rule=("§5.2",),
+                criterion="channel coverage",
+                # A line needs two planes: the fraction that holds two of them.
+                numbers={
+                    "planes_open": len(centres),
+                    "planes": planes,
+                    "limit": 2 / max(planes, 2),
+                },
             )
         found, centroid = fit_line(centres)
         turn = math.atan2(float(np.linalg.norm(np.cross(axis, found))), abs(float(axis @ found)))
@@ -453,6 +462,12 @@ def gate_channel(record: ChannelRecord) -> ChannelRecord:
             f"{record.move_nm:.3e} nm. The limits are {TURN_TOL_RAD:g} rad and "
             f"{MOVE_TOL_NM:g} nm. The channel fixes no one axis.",
             case_paths=("structure.symmetry.axis",),
+            criterion="channel convergence",
+            numbers={
+                "iterations": record.iterations,
+                "turn_rad": record.turn_rad,
+                "move_nm": record.move_nm,
+            },
         )
     if not record.coverage >= COVERAGE_FRACTION:
         raise SymmetryGateError(
@@ -461,6 +476,12 @@ def gate_channel(record: ChannelRecord) -> ChannelRecord:
             f"{record.coverage:.2f}, against a limit of {COVERAGE_FRACTION:g}. The channel does "
             "not run the length of the structure.",
             case_paths=("structure.symmetry.axis",),
+            criterion="channel coverage",
+            numbers={
+                "planes_open": len(record.centres_nm),
+                "planes": record.planes,
+                "limit": COVERAGE_FRACTION,
+            },
         )
     if not record.tilt_deg <= ORIENTATION_LIMIT_DEG:
         raise SymmetryGateError(
@@ -471,6 +492,8 @@ def gate_channel(record: ChannelRecord) -> ChannelRecord:
             "to cis.",
             case_paths=("structure.symmetry.axis",),
             rule=("§5.2",),
+            criterion="orientation",
+            numbers={"tilt_deg": record.tilt_deg, "limit_deg": ORIENTATION_LIMIT_DEG},
         )
     return record
 
@@ -533,6 +556,13 @@ def check_z_channel(record: ChannelRecord, z_extent_nm: tuple[float, float]) -> 
             f"{CAVITY_BUDGET_NM:g} nm. Set "
             "structure.symmetry.axis: auto.",
             case_paths=("structure.symmetry.axis",),
+            criterion="axis displacement",
+            numbers={
+                "displacement_nm": found.displacement_nm,
+                "tilt_deg": found.tilt_deg,
+                "offset_nm": found.offset_nm,
+                "budget_nm": CAVITY_BUDGET_NM,
+            },
         )
     return found
 

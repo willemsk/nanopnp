@@ -1,8 +1,24 @@
 # WP8.08 — Molecular
 
-**Status: planned, not started.** Drafted and grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high
+**Status: delivered, 10 December 2026.** Drafted and grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high
 effort; D10 grounded again and D9's panel drawn at `3b4bf92` by Opus 5.5 at high effort; finished on the panel's
-mark at `9876d17` the same day by Opus 5.5 at high effort. Serial, by the author. Inherits the Phase 8 plan's entry,
+mark at `9876d17` the same day by Opus 5.5 at high effort. Serial, by the author.
+
+**Delivered.** Molecular in the new workbench, the plugin `molecular` over `gui/workbench/suites/molecular.py` and
+`gui/web/molecular.py`, the logic both shells call: six tools under a molecular model, a PQR model's building rows
+held; one molecule read once across four tools, a residue keyed `<chain>:<number><insertion code>` and picked by a click, *Find a
+residue* or the groups' table beside it (RUL-8.08-1); a stopped build's seven structure checks worded from their
+`criterion` and `numbers` (RUL-8.08-2); View's background and charge colours per model (RUL-8.08-3) (ADR-004's
+*Plugins*; IF-09; FR-31, FR-34; QR-13, QR-16; WB-90 to WB-92). VER-106 passes in `tests/tier1/test_gui_molecular.py`,
+VER-102 (m) in `test_gui_frame.py`, VER-103 (l), (m) in `test_gui_views_others.py`, VER-48's worded checks in
+`test_structure_axis.py`. Every mark is met ([the record](../../design/audit/wp8.08.json); [the
+walk](../../design/audit/wp8.08-criteria.md)); the digest's verdicts are in [their
+record](../../design/reviews/2026-12-10-molecular-2.md). REV-241 and REV-262 are fixed in part; REV-8.08-1 waits for
+WP8.17, REV-8.08-2 for WP8.09. Live: the interface's `file` field, a write's `select`, a view `beside`,
+`interface.Text`, a molecule's and a table's `picked` and `pick`, version 0; `molecular.states.json` is the measures'
+contract, `.claude/scripts/gui/pore.py` its project.
+
+Inherits the Phase 8 plan's entry,
 [WP8.07's builds in the frame](wp8.07-continuum.md), [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
@@ -272,27 +288,66 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
 
 ### Work items
 
-- [ ] 1. The seam: the interface's additions, `interface.Text`, `suites/molecular.py`'s names, `SIDES` (D3 to D8);
+- [x] 1. The seam: the interface's additions, `interface.Text`, `suites/molecular.py`'s names, `SIDES` (D3 to D8);
   done when `uv run just web`, `tests/tier1/test_gui_plugins.py` and `tests/tier1/test_gui_scenes.py` pass.
   **Executor:** main
-- [ ] 2. The host: the `file` field and its dialog, a write's `select`, a view `beside`, the guide's page and the
+- [x] 2. The host: the `file` field and its dialog, a write's `select`, a view `beside`, the guide's page and the
   example (D5, D6, D8); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and
   `uv run just docs` pass. **Executor:** main
-- [ ] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
+- [x] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
   (D3 to D5); done when `tests/tier1/test_gui_views_others.py` passes. **Executor:** main
-- [ ] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
+- [x] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
   done when `tests/tier1/test_structure_axis.py`, `tests/tier1/test_gui_viewmodels.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
-- [ ] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
+- [x] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
-- [ ] 7. The fixture, and VER-106's test (D13); done when `tests/tier1/test_gui_molecular.py` passes.
+- [x] 6. Compaction checkpoint. **Executor:** main
+- [x] 7. The fixture, and VER-106's test (D13); done when `tests/tier1/test_gui_molecular.py` passes.
   **Executor:** main
-- [ ] 8. The measures over `molecular.states.json`, each fault fixed, K4's walk, REV-241's points checked (D12,
+  > **Outcome — thirteen tests, about three minutes; a number field's step fixed.** The pore's project holds no
+  > study, so the server walks nothing at its start, and `pore.py` builds it in about 4 s. Prepare's angles and
+  > height and Charge edit's radius scale lost their step, to which the field snapped the value shown: an
+  > estimated tilt of 22.978° showed as 23.0. A states file's server names `{"project": "pore"}` through
+  > `render_workbench.py:project_folder`, the whole pore built once into `<git dir>/wp8.08/pore`.
+- [x] 8. The measures over `molecular.states.json`, each fault fixed, K4's walk, REV-241's points checked (D12,
   D13); done when `docs/design/audit/wp8.08.json` holds each mark. **Executor:** main, the walk `np-reviewer`
-- [ ] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
-- [ ] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
+  > **Outcome — every mark met; seventeen faults of the screens and two of the measures fixed, one deferred.** [The
+  > marks](../../design/audit/wp8.08.json): K1 0 of 26 runs failing, K2 0 of 52, K3 22 of 22 actions in each theme, K11
+  > met, measured again after the walk's fixes; P1 met, the groups table's first draw 3,200 ms; C3 by VER-106 (f). [K4's
+  > walk](../../design/audit/wp8.08-criteria.md): 40 pass, 15 not applicable, no fail, seven faults fixed. REV-241's
+  > points: five met, the folded rail's name and the glossary's marks fixed; the PQR point stays WP8.17's. A PQR model
+  > opening on Prepare is REV-8.08-1, WP8.17's.
+- [x] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records and the digest.** The design document's Molecular rows say what the rebuilt workbench draws;
+  > QR-16's Appendix A row records Molecular's residue picked by keys and its walk. The guide's workbench page gains
+  > Molecular, and its first page names it. `changelog.d/wp8.08.md` lists the interface's additions: nothing of version
+  > 0 breaks. A knowledge concept, *The Molecular suite in the rebuilt workbench*, holds the one molecule, the residue's
+  > key, the worded checks and what the browser, Mol* and the queue did. REV-241 and REV-262 are fixed in part (WP8.17
+  > keeps the PQR point, WP8.10 Study setup's list). The digest's shots are the kit's 13 states at `377f75e` (K1 0 of 26
+  > runs failing there), its *before* today's Molecular on a copy of the pore's project, shot by `render_shell.py`'s own
+  > code narrowed to the six tools and the settings window, light only (`.git/wp8.08/classic/`), its model `pore`
+  > unbuilt. The digest ([round 2](../../design/molecular/round-2/picks.json)) holds 15 cards: three feel, Protonation,
+  > Protonation at 2560 and Prepare, and twelve details, three with today's screen beside them; two cards put faults
+  > seen to the author, the groups' table cut at View's width and the views' tabs of models left. The dark shots are
+  > unjudged. The main session published it, round 2 with the `db` capability, at
+  > <https://claude.ai/artifact/DE9Bu6tK6An5tbRLiAwasA>.
+- [x] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
   has its verdict. **Executor:** main
+
+  > **Outcome — fifteen cards kept, two notes answered, three faults seen fixed.** [The
+  > record](../../design/reviews/2026-12-10-molecular-2.md): each card `keep`, no pin. "Scroll" is met as the table
+  > is: its region scrolls both ways, 431 px of table in 392 px at View's width; the shots hid the scroll bar. The
+  > cut that cuts nothing seen is REV-8.08-2, WP8.09's, as the author asked; today's workbench draws the same scene.
+  > A residue picked by a form is named in the molecule's readout; the groups table says its count once, beside the
+  > filter or in its readout. Prepare's deposited file stands with no axis by design, the axis drawn once stage 1 has
+  > aligned it. VER-106 (f) waits for the molecule before it picks by the keys: a race seen once in five runs.
+
+  > **Outcome — the review.** [The report](../../code_reviews/wp8.08.md): eight findings, seven fixed (a variant's
+  > save clears the parent's staged edits; a chain click keeps `+` groups; the colours reload on a charge or radius
+  > edit; a refused file is not copied; a refused residue leaves the box; the docstring is one line; one test outside
+  > the test scope dropped). Left to the author, REV-8.08-3 (staged edits outlive a recreated model, WP8.17). Measured:
+  > 2 sessions, 19 sub-agents, 10.5 agent hours.
 
 ### Verification
 

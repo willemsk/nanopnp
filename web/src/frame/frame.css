@@ -308,6 +308,18 @@ code {
   border-color: var(--accent);
 }
 
+/* The plain button's hover and press fills would put the accent's ink on --bg or --sel, at 1.1:1: a primary keeps
+   its fill and shows them by a ring of its ink inside its edge (WCAG 2.2 1.4.3). */
+.np-Primary[data-hovered],
+.np-Primary[data-pressed] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+
+.np-Primary[data-pressed] {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
 .np-Primary[data-disabled] {
   background: var(--panel);
   color: var(--muted);
@@ -484,6 +496,31 @@ code {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* A file field: its name, cut short with an ellipsis, then its two buttons; they wrap in a narrow pane. */
+.np-File {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  flex: 1;
+  min-width: 0;
+}
+
+/* A file's buttons keep their words on one line, and wrap as wholes under the name (WB-82). */
+.np-File > .np-Button {
+  flex: none;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.np-FileName {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .np-Number,
@@ -1465,6 +1502,8 @@ code {
   border: 0;
   padding: 4px 0;
   margin: -4px 0;
+  /* A short term, as pKa, is still 24 px wide (WCAG 2.2 2.5.8). */
+  min-width: 24px;
   cursor: help;
   text-decoration: underline dotted;
   text-underline-offset: 3px;

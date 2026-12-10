@@ -142,7 +142,12 @@ def test_ver104_a_each_state_shows_each_tools_form_and_view_with_no_error_or_out
             refused = page.locator(VIEW_REFUSAL).all_text_contents()
         finally:
             page.close()
-        outside = [url for url in asked if not url.startswith(f"{found.origin}/")]
+        # A blob of the page's own origin is a file the molecule read, swapped in memory.
+        outside = [
+            url
+            for url in asked
+            if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
+        ]
         assert banners == 0
         assert all(count >= 1 for count in drawn_views.values()), drawn_views
         assert all(count >= 1 for count in formed.values()), formed
@@ -282,14 +287,14 @@ def test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_se
     shown.until(lambda: _leaf(shown.body(), DIFFUSIVITY) == "willems2020_nacl", "corrected")
     panel = f"[data-view-id='{view}']"
     page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{panel} .np-views-table tbody tr", timeout=WRITTEN_WAIT_MS)
+    page.wait_for_selector(f"{panel} .np-views-plot-table tbody tr", timeout=WRITTEN_WAIT_MS)
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) => ({
             value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
             text: cell.textContent,
           })))""",
-        f"{panel} .np-views-table tbody tr",
+        f"{panel} .np-views-plot-table tbody tr",
     )
     scene = read(page, "physics/electrolyte", {"model": shown.name})
     resolved = shown.model().resolved()

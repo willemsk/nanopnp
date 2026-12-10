@@ -619,7 +619,9 @@ async function frameLooks(browser, spec) {
 
 // What a frame check reads: the page's state, the open dialog's name, the chord shown for a command,
 // and a served form's marks: the tree's selected tool rows, the focused field, the count of changed
-// values, the form's notes, its tables' rows as `<table>/<row>` and each tool row's state by its row.
+// values, the form's notes, its tables' rows as `<table>/<row>`, each tool row's state by its row and
+// each field's shown value by its id (`fields`: a box's text, a switch's "true" or "false", a choice's
+// label).
 function frameSnap() {
   const s = window.__nanopnp.state();
   const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
@@ -636,7 +638,14 @@ function frameSnap() {
   const notes = [...document.querySelectorAll(`${form} [data-note]`)].map((e) => e.dataset.note);
   const listed = [...document.querySelectorAll(`${form} [data-table] [data-row]`)].map((e) => `${e.closest("[data-table]").dataset.table}/${e.dataset.row}`);
   const states = Object.fromEntries([...document.querySelectorAll("[data-tool-row][data-state]")].map((e) => [e.dataset.toolRow, e.dataset.state]));
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, states };
+  const fields = Object.fromEntries(
+    [...document.querySelectorAll(`${form} [data-field]`)].map((e) => {
+      const input = e.querySelector("input:not([type=file])");
+      const shownValue = input ? (input.type === "checkbox" ? String(input.checked) : input.value) : (e.querySelector(".np-SelectButton > :first-child")?.textContent?.trim() ?? null);
+      return [e.dataset.field, shownValue];
+    }),
+  );
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, states, fields };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.
@@ -704,7 +713,9 @@ async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
     error = String(e.message || e);
   }
   const holds = checks[action];
-  const wait = /^open-/.test(action) ? DRAW_MS : 4000;
+  // An action that opens a view, or that a states file names `slow` as one that redraws a large scene, waits for
+  // the draw.
+  const wait = /^open-/.test(action) || (keys.slow ?? []).includes(action) ? DRAW_MS : 4000;
   let after = null;
   if (!error) {
     const deadline = Date.now() + wait;
@@ -822,7 +833,7 @@ async function written(p, name, values) {
 function plotted(id) {
   const panel = [...document.querySelectorAll("[data-view-id]")].find((node) => node.dataset.viewId === id);
   const trace = panel?.querySelector(".js-plotly-plot")?.data?.[0];
-  const rows = [...(panel?.querySelectorAll(".np-views-table tbody tr") ?? [])].map((row) => [...row.cells].map((cell) => cell.textContent));
+  const rows = [...(panel?.querySelectorAll(".np-views-plot-table tbody tr") ?? [])].map((row) => [...row.cells].map((cell) => cell.textContent));
   return { x: trace ? [...trace.x] : [], y: trace ? [...trace.y] : [], rows };
 }
 
@@ -858,37 +869,58 @@ async function viewsC3(browser, spec, points) {
   return { quantity: m.quantity, points: shown.map((q) => ({ r: q.r_nm, z: q.z_nm })), values: shown.map((q) => q.value), texts: shown.map((q) => q.text), placed: shown.length, cuts };
 }
 
+// P1: the molecule opened, its area split off and joined again, hidden behind another view and shown,
+// built once on one canvas. The shared views' file opens the gallery's map and molecule by commands; a
+// suite's file names `measures.molecule`, `{view, steps, activate, hide, table?}`: the view, the steps
+// that open it (and the table `table` beside it, whose first draw is timed from the steps' start), the
+// steps that make it the active view, and those that open a view over it. Its own steps show it again.
 async function viewsP1(browser, spec) {
   const V = spec.views, m = spec.measures;
+  const served = m.molecule;
+  const id = served ? served.view : V.molecule;
   const { ctx, page: p } = await measuresPage(browser, spec);
-  await run(p, m.open.map);
-  await until(p, (s) => (s.revs[V.map] || 0) >= 1, 60000);
-  await run(p, m.open.molecule);
-  const first = await until(p, (s) => (s.probes[V.molecule]?.draws || 0) >= 1, DRAW_MS);
+  let tableMs = null;
+  if (served) {
+    const started = Date.now();
+    await frameSteps(p, served.steps);
+    if (served.table) tableMs = (await until(p, (s) => (s.revs[served.table] || 0) >= 1, DRAW_MS)) ? Date.now() - started : null;
+  } else {
+    await run(p, m.open.map);
+    await until(p, (s) => (s.revs[V.map] || 0) >= 1, 60000);
+    await run(p, m.open.molecule);
+  }
+  const first = await until(p, (s) => (s.probes[id]?.draws || 0) >= 1, DRAW_MS);
   if (!first) {
     await ctx.close();
     return { drew: false, met: false };
   }
-  const created = first.probes[V.molecule].canvasCreated;
+  const created = first.probes[id].canvasCreated;
   // A page that restored the project's views before its reset has mounted them once already.
-  const mountedAtFirst = first.mounts[V.molecule];
+  const mountedAtFirst = first.mounts[id];
+  // The molecule is the active view before the split, so that the split moves it.
+  if (served?.activate) await frameSteps(p, served.activate);
+  const groupsAtFirst = (await state(p)).groups.length;
   await run(p, "workspace:split-right");
-  const split = await until(p, (s) => s.groups.length === 2);
+  const split = await until(p, (s) => s.groups.length === groupsAtFirst + 1);
   await run(p, "workspace:move-to-next");
-  const joined = await until(p, (s) => s.groups.length === 1);
+  const joined = await until(p, (s) => s.groups.length === groupsAtFirst);
   await p.waitForTimeout(700);
-  await run(p, m.open.map);
+  if (served) await frameSteps(p, served.hide);
+  else await run(p, m.open.map);
   await p.waitForTimeout(700);
   const hidden = await state(p);
-  await run(p, m.open.molecule);
+  if (served) await frameSteps(p, served.steps);
+  else await run(p, m.open.molecule);
   await p.waitForTimeout(1500);
   const shown = await state(p);
   await ctx.close();
-  const q = shown.probes[V.molecule];
+  const q = shown.probes[id];
   const result = {
-    drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[V.molecule] - mountedAtFirst + 1, builds: q.builds, canvases: q.canvases,
-    sameCanvas: q.canvasCreated === created, contextLost: Boolean(q.contextLost), drawsHidden: hidden.probes[V.molecule].draws, drawsShown: q.draws,
+    drew: true, split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[id] - mountedAtFirst + 1, builds: q.builds, canvases: q.canvases,
+    sameCanvas: q.canvasCreated === created, contextLost: Boolean(q.contextLost), drawsHidden: hidden.probes[id].draws, drawsShown: q.draws,
+    hidden: !hidden.groups.some((g) => g.active === id),
   };
+  if (served?.table) result.tableFirstDrawMs = tableMs;
   result.met = result.split && result.moved && result.mounts === 1 && result.builds === 1 && result.canvases === 1 && result.sameCanvas && !result.contextLost && result.drawsShown > result.drawsHidden;
   return result;
 }

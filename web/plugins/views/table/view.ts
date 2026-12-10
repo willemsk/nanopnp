@@ -1,6 +1,9 @@
 // A table alone (D4): the scene its subject's source reads, drawn as one table in a named, scrolling
-// region the keys reach. Each cell is a sentence, its mathematics set by the workbench; every number in
-// it is the server's text. A table with no row says its first note in its place.
+// region the keys reach. Each cell is a sentence, its mathematics set by the workbench, or a plain text
+// where it holds no `$`; every number in it is the server's text. A table with no row says its first
+// note in its place. A keyed row picked by a click, or by Enter once the arrows reach it, is written with
+// its key; the rows the scene picks are marked, the first scrolled into view. A filter's words keep the
+// rows that hold each. A row's head, its first cell, stays on one line (WB-84).
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -8,6 +11,7 @@ import { copyButton, frame, readout } from "../chrome";
 import { rules } from "../molecule/assets";
 import { sentence } from "../sentence";
 import { Source } from "../source";
+import { reasonOf } from "../words";
 
 const RULES = `
 .np-views-table-body { overflow: auto; }
@@ -24,10 +28,26 @@ const RULES = `
   padding: 2px var(--pad); text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--line);
 }
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
-.np-views-sheet tbody th { font-weight: 400; }
+.np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 .np-views-sheet tbody tr:nth-child(even) { background: var(--bg); }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
+.np-views-sheet tr[data-key] { cursor: pointer; }
+.np-views-sheet tr[data-key]:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
+}
+.np-views-sheet tbody tr[data-picked] { background: var(--sel); border-left: 3px solid var(--accent); }
+.np-views-filter { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
+/* The display above would show a hidden filter: a table with no row, or none read yet, has none. */
+.np-views-filter[hidden] { display: none; }
+.np-views-filter input {
+  min-width: 8em; min-height: var(--target-min, 24px); box-sizing: border-box; flex: 0 1 16em; font: inherit;
+  padding: 2px 6px; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line-strong, var(--muted)); border-radius: 4px;
+}
+.np-views-filter input:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 `;
+
+let tables = 0;
 
 /** A name the program defines, as a field's library name: one word of letters, figures, `_` and `.`, no `$`. */
 const NAME = /^[A-Za-z_][\w.]*$/;
@@ -86,17 +106,26 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
     const body = document.createElement("tbody");
     const named = nameColumns(scene);
     const rows = await Promise.all(
-      scene.rows.map(async (row) => {
+      scene.rows.map(async (row, at) => {
         const element = document.createElement("tr");
         const cells = await Promise.all(
           row.map((text, index) => {
             const cell = document.createElement(index === 0 ? "th" : "td");
             if (index === 0) cell.setAttribute("scope", "row");
             if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name"));
+            if (!text.includes("$")) {
+              cell.textContent = text;
+              return Promise.resolve(cell);
+            }
             return sentence(workbench, cell, text);
           }),
         );
         element.append(...cells);
+        const key = scene.keys?.[at];
+        if (typeof key === "string") {
+          element.dataset.key = key;
+          element.tabIndex = -1;
+        }
         return element;
       }),
     );
@@ -113,7 +142,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, bottom } = frame(element, "table");
+  const { body, top, bottom } = frame(element, "table");
   const line = readout();
   bottom.append(line.element);
   rules("table", RULES);
@@ -122,19 +151,140 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", context.subject.title ?? "Table");
+  // The keys, said where the scene offers a pick.
+  tables += 1;
+  const keys = document.createElement("p");
+  keys.id = `np-views-table-keys-${tables}`;
+  keys.hidden = true;
+  keys.textContent = "Up and down arrows move between the rows; Enter picks the row.";
+  element.append(keys);
 
-  let shown = { rows: 0, columns: 0 };
+  let shown = { rows: 0, columns: 0, kept: 0 };
   let asked = 0;
-  const source = new Source<"read", TableScene>(workbench, context, "read", (scene) => {
+  let scene: TableScene | null = null;
+  let picked: string[] = [];
+  // The key of the row this table last picked, said once the scene marks it.
+  let pickedHere: string | null = null;
+  // The readout's words of the row this table picked, said before the count.
+  let said = "";
+
+  // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.
+  const filter = document.createElement("label");
+  filter.className = "np-views-filter";
+  filter.hidden = true;
+  const box = document.createElement("input");
+  box.type = "search";
+  box.dataset.filter = "";
+  box.placeholder = "Filter";
+  box.setAttribute("aria-label", "Filter the rows");
+  const count = document.createElement("span");
+  count.dataset.count = "";
+  count.setAttribute("aria-live", "polite");
+  filter.append(box, count);
+  top.append(filter);
+
+  const rowsOf = (): HTMLTableRowElement[] => [...body.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+
+  const keep = (): void => {
+    const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let kept = 0;
+    for (const row of rowsOf()) {
+      const text = (row.textContent ?? "").toLowerCase();
+      row.hidden = !words.every((word) => text.includes(word));
+      if (!row.hidden) kept += 1;
+    }
+    shown = { ...shown, kept };
+    count.textContent = words.length > 0 ? `${kept} of ${shown.rows} rows` : "";
+    // The count is said once: beside the filter while its words keep rows, else in the readout.
+    const total = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
+    line.set([said, words.length > 0 ? "" : total].filter(Boolean).join(" "));
+  };
+  box.addEventListener("input", keep);
+
+  const mark = (scroll: boolean): void => {
+    const wanted = new Set(picked);
+    let first: HTMLTableRowElement | null = null;
+    for (const row of rowsOf()) {
+      const on = row.dataset.key !== undefined && wanted.has(row.dataset.key);
+      if (on) {
+        row.dataset.picked = "";
+        row.setAttribute("aria-current", "true");
+        first ??= row;
+      } else {
+        delete row.dataset.picked;
+        row.removeAttribute("aria-current");
+      }
+    }
+    if (scroll && first && !first.hidden) first.scrollIntoView({ block: "nearest" });
+  };
+
+  const pick = (row: HTMLTableRowElement): void => {
+    const name = scene?.writes?.pick;
+    const key = row.dataset.key;
+    if (!name || key === undefined) return;
+    pickedHere = key;
+    void workbench.server
+      .write(name, { ...(scene?.context ?? {}), key })
+      .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+  };
+
+  body.addEventListener("click", (event) => {
+    const row = (event.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-key]");
+    if (row && !(event.target as HTMLElement).closest("button")) pick(row);
+  });
+  // The arrows move between the rows kept, from the region or a row; Enter picks the row focused.
+  body.addEventListener("keydown", (event) => {
+    const rows = rowsOf().filter((row) => row.dataset.key !== undefined && !row.hidden);
+    const at = rows.indexOf(document.activeElement as HTMLTableRowElement);
+    if (event.key === "Enter" && at >= 0) {
+      pick(rows[at]);
+      event.preventDefault();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const next = rows[Math.min(rows.length - 1, Math.max(0, at + (event.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1)))];
+      if (next) {
+        next.focus();
+        event.preventDefault();
+      }
+    }
+  });
+
+  const source = new Source<"read", TableScene>(workbench, context, "read", (read) => {
     asked += 1;
     const mine = asked;
-    void drawn(workbench, scene).then((parts) => {
+    void drawn(workbench, read).then((parts) => {
       // A scene read meanwhile draws in this one's place.
       if (mine !== asked) return;
+      const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("tr[data-key]")?.dataset
+        .key;
+      scene = read;
       body.replaceChildren(...parts);
-      body.setAttribute("aria-label", scene.title || context.subject.title || "Table");
-      shown = { rows: scene.rows.length, columns: scene.columns.length };
-      line.set(`${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`);
+      body.setAttribute("aria-label", read.title || context.subject.title || "Table");
+      if (read.writes?.pick) body.setAttribute("aria-describedby", keys.id);
+      else body.removeAttribute("aria-describedby");
+      shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
+      const ours = pickedHere;
+      const head =
+        ours !== null && (read.picked ?? []).includes(ours)
+          ? rowsOf()
+              .find((row) => row.dataset.key === ours)
+              ?.querySelector("th")?.textContent
+          : undefined;
+      said = head ? `${head} picked.` : "";
+      if (head) pickedHere = null;
+      // A table with no row has nothing to filter.
+      filter.hidden = !read.filter || read.rows.length === 0;
+      if (!read.filter) box.value = "";
+      keep();
+      const next = read.picked ?? [];
+      const moved = JSON.stringify(next) !== JSON.stringify(picked);
+      picked = [...next];
+      mark(moved);
+      // The row focused before the read keeps the focus.
+      if (focusedKey !== undefined) {
+        rowsOf()
+          .find((row) => row.dataset.key === focusedKey)
+          ?.focus();
+      }
       workbench.drawn(context.id);
     });
   });
@@ -142,7 +292,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   return {
     probe() {
-      return { ...shown };
+      return { ...shown, picked: [...picked] };
     },
     dispose() {
       source.dispose();

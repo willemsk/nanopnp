@@ -49,8 +49,8 @@ To work on an existing case file, turn it into a project:
 $ nanopnp project import case.yaml <project folder>
 ```
 
-`nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics
-and Continuum first; until a suite has moved, its view area says so and names the command that opens today's
+`nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics,
+Continuum and Molecular first; until a suite has moved, its view area says so and names the command that opens today's
 workbench, which still has all six:
 
 ```console
@@ -134,6 +134,26 @@ click or the keys place a probe that says its element's two qualities. *Mesh par
 domains, the boundaries and the global size, each part's size box in its row and its name a toggle that draws
 the part. The quality plot is the elements counted by SICN or gamma, the floor of 0.3 ruled; each band is a row
 that outlines its elements on the map. Exposed values is as Physics'.
+
+### Molecular
+
+Under each molecular model the tree lists Molecular's six tools: Prepare structure, Ensemble, Protonation,
+Charge edit, View and Exposed values; Prepare and Ensemble say whether the ensemble is built, Protonation and
+Charge edit the protonation. A model that reads a PQR file builds nothing, and those four rows say so. A structure
+file is taken from the workbench's computer by *Browse…* or from yours by *From this computer…*, at most 64 MB,
+and copied into the project's inputs. Prepare opens *Orientation*, the structure side on with its axis and the
+membrane's leaflets: *Estimate* finds the tilt, *Flip* swaps the cis and trans ends, and *Save prepared
+structure* writes the file, names it in the model and builds the ensemble. Where one of the structure's seven
+checks stops a build, as a file that lies tilted does, the form says what is wrong with its numbers, what to
+change and a link to that value; the library's message stays under *Details*. The other four tools share
+*Structure*, one molecule drawn once and kept as you move between them. Click a residue, or type it in *Find a
+residue*, as `GLU 57`, `57` or `A:57`: it is drawn picked, on every chain in Charge edit, and the readout under the
+molecule names it. Protonation, Charge edit and View open *Titratable groups* beside the molecule, a table with a
+filter; a row picked by a click or by Enter picks its residue, and a residue picked marks its rows. Charge edit
+stages edits until *Save as variant*, linked or a full copy, which selects the new variant. View's *Background*
+and *Charge colours* first follow your settings, *As in the settings*, and change them for this model's views
+alone. Exposed values is as Physics'. The look, the picks, a preparation not yet saved and the staged edits are kept
+while the server runs.
 
 ## Today's suites
 

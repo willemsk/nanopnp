@@ -442,8 +442,13 @@ class SolverProcess:
 
     @property
     def running(self) -> bool:
-        """Whether the child is alive."""
+        """Whether the child is alive: not yet while :meth:`start` spawns it."""
         return self._process is not None and self._process.is_alive()
+
+    @property
+    def ended(self) -> bool:
+        """Whether the child has exited; not before it starts, nor while :meth:`start` spawns it."""
+        return self._process is not None and self._process.exitcode is not None
 
     @property
     def exit_code(self) -> int | None:

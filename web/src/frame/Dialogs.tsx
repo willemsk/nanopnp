@@ -1,6 +1,7 @@
 // The dialogs: open a project, with the recent ones first; a new project, with its name; import a case,
 // its inputs copied or linked (FR-32), into the project open or a new one; export, with or without the
-// store; and the quit's question. The server lists the folders: the page reads no disk of its own.
+// store; a file for a form's file field; and the quit's question. The server lists the folders: the page
+// reads no disk of its own.
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -33,20 +34,39 @@ interface Folders {
 
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
 const message = reasonOf;
-const close = (): void => store.set({ dialog: null, asking: null });
+const close = (): void => store.set({ dialog: null, asking: null, choosing: null });
 
-/** A path field with the server's listing of its folder under it; `files` lists the case files too. */
+/** The suffixes of a case file. */
+const CASE_FILES = [".yaml", ".yml"];
+
+/** Whether a file's name ends in one of `accepts`, in any letter case; every name where `accepts` is empty. */
+const accepted = (name: string, accepts: readonly string[]): boolean =>
+  accepts.length === 0 || accepts.some((suffix) => name.toLowerCase().endsWith(suffix.toLowerCase()));
+
+/** What a listing with no folder and no file to show says. */
+function nothingHere(files: readonly string[] | undefined): string {
+  if (files === undefined) return "No folder here.";
+  if (files === CASE_FILES) return "No folder or case file here.";
+  return files.length > 0 ? `No folder or ${files.join(" or ")} file here.` : "No folder or file here.";
+}
+
+/**
+ * A path field with the server's listing of its folder under it, opened in `folder` or the home folder; `files`
+ * lists the files whose names end in one of its suffixes too, every file where it is empty.
+ */
 function Browse({
   label,
   path,
   setPath,
-  files = false,
+  files,
+  folder = "",
   autoFocus = false,
 }: {
   label: string;
   path: string;
   setPath: (path: string) => void;
-  files?: boolean;
+  files?: readonly string[];
+  folder?: string;
   autoFocus?: boolean;
 }) {
   const [listed, setListed] = useState<Folders | null>(null);
@@ -72,9 +92,9 @@ function Browse({
       })
       .catch((error: unknown) => setRefusal(message(error)));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the field lists the home folder once, as it opens
-  useEffect(() => browse(""), []);
-  const cases = files ? (listed?.files ?? []).filter((name) => /\.ya?ml$/.test(name)) : [];
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the field lists its first folder once, as it opens
+  useEffect(() => browse(folder), []);
+  const cases = files ? (listed?.files ?? []).filter((name) => accepted(name, files)) : [];
   return (
     <div className="np-Browse">
       <TextField value={path} onChange={setPath} className="np-Text np-Stacked" autoFocus={autoFocus}>
@@ -113,9 +133,7 @@ function Browse({
               </li>
             );
           })}
-          {listed.folders.length === 0 && cases.length === 0 && (
-            <li className="np-Muted">{files ? "No folder or case file here." : "No folder here."}</li>
-          )}
+          {listed.folders.length === 0 && cases.length === 0 && <li className="np-Muted">{nothingHere(files)}</li>}
         </ul>
       )}
       {refusal && (
@@ -284,7 +302,7 @@ function ImportCase() {
       <p className="np-Muted">
         A <Term id="case-file" /> describes one complete run; its models and inputs come into the project.
       </p>
-      <Browse label="Case file" path={path} setPath={setPath} files autoFocus />
+      <Browse label="Case file" path={path} setPath={setPath} files={CASE_FILES} autoFocus />
       <Inputs link={link} setLink={setLink} />
       {!into && <Browse label="Create the project in" path={folder} setPath={setFolder} />}
     </Ask>
@@ -347,6 +365,26 @@ function Quit() {
   );
 }
 
+/** A file for a form's file field, chosen in the server's listing of the workbench's computer. */
+function ChooseFile() {
+  const { choosing } = useFrame();
+  const [path, setPath] = useState("");
+  if (choosing === null) return null;
+  const accepts = choosing.accepts ?? [];
+  const named = accepts.length > 0 ? `a ${accepts.join(" or ")} file` : "a file";
+  return (
+    <Ask
+      title={`Choose a file: ${choosing.label}`}
+      action="Choose"
+      ready={path !== "" && accepted(path, accepts)}
+      why={`Choose ${named}.`}
+      act={async () => choosing.choose(path)}
+    >
+      <Browse label="File" path={path} setPath={setPath} files={accepts} folder={choosing.folder} autoFocus />
+    </Ask>
+  );
+}
+
 /** The question before a reset, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off. */
 function Confirm() {
   const { asking } = useFrame();
@@ -384,6 +422,7 @@ const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   export: Export,
   quit: Quit,
   confirm: Confirm,
+  file: ChooseFile,
 };
 
 export function Dialogs() {

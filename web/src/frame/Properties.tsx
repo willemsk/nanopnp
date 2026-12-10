@@ -59,7 +59,7 @@ function useFocusInView(): RefObject<HTMLElement | null> {
 // The last control focused in the pane, with the field and the section it stood in. An action that removes its own
 // control, as a note's *Undo* or a row's *Stop exposing*, a *Reset* that hides itself, or one that holds its own
 // control, as *Build region* while its build runs, gives the focus to the field's control, else to the section's
-// first, never to the page.
+// first, never to the page. One that selects another item, as *Save as variant*, gives it to the new tool's head.
 let lastFocus: { element: Element; field: string | null; section: Element | null; tool: Element | null } | null = null;
 
 const FOCUSABLE = "input:not([disabled]), button:not([disabled]), [tabindex='0']";
@@ -82,7 +82,14 @@ function focusKept(pane: Element): void {
   const { field, section, tool } = lastFocus;
   const inField = field === null ? null : pane.querySelector(`[data-field="${CSS.escape(field)}"]`);
   const place = [inField, section, tool].find((each) => each?.isConnected && each.querySelector(FOCUSABLE));
-  place?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+  if (place) {
+    place.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    return;
+  }
+  const head = pane.querySelector<HTMLElement>(".np-Tool .np-ToolHead");
+  if (head === null) return;
+  head.tabIndex = -1;
+  head.focus();
 }
 
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>

@@ -1,0 +1,945 @@
+{
+  "about": "Molecular's states, keys and measures (WP8.08's item 8), over the pore's whole project (pore.py: chains A to L of 2WCD, the model pore as deposited and pore-prepared built to its protonation) and the charged tube's PQR model: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1). A server {project: pore} opens a fresh copy of the project, built once into <git common dir>/wp8.08/pore. The steps, servers, checks and as-booted macro are physics.states.json's; a write may be `refusable`, as one that undoes what the state's run in the other theme did, and a check reads each field's shown value by its id (`fields`). What Molecular shows (a look, a pick, a draft, staged edits) is the server's, so each state that writes has a server of its own and writes alike in each theme. P1 is `measures.molecule`: Protonation's Structure opened, made the active view, split off, joined again, hidden behind Exposed values and shown again, built once on one canvas; the Titratable groups table's first draw timed from the row's click.",
+  "servers": {
+    "pore": {
+      "project": "pore",
+      "recent": true
+    },
+    "blocked": {
+      "project": "pore",
+      "recent": true
+    },
+    "estimated": {
+      "project": "pore",
+      "recent": true
+    },
+    "picked": {
+      "project": "pore",
+      "recent": true
+    },
+    "staged": {
+      "project": "pore",
+      "recent": true
+    },
+    "clipped": {
+      "project": "pore",
+      "recent": true
+    },
+    "keys": {
+      "project": "pore",
+      "recent": true
+    },
+    "measures": {
+      "project": "pore",
+      "recent": true
+    },
+    "charged-tube": {
+      "state": "charged-tube",
+      "recent": true
+    }
+  },
+  "views": {
+    "structure": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared",
+    "groups": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared",
+    "exposed": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fexposed&title=Exposed%20values%2C%20pore-prepared",
+    "orientation": "views:molecule?item=molecular%2Fpore&model=pore&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore",
+    "prepared-orientation": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore-prepared",
+    "tube": "views:molecule?item=molecular%2Fcharged-tube&model=charged-tube&part=structure&source=molecular%2Fscene&title=Structure%2C%20charged-tube",
+    "tube-groups": "views:table?item=molecular%2Fcharged-tube&model=charged-tube&source=molecular%2Fgroups&title=Titratable%20groups%2C%20charged-tube"
+  },
+  "macros": {
+    "reset": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-molecular"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "prepare": [
+      "[data-item=\"molecular/pore\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore#molecular:prepare\"]",
+      {
+        "drawn": "views:molecule?item=molecular%2Fpore&model=pore&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "ensemble": [
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore-prepared#molecular:ensemble\"]",
+      {
+        "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "protonation": [
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore-prepared#molecular:protonation\"]",
+      {
+        "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
+      },
+      {
+        "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "edit": [
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore-prepared#molecular:edit\"]",
+      {
+        "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
+      },
+      {
+        "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "view": [
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore-prepared#molecular:view\"]",
+      {
+        "drawn": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
+      },
+      {
+        "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "exposed": [
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      },
+      "[data-tool-row=\"molecular/pore-prepared#molecular:exposed\"]",
+      {
+        "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fexposed&title=Exposed%20values%2C%20pore-prepared"
+      },
+      {
+        "wait": 1500
+      }
+    ],
+    "as-booted": [
+      {
+        "write": "molecular/pick",
+        "values": {
+          "root": "@root",
+          "model": "pore-prepared",
+          "key": null
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:protonation",
+          "field": "look.find",
+          "reset": true
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:view",
+          "field": "look.background",
+          "value": "settings"
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:view",
+          "field": "look.clip",
+          "value": false
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:edit",
+          "action": "remove-edit:0"
+        },
+        "refusable": true
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:edit",
+          "field": "edit.residue",
+          "reset": true
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:edit",
+          "field": "edit.kind",
+          "value": "state"
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:prepare",
+          "field": "prepare.tilt",
+          "reset": true
+        }
+      },
+      {
+        "write": "molecular/set",
+        "values": {
+          "root": "@root",
+          "item": "molecular/pore-prepared",
+          "tool": "molecular:prepare",
+          "field": "prepare.azimuth",
+          "reset": true
+        }
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  "states": [
+    {
+      "id": "prepare",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@prepare"
+      ]
+    },
+    {
+      "id": "prepare-blocked",
+      "server": "blocked",
+      "steps": [
+        "@reset",
+        "@prepare",
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore",
+            "tool": "molecular:prepare",
+            "action": "build"
+          }
+        },
+        {
+          "wait": 12000
+        }
+      ]
+    },
+    {
+      "id": "prepare-estimated",
+      "server": "estimated",
+      "steps": [
+        "@reset",
+        "@prepare",
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore",
+            "tool": "molecular:prepare",
+            "action": "estimate"
+          }
+        },
+        {
+          "wait": 6000
+        }
+      ]
+    },
+    {
+      "id": "file-dialog",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@prepare",
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"structure.source.path\"] [data-browse]"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "ensemble",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@ensemble"
+      ]
+    },
+    {
+      "id": "protonation",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@protonation"
+      ]
+    },
+    {
+      "id": "protonation-picked",
+      "server": "picked",
+      "steps": [
+        "@reset",
+        "@protonation",
+        {
+          "write": "molecular/pick",
+          "values": {
+            "root": "@root",
+            "model": "pore-prepared",
+            "key": null
+          }
+        },
+        {
+          "write": "molecular/pick",
+          "values": {
+            "root": "@root",
+            "model": "pore-prepared",
+            "key": "A:129"
+          }
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "fill": "[data-view-id=\"views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared\"] [data-filter]",
+          "value": "GLU"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "edit-staged",
+      "server": "staged",
+      "steps": [
+        "@reset",
+        "@edit",
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:edit",
+            "action": "remove-edit:0"
+          },
+          "refusable": true
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:edit",
+            "field": "edit.residue",
+            "value": "GLU 129"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:edit",
+            "field": "edit.kind",
+            "value": "charge_change_e"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:edit",
+            "field": "edit.number",
+            "value": 1
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:edit",
+            "action": "add-edit"
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "view",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@view"
+      ]
+    },
+    {
+      "id": "view-clipped",
+      "server": "clipped",
+      "steps": [
+        "@reset",
+        "@view",
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "look.clip",
+            "value": true
+          }
+        },
+        {
+          "wait": 2500
+        }
+      ]
+    },
+    {
+      "id": "exposed",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@exposed"
+      ]
+    },
+    {
+      "id": "pqr",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "[data-item=\"molecular/charged-tube\"]",
+        {
+          "wait": 500
+        },
+        "[data-tool-row=\"molecular/charged-tube#molecular:view\"]",
+        {
+          "drawn": "views:molecule?item=molecular%2Fcharged-tube&model=charged-tube&part=structure&source=molecular%2Fscene&title=Structure%2C%20charged-tube"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "protonation-2560",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@protonation"
+      ],
+      "viewport": [
+        2560,
+        1440
+      ]
+    }
+  ],
+  "dock": {
+    "server": "pore",
+    "steps": [
+      "@reset",
+      "@protonation",
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "keys": {
+    "server": "keys",
+    "steps": [
+      "@as-booted",
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "regions": [
+      "title",
+      "suites",
+      "rail",
+      "views",
+      "properties",
+      "bottom"
+    ],
+    "walk": [
+      {
+        "press": "Control+k"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "type": "Go to Molecular"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "press": "Enter"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "order": [
+      "show-molecular",
+      "prepared-row",
+      "protonation-row",
+      "find-residue",
+      "group-row",
+      "filter",
+      "edit-row",
+      "residue",
+      "kind",
+      "number",
+      "add-edit",
+      "remove-edit",
+      "view-row",
+      "background",
+      "clip",
+      "settings-background",
+      "exposed-row",
+      "expose",
+      "unexpose",
+      "prepare-row",
+      "estimate",
+      "first-row"
+    ],
+    "slow": [
+      "protonation-row",
+      "find-residue",
+      "group-row",
+      "edit-row",
+      "background",
+      "clip",
+      "settings-background"
+    ],
+    "actions": {
+      "show-molecular": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Molecular"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "prepared-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "protonation-row": [
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "find-residue": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.find\"] input"
+        },
+        {
+          "press": "Control+a"
+        },
+        {
+          "type": "GLU 129"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "group-row": [
+        {
+          "focus": "[data-view-id=\"views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared\"] .np-views-table-body"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "filter": [
+        {
+          "focus": "[data-view-id=\"views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared\"] [data-filter]",
+          "back": true
+        },
+        {
+          "type": "GLU"
+        }
+      ],
+      "edit-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "residue": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"edit.residue\"] button.np-SelectButton"
+        },
+        {
+          "choose": "GLU 129"
+        }
+      ],
+      "kind": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"edit.kind\"] button.np-SelectButton"
+        },
+        {
+          "choose": "Charge change"
+        }
+      ],
+      "number": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"edit.number\"] input"
+        },
+        {
+          "press": "Control+a"
+        },
+        {
+          "type": "1"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "add-edit": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"add-edit\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "remove-edit": [
+        {
+          "focus": "[data-region=\"properties\"] [data-action=\"remove-edit:0\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "view-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "background": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.background\"] button.np-SelectButton"
+        },
+        {
+          "choose": "White"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "clip": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.clip\"] input"
+        },
+        {
+          "press": "Space"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "settings-background": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.background\"] button.np-SelectButton",
+          "back": true
+        },
+        {
+          "choose": "As in the settings"
+        },
+        {
+          "wait": 2000
+        }
+      ],
+      "exposed-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "expose": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"expose\"] button.np-SelectButton"
+        },
+        {
+          "choose": "pH"
+        }
+      ],
+      "unexpose": [
+        {
+          "focus": "[data-region=\"properties\"] [data-action=\"unexpose:charge.ph\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "prepare-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "estimate": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"estimate\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "first-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ]
+    },
+    "checks": {
+      "show-molecular": "(s) => s.suite === 'molecular'",
+      "prepared-row": "(s) => s.selection === 'molecular/pore-prepared'",
+      "protonation-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:protonation']) && s.views.includes(V.structure) && s.views.includes(V.groups)",
+      "find-residue": "(s) => JSON.stringify(s.probes[V.structure]?.picked) === '[\"A:129\"]'",
+      "group-row": "(s, b) => (s.probes[V.structure]?.picked || []).length === 1 && JSON.stringify(s.probes[V.structure]?.picked) !== JSON.stringify(b.probes[V.structure]?.picked)",
+      "filter": "(s) => (s.probes[V.groups]?.kept ?? 0) > 0 && s.probes[V.groups].kept < s.probes[V.groups].rows",
+      "edit-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:edit'])",
+      "residue": "(s) => s.fields['edit.residue'] === 'GLU 129'",
+      "kind": "(s) => s.fields['edit.kind'] === 'Charge change' && 'edit.number' in s.fields",
+      "number": "(s) => s.fields['edit.number'] === '1'",
+      "add-edit": "(s) => s.notes.includes('staged')",
+      "remove-edit": "(s) => !s.notes.includes('staged')",
+      "view-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:view'])",
+      "background": "(s, b) => s.probes[V.structure]?.background !== b.probes[V.structure]?.background",
+      "clip": "(s, b) => s.fields['look.clip'] !== b.fields['look.clip']",
+      "settings-background": "(s, b) => s.probes[V.structure]?.background !== b.probes[V.structure]?.background",
+      "exposed-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:exposed']) && s.views.includes(V.exposed)",
+      "expose": "(s) => s.listed.includes('exposed/charge.ph')",
+      "unexpose": "(s) => !s.listed.includes('exposed/charge.ph')",
+      "prepare-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:prepare']) && s.views.includes(V['prepared-orientation'])",
+      "estimate": "(s, b) => s.fields['prepare.tilt'] !== b.fields['prepare.tilt']",
+      "first-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore#molecular:prepare'])"
+    }
+  },
+  "measures": {
+    "server": "measures",
+    "steps": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-molecular"
+      },
+      {
+        "wait": 800
+      },
+      "[data-item=\"molecular/pore-prepared\"]",
+      {
+        "wait": 500
+      }
+    ],
+    "molecule": {
+      "view": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared",
+      "table": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-prepared",
+      "steps": [
+        "[data-tool-row=\"molecular/pore-prepared#molecular:protonation\"]"
+      ],
+      "activate": [
+        ".lm-TabBar-tab:has-text(\"Structure, pore-prepared\")",
+        {
+          "wait": 300
+        }
+      ],
+      "hide": [
+        "[data-tool-row=\"molecular/pore-prepared#molecular:exposed\"]",
+        {
+          "drawn": "views:table?item=molecular%2Fpore-prepared&model=pore-prepared&source=molecular%2Fexposed&title=Exposed%20values%2C%20pore-prepared"
+        }
+      ]
+    }
+  }
+}

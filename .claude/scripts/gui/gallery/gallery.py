@@ -85,6 +85,14 @@ REGIONS = (
 )
 """The handles' map's regions: each pick, title, ring and fill."""
 
+BAR = {
+    "title": "Charge",
+    "low": "\N{MINUS SIGN}1 e",
+    "high": "+1 e",
+    "stops": ["#2166ac", "#f7f7f7", "#b2182b"],
+}
+"""The molecule's bar: a charge from blue to red."""
+
 STEP_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 STEP_COUNTS = (1.0, 4.0, 9.0, 6.0, 2.0, None)
 """A histogram's edges and counts, the last edge closing the last bin."""
@@ -121,6 +129,9 @@ class Gallery:
         self.picked: str | None = None
         self.handles: dict[str, tuple[str, str, float, tuple[float, float]]] = dict(HANDLES)
         self.region: str | None = None
+        self.residues: list[str] = []
+        self.row: str | None = None
+        self.background = "#ffffff"
 
     # The run and its fields.
 
@@ -469,8 +480,17 @@ class Gallery:
         from nanopnp.gui.workbench import scenes
 
         document = scene(None, structure_url=STRUCTURE, annotation_url=None)
+        with self.lock:
+            picked, background = list(self.residues), self.background
         return scenes.molecule(
-            document, {f"{STRUCTURE}?frame=0": STRUCTURE_ADDRESS}, background="#ffffff"
+            document,
+            {f"{STRUCTURE}?frame=0": STRUCTURE_ADDRESS},
+            background=background,
+            topics=[TOPIC],
+            picked=picked,
+            bar=BAR,
+            pick=f"{NAME}/pick-residue",
+            context={"source": NAME},
         )
 
     def equations(self, context: Context) -> object:
@@ -509,11 +529,20 @@ class Gallery:
         blocks = self.equations(context)
         assert isinstance(blocks, dict)
         texts = [each["latex"] for each in blocks["blocks"]]
+        rows = self.symbols(texts)
+        with self.lock:
+            row = self.row
         return scenes.table(
             "Symbols",
             ("Symbol", "Meaning", "Unit"),
-            self.symbols(texts),
+            rows,
             notes=["Each symbol the equations use."],
+            topics=[TOPIC],
+            keys=[f"s{k}" for k in range(len(rows))],
+            picked=[] if row is None else [row],
+            filter=True,
+            pick=f"{NAME}/pick-row",
+            context={"source": NAME},
         )
 
     def plane_marks(self, context: Context, **_view: str) -> object:
@@ -570,9 +599,45 @@ class Gallery:
         context.changed(TOPIC)
         return list(point)
 
+    def pick_residue(self, context: Context, key: str, source: str = "") -> object:
+        """Pick the molecule's residue ``key``, as a click in the molecule writes it."""
+        self._ours(source)
+        with self.lock:
+            self.residues = [key]
+        context.changed(TOPIC)
+        return key
+
+    def pick_row(self, context: Context, key: str, source: str = "") -> object:
+        """Pick the table's row ``key``, as a click or Enter on the row writes it."""
+        self._ours(source)
+        with self.lock:
+            self.row = key
+        context.changed(TOPIC)
+        return key
+
+    def molecule_look(
+        self, context: Context, background: str = "#ffffff", picked: str = ""
+    ) -> object:
+        """Set the molecule's background and the residues it draws picked, comma separated."""
+        with self.lock:
+            self.background = background
+            self.residues = [each for each in picked.split(",") if each]
+        context.changed(TOPIC)
+        return None
+
+    @staticmethod
+    def _ours(source: str) -> None:
+        from nanopnp.core.errors import InvalidValueError
+
+        if source != NAME:
+            raise InvalidValueError("A pick names the gallery in its context.")
+
     def clear(self, context: Context) -> object:
         """Remove the probes and the picks, and take the cuts and the handles back."""
         with self.lock:
+            self.residues = []
+            self.row = None
+            self.background = "#ffffff"
             self.probes.clear()
             self.cuts = {"c1": ("r", 0.0)}
             self.picked = None
@@ -691,6 +756,21 @@ def steps(context: Context) -> object:
     return HELD.steps(context)
 
 
+def pick_residue(context: Context, key: str, source: str = "") -> object:
+    """Pick a residue of the molecule."""
+    return HELD.pick_residue(context, key, source)
+
+
+def pick_row(context: Context, key: str, source: str = "") -> object:
+    """Pick a row of the table."""
+    return HELD.pick_row(context, key, source)
+
+
+def molecule_look(context: Context, background: str = "#ffffff", picked: str = "") -> object:
+    """Set the molecule's background and picks."""
+    return HELD.molecule_look(context, background, picked)
+
+
 def register(registrar: Registrar) -> None:
     """Register the gallery through the workbench plugins' door."""
     registrar.written_for(0)
@@ -722,5 +802,8 @@ def register(registrar: Registrar) -> None:
             "pick": pick,
             "move-handle": move_handle,
             "pick-region": pick_region,
+            "pick-residue": pick_residue,
+            "pick-row": pick_row,
+            "molecule-look": molecule_look,
         },
     )

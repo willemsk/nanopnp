@@ -106,14 +106,14 @@ def test_ver103_f_the_cuts_table_holds_the_same_values_in_the_servers_text(page:
     execute(page, "gallery:cut")
     _drawn(page, CUT)
     page.locator(f"{_panel(CUT)} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{_panel(CUT)} .np-views-table tbody tr", timeout=DRAWN_WAIT_MS)
+    page.wait_for_selector(f"{_panel(CUT)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) => ({
             value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
             text: cell.textContent,
           })))""",
-        f"{_panel(CUT)} .np-views-table tbody tr",
+        f"{_panel(CUT)} .np-views-plot-table tbody tr",
     )
     scene = read(page, "gallery/cut", {"quantity": "potential", "cut": "c1"})
     assert cells == scene["table"]["rows"]
@@ -219,14 +219,175 @@ def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> N
     execute(page, "gallery:steps")
     _drawn(page, STEPS)
     page.locator(f"{_panel(STEPS)} .np-views-strip button[data-tool='table']").click()
-    page.wait_for_selector(f"{_panel(STEPS)} .np-views-table tbody tr", timeout=DRAWN_WAIT_MS)
+    page.wait_for_selector(f"{_panel(STEPS)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
     cells = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)].map((row) =>
           [...row.querySelectorAll('td')].map((cell) =>
             cell.dataset.value === undefined ? null : Number(cell.dataset.value)))""",
-        f"{_panel(STEPS)} .np-views-table tbody tr",
+        f"{_panel(STEPS)} .np-views-plot-table tbody tr",
     )
     (series,) = read(page, "gallery/steps")["series"]
     assert len(cells) == len(series["x"]) - 1
     assert [row[0] for row in cells] == series["x"][:-1]
     assert [row[1] for row in cells] == series["y"][:-1]
+
+
+TABLE = _id("views:table", source="gallery/table")
+RESIDUES = {"A:1", "A:2", "A:3"}
+PICK_WAIT_MS = 30_000
+
+
+def _write(page: Page, name: str, values: dict[str, Any]) -> None:
+    page.evaluate(
+        """async ([name, values]) => {
+          const answer = await fetch(`api/write/${name}`, {method: 'POST',
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify(values)});
+          if (!answer.ok) throw new Error(await answer.text());
+        }""",
+        [name, values],
+    )
+
+
+def _molecule(page: Page) -> dict[str, Any]:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    return _probe(page, MOLECULE)
+
+
+def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page: Page) -> None:
+    _write(page, "gallery/clear", {})
+    _molecule(page)
+    box = page.locator(f"{_panel(MOLECULE)} canvas").bounding_box()
+    assert box is not None
+    # The tiny helix fills the middle of the fitted view: the first point on it is clicked.
+    found: list[str] = []
+    for ring in range(8):
+        for dx, dy in {(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)}:
+            page.mouse.click(
+                box["x"] + box["width"] / 2 + dx * 6, box["y"] + box["height"] / 2 + dy * 6
+            )
+            page.wait_for_timeout(100)
+            found = read(page, "gallery/molecule")["picked"]
+            if found:
+                break
+        if found:
+            break
+    assert len(found) == 1
+    assert found[0] in RESIDUES
+
+
+def test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again(
+    page: Page,
+) -> None:
+    before = _molecule(page)
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    _write(page, "gallery/molecule-look", {"picked": "A:2"})
+    page.wait_for_function(
+        "(id) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) === '[\"A:2\"]'",
+        arg=MOLECULE,
+        timeout=PICK_WAIT_MS,
+    )
+    after = _probe(page, MOLECULE)
+    assert after["loads"] == before["loads"]
+    assert not any(url.endswith("structure.pdb") for url in asked)
+    assert after["builds"] == 1
+
+
+def test_ver103_l_the_molecules_bar_shows_the_scenes_texts(page: Page) -> None:
+    _molecule(page)
+    bar = page.locator(f"{_panel(MOLECULE)} [data-bar]")
+    bar.wait_for(timeout=PICK_WAIT_MS)
+    title = bar.locator(".np-views-molecule-bar-title").text_content()
+    low = bar.locator("[data-end='low']").text_content()
+    high = bar.locator("[data-end='high']").text_content()
+    assert title == "Charge"
+    assert low == f"{MINUS}1 e"
+    assert high == "+1 e"
+
+
+def _canvas_plot(page: Page) -> str:
+    colour: str = page.evaluate(
+        "() => getComputedStyle(document.documentElement).getPropertyValue('--canvas-plot').trim()"
+    )
+    return colour.lower()
+
+
+def test_ver103_l_a_theme_background_follows_the_theme(page: Page) -> None:
+    _molecule(page)
+    _write(page, "gallery/molecule-look", {"background": "theme"})
+    shown = {}
+    for theme in ("dark", "light"):
+        _write(page, "frame/setting", {"id": "theme", "value": theme})
+        page.wait_for_function(
+            "(theme) => document.documentElement.dataset.theme === theme", arg=theme
+        )
+        expected = _canvas_plot(page)
+        page.wait_for_function(
+            "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+            arg=[MOLECULE, expected],
+            timeout=PICK_WAIT_MS,
+        )
+        shown[theme] = _probe(page, MOLECULE)["background"]
+    _write(page, "frame/setting", {"id": "theme", "value": None})
+    _write(page, "gallery/molecule-look", {})
+    assert shown["dark"] != shown["light"]
+
+
+def _table(page: Page) -> None:
+    execute(page, "gallery:table")
+    _drawn(page, TABLE)
+    page.wait_for_selector(f"{_panel(TABLE)} tbody tr[data-key]", timeout=DRAWN_WAIT_MS)
+
+
+def _row_picked(page: Page, key: str) -> None:
+    page.wait_for_selector(
+        f"{_panel(TABLE)} tbody tr[data-key='{key}'][data-picked]", timeout=PICK_WAIT_MS
+    )
+
+
+def test_ver103_m_a_tables_row_clicked_is_written_with_its_key_and_drawn_picked(
+    page: Page,
+) -> None:
+    _write(page, "gallery/clear", {})
+    _table(page)
+    page.locator(f"{_panel(TABLE)} tbody tr[data-key='s1'] td").first.click()
+    _row_picked(page, "s1")
+    scene = read(page, "gallery/table")
+    marked = page.locator(f"{_panel(TABLE)} tbody tr[data-picked]").count()
+    assert scene["picked"] == ["s1"]
+    assert marked == 1
+
+
+def test_ver103_m_a_tables_row_reached_by_the_arrows_and_entered_is_written(page: Page) -> None:
+    _write(page, "gallery/clear", {})
+    _table(page)
+    page.locator(f"{_panel(TABLE)} .np-views-table-body").focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    _row_picked(page, "s1")
+    assert read(page, "gallery/table")["picked"] == ["s1"]
+
+
+def test_ver103_m_the_filter_leaves_the_rows_that_hold_each_typed_word(page: Page) -> None:
+    _table(page)
+    scene = read(page, "gallery/table")
+    word = scene["rows"][0][1].split()[0]
+    box = page.locator(f"{_panel(TABLE)} [data-filter]")
+    box.fill(word)
+    kept = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)]
+          .filter((row) => !row.hidden).map((row) => row.dataset.key)""",
+        f"{_panel(TABLE)} tbody tr",
+    )
+    count = page.locator(f"{_panel(TABLE)} [data-count]").text_content()
+    box.fill("")
+    expected = [
+        key
+        for key, row in zip(scene["keys"], scene["rows"], strict=True)
+        if word.lower() in " ".join(row).lower()
+    ]
+    assert kept == expected
+    assert 0 < len(kept) <= len(scene["rows"])
+    assert count == f"{len(kept)} of {len(scene['rows'])} rows"

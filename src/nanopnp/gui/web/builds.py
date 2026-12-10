@@ -404,7 +404,9 @@ class BuiltModel:
             return
         # Read before the drain: a child that ended by then has posted its last word, which the
         # drain reads, where one ending after the drain would be taken for one that said nothing.
-        ended = not build.process.running
+        # The queue marks the entry running before it spawns the child, maybe on another thread:
+        # a child not yet alive has not ended, unless its start failed and ended the entry.
+        ended = build.process.ended or build.entry.ended
         for event in build.process.drain():
             if self._keyed is not None:
                 # A stage ended or the walk did: the store moved under the reads held.

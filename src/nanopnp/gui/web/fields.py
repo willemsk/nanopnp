@@ -123,6 +123,10 @@ FIELDS: dict[str, Field] = {
 ION_LEAVES = {"z": "charge number"}
 """An ion's values as words, by their leaf under ``electrolyte.species.<k>``."""
 
+EDIT_LEAVES = {"charge_change_e": "charge change"}
+"""A charge edit's values as words, by their leaf under ``charge.edits.<k>``; the unit's suffix
+goes, as the field shows the unit beside its value."""
+
 
 def label_of(path: str) -> str:
     """Return the label a case path is shown under: its field's, else its last part in words."""
@@ -140,6 +144,9 @@ def label_of(path: str) -> str:
     if group == "electrolyte.species" and index.isdigit():
         words = ION_LEAVES.get(last, last.replace("_", " "))
         return f"{words[:1].upper()}{words[1:]} of ion {int(index) + 1}"
+    if group == "charge.edits" and index.isdigit():
+        words = EDIT_LEAVES.get(last, last.replace("_", " "))
+        return f"{words[:1].upper()}{words[1:]} of edit {int(index) + 1}"
     leaf = last.replace("_", " ")
     return leaf[:1].upper() + leaf[1:]
 

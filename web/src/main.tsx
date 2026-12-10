@@ -131,7 +131,7 @@ async function start(): Promise<void> {
   const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
   if (restored) store.set({ frame: restored.frame, suite: restored.suite });
   // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
-  showSuite(store.get().suite, restored?.dock ?? {});
+  workspace.keepingSelection(() => showSuite(store.get().suite, restored?.dock ?? {}));
   lastSaved = JSON.stringify(current());
 
   workspace.onLayout(save);

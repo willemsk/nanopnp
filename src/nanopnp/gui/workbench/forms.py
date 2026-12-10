@@ -65,11 +65,15 @@ class FormField(_Part):
         One sentence set aside beside the field, as a value not applied.
     resets
         Whether the host offers a reset, which it sends through the tool's write.
+    accepts
+        A file's suffixes, as ``.pdb``, that the host's browser lists; every file where None.
+    folder
+        The folder on the workbench's computer a file's browser opens in.
     """
 
     id: str
     label: str
-    kind: Literal["number", "text", "choice", "toggle"]
+    kind: Literal["number", "text", "choice", "toggle", "file"]
     value: Value | None
     unit: str | None = None
     choices: list[Choice] | None = None
@@ -85,6 +89,8 @@ class FormField(_Part):
     step: float | None = None
     digits: int | None = None
     resets: bool = False
+    accepts: list[str] | None = None
+    folder: str | None = None
 
 
 class Action(_Part):
@@ -156,7 +162,8 @@ class TableRow(_Part):
 class FormTable(_Part):
     """A table the host draws as one box of rows, its columns' heads above them.
 
-    Where ``folds``, its title is a button that folds its rows away and shows them again.
+    Where ``folds``, its title is a button that folds its rows away and shows them again; where
+    ``folded`` too, it opens folded.
     """
 
     id: str
@@ -165,6 +172,7 @@ class FormTable(_Part):
     rows: list[TableRow] = Field(default_factory=list)
     empty: str | None = None
     folds: bool = False
+    folded: bool = False
 
 
 class FormSection(_Part):
@@ -184,10 +192,15 @@ class ServedForm(_Part):
 
 
 class ViewRef(_Part):
-    """A view a tool opens: its kind and its subject."""
+    """A view a tool opens: its kind, its subject, and where a newly opened one stands.
+
+    ``beside`` puts the view in a second area, to the ``right`` of or ``down`` from the first,
+    where the dock has one area; None opens it as a tab of the active area.
+    """
 
     kind: str
     subject: dict[str, str] = Field(default_factory=dict)
+    beside: Literal["right", "down"] | None = None
 
 
 class ToolEntry(_Part):

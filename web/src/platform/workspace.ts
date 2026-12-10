@@ -153,13 +153,15 @@ const itemOf = (widget: ViewWidget | undefined): string | null => widget?.contex
  * Make a view the active one: its area is outlined and its tab marked (`data-active-area`, `data-active`),
  * whoever shows the active view's form or title reads it again, and its item is selected in the tree (WB-67).
  */
+let restoring = false;
+
 function setActive(id: string | null): void {
   const changed = id !== active;
   active = id;
   markActive();
   if (!changed) return;
   const item = itemOf(views.get(id ?? ""));
-  if (item !== null) state.select(item);
+  if (item !== null && !(restoring && state.selection() !== null)) state.select(item);
   for (const listener of [...propertyListeners]) listener();
 }
 
@@ -404,6 +406,20 @@ export const workspace = {
     for (const [id, tree] of Object.entries(trees)) kept.set(id, tree);
     shownSuite = null;
     return workspace.show(suite);
+  },
+
+  /**
+   * Run `lay`, which lays out views, with the tab's selection kept: a reload lays out the project's
+   * arrangement, which every tab shares, and each tab keeps its own selection. A tab with none takes
+   * the active view's item, as ever.
+   */
+  keepingSelection(lay: () => void): void {
+    restoring = true;
+    try {
+      lay();
+    } finally {
+      restoring = false;
+    }
   },
 
   /** Listen for a change of the layout: a view opened, closed, moved or split, or a separator moved. */
