@@ -1,8 +1,24 @@
 # WP8.08 — Molecular
 
-**Status: planned, not started.** Drafted and grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high
+**Status: delivered, 10 December 2026.** Drafted and grounded at `4630be2` on 10 December 2026 by Fable 5.2 at high
 effort; D10 grounded again and D9's panel drawn at `3b4bf92` by Opus 5.5 at high effort; finished on the panel's
-mark at `9876d17` the same day by Opus 5.5 at high effort. Serial, by the author. Inherits the Phase 8 plan's entry,
+mark at `9876d17` the same day by Opus 5.5 at high effort. Serial, by the author.
+
+**Delivered.** Molecular in the new workbench, the plugin `molecular` over `gui/workbench/suites/molecular.py` and
+`gui/web/molecular.py`, the logic both shells call: six tools under a molecular model, a PQR model's building rows
+held; one molecule read once across four tools, a residue keyed `<chain>:<number><insertion code>` and picked by a click, *Find a
+residue* or the groups' table beside it (RUL-8.08-1); a stopped build's seven structure checks worded from their
+`criterion` and `numbers` (RUL-8.08-2); View's background and charge colours per model (RUL-8.08-3) (ADR-004's
+*Plugins*; IF-09; FR-31, FR-34; QR-13, QR-16; WB-90 to WB-92). VER-106 passes in `tests/tier1/test_gui_molecular.py`,
+VER-102 (m) in `test_gui_frame.py`, VER-103 (l), (m) in `test_gui_views_others.py`, VER-48's worded checks in
+`test_structure_axis.py`. Every mark is met ([the record](../../design/audit/wp8.08.json); [the
+walk](../../design/audit/wp8.08-criteria.md)); the digest's verdicts are in [their
+record](../../design/reviews/2026-12-10-molecular-2.md). REV-241 and REV-262 are fixed in part; REV-8.08-1 waits for
+WP8.17, REV-8.08-2 for WP8.09. Live: the interface's `file` field, a write's `select`, a view `beside`,
+`interface.Text`, a molecule's and a table's `picked` and `pick`, version 0; `molecular.states.json` is the measures'
+contract, `.claude/scripts/gui/pore.py` its project.
+
+Inherits the Phase 8 plan's entry,
 [WP8.07's builds in the frame](wp8.07-continuum.md), [WP8.06's served form](wp8.06-physics.md), [WP8.05's
 views](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
