@@ -337,7 +337,7 @@ WP8.09.
   > Mesh's as Electrolyte, Protein, Membrane, against D10; and Expose's empty choice reads "Select an item".
   > The main session published it as a new page, round 1 with the `db` capability, at
   > <https://claude.ai/artifact/Wq1xGJEjzVk82bSz8VbYVq>.
-- [ ] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
+- [x] 11. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each
   card has its verdict. **Executor:** main
 
   > **Outcome — the verdicts.** Round 1's 14 cards: 7 *keep*, 7 *change*, each recorded with its disposition
