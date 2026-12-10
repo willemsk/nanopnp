@@ -280,7 +280,7 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   `uv run just docs` pass. **Executor:** main
 - [x] 3. The molecule's pick, selection, bar and theme background, the table's keys and filter, the gallery's reads
   (D3 to D5); done when `tests/tier1/test_gui_views_others.py` passes. **Executor:** main
-- [ ] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
+- [x] 4. The logic moved, the seven checks' numbers and words, the labels, the glossary (D1, D2, D10 to D12);
   done when `tests/tier1/test_structure_axis.py`, `tests/tier1/test_gui_viewmodels.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
 - [ ] 5. Molecular's side and front end (D2 to D11); done when `uv run just web` and
