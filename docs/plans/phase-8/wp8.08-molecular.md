@@ -301,7 +301,7 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > walk](../../design/audit/wp8.08-criteria.md): 40 pass, 15 not applicable, no fail, seven faults fixed. REV-241's
   > points: five met, the folded rail's name and the glossary's marks fixed; the PQR point stays WP8.17's. A PQR model
   > opening on Prepare is REV-8.08-1, WP8.17's.
-- [ ] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [x] 9. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 
   > **Outcome — the records and the digest.** The design document's Molecular rows say what the rebuilt workbench draws;
   > QR-16's Appendix A row records Molecular's residue picked by keys and its walk. The guide's workbench page gains
@@ -314,7 +314,8 @@ draw timed. At most 4 feel and 12 change cards, the *before* today's Molecular.
   > unbuilt. The digest ([round 2](../../design/molecular/round-2/picks.json)) holds 15 cards: three feel, Protonation,
   > Protonation at 2560 and Prepare, and twelve details, three with today's screen beside them; two cards put faults
   > seen to the author, the groups' table cut at View's width and the views' tabs of models left. The dark shots are
-  > unjudged.
+  > unjudged. The main session published it, round 2 with the `db` capability, at
+  > <https://claude.ai/artifact/DE9Bu6tK6An5tbRLiAwasA>.
 - [ ] 10. The verdicts collected, a fault of the move fixed, a wish a review item for WP8.16; done when each card
   has its verdict. **Executor:** main
 
