@@ -346,6 +346,7 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
     structure, groups = view_ids("protonation", item)
+    drawn(page, structure)
     drawn(page, groups)
     page.wait_for_selector(f"[data-view-id='{groups}'] tbody tr[data-key]", timeout=FORM_WAIT_MS)
     model = shown.model(PREPARED)

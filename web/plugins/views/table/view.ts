@@ -165,6 +165,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let picked: string[] = [];
   // The key of the row this table last picked, said once the scene marks it.
   let pickedHere: string | null = null;
+  // The readout's words of the row this table picked, said before the count.
+  let said = "";
 
   // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.
   const filter = document.createElement("label");
@@ -193,6 +195,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     shown = { ...shown, kept };
     count.textContent = words.length > 0 ? `${kept} of ${shown.rows} rows` : "";
+    // The count is said once: beside the filter while its words keep rows, else in the readout.
+    const total = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
+    line.set([said, words.length > 0 ? "" : total].filter(Boolean).join(" "));
   };
   box.addEventListener("input", keep);
 
@@ -257,7 +262,6 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (read.writes?.pick) body.setAttribute("aria-describedby", keys.id);
       else body.removeAttribute("aria-describedby");
       shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
-      const count = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
       const ours = pickedHere;
       const head =
         ours !== null && (read.picked ?? []).includes(ours)
@@ -265,7 +269,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               .find((row) => row.dataset.key === ours)
               ?.querySelector("th")?.textContent
           : undefined;
-      line.set(head ? `${head} picked. ${count}` : count);
+      said = head ? `${head} picked.` : "";
       if (head) pickedHere = null;
       // A table with no row has nothing to filter.
       filter.hidden = !read.filter || read.rows.length === 0;
