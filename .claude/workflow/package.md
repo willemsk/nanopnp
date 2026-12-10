@@ -1,7 +1,7 @@
 # A package's PR, branch and stream
 
-`/np-implement`, `/np-ship` and `/np-carry` read this file after the core, to find the package they
-work on. `/np-plan phase` and `/np-ship phase`, which add and remove a stream's line, read its
+`/np-implement` and `/np-ship` read this file after the core, and `/np-carry` in its place, to find
+the package they work on. `/np-plan phase` and `/np-ship phase`, which add and remove a stream's line, read its
 *Streams* (§8.4.4).
 
 ## The package's PR and branch
