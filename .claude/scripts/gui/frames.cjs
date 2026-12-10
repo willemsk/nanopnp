@@ -30,7 +30,8 @@
 // open command, on a fresh page each, to the frame after its first draw that lists the file's layers;
 // C2 the same drag and wheel on that map, a step changed when the map's camera differs; K7 the cut
 // typed in the map's form, its plot beside it, from the Enter to the frame after the plot's next draw;
-// P2 the outline map's first vertex dragged, its square within 1 px of the pointer. No route is chosen.
+// P2 the outline map's first vertex dragged, its square within 1 px of the pointer, or, where the
+// measures name a `grip`, that grip dragged along z, its bar within 1 px of the pointer along z. No route is chosen.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH.
 
@@ -432,6 +433,48 @@ async function viewsP2(browser, spec, errors) {
   return { steps: 30, missed, at_after: s.probes[V.outline]?.vertices?.[0] ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
 }
 
+// P2 on a served grip (WP8.07): the measures' `grip` names a map view, the steps that draw it on the
+// measures' server, and a handle along z; its grip pressed and moved 30 steps of 4 px along z, one a
+// step, each from the pointer's move to the frame at which the grip's drawn bar is within 1 px of it
+// along z. Across, the bar keeps to the middle of its segment's part in view, not to the pointer.
+async function viewsGripP2(browser, spec, errors) {
+  const grip = spec.measures.grip;
+  const { context, page } = await viewsPage(browser, spec, errors);
+  for (const step of grip.steps) {
+    if (typeof step === "string") await page.click(step, { timeout: 30000 });
+    else if (step.execute !== undefined) await run(page, step.execute, step.args);
+    else if (step.drawn !== undefined) await until(page, (s) => (s.revs[step.drawn] || 0) >= 1, 60000);
+    else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
+    else throw new Error(`frames: a grip step is a selector, {execute}, {drawn} or {wait}: ${JSON.stringify(step)}`);
+  }
+  await page.evaluate(noteInputs);
+  const bar = `[data-view-id="${grip.view}"] [data-handle="${grip.handle}"] .np-map-grip`;
+  const found = await page.locator(bar).boundingBox().catch(() => null);
+  if (found === null) {
+    await context.close();
+    return { drew: false, met: false };
+  }
+  const x0 = found.x + found.width / 2, y0 = found.y + found.height / 2;
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  const times = [];
+  let missed = 0;
+  for (let i = 1; i <= 30; i++) {
+    const target = [x0, y0 - 4 * i];
+    const near = `() => { const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === ${JSON.stringify(grip.view)}); const q = panel?.querySelector(${JSON.stringify(`[data-handle="${grip.handle}"] .np-map-grip`)})?.getBoundingClientRect(); return Boolean(q) && Math.abs(q.top + q.height / 2 - ${target[1]}) <= 1; }`;
+    const ms = await step(page, () => page.mouse.move(target[0], target[1]), near, null);
+    if (ms === null) missed++;
+    else times.push(ms);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(1000);
+  const s = await state(page);
+  await context.close();
+  const result = lined(counted(times), LINES.p2_ms);
+  const handle = (s.probes[grip.view]?.handles || []).find((h) => h.id === grip.handle);
+  return { handle: grip.handle, steps: 30, missed, at_after: handle?.at_nm ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
+}
+
 async function viewsMain(argv) {
   const flag = (name, fallback) => (argv.includes(name) ? argv[argv.lastIndexOf(name) + 1] : fallback);
   const spec = JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
@@ -447,7 +490,7 @@ async function viewsMain(argv) {
     if (marks.includes("c1")) result.c1 = await viewsC1(browser, spec, pages, errors);
     if (marks.includes("c2")) result.c2 = await viewsC2(browser, spec, errors);
     if (marks.includes("k7")) result.k7 = await viewsK7(browser, spec, errors);
-    if (marks.includes("p2")) result.p2 = await viewsP2(browser, spec, errors);
+    if (marks.includes("p2")) result.p2 = await (spec.measures.grip ? viewsGripP2 : viewsP2)(browser, spec, errors);
   } catch (error) {
     console.error(`frames: ${error.stack || error.message}`);
     await browser.close();

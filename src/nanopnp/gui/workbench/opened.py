@@ -22,8 +22,9 @@ logger = logging.getLogger(__name__)
 PUMP_S = 0.25
 """How often the server moves the queue on, in seconds."""
 
-QUEUE_TOPICS = ("frame:queue", "frame:log")
-"""The topics the pump names when the queue or its log moved."""
+QUEUE_TOPICS = ("frame:queue", "frame:log", "frame:problems")
+"""The topics the pump names when the queue or its log moved: a build that ends may leave a refusal,
+which the problems list."""
 
 
 class Opened:

@@ -1,0 +1,109 @@
+{
+  "about": "WP8.07's Continuum measured against the Phase 8 plan's criteria 3, 4, 6 and 8 (D12), over .claude/scripts/gui/continuum.states.json, on 10 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader. K1 axe-core in each of its 11 states in both themes: the three tools on the charged tube; Region with the membrane picked, with the reservoir's grip chosen by keys, not built after a typed thickness, and blocked by the junction gate after a reservoir of 6 nm; Mesh by SICN with a band outlined, and with the wall picked; the refused state's model; Mesh at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 17 key actions over the three tools, keys alone, in both themes (a grip chosen by ] and stepped by Shift+ArrowUp, a domain picked by [ and Enter, a band and a part pressed, a probe placed, *Build region* by Enter), then 200 presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Region's and Mesh's maps and the quality plot in two areas: `render_workbench.py --kit <out> --states .claude/scripts/gui/continuum.states.json --only k1,k2,k3,k11 --json --shots <out>/shots`. C1 and C2 on the gallery's mesh map, the trial's fixture (fixture.sh, 109,694 triangles), and P2 on Region's map of the fixture's project, the membrane's cis grip dragged 30 steps of 4 px along z, each timed to the frame at which its bar is within 1 px of the pointer along z: `render_workbench.py --frames <out> --states <the same> --marks c1,c2,p2 --json`. C3 is VER-105's (g), test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh: a probe's SICN and gamma equal the element's from its corners within 1e-12 relative, its text the server's. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.07-criteria.md. The marks are the run after the fixes in faults_fixed; the first run's misses are there.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 22,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 44,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 17,
+      "good": {
+        "light": 17,
+        "dark": 17
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          33,
+          32
+        ],
+        "dark": [
+          33,
+          32
+        ]
+      }
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "58"
+      }
+    },
+    "C1": {
+      "met": true,
+      "line_ms": 5000,
+      "pages_ms": [
+        1041.9,
+        360.8,
+        371.1,
+        364.2,
+        367.2
+      ],
+      "triangles": 109694
+    },
+    "C2": {
+      "met": true,
+      "line_ms": 100,
+      "median_ms": 30.3,
+      "p95_ms": 47.5,
+      "unchanged": 0,
+      "drag": {
+        "count": 57,
+        "median_ms": 30,
+        "p95_ms": 30.6,
+        "met": true
+      },
+      "zoom": {
+        "count": 37,
+        "median_ms": 47.2,
+        "p95_ms": 47.8,
+        "met": true
+      }
+    },
+    "P2": {
+      "met": true,
+      "line_ms": 100,
+      "handle": "thickness:cis",
+      "steps": 30,
+      "counted": 27,
+      "missed": 0,
+      "median_ms": 30.5,
+      "p95_ms": 31.3
+    },
+    "C3": {
+      "met": true,
+      "tolerance": 1e-12,
+      "test": "tests/tier1/test_gui_continuum.py::test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the_stored_mesh",
+      "texts_equal": true
+    }
+  },
+  "faults_fixed": [
+    "K3, the measure: the first run's checks met a keys' server whose as-booted writes reset the reservoir's radius and the arc's size, which the charged tube's file sets, so Mesh was not built and its colouring, band and part checks missed (3 and 4 of 17); as-booted puts back only what the walk writes (continuum.states.json).",
+    "K3 (4.1.2): a tool that builds nothing, Exposed values, read 'Exposed values, charged-tube, ' to a reader and 'Exposed values: ' in its tooltip; a row with no word says none (Rail.tsx).",
+    "A build blocked by a check left the problems count at 0 until another write named the problems; the pump names frame:problems with the queue's topics (opened.py).",
+    "The reservoir's grip chosen by keys wrote its label past the plot's right edge, cut by the legend to 'Reservoir radius 30 n'; a chosen grip's label stands on the side of the grip with the more room (furniture.ts).",
+    "A membrane face's segment ran past the plot over the legend to the view's edge; a grip's segment is drawn within the plot, as a cut's is (furniture.ts).",
+    "Mesh's colour bar was titled 'sicn' or 'gamma' and its legend named the materials in lower case; the bar says SICN or Gamma and the legend Region's names (plane.py).",
+    "Words: a colouring refused listed the colourings as a Python tuple; it lists them in words (suites/continuum.py)."
+  ],
+  "page_errors": 0
+}

@@ -911,7 +911,7 @@ def _mesh_layer(
         values = elements.material.tolist()
         palette = [MATERIAL_COLOURS.get(name, "#cccccc") for name in elements.materials]
         scale: list[float] = [0.0, float(max(len(palette) - 1, 1))]
-        legend = list(elements.materials)
+        legend = [DOMAINS.get(name, name.capitalize()) for name in elements.materials]
     else:
         quality = elements.sicn if colour == "sicn" else elements.gamma
         values = np.round(quality, 4).tolist()
@@ -930,6 +930,7 @@ def _mesh_layer(
         "legend": legend,
         "categorical": colour == "material",
         "outlined": outlined,
+        **({} if colour == "material" else {"bar": {"quantity": QUALITY_TITLES[colour]}}),
         **({} if focus is None else {"focus": focus}),
     }
 

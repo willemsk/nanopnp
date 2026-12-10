@@ -148,7 +148,7 @@ function StateMark({ found }: { found: ToolState | undefined }) {
       <span className="np-ToolState" data-state={found.state} title={found.word} aria-hidden="true">
         {GLYPHS[found.state]}
       </span>
-      <span className="sr-only">, {found.word}</span>
+      {found.word && <span className="sr-only">, {found.word}</span>}
       {found.state === "building" && <span className="np-ToolBar" aria-hidden="true" />}
     </>
   );
@@ -260,14 +260,14 @@ export function Rail({ head = true }: { head?: boolean }) {
                         <TreeItem
                           key={toolKey(id, each.id)}
                           id={toolKey(id, each.id)}
-                          textValue={`${each.title}, ${item.name}${found ? `, ${found.word}` : ""}`}
+                          textValue={`${each.title}, ${item.name}${found?.word ? `, ${found.word}` : ""}`}
                         >
                           <TreeItemContent>
                             <span
                               className="np-Row np-ToolRow"
                               data-tool-row={toolKey(id, each.id)}
                               data-state={found?.state}
-                              title={found ? `${each.title}: ${found.word}` : undefined}
+                              title={found?.word ? `${each.title}: ${found.word}` : undefined}
                             >
                               <span className="np-ChevronSlot" aria-hidden="true" />
                               <span className="np-RowLabel">{each.title}</span>

@@ -6,7 +6,7 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
 from nanopnp.gui.web.continuum import (
     DOMAIN_FIELDS,
@@ -466,9 +466,8 @@ class ContinuumSide:
             return
         if field == COLOUR:
             if value is not None and value not in COLOURINGS:
-                raise InvalidValueError(
-                    f"The elements are coloured by {COLOURINGS}, not {value!r}."
-                )
+                titles = listed((COLOUR_TITLES[name] for name in COLOURINGS), "or")
+                raise InvalidValueError(f"The elements are coloured by {titles}, not {value}.")
             with self.lock:
                 self.colour[key] = str(value or "material")
                 self.band.pop(key, None)
