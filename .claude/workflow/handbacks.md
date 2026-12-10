@@ -25,8 +25,9 @@ file.
 
 The main session: one that reruns the push gate's tests is answered with the land's log of that head.
 Otherwise run `<command>; echo "exit $?" >> <log>` with Bash `run_in_background` and
-`timeout: 7200000`, and wait on the log as *Land first* waits on a land. Decide on its `exit` line; a
-log Bash stopped at the limit has none: say so. Give the next helper the log's path.
+`timeout: 7200000`, and wait on the log as `np-carry/SKILL.md`'s *Land first* waits on a land.
+Decide on its `exit` line; a log Bash stopped at the limit has none: say so. Give the next helper the
+log's path.
 
 ## `PUBLISH` (RUL-8.06-4)
 

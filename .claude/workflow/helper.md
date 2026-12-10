@@ -10,7 +10,7 @@
 | run the `/code-review` hunt, or start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
 | land, gate and push | commits, and gives its next hand-back `land: yes`, or `onto-main` where the branch is behind `main` |
 | read CI after committing | hands back `WAIT` with `land: yes` first: the PR's checks are still the old head's |
-| wait for CI | hands back `WAIT` |
+| wait for CI, or stop until the author says CI has run | hands back `WAIT` |
 | run a command of over about 4 minutes that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` (`handbacks.md`) |
 | publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4; `handbacks.md`) |
 | read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5; `handbacks.md`) |

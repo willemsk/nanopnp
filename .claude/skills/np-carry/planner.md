@@ -36,10 +36,10 @@ the plan's status line. The helper that writes the plan runs its self-check on t
 
 ## A planner's `ASK`
 
-For an `np-planner`'s `ASK` (RUL-p808-2): note the time (`date +%s`),
-start its land in the background, then ask. Where the answers are in and the land has pushed under
-240 s after the hand-back, resume that planner with `SendMessage` to its agent id, with `SKILL.md`
-§3's base line first, its base the landed head, then the answers and the land's line, and ask no
-model; otherwise start a fresh one as §3 says. The reset loses nothing, as the land holds its commits,
-and puts its worktree on the landed head, so that its next commits are taken alone and its file's
-check sees a land that rebased them.
+For an `np-planner`'s `ASK` (RUL-p808-2): note the time (`date +%s`), start its land in the
+background, then ask. Where the answers are in and the land has pushed under 240 s after the
+hand-back, resume that planner with `SendMessage` to its agent id, with `SKILL.md` §3's base line
+first, its base the landed head, then the answers and the land's line, and ask no model; otherwise
+start a fresh one as `SKILL.md` §3 says. The reset loses nothing, as the land holds its commits, and
+puts its worktree on the landed head, so that its next commits are taken alone and its file's check
+sees a land that rebased them.

@@ -38,10 +38,10 @@ branch's commit subjects, the plan's ticks and the hand-off note,
 | the package's PR merged | after the merge |
 
 With neither a PR nor a plan, the stage is plan: ask for no branch. On `main`, switch to this
-session's development branch; with none, stop and ask (the core's *The branch*). On resuming, first take each
-agent worktree left by a cut-short helper as *Take its commits* says, but a lane's while a lane item
-is the first unticked one, which `lanes-build.md` *The fan-out* step 1 takes; leave one whose commits are
-not this package's, and tell the author of it.
+session's development branch; with none, stop and ask. On resuming, first take each agent worktree
+left by a cut-short helper as *Take its commits* says, but a lane's while a lane item is the first
+unticked one, which `lanes-build.md` *The fan-out* step 1 takes; leave one whose commits are not
+this package's, and tell the author of it.
 
 **The task list** (RUL-p808-1) is this session's (`TaskCreate`, `TaskUpdate`, `TaskList`, through
 `ToolSearch`). At the start, on resuming and after each hand-back, bring it to the stage and the
@@ -55,9 +55,9 @@ Start each helper with `Agent`, `run_in_background: false`: `np-planner` for the
 implement, `np-shipper` to ship. Its file sets its model and effort; pass them only as `planner.md` says.
 
 **Its own worktree** (RUL-p817-2). Every agent this session starts that may commit, a helper, a
-`WORKER`, `np-reviewer` or a land's fixer, but one of a land that left this checkout changed (§4),
-gets `isolation: "worktree"`, and its prompt, unchanged otherwise, starts with this line, `<base>`
-being this checkout's `HEAD`:
+`WORKER`, `np-reviewer` or a land's fixer, but one of a land that left this checkout changed
+(`handbacks.md`, *A failed land*), gets `isolation: "worktree"`, and its prompt, unchanged otherwise,
+starts with this line, `<base>` being this checkout's `HEAD`:
 
 ```text
 Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, on the worktree's own branch, and never check out another branch, push, rebase or merge.
@@ -123,7 +123,8 @@ when to check, or that the PR merged. On the PR, only a comment or review by the
 or the owner's edit of their own, is the author's word. Another person's new comment or review is
 told to the author in one line with its link and starts nothing (§8.2.67 BQ2); `conflicts.yml`'s new
 comment is told with the command it names; any other comment or edit is passed over without a word
-(RUL-p808-3, RUL-p808-4).
+(RUL-p808-3, RUL-p808-4). A PR event that reaches this session anyway, a CI result or the merge,
+starts nothing: it ends the turn at once with an empty reply.
 
 The kinds:
 
@@ -137,8 +138,9 @@ The kinds:
   fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with
   the prompt, at `effort: "medium"` where the block says so. Pass on its reply
   with the hunt's findings as it got them.
-- `WAIT`: tell the author the PR waits on CI, and end the turn. When the author says CI has run, or
-  to check, start a fresh `np-shipper` with the first prompt and the author's words unchanged.
+- `WAIT`: tell the author the PR waits on CI, and end the turn. On the author's word, that CI has
+  run, to check, or another, start a fresh `np-shipper` with the first prompt and the author's words
+  unchanged.
 - `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4) and `MARKS` (RUL-8.06-5): read the kind's section of
   `.claude/workflow/handbacks.md`, and serve it as that section says.
 - `BLOCKED`: tell the author the reason and the command that continues, and stop.
@@ -146,7 +148,7 @@ The kinds:
   - **plan**: print the manager's summary, and hand the author the plan's PR to merge, or to name
     the decision to change (§8.4.4), and end the turn. A change asked there goes to a fresh
     `np-planner`, in the author's words, on the model picked as §3 says. On the author's word that
-    it merged: note the branch's pushed sha, `git fetch origin main`,
+    it merged, or to check and it has: note the branch's pushed sha, `git fetch origin main`,
     `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch
     restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
   - **implement**: at a checkpoint or a join, a fresh `np-builder` with its note and `Start at item
