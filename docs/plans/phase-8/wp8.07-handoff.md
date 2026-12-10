@@ -2,36 +2,30 @@
 
 ## Step
 
-implement, items 1 to 7 done and ticked; item 8 is next.
+implement, items 1 to 8 done and ticked; item 9 is next.
 
 ## Done
 
-- `e0ea0c6` feat: Continuum's side and front end, the grips' rebuild after a pause (item 6)
-- `7f24475` docs: tick WP8.07 item 6
-- The commit of this note ticks item 7, the compaction checkpoint.
-- Items 1 to 5 and their ticks landed at `025ba7b`.
+- `bbc4ab8` test: VER-105's browser test of Continuum (item 8)
+- `0aada6a` docs: tick WP8.07 item 8
+- Items 1 to 7 landed at `6422bf6`, with `b5c3610`, the side test's wait for the grips' rebuild.
 
 ## Measured
 
-- `tests/tier1/test_gui_continuum_side.py`: 9 tests, 5 s. `test_gui_plugins.py`, `test_gui_viewmodels.py`,
-  `test_gui_physics_side.py`, `test_gui_scenes.py` with `-n 4`: 23 tests, 10 s.
-- `render_workbench.py --kit <r> --states .claude/scripts/gui/continuum.states.json --only k1 --shots <r>/shots`:
-  K1 axe-core, 0 of 6 runs with a violation; the Region and Mesh shots read, light.
-- Charged tube, mesh by SICN: bars 0.7 to 0.8, 0.8 to 0.9, 0.9 to 1.0 hold 6, 67 and 974 elements; least SICN
-  0.7246, least gamma 0.6342.
+- `tests/tier1/test_gui_continuum.py`: 11 tests, 41 s alone and 41 s under `-n 3 --dist loadfile`.
+- `tests/tier1/test_gui_views_map.py`: 9 tests, 25 s, after the map's change. `test_gui_continuum_side.py`: 9 tests, 4 s.
 
 ## Decided
 
-- The names item 6 gave are in the plan's Outcome under *The side*. The map's writes send its context `tool` as
-  well, so `marks`, `pick`, `handle`, `probe` and `clear` take `tool`; the side's held probes are `probes`.
-- `handle_value` refuses a grip value of 0 nm or less (`Value > 0.`, `case_paths` the grip's path): no schema
-  bound refuses a reservoir radius or a membrane thickness of 0 or below at `set_value`.
-- *Built over*, held where the model draws its own pore, says "Not used: the model draws its own pore."; the
-  status note keeps `ContinuumModel.status()`'s sentence.
-- `.claude/scripts/gui/continuum.states.json` is a first draft for item 9: servers `charged-tube` and `keys`,
-  states `region`, `mesh`, `exposed`, a dock, and keys with an empty walk. Item 9 adds the plan's other states,
-  the keys' walk and the measures (`physics.states.json` is the pattern).
-- The glossary's SICN and gamma are left to item 10, which lists them.
+- The item-8 Outcome in the plan names the three fixes the test found: the Mesh probe's value follows the
+  colouring, the map's test hook gives `outlined`, and `bringIn` frames a grip with a 24 px margin
+  (`BRING_MARGIN_PX` in `web/plugins/views/map/view.ts`).
+- VER-105 (g)'s 10⁻¹² holds on the probe's value, SICN with the elements by material and gamma with them by gamma,
+  against a third route from the element's corners; the probe's text, at three decimals, is held equal to that route
+  printed alike.
+- The default Region view frames the pore (about 93 px/nm on the charged tube): r = 30 nm is out of view until a
+  grip's choice or a pick's cycle brings the window in. Item 9's states that drag the reservoir's grip choose it by
+  `]` first.
 
 ## Open
 
@@ -39,10 +33,9 @@ None.
 
 ## Next
 
-Start item 8 of `docs/plans/phase-8/wp8.07-continuum.md`, VER-105's test: read the clause
-(`uv run .claude/scripts/clause.py VER-105`), `tests/tier1/gui_physics.py` (`served`) and
-`tests/tier1/test_gui_physics.py`, then write `tests/tier1/gui_continuum.py` and
-`tests/tier1/test_gui_continuum.py`. Browser tests need `uv run just web` first, and
+Start item 9 of `docs/plans/phase-8/wp8.07-continuum.md`: read its *Implementation details* paragraph *The measures
+and the digest*, then `.claude/scripts/gui/physics.states.json` as the pattern, and extend
+`.claude/scripts/gui/continuum.states.json` with the plan's other states, the keys' walk and the measures. Build the
+front end first (`uv run just web`), with
 `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NANOPNP_REQUIRE_BROWSER=1` in the
-environment. A script that builds spawns a child: put its body under `if __name__ == "__main__":`. First command:
-`git log --oneline -6`.
+environment. K4's walk goes to `np-reviewer` (hand back `WORKER`). First command: `git log --oneline -4`.
