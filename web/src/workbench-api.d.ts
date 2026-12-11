@@ -97,6 +97,8 @@ export interface Action {
   held?: string;
   /** A case path of the form's item: the host draws the action as a link; a served tool's shows that field, focused. */
   field?: string;
+  /** A question the host asks first, in its dialog: the action runs only where the user confirms it. */
+  confirm?: string;
   run?(): void | Promise<void>;
 }
 
@@ -204,8 +206,10 @@ export interface Tool {
   /**
    * The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. `states`, where
    * given, is called with `item` and returns a `ToolState` by tool id; the host reads it again on `topics`.
+   * `shown`, where given, is a write the host sends `{root, item, tool}` each time the tool's row is selected, so
+   * that views the tools share can follow the tool shown.
    */
-  served?: { read: string; write: string; states?: string };
+  served?: { read: string; write: string; states?: string; shown?: string };
   /** The views the tool opens for the item, with their subjects; the first is brought forward. */
   views?(item: string | null): ViewRef[];
 }

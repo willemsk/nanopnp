@@ -7,6 +7,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
+from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 
@@ -30,6 +31,11 @@ class Side(Protocol):
 
 
 SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
-    {"continuum": ContinuumSide, "molecular": MolecularSide, "physics": PhysicsSide}
+    {
+        "continuum": ContinuumSide,
+        "meso": MesoSide,
+        "molecular": MolecularSide,
+        "physics": PhysicsSide,
+    }
 )
 """What builds each own plugin's Python side over the project, by the plugin's folder's name."""

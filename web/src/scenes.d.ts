@@ -135,17 +135,31 @@ export interface Marks {
   /**
    * An outline's vertices in their order along it; `closed` joins the last to the first. `layer` names
    * the scene's layer that draws the outline: the map hides it while a vertex is dragged and draws the
-   * outline's edges from these points, following the pointer, until the scene is read again.
+   * outline's edges from these points, following the pointer, until the scene is read again. `chosen` is the index
+   * of the vertex the server holds chosen, which the map draws chosen; the page's own choice where absent.
    */
-  vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null };
+  vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null; chosen?: number | null };
   /**
    * A handle is the segment at `axis` = `at_nm` over `span_nm` of the other axis, which moves along its axis
    * alone: dragged, stepped by the arrow keys once `[` or `]` chose it, or moved by a click. `text` says its
    * label and position.
    */
   handles?: { id: string; label: string; axis: "r" | "z"; at_nm: number; span_nm: [number, number]; text: string }[];
-  /** The writes, `<plugin>/<name>`, that place a probe, move a cut, a vertex or a handle, pick and clear. */
-  writes: { probe?: string; cut?: string; vertex?: string; handle?: string; pick?: string; clear?: string };
+  /**
+   * The writes, `<plugin>/<name>`, that place a probe, move a cut, a vertex or a handle, pick and clear; and that
+   * choose a vertex, insert one on an edge and remove one, which the map's keys and its double click send.
+   */
+  writes: {
+    probe?: string;
+    cut?: string;
+    vertex?: string;
+    handle?: string;
+    pick?: string;
+    clear?: string;
+    choose?: string;
+    insert?: string;
+    remove?: string;
+  };
   /** The topics whose writes make the view read its marks again. */
   topics: string[];
   /**
@@ -169,6 +183,12 @@ export interface MarkWrites {
   /** A region picked by its `pick`, or null for none. */
   pick: { id: string | null };
   clear: Record<string, never>;
+  /** A vertex chosen by `[`, `]` or a click, or null for none. */
+  choose: { index: number | null };
+  /** A vertex inserted at the midpoint of the edge from vertex `edge` to the next. */
+  insert: { edge: number };
+  /** A vertex removed. */
+  remove: { index: number };
 }
 
 /** One axis of a plot's panel. */
@@ -236,8 +256,12 @@ export interface MoleculeScene {
   picked?: string[];
   /** The bar under the canvas: its title, its ends' texts and its colours from low to high, each `#rrggbb`. */
   bar?: { title: string; low: string; high: string; stops: string[] } | null;
-  /** A residue clicked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
-  writes?: { pick?: string };
+  /** Toggle buttons of the molecule's strip, each drawn pressed where `on`. */
+  switches?: { id: string; label: string; on: boolean }[] | null;
+  /** A key beside the bar: each text in its colour, `#rrggbb`. */
+  keys?: { text: string; colour: string }[] | null;
+  /** A residue clicked sends `{...context, key}` to `pick`; a switch pressed `{...context, id, on}` to `switch`. */
+  writes?: { pick?: string; switch?: string };
   context?: Record<string, string>;
 }
 
