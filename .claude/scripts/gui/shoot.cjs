@@ -481,7 +481,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
     );
   }
 }
