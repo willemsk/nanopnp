@@ -1312,12 +1312,14 @@ class _MesoForm(_Form):
         rows = []
         for which, title in OVERLAY_TITLES.items():
             on = which in overlay.shown
+            # In a sentence the title's first letter alone is lowered: "charge in 3D".
+            named = title[:1].lower() + title[1:]
             fields = []
             if on and overlay.peaks is not None:
                 fields.append(
                     FormField(
                         id=f"overlay.{which}",
-                        label=f"Level, {title.lower()}",
+                        label=f"Level, {named}",
                         kind="number",
                         value=float(f"{overlay.shown[which]:.3g}"),
                         unit=VOLUME_UNIT,
@@ -1335,7 +1337,7 @@ class _MesoForm(_Form):
                     actions=[
                         Action(
                             id=f"overlay:{which}",
-                            label=f"{'Hide' if on else 'Show'} {title.lower()}",
+                            label=f"{'Hide' if on else 'Show'} {named}",
                             held=None if built else "Build the charge map first.",
                         )
                     ],
