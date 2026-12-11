@@ -61,6 +61,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
         keep(stop);
         return stop;
       },
+      heard: () => server.heard(),
     },
     views: {
       register: (kind) => keep(workspace.register(kind, owner)),

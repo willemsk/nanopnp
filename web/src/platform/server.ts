@@ -61,12 +61,14 @@ export function decodeArrays(body: ArrayBuffer): Arrays {
 
 const topics = new Map<string, Set<() => void>>();
 let events: EventSource | null = null;
+let heard = 0;
 
 function listen(): void {
   if (events) return;
   events = new EventSource(address("api/events"));
   events.addEventListener("changed", (event) => {
     const { topics: changed } = JSON.parse((event as MessageEvent<string>).data) as Changed;
+    heard += 1;
     for (const topic of changed) {
       for (const listener of [...(topics.get(topic) ?? [])]) {
         try {
@@ -114,5 +116,11 @@ export const server = {
     topics.set(topic, listeners);
     listeners.add(listener);
     return () => void topics.get(topic)?.delete(listener);
+  },
+
+  /** How many writes' topics the page has heard. */
+  heard(): number {
+    listen();
+    return heard;
   },
 };

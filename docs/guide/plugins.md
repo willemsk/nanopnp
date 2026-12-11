@@ -191,8 +191,10 @@ JSON gives them. A read takes no parameter named `token`, which the server keeps
 launch token. A read or a write called with values its function cannot take is refused. Each receives
 first a `Context`: `context.project` is the project the workbench has open, or None. A write names what
 it changed by `context.changed(topic)`; once it returns, every page listening on the topic,
-`workbench.server.on(topic, listener)`, is told. The server keeps no tab's state: a page keeps its own,
-and the Python side reads the project.
+`workbench.server.on(topic, listener)`, is told. A read whose answer names the topics it listens on,
+as a view's scene does, misses a write made while it was in flight: `workbench.server.heard()` counts the
+writes the page has heard, and where the count moved over the read, the page reads again. The server keeps
+no tab's state: a page keeps its own, and the Python side reads the project.
 
 A read or a write returns plain data, which the page receives as JSON, so a NaN or an infinite number in
 it is the function's failure. A read that returns many numbers returns
