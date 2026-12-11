@@ -13,6 +13,7 @@ against a written specification. It is pre-alpha and single-maintainer.
 | [Modularity findings](../_generated/project/modularity-findings.md) | The findings log: each `MOD-nn`, its status and the ruling behind it |
 | [Architecture survey](architecture-survey.md) | The workbench and the library surveyed for robustness and extension on 21 November 2026, the evidence behind REV-272 |
 | [Ground-up review](ground-up-review.md) | How the program would be built from nothing, given only the paper's physics, and each difference from today's program with a verdict: the evidence behind REV-280. Complete, awaiting the author's rulings |
+| [Carry time](carry-time.md) | Why a carried work package takes so long, measured on 11 December 2026: the land, the browser tests, the helpers' start, with the changes ranked by the time each saves |
 | [Modularity measurements](../_generated/project/modularity-measurements.md) | The report's measurements, run on the tree this site was built from |
 | [Architecture](../_generated/project/architecture.md) | The modules, their layers and stages, generated from the tree this site was built from |
 | [Review register](../_generated/project/review-register.md) | Every item a work package's implementation or review left open, open or closed: its status, the ruling behind it, what was measured and how it was resolved |
