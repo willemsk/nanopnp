@@ -14,7 +14,7 @@ identifiers here are pointers.
 ## Execution brief
 
 **Scope.** The Phase 8 plan's WP8.09 entry: Meso's move, Density, Outline and Charge map, with REV-266, REV-274's
-points 2 and 4, REV-8.05-2 and REV-8.08-2. **Depends on** WP8.08, pull request 816, unmerged at the draft.
+points 2 and 4, REV-8.05-2 and REV-8.08-2. **Depends on** nothing unmerged.
 **Pointers:** ADR-004's *Plugins*; IF-09, FR-31, FR-33, FR-34; QR-13, QR-16 and its NOTE; WB-41, WB-43, WB-44, WB-49,
 WB-75, WB-89, WB-90; RUL-P8.3-1, RUL-P8.3-4, RUL-P8.3-5; criteria 3, 4, 6, 8 and 11 (K1 to K4, K11, C1 to C3, P1,
 P2). **To amend with the plan:** VER-107, new, and Appendix A; QR-16's NOTE; the design document's Meso rows and a
