@@ -245,6 +245,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let pending: MarksDrawn["pending"] = null;
   let chosen: Chosen | null = null;
   let dragged: MarksDrawn["dragged"] = null;
+  // A mark held under the pointer: the map keeps its camera through a resize till the release, so that the
+  // readout growing as the press chooses the mark does not fit the map again and move the mark from under it.
+  let holding = false;
   // While a vertex is dragged, and until the scene is read again after its write, the marks draw the
   // outline's edges and the scene's layer that draws it is hidden.
   let reshaping: { layer: string | null; settling: boolean } | null = null;
@@ -283,7 +286,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     at = layout(width, height, scene !== null && hasColumn(scene));
     Furniture.place(plot, at.plot);
     drawing.resize(at.plot.width, at.plot.height);
-    if (fitted || camera === null) fit();
+    if ((fitted && !holding) || camera === null) fit();
   };
 
   const drawMarks = (): void => {
@@ -878,7 +881,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     drag(hit, x, y, phase) {
       if (camera === null || hit.kind === "plane") return;
+      // The point under the pointer by the camera it was held with; a map fitted before the press fits again
+      // once the mark is let go.
       const [r, z] = toPlane(camera, at.plot, x, y);
+      const released = holding && (phase === "end" || phase === "cancel");
+      holding = phase === "start" || phase === "move";
+      if (released && fitted) {
+        fit();
+        schedule();
+      }
       if (hit.kind === "handle") {
         const handle = handleNamed(hit.id);
         if (!handle) return;
