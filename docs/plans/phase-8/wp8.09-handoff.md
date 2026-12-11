@@ -1,42 +1,43 @@
 # WP8.09 hand-off
 
-**Step**: implement, item 10, part way: `meso.states.json` tried piece by piece, the full measure handed back
-as `RUN`.
+**Step**: implement, item 10: the RUN's marks read, C1, C2, P2 and K3 fixed and measured again; REV-266's
+points, `wp8.09.json` and K4 to come.
 
 **Done**
 
-- `ab58f38` fix: a moved project's deployed charge is read from its own store
-- `464068c` fix: the map's names and probe texts keep to the plot; a fraction's bar names its words once
-- `08acfe2` fix: the map keeps its camera while a mark is held
-- `dc40937` chore: Meso's states and the served views' measures
+- `d96e8b6` fix: a model's reads key its walk to its own last stage
+- `4e7e915` fix: a view reads again a write it missed while its first read was in flight
+- `58758ae` fix: a vertex pressed stays under the pointer, and choosing it reads no scene
+- `a13dd79` fix: a choice's box shows its label alone
+- `16c231e` chore: frames.cjs keeps the marks measured before one fails
 
 **Measured** (the pore's whole project, Chromium 158 on SwiftShader, 1440 × 900)
 
-- `pore.py` without `--residues`: 2 min 13 s, into `<git dir>/wp8.08/pore`, `render_workbench.py`'s cache.
-- Outline: 156 vertices, narrowest 1.609 nm at z = −7.075 nm. 74 charged residues of 12 copies.
-- Lattice: 132,867 charged cells; 99th percentile 175.0 C/m², 80.1 % of cells under a tenth of it; 90th
-  30.7 C/m², 52.8 %; largest 726 C/m².
-- The deployed charge draws in about 6 s on a copied project, after `ab58f38`.
-- K1, 7 writing states, both themes: 0 of 14 runs failing.
-- K3 on residues 100 to 130: 23 of 24 in each theme, *confirm-reset*'s check since rewritten. K11: met.
-- P1 on residues 100 to 130: met; Residues' first draw 3,890 ms.
-- P2, with the two-line readout since reverted: median 30.2 ms, p95 30.6 ms, met.
-- Flaky, passing on a rerun: `test_gui_views_map.py`'s `test_ver103_j_…` (2 of 4 runs), `test_gui_meso.py`'s
-  `test_ver107_l_…` (1 of 2).
-- C1 on Charge map: 3.8 to 9.6 s, **missed**, timed from the row's press with Mol* loading beside it.
-- C2: zoom median 46 ms; the drag began outside the 190 px plot, fixed since.
+- The RUN, before the fixes (`<git dir>/wp8.09/kit.json`): K1 2 of 28 runs failing (the charged tube's
+  Outline, `label-content-name-mismatch` on the held *Picture*); K2 0 of 56; K3 23 of 24 in light
+  (*confirm-reset*), 21 of 24 in dark (*step-vertex*, *link*, *confirm-reset*); K11 met, 3 tabs, 2
+  separators, 50 to 58; P1 met, one canvas, one build, Residues' first draw 834 ms; no page error.
+- Cause of C1's miss: each read keyed the walk to stage 11, whose key ingests the mesh (py-spy: 76 % of
+  the workers' samples in `meshio`); a press made 5 reads at once, 3 to 8 s each. Alone, a read took
+  0.16 to 0.4 s, now 0.03 s. Mol*'s load was not the cause: blocking its PDB changed nothing.
+- After the fixes (`<git dir>/wp8.09/frames.json`, `kit-k3.json`, at `16c231e`'s tree): C1 2,478,
+  1,503, 1,517, 1,579, 867 ms, met; C2 median 29.4 ms, p95 63.5 ms (drag 28.9/29.7, zoom 46.8/80.1),
+  none unchanged, met; P2 vertex 63 (index 62), median 30.3 ms, p95 30.8 ms, none missed, met; K3 24 of
+  24 in each theme, six regions in 33 presses of Tab and 36 of Shift+Tab, none unringed.
+- `test_gui_meso.py` and `test_meso_charge.py`: 20 pass in 141 s (312 s before `d96e8b6`).
 
 **Decided**
 
-- `ChargeRequest.store` is read before the record's store. `render.py:_state_path` and `RenderRequest`
-  (Analysis) still read the record's alone: a moved project's solve draws no field. Fix it, with a test as
-  `test_meso_charge.py`'s, or file it.
-- A map name stands on the side of its point with more room, wrapped to it. A density picture's bar says
-  "fraction of space filled" in its title, and its ends give numbers alone.
-- The map keeps its camera while a mark is held: a press growing the readout had refitted the map.
-- P1 moves a molecule alone in its area before it splits it off.
-- Change cards for item 11: *Structure* draws the pore at 2.5 pore lengths (`SIDE_DISTANCE`), half the
-  view's height; 156 vertices' squares overlap at the fitted zoom.
+- `keyed_walk(..., upto=self.upto)` in `BuiltModel._artefacts`: a later stage's refusal no longer
+  empties a model's own artefacts.
+- `workbench.server.heard()` is added to the plugin interface (both `workbench-api.d.ts` copies,
+  `docs/guide/plugins.md`); version stays 0, nothing broken, no CHANGELOG line.
+- `meso:chosen` is the chosen vertex's topic; the form and the marks hear it, no scene does.
+- K3's three misses were the server's slowness: none needed a fix of its own.
+- K1 over every state runs past 7 min: its measure, with K2, K3, K11 and P1 at the fixed tree, is
+  handed back as `RUN` into `<git dir>/wp8.09/kit2.json` and `kit2.log`.
+- Still open from before: `render.py:_state_path` and `RenderRequest` read the record's store alone.
+  Fix it with a test, or file it.
 
 **Open**
 
@@ -44,15 +45,14 @@ None.
 
 **Next**
 
-1. Read the `RUN`'s log, named in the prompt, and its JSON under `<git dir>/wp8.09/`: `kit.json` (K1, K2,
-   K3, K11, P1; `kit/shots/`) and `frames.json` (C1, C2, P2). Look at each `frame-<state>-<theme>.png`. A
-   browser here needs `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome` and the
-   SwiftShader flags in `NANOPNP_CHROMIUM_ARGS`; `kit.cjs` needs `npm ci` in `.claude/scripts/gui/`.
-2. Investigate C1: time `meso/map`'s read and the map's draw apart from Mol*'s load. A cause in Meso's
-   code is fixed. A cause in the line's protocol, which counts the other views' load, goes to the author as
-   RUL-P7.1-8 says.
-3. Fix each fault found. Re-measure the marks the fix touches.
-4. Check REV-266's ten points on the shots and record each.
-5. Write `docs/design/audit/wp8.09.json` in `wp8.08.json`'s form.
-6. Hand back `WORKER` for K4: an `np-reviewer` that walks WCAG 2.2 A and AA over what Meso adds, into
+1. Read the `RUN`'s log, `<git dir>/wp8.09/kit2.log`, and `kit2.json`: K1 (the tube's *Picture* fixed
+   by `a13dd79`), K2, K3, K11 and P1 at the fixed tree; look at `kit2/shots/`. A miss is fixed and
+   measured again (a browser here needs `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`
+   and `NANOPNP_CHROMIUM_ARGS="--enable-unsafe-swiftshader --use-gl=angle --use-angle=swiftshader"`).
+2. Check REV-266's ten points on the shots and record each. Seen so far: the overlay has a key
+   (*Charge in 3D, ±0.389 e nm⁻³*), *Conservation* leads Charge map's form, Residues is a table under
+   the molecule, *One subunit* draws one chain's wedge. The map's share is item 12's cards.
+3. Write `docs/design/audit/wp8.09.json` in `wp8.08.json`'s form, with the misses above in
+   `faults_fixed`.
+4. Hand back `WORKER` for K4: an `np-reviewer` that walks WCAG 2.2 A and AA over what Meso adds, into
    `docs/design/audit/wp8.09-criteria.md`, as `wp8.08-criteria.md` does.
