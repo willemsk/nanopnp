@@ -374,6 +374,9 @@
           }
         },
         {
+          "focus": "text=The deployed charge is drawn."
+        },
+        {
           "wait": 15000
         }
       ]
