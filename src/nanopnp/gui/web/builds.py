@@ -391,7 +391,9 @@ class BuiltModel:
             return {}
         store = self.project.session().store
         try:
-            identities = keyed_walk(resolved, store=store, planned=set())
+            # Keyed to the model's last stage alone: a later stage's key reads the whole mesh,
+            # which a view's every read would pay for.
+            identities = keyed_walk(resolved, store=store, planned=set(), upto=self.upto or None)
         except REFUSED:
             return {}
         found: dict[str, Artefact] = {}
