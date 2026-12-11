@@ -544,13 +544,16 @@ export class Furniture {
       }
       parts.push(group);
     }
+    const wrapped: [SVGElement, number, number][] = [];
     for (const each of marks?.probes ?? []) {
       const group = shape("g", { "data-probe": `${each.r_nm},${each.z_nm}` }, "np-map-probe");
       const [x, y] = pixel(each.r_nm, each.z_nm);
-      // The text stands on the side of the probe with the more room, as a chosen grip's does.
+      // The text stands on the side of the probe with the more room, as a chosen grip's does, wrapped within it.
       const left = x > plot.width / 2;
-      const words = text(x + (left ? -1 : 1) * (CROSS_PX + TEXT_GAP_PX / 2), y, each.text);
+      const gap = CROSS_PX + TEXT_GAP_PX / 2;
+      const words = text(x + (left ? -1 : 1) * gap, y, each.text);
       if (left) words.setAttribute("text-anchor", "end");
+      wrapped.push([words, Math.max(LABEL_MIN_PX, (left ? x : plot.width - x) - gap), plot.height]);
       group.append(...probe(each.r_nm, each.z_nm, ""), words);
       parts.push(group);
     }
@@ -583,5 +586,46 @@ export class Furniture {
       );
     }
     this.marks.replaceChildren(...parts);
+    for (const [words, room, height] of wrapped) wrapWithin(words, room, height);
   }
+}
+
+// A wrapped text's line height, in its font's ems.
+const LINE_EM = 1.2;
+
+/**
+ * Break a drawn text into lines no wider than `room`, at its spaces, centred on its first place and kept within
+ * `height`: SVG wraps no text of its own. The lines' words, joined, are the text's.
+ */
+function wrapWithin(element: SVGElement, room: number, height: number): void {
+  const words = element.textContent ?? "";
+  const width = element instanceof SVGTextElement ? element.getComputedTextLength() : 0;
+  // A text not laid out, as in a hidden view, measures 0: it is drawn again when shown.
+  if (!(width > room) || words.length === 0) return;
+  const most = Math.max(1, Math.floor((room * words.length) / width));
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words.split(" ")) {
+    if (line && line.length + word.length > most) {
+      lines.push(`${line} `);
+      line = word;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  lines.push(line);
+  if (lines.length < 2) return;
+  const x = element.getAttribute("x") ?? "0";
+  const y = Number(element.getAttribute("y") ?? 0);
+  const size = Number.parseFloat(getComputedStyle(element).fontSize) || 12;
+  const half = ((lines.length - 1) * LINE_EM * size) / 2;
+  const top = Math.max(size / 2, Math.min(height - size / 2 - 2 * half, y - half));
+  element.setAttribute("y", String(top));
+  element.replaceChildren(
+    ...lines.map((each, index) => {
+      const span = document.createElementNS(SVG, "tspan");
+      span.setAttribute("x", x);
+      if (index > 0) span.setAttribute("dy", `${LINE_EM}em`);
+      span.textContent = each;
+      return span;
+    }),
+  );
 }

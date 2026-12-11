@@ -555,6 +555,16 @@ def test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_
     keys = [key for key, _ in nearest]
     _wait_rows(shown, keys)
     rows = _cells(page, shown.residues)
+    inside = page.wait_for_function(
+        "(id) => { const view = document.querySelector(`[data-view-id='${id}']`);"
+        " const words = view?.querySelector('.np-map-probe text');"
+        " const frame = view?.querySelector('.np-map-frame');"
+        " if (!words || !frame || !words.textContent) return null;"
+        " const a = words.getBoundingClientRect(), b = frame.getBoundingClientRect();"
+        " return [a.left >= b.left, a.right <= b.right, a.top >= b.top, a.bottom <= b.bottom]; }",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    ).json_value()
 
     page.locator(f"[data-view-id='{shown.residues}'] .np-views-table-body").focus()
     page.keyboard.press("ArrowDown")
@@ -570,6 +580,7 @@ def test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_
     ringed = _points(_map_scene(shown), "residue")
     marked = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
     assert len(nearest) == 5
+    assert inside == [True, True, True, True]
     assert [each["cells"] for each in rows] == expected
     assert probe(page, shown.structure)["picked"] == list(group[1])
     assert ringed == _as_drawn([(r, z) for r, z, _ in markers])
