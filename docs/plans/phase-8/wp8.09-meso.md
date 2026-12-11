@@ -320,8 +320,16 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > importing `scenes` closes a cycle through `analysis.py`. On `charged-tube`, the grid's quads carry the
   > lattice's charge to 10⁻⁹. `test_gui_screens.py` loads the classic Charge map; no screen was rendered.
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. Meso's side, `web/plugins/meso/index.ts` and the fixture (D2 to D14); done when `uv run just web` and
+- [x] 8. Meso's side, `web/plugins/meso/index.ts` and the fixture (D2 to D14); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+  > **Outcome — the side served; three faults found on the way.** `Opened.later`'s call returns the topics it
+  > changed and the pump names them, so a measure, a seed or the deployed charge's drawing reaches the views as
+  > it ends. `BuiltModel.loads()` says a file loads though it holds no value: the fixture's bare continuum model
+  > read as *does not load* in every Continuum and Meso form. Mol* reads the structure at `&frame=0`, which
+  > `meso.Scene.files` now names. A form links no field of another item, so the point group is held with
+  > where to set it. On residues 100 to 130 the fixture takes 15 s, each form reads in 0.1 s to 0.2 s, a map in
+  > 0.4 s at most and the deployed charge draws in 1.8 s; a browser walk of the three tools, the deployed layer
+  > and an edit held logged no page error.
 - [ ] 9. VER-107's test, with `tests/tier1/gui_meso.py` (D14); done when `tests/tier1/test_gui_meso.py` passes.
   **Executor:** main
 - [ ] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
