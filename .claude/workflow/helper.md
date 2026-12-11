@@ -32,7 +32,7 @@ answered by resuming you, within 4 minutes and once its land has pushed (RUL-p80
 the note's **Next** with the answers, in this context.
 
 **Wait on nothing over about 4 minutes** (§8.2.56 BF11). You run on the 5-minute prompt cache; the
-push gate takes about 8. Commit under the commit hook and hand back: the main session lands your
+push gate takes about 4. Commit under the commit hook and hand back: the main session lands your
 commits before it serves the hand-back. Where a level's file opens a PR, write its title to
 `np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead: the main
 session opens it after the land, so that its first CI runs on the landed head. An open PR's body

@@ -39,8 +39,8 @@ Only where every point holds:
 ## Does it pay
 
 Estimate each item's agent time from measured comparable packages (§8.3; their plans' **Measured**
-lines), each commit gate at about 4 minutes alone and 7 while the other lane's runs (the knowledge
-note):
+lines); a commit gate takes seconds, since it runs no test (RUL-p822-1), and each lane checks its
+own test files (*Can it be split*, point 4):
 
 - **serial** = the sum over the items;
 - **lanes** = the serial items + the longer lane + about 5 minutes for the workers' start + about 10

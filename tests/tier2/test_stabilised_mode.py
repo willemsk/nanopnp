@@ -173,6 +173,7 @@ def unstabilised_rates(unstabilised_errors: dict[str, list[float]]) -> dict[str,
 
 
 # NUM-14
+@pytest.mark.ci
 def test_ver42_the_stabilised_mode_loses_an_order_and_no_more(
     streamline_rates: dict[str, list[float]],
     ledger: Callable[[str, str, str, float, float], None],
@@ -209,6 +210,7 @@ WITHHELD_FOOTPRINT_FACTOR = 5.0
 
 
 # NUM-14
+@pytest.mark.ci
 def test_ver42_withholding_the_manufactured_source_switches_the_term_off(
     streamline_errors: dict[str, list[float]],
     unstabilised_errors: dict[str, list[float]],

@@ -6,16 +6,16 @@
 # `git commit --no-verify` (or `-n`) skips the commit gate, matching git's own convention.
 #
 #   gate.sh        hook mode, payload on stdin. On a `git commit`: uv lock --check, ruff
-#                  check, ruff format --check, the records' check (prose-only too),
-#                  mypy, the front end's build where web/ or examples/plugin/ changed
-#                  (`uv run just web`, Node 22.12 or later), then every Tier 1 test without `slow` or
-#                  `nightly` (the GUI file serially, apart, where QtWidgets
-#                  imports). On a `git push`: runs nothing and goes through only when
+#                  check, ruff format --check, the records' check (prose-only too) and
+#                  mypy, and no test: every test waits for `run` (section 7.6). On a
+#                  `git push`: runs nothing and goes through only when
 #                  the stamp names the pushed tree with `push`, the pass of `gate.sh run`.
 #                  Text that only names a push, in a commit message or a pull request
 #                  body, is no push.
-#   gate.sh run    the push gate: the same checks, the front end's build always, then `pytest` over the
-#                  per-push selection (Tier 1, Tier 2 without `nightly` or `slow`), with the Gmsh, APBS and browser requirements set. One
+#   gate.sh run    the push gate: the same checks, the front end's build (`uv run just web`, Node
+#                  22.12 or later), then `pytest` over the per-push selection (Tier 1, Tier 2 without
+#                  `nightly` or `slow`) less the `ci` tests, which CI's pull-request legs run, with
+#                  the Gmsh and APBS requirements set, and the server's self-test. One
 #                  run at a time: a second waits for the first. It stamps the tree
 #                  `push` only on a pass, and only if the tree did not change meanwhile.
 #                  What a main session starts in the background before it pushes,
@@ -37,8 +37,8 @@
 # the stamp is the tree id of the working copy and the selection that passed, so any edit
 # invalidates it, and a commit-hook pass never stands in for `run`. When every changed path is
 # prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, and the workflow under
-# .claude/ but the one script a test loads), only ruff, the records' check and the
-# `records` tests run.
+# .claude/ but the one script a test loads), only ruff and the records' check run, and in
+# `run` the `records` tests.
 #
 # pytest runs as CI runs it: -n auto --dist loadfile, one BLAS thread per worker.
 #
@@ -475,7 +475,7 @@ fi
 
 if [[ $mode == run ]]; then
     lead="The gate"
-    requirement="The push gate requires lint, format, types and the whole suite to pass before a push."
+    requirement="The push gate requires lint, format, types and the push selection to pass before a push."
     again="Fix this, then run .claude/hooks/gate.sh run again."
     bypass=""
     # CI requires the apbs binary where the apbs-binary wheel exists (VAL-06; pyproject.toml's
@@ -483,47 +483,15 @@ if [[ $mode == run ]]; then
     case "$(uname -s)/$(uname -m)" in
         Darwin/* | Linux/x86_64) export NANOPNP_REQUIRE_APBS=1 ;;
     esac
-    # VER-78 drives the workbench in a browser, and `run` fails where none launches. A machine
-    # that keeps Chromium outside Playwright's own cache names it in NANOPNP_CHROMIUM; this
-    # container's is under /opt/pw-browsers.
-    export NANOPNP_REQUIRE_BROWSER=1
-    if [[ -z ${NANOPNP_CHROMIUM:-} ]]; then
-        for candidate in /opt/pw-browsers/chromium-*/chrome-linux*/chrome; do
-            [[ -x $candidate ]] && export NANOPNP_CHROMIUM=$candidate
-        done
-    fi
+    # Gmsh's tests fail rather than skip where it cannot import, as in CI.
+    export NANOPNP_REQUIRE_GMSH=1
 else
     lead="The commit was not made: the gate"
-    requirement="CLAUDE.md requires lint, format, types and tests to pass before committing."
+    requirement="CLAUDE.md requires lint, format, types and the records to pass before committing."
     again="Fix this, then commit again."
     bypass=" To commit anyway, add --no-verify."
 fi
 
-# Gmsh's tests fail rather than skip where it cannot import: always in `run`, as in CI; in the
-# hook only for a change to Gmsh's own code or tests. A test file is Gmsh's when it takes the
-# fixture (tests/conftest.py's `import_gmsh` or `gmsh_module`), wherever it lives.
-gmsh_paths='^(src/nanopnp/mesh/gmsh_backend\.py|src/nanopnp/mesh/meshers\.py|tests/tier2/test_mesh_backends\.py|tests/.*gmsh[^/]*)$'
-# The paths are collected first: `grep -q` exits at its first match, and under
-# pipefail the writer's SIGPIPE would turn a match into a failed pipeline.
-changed_paths=$({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null)
-gmsh_required=false
-if [[ $mode == run ]] || grep -Eq "$gmsh_paths" <<<"$changed_paths"; then
-    gmsh_required=true
-else
-    while IFS= read -r path; do
-        if [[ $path == tests/*.py && -f $path ]] && grep -qE 'import_gmsh|gmsh_module' "$path"; then
-            gmsh_required=true
-            break
-        fi
-    done <<<"$changed_paths"
-fi
-$gmsh_required && export NANOPNP_REQUIRE_GMSH=1
-# The workbench's front end is built before pytest, whose browser tests load it: always in `run`, as in
-# CI's tier1 shard; in the hook only for a change to its sources or to the example plugin's.
-web_required=false
-if [[ $mode == run ]] || grep -Eq '^(web/|examples/plugin/)' <<<"$changed_paths"; then
-    web_required=true
-fi
 gmsh_remedy="Gmsh's wheel loads X and GL libraries at import (knowledge/07-software-stack/04-geometry-meshing-and-io.md).
 On Debian or Ubuntu: apt-get install -y --no-install-recommends libglu1-mesa libxft2 libxinerama1 libxcursor1"
 
@@ -595,16 +563,18 @@ if $docs_only; then
     # A few tests hold code to a Markdown record (the clauses a model cites, the findings an
     # accepted edge names, section 5.1's module rows); a prose edit can break them, and they
     # take seconds.
-    check "pytest (records)" uv run pytest -q -rsfE -m records
+    [[ $mode == run ]] && check "pytest (records)" uv run pytest -q -rsfE -m records
     say "gate: only prose or the workflow changed; lock check, mypy and the rest of pytest skipped."
 else
     check "mypy --strict"   uv run mypy src/
-    $web_required && check "front end" uv run just web
     if [[ $mode == run ]]; then
-        check "pytest (push selection)" uv run pytest -q -rsfE -n auto --dist loadfile
+        # The front end is built and linted (Biome) before pytest, as in CI's tier1 shard.
+        check "front end" uv run just web
+        # The per-push selection less the `ci` tests, the browser tests and the heaviest Tier 2
+        # benchmarks, which CI's pull-request legs run (SPECIFICATION.md section 7.6).
+        check "pytest (push selection)" uv run pytest -q -rsfE -n auto --dist loadfile \
+            -m "(tier1 or tier2) and not ci"
         check "self-test" uv run nanopnp gui --selftest
-    else
-        check "pytest (tier 1)" uv run pytest -q -rsfE -n auto --dist loadfile -m "tier1 and not slow"
     fi
 fi
 

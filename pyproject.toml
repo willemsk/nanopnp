@@ -246,5 +246,6 @@ markers = [
     "slow: takes more than a minute regardless of tier, and left out of every selection unless --slow (section 7.6)",
     "nightly: an end-to-end walk, run every night and by the release, and left out of the development selection unless --nightly (section 7.6)",
     "records: holds code to a Markdown record; the push gate runs it on a prose-only change too (.claude/hooks/gate.sh)",
+    "ci: runs in CI's pull-request and later legs, and not in the push gate: a browser test, or a Tier 2 test of 15 s or more (section 7.6)",
     "ledger: measures an analytic case for the verification ledger, tests/data/ledger.json; set on each test that takes the ledger fixture (FR-45)",
 ]

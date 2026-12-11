@@ -199,6 +199,7 @@ def test_ver54_gmsh_passes_ver10_at_every_size_scale(
     )
 
 
+@pytest.mark.ci
 def test_ver54_the_frozen_case_conducts_alike_on_both_backends_meshes(
     gmsh_module: ModuleType, root: Path, store: Store
 ) -> None:

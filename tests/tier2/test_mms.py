@@ -316,6 +316,7 @@ def test_ver18_the_density_continuity_differentiates_in_the_log_branchs_unknowns
     assert min(rates) > 1.8, f"pressure: observed rates {rates} fall short of P1"
 
 
+@pytest.mark.ci
 def test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity(
     dielectric: ManufacturedSolution,
     dielectric_refinement: tuple[dict[str, list[float]], tuple[float, ...]],

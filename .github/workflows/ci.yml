@@ -54,7 +54,7 @@ env:
   # pytest runs as `-n auto --dist loadfile` with one BLAS thread per worker.
   # Serially the BLAS threads buy no wall time on this suite; under xdist they
   # oversubscribe the cores: 6m10s serial, 7m20s unpinned, 3m19s pinned on
-  # four cores (knowledge/07-software-stack/index.md). The commit gate does the same.
+  # four cores (knowledge/07-software-stack/index.md). The push gate does the same.
   OMP_NUM_THREADS: "1"
   OPENBLAS_NUM_THREADS: "1"
   MKL_NUM_THREADS: "1"

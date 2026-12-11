@@ -58,6 +58,7 @@ def _closed_form() -> ngs.CoefficientFunction:
     return ZETA * total / i0(RADIUS / DEBYE)
 
 
+@pytest.mark.ci
 def test_ver83_debye_huckel_on_a_3d_mesh_converges_at_order_three() -> None:
     exact = _closed_form()
     errors, sizes = [], []
@@ -91,7 +92,7 @@ def test_ver83_debye_huckel_on_a_3d_mesh_converges_at_order_three() -> None:
 @pytest.mark.parametrize(
     "maxh_nm",
     [
-        pytest.param(RESERVOIR_RADIUS_NM / 6.0, id="coarse"),
+        pytest.param(RESERVOIR_RADIUS_NM / 6.0, marks=pytest.mark.ci, id="coarse"),
         pytest.param(RESERVOIR_RADIUS_NM / 12.0, marks=pytest.mark.slow, id="planned"),
     ],
 )

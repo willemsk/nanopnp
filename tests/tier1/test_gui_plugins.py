@@ -17,6 +17,9 @@ from test_gui_workbench import require_front_end
 
 from nanopnp.gui.workbench.app import STATIC
 
+# Every test here reads a workbench a browser drove: CI's legs run them, the push gate does not.
+pytestmark = pytest.mark.ci
+
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "plugin"
 INTERFACE_FILE = Path(__file__).resolve().parents[2] / "web" / "src" / "workbench-api.d.ts"
 READY_WAIT_MS = 60_000

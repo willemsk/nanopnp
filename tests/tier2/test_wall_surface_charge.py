@@ -79,6 +79,7 @@ def _pore_case(
     return document
 
 
+@pytest.mark.ci
 def test_ver77_gauss_balance_in_a_long_charged_lumen(tmp_path: Path) -> None:
     from scipy.integrate import simpson
 

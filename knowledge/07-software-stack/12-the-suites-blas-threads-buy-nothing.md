@@ -37,7 +37,7 @@ or not the BLAS threads are pinned to one. Pinned, it uses half the CPU time, so
 spinning, not computing: the systems here are too small to split. Under `pytest-xdist`,
 `-n 4 --dist loadfile`, unpinned workers oversubscribe the cores and the suite gets *slower* (7m20s).
 With `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` all set to 1 it takes 3m19s.
-CI and the commit gate therefore run `-n auto --dist loadfile` with the three pinned.
+CI and the push gate therefore run `-n auto --dist loadfile` with the three pinned.
 
 `--dist loadfile` keeps each module's fixtures in one worker, so a module-scoped solve is paid once,
 as it is serially. A failure that appears only under `-n` means a test depends on the order it runs

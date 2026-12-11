@@ -65,8 +65,10 @@ conventional prefix, end the subject with `(WP<n> item <k>)`, and put the requir
 the body. Tick the item `[x]` in its own commit: a tick names no commit, so a rebase moves none
 (§8.4.4). A checkpoint ticks itself. A later
 session then resumes from the first unticked item. Set an item's task `in_progress` when you start it
-and `completed` when its commit lands; a deferred item's task is `deleted`, its reason in the plan. The gate hook refuses a failing commit and
-remembers a pass, so you can split a gated tree into several commits. Where this file or
+and `completed` when its commit lands; a deferred item's task is `deleted`, its reason in the plan. The gate hook runs lint, format, the records'
+check and types and no test (RUL-p822-1): run the item's test files yourself (`uv run pytest <files>`)
+before its commit. It refuses a failing commit and remembers a pass, so you can split a gated tree into
+several commits. Where this file or
 `finish.md` says to gate and push, a session run directly lands as the core says; a helper of
 `/np-carry` commits and hands back with `land: yes`, and the main session lands (§8.2.56 BF11).
 

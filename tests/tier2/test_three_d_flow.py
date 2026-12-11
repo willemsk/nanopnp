@@ -62,7 +62,7 @@ def _tube(debye_length_nm: float) -> ngs.Mesh:
     ("debye_length_nm", "regime"),
     [
         pytest.param(2.0, "thick double layer, kappa a = 1", id="thick"),
-        pytest.param(0.2, "thin double layer, kappa a = 10", id="thin"),
+        pytest.param(0.2, "thin double layer, kappa a = 10", marks=pytest.mark.ci, id="thin"),
     ],
 )
 def test_ver86_rice_and_whitehead_profile_on_a_3d_tube(debye_length_nm: float, regime: str) -> None:
@@ -148,7 +148,7 @@ def twin() -> qoi.QuantitiesOfInterest:
 @pytest.mark.parametrize(
     ("wall_h_nm", "current_tolerance", "flow_tolerance"),
     [
-        pytest.param(0.5, 1.0e-2, 2.0e-2, id="coarse"),
+        pytest.param(0.5, 1.0e-2, 2.0e-2, marks=pytest.mark.ci, id="coarse"),
         pytest.param(0.25, 5.0e-3, 1.0e-2, marks=pytest.mark.slow, id="fine"),
     ],
 )
