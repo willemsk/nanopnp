@@ -52,7 +52,8 @@
       ],
       "faults_fixed": 7,
       "fixed_at": "05fcb67",
-      "walk": "wp8.09-criteria.md"
+      "walk": "wp8.09-criteria.md",
+      "ruling": "RUL-8.09-4: the author chose \"Fix all three here (Recommended)\"; item 10b fixes 1.4.10, 1.4.12 and 4.1.3 (REV-8.09-2, REV-8.09-3 fixed), and K4 is met once np-reviewer walks the three rows again and they read pass"
     },
     "K11": {
       "met": true,

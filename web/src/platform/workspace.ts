@@ -467,6 +467,9 @@ export const workspace = {
     return widget !== undefined && inDock(widget) && dock.growArea(widget, delta);
   },
 
+  /** The view area's width in CSS pixels, as the page lays it out. */
+  width: (): number => dock.node.getBoundingClientRect().width,
+
   /** Each area's box, as the page lays it out: the tab bar and the panel shown under it. */
   boxes(): { views: string[]; left: number; top: number; width: number; height: number }[] {
     return [...dock.tabBars()].map((bar) => {

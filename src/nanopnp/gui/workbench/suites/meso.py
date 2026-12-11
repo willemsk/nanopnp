@@ -1309,6 +1309,10 @@ class _MesoForm(_Form):
                         lines=[held.drawing],
                     )
                 )
+            elif model.elements() is not None:
+                # The drawing's end is said as its start is: the pane's status reads a changed note.
+                line = "The deployed charge is drawn."
+                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
         return FormSection(title="View", fields=fields, notes=notes)
 
     def overlay(self) -> FormSection:

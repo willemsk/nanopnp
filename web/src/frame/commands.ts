@@ -43,16 +43,21 @@ export function shownTool(item: string): Tool | undefined {
   return tools.find((tool) => tool.id === chosen) ?? tools[0];
 }
 
+/** The view area's least width, in CSS pixels, at which a tool's views named `beside` open in areas of their own. */
+export const BESIDE_MIN_PX = 640;
+
 /**
  * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
- * Where the dock held one area or none, each view after the first named `beside` and newly opened stands in an area of
- * its own, split from the first view's: the second to the right over the full height, a third under the first.
+ * Where the dock held one area or none and the view area is `BESIDE_MIN_PX` wide or more, each view after the first
+ * named `beside` and newly opened stands in an area of its own, split from the first view's: the second to the right
+ * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area.
  */
 export function openViews(tool: Tool, item: string | null): boolean {
   const views = tool.views?.(item) ?? [];
   if (views.length === 0) return false;
   const open = new Set(workspace.groups().flatMap((group) => group.views));
-  const single = workspace.groups().length <= 1;
+  // Views beside one another need room: in a narrow view area each opens as a tab of the one area.
+  const single = workspace.groups().length <= 1 && workspace.width() >= BESIDE_MIN_PX;
   const fresh = views.filter((each) => !open.has(viewId(each.kind, each.subject)));
   const [first] = views;
   const opened = (view: ViewRef, run: () => void): void => {

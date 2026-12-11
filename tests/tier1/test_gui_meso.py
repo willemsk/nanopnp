@@ -788,6 +788,12 @@ def test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_de
     page.locator("[role='option'][data-key='deployed']").click()
     _wait_layers(shown, "layers.includes('deployed')")
     deployed = _layers(shown)
+    # The drawing runs off the queue: its end is said by the pane's status, as a note that changed.
+    page.wait_for_function(
+        "() => document.querySelector(\"[data-region='properties'] [data-said='notes']\")"
+        "?.textContent.includes('The deployed charge is drawn.')",
+        timeout=WRITTEN_WAIT_MS,
+    )
     still_here = page.evaluate("() => window.__mesoNotReloaded === true")
     canvases = probe(page, shown.map)["canvasCreated"]
     assert LOOK.text(opened[1], "") == LOOK.text(clip, "")
@@ -956,6 +962,13 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     )
     note = page.locator(form("outline", "[data-note='measure']"))
     title = note.locator(".np-FormNoteTitle").inner_text()
+    said_selector = "[data-region='properties'] [data-said='notes']"
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.textContent.includes('The outline fails')",
+        arg=said_selector,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    status = page.locator(said_selector).text_content()
     lines = note.locator(".np-FormNoteLine").all_inner_texts()
     answer = _assessed(shown, moved_loop)
     worded = [said(failure.refusal(), LOOK.text) for failure in answer.failures]
@@ -984,6 +997,12 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     count = len(answer.failures)
     assert count >= 1
     assert title.endswith(f"The outline fails {count} check{'s' if count != 1 else ''}")
+    first = worded[0]
+    assert first is not None
+    first_line = f"{first.title}: {first.lines[0]}" if first.lines else first.title
+    assert status is not None
+    assert f"Error: The outline fails {count} check" in status
+    assert first_line.replace("$", "") in status
     assert lines == [
         *[
             f"{each.title}: {each.lines[0]}" if each.lines else each.title

@@ -165,8 +165,9 @@ export interface ViewRef {
   kind: string;
   subject: Record<string, string>;
   /**
-   * Opened newly where the dock has one area, the view stands in a second area to the right of or under the
-   * first; it opens as a tab of the active area where absent, or where the dock is split already.
+   * Opened newly where the dock has one area and the view area is 640 CSS px wide or more, the view stands in a
+   * second area to the right of or under the first; it opens as a tab of the active area where absent, where the
+   * dock is split already, or where the view area is narrower.
    */
   beside?: "right" | "down";
 }

@@ -5,8 +5,10 @@
 // before a project opens or in a suite with no tools, the pane folds away and the views take its width.
 
 import {
+  createContext,
   type ReactNode,
   type RefObject,
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -16,7 +18,7 @@ import {
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
-import type { Tool } from "../workbench-api";
+import type { Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITE_KINDS, SUITES, shownTool, suiteFor } from "./commands";
 import { FormView } from "./Form";
@@ -105,9 +107,48 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
   );
 }
 
+// The pane's one polite status: a note that appears or changes in a shown form after its first draw is said there,
+// its tone, its title and its first line, as the answer of work that runs off the queue (WCAG 2.2's 4.1.3).
+const Say = createContext<(words: string) => void>(() => undefined);
+
+const TONE_WORDS: Record<Note["tone"], string> = { info: "Note", warning: "Warning", error: "Error" };
+
+// A sentence's mathematics is read as its source, without the signs that mark it.
+const spoken = (text: string): string => text.replaceAll("$", "").trim();
+
+/** A note as the pane's status says it: "Error: The outline fails 3 checks. The outline crosses itself: …". */
+export function noteWords(note: Note): string {
+  const parts = [note.title, note.lines[0]].filter((each): each is string => Boolean(each)).map(spoken);
+  const said = parts.map((each) => (/[.:!?…]$/.test(each) ? each : `${each}.`)).join(" ");
+  return `${TONE_WORDS[note.tone] ?? TONE_WORDS.info}: ${said}`;
+}
+
+const notesOf = (form: Form | null): Map<string, string> =>
+  new Map(
+    (form?.sections ?? []).flatMap((section, at) =>
+      (section.notes ?? []).map((note) => [`${section.title ?? at}\n${note.id}`, noteWords(note)] as const),
+    ),
+  );
+
+// Say the notes a form read again adds or changes; the form's first draw for its tool and item says nothing.
+function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
+  const say = useContext(Say);
+  const seen = useRef<{ of: string; notes: Map<string, string> } | null>(null);
+  useEffect(() => {
+    if (found === null || found.refusal !== null) return;
+    const notes = notesOf(found.form);
+    const before = seen.current;
+    seen.current = { of, notes };
+    if (before === null || before.of !== of) return;
+    const fresh = [...notes].filter(([key, words]) => before.notes.get(key) !== words).map(([, words]) => words);
+    if (fresh.length > 0) say(fresh.join(" "));
+  }, [found, of, say]);
+}
+
 // A tool's form: its pane's, or what its plugin serves, with why a read was refused.
 function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
   const found = useToolForm(tool, item);
+  useNotesSaid(found, `${tool.id}\n${item ?? ""}`);
   // A form read again may grow above the focused field, as a note its write adds: the field stays in view.
   useLayoutEffect(() => {
     const pane = document.querySelector('[data-region="properties"]');
@@ -154,6 +195,7 @@ function ViewForm({ view, form }: { view: string | null; form: ReturnType<typeof
 export function Properties({ head = true }: { head?: boolean }) {
   useRedraw();
   const pane = useFocusInView();
+  const [said, setSaid] = useState("");
   const { suite, project } = useFrame();
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
   const form = workspace.properties();
@@ -218,7 +260,10 @@ export function Properties({ head = true }: { head?: boolean }) {
     >
       {head && <PaneHead size="properties_px" title="Properties" />}
       <ChangedOnlyNote />
-      {body}
+      <Say.Provider value={setSaid}>{body}</Say.Provider>
+      <p className="sr-only" role="status" data-said="notes">
+        {said}
+      </p>
     </aside>
   );
 }
