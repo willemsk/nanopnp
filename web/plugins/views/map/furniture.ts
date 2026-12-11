@@ -87,9 +87,8 @@ const TEXT_GAP_PX = 8;
 // A name wraps within the room beside its point less this gap, and never narrower than the least width.
 const LABEL_GAP_PX = 12;
 const LABEL_MIN_PX = 96;
-/** A name moved off a crowded place: the gap kept round it, and the farthest it moves, in its heights. */
+/** The gap kept round a name moved off a crowded place. */
 const NAME_GAP_PX = 4;
-const NAME_TRIES = 4;
 const ANCHOR_R = 2;
 const SVG = "http://www.w3.org/2000/svg";
 // The narrow no-break space the server sets between a number and its unit, and the bar between a sign and its number.
@@ -293,7 +292,8 @@ export class Furniture {
 
   /**
    * Move a name that overlaps one placed before it, or runs past the plot, to the nearest free place above or below,
-   * with a thin line from its point to it: each name stays whole and readable, and still points at its place.
+   * with a thin line from its point to it; where some name finds none, stack every name down the plot, each in its
+   * points' order. Each name stays whole and readable within the plot, and still points at its place.
    */
   private spread(texts: HTMLElement[], plot: Box): SVGElement[] {
     const origin = this.labels.getBoundingClientRect();
@@ -314,25 +314,39 @@ export class Furniture {
           box.top + box.height + NAME_GAP_PX <= other.top ||
           other.top + other.height + NAME_GAP_PX <= box.top,
       );
+    // Each name at the nearest place, a pixel at a time, that crosses neither the plot's edge nor a name before it.
+    const tops = boxes.map((box) => {
+      for (let shift = 0; shift <= plot.height; shift += 1) {
+        const top = [box.top - shift, box.top + shift].find((each) => clear({ ...box, top: each }));
+        if (top !== undefined) {
+          placed.push({ ...box, top });
+          return top;
+        }
+      }
+      return undefined;
+    });
+    const stacked = tops.includes(undefined);
+    if (stacked) {
+      // Names too many for their places stand one under another, from as near their points as the plot allows.
+      const height = boxes.reduce((sum, box) => sum + box.height + NAME_GAP_PX, -NAME_GAP_PX);
+      const order = boxes.map((_, k) => k).sort((a, b) => boxes[a].top - boxes[b].top);
+      let top = Math.max(0, Math.min(boxes[order[0]].top, plot.height - height));
+      for (const k of order) {
+        tops[k] = top;
+        top += boxes[k].height + NAME_GAP_PX;
+      }
+    }
     const leaders: SVGElement[] = [];
     texts.forEach((text, k) => {
       const box = boxes[k];
-      if (clear(box)) {
-        placed.push(box);
-        return;
-      }
-      const step = box.height + NAME_GAP_PX;
-      const shifts = Array.from({ length: NAME_TRIES }, (_, n) => [-(n + 1) * step, (n + 1) * step]).flat();
-      const shift = shifts.find((dy) => clear({ ...box, top: box.top + dy }));
-      if (shift === undefined) {
-        placed.push(box);
-        return;
-      }
+      const shift = (tops[k] ?? box.top) - box.top;
+      if (Math.abs(shift) < 0.5) return;
       const moved = { ...box, top: box.top + shift };
-      placed.push(moved);
       text.style.top = `${Number.parseFloat(text.style.top) + shift}px`;
       text.dataset.moved = "true";
       const [x, y] = (text.dataset.at ?? "0,0").split(",").map(Number);
+      // A name moved less than its height still stands beside its point, and needs no line.
+      if (moved.top <= y && y <= moved.top + moved.height) return;
       // The line runs from the name's point to the nearer edge of its box, at the box's end beside the point.
       const toY = shift < 0 ? moved.top + moved.height : moved.top;
       const toX = text.classList.contains("np-map-label-left")
