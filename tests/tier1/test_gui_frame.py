@@ -46,6 +46,7 @@ from nanopnp.gui.workbench.forms import (
 
 VALUES = {}
 WRITES = []
+SHOWN = []
 
 
 def form(context, item, tool):
@@ -58,7 +59,8 @@ def form(context, item, tool):
             accepts=[".pdb"], folder=str(context.project.root),
         )
         made = Action(id="make", label="Make")
-        section = FormSection(fields=[chosen], actions=[made])
+        dropped = Action(id="discard", label="Discard…", confirm="The values set are lost.")
+        section = FormSection(fields=[chosen], actions=[made, dropped])
         return ServedForm(sections=[section]).model_dump(mode="json")
     count = VALUES.get("panes.count")
     fields = [
@@ -140,12 +142,20 @@ def writes(context):
     return WRITES
 
 
+def shown(context, root, item, tool):
+    SHOWN.append({"root": root, "item": item, "tool": tool})
+
+
+def shown_list(context):
+    return SHOWN
+
+
 def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
         "panes", Path(__file__).parent / "panes_front", api=0,
-        reads={"form": form, "writes": writes, "states": states},
-        writes={"set": set_value, "state": set_state},
+        reads={"form": form, "writes": writes, "states": states, "shown": shown_list},
+        writes={"set": set_value, "state": set_state, "shown": shown},
     )
 """
 PANES_MODULE = """export default {
@@ -176,12 +186,16 @@ PANES_MODULE = """export default {
         title,
         paths,
         topics: ["panes:form"],
-        served: { read: "form", write: "set", states: "states" },
+        served:
+          noun === "file"
+            ? { read: "form", write: "set", states: "states", shown: "shown" }
+            : { read: "form", write: "set", states: "states" },
         views: (item) =>
           noun === "file"
             ? [
                 { kind: "panes:pane", subject: { n: `file ${item}` } },
                 { kind: "panes:pane", subject: { n: `beside ${item}` }, beside: "right" },
+                { kind: "panes:pane", subject: { n: `under ${item}` }, beside: "down" },
               ]
             : [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
       });
@@ -860,22 +874,121 @@ def test_ver102_m_a_writes_select_selects_its_item(charged: Served, browser: Bro
     assert selection == "molecular/charged-tube"
 
 
+def _three_areas(served: Served, browser: Browser) -> list[dict[str, Any]]:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, served.url)
+    page.wait_for_function(
+        "() => window.__nanopnp.state().groups.some((g) => g.views.some((v) => "
+        "decodeURIComponent(v).includes('under')))",
+        timeout=10_000,
+    )
+    page.wait_for_timeout(300)
+    boxes: list[dict[str, Any]] = _state(page)["boxes"]
+    page.close()
+    return [{**box, "views": [unquote(view) for view in box["views"]]} for box in boxes]
+
+
+def _box(boxes: list[dict[str, Any]], name: str) -> dict[str, Any]:
+    found = [box for box in boxes if any(f"n={name}" in view for view in box["views"])]
+    assert len(found) == 1, f"{name} stands in {len(found)} areas: {boxes}"
+    return found[0]
+
+
 def test_ver102_m_a_view_named_beside_opens_in_a_second_area(
     site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
 ) -> None:
     with _serve(site, "charged-tube", tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        _file_tool(page, served.url)
-        page.wait_for_function(
-            "() => window.__nanopnp.state().groups.some((g) => g.views.some((v) => "
-            "decodeURIComponent(v).includes('beside')))",
-            timeout=10_000,
+        boxes = _three_areas(served, browser)
+    assert _box(boxes, "beside") != _box(boxes, "file")
+
+
+def test_ver102_n_a_tools_three_views_beside_open_in_an_area_each(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        boxes = _three_areas(served, browser)
+    assert len(boxes) == 3
+
+
+def test_ver102_n_the_view_beside_right_stands_over_the_full_height(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        boxes = _three_areas(served, browser)
+    first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
+    assert right["left"] > first["left"]
+    assert right["top"] == pytest.approx(first["top"], abs=2)
+    assert right["height"] == pytest.approx(under["top"] + under["height"] - first["top"], abs=2)
+
+
+def test_ver102_n_the_view_beside_down_stands_under_the_first(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        boxes = _three_areas(served, browser)
+    first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
+    assert under["left"] == pytest.approx(first["left"], abs=2)
+    assert under["top"] > first["top"]
+    assert under["left"] + under["width"] <= right["left"] + 2
+
+
+def _shown(page: Page, count: int) -> list[dict[str, Any]]:
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while True:
+        found: list[dict[str, Any]] = page.evaluate(
+            "async () => (await (await fetch('api/read/panes/shown')).json()).value"
         )
-        groups = [[unquote(view) for view in group["views"]] for group in _state(page)["groups"]]
-        page.close()
-    beside = [k for k, views in enumerate(groups) if any("n=beside" in v for v in views)]
-    first = [k for k, views in enumerate(groups) if any("n=file" in v for v in views)]
-    assert len(groups) == 2
-    assert len(beside) == 1
-    assert len(first) == 1
-    assert beside != first
+        if len(found) >= count or time.monotonic() > deadline:
+            return found
+        time.sleep(0.1)
+
+
+def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    before = len(_shown(page, 0))
+    page.locator(f"[data-item='{STUDY}']").click()
+    page.locator(f"[data-tool-row='{STUDY}#panes:file']").click()
+    page.wait_for_selector(FILE_FIELD, timeout=10_000)
+    root: str = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    found = _shown(page, before + 1)[before:]
+    page.close()
+    assert {"root": root, "item": STUDY, "tool": "panes:file"} in found
+
+
+def _discard(page: Page, answer: str) -> None:
+    page.locator(f"{FILE_TOOL} [data-action='discard']").click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=10_000)
+    dialog.get_by_role("button", name=answer).click()
+    dialog.wait_for(state="detached", timeout=10_000)
+
+
+def test_ver102_n_an_action_that_names_confirm_writes_nothing_where_cancelled(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, charged.url)
+    before = len(_writes(page, 0))
+    _discard(page, "Cancel")
+    page.wait_for_timeout(500)
+    written = _writes(page, 0)[before:]
+    page.close()
+    assert all(each["action"] != "discard" for each in written)
+
+
+def test_ver102_n_an_action_that_names_confirm_writes_once_confirmed(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, charged.url)
+    before = len(_writes(page, 0))
+    _discard(page, "Discard")
+    written = _writes(page, before + 1)[before:]
+    page.close()
+    assert [each["action"] for each in written] == ["discard"]

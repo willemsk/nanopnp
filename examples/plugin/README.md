@@ -11,7 +11,8 @@ properties pane while the view is active. Its command *Open the example summary*
 command *Plot the Debye length* opens the workbench's shared plot, `views:plot`, over the plugin's read
 `debye`, whose scene the Python side builds with `nanopnp.gui.workbench.scenes`. Its served tool,
 *Debye length*, stands as a row under each study in the project tree: the Python side builds its form, a
-note and the valence, and takes each value through its write, and the plot for the study opens beside it.
+note, the valence and *Forget every valence…*, which the workbench asks first, and takes each value and
+the action through its write, and the plot for the study opens beside it.
 The project's checks build this folder and load its wheel at every change, so it works with the
 workbench it ships beside.
 

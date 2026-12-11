@@ -42,6 +42,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
     const held = typeof each.held === "string" ? each.held : undefined;
     const path = typeof each.field === "string" ? each.field : undefined;
+    const confirm = typeof each.confirm === "string" ? each.confirm : undefined;
     return {
       id,
       label: String(each.label),
@@ -49,6 +50,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
       ...(each.primary === true && { primary: true }),
       ...(held && { held }),
       ...(path && { field: path }),
+      ...(confirm && { confirm }),
       run: path
         ? async () => {
             await commands.execute("app:show-field", { item, path });
@@ -115,6 +117,14 @@ export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
       for (const stop of stops) stop();
     };
   }, [tool]);
+  // The tool's `shown` hears of each item and tool the pane shows, so that views the tools share follow it.
+  useEffect(() => {
+    const shown = tool.served?.shown;
+    if (shown === undefined || item === null) return;
+    void server
+      .write(toolbox.owner(tool.id) ?? tool.id.split(":")[0], shown, { root: store.laidOut(), item, tool: tool.id })
+      .catch(() => undefined);
+  }, [tool, item]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a form is read again on its revision alone
   useEffect(() => {
     if (!reads) return;

@@ -9,7 +9,14 @@ from nanopnp import __version__
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.gui.workbench import scenes
-from nanopnp.gui.workbench.forms import FormField, FormNote, FormSection, ServedForm, ToolState
+from nanopnp.gui.workbench.forms import (
+    Action,
+    FormField,
+    FormNote,
+    FormSection,
+    ServedForm,
+    ToolState,
+)
 from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
 
 if TYPE_CHECKING:
@@ -30,6 +37,9 @@ VALENCE = "example.valence"
 
 VALENCES: dict[str, int] = {}
 """Each study's valence, by item, held while the server runs; a study absent draws 1:1."""
+
+FORGET = "forget"
+"""The tool's one action: every study's valence forgotten, which the workbench asks first."""
 
 
 def summary(context: Context) -> dict[str, object]:
@@ -59,7 +69,7 @@ def debye(context: Context, valence: str = "1", study: str = "") -> dict[str, ob
 
 
 def form(context: Context, item: str, tool: str) -> dict[str, object]:
-    """Return the served tool's form for the study ``item``: a note and the valence."""
+    """Return the served tool's form for the study ``item``: a note, the valence and an action."""
     valence = VALENCES.get(item)
     note = FormNote(
         id="about",
@@ -78,7 +88,14 @@ def form(context: Context, item: str, tool: str) -> dict[str, object]:
         changed=None if valence is None else "value",
         resets=True,
     )
-    return ServedForm(sections=[FormSection(notes=[note], fields=[field])]).model_dump(mode="json")
+    forget = Action(
+        id=FORGET,
+        label="Forget every valence…",
+        confirm="Every study's plot goes back to a 1:1 electrolyte.",
+        held=None if VALENCES else "No study has a valence set.",
+    )
+    section = FormSection(notes=[note], fields=[field], actions=[forget])
+    return ServedForm(sections=[section]).model_dump(mode="json")
 
 
 def states(context: Context, item: str) -> dict[str, object]:
@@ -98,7 +115,9 @@ def set_value(
     reset: bool = False,
     action: str | None = None,
 ) -> None:
-    """Set the valence of ``item``'s plot, or reset it; one outside 1 to 3 is refused at the field.
+    """Set the valence of ``item``'s plot, reset it, or forget every study's.
+
+    A valence outside 1 to 3 is refused at the field.
 
     ``root`` names the project the page laid out: a write from a tab that shows another acts on
     nothing.
@@ -106,6 +125,10 @@ def set_value(
     project = context.project
     if project is None or str(project.root) != root:
         raise InvalidValueError("This tab shows another project; reload it.")
+    if action == FORGET:
+        VALENCES.clear()
+        context.changed(TOPIC)
+        return
     if field != VALENCE:
         raise InvalidValueError(f"The example's tool has no field named {field}.")
     if reset:

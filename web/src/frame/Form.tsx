@@ -91,11 +91,23 @@ export function CopyButton({ text, name }: { text: string; name: string }) {
 /** How long a copy button says *Copied*, in milliseconds. */
 const COPIED_MS = 2000;
 
-/** Run an action of a form, a note or a row; a refusal is told in a notice, which the log keeps too. */
+/**
+ * Run an action of a form, a note or a row, first asking its `confirm` where it names one; a refusal is told in a
+ * notice, which the log keeps too.
+ */
 export function runAction(action: Action): void {
-  void Promise.resolve()
-    .then(() => action.run?.())
-    .catch((error: unknown) => notices.notify("frame", `${action.label}: ${refusalOf(error)}`));
+  const run = (): Promise<void> =>
+    Promise.resolve()
+      .then(() => action.run?.())
+      .catch((error: unknown) => {
+        notices.notify("frame", `${action.label}: ${refusalOf(error)}`);
+      });
+  if (action.confirm === undefined) {
+    void run();
+    return;
+  }
+  const word = action.label.replace(/…$/, "");
+  store.askFirst({ title: `${word}?`, text: action.confirm, action: word, run });
 }
 
 function Mark({ field }: { field: FieldSpec }) {
