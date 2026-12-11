@@ -344,12 +344,18 @@ def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error
         item = f"continuum/{PORE}" if state_name == "pore_served" else item
         structure, mapped, residues = view_ids(item)
         formed: dict[str, int] = {}
+        terms: dict[str, set[str]] = {}
         boxes: dict[str, list[dict[str, float]]] = {}
         for tool in TOOLS:
             select_tool(page, item, tool)
             for view in (structure, mapped, residues):
                 drawn(page, view)
             formed[tool] = page.locator(form(tool, "[data-field], [data-table]")).count()
+            terms[tool] = set(
+                page.locator(form(tool, "[data-term]")).evaluate_all(
+                    "(found) => found.map((each) => each.dataset.term)"
+                )
+            )
             boxes[tool] = [
                 page.locator(f"[data-view-id='{view}']").bounding_box() or {}
                 for view in (structure, mapped, residues)
@@ -364,6 +370,8 @@ def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error
     ]
     assert banners == 0
     assert all(count >= 1 for count in formed.values()), formed
+    assert {"kernel-sharpness", "kernel-width"} <= terms["density"], terms
+    assert "deployed-charge" in terms["charge"], terms
     for tool, (left, right, under) in boxes.items():
         assert right["x"] >= left["x"] + left["width"] - 1, (tool, left, right)
         assert under["y"] >= left["y"] + left["height"] - 1, (tool, left, under)
