@@ -255,7 +255,16 @@ function Control({
           aria-describedby={described}
         >
           <Button className="np-Button np-SelectButton">
-            <SelectValue />
+            {/* The box shows the choice's label alone: a held choice's reason stands in the list, and its
+                words in the box were not the box's name (WCAG 2.2 2.5.3). */}
+            <SelectValue>
+              {({ isPlaceholder, defaultChildren }) =>
+                isPlaceholder
+                  ? defaultChildren
+                  : ((field.choices ?? []).find((choice) => choice.value === String(field.value))?.label ??
+                    defaultChildren)
+              }
+            </SelectValue>
             <span aria-hidden="true">▾</span>
           </Button>
           <Popover className="np-Popover">
