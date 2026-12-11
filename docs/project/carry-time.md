@@ -205,7 +205,7 @@ the light shots are the old ones. Three dark shots differ more, and the new one 
 the old phase replayed the dark steps on a server the light pass had moved on, so `edit-staged`,
 `prepare` and the frame's `uncharged` lost a tab or a selection their light shots show. A dialog that
 names the render's folder differs by that name. Of the 249 s saved on the molecular states, ending
-the waits early gives about 25 s (273 s with the other two changes alone); dropping the replay and
+the waits early gives about 14 s (273 s with the other two changes alone); dropping the replay and
 running the servers side by side give the rest, not measured apart.
 
 ### The done criteria
@@ -226,7 +226,7 @@ builders.
 |---|---|---|---|---|
 | 1 | Start the next helper while the land runs. Its base is the committed head, and a failed land goes to the next hand-back | 25 to 32 min (6 × 5.3 min off the critical path, less what the 4 CPUs lose when shared) | `np-carry/SKILL.md` §4, `helper.md`; §8.4.4, §8.2.56 BF11, RUL-p817-2 | Yes: RUL-p817-2 rules that no land overlaps a helper |
 | 2 | A light gate at a mid-package land: lint, types, front end, self-test, the `records` tests and the test files the branch changed. The full push selection at the last land before the review | about 21 min (5 × ~250 s); with 1 it frees the CPU a helper shares | `gate.sh`, `land.sh`; §7.6's per-push and timings NOTEs, RUL-p822-2 | Yes: the push gate's selection is ruled |
-| 3 | Browser test files spread with `--dist load` in a builder's own run | 10 to 15 min (493 → 176 s for `test_gui_screens.py`; 275 → 121 s for the three stateful files) | `np-implement/wp.md` | No. **Made here.** CI keeps `loadfile`, so nothing is checked less |
+| 3 | Four browser test files spread with `--dist load` in a builder's own run | 10 to 15 min (493 → 176 s for `test_gui_screens.py`; 275 → 121 s for the three stateful files) | `np-implement/wp.md` | No. **Made here.** CI keeps `loadfile`, so nothing is checked less |
 | 4 | A done criterion that names the screens its item changes (`-k meso`), not the whole of `test_gui_screens.py`; the land's CI still runs the file | 2 to 6 min per such item | `np-plan/write.md`'s done criteria | Yes: it changes what a plan asks of a builder |
 | 5 | CI's Tier 1 leg: VER-78's grid split so that no worker holds it whole (by state into two or three files, or into one `xdist_group` per state under `--dist loadgroup`) | about 3 min per CI run, which the ship waits on | `tests/tier1/test_gui_screens.py`, `.github/workflows/ci.yml`; the traceability matrix's FR-31, FR-33 to FR-35 rows name the file | Yes: CI and the specification's matrix |
 | 6 | A fresh worktree copies the main checkout's `.mypy_cache`, and `web/node_modules` where the lock matches | about 4.5 min (38 s × 7 helpers) | `np-carry/SKILL.md`'s worktree line | Yes: RUL-p817-2 rules that a worktree's ignored files "are rebuilt, not copied" |
@@ -236,10 +236,10 @@ builders.
 
 Change 9 was measured after the others were ranked; by what it saves it stands between 3 and 4.
 Changes 1 and 2 overlap. With 1 alone, the land leaves the critical path. With 2 alone, it shrinks
-to about 40 s. Together, a light land overlaps a helper and takes little of its CPU. Change 3 is this
-study's only edit, to `np-implement/wp.md`'s *How the work lands*. It keeps every check: the files
-and the tests are the same, and CI still runs them under `loadfile`. Only a builder's own run is
-spread across workers.
+to about 40 s. Together, a light land overlaps a helper and takes little of its CPU. Change 3 is the
+study's only edit to a builder's instructions, `np-implement/wp.md`'s *How the work lands*. It keeps
+every check: the files and the tests are the same, and CI still runs them under `loadfile`. Only a
+builder's own run is spread across workers.
 
 ## The author's rulings
 

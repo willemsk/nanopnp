@@ -258,10 +258,9 @@ def _molecule(page: Page) -> dict[str, Any]:
 def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page: Page) -> None:
     _write(page, "gallery/clear", {})
     _molecule(page)
-    # The tiny helix is clicked where the fitted view draws it, once the view has stopped fitting:
-    # a thin strip that a fixed pattern of points about the middle can miss. A hit is written
-    # after a round trip and a draw that a loaded runner stretches: each click is given time to be
-    # written before the next is made.
+    # The tiny helix, a thin strip off the canvas's middle, is clicked where the fitted view draws
+    # it, once the view has stopped fitting. A hit is written after a round trip and a draw that a
+    # loaded runner stretches: each click is given time to be written before the next is made.
     still(page, MOLECULE)
     points = drawn_points(page, MOLECULE)
     assert points

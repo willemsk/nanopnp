@@ -22,19 +22,20 @@
 // opens, no page error; and K1 and K2's seventh state, the refused plugin listed.
 // --shots <dir> writes a PNG of each of K1's states in each theme, `trial-<state>-<theme>.png`, and
 // `<dir>/index.json` in shoot.cjs's form, for `/np-gui publish`'s digest.
-// frame: the rebuilt workbench's frame (WP8.04's D10), over the states file render_workbench.py --kit
-// resolves from frame.states.json. K1 and K2 in each of its states, a page a state, both themes by the
-// browser's scheme, K2 in both densities; both shots before the checks, dark on the light page once
-// its scheme is switched, since K2 scrolls a form; the
-// states of one server in order, the servers' side by side, `NANOPNP_SHOOT_JOBS` at a time (default:
-// one fewer than the CPUs, at most 3), and a state's fixed waits ended once its page is still; K3 its keys' actions, keys alone (Tab to an element, never a
-// click), then 200 presses of Tab and of Shift+Tab, each focus ringed and topmost, reaching its regions;
-// K11 the dock's structure on its dock state. `--state-ids` measures some states alone. A states file
-// with `views` and `measures`, the shared views' (gallery/views.states.json), names its key actions'
-// checks itself, a function of the state after and before over `V`, its views' ids, and adds C3, a
-// probe at each of exact.py's points written to the map and the cut's plot and table at three places,
-// which `--c3 <file>` writes for exact.py check; P1, the molecule moved, hidden and shown; and P3, the
-// map so, both built once and keeping their canvas.
+// frame: the rebuilt workbench's frame (WP8.04's D10), over the states file render_workbench.py
+// --kit resolves from frame.states.json. K1 and K2 in each of its states, a page a state, both
+// themes by the browser's scheme, K2 in both densities; both shots before the checks, dark on the
+// light page once its scheme is switched, since K2 scrolls a form; the states of one server in
+// order, the servers' side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer than the
+// CPUs, at most 3), and a state's fixed waits ended once its page is still; K3 its keys' actions,
+// keys alone (Tab to an element, never a click), then 200 presses of Tab and of Shift+Tab, each
+// focus ringed and topmost, reaching its regions; K11 the dock's structure on its dock state.
+// `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
+// views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
+// after and before over `V`, its views' ids, and adds C3, a probe at each of exact.py's points
+// written to the map and the cut's plot and table at three places, which `--c3 <file>` writes for
+// exact.py check; P1, the molecule moved, hidden and shown; and P3, the map so, both built once and
+// keeping their canvas.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -602,7 +603,7 @@ async function stillFor(p, limit) {
       last = now.mark;
       since = Date.now();
     } else if (Date.now() - since >= STILL_QUIET_MS) return;
-    await p.waitForTimeout(100);
+    await p.waitForTimeout(Math.max(0, Math.min(100, limit - (Date.now() - begin))));
   }
 }
 
@@ -678,6 +679,20 @@ async function frameLooks(browser, spec) {
     await p.waitForFunction((theme) => window.__nanopnp.state().theme === theme, theme, { timeout: SETTLED_MS });
     await stillFor(p, 2000);
   };
+  // What K2 moves, the focus and a box's scroll, kept before the first theme's K1 and K2 and put back
+  // before the second's: each theme's are measured on the state its shot shows.
+  const keep = (p) =>
+    p.evaluateHandle(() => ({
+      focus: document.activeElement,
+      scrolled: [...document.querySelectorAll("*")].filter((e) => e.scrollTop || e.scrollLeft).map((e) => [e, e.scrollTop, e.scrollLeft]),
+    }));
+  const restore = (kept) =>
+    kept.evaluate(({ focus, scrolled }) => {
+      for (const e of document.querySelectorAll("*")) if (e.scrollTop || e.scrollLeft) e.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      for (const [e, top, left] of scrolled) e.scrollTo({ top, left, behavior: "instant" });
+      if (focus && focus.isConnected && focus !== document.body) focus.focus({ preventScroll: true });
+      else document.activeElement?.blur();
+    });
   const failed = (s, theme, error) => ({ audit: { theme, state: s.id, failed: String(error.message || error).slice(0, 300), violations: [{ id: "kit-failed" }] }, checks: [] });
 
   const work = async () => {
@@ -694,7 +709,9 @@ async function frameLooks(browser, spec) {
           await picture(s, p, "light", seen);
           await scheme(p, "dark");
           await picture(s, p, "dark", seen);
+          const kept = await keep(p);
           found[index].dark = await look(s, p, "dark");
+          await restore(kept);
           await scheme(p, "light");
           found[index].light = await look(s, p, "light");
         } catch (error) {

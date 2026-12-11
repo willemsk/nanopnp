@@ -174,18 +174,22 @@ def drawn_points(
     background is the canvas's commonest colour; at most ``count`` points, ``spacing_px`` apart.
     """
     canvas = page.locator(f'[data-view-id="{view}"] canvas')
+    # The shot scrolls the canvas into view, which moves its box.
+    shot = np.asarray(Image.open(io.BytesIO(canvas.screenshot())).convert("RGB"), dtype=np.int64)
     box = canvas.bounding_box()
     assert box is not None
-    shot = np.asarray(Image.open(io.BytesIO(canvas.screenshot())).convert("RGB"), dtype=np.int64)
     packed = (shot[..., 0] << 16) | (shot[..., 1] << 8) | shot[..., 2]
     colours, counts = np.unique(packed, return_counts=True)
     background = colours[np.argmax(counts)]
     back = np.array([background >> 16, (background >> 8) & 255, background & 255])
     ink = np.abs(shot - back).sum(axis=2) > INK
+    # Beyond the canvas's edges nothing is drawn.
+    padded = np.pad(ink, DEPTH)
+    height, width = ink.shape
     deep = ink.copy()
-    for dy in range(-DEPTH, DEPTH + 1):
-        for dx in range(-DEPTH, DEPTH + 1):
-            deep &= np.roll(np.roll(ink, dy, axis=0), dx, axis=1)
+    for dy in range(2 * DEPTH + 1):
+        for dx in range(2 * DEPTH + 1):
+            deep &= padded[dy : dy + height, dx : dx + width]
     rows, cols = np.nonzero(deep)
     if rows.size == 0:
         return []
