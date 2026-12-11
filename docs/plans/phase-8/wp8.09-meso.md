@@ -283,7 +283,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
 - [x] 2. The host, `web/src/frame/`: `shown`, `confirm`, `beside`; `docs/guide/plugins.md`, the example (D3, D6,
   D7); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
   **Executor:** main
-- [ ] 3. The views, `web/plugins/views/map/` and `molecule/view.ts`, and `.claude/scripts/gui/gallery/gallery.py`
+- [x] 3. The views, `web/plugins/views/map/` and `molecule/view.ts`, and `.claude/scripts/gui/gallery/gallery.py`
   (D3 to D5, D7, D9); done when `tests/tier1/test_gui_views_map.py` and
   `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
 - [ ] 4. The cut repaired and the wedge, in `gui/web/molview.py` (D4, D10); done when
