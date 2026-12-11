@@ -235,6 +235,7 @@ def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> N
 TABLE = _id("views:table", source="gallery/table")
 RESIDUES = {"A:1", "A:2", "A:3"}
 PICK_WAIT_MS = 30_000
+CLICK_SETTLE_POLLS = 5
 
 
 def _write(page: Page, name: str, values: dict[str, Any]) -> None:
@@ -266,8 +267,13 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
             page.mouse.click(
                 box["x"] + box["width"] / 2 + dx * 6, box["y"] + box["height"] / 2 + dy * 6
             )
-            page.wait_for_timeout(100)
-            found = read(page, "gallery/molecule")["picked"]
+            # A hit is written after a round trip that a loaded runner stretches past a fixed sleep,
+            # and the next click would then land before it: each click settles before the next.
+            for _ in range(CLICK_SETTLE_POLLS):
+                page.wait_for_timeout(100)
+                found = read(page, "gallery/molecule")["picked"]
+                if found:
+                    break
             if found:
                 break
         if found:
