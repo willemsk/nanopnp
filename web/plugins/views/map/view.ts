@@ -592,7 +592,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const [r, z] = placed.at;
     if (placed.mark === "probe") {
       const probe = found.probes.find((each) => near(each.r_nm, r) && near(each.z_nm, z));
-      if (probe) line.set(`Probe placed: ${probe.text} at r = ${nm(r)}, z = ${nm(z)}.`);
+      if (probe) line.set(`Probe placed at r = ${nm(r)}, z = ${nm(z)}: ${probe.text}.`);
     } else {
       const cut = found.cuts.find((each) => each.axis === "r" && near(each.at_nm, r));
       if (cut) line.set(`Cut ${cut.id} placed, ${cut.text}.`);
