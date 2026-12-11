@@ -341,6 +341,18 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > 1 s, against 13 s through the page.
 - [ ] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
   done when `docs/design/audit/wp8.09.json` holds each mark. **Executor:** main, the walk `np-reviewer`
+  > **Outcome — every mark met but K4, whose three AA fails go to the author; fourteen faults of the screens and one of
+  > the measures fixed, one deferred.** [The marks](../../design/audit/wp8.09.json): K1 0 of 28 runs failing, K2 0 of
+  > 56, K3 24 of 24 actions in each theme, K11 met, P1 met, Residues' first draw 4,666 ms; C1 2.5 s at most, C2 63.5 ms
+  > at the 95th percentile, P2 0 of 30 steps missed; C3 by VER-107 (e) to (g). [K4's
+  > walk](../../design/audit/wp8.09-criteria.md): 37 pass, 3 fail, 15 not applicable, seven faults fixed. The fails:
+  > 1.4.10 and 1.4.12, the map's bar losing its ends' texts in Meso's narrow areas, under the text spacing and on the
+  > deployed charge ([REV-8.09-3](../../project/review/REV-8.09-3.md)); 4.1.3, *Measure*, *Seed from the map* and the
+  > deployed drawing said by a form's note alone ([REV-8.09-2](../../project/review/REV-8.09-2.md)); fix or defer is the
+  > author's (RUL-P8.1-8). REV-266's ten points: met, the map's share by item 12's cards. Analysis's drawings of a moved
+  > project are REV-8.09-1, WP8.12's. After the walk's fixes `test_gui_views_map.py` and `test_gui_frame.py` pass, 41 in
+  > 185 s, and `test_gui_meso.py` and `test_meso_charge.py` pass, 20 in 160 s, the browser required; the walk saw
+  > `test_ver103_e` or `test_ver103_j`'s drag fail in 7 of 10 runs of the map's file, 1 of 7 at its base, undiagnosed.
 - [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 - [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
   done when each card has its verdict. **Executor:** main
