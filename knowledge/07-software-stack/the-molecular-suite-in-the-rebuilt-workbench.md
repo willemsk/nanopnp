@@ -8,6 +8,9 @@ tags:
 - gui
 - accessibility
 sources:
+- id: wp8.09-plan
+  resource: docs/plans/phase-8/wp8.09-meso.md
+  title: WP8.09 plan, item 4's Outcome, the cut repaired
 - id: wp8.08-plan
   resource: docs/plans/phase-8/wp8.08-molecular.md
   title: WP8.08 plan, D3 to D10, and the Outcomes of items 7 and 8
@@ -63,6 +66,13 @@ deposited 2WCD file is stopped by the orientation check, its tilt against its li
   3.3:1, a second line at 1.6:1, could be neither dismissed nor hovered, and named the file by its blob's address
   (WCAG 2.2 1.4.3, 1.4.13). It is hidden, `.msp-highlight-toast-wrapper`, and the view's readout names the residue
   instead.[^walk] [verified]
+- **Mol* 5.13.1 takes a clip plane's normal along −y for +y.** MolViewSpec's loader turns the viewer's own plane,
+  normal +y, onto the normal given about their cross product, and a normal along −y gives none: the plane keeps its
+  +y normal. A clip plane drops the half its normal points into, so *Cut away the front half*, its normal −y where
+  the view looks along +y, cut the far half and left every atom in front of the axis drawn: a 9 by 9 grid over the
+  canvas picked 5 atoms over 1 Å on the camera's side. `molview.py:_cut` gives such a plane its normal +y with
+  `invert`, and the grid picks none (REV-8.08-2).[^wp809]
+  [tested: test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut]
 - **A text box left holding a residue picked elsewhere picks nothing when it is typed again.** After a pick in the
   molecule or the table, *Find a residue* kept its old text, so the same text typed again was no change and wrote
   nothing (2.1.1); a pick from the molecule, the table or Charge edit's *Residue* empties it.[^walk] [verified]
@@ -74,5 +84,7 @@ deposited 2WCD file is stopped by the orientation check, its tilt against its li
 [^plan]: WP8.08's plan, `docs/plans/phase-8/wp8.08-molecular.md`: D3 to D10, *Verification*, and the Outcomes of
     items 7 and 8; `225afb8`'s commit for the queue.
 [^measures]: `docs/design/audit/wp8.08.json`, P1 and `faults_fixed`, the measures of item 8.
+[^wp809]: WP8.09's plan, `docs/plans/phase-8/wp8.09-meso.md`, item 4's Outcome; the bundle's `EOt`, which builds a
+    clip object from a MolViewSpec `clip` node.
 [^walk]: `docs/design/audit/wp8.08-criteria.md`, K4's walk and REV-241's points, its faults fixed at `e553fe4` and
     `377f75e`.

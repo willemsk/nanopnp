@@ -45,6 +45,7 @@ __all__ = [
     "side_view",
     "structure_text",
     "study_side_view",
+    "wedge_planes",
 ]
 
 
@@ -602,6 +603,59 @@ OVERLAY_OPACITY = 0.5
 """The opacity of an overlay's isosurfaces, so the structure shows through them."""
 
 
+def _cut(kept: Sequence[float]) -> dict[str, object]:
+    """Return a clip node: the plane through the axis that keeps the half ``kept`` points into.
+
+    The viewer drops each point on the side a clip plane's normal points into, so the normal is
+    ``kept`` reversed; or, where that would be the viewer's own normal, +y, reversed, ``kept``
+    itself with ``invert``.
+    """
+    x, y, z = (float(each) for each in kept)
+    length = math.sqrt(x * x + y * y + z * z) or 1.0
+    # The viewer turns its plane's normal, +y, onto the normal given about their cross product:
+    # one along -y gives no cross product, and the viewer keeps +y, the half the cut drops.
+    if y / length > 1.0 - _PARALLEL:
+        return {
+            "kind": "clip",
+            "params": {
+                "type": "plane",
+                "point": [0.0, 0.0, 0.0],
+                "normal": [x, y, z],
+                "invert": True,
+            },
+        }
+    return {
+        "kind": "clip",
+        "params": {"type": "plane", "point": [0.0, 0.0, 0.0], "normal": [-x, -y, -z]},
+    }
+
+
+_PARALLEL = 1e-6
+"""How near a normal stands to the viewer's own, +y or -y, for the viewer to take it as +y."""
+
+
+def wedge_planes(cut_deg: float, chain_deg: float) -> tuple[float, float]:
+    """Return the azimuths of a subunit's wedge, in degrees: half a subunit's angle each side.
+
+    ``cut_deg`` is the side view's cut, half a subunit's angle before the chain's centre at
+    ``chain_deg``; the wedge's second plane stands as far past it.
+    """
+    return cut_deg, 2.0 * chain_deg - cut_deg
+
+
+def _wedge_cuts(wedge: tuple[float, float], centre_deg: float) -> list[dict[str, object]]:
+    centre = math.radians(centre_deg)
+    towards = (math.cos(centre), math.sin(centre))
+    cuts = []
+    for azimuth_deg in wedge:
+        azimuth = math.radians(azimuth_deg)
+        normal = (-math.sin(azimuth), math.cos(azimuth), 0.0)
+        # The plane keeps the half that holds the chain's centre.
+        side = 1.0 if normal[0] * towards[0] + normal[1] * towards[1] >= 0.0 else -1.0
+        cuts.append(_cut((side * normal[0], side * normal[1], 0.0)))
+    return cuts
+
+
 def scene(
     model: MolecularModel | None,
     *,
@@ -642,16 +696,12 @@ def scene(
                 "params": {"uri": annotation_url, "format": "json", "schema": "auth_residue"},
             }
         )
-    # The view looks along the plane's normal, the plane's own direction at its right.
+    # The view looks along the plane's normal, the plane's own direction at its right; the cut
+    # keeps the half the view looks into, behind the axis.
     azimuth = 0.0 if side is None else math.radians(side.chain_deg if chain else side.cut_deg)
     normal = [-math.sin(azimuth), math.cos(azimuth), 0.0]
     if clip:
-        colours.append(
-            {
-                "kind": "clip",
-                "params": {"type": "plane", "point": [0.0, 0.0, 0.0], "normal": normal},
-            }
-        )
+        colours.append(_cut(normal))
     joiner = "&" if "?" in structure_url else "?"
     children: list[dict[str, object]] = [
         {
@@ -774,8 +824,16 @@ def scene(
     }
 
 
-def overlaid(document: dict[str, Any], volumes: Sequence[Isosurfaces]) -> dict[str, Any]:
-    """Return a scene with volumes drawn over its structure, each cut as the structure is."""
+def overlaid(
+    document: dict[str, Any],
+    volumes: Sequence[Isosurfaces],
+    wedge: tuple[float, float] | None = None,
+) -> dict[str, Any]:
+    """Return a scene with volumes drawn over its structure, each cut as the structure is.
+
+    ``wedge``, two azimuths in degrees from `wedge_planes`, cuts each surface to the sector of
+    the ring between them, by a plane through the axis at each, in place of the structure's cut.
+    """
     cut: list[Any] = []
 
     def find(node: dict[str, Any]) -> None:
@@ -784,7 +842,10 @@ def overlaid(document: dict[str, Any], volumes: Sequence[Isosurfaces]) -> dict[s
                 cut.append(child)
             find(child)
 
-    find(document["root"])
+    if wedge is None:
+        find(document["root"])
+    else:
+        cut = _wedge_cuts(wedge, (wedge[0] + wedge[1]) / 2.0)
     children: list[Any] = list(document["root"]["children"])
     for volume in volumes:
         surfaces: list[dict[str, Any]] = [
