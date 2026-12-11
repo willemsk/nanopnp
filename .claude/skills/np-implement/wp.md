@@ -61,9 +61,7 @@ tree into several commits. Run `tests/tier1/test_gui_screens.py`, `test_gui_mole
 `test_gui_frame.py` and `test_gui_continuum.py` spread over the workers, as `CLAUDE.md`'s parallel
 row says but with `--dist load`: CI's `--dist loadfile` holds a whole file on one worker, so
 `test_gui_screens.py` took 493 s under it on the 4-core host and 176 s spread
-(`docs/project/carry-time.md`). Another browser file keeps `loadfile`: `test_gui_views_map.py`'s
-fixture reads a file an earlier test of it writes. Where this file or
-`finish.md` says to gate and push, a session run directly lands as the core says; a helper of
+(`docs/project/carry-time.md`). Where this file or `finish.md` says to gate and push, a session run directly lands as the core says; a helper of
 `/np-carry` commits and hands back with `land: yes`, and the main session lands (§8.2.56 BF11).
 
 **A screen or a message.** An item that changes a screen (`src/nanopnp/gui/`, the front end,

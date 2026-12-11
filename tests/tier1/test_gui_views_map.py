@@ -34,6 +34,8 @@ NEAR = 12
 def run_fields(browser: Browser, served: Served) -> SolutionFields:
     page, _, _ = opened(browser, served)
     try:
+        # The server writes the run's fields once a map reads them.
+        _opened_map(page)
         folder = read(page, "gallery/run")
     finally:
         page.close()
