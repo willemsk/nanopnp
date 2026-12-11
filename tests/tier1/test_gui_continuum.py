@@ -479,9 +479,16 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     row_state(page, shown.item, "mesh", "built", WRITTEN_WAIT_MS)
 
     choose(page, field("mesh", "colour"), "sicn")
-    pane = read(page, "continuum/pane", {"item": shown.item, "tool": "continuum:mesh"})
-    (bands,) = [t for s in pane["sections"] for t in s["tables"] if t["id"] == "bands"]
-    band = max(bands["rows"], key=lambda each: int(each["lines"][0].split()[0]))
+
+    def banded() -> list[dict[str, Any]]:
+        pane = read(page, "continuum/pane", {"item": shown.item, "tool": "continuum:mesh"})
+        (bands,) = [t for s in pane["sections"] for t in s["tables"] if t["id"] == "bands"]
+        rows: list[dict[str, Any]] = bands["rows"]
+        return rows
+
+    # The bands are tabled once the colour is chosen and the mesh is measured again.
+    until(lambda: bool(banded()), "the bands tabled", WRITTEN_WAIT_MS)
+    band = max(banded(), key=lambda each: int(each["lines"][0].split()[0]))
     low, high = (float(each) for each in band["id"].split(","))
     page.locator(
         form("mesh", f"[data-table='bands'] [data-row='{band['id']}'] [aria-pressed]")

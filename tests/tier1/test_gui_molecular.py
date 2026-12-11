@@ -31,7 +31,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, read
+from gui_views import Served, browser, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -48,6 +48,7 @@ if TYPE_CHECKING:
 __all__ = ["browser"]
 
 PREPARED = "pore-prepared"
+CLICK_SETTLE_POLLS = 5
 SOURCE = "structure.source.path"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
@@ -303,22 +304,41 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     )
     by_keys = _picked(page, structure)
 
+    still(page, structure)
     canvas = page.locator(f"[data-view-id='{structure}'] canvas").bounding_box()
     assert canvas is not None
     clicked: list[str] = by_keys
-    # The pore fills the middle of the fitted view: the first point on a residue is clicked.
+    # The pore fills the middle of the fitted view: the first point on a residue is clicked. A click
+    # is drawn after a round trip to the server that a loaded runner stretches.
     for ring in range(1, 10):
         for dx, dy in [(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)]:
             page.mouse.click(
                 canvas["x"] + canvas["width"] / 2 + dx * 12,
                 canvas["y"] + canvas["height"] / 2 + dy * 12,
             )
-            page.wait_for_timeout(150)
-            clicked = _picked(page, structure)
+            for _ in range(CLICK_SETTLE_POLLS):
+                page.wait_for_timeout(100)
+                clicked = _picked(page, structure)
+                if clicked and clicked != by_keys:
+                    break
             if clicked and clicked != by_keys:
                 break
         if clicked and clicked != by_keys:
             break
+    # A click drawn late may follow a later one: the drawn pick is compared once it has caught up
+    # with the scene the server holds.
+    page.wait_for_function(
+        """async ([id, model]) => {
+          const query = new URLSearchParams({model, part: "structure"}).toString();
+          const answer = await fetch(`api/read/molecular/scene?${query}`);
+          const held = (await answer.json()).value.picked;
+          const drawn = window.__nanopnp.state().probes[id]?.picked;
+          return JSON.stringify(drawn) === JSON.stringify(held);
+        }""",
+        arg=[structure, PREPARED],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    clicked = _picked(page, structure)
     scene = read(page, "molecular/scene", {"model": PREPARED, "part": "structure"})
     assert by_keys == ["A:129"]
     assert len(clicked) == 1

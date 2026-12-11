@@ -139,3 +139,17 @@ def read(page: Page, name: str, parameters: dict[str, Any] | None = None) -> Any
         }""",
         [name, parameters or {}],
     )
+
+
+def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000) -> None:
+    """Wait until ``view`` has drawn nothing for ``quiet_ms``: its camera has stopped fitting."""
+    page.wait_for_function(
+        """async ([id, quiet]) => {
+          const draws = () => window.__nanopnp.state().probes[id]?.draws;
+          const before = draws();
+          await new Promise((resolve) => setTimeout(resolve, quiet));
+          return before !== undefined && draws() === before;
+        }""",
+        arg=[view, quiet_ms],
+        timeout=timeout_ms,
+    )

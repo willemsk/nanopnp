@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, execute, opened, read, served
+from gui_views import Served, browser, execute, opened, read, served, still
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.scenes import display_of
@@ -260,15 +260,17 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
     _molecule(page)
     box = page.locator(f"{_panel(MOLECULE)} canvas").bounding_box()
     assert box is not None
-    # The tiny helix fills the middle of the fitted view: the first point on it is clicked.
+    # The tiny helix fills the middle of the fitted view: the first point on it is clicked, once the
+    # view has stopped fitting.
+    still(page, MOLECULE)
     found: list[str] = []
     for ring in range(8):
         for dx, dy in {(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)}:
             page.mouse.click(
                 box["x"] + box["width"] / 2 + dx * 6, box["y"] + box["height"] / 2 + dy * 6
             )
-            # A hit is written after a round trip that a loaded runner stretches past a fixed sleep,
-            # and the next click would then land before it: each click settles before the next.
+            # A hit is written after a round trip and a draw that a loaded runner stretches: each
+            # click is given time to be written before the next is made.
             for _ in range(CLICK_SETTLE_POLLS):
                 page.wait_for_timeout(100)
                 found = read(page, "gallery/molecule")["picked"]
@@ -278,6 +280,13 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
                 break
         if found:
             break
+    if not found:
+        page.wait_for_function(
+            "(id) => (window.__nanopnp.state().probes[id]?.picked ?? []).length > 0",
+            arg=MOLECULE,
+            timeout=PICK_WAIT_MS,
+        )
+        found = read(page, "gallery/molecule")["picked"]
     assert len(found) == 1
     assert found[0] in RESIDUES
 

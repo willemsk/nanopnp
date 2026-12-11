@@ -29,6 +29,10 @@ if TYPE_CHECKING:
 READY_WAIT_MS = 90_000
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
 IDLE_S = 10
+VIEWS_DRAWN = (
+    "() => [...document.querySelectorAll('[data-view-id]')]"
+    ".every((node) => (window.__nanopnp.state().revs[node.dataset.viewId] ?? 0) >= 1)"
+)
 SAVED_WAIT_S = 2.0
 
 PANES_PACKAGE = "nanopnp-fixture-panes"
@@ -287,7 +291,7 @@ def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_not
         _ready(page)
     selections = (_state(first)["selection"], _state(second)["selection"])
     page = first
-    page.wait_for_timeout(1000)
+    page.wait_for_function(VIEWS_DRAWN, timeout=READY_WAIT_MS)
     sent: list[str] = []
     page.on("request", lambda request: sent.append(request.url))
     page.wait_for_timeout(IDLE_S * 1000)
