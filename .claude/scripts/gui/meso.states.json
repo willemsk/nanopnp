@@ -1,0 +1,931 @@
+{
+  "about": "Meso's states, keys and measures (WP8.09's item 10), over the pore's whole project (pore.py: chains A to L of 2WCD, the continuum model pore walked to its charge over pore-prepared) and the charged tube: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1), and frames.cjs --states C1 and C2 on Charge map's Map and P2 on a vertex of an edit held on Outline's (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are molecular.states.json's; a write may be `unless` a selector finds an element, as a toggle the state's run in the other theme turned on. What Meso shows (a point, an edit, a range, a layer, the overlay, the subunit, a pick) is the server's, so each state that writes has a server of its own and writes alike in each theme. The states: each tool; a point probed; an edit held with its first vertex chosen; an edit measured with its last vertex on the axis; a build blocked at an isolevel of 0.02; the charge map at the 99th percentile and at the 90th, 30.7 C/m^2; the deployed charge; the overlay whole and as one subunit's wedge; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. P1 is `measures.molecule`: Density's Structure opened, made the active view, split off, joined again, hidden behind Residues and shown again by Outline's row, built once on one canvas; the Residues table's first draw timed from the row's click. C1 runs from the press of Charge map's row to the frame after its map first draws the lattice.",
+  "servers": {
+    "pore": {
+      "project": "pore",
+      "recent": true
+    },
+    "probed": {
+      "project": "pore",
+      "recent": true
+    },
+    "edited": {
+      "project": "pore",
+      "recent": true
+    },
+    "measured": {
+      "project": "pore",
+      "recent": true
+    },
+    "blocked": {
+      "project": "pore",
+      "recent": true
+    },
+    "ninety": {
+      "project": "pore",
+      "recent": true
+    },
+    "deployed": {
+      "project": "pore",
+      "recent": true
+    },
+    "overlaid": {
+      "project": "pore",
+      "recent": true
+    },
+    "wedge": {
+      "project": "pore",
+      "recent": true
+    },
+    "picked": {
+      "project": "pore",
+      "recent": true
+    },
+    "keys": {
+      "project": "pore",
+      "recent": true
+    },
+    "measures": {
+      "project": "pore",
+      "recent": true
+    },
+    "charged-tube": {
+      "state": "charged-tube",
+      "recent": true
+    }
+  },
+  "views": {
+    "structure": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
+    "map": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore",
+    "residues": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore",
+    "tube-structure": "views:molecule?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fscene&title=Structure%2C%20charged-tube",
+    "tube-map": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fmap&title=Map%2C%20charged-tube",
+    "tube-residues": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fresidues&title=Residues%2C%20charged-tube"
+  },
+  "macros": {
+    "reset": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-meso"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "density": [
+      "[data-tool-row=\"continuum/pore#meso:density\"]",
+      {
+        "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
+      },
+      {
+        "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
+      },
+      {
+        "drawn": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore"
+      },
+      {
+        "wait": 2000
+      }
+    ],
+    "outline": [
+      "[data-tool-row=\"continuum/pore#meso:outline\"]",
+      {
+        "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
+      },
+      {
+        "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
+      },
+      {
+        "drawn": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore"
+      },
+      {
+        "wait": 2000
+      }
+    ],
+    "charge": [
+      "[data-tool-row=\"continuum/pore#meso:charge\"]",
+      {
+        "drawn": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore"
+      },
+      {
+        "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
+      },
+      {
+        "drawn": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore"
+      },
+      {
+        "wait": 2000
+      }
+    ],
+    "as-booted": [
+      {
+        "write": "meso/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/pore",
+          "tool": "meso:outline",
+          "action": "discard"
+        },
+        "refusable": true
+      },
+      {
+        "write": "meso/switch",
+        "values": {
+          "root": "@root",
+          "model": "pore",
+          "id": "subunit",
+          "on": false
+        }
+      },
+      {
+        "write": "meso/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/pore",
+          "tool": "meso:charge",
+          "action": "link"
+        }
+      },
+      {
+        "write": "meso/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/pore",
+          "tool": "meso:charge",
+          "action": "unpick"
+        }
+      },
+      {
+        "write": "meso/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/pore",
+          "tool": "meso:charge",
+          "field": "look.layer",
+          "value": "lattice"
+        }
+      },
+      {
+        "write": "meso/set",
+        "values": {
+          "root": "@root",
+          "item": "continuum/pore",
+          "tool": "meso:charge",
+          "field": "map.range",
+          "reset": true
+        }
+      },
+      {
+        "wait": 1500
+      }
+    ]
+  },
+  "states": [
+    {
+      "id": "density",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@density"
+      ]
+    },
+    {
+      "id": "density-probed",
+      "server": "probed",
+      "steps": [
+        "@reset",
+        "@density",
+        {
+          "write": "meso/probe",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "r_nm": 3.5,
+            "z_nm": -2.0
+          }
+        },
+        {
+          "wait": 6000
+        }
+      ]
+    },
+    {
+      "id": "outline",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@outline"
+      ]
+    },
+    {
+      "id": "outline-edit",
+      "server": "edited",
+      "steps": [
+        "@reset",
+        "@outline",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:outline",
+            "action": "edit"
+          },
+          "refusable": true
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "write": "meso/choose",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "index": 0
+          }
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "outline-measured",
+      "server": "measured",
+      "steps": [
+        "@reset",
+        "@outline",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:outline",
+            "action": "edit"
+          },
+          "refusable": true
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "write": "meso/vertex",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "index": 155,
+            "r_nm": 0.05,
+            "z_nm": -7.39
+          }
+        },
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:outline",
+            "action": "measure"
+          }
+        },
+        {
+          "wait": 6000
+        }
+      ]
+    },
+    {
+      "id": "outline-blocked",
+      "server": "blocked",
+      "steps": [
+        "@reset",
+        "@outline",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:outline",
+            "field": "geometry.contour.isolevel",
+            "value": 0.02
+          }
+        },
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:outline",
+            "action": "build"
+          },
+          "refusable": true
+        },
+        {
+          "wait": 15000
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@charge"
+      ]
+    },
+    {
+      "id": "charge-90",
+      "server": "ninety",
+      "steps": [
+        "@reset",
+        "@charge",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:charge",
+            "field": "map.range",
+            "value": 30.7
+          }
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "charge-deployed",
+      "server": "deployed",
+      "steps": [
+        "@reset",
+        "@charge",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:charge",
+            "field": "look.layer",
+            "value": "deployed"
+          }
+        },
+        {
+          "wait": 15000
+        }
+      ]
+    },
+    {
+      "id": "charge-overlay",
+      "server": "overlaid",
+      "steps": [
+        "@reset",
+        "@charge",
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:charge",
+            "action": "overlay:full"
+          },
+          "unless": "[data-region=\"properties\"] [data-field=\"overlay.full\"]"
+        },
+        {
+          "wait": 15000
+        }
+      ]
+    },
+    {
+      "id": "charge-wedge",
+      "server": "wedge",
+      "steps": [
+        "@reset",
+        "@charge",
+        {
+          "write": "meso/switch",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "id": "subunit",
+            "on": true
+          }
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "write": "meso/set",
+          "values": {
+            "root": "@root",
+            "item": "continuum/pore",
+            "tool": "meso:charge",
+            "action": "overlay:full"
+          },
+          "unless": "[data-region=\"properties\"] [data-field=\"overlay.full\"]"
+        },
+        {
+          "wait": 15000
+        }
+      ]
+    },
+    {
+      "id": "charge-picked",
+      "server": "picked",
+      "steps": [
+        "@reset",
+        "@charge",
+        {
+          "write": "meso/pick",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "key": null
+          }
+        },
+        {
+          "write": "meso/pick",
+          "values": {
+            "root": "@root",
+            "model": "pore",
+            "key": "A:11"
+          }
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "tube-outline",
+      "server": "charged-tube",
+      "steps": [
+        "@reset",
+        "[data-tool-row=\"continuum/charged-tube#meso:outline\"]",
+        {
+          "drawn": "views:molecule?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fscene&title=Structure%2C%20charged-tube"
+        },
+        {
+          "drawn": "views:map?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fmap&title=Map%2C%20charged-tube"
+        },
+        {
+          "drawn": "views:table?item=continuum%2Fcharged-tube&model=charged-tube&source=meso%2Fresidues&title=Residues%2C%20charged-tube"
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "charge-2560",
+      "server": "pore",
+      "steps": [
+        "@reset",
+        "@charge"
+      ],
+      "viewport": [
+        2560,
+        1440
+      ]
+    }
+  ],
+  "dock": {
+    "server": "pore",
+    "steps": [
+      "@reset",
+      "@charge",
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "keys": {
+    "server": "keys",
+    "steps": [
+      "@as-booted",
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "regions": [
+      "title",
+      "suites",
+      "rail",
+      "views",
+      "properties",
+      "bottom"
+    ],
+    "walk": [
+      {
+        "press": "Control+k"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "type": "Go to Meso"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "press": "Enter"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "order": [
+      "show-meso",
+      "density-row",
+      "probe-point",
+      "residue-row",
+      "outline-row",
+      "edit",
+      "choose-vertex",
+      "step-vertex",
+      "insert-vertex",
+      "delete-vertex",
+      "discard",
+      "confirm-discard",
+      "charge-row",
+      "map-range",
+      "deployed",
+      "lattice",
+      "overlay",
+      "subunit",
+      "whole",
+      "overlay-off",
+      "unlink",
+      "link",
+      "range-reset",
+      "confirm-reset"
+    ],
+    "slow": [
+      "density-row",
+      "probe-point",
+      "residue-row",
+      "outline-row",
+      "edit",
+      "charge-row",
+      "map-range",
+      "deployed",
+      "lattice",
+      "overlay",
+      "subunit",
+      "whole",
+      "overlay-off"
+    ],
+    "actions": {
+      "show-meso": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Meso"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "density-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "probe-point": [
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore\"] .np-map"
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Shift+ArrowLeft"
+        },
+        {
+          "press": "Shift+ArrowDown"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "residue-row": [
+        {
+          "focus": "[data-view-id=\"views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore\"] .np-views-table-body"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "outline-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "edit": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"edit\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "choose-vertex": [
+        {
+          "focus": "[data-view-id=\"views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore\"] .np-map"
+        },
+        {
+          "press": "]"
+        }
+      ],
+      "step-vertex": [
+        {
+          "press": "ArrowUp"
+        }
+      ],
+      "insert-vertex": [
+        {
+          "press": "Insert"
+        }
+      ],
+      "delete-vertex": [
+        {
+          "press": "Delete"
+        }
+      ],
+      "discard": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"discard\"]",
+          "back": true
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "confirm-discard": [
+        {
+          "focus": "[role=\"alertdialog\"] button.np-Primary"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "charge-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "map-range": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"map.range\"] input"
+        },
+        {
+          "press": "Control+a"
+        },
+        {
+          "type": "30.7"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "deployed": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.layer\"] button.np-SelectButton"
+        },
+        {
+          "choose": "Deployed"
+        }
+      ],
+      "lattice": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"look.layer\"] button.np-SelectButton",
+          "back": true
+        },
+        {
+          "choose": "Lattice"
+        }
+      ],
+      "overlay": [
+        {
+          "focus": "[data-region=\"properties\"] [data-table=\"volumes\"] [data-row=\"revolved\"] .np-TableToggle"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "subunit": [
+        {
+          "focus": "[data-view-id=\"views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore\"] [data-switches] button[data-tool=\"subunit\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "whole": [
+        {
+          "press": "Enter"
+        }
+      ],
+      "overlay-off": [
+        {
+          "focus": "[data-region=\"properties\"] [data-table=\"volumes\"] [data-row=\"revolved\"] .np-TableToggle"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "unlink": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"unlink\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "link": [
+        {
+          "press": "Enter"
+        }
+      ],
+      "range-reset": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"map.range\"] button.np-IconButton",
+          "back": true
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "confirm-reset": [
+        {
+          "focus": "[role=\"alertdialog\"] button.np-Primary"
+        },
+        {
+          "press": "Enter"
+        }
+      ]
+    },
+    "checks": {
+      "show-meso": "(s) => s.suite === 'meso'",
+      "density-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['continuum/pore#meso:density']) && (s.probes[V.map]?.layers || []).includes('density') && 'point.r' in s.fields",
+      "probe-point": "(s) => (s.probes[V.residues]?.rows ?? 0) === 5 && s.fields['point.r'] !== ''",
+      "residue-row": "(s, b) => (s.probes[V.structure]?.picked || []).length > 0 && JSON.stringify(s.probes[V.structure]?.picked) !== JSON.stringify(b.probes[V.structure]?.picked)",
+      "outline-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['continuum/pore#meso:outline']) && s.actions.includes('edit') && (s.probes[V.map]?.layers || []).includes('contour')",
+      "edit": "(s) => s.actions.includes('discard') && (s.probes[V.map]?.vertices || []).length > 0",
+      "choose-vertex": "(s) => 'vertex.r' in s.fields",
+      "step-vertex": "(s, b) => s.fields['vertex.z'] !== b.fields['vertex.z']",
+      "insert-vertex": "(s, b) => (s.probes[V.map]?.vertices || []).length === (b.probes[V.map]?.vertices || []).length + 1",
+      "delete-vertex": "(s, b) => (s.probes[V.map]?.vertices || []).length === (b.probes[V.map]?.vertices || []).length - 1",
+      "discard": "(s) => s.dialog !== null",
+      "confirm-discard": "(s) => s.dialog === null && s.actions.includes('edit')",
+      "charge-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['continuum/pore#meso:charge']) && (s.probes[V.residues]?.rows ?? 0) > 0 && 'map.range' in s.fields && s.actions.includes('unlink')",
+      "map-range": "(s) => s.fields['map.range'] === '30.7' && Math.abs((s.probes[V.map]?.range?.[0]?.[1] ?? 0) - 30.7) < 1e-9",
+      "deployed": "(s) => s.fields['look.layer'] === 'Deployed on the mesh' && (s.probes[V.map]?.layers || []).includes('deployed')",
+      "lattice": "(s) => s.fields['look.layer'] === 'Lattice map' && (s.probes[V.map]?.layers || []).includes('lattice')",
+      "overlay": "(s) => 'overlay.revolved' in s.fields",
+      "subunit": "(s) => (s.probes[V.structure]?.switches || []).some((w) => w.id === 'subunit' && w.on) && s.notes.includes('wedge')",
+      "whole": "(s) => (s.probes[V.structure]?.switches || []).some((w) => w.id === 'subunit' && !w.on) && !s.notes.includes('wedge')",
+      "overlay-off": "(s) => !('overlay.revolved' in s.fields)",
+      "unlink": "(s) => s.actions.includes('link')",
+      "link": "(s) => s.actions.includes('unlink')",
+      "range-reset": "(s) => s.dialog !== null",
+      "confirm-reset": "(s) => s.dialog === null && s.fields['map.range'] !== '30.7'"
+    }
+  },
+  "measures": {
+    "server": "measures",
+    "steps": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-meso"
+      },
+      {
+        "wait": 800
+      }
+    ],
+    "molecule": {
+      "view": "views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore",
+      "table": "views:table?item=continuum%2Fpore&model=pore&source=meso%2Fresidues&title=Residues%2C%20pore",
+      "steps": [
+        "[data-tool-row=\"continuum/pore#meso:density\"]"
+      ],
+      "activate": [
+        ".lm-TabBar-tab:has-text(\"Structure, pore\")",
+        {
+          "wait": 300
+        }
+      ],
+      "hide": [
+        ".lm-TabBar-tab:has-text(\"Residues, pore\")",
+        {
+          "wait": 300
+        }
+      ],
+      "show": [
+        "[data-tool-row=\"continuum/pore#meso:outline\"]",
+        {
+          "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
+        }
+      ]
+    },
+    "map": {
+      "view": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore",
+      "row": "[data-tool-row=\"continuum/pore#meso:charge\"]",
+      "layers": [
+        "lattice"
+      ]
+    },
+    "vertex": {
+      "view": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore",
+      "steps": [
+        "[data-tool-row=\"continuum/pore#meso:outline\"]",
+        {
+          "drawn": "views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore"
+        },
+        {
+          "wait": 1000
+        },
+        "[data-region=\"properties\"] button[data-action=\"edit\"]",
+        {
+          "wait": 2000
+        },
+        "[data-view-id=\"views:map?item=continuum%2Fpore&model=pore&source=meso%2Fmap&title=Map%2C%20pore\"] button[data-tool=\"fit\"]",
+        {
+          "wait": 1000
+        }
+      ]
+    }
+  }
+}

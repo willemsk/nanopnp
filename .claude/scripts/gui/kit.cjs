@@ -743,7 +743,7 @@ async function frameLooks(browser, spec) {
 
 // What a frame check reads: the page's state, the open dialog's name, the chord shown for a command,
 // and a served form's marks: the tree's selected tool rows, the focused field, the count of changed
-// values, the form's notes, its tables' rows as `<table>/<row>`, each tool row's state by its row and
+// values, the form's notes, its tables' rows as `<table>/<row>`, its actions by id, each tool row's state by its row and
 // each field's shown value by its id (`fields`: a box's text, a switch's "true" or "false", a choice's
 // label).
 function frameSnap() {
@@ -761,6 +761,7 @@ function frameSnap() {
   const changed = Number(document.querySelector("[data-changed-count]")?.dataset.changedCount ?? NaN);
   const notes = [...document.querySelectorAll(`${form} [data-note]`)].map((e) => e.dataset.note);
   const listed = [...document.querySelectorAll(`${form} [data-table] [data-row]`)].map((e) => `${e.closest("[data-table]").dataset.table}/${e.dataset.row}`);
+  const actions = [...document.querySelectorAll(`${form} [data-action]`)].map((e) => e.dataset.action);
   const states = Object.fromEntries([...document.querySelectorAll("[data-tool-row][data-state]")].map((e) => [e.dataset.toolRow, e.dataset.state]));
   const fields = Object.fromEntries(
     [...document.querySelectorAll(`${form} [data-field]`)].map((e) => {
@@ -769,7 +770,7 @@ function frameSnap() {
       return [e.dataset.field, shownValue];
     }),
   );
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, states, fields };
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, actions, states, fields };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.
@@ -995,9 +996,10 @@ async function viewsC3(browser, spec, points) {
 
 // P1: the molecule opened, its area split off and joined again, hidden behind another view and shown,
 // built once on one canvas. The shared views' file opens the gallery's map and molecule by commands; a
-// suite's file names `measures.molecule`, `{view, steps, activate, hide, table?}`: the view, the steps
+// suite's file names `measures.molecule`, `{view, steps, activate, hide, table?, show?}`: the view, the steps
 // that open it (and the table `table` beside it, whose first draw is timed from the steps' start), the
-// steps that make it the active view, and those that open a view over it. Its own steps show it again.
+// steps that make it the active view, and those that open a view over it. `show`, else its own steps,
+// shows it again: another tool's row, where every tool of a suite opens the same views.
 async function viewsP1(browser, spec) {
   const V = spec.views, m = spec.measures;
   const served = m.molecule;
@@ -1024,6 +1026,8 @@ async function viewsP1(browser, spec) {
   // The molecule is the active view before the split, so that the split moves it.
   if (served?.activate) await frameSteps(p, served.activate);
   const groupsAtFirst = (await state(p)).groups.length;
+  const alone = (s) => (s.groups.find((g) => g.views.includes(id))?.views.length ?? 0) === 1;
+  if (served && alone(await state(p))) return servedAloneP1(p, ctx, served, id, { created, mountedAtFirst, groupsAtFirst, tableMs });
   await run(p, "workspace:split-right");
   const split = await until(p, (s) => s.groups.length === groupsAtFirst + 1);
   await run(p, "workspace:move-to-next");
@@ -1033,7 +1037,7 @@ async function viewsP1(browser, spec) {
   else await run(p, m.open.map);
   await p.waitForTimeout(700);
   const hidden = await state(p);
-  if (served) await frameSteps(p, served.steps);
+  if (served) await frameSteps(p, served.show ?? served.steps);
   else await run(p, m.open.molecule);
   await p.waitForTimeout(1500);
   const shown = await state(p);
@@ -1046,6 +1050,34 @@ async function viewsP1(browser, spec) {
   };
   if (served?.table) result.tableFirstDrawMs = tableMs;
   result.met = result.split && result.moved && result.mounts === 1 && result.builds === 1 && result.canvases === 1 && result.sameCanvas && !result.contextLost && result.drawsShown > result.drawsHidden;
+  return result;
+}
+
+// A served molecule alone in its area, as each of a suite's views opens in an area of its own, cannot be split
+// off first: it is moved into the next area, hidden behind the view there, shown again by `show`, then split off.
+async function servedAloneP1(p, ctx, served, id, first) {
+  await run(p, "workspace:move-to-next");
+  const joined = await until(p, (s) => s.groups.length === first.groupsAtFirst - 1);
+  await p.waitForTimeout(700);
+  await frameSteps(p, served.hide);
+  await p.waitForTimeout(700);
+  const hidden = await state(p);
+  await frameSteps(p, served.show ?? served.steps);
+  await p.waitForTimeout(1500);
+  const shown = await state(p);
+  await run(p, "workspace:split-right");
+  const split = await until(p, (s) => s.groups.length === first.groupsAtFirst);
+  await p.waitForTimeout(1500);
+  const last = await state(p);
+  await ctx.close();
+  const q = last.probes[id];
+  const result = {
+    drew: true, order: "moved, hidden, shown, split", split: Boolean(split), moved: Boolean(joined), mounts: last.mounts[id] - first.mountedAtFirst + 1,
+    builds: q.builds, canvases: q.canvases, sameCanvas: q.canvasCreated === first.created, contextLost: Boolean(q.contextLost),
+    drawsHidden: hidden.probes[id].draws, drawsShown: shown.probes[id].draws, hidden: !hidden.groups.some((g) => g.active === id),
+  };
+  if (served.table) result.tableFirstDrawMs = first.tableMs;
+  result.met = result.split && result.moved && result.hidden && result.mounts === 1 && result.builds === 1 && result.canvases === 1 && result.sameCanvas && !result.contextLost && result.drawsShown > result.drawsHidden;
   return result;
 }
 

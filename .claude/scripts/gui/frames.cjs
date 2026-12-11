@@ -7,7 +7,8 @@
 //
 // C1: per route, five fresh pages; from `fields:open-map` with the route to the first frame after the
 // map's first `drawn` whose probe lists four layers.
-// C2: per route, one page: a drag of 240 px in 60 pointer moves, then 40 wheel steps, in and out by
+// C2: per route, one page: a drag of 240 px in 60 pointer moves (on a served map narrower than 300 px, 80 %
+// of its width), then 40 wheel steps, in and out by
 // turns. A step is sent once the last one shows; its interval runs from the input event to the first
 // frame whose shown range differs from the one before it, which is the frame interval with one step a
 // frame. A step that changes nothing within 5 s counts as unchanged and is not timed.
@@ -31,7 +32,9 @@
 // C2 the same drag and wheel on that map, a step changed when the map's camera differs; K7 the cut
 // typed in the map's form, its plot beside it, from the Enter to the frame after the plot's next draw;
 // P2 the outline map's first vertex dragged, its square within 1 px of the pointer, or, where the
-// measures name a `grip`, that grip dragged along z, its bar within 1 px of the pointer along z. No route is chosen.
+// measures name a `grip`, that grip dragged along z, its bar within 1 px of the pointer along z. A suite's
+// served map, `measures.map` and `measures.vertex`, opens by its tool's row: C1 from the row's press. No
+// route is chosen.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH.
 
@@ -285,43 +288,56 @@ async function p2(browser, url, route, errors) {
 
 const fs = require("fs");
 
+// A measures step: a selector clicked, {execute}, {drawn: <view id>} or {wait}.
+async function servedStep(page, step) {
+  if (typeof step === "string") await page.click(step, { timeout: 30000 });
+  else if (step.execute !== undefined) await run(page, step.execute, step.args);
+  else if (step.drawn !== undefined) await until(page, (s) => (s.revs[step.drawn] || 0) >= 1, 60000);
+  else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
+  else throw new Error(`frames: a measures step is a selector, {execute}, {drawn} or {wait}: ${JSON.stringify(step)}`);
+}
+
 async function viewsPage(browser, spec, errors) {
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await open(context, spec.measures.url, errors);
-  for (const step of spec.measures.steps) {
-    if (step.execute !== undefined) await run(page, step.execute, step.args);
-    else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
-    else throw new Error(`frames: a measures step is {execute} or {wait}: ${JSON.stringify(step)}`);
-  }
+  for (const step of spec.measures.steps) await servedStep(page, step);
   await page.waitForTimeout(300);
   return { context, page };
 }
 
+// The map measured: the shared views' opened by a command, or a suite's served map, `measures.map`,
+// `{view, row, layers}`, opened by its tool's row.
+const mapOf = (spec) => spec.measures.map?.view ?? spec.views.map;
+const layersOf = (spec) => spec.measures.map?.layers ?? spec.measures.layers;
+
 async function viewsOpenMap(page, spec) {
-  const V = spec.views, m = spec.measures;
-  await run(page, m.open.map);
-  return until(page, (s) => (s.revs[V.map] || 0) >= 1 && m.layers.every((l) => (s.probes[V.map]?.layers || []).includes(l)), 60000);
+  const m = spec.measures, id = mapOf(spec), layers = layersOf(spec);
+  if (m.map) await page.click(m.map.row, { timeout: 30000 });
+  else await run(page, m.open.map);
+  return until(page, (s) => (s.revs[id] || 0) >= 1 && layers.every((l) => (s.probes[id]?.layers || []).includes(l)), 60000);
 }
 
 async function viewsC1(browser, spec, pages, errors) {
-  const V = spec.views, m = spec.measures;
+  const m = spec.measures, id = mapOf(spec);
   const times = [];
   for (let k = 0; k < pages; k++) {
     const { context, page } = await viewsPage(browser, spec, errors);
+    // A served map's row is pressed in the page, so that the time runs from the press itself.
     const ms = await page.evaluate(
-      ([command, id, layers, limit, frameAfterText]) => {
+      ([command, row, id, layers, limit, frameAfterText]) => {
         const after = eval(`(${frameAfterText})`);
         const t0 = performance.now();
-        window.__nanopnp.execute(command);
+        if (row) document.querySelector(row).click();
+        else window.__nanopnp.execute(command);
         const drawn = () => {
           const s = window.__nanopnp.state();
           return (s.revs[id] || 0) >= 1 && layers.every((l) => (s.probes[id]?.layers || []).includes(l)) && (s.probes[id]?.frames || 0) >= 1;
         };
         return after(drawn, t0, limit);
       },
-      [m.open.map, V.map, m.layers, 60000, frameAfter.toString()],
+      [m.open?.map ?? null, m.map?.row ?? null, id, layersOf(spec), 60000, frameAfter.toString()],
     );
-    const triangles = (await state(page)).probes[V.map]?.triangles ?? null;
+    const triangles = (await state(page)).probes[id]?.triangles ?? null;
     times.push({ ms: tenth(ms), triangles });
     await context.close();
   }
@@ -330,7 +346,7 @@ async function viewsC1(browser, spec, pages, errors) {
 }
 
 async function viewsC2(browser, spec, errors) {
-  const V = spec.views;
+  const V = { map: mapOf(spec) };
   const { context, page } = await viewsPage(browser, spec, errors);
   await page.evaluate(noteInputs);
   if (!(await viewsOpenMap(page, spec))) {
@@ -344,11 +360,13 @@ async function viewsC2(browser, spec, errors) {
   const changed = `(before) => JSON.stringify(window.__nanopnp.state().probes[${JSON.stringify(V.map)}]?.camera ?? null) !== before`;
   const drag = [], zoom = [];
   let unchanged = 0;
-  await page.mouse.move(cx - 120, cy);
+  // 240 px, or as much of a narrow plot's width as starts and ends inside it.
+  const reach = Math.min(120, 0.4 * box.width);
+  await page.mouse.move(cx - reach, cy);
   await page.mouse.down();
   for (let i = 1; i <= 60; i++) {
     const before = await cameraOf();
-    const ms = await step(page, () => page.mouse.move(cx - 120 + 4 * i, cy), changed, before);
+    const ms = await step(page, () => page.mouse.move(cx - reach + (2 * reach * i) / 60, cy), changed, before);
     if (ms === null) unchanged++;
     else drag.push(ms);
   }
@@ -400,18 +418,36 @@ async function viewsK7(browser, spec, errors) {
   return { typed: 23, lost, cut_after: s.probes[V.map]?.cuts ?? null, ...lined(counted(times), LINES.k7_ms), times_ms: times.map(tenth) };
 }
 
+// A suite's served map names `measures.vertex`, `{view, steps}`: the steps that open the map and hold an
+// edit of its outline. Its first vertex with no other within the map's hit radius of it is dragged: a press
+// near several takes the last of the loop.
 async function viewsP2(browser, spec, errors) {
-  const V = spec.views, m = spec.measures;
+  const m = spec.measures;
+  const V = { outline: m.vertex?.view ?? spec.views.outline };
   const { context, page } = await viewsPage(browser, spec, errors);
   await page.evaluate(noteInputs);
-  await run(page, m.open.outline);
+  if (m.vertex) for (const step of m.vertex.steps) await servedStep(page, step);
+  else await run(page, m.open.outline);
   const drawn = await until(page, (s) => (s.revs[V.outline] || 0) >= 1 && (s.probes[V.outline]?.vertices || []).length > 0, 60000);
   if (!drawn) {
     await context.close();
     return { drew: false, met: false };
   }
   await page.waitForTimeout(500);
-  const square = page.locator(`[data-view-id="${V.outline}"] [data-vertex="0"]`);
+  // The map takes a press within this many pixels of a vertex as one on it (HIT_VERTEX_PX, views/map/view.ts).
+  const hit = 8;
+  const index = m.vertex
+    ? await page.evaluate(([id, hit]) => {
+        const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === id);
+        const centres = [...(panel?.querySelectorAll("[data-vertex]") ?? [])].map((q) => {
+          const box = q.getBoundingClientRect();
+          return [Number(q.dataset.vertex), box.left + box.width / 2, box.top + box.height / 2];
+        });
+        const alone = centres.find(([k, x, y]) => centres.every(([j, u, v]) => j === k || Math.hypot(u - x, v - y) > hit));
+        return alone ? alone[0] : 0;
+      }, [V.outline, hit])
+    : 0;
+  const square = page.locator(`[data-view-id="${V.outline}"] [data-vertex="${index}"]`);
   const box = await square.boundingBox();
   const x0 = box.x + box.width / 2, y0 = box.y + box.height / 2;
   await page.mouse.move(x0, y0);
@@ -420,7 +456,7 @@ async function viewsP2(browser, spec, errors) {
   let missed = 0;
   for (let i = 1; i <= 30; i++) {
     const target = [x0 + 4 * i, y0];
-    const near = `() => { const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === ${JSON.stringify(V.outline)}); const q = panel?.querySelector('[data-vertex="0"]')?.getBoundingClientRect(); return Boolean(q) && Math.hypot(q.left + q.width / 2 - ${target[0]}, q.top + q.height / 2 - ${target[1]}) <= 1; }`;
+    const near = `() => { const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === ${JSON.stringify(V.outline)}); const q = panel?.querySelector('[data-vertex="${index}"]')?.getBoundingClientRect(); return Boolean(q) && Math.hypot(q.left + q.width / 2 - ${target[0]}, q.top + q.height / 2 - ${target[1]}) <= 1; }`;
     const ms = await step(page, () => page.mouse.move(target[0], target[1]), near, null);
     if (ms === null) missed++;
     else times.push(ms);
@@ -430,7 +466,7 @@ async function viewsP2(browser, spec, errors) {
   const s = await state(page);
   await context.close();
   const result = lined(counted(times), LINES.p2_ms);
-  return { steps: 30, missed, at_after: s.probes[V.outline]?.vertices?.[0] ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
+  return { steps: 30, vertex: index, missed, at_after: s.probes[V.outline]?.vertices?.[index] ?? null, ...result, met: result.met && missed === 0, times_ms: times.map(tenth) };
 }
 
 // P2 on a served grip (WP8.07): the measures' `grip` names a map view, the steps that draw it on the
@@ -440,13 +476,7 @@ async function viewsP2(browser, spec, errors) {
 async function viewsGripP2(browser, spec, errors) {
   const grip = spec.measures.grip;
   const { context, page } = await viewsPage(browser, spec, errors);
-  for (const step of grip.steps) {
-    if (typeof step === "string") await page.click(step, { timeout: 30000 });
-    else if (step.execute !== undefined) await run(page, step.execute, step.args);
-    else if (step.drawn !== undefined) await until(page, (s) => (s.revs[step.drawn] || 0) >= 1, 60000);
-    else if (step.wait !== undefined) await page.waitForTimeout(step.wait);
-    else throw new Error(`frames: a grip step is a selector, {execute}, {drawn} or {wait}: ${JSON.stringify(step)}`);
-  }
+  for (const step of grip.steps) await servedStep(page, step);
   await page.evaluate(noteInputs);
   const bar = `[data-view-id="${grip.view}"] [data-handle="${grip.handle}"] .np-map-grip`;
   const found = await page.locator(bar).boundingBox().catch(() => null);
