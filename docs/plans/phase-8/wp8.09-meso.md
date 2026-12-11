@@ -289,6 +289,12 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
 - [ ] 4. The cut repaired and the wedge, in `gui/web/molview.py` (D4, D10); done when
   `tests/tier1/test_gui_molecular.py`, `tests/tier1/test_meso.py` and `tests/tier1/test_gui_screens.py` pass.
   **Executor:** main
+  > **Outcome — the cut repaired; *Grounding*'s reading of the clip held, the viewer's normal did not.** A clip plane
+  > drops the half its normal points into, but Mol*'s loader turns its own plane, normal +y, onto the normal given
+  > about their cross product, which a normal along −y lacks: the plane kept +y. The cut of a view along +y, normal
+  > −y, so cut the far half: on `pore-prepared`, 5 of a 9 by 9 grid's picks lay over 1 Å in front, the same for
+  > either sign. `_cut` gives that plane +y with `invert`, and the grid picks 4 atoms, none in front
+  > ([the knowledge note](../../../knowledge/07-software-stack/the-molecular-suite-in-the-rebuilt-workbench.md)).
 - [ ] 5. The library: a residue's name in `plot/data.py`; the checks' numbers in `geometry/contour.py`,
   `charge/fields.py`, `kernel.py`, `deposit.py`, `stage.py` and `gui/assess.py`, their words in
   `gui/web/checks.py` (D11, D13); done when `tests/tier1/test_contour.py`, `tests/tier1/test_charge_deposit.py`,

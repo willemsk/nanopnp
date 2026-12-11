@@ -12,7 +12,7 @@ from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.charge.kernel import volume_density
 from nanopnp.density.radii import resolve_protonated_radii, resolve_radii
 from nanopnp.gui.geometry import ProfileEditor
-from nanopnp.gui.web.molview import first_frame_pdb
+from nanopnp.gui.web.molview import Isosurfaces, first_frame_pdb, overlaid, scene, wedge_planes
 from nanopnp.io.case import Density
 from nanopnp.plot.data import (
     REACH_WIDTHS,
@@ -457,3 +457,36 @@ def test_ver60_the_overlays_mean_about_the_axis_is_its_3d_charges() -> None:
 
     with pytest.raises(ChargeFieldError, match="does not resolve the narrowest kernel"):
         charge_volumes(table, resolved, spacing_nm=0.21, smoothing_nm=smoothing)  # type: ignore[arg-type]
+
+
+def _kept(clip: dict[str, object]) -> np.ndarray:
+    # The viewer drops the half a clip plane's normal points into; `invert` keeps it instead.
+    params = clip["params"]
+    assert isinstance(params, dict)
+    normal = np.asarray(params["normal"], dtype=float)
+    return normal if params.get("invert") else -normal
+
+
+@pytest.mark.parametrize("chains", [2, 7, 12])
+def test_ver107_d_one_subunits_wedge_keeps_its_chain_and_drops_its_neighbours(chains: int) -> None:
+    centre_deg, half_deg = 37.0, 180.0 / chains
+    wedge = wedge_planes(centre_deg - half_deg, centre_deg)
+    document = scene(None, structure_url="s.pdb", annotation_url=None)
+    volume = Isosurfaces(url="v.dx", level=1.0, positive="#0000ff", negative="#ff0000")
+    drawn = overlaid(document, [volume], wedge=wedge)
+    surfaces = drawn["root"]["children"][-1]["children"][0]["children"][0]["children"]
+
+    def at(azimuth_deg: float) -> np.ndarray:
+        return np.array(
+            [math.cos(math.radians(azimuth_deg)), math.sin(math.radians(azimuth_deg)), 0]
+        )
+
+    for surface in surfaces:
+        clips = [child for child in surface["children"] if child["kind"] == "clip"]
+        assert len(clips) == 2
+        kept = [_kept(clip) for clip in clips]
+        assert all(float(k @ at(centre_deg)) > 0 for k in kept)
+        assert all(float(k @ at(centre_deg + 0.9 * half_deg)) > 0 for k in kept)
+        assert all(float(k @ at(centre_deg - 0.9 * half_deg)) > 0 for k in kept)
+        assert any(float(k @ at(centre_deg + 1.1 * half_deg)) < 0 for k in kept)
+        assert any(float(k @ at(centre_deg - 1.1 * half_deg)) < 0 for k in kept)

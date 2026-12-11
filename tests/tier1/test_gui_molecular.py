@@ -620,3 +620,25 @@ def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_rest
     assert beside == NEAR_BLACK
     assert restored == NEAR_BLACK
     assert shown.errors == []
+
+
+def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "view")
+    structure = view_ids("view", item)[0]
+    drawn(page, structure)
+    shown.write("set", item=item, tool="molecular:view", field="look.clip", value=True)
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id]?.front?.cut === true",
+        arg=structure,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    still(page, structure)
+    front = probe(page, structure)["front"]
+    shown.write("set", item=item, tool="molecular:view", field="look.clip", reset=True)
+    assert front["ahead"] == 0
+    assert front["picks"] >= 1
+    assert shown.errors == []
