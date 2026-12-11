@@ -3,33 +3,73 @@
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+import math
 import threading
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from nanopnp.api.project import own_outline
+from nanopnp.charge.pqr import PQRFrame
 from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
 from nanopnp.charge.stage import stored_lattice
 from nanopnp.core.errors import InvalidValueError, Refusal, UnknownNameError, refusal_of
-from nanopnp.gui.charge import ChargeMap, ConservationView, charge_image
-from nanopnp.gui.render import CHARGE_ELEMENTS_FILENAME, VIEWER_DIRNAME
+from nanopnp.gui.charge import ChargeMap, ConservationView, Leg, charge_image
+from nanopnp.gui.render import (
+    CHARGE_ELEMENTS_FILENAME,
+    VIEWER_DIRNAME,
+    ChargeRequest,
+    RenderProcess,
+)
 from nanopnp.gui.web.builds import REFUSED, relative
+from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.molview import (
+    REPRESENTATIONS,
+    Isosurfaces,
+    Representation,
+    chain_rows,
+    charge_rows,
+    first_frame_pdb,
+    has_backbone,
+    moved_rows,
+    overlaid,
+    pqr_frame,
+    pqr_pdb,
+    study_side_view,
+    wedge_planes,
+)
+from nanopnp.gui.web.molview import scene as molecule_scene
+from nanopnp.gui.web.plane import (
+    IMAGES,
+    STAGE_THREE,
+    Failed,
+    Plane,
+    charge_ends,
+    charge_plane,
+    unit_text,
+)
+from nanopnp.gui.web.plane import plane as section_plane
 from nanopnp.gui.web.study import STAGES, charge_record
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
+    CLIP_PERCENTILE,
     ChargeVolumes,
     DensityAtoms,
     Moved,
     ResidueAtoms,
     ResidueCharges,
+    chain_letters,
     charge_volumes,
     colour_scale,
+    residue_key,
 )
 from nanopnp.post.deployed import ElementMeans
+from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
+from nanopnp.structure.ensemble import AlignedEnsemble
 from nanopnp.validation.apbs import dx_text
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -37,7 +77,51 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.solver import RunRequest
     from nanopnp.io.resolved import ResolvedCase
 
-__all__ = ["DX_DIGITS", "VOLUMES", "MesoModel", "kept"]
+__all__ = [
+    "COLOURINGS",
+    "DX_DIGITS",
+    "IMAGE_TITLES",
+    "LAYERS",
+    "MOVED_LISTED",
+    "NEAR_LISTED",
+    "OVERLAY_TITLES",
+    "PORE_TOOLS",
+    "TOOLS",
+    "VOLUMES",
+    "Atoms",
+    "Figure",
+    "LegRow",
+    "MapRange",
+    "MesoLook",
+    "MesoModel",
+    "Overlay",
+    "ResidueRow",
+    "Residues",
+    "Scene",
+    "annotation",
+    "conservation_figures",
+    "conservation_rows",
+    "failed_places",
+    "figures",
+    "group",
+    "held_atoms",
+    "kept",
+    "map_range",
+    "measurable",
+    "near",
+    "plane",
+    "plane_note",
+    "power",
+    "render_of",
+    "representation",
+    "residues",
+    "scene",
+    "scene_key",
+    "scene_stamp",
+    "science",
+    "start_render",
+    "structure",
+]
 
 
 # What a stored charge draws, by the hashes of the artefacts it is read from: reading them parses
@@ -294,3 +378,751 @@ class MesoModel(ContinuumModel):
             ("table", protonation.hash),
             lambda: ProtonationTable.read(Path(protonation.payload[PAYLOAD_NAME])),
         )
+
+
+# -- what the two shells share --------------------------------------------------------------------
+
+TOOLS: tuple[str, ...] = ("density", "outline", "charge")
+"""Meso's tools, in their order."""
+PORE_TOOLS: tuple[str, ...] = ("density", "outline")
+"""The tools of stages 2 to 4, which a supplied outline leaves unbuilt."""
+LAYERS: tuple[str, ...] = ("lattice", "deployed")
+"""The charge map's layers: the stored lattice, and the charge per element of the mesh."""
+COLOURINGS: tuple[str, ...] = ("charge", "chain", "moved")
+"""What a Meso scene colours its residues by: their charge, their chain, or an edit's moves."""
+IMAGE_TITLES = {
+    "density": "Density section, stage 2",
+    "mean": "Mean, stage 3",
+    "cn_variance": "Cn variance, stage 3",
+    "raw_variance": "Raw variance, stage 3",
+}
+"""Each picture Density and Outline draw, as a form names it."""
+NEAR_LISTED = 5
+"""The residues a point of the density names, the nearest first."""
+MOVED_LISTED = 12
+"""The residues each side of an edit a short list names, the most atoms first."""
+OVERLAY_TITLES = {"full": "Charge in 3D", "revolved": "Azimuthal mean"}
+"""The overlay's two volumes, as a form names them."""
+MOVED_TITLES = {"out": "Into the water", "in": "Into the protein"}
+"""The two ways an edit moves a residue's atoms across the outline."""
+
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def science(value: float, figures: int = 3) -> str:
+    """Return a number as a mantissa times a power of ten, its minus signs U+2212."""
+    if value == 0:
+        return "0"
+    mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
+    power = f"10{str(int(exponent)).translate(_SUPERSCRIPT)}"
+    text = power if float(mantissa) == 1.0 else f"{mantissa}\u2009\u00d7\u200910" + power[2:]
+    return text.replace("-", "\u2212")
+
+
+def power(value: float) -> int:
+    """Return the power of ten, a multiple of three, a number is typed against: 0 near unity."""
+    if value <= 0 or 1e-2 <= value < 1e4:
+        return 0
+    return 3 * math.floor(math.log10(value) / 3)
+
+
+def figures(value: float) -> str:
+    """Return a number to three figures, or against a power of ten where it is far from unity."""
+    return science(value) if power(abs(value)) else f"{value:.3g}".replace("-", "\u2212")
+
+
+@dataclass(frozen=True)
+class MesoLook:
+    """What a Meso view shows of a model that no file holds: the tool, the picks and the scales.
+
+    Parameters
+    ----------
+    image
+        The picture Density or Outline draws; by default stage 2's section for Density and
+        stage 3's mean for Outline.
+    residue
+        The residue picked, by the key it is named by.
+    representation
+        How Mol* draws the structure; by default a cartoon, or balls where no backbone is held.
+    subunit
+        Draw the first chain alone, its overlay cut to its wedge of the ring.
+    overlay
+        Each overlay volume drawn, with the level of its two isosurfaces, in e/nm^3.
+    span
+        How far the charge map's scale runs each side of zero, in the layer's unit; None opens on
+        the layer's clip.
+    point
+        Density's point, ``(r_nm, z_nm)``, whose nearest residues *Residues* lists.
+    measured
+        The checks the held edit's last measure failed, marked on the map.
+    """
+
+    tool: str = "density"
+    image: str = ""
+    residue: str = ""
+    positive: Literal["blue", "red"] = "blue"
+    representation: str = ""
+    subunit: bool = False
+    overlay: tuple[tuple[str, float], ...] = ()
+    layer: Literal["lattice", "deployed"] = "lattice"
+    span: float | None = None
+    point: tuple[float, float] | None = None
+    measured: tuple[Refusal, ...] = ()
+
+    def __post_init__(self) -> None:
+        """Refuse a tool Meso does not hold."""
+        if self.tool not in TOOLS:
+            raise InvalidValueError(
+                f"Meso's tools are density, outline and charge, not {self.tool}."
+            )
+
+    @property
+    def picture(self) -> str:
+        """The picture Density or Outline draws: the one chosen, else the tool's own."""
+        return self.image or ("density" if self.tool == "density" else "mean")
+
+
+def _plain(value: float, unit: str) -> str:
+    return f"{value:.3g}\u2009{unit}".strip()
+
+
+# -- the atoms the molecule draws -----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Atoms:
+    """The atoms a Meso molecule draws: the protonation table's, else the PQR's, else stage 1's.
+
+    ``charged`` says whether they carry their charges: stage 1's atoms carry none.
+    """
+
+    table: ProtonationTable | None
+    frame: PQRFrame | None
+    charged: bool
+
+    @property
+    def held(self) -> bool:
+        """Whether any atom is held to draw."""
+        return self.table is not None or self.frame is not None
+
+
+def _stage_one(model: MesoModel) -> PQRFrame | None:
+    structure = model.artefacts().get("structure")
+    if structure is None:
+        return None
+
+    def read() -> PQRFrame:
+        import numpy as np
+
+        ensemble = AlignedEnsemble.read(Path(structure.payload[ENSEMBLE_PAYLOAD]))
+        count = ensemble.atoms
+        return PQRFrame(
+            name=ensemble.name,
+            resname=ensemble.resname,
+            chain=ensemble.chain,
+            resid=ensemble.resid,
+            icode=ensemble.icode,
+            positions_A=np.asarray(ensemble.positions_nm[0], dtype=np.float64) * 10.0,
+            charge_e=np.zeros(count),
+            radius_A=np.zeros(count),
+        )
+
+    return kept(("stage-one", structure.hash), read)
+
+
+def held_atoms(model: MesoModel) -> Atoms:
+    """Return the atoms a model's molecule draws: protonated, else its PQR's, else stage 1's."""
+    table = model.table()
+    if table is not None:
+        return Atoms(table, None, charged=True)
+    frame = pqr_frame(model.pqr())
+    if frame is not None:
+        return Atoms(None, frame, charged=True)
+    return Atoms(None, _stage_one(model), charged=False)
+
+
+def scene_key(model: MesoModel) -> str:
+    """Return a key of the atoms the molecule draws, which moves where they do; "" for none."""
+    stored = model.artefacts()
+    protonation = stored.get("protonation")
+    if protonation is not None:
+        return protonation.hash[:16]
+    pqr = model.pqr()
+    if pqr is not None and pqr.is_file():
+        return f"pqr-{pqr.stat().st_mtime_ns}"
+    structure = stored.get("structure")
+    return "" if structure is None else f"structure-{structure.hash[:16]}"
+
+
+def structure(model: MesoModel) -> str:
+    """Return the model's atoms as PDB text: protonated, else its PQR's, else stage 1's."""
+    atoms = held_atoms(model)
+    if atoms.table is not None:
+        return first_frame_pdb(atoms.table)
+    return "" if atoms.frame is None else pqr_pdb(atoms.frame)
+
+
+def representation(model: MesoModel, chosen: str = "") -> Representation:
+    """Return how Mol* draws the structure: the one chosen, else a cartoon or balls.
+
+    Atoms with no backbone, as a fixture's charges, draw as balls: a cartoon draws none. With no
+    atoms read yet, as while a build runs, the cartoon a structure takes.
+    """
+    for each in REPRESENTATIONS:
+        if each == chosen:
+            return each
+    atoms = held_atoms(model)
+    if not atoms.held:
+        return "cartoon"
+    return "cartoon" if has_backbone(atoms.table, atoms.frame) else "spacefill"
+
+
+def annotation(
+    model: MesoModel, by: str, *, positive: Literal["blue", "red"] = "blue"
+) -> list[dict[str, object]]:
+    """Return one colour per residue: by its chain, its net charge, or the held edit's moves.
+
+    ``moved`` colours every copy of each residue the held edit of the outline moves, each way;
+    the rest take none.
+    """
+    if by not in COLOURINGS:
+        raise InvalidValueError(f"A Meso molecule is coloured by charge, chain or moved, not {by}.")
+    atoms = held_atoms(model)
+    if by == "chain":
+        return chain_rows(atoms.table, atoms.frame)
+    if by == "moved":
+        moved, residue_atoms = model.moved(), model.residue_atoms()
+        if moved is None or residue_atoms is None:
+            return []
+        out = {copy for key in moved.out for copy in residue_atoms.copies(key)}
+        into = {copy for key in moved.in_ for copy in residue_atoms.copies(key)}
+        return moved_rows(atoms.table, atoms.frame, out, into)
+    if not atoms.charged:
+        return []
+    return charge_rows(atoms.table, atoms.frame, positive=positive)
+
+
+def _colouring(model: MesoModel, look: MesoLook) -> tuple[str, str]:
+    # What the molecule is coloured by, and a stamp of the held edit where it colours the moves.
+    if look.tool == "outline":
+        editor, moved = model.editor(), model.moved()
+        if editor is not None and moved is not None and (moved.out or moved.in_):
+            # Another edit, another address: Mol* keeps what it read from one.
+            return "moved", hashlib.sha256(repr(editor.vertices).encode()).hexdigest()[:12]
+    if look.tool == "charge" and held_atoms(model).charged:
+        return "charge", ""
+    return "chain", ""
+
+
+def scene_stamp(model: MesoModel, look: MesoLook) -> str:
+    """Return a stamp of what the molecule draws, which changes where its drawing changes.
+
+    The atoms' key, the charge's hash, which the overlay is computed from, and the held edit's
+    stamp where the molecule colours its moves; "" where no atom is held.
+    """
+    key = scene_key(model)
+    if not key:
+        return ""
+    charge = model.artefacts().get("charge")
+    if charge is not None:
+        key = f"{key}-{charge.hash[:12]}"
+    _, edit = _colouring(model, look)
+    return f"{key}-{edit}" if edit else key
+
+
+@dataclass(frozen=True)
+class Scene:
+    """A Meso molecule's MolViewSpec document, and the addresses of the files it names."""
+
+    document: dict[str, Any]
+    files: tuple[str, ...]
+
+
+Address = Callable[[str, Mapping[str, str]], str]
+"""Where a shell serves one of a scene's files: ``structure``, ``annotation`` or ``volume``,
+with its query."""
+
+
+def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
+    """Return the molecule from the side, cut at the axis, or one subunit with its wedge.
+
+    Each overlay volume of ``look`` is drawn as two isosurfaces at plus and minus its level, cut
+    as the structure is, or to the subunit's wedge of the ring. None where no atom is held.
+    """
+    atoms = held_atoms(model)
+    seen = study_side_view(atoms.table, atoms.frame)
+    if seen is None:
+        return None
+    key = scene_stamp(model, look)
+    colour, edit = _colouring(model, look)
+    alone = look.subunit and seen.chain is not None
+    structure_url = address("structure", {"v": key})
+    annotation_url = address(
+        "annotation", {"colour": colour, "positive": look.positive, "v": key, "edit": edit}
+    )
+    drawn = molecule_scene(
+        None,
+        structure_url=structure_url,
+        annotation_url=annotation_url,
+        representation=representation(model, look.representation),
+        # A pore of two chains or more is cut at its axis; fewer are seen whole.
+        clip=not alone and seen.chain is not None,
+        side_on=dataclasses.replace(seen, alone=alone),
+    )
+    ends = charge_ends(look.positive)
+    volumes = [
+        Isosurfaces(address("volume", {"which": which, "v": key}), level, *ends)
+        for which, level in look.overlay
+        if which in VOLUMES and level > 0.0
+    ]
+    wedge = wedge_planes(seen.cut_deg, seen.chain_deg) if alone and volumes else None
+    return Scene(
+        overlaid(drawn, volumes, wedge),
+        (structure_url, annotation_url, *(volume.url for volume in volumes)),
+    )
+
+
+# -- the map --------------------------------------------------------------------------------------
+
+
+def failed_places(
+    model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = _plain
+) -> tuple[Failed, ...]:
+    """Return the places where a check of the tool's stage failed, each with its title.
+
+    The last build's refusal at the outline, for Density and Outline, or at the charge, and the
+    held edit's measure. A check the workbench does not word, or one with no place, marks none;
+    a place at a height alone, as a cumulative charge's plane, is marked on the axis.
+    """
+    refusals = list(look.measured)
+    found = model.refusal()
+    stage = "charge" if look.tool == "charge" else "contour"
+    if found is not None and found[0] == stage:
+        refusals.append(found[1])
+    places = []
+    for refusal in refusals:
+        worded = said(refusal, text)
+        numbers = dict(refusal.numbers)
+        if worded is None or "z_nm" not in numbers:
+            continue
+        places.append(Failed(worded.title, numbers.get("r_nm", 0.0), numbers["z_nm"]))
+    return tuple(places)
+
+
+def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = _plain) -> Plane:
+    """Return what a Meso tool's map draws, the residue picked marked and each failed check's place.
+
+    Density and Outline draw in stage 1's frame; Charge map draws the lattice or the deployed
+    charge in the model's frame. ``text`` shows a number in a check's title.
+
+    Raises
+    ------
+    InvalidValueError
+        If the picture is not one the tool draws.
+    """
+    failed = failed_places(model, look, text)
+    if look.tool != "charge":
+        if look.picture not in (STAGE_THREE if look.tool == "outline" else IMAGES):
+            raise InvalidValueError(
+                f"The {look.tool} tool draws {', '.join(IMAGE_TITLES)}, not {look.picture}."
+            )
+        atoms = model.residue_atoms() if look.residue else None
+        markers = [] if atoms is None else atoms.markers(look.residue)
+        return section_plane(
+            model,
+            look.tool,
+            image=look.picture,
+            marked=(atoms.group(look.residue), markers) if atoms and markers else None,
+            failed=failed,
+        )
+    charge = model.artefacts().get("charge")
+    charges = model.charges()
+    markers = (
+        charges.markers(look.residue)
+        if charges is not None and look.residue and look.residue in charges
+        else []
+    )
+    digest = "" if charge is None else charge.hash[:12]
+    spanned = "" if look.span is None else f"&span={look.span:.6g}"
+    return charge_plane(
+        model.charge_map(),
+        model.conservation(),
+        image_url=(
+            f"/api/meso/{model.name}/charge/image?positive={look.positive}&v={digest}{spanned}"
+        ),
+        positive=look.positive,
+        deployed=model.elements(),
+        layer=look.layer,
+        picked=(look.residue, markers) if markers else None,
+        span=look.span,
+        failed=failed,
+    )
+
+
+def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
+    """Say why the map draws nothing, where it has no drawing to ask for."""
+    if model is None:
+        return "No continuum model is open." if project else "No project is open."
+    if model.problem() is not None:
+        return "The model's file forms no case, so nothing is drawn: see the pane."
+    if model.running_stage() is not None:
+        return "A build is running: the view draws the model when it ends."
+    return "No charge is built: build the charge map to draw it."
+
+
+@dataclass(frozen=True)
+class MapRange:
+    """The charge map's scale, as *Map range* shows it.
+
+    Parameters
+    ----------
+    value
+        How far the scale runs each side of zero, over ``factor``, to three figures.
+    factor
+        The power of ten the value is typed against, which ``unit`` carries.
+    typed
+        Whether the range is typed, not the layer's clip.
+    hint
+        Where the scale opens and the charge's largest size.
+    """
+
+    value: float
+    factor: float
+    unit: str
+    typed: bool
+    hint: str
+
+
+def map_range(model: MesoModel, layer: str, span: float | None) -> MapRange | None:
+    """Return a charge layer's scale as *Map range* shows it, or None where none is drawn."""
+    scale = model.charge_scale(layer)
+    if scale is None:
+        return None
+    largest, clip, units = scale
+    unit = unit_text(units)
+    opened = span or clip or largest
+    # A number far from unity is typed against its power of ten, which the unit carries.
+    exponent = power(clip or largest)
+    factor = 10.0**exponent
+    typed_in = f"\u00d7\u200910{str(exponent).translate(_SUPERSCRIPT)} {unit}" if exponent else unit
+    return MapRange(
+        value=float(f"{opened / factor:.3g}"),
+        factor=factor,
+        unit=typed_in,
+        typed=span is not None,
+        hint=(
+            f"The scale opens on {figures(clip)} {unit}, the {CLIP_PERCENTILE:g}th percentile of "
+            f"the charge's size; its largest is {figures(largest)} {unit}."
+        ),
+    )
+
+
+# -- the charge's record --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class LegRow:
+    """One leg of the conservation record against its tolerance, with its verdict.
+
+    ``state`` is ``ok`` where the leg is within its tolerance, ``err`` where over and ``none``
+    where it did not run, ``word`` saying which, or why it did not run.
+    """
+
+    name: str
+    location: str
+    value: float | None
+    tolerance: float | None
+    glyph: str
+    word: str
+    state: Literal["ok", "err", "none"]
+
+
+def _verdict(leg: Leg) -> tuple[str, str, Literal["ok", "err", "none"]]:
+    if leg.value is None:
+        return "", leg.reason or "not run", "none"
+    ratio = leg.ratio
+    if ratio is not None and ratio <= 1.0:
+        return "✓", "within", "ok"
+    return "✕", "over", "err"
+
+
+def conservation_rows(view: ConservationView) -> list[LegRow]:
+    """Return each leg of the conservation record, its relative error against its tolerance."""
+    return [
+        LegRow(leg.name, leg.location, leg.value, leg.tolerance, *_verdict(leg))
+        for leg in view.legs
+    ]
+
+
+@dataclass(frozen=True)
+class Figure:
+    """One figure of the conservation record: its name, its value and its unit's symbol."""
+
+    name: str
+    value: float
+    unit: str
+
+
+_FIGURES = (
+    ("q_net_e", "Net charge"),
+    ("q_grid_e", "On the lattice"),
+    ("q_mesh_e", "On the mesh"),
+    ("axis_guard_deficit_e", "Lost at the axis guard"),
+)
+
+
+def _finite(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(float(value)) else None
+
+
+def conservation_figures(view: ConservationView) -> list[Figure]:
+    """Return every figure of the conservation record: the charges, the ring and the solid's share.
+
+    The net charge and the charge on the lattice and the mesh, the charge the axis guard drops,
+    the lattice's boundary ring against its interior's largest value, the charge in each
+    material and the share of the atoms' charge that lies in the solid.
+    """
+    found = view.figures
+    shown = [
+        Figure(name, value, "e")
+        for key, name in _FIGURES
+        if (value := _finite(found.get(key))) is not None
+    ]
+    ring = found.get("boundary_ring")
+    ratio = _finite(ring.get("ratio")) if isinstance(ring, Mapping) else None
+    if ratio is not None:
+        shown.append(Figure("Boundary ring, of the interior's largest", ratio, ""))
+    materials = found.get("material_charge_e")
+    if isinstance(materials, Mapping):
+        for material, charge in materials.items():
+            value = _finite(charge)
+            if value is not None:
+                shown.append(Figure(f"In {material}", value, "e"))
+    share = found.get("solid_share")
+    held = _finite(share.get("solid_share")) if isinstance(share, Mapping) else None
+    if held is not None:
+        shown.append(Figure("Charge whose atoms lie in the solid", 100.0 * held, "%"))
+    return shown
+
+
+# -- the residues ---------------------------------------------------------------------------------
+
+
+def measurable(model: MesoModel) -> bool:
+    """Say whether an edit can be measured: the model walks stages 2 to 4 over a structure."""
+    return "contour" in model.walked()
+
+
+def group(model: MesoModel, tool: str, key: str) -> tuple[str, tuple[str, ...]] | None:
+    """Return the key a residue is named by and its copies' keys, or None where none is.
+
+    Charge map names the charged residues of the deposit; Density and Outline the atoms'.
+    """
+    if not key:
+        return None
+    if tool == "charge":
+        charges = model.charges()
+        if charges is None or key not in charges:
+            return None
+        return charges.group(key), charges.copies(key)
+    atoms = model.residue_atoms()
+    if atoms is None or not atoms.copies(key):
+        return None
+    return atoms.group(key), atoms.copies(key)
+
+
+def near(model: MesoModel, r_nm: float, z_nm: float) -> list[tuple[str, float]]:
+    """Return the residues whose atoms stage 2 smears nearest a point, in kernel widths.
+
+    The section's x is r on its right half; its left half is the same pore, so ``abs(r)``.
+    """
+    atoms = model.density_atoms()
+    return [] if atoms is None else atoms.nearest(abs(r_nm), z_nm, NEAR_LISTED)
+
+
+def _names(model: MesoModel) -> Callable[[str], str]:
+    atoms = model.residue_atoms()
+    if atoms is not None:
+        return atoms.name
+    frame = held_atoms(model).frame
+    if frame is None:
+        return lambda key: ""
+    letters = chain_letters(frame.chain.tolist())
+    named = {
+        residue_key(letters[str(chain)], int(resid), str(icode)): str(name).strip()
+        for chain, resid, icode, name in frame.residues()
+    }
+    return lambda key: named.get(key, "")
+
+
+@dataclass(frozen=True)
+class ResidueRow:
+    """One row of *Residues*: the key it picks, and its cells, each a word or a number."""
+
+    key: str
+    cells: tuple[str | float, ...]
+
+
+@dataclass(frozen=True)
+class Residues:
+    """*Residues* for one tool: its columns, each number's unit, its rows and its note.
+
+    ``note`` says why the table holds no row; ``filter`` puts a box over a long table.
+    """
+
+    columns: tuple[str, ...]
+    units: tuple[str, ...]
+    rows: tuple[ResidueRow, ...]
+    note: str = ""
+    filter: bool = False
+
+
+DENSITY_COLUMNS = ("Residue", "Distance (kernel widths)")
+OUTLINE_COLUMNS = ("Residue", "Moved", "Copies", "Atoms", "Charge per copy")
+CHARGE_COLUMNS = ("Residue", "Charge per copy", "Copies")
+
+
+def residues(model: MesoModel, look: MesoLook) -> Residues:
+    """Return *Residues* for the tool shown: near Density's point, the edit's or the charge's.
+
+    Density lists the residues whose atoms reach its point first, nearest first; Outline the
+    residues the held edit moves across the outline, most atoms first, each way; Charge map
+    every charged residue, named once with its copies.
+    """
+    if look.tool == "density":
+        return _near_rows(model, look)
+    if look.tool == "outline":
+        return _moved_rows(model)
+    return _charge_rows(model)
+
+
+def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
+    if look.point is None:
+        note = (
+            "Probe a point of the map to name the residues whose atoms reach it first at any "
+            "angle about the axis, each by its distance in its own atom's kernel width."
+        )
+        return Residues(DENSITY_COLUMNS, ("", ""), (), note)
+    found = near(model, *look.point)
+    name = _names(model)
+    rows = tuple(ResidueRow(key, (f"{key} {name(key)}".strip(), widths)) for key, widths in found)
+    note = (
+        ""
+        if rows
+        else "Build the density to name the residues near a point."
+        if "density" in model.walked()
+        else "This model draws no density, so no atom is named near a point."
+    )
+    return Residues(DENSITY_COLUMNS, ("", ""), rows, note)
+
+
+def _moved_rows(model: MesoModel) -> Residues:
+    units = ("", "", "", "", "e")
+    atoms, moved = model.residue_atoms(), model.moved()
+    if atoms is None or moved is None:
+        note = "Edit the outline to list the residues the edit moves across it."
+        return Residues(OUTLINE_COLUMNS, units, (), note)
+    rows = []
+    for which, counted in (("out", moved.out), ("in", moved.in_)):
+        for key, count in sorted(counted.items(), key=lambda row: -row[1].atoms):
+            cells = (
+                f"{key} {atoms.name(key)}".strip(),
+                MOVED_TITLES[which],
+                float(len(atoms.copies(key))),
+                float(count.atoms),
+                float(count.charge_e),
+            )
+            rows.append(ResidueRow(key, cells))
+    note = "" if rows else "No atom crosses the outline either way."
+    return Residues(OUTLINE_COLUMNS, units, tuple(rows), note)
+
+
+def _charge_rows(model: MesoModel) -> Residues:
+    units = ("", "e", "")
+    charges = model.charges()
+    if charges is None:
+        note = (
+            "Correct the value the form names, then build the charge."
+            if model.problem() is not None
+            else "Build the charge map to list its residues."
+            if model.artefacts().get("charge") is None
+            else "The charge does not come from a structure, so no residue is listed."
+        )
+        return Residues(CHARGE_COLUMNS, units, (), note)
+    rows = tuple(
+        ResidueRow(key, (f"{key} {name}", float(charge_e), float(copies)))
+        for key, name, charge_e, copies in charges.residues()
+    )
+    return Residues(CHARGE_COLUMNS, units, rows, filter=True)
+
+
+# -- the overlay and the deployed charge ----------------------------------------------------------
+
+
+@dataclass
+class Overlay:
+    """The overlay a view draws: each volume shown at its level, for the charge it was read from.
+
+    ``peaks`` and ``levels`` are each volume's largest magnitude and the level it opens on, None
+    until the volumes are read.
+    """
+
+    charge: str | None = None
+    shown: dict[str, float] = field(default_factory=dict)
+    peaks: dict[str, float] | None = None
+    levels: dict[str, float] | None = None
+
+    def held(self, model: MesoModel) -> None:
+        """Clear the overlay where the charge it was read from is no longer the model's."""
+        charge = model.artefacts().get("charge")
+        digest = None if charge is None else charge.hash
+        if digest != self.charge:
+            self.charge = digest
+            self.shown.clear()
+            self.peaks = self.levels = None
+
+    def read(self, volumes: ChargeVolumes) -> None:
+        """Take each volume's largest magnitude and the level it opens on."""
+        self.peaks = {volume: volumes.peak(volume) for volume in OVERLAY_TITLES}
+        self.levels = {volume: volumes.level(volume) for volume in OVERLAY_TITLES}
+
+    def show(self, which: str, on: bool) -> None:
+        """Show a volume at the level it opens on, or hide it."""
+        if not on:
+            self.shown.pop(which, None)
+        elif self.levels is not None:
+            self.shown[which] = self.levels[which]
+
+    def drawn(self) -> tuple[tuple[str, float], ...]:
+        """Return each volume shown with its level, as :class:`MesoLook` takes them."""
+        return tuple(self.shown.items())
+
+
+# The deployed charge's drawing, one per run record, kept for the server's life: a window that
+# closes while it draws does not start it again.
+_RENDERS: dict[Path, RenderProcess] = {}
+
+
+def start_render(model: MesoModel) -> RenderProcess | None:
+    """Start drawing the deployed charge of the model's record, unless it is drawn or drawing.
+
+    Returns the drawing of the record, None where the model has no record.
+    """
+    record = model.charge_record()
+    if record is None:
+        return None
+    held = _RENDERS.get(record)
+    if model.elements() is not None or (held is not None and (held.running or not held.answered)):
+        return held
+    process = RenderProcess(ChargeRequest(run=str(record)))
+    process.start()
+    _RENDERS[record] = process
+    return process
+
+
+def render_of(model: MesoModel) -> RenderProcess | None:
+    """Return the drawing of the deployed charge of the model's record, or None where none ran."""
+    record = model.charge_record()
+    return None if record is None else _RENDERS.get(record)

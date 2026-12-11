@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
-import math
 import shutil
 import tempfile
 from collections.abc import Callable
@@ -26,72 +24,32 @@ from nanopnp.gui.assess import (
     Seeded,
 )
 from nanopnp.gui.geometry import ProfileEditor
-from nanopnp.gui.render import ChargeRequest, RenderedElements, RenderFailed, RenderProcess
+from nanopnp.gui.render import RenderedElements, RenderFailed
+from nanopnp.gui.web import meso
+from nanopnp.gui.web.checks import POINT_GROUP
 from nanopnp.gui.web.continuum import SUPPLIED
 from nanopnp.gui.web.continuum_tools import _ContinuumPane, _keyed, _mapping
 from nanopnp.gui.web.frame import Views, heading
-from nanopnp.gui.web.meso import MesoModel
-from nanopnp.gui.web.molview import (
-    MOVED_COLOURS,
-    REPRESENTATIONS,
-    Representation,
-    has_backbone,
-    pqr_frame,
-    study_side_view,
+from nanopnp.gui.web.meso import (
+    IMAGE_TITLES,
+    MOVED_LISTED,
+    MOVED_TITLES,
+    OVERLAY_TITLES,
+    PORE_TOOLS,
+    MesoLook,
+    MesoModel,
+    science,
 )
-from nanopnp.gui.web.plane import IMAGES, STAGE_THREE, unit_text
+from nanopnp.gui.web.molview import MOVED_COLOURS, REPRESENTATIONS, Representation
+from nanopnp.gui.web.plane import IMAGES, STAGE_THREE
 from nanopnp.gui.web.screens import Tool
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.tools import charge_colours
 from nanopnp.io.models import Kind
 from nanopnp.io.project import STORE_FOLDER
-from nanopnp.plot.data import CLIP_PERCENTILE, OVERLAY_SMOOTHING_NM
+from nanopnp.plot.data import OVERLAY_SMOOTHING_NM
 
 __all__ = ["meso_page"]
-
-IMAGE_TITLES = {
-    "density": "Density section, stage 2",
-    "mean": "Mean, stage 3",
-    "cn_variance": "Cn variance, stage 3",
-    "raw_variance": "Raw variance, stage 3",
-}
-POINT_GROUP = "structure.symmetry.point_group"
-PORE_TOOLS = ("density", "outline")
-"""The tools of stages 2 to 4, which a supplied outline leaves unbuilt."""
-NEAR_LISTED = 5
-"""The residues a point of the density names, the nearest first."""
-MOVED_LISTED = 12
-"""The residues each side of an edit lists, the most atoms first."""
-OVERLAY_TITLES = {"full": "Charge in 3D", "revolved": "Azimuthal mean"}
-"""The overlay's two volumes, as its pane names them."""
-
-# The deployed charge's render, one per run record, kept for the server's life: a window that
-# closes while it draws does not start it again.
-_RENDERS: dict[Path, RenderProcess] = {}
-
-_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
-
-
-def _science(value: float, figures: int = 3) -> str:
-    # A mantissa times a power of ten, its minus signs U+2212 as the pane writes them.
-    if value == 0:
-        return "0"
-    mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
-    power = f"10{str(int(exponent)).translate(_SUPERSCRIPT)}"
-    text = power if float(mantissa) == 1.0 else f"{mantissa}\u2009\u00d7\u200910" + power[2:]
-    return text.replace("-", "\u2212")
-
-
-def _power(value: float) -> int:
-    # The power of ten, a multiple of three, a field's number is typed against: 0 near unity.
-    if value <= 0 or 1e-2 <= value < 1e4:
-        return 0
-    return 3 * math.floor(math.log10(value) / 3)
-
-
-def _figures(value: float) -> str:
-    # Three figures, or a power of ten far from unity, as the pane writes a number.
-    return _science(value) if _power(abs(value)) else f"{value:.3g}".replace("-", "\u2212")
 
 
 class _MesoPane(_ContinuumPane):
@@ -114,17 +72,13 @@ class _MesoPane(_ContinuumPane):
         self.near_box: ui.column
         self.point_r: ui.number
         self.point_z: ui.number
-        self.near: list[tuple[str, float]] = []
+        self.point: tuple[float, float] | None = None
         self.charge_box: ui.column
         self.layer: Literal["lattice", "deployed"] = "lattice"
         self.residue = ""
         self.linked = True
         self.drawn_render: str | None = None
-        self.overlay: dict[str, float] = {}
-        self.peaks: dict[str, float] | None = None
-        self.levels: dict[str, float] | None = None
-        # The hash of the charge the overlay's peaks and levels were computed from.
-        self.overlay_charge: str | None = None
+        self.overlay = meso.Overlay()
         self.computing = False
         # Each layer's typed scale, in its own unit; None opens on the layer's clip.
         self.spans: dict[str, float | None] = {"lattice": None, "deployed": None}
@@ -196,16 +150,24 @@ class _MesoPane(_ContinuumPane):
     def representation(self) -> Representation:
         """Return how Mol* draws the structure on this tool: the user's choice, else its default."""
         chosen = self.shell.looks.get(f"meso/{self.tool.id}", "")
-        if chosen in REPRESENTATIONS:
-            return chosen
         model = self.meso
-        table = None if model is None else model.table()
-        pqr = None if model is None or table is not None else pqr_frame(model.pqr())
-        # Atoms with no backbone, as a fixture's charges, draw as balls: a cartoon draws none.
-        # With no atoms read yet, as while a build runs, the cartoon a structure takes.
-        if table is None and pqr is None:
+        if model is None:
             return "cartoon"
-        return "cartoon" if has_backbone(table, pqr) else "spacefill"
+        return meso.representation(model, chosen)
+
+    def meso_look(self) -> MesoLook:
+        """Return what the views show, as the shared Meso logic reads it."""
+        return MesoLook(
+            tool=self.tool.id,
+            image=str(self.look["image"]),
+            residue=self.residue,
+            positive=charge_colours(self.shell),
+            representation=self.representation(),
+            overlay=self.overlay.drawn(),
+            layer=self.layer,
+            span=self.spans[self.layer],
+            point=self.point,
+        )
 
     def structure_row(self) -> None:
         with self.named("Structure"):
@@ -296,7 +258,7 @@ class _MesoPane(_ContinuumPane):
 
     def measurable(self) -> bool:
         """Say whether an edit can be measured: the model walks stages 2 to 4 over a structure."""
-        return "contour" in self.walked
+        return self.meso is not None and meso.measurable(self.meso)
 
     @_keyed
     def show_edit(self) -> None:
@@ -586,13 +548,8 @@ class _MesoPane(_ContinuumPane):
 
     def held_overlay(self) -> None:
         """Clear the overlay where the charge it was computed from is no longer the model's."""
-        model = self.meso
-        charge = None if model is None else model.artefacts().get("charge")
-        digest = None if charge is None else charge.hash
-        if digest != self.overlay_charge:
-            self.overlay_charge = digest
-            self.overlay.clear()
-            self.peaks = self.levels = None
+        if self.meso is not None:
+            self.overlay.held(self.meso)
 
     def show_charge(self) -> None:
         model = self.meso
@@ -668,17 +625,10 @@ class _MesoPane(_ContinuumPane):
         model = self.meso
         heading("View", 2)
         self.structure_row()
-        scale = None if model is None else model.charge_scale(self.layer)
-        if scale is None:
+        shown = None if model is None else meso.map_range(model, self.layer, self.spans[self.layer])
+        if shown is None:
             return
-        largest, clip, units = scale
-        unit = unit_text(units)
-        opened = self.spans[self.layer] or clip or largest
-        # A number far from unity is typed against its power of ten, which the unit carries.
-        power = _power(clip or largest)
-        factor = 10.0**power
-        typed_in = f"\u00d7\u200910{str(power).translate(_SUPERSCRIPT)} {unit}" if power else unit
-        typed = self.spans[self.layer] is not None
+        factor, typed_in, typed = shown.factor, shown.unit, shown.typed
         with ui.element("div").classes("field-row"):
             # A typed range is marked as a changed value is, with its reset to the clip.
             self.range_mark = ui.label("\u25c6").classes("changed mark").props("aria-hidden=true")
@@ -687,7 +637,7 @@ class _MesoPane(_ContinuumPane):
             ui.label("Map range").classes("field-label")
             with ui.row().classes("items-center no-wrap"):
                 ui.number(
-                    value=float(f"{opened / factor:.3g}"),
+                    value=shown.value,
                     min=0.0,
                     format="%.3g",
                     suffix=typed_in,
@@ -701,10 +651,7 @@ class _MesoPane(_ContinuumPane):
                 )
                 if not typed:
                     self.range_reset.classes(add="invisible")
-        ui.label(
-            f"The scale opens on {_figures(clip)} {unit}, the {CLIP_PERCENTILE:g}th percentile "
-            f"of the charge's size; its largest is {_figures(largest)} {unit}."
-        ).classes("field-hint").props("data-control=charge-range-hint")
+        ui.label(shown.hint).classes("field-hint").props("data-control=charge-range-hint")
 
     async def set_span(self, value: object, factor: float) -> None:
         if not isinstance(value, int | float) or value <= 0:
@@ -737,15 +684,16 @@ class _MesoPane(_ContinuumPane):
             with ui.row().classes("items-center no-wrap"):
                 ui.checkbox(
                     title,
-                    value=which in self.overlay,
+                    value=which in self.overlay.shown,
                     on_change=lambda e, w=which: self.toggle_overlay(w, bool(e.value)),
                 ).props(f"dense data-control=overlay-{which}").set_enabled(
                     built and not self.computing
                 )
-                if which in self.overlay and self.peaks is not None:
+                peaks = self.overlay.peaks
+                if which in self.overlay.shown and peaks is not None:
                     level = (
                         ui.number(
-                            value=float(f"{self.overlay[which]:.3g}"),
+                            value=float(f"{self.overlay.shown[which]:.3g}"),
                             min=0.0,
                             format="%.3g",
                             suffix="e nm⁻³",
@@ -757,7 +705,7 @@ class _MesoPane(_ContinuumPane):
                         )
                         .style("width: 9rem")
                     )
-                    level.props(f'title="Largest magnitude {self.peaks[which]:.3g} e nm⁻³"')
+                    level.props(f'title="Largest magnitude {peaks[which]:.3g} e nm⁻³"')
 
     async def toggle_overlay(self, which: str, on: bool) -> None:
         model = self.meso
@@ -765,9 +713,7 @@ class _MesoPane(_ContinuumPane):
             return
         # A redraw deletes the checkbox that asked, and its slot: what follows runs in the box's.
         with self.charge_box:
-            if not on:
-                self.overlay.pop(which, None)
-            elif self.peaks is None:
+            if on and self.overlay.peaks is None:
                 self.computing = True
                 self.show_charge()
                 try:
@@ -781,17 +727,15 @@ class _MesoPane(_ContinuumPane):
                     ui.notify(refused, type="warning")
                     self.show_charge()
                     return
-                self.peaks = {volume: shown.peak(volume) for volume in OVERLAY_TITLES}
-                self.levels = {volume: shown.level(volume) for volume in OVERLAY_TITLES}
-            if on and self.levels is not None:
-                self.overlay[which] = self.levels[which]
+                self.overlay.read(shown)
+            self.overlay.show(which, on)
             self.show_charge()
             await self.show()
 
     async def set_level(self, which: str, value: object) -> None:
-        if which not in self.overlay or not isinstance(value, int | float) or value <= 0:
+        if which not in self.overlay.shown or not isinstance(value, int | float) or value <= 0:
             return
-        self.overlay[which] = float(value)
+        self.overlay.shown[which] = float(value)
         await self.show()
 
     def conservation_rows(self) -> None:
@@ -812,49 +756,40 @@ class _MesoPane(_ContinuumPane):
                 for text in ("Leg", "Relative error", "Tolerance", "Verdict"):
                     TextElement(tag="th", text=text).props("scope=col")
             with ui.element("tbody"):
-                for leg in view.legs:
-                    ratio = leg.ratio
-                    # The verdict's glyph and word, in its state's colour.
-                    glyph, word, look = (
-                        ("", leg.reason or "not run", "state-none")
-                        if leg.value is None
-                        else ("\u2713", "within", "state-ok")
-                        if ratio is not None and ratio <= 1.0
-                        else ("\u2715", "over", "state-err")
-                    )
+                for leg in meso.conservation_rows(view):
                     with ui.element("tr"):
                         # Where the leg is worst, under its name: the pane holds four columns.
                         with ui.element("td"):
                             ui.label(leg.name)
                             if leg.location:
                                 ui.label(leg.location).classes("field-hint")
-                        TextElement(tag="td", text="" if leg.value is None else _science(leg.value))
+                        TextElement(tag="td", text="" if leg.value is None else science(leg.value))
                         TextElement(
                             tag="td",
-                            text="" if leg.tolerance is None else _science(leg.tolerance, 1),
+                            text="" if leg.tolerance is None else science(leg.tolerance, 1),
                         )
-                        TextElement(tag="td", text=f"{glyph} {word}".strip()).classes(look)
-        figures = view.figures
-        shown = [
-            (name, figures.get(key))
-            for key, name in (
-                ("q_net_e", "Net charge"),
-                ("q_grid_e", "On the lattice"),
-                ("q_mesh_e", "On the mesh"),
-            )
-        ]
+                        # The verdict's glyph and word, in its state's colour.
+                        TextElement(tag="td", text=f"{leg.glyph} {leg.word}".strip()).classes(
+                            f"state-{leg.state}"
+                        )
         with ui.element("dl").classes("readout-list").props("data-control=charge-figures"):
-            for name, value in shown:
-                if isinstance(value, int | float) and math.isfinite(float(value)):
-                    TextElement(tag="dt", text=name)
-                    TextElement(tag="dd", text=f"{float(value):+.4f} e")
+            for figure in meso.conservation_figures(view):
+                TextElement(tag="dt", text=figure.name)
+                shown = (
+                    f"{figure.value:.3g} %"
+                    if figure.unit == "%"
+                    else f"{figure.value:.3g}"
+                    if not figure.unit
+                    else f"{figure.value:+.4f} {figure.unit}"
+                )
+                TextElement(tag="dd", text=shown)
 
     def render_note(self) -> None:
         model = self.meso
         if model is None or self.layer != "deployed":
             return
         record = model.charge_record()
-        process = None if record is None else _RENDERS.get(record)
+        process = meso.render_of(model)
         if record is None:
             ui.label("Build the charge map: the deployed charge is read from its record.")
         elif model.elements() is None and process is not None and process.running:
@@ -869,16 +804,8 @@ class _MesoPane(_ContinuumPane):
         self.refresh()
 
     def start_render(self) -> None:
-        model = self.meso
-        record = None if model is None else model.charge_record()
-        if model is None or record is None or model.elements() is not None:
-            return
-        held = _RENDERS.get(record)
-        if held is not None and (held.running or not held.answered):
-            return
-        process = RenderProcess(ChargeRequest(run=str(record)))
-        process.start()
-        _RENDERS[record] = process
+        if self.meso is not None:
+            meso.start_render(self.meso)
 
     # -- Density's point ---------------------------------------------------------------------
 
@@ -886,8 +813,13 @@ class _MesoPane(_ContinuumPane):
         self.near_box.clear()
         model = self.meso
         atoms = None if model is None else model.residue_atoms()
+        listed = (
+            None
+            if model is None or self.point is None
+            else meso.residues(model, MesoLook(tool="density", point=self.point))
+        )
         with self.near_box:
-            if not self.near:
+            if listed is None or not listed.rows:
                 ui.label(
                     "Click the picture, or type a point, to name the residues whose atoms reach "
                     "it first at any angle about the axis: stage 2's density is a union of its "
@@ -895,16 +827,18 @@ class _MesoPane(_ContinuumPane):
                     "kernel width."
                 ).classes("later")
                 return
-            for key, widths in self.near:
-                name = "" if atoms is None else atoms.name(key)
+            for row in listed.rows:
+                key, (named, widths) = row.key, row.cells
                 copies = 0 if atoms is None else len(atoms.copies(key))
                 each = f", each of {copies} copies" if copies > 1 else ""
                 ui.button(
-                    f"{key} {name}  {widths:.1f} widths", on_click=lambda _, k=key: self.select(k)
+                    f"{named}  {float(widths):.1f} widths",
+                    on_click=lambda _, k=key: self.select(k),
                 ).props(
                     "flat dense no-caps align=left data-control=density-near-item "
                     f"aria-pressed={'true' if key == self.residue else 'false'} "
-                    f'title="{name} {key}: its nearest atom {widths:.2f} kernel widths away{each}"'
+                    f'title="{named}: its nearest atom {float(widths):.2f} kernel widths '
+                    f'away{each}"'
                 ).classes("strip-item")
 
     # -- the atoms an edit moves -------------------------------------------------------------
@@ -913,13 +847,12 @@ class _MesoPane(_ContinuumPane):
         model = self.meso
         atoms = None if model is None else model.residue_atoms()
         moved = None if model is None else model.moved()
-        if atoms is None or moved is None:
+        if model is None or atoms is None or moved is None:
             return
+        listed = meso.residues(model, MesoLook(tool="outline")).rows
         with ui.column().classes("w-full gap-1").props("data-control=contour-moved"):
-            for which, title, rows in (
-                ("out", "Into the water", moved.out),
-                ("in", "Into the protein", moved.in_),
-            ):
+            for which, title in MOVED_TITLES.items():
+                rows = [row for row in listed if row.cells[1] == title]
                 # The heading's swatch is the colour Mol* marks these residues in.
                 with ui.row().classes("items-center no-wrap gap-2"):
                     ui.element("span").classes("swatch").style(
@@ -929,22 +862,20 @@ class _MesoPane(_ContinuumPane):
                 if not rows:
                     ui.label("No atom crosses the outline this way.").classes("later")
                     continue
-                ordered = sorted(rows.items(), key=lambda row: -row[1].atoms)
-                for key, count in ordered[:MOVED_LISTED]:
-                    name = atoms.name(key)
-                    copies = len(atoms.copies(key))
-                    each = f", each of {copies} copies" if copies > 1 else ""
-                    sign = f"{count.charge_e:+.2f}".replace("-", "\u2212")
+                for row in rows[:MOVED_LISTED]:
+                    named, _, copies, counted, charge_e = row.cells
+                    each = f", each of {copies:.0f} copies" if float(copies) > 1 else ""
+                    sign = f"{float(charge_e):+.2f}".replace("-", "\u2212")
                     ui.button(
-                        f"{key} {name}  {count.atoms:.1f} atoms, {sign} e",
-                        on_click=lambda _, k=key: self.select(k),
+                        f"{named}  {float(counted):.1f} atoms, {sign} e",
+                        on_click=lambda _, k=row.key: self.select(k),
                     ).props(
                         "flat dense no-caps align=left data-control=contour-moved-item "
-                        f"aria-pressed={'true' if key == self.residue else 'false'} "
-                        f'title="{name} {key}: per copy and frame{each}"'
+                        f"aria-pressed={'true' if row.key == self.residue else 'false'} "
+                        f'title="{named}: per copy and frame{each}"'
                     ).classes("strip-item")
-                if len(ordered) > MOVED_LISTED:
-                    ui.label(f"and {len(ordered) - MOVED_LISTED} more residues.").classes("later")
+                if len(rows) > MOVED_LISTED:
+                    ui.label(f"and {len(rows) - MOVED_LISTED} more residues.").classes("later")
 
     # -- the views' events -------------------------------------------------------------------
 
@@ -990,12 +921,12 @@ class _MesoPane(_ContinuumPane):
         model = self.meso
         if model is None:
             return
+        self.point = (r, z)
         # A first read gathers the structure's atoms: off the loop, so the window stays live.
-        atoms = await run.io_bound(model.density_atoms)
-        self.near = [] if atoms is None else atoms.nearest(r, z, NEAR_LISTED)
+        found = await run.io_bound(meso.near, model, r, z)
         self.show_near()
-        if self.near:
-            await self.select(self.near[0][0])
+        if found:
+            await self.select(found[0][0])
 
     async def on_mol(self, event: events.GenericEventArguments) -> None:
         if self.tool.id != "charge" or self.linked:
@@ -1003,18 +934,7 @@ class _MesoPane(_ContinuumPane):
 
     def group(self, key: str) -> tuple[str, tuple[str, ...]] | None:
         """Return the key a residue is named by and its copies' keys, or None where none is."""
-        model = self.meso
-        if model is None or not key:
-            return None
-        if self.tool.id == "charge":
-            charges = model.charges()
-            if charges is None or key not in charges:
-                return None
-            return charges.group(key), charges.copies(key)
-        atoms = model.residue_atoms()
-        if atoms is None or not atoms.copies(key):
-            return None
-        return atoms.group(key), atoms.copies(key)
+        return None if self.meso is None else meso.group(self.meso, self.tool.id, key)
 
     async def select(self, key: str, *, move: bool = True) -> None:
         found = self.group(key)
@@ -1038,8 +958,7 @@ class _MesoPane(_ContinuumPane):
         model = self.meso
         if model is None or self.tool.id != "charge" or self.layer != "deployed":
             return
-        record = model.charge_record()
-        process = None if record is None else _RENDERS.get(record)
+        process = meso.render_of(model)
         if process is None:
             return
         for event in process.drain():
@@ -1064,44 +983,24 @@ class _MesoPane(_ContinuumPane):
         await ui.run_javascript(f"nano.plane({json.dumps(url) if url else 'null'}, '')", timeout=60)
 
     def scene_key(self) -> str:
-        model = self.meso
-        if model is None:
-            return ""
-        table = model.artefacts().get("protonation")
-        if table is not None:
-            return table.hash[:16]
-        pqr = model.pqr()
-        return "" if pqr is None or not pqr.is_file() else f"pqr-{pqr.stat().st_mtime_ns}"
+        return "" if self.meso is None else meso.scene_key(self.meso)
 
     def scene_url(self) -> str | None:
         model = self.meso
-        key = self.scene_key()
-        if model is None or not key:
+        if model is None or not self.scene_key():
             return None
-        colour = "charge" if self.tool.id == "charge" else "chain"
         self.held_overlay()
-        charge = model.artefacts().get("charge")
-        if charge is not None:
-            # The overlay is the charge's: a new charge takes a new address.
-            key = f"{key}-{charge.hash[:12]}"
+        look = self.meso_look()
+        # The stamp moves with the charge, which the overlay is read from, and with an edit's
+        # moves, which Mol* marks: another drawing, another address.
         query = {
-            "colour": colour,
-            "positive": charge_colours(self.shell),
-            "v": key,
-            "representation": self.representation(),
+            "tool": look.tool,
+            "positive": look.positive,
+            "v": meso.scene_stamp(model, look),
+            "representation": look.representation,
         }
-        for which, level in self.overlay.items():
+        for which, level in look.overlay:
             query[which] = f"{level:.6g}"
-        editor, moved = model.editor(), model.moved() if self.tool.id == "outline" else None
-        if editor is not None and moved is not None and (moved.out or moved.in_):
-            # Mol* marks the residues the edit moves, each way; another edit, another address.
-            query["colour"] = "moved"
-            query["edit"] = hashlib.sha256(repr(editor.vertices).encode()).hexdigest()[:12]
-        table = model.table()
-        seen = study_side_view(table, None if table is not None else pqr_frame(model.pqr()))
-        if seen is not None and seen.chain is not None:
-            # A pore of two chains or more can show one subunit alone.
-            query["subunit"] = "0"
         return f"/api/meso/{model.name}/scene?{urlencode(query)}"
 
     def plane_url(self) -> str | None:
@@ -1129,14 +1028,7 @@ class _MesoPane(_ContinuumPane):
 
     def plane_note(self) -> str:
         """Say why the (r, z) view draws nothing, where it has no drawing to ask for."""
-        model = self.meso
-        if model is None:
-            return "No project is open." if self.project is None else "No continuum model is open."
-        if model.problem() is not None:
-            return "The model's file forms no case, so nothing is drawn: see the pane."
-        if model.running_stage() is not None:
-            return "A build is running: the view draws the model when it ends."
-        return "No charge is built: build the charge map to draw it."
+        return meso.plane_note(self.meso, project=self.project is not None)
 
     async def show(self) -> None:
         await self.built.show_pair(

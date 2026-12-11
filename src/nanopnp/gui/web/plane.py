@@ -62,6 +62,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "COLOURINGS",
     "DOMAINS",
+    "FAILED_COLOUR",
     "HANDLE_DECIMALS",
     "IMAGES",
     "MATERIAL_COLOURS",
@@ -70,6 +71,7 @@ __all__ = [
     "ROLE_COLOURS",
     "ROLE_TITLES",
     "SERIES",
+    "Failed",
     "Handle",
     "Plane",
     "Stored",
@@ -174,6 +176,9 @@ SERIES: tuple[str, ...] = (
 )
 """A plot's line colours in their fixed order, each at 3:1 or more on either theme's canvas."""
 
+FAILED_COLOUR = SERIES[7]
+"""The colour of a place where a check failed, marked on the map."""
+
 ROLE_COLOURS: dict[str, str] = {
     "cis": SERIES[0],
     "trans": SERIES[1],
@@ -276,6 +281,43 @@ def png(rgba: bytes, width: int, height: int) -> bytes:
         + chunk(b"IDAT", zlib.compress(rows))
         + chunk(b"IEND", b"")
     )
+
+
+@dataclass(frozen=True)
+class Failed:
+    """A place where a check failed, marked on the map with the title the workbench gives it."""
+
+    title: str
+    r_nm: float
+    z_nm: float
+
+
+def _failed_layers(failed: Sequence[Failed]) -> list[dict[str, Any]]:
+    """Return the places where checks failed as points, each named by its title beside it."""
+    if not failed:
+        return []
+    return [
+        {
+            "id": "failed",
+            "kind": "points",
+            "role": "worst",
+            "points_nm": _flat((each.r_nm, each.z_nm) for each in failed),
+            "colours": [FAILED_COLOUR] * len(failed),
+            "title": "Where a check failed",
+        },
+        {
+            "id": "failed-names",
+            "kind": "names",
+            "title": "The checks that failed",
+            "names": [
+                {
+                    "text": each.title,
+                    "at_nm": [round(each.r_nm, ROUND_NM), round(each.z_nm, ROUND_NM)],
+                }
+                for each in failed
+            ],
+        },
+    ]
 
 
 def _flat(points_nm: Iterable[Sequence[float]]) -> list[float]:
@@ -1095,7 +1137,7 @@ def charge_ends(positive: Literal["blue", "red"] = "blue") -> tuple[str, str]:
     return palette[-1], palette[0]
 
 
-def charge_plane(
+def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
     shown: ChargeMap | None,
     conservation: ConservationView | None,
     *,
@@ -1105,6 +1147,7 @@ def charge_plane(
     layer: Literal["lattice", "deployed"] = "lattice",
     picked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     span: float | None = None,
+    failed: Sequence[Failed] = (),
 ) -> Plane:
     """Return the charge on the mesh: the lattice or the deployed charge, with its bar.
 
@@ -1123,6 +1166,8 @@ def charge_plane(
         The picked residue's key and its charged atoms, each ``(r_nm, z_nm, q_e)``.
     span
         How far the scale runs each side of zero; by default the layer's clip.
+    failed
+        The places where a check of the charge's build failed, marked with their titles.
     """
     palette = _charge_palette(positive)
     layers: list[dict[str, Any]] = []
@@ -1193,8 +1238,13 @@ def charge_plane(
                 "ring": True,
             }
         )
+    pickable = bool(layers)
+    layers += _failed_layers(failed)
+    if extent is None and failed:
+        rs, zs = [each.r_nm for each in failed], [each.z_nm for each in failed]
+        extent = (min(rs), max(rs), min(zs), max(zs))
     framed = _extent(layers, extent or (0.0, 1.0, -1.0, 1.0))
-    return Plane("model", CHARGE_AXES, framed, tuple(layers), tuple(notes), point_pick=bool(layers))
+    return Plane("model", CHARGE_AXES, framed, tuple(layers), tuple(notes), point_pick=pickable)
 
 
 def _atoms_layer(residue: str, atoms: Sequence[tuple[float, float, float]]) -> dict[str, Any]:
@@ -1238,6 +1288,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     mesh_held: str = "",
     marked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     labels: bool = True,
+    failed: Sequence[Failed] = (),
 ) -> Plane:
     """Return what the (r, z) view draws for one tool of a continuum model, Meso's or its own.
 
@@ -1263,6 +1314,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         Density's and Outline's drawings.
     labels
         Whether Region writes its values as labels at the view's edge, which its grips replace.
+    failed
+        The places where a check of the outline failed, at its build or its measure, marked on
+        Density's and Outline's drawings with their titles.
 
     Raises
     ------
@@ -1300,6 +1354,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         )
         if marked is not None and marked[1]:
             layers.append(_atoms_layer(*marked))
+        layers += _failed_layers(failed)
         return Plane(
             "structure",
             (axis, "z (nm)"),

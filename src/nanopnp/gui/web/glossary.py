@@ -91,6 +91,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-41",
     ),
     Term(
+        "Deployed charge",
+        "The fixed charge as the solve reads it: deposited onto the mesh's elements, one "
+        "r-weighted mean per element, each atom's charge kept.",
+        "PHY-16, PHY-18",
+    ),
+    Term(
         "Exposed value",
         "A value a model declares for the other suites, with its name, unit, range and default, "
         "such as a physics model's concentration and bias; the Study suite lists it first.",
@@ -106,6 +112,18 @@ GLOSSARY: tuple[Term, ...] = (
         "Gate",
         "A check a stage passes before its artefact is used, such as the orientation gate or the "
         "mesh's quality gate.",
+    ),
+    Term(
+        "Kernel sharpness",
+        "The factor that sets each atom's kernel width from its radius: the width is the "
+        "sharpness times the radius, for the density and for the charge alike.",
+        "PHY-16",
+    ),
+    Term(
+        "Kernel width",
+        "The width of the Gaussian an atom is smeared with. A distance in kernel widths is a "
+        "distance over the width of the atom it is measured to.",
+        "PHY-16",
     ),
     Term(
         "Later phase",

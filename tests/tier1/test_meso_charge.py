@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -14,10 +15,13 @@ from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.charge.stage import stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import Refusal
 from nanopnp.gui.charge import ConservationView, charge_image
 from nanopnp.gui.render import ChargeRequest, render_charge_elements
-from nanopnp.gui.web.meso import MesoModel
+from nanopnp.gui.web import meso
+from nanopnp.gui.web.meso import MesoLook, MesoModel
 from nanopnp.gui.web.plane import charge_plane, deployed_layer
+from nanopnp.gui.workbench.scenes import grid_of
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
@@ -117,4 +121,56 @@ def test_ver60_the_charge_map_draws_the_stages_and_planes_the_walk_recorded(char
         (pytest.approx(z_nm, abs=1e-5), pytest.approx(z_nm, abs=1e-5))
         for _, z_nm in recorded.planes
     ]
+    assert drawing["point_pick"] is True
+
+
+def test_ver60_the_maps_grid_spans_the_picture_and_carries_its_charge(charged) -> None:
+    # A grid whose edges sit on the pixels' centres draws the charge half a block off its place.
+    model, _ = charged
+    shown = model.charge_map()
+    assert shown is not None
+    grid = grid_of(shown.image)
+    low_r, high_r, low_z, high_z = shown.image.extent_nm
+    assert (grid.r_nm[0], grid.r_nm[-1], grid.z_nm[0], grid.z_nm[-1]) == pytest.approx(
+        (low_r, high_r, low_z, high_z), abs=1e-12
+    )
+    assert grid.values.shape == (len(grid.z_nm) - 1, len(grid.r_nm) - 1)
+    areas_m2 = np.outer(np.diff(grid.z_nm), np.diff(grid.r_nm)) * 1e-18
+    assert float(np.sum(grid.values * areas_m2)) == pytest.approx(shown.integral_C, rel=1e-9)
+
+
+def test_ver60_a_failed_check_is_marked_where_it_failed(charged) -> None:
+    # A mark away from the check's place sends the user to move the wrong part of the outline.
+    model, _ = charged
+    axis = Refusal(
+        "ContourGateError",
+        "The loop comes too close to the axis.",
+        (),
+        None,
+        2,
+        criterion="loop topology",
+        numbers=(("clearance_nm", 0.01), ("h_c_nm", 0.05), ("r_nm", 0.01), ("z_nm", 1.5)),
+    )
+    unworded = replace(axis, criterion="no such check")
+    plane = meso.plane(model, MesoLook(tool="outline", measured=(axis, unworded))).json()
+    (points,) = (layer for layer in plane["layers"] if layer["id"] == "failed")
+    (names,) = (layer for layer in plane["layers"] if layer["id"] == "failed-names")
+    assert points["points_nm"] == [0.01, 1.5]
+    assert names["names"] == [
+        {"text": "The outline comes too close to the axis", "at_nm": [0.01, 1.5]}
+    ]
+
+    # A plane of the cumulative charge carries its height alone: it is marked on the axis.
+    plane_z = Refusal(
+        "ChargeFieldError",
+        "The charge below a plane is wrong.",
+        (),
+        None,
+        2,
+        criterion="cumulative charge (mesh)",
+        numbers=(("z_nm", -2.0), ("error", 0.01), ("tolerance", 0.001)),
+    )
+    drawing = meso.plane(model, MesoLook(tool="charge", measured=(plane_z,))).json()
+    (points,) = (layer for layer in drawing["layers"] if layer["id"] == "failed")
+    assert points["points_nm"] == [0.0, -2.0]
     assert drawing["point_pick"] is True

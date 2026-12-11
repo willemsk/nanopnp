@@ -31,6 +31,7 @@ from nanopnp.post.fields import field_values, quantity_name, subdivided
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.gui.geometry import ImageModel
     from nanopnp.gui.web.plane import Plane
     from nanopnp.physics.terms import Written
     from nanopnp.post.fields import SolutionFields, Window
@@ -79,6 +80,7 @@ __all__ = [
     "equations",
     "field",
     "from_plane",
+    "grid_of",
     "marks",
     "molecule",
     "plot",
@@ -473,6 +475,26 @@ class Grid:
     values: np.ndarray
     palette: str = "viridis"
     dark: str | None = None
+
+
+def grid_of(image: ImageModel, *, dark: str | None = None) -> Grid:
+    """Return a picture's values as the grid its ``image`` layer is drawn from.
+
+    The picture's nodes are its pixels' centres, so each edge lies half a spacing from them, and
+    the grid spans the picture's ``extent_nm``. ``dark`` names the dark theme's colour map.
+    """
+    import numpy as np
+
+    dr, dz = image.spacing_nm
+    r_nm = np.asarray(image.x_nm, dtype=np.float64)
+    z_nm = np.asarray(image.z_nm, dtype=np.float64)
+    return Grid(
+        r_nm=np.append(r_nm - 0.5 * dr, r_nm[-1] + 0.5 * dr),
+        z_nm=np.append(z_nm - 0.5 * dz, z_nm[-1] + 0.5 * dz),
+        values=np.asarray(image.values, dtype=np.float64),
+        palette=image.palette,
+        dark=dark,
+    )
 
 
 def _checked[T: BaseModel](model: type[T], **values: object) -> T:
