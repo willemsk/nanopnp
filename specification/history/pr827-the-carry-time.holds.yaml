@@ -2,3 +2,4 @@ RUL-p827-1: 'open: a chore, §8.4.4, §8.2.56 BF11''s wait on the land, RUL-p817
 RUL-p827-2: '`np-carry/SKILL.md`''s worktree line, as RUL-p817-2 rules'
 RUL-p827-3: 'open: a chore, `np-plan/write.md`''s done criteria'
 RUL-p827-4: 'open: a chore, `tests/tier1/test_gui_screens.py` and the traceability matrix'
+RUL-p827-5: '`np-gui/render.md`''s frame phase, `kit.cjs`, `shoot.cjs`''s write step, `molecular.states.json`'

@@ -42,6 +42,7 @@ const saved = load();
 const prefersDark = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 let theme: Theme = prefersDark() ? "dark" : "light";
+let chosenTheme = "system";
 const listeners = new Map<Topic, Set<() => void>>();
 
 function persist(): void {
@@ -70,6 +71,7 @@ export const state = {
   theme: (): Theme => theme,
   /** Show the user's theme, `system` following the system's light or dark. */
   setTheme(chosen: string): void {
+    chosenTheme = chosen;
     const root = document.documentElement;
     if (chosen === "light" || chosen === "dark") root.dataset.theme = chosen;
     else delete root.dataset.theme;
@@ -108,3 +110,8 @@ export const state = {
     return () => void listeners.get(topic)?.delete(listener);
   },
 };
+
+// A theme that follows the system's follows it when it changes, the views' colours with the frame's.
+if (typeof matchMedia === "function") {
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => state.setTheme(chosenTheme));
+}

@@ -87,8 +87,13 @@ which answers the reads from them and each write with nothing (REV-8.01-1). It t
 `render_workbench.py --kit <r> [--json] [--only k1,k2,k3,k11] [--state-ids <ids>] [--shots <r>/shots]` measures the
 frame against criterion 4 (WP8.04's D10): `kit.cjs --phase frame` runs K1 and K2 in each state of
 `frame.states.json`, K3 its `keys` by keys alone and K11 its `dock`, and writes `<r>/states.json` with the addresses.
-A package that changes the frame runs it and keeps the result in `docs/design/audit/wp<n>.json`; it takes about four
-minutes, so a helper of `/np-carry` runs one mark or a few states at a time.
+Each state's steps play once: its light shot, then its dark one once the page's scheme is switched, then K1 and K2 in
+each theme. A server's states run in order and the servers' side by side, on `NANOPNP_SHOOT_JOBS` workers as
+`shoot.cjs`'s; a state's `{wait}` ends once the page is still, never later than it names. A page cannot see the
+server's work after a write, so a write that reloads a view names it, `{write, values, reloads: <view id>}`, and waits
+for the view to load again. A package that changes the frame runs it and keeps the result in
+`docs/design/audit/wp<n>.json`; K1 and K2 over WP8.08's 13 molecular states take about four and a half minutes on four
+cores, so a helper of `/np-carry` runs one mark or a few states at a time.
 
 `shoot.cjs` finds Playwright through `NODE_PATH`; `node .claude/scripts/gui/shoot.cjs --self-check
 <s>/selfcheck` checks the browser renders a WebGL page.

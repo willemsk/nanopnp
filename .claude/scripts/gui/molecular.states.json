@@ -441,7 +441,8 @@
             "tool": "molecular:view",
             "field": "look.clip",
             "value": true
-          }
+          },
+          "reloads": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
         },
         {
           "wait": 2500

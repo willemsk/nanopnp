@@ -24,7 +24,10 @@
 // `<dir>/index.json` in shoot.cjs's form, for `/np-gui publish`'s digest.
 // frame: the rebuilt workbench's frame (WP8.04's D10), over the states file render_workbench.py --kit
 // resolves from frame.states.json. K1 and K2 in each of its states, a page a state, both themes by the
-// browser's scheme, K2 in both densities; K3 its keys' actions, keys alone (Tab to an element, never a
+// browser's scheme, K2 in both densities; both shots before the checks, dark on the light page once
+// its scheme is switched, since K2 scrolls a form; the
+// states of one server in order, the servers' side by side, `NANOPNP_SHOOT_JOBS` at a time (default:
+// one fewer than the CPUs, at most 3), and a state's fixed waits ended once its page is still; K3 its keys' actions, keys alone (Tab to an element, never a
 // click), then 200 presses of Tab and of Shift+Tab, each focus ringed and topmost, reaching its regions;
 // K11 the dock's structure on its dock state. `--state-ids` measures some states alone. A states file
 // with `views` and `measures`, the shared views' (gallery/views.states.json), names its key actions'
@@ -41,6 +44,7 @@
 "use strict";
 
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { checkPage, act: shootStep } = require("./shoot.cjs");
 const { VIEWPORT } = require("./redraw.cjs");
@@ -544,16 +548,69 @@ async function plugins(browser, expect) {
 const frameSpec = () => JSON.parse(fs.readFileSync(flag("--states"), "utf8"));
 const picked = flag("--state-ids") ? new Set(flag("--state-ids").split(",")) : null;
 
-// A state may name its own `viewport`, [width, height], in place of 1440 x 900.
-async function framePage(browser, address, scheme, viewport = null) {
+// A state may name its own `viewport`, [width, height], in place of 1440 x 900. The page's errors go to
+// `into`; its reads and writes in flight are counted, the server's event stream aside.
+const inFlight = new WeakMap();
+async function framePage(browser, address, scheme, viewport = null, into = errors) {
   const ctx = await context(browser, { colorScheme: scheme, ...(viewport ? { viewport: { width: viewport[0], height: viewport[1] } } : {}) });
-  const p = await open(ctx, address, errors);
+  ctx.on("page", (page) => {
+    inFlight.set(page, 0);
+    const counted = (request) => ["fetch", "xhr"].includes(request.resourceType()) && !request.url().includes("/api/events");
+    page.on("request", (request) => counted(request) && inFlight.set(page, inFlight.get(page) + 1));
+    for (const end of ["requestfinished", "requestfailed"]) {
+      page.on(end, (request) => counted(request) && inFlight.set(page, inFlight.get(page) - 1));
+    }
+  });
+  const p = await open(ctx, address, into);
   return { ctx, page: p };
 }
 
-async function frameSteps(p, steps) {
+// What changes while a page is not still: its DOM, its views' draws and its animations; a view whose
+// probe is `busy` (the molecule's, while it reads, parses and draws a scene) is not still either.
+function stillMark() {
+  if (!window.__kitStill) {
+    window.__kitStill = { changes: 0 };
+    new MutationObserver(() => {
+      window.__kitStill.changes += 1;
+    }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+  }
+  const s = window.__nanopnp.state();
+  const probes = Object.entries(s.probes || {});
+  const draws = probes.map(([id, probe]) => `${id}:${probe?.draws ?? ""}`).join();
+  return {
+    mark: `${window.__kitStill.changes}|${JSON.stringify(s.revs)}|${draws}`,
+    busy:
+      document.fonts.status !== "loaded" ||
+      probes.some(([, probe]) => probe?.busy === true) ||
+      document.getAnimations().some((a) => a.playState === "running" || a.playState === "pending"),
+  };
+}
+
+// A state's fixed wait of `limit` ms, ended once the page has been still for STILL_QUIET_MS after
+// STILL_FLOOR_MS: no DOM change, no view drawn, no animation running and no read or write in flight. A
+// build's bar runs until the build ends, so a wait on a build still waits for it.
+const STILL_FLOOR_MS = 300;
+const STILL_QUIET_MS = 500;
+async function stillFor(p, limit) {
+  const begin = Date.now();
+  await p.waitForTimeout(Math.min(limit, STILL_FLOOR_MS));
+  let last = null;
+  let since = Date.now();
+  while (Date.now() - begin < limit) {
+    const now = await p.evaluate(stillMark);
+    if (now.busy || (inFlight.get(p) ?? 0) > 0 || now.mark !== last) {
+      last = now.mark;
+      since = Date.now();
+    } else if (Date.now() - since >= STILL_QUIET_MS) return;
+    await p.waitForTimeout(100);
+  }
+}
+
+// A state's steps; with `still`, a `{wait}` step ends once the page is still (K1 and K2's states).
+async function frameSteps(p, steps, still = false) {
   for (const step of steps) {
-    await shootStep(p, step);
+    if (still && step && typeof step === "object" && step.wait !== undefined) await stillFor(p, step.wait);
+    else await shootStep(p, step);
     await p.waitForTimeout(150);
   }
   await p.waitForTimeout(400);
@@ -574,38 +631,88 @@ async function frameSetting(p, id, value) {
   );
 }
 
-// K1 in each state in both themes, and K2 in both themes and both densities: one page a state and theme.
+// K1 in each state in both themes, and K2 in both themes and both densities: one page a state, its
+// steps played once, light first and dark after it on the same page. The states of one server run in
+// order, since a server's state carries from one to the next; the servers' run side by side.
+// How long a page side by side with others is given to apply a setting or the scheme: not a measure.
+const SETTLED_MS = 30000;
+const FRAME_JOBS = Math.max(1, Number(process.env.NANOPNP_SHOOT_JOBS) || Math.min(3, os.cpus().length - 1));
 async function frameLooks(browser, spec) {
-  const runs = [];
-  for (const theme of ["light", "dark"]) {
-    const audits = [], checks = [];
-    for (const s of spec.states) {
-      if (picked && !picked.has(s.id)) continue;
-      shotErrors = errors.length;
-      const { ctx, page: p } = await framePage(browser, s.url, theme, s.viewport);
-      try {
-        await frameSteps(p, s.steps);
-        if (shots) {
-          const id = `frame-${s.id}-${theme}`;
-          await p.screenshot({ path: path.join(shots, `${id}.png`) });
-          shot.push({ id, file: `${id}.png`, url: s.url, viewport: s.viewport ?? [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: errors.slice(shotErrors) });
-        }
-        if (wants("k1")) audits.push({ theme, state: s.id, violations: await audit(p) });
-        if (wants("k2")) {
-          checks.push({ theme, density: "medium", state: s.id, ...(await p.evaluate(checkPage)) });
-          await frameSetting(p, "density", "compact");
-          await p.waitForFunction(() => document.documentElement.dataset.density === "compact", null, { timeout: 4000 });
-          await p.waitForTimeout(300);
-          checks.push({ theme, density: "compact", state: s.id, ...(await p.evaluate(checkPage)) });
-          await frameSetting(p, "density", "medium");
-          await p.waitForFunction(() => document.documentElement.dataset.density === "medium", null, { timeout: 4000 });
-        }
-      } catch (error) {
-        audits.push({ theme, state: s.id, failed: String(error.message || error).slice(0, 300), violations: [{ id: "kit-failed" }] });
-      }
-      await ctx.close();
+  const states = spec.states.filter((s) => !picked || picked.has(s.id));
+  const chains = new Map();
+  states.forEach((s, index) => {
+    if (!chains.has(s.server)) chains.set(s.server, []);
+    chains.get(s.server).push(index);
+  });
+  const queue = [...chains.values()];
+  const found = states.map(() => ({ light: null, dark: null }));
+  const taken = states.map(() => []);
+
+  // A theme's shot of the state, taken before any check: K2 focuses each control and switches the
+  // density, which scrolls a form.
+  const picture = async (s, p, theme, seen) => {
+    if (!shots) return;
+    const id = `frame-${s.id}-${theme}`;
+    await p.screenshot({ path: path.join(shots, `${id}.png`) });
+    seen.taken.push({ id, file: `${id}.png`, url: s.url, viewport: s.viewport ?? [VIEWPORT.width, VIEWPORT.height], scheme: theme, page_errors: seen.errors.slice(seen.from) });
+    seen.from = seen.errors.length;
+  };
+  // A theme's K1 and K2 of the state.
+  const look = async (s, p, theme) => {
+    const record = { audit: null, checks: [] };
+    if (wants("k1")) record.audit = { theme, state: s.id, violations: await audit(p) };
+    if (wants("k2")) {
+      record.checks.push({ theme, density: "medium", state: s.id, ...(await p.evaluate(checkPage)) });
+      await frameSetting(p, "density", "compact");
+      await p.waitForFunction(() => document.documentElement.dataset.density === "compact", null, { timeout: SETTLED_MS });
+      await p.waitForTimeout(300);
+      record.checks.push({ theme, density: "compact", state: s.id, ...(await p.evaluate(checkPage)) });
+      await frameSetting(p, "density", "medium");
+      await p.waitForFunction(() => document.documentElement.dataset.density === "medium", null, { timeout: SETTLED_MS });
     }
-    runs.push({ audits, checks });
+    return record;
+  };
+  // The frame follows the system's scheme: its views redraw once the page reads it.
+  const scheme = async (p, theme) => {
+    await p.emulateMedia({ colorScheme: theme });
+    await p.waitForFunction((theme) => window.__nanopnp.state().theme === theme, theme, { timeout: SETTLED_MS });
+    await stillFor(p, 2000);
+  };
+  const failed = (s, theme, error) => ({ audit: { theme, state: s.id, failed: String(error.message || error).slice(0, 300), violations: [{ id: "kit-failed" }] }, checks: [] });
+
+  const work = async () => {
+    for (let chain = queue.shift(); chain; chain = queue.shift()) {
+      for (const index of chain) {
+        const s = states[index];
+        const seen = { errors: [], from: 0, taken: taken[index] };
+        let ctx = null;
+        try {
+          const made = await framePage(browser, s.url, "light", s.viewport, seen.errors);
+          ctx = made.ctx;
+          const p = made.page;
+          await frameSteps(p, s.steps, true);
+          await picture(s, p, "light", seen);
+          await scheme(p, "dark");
+          await picture(s, p, "dark", seen);
+          found[index].dark = await look(s, p, "dark");
+          await scheme(p, "light");
+          found[index].light = await look(s, p, "light");
+        } catch (error) {
+          for (const each of ["light", "dark"]) found[index][each] ??= failed(s, each, error);
+        }
+        errors.push(...seen.errors);
+        if (ctx) await ctx.close();
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(FRAME_JOBS, queue.length) }, work));
+
+  const runs = ["light", "dark"].map((theme) => ({
+    audits: found.map((f) => f[theme].audit).filter(Boolean),
+    checks: found.flatMap((f) => f[theme].checks),
+  }));
+  for (const theme of ["light", "dark"]) {
+    for (const list of taken) shot.push(...list.filter((each) => each.scheme === theme));
   }
   const audits = runs.flatMap((r) => r.audits), checks = runs.flatMap((r) => r.checks);
   const judged = {};
