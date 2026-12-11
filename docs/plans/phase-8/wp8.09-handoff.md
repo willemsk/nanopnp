@@ -1,33 +1,30 @@
 # WP8.09 hand-off
 
-**Step**: implement, item 10b built and committed, unticked; its walk by `np-reviewer` handed back as `WORKER`.
+**Step**: implement, item 10b ticked; item 11 next.
 
 **Done**
 
-- `087b431` fix: Meso's three WCAG 2.2 fails fixed, as the author chose (WP8.09 item 10b): RUL-8.09-4 recorded
-  (`specification/history/wp8.09-meso.md` and its `.holds.yaml`), WB-96 and WB-93's narrow case, VER-102 (o),
-  VER-103 (p), VER-107 (h) and (j), REV-8.09-2 and REV-8.09-3 `fixed`, K4's `ruling` in `wp8.09.json`, item 10b and
-  its Outcome in the plan.
+- `def65c20` fix: a map's crowded names stand within its plot (WP8.09 item 10b), the walk's one fault, by
+  `np-reviewer`.
+- `37a6f42f` docs: WP8.09's K4 walked again (WP8.09 item 10b): the rows 1.4.10, 1.4.12 and 4.1.3 of
+  `docs/design/audit/wp8.09-criteria.md` and K4 in `docs/design/audit/wp8.09.json`, by `np-reviewer`.
+- `60049b90` docs: WP8.09 item 10b ticked, with its Outcome.
+- Landed with these: `bd5cd0ba` fix: name a write's reloads in shoot.cjs's step list (the rebase's review).
 
 **Measured**
 
-- Browser required: `test_gui_frame.py` with `test_gui_plugins.py` 38 pass in 99 s; `test_gui_views_map.py` 16 pass
-  in 52 s in each of four runs (`test_ver103_e` failed once in three runs before, the walk's known flake);
-  `test_gui_meso.py` (a), (h), (j) 4 pass in 46 s. The whole of `test_gui_meso.py` was not run (over 4 minutes).
-- VER-102 (o) and VER-103 (p) fail on the base: the long end passed the column by 7 px, the row's by 61 px.
+- K4: 40 pass, 0 fail, 15 not applicable; Level A 23, 0, 8; Level AA 17, 0, 7; 8 faults fixed.
+- After `def65c20`, the browser required: `test_gui_views_map.py` 16 pass in 76 s, `test_gui_meso.py` 15 pass in
+  189 s (the walker's runs).
+- At 320 × 256 the three failed checks' names stand at y 764 to 797, 801 to 834 and 838 to 871, in a plot from
+  759 to 871.
 
 **Decided**
 
-- The author's answer to the ASK: "Fix all three here (Recommended)", RUL-8.09-4.
-- The narrow rule is the frame's, not Meso's: a tool's `beside` views open as tabs where the view area is under
-  640 CSS px (`commands.ts:BESIDE_MIN_PX`, `workspace.width()`), Molecular's *Titratable groups* as Meso's; it acts
-  when the views open, not on a later resize.
-- The pane's status says the notes a form read again adds or changes, keyed by section and note id, joined; the
-  first draw of a tool and item says nothing. A sentence's `$` signs are dropped.
-- The bar's sign is held to its number by U+202F, the number breaks only as a last resort, the unit never; under
-  a narrow map the high end stands under the low where both do not fit.
-- `test_ver102_n_a_tools_shown_write_hears_its_row_selected` failed alone at the base (it needed Study's suite
-  shown by an earlier test); it now shows the suite first.
+- Left to the author, not a fail of any row: Meso opened at 1440 × 900 and then zoomed to 400 % keeps its three
+  areas (WB-96 acts when views open), the bar's row 54 px wide cutting the high end by 15 px; *Reset layout* mends
+  it. A fix would measure the bar's room by its content or re-tab on narrowing, either moving WB-96. Item 12 may
+  carry it as a review item for WP8.16, should the author's verdicts ask for it.
 
 **Open**
 
@@ -35,8 +32,6 @@ None put to the author.
 
 **Next**
 
-When the walk's reply is in the prompt: read its verdicts. If 1.4.10, 1.4.12 and 4.1.3 read pass and K4 is
-`met: true` in `docs/design/audit/wp8.09.json`, tick item 10b in `docs/plans/phase-8/wp8.09-meso.md` in its own
-commit (`docs: WP8.09 item 10b ticked`), hand back with `land: yes`, then go on at item 11
-(`.claude/skills/np-implement/finish.md`, *Keeping the record straight*, then `/np-gui publish`). Where a row still
-fails, fix it as item 10b's code and walk that row again.
+Go on at item 11 of `docs/plans/phase-8/wp8.09-meso.md`: read `.claude/skills/np-implement/finish.md`, *Keeping the
+record straight*, and do it; then `/np-gui publish` steps 1 to 6 and 9 for WP8.09 (`.claude/skills/np-gui/`), commit,
+and hand back `PUBLISH` (`.claude/workflow/handbacks.md`).
