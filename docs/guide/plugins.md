@@ -94,7 +94,9 @@ as a link: a served tool's shows that field, focused, as `app:show-field` does, 
 field's label stands beside its control where the pane is wide enough,
 and a reset is an icon beside the box. Words a user reads name no requirement identifier. A label, a hint, a note's sentence and a row's
 sentence write their mathematics between `$` signs, which the workbench sets with KaTeX, loaded at the
-first formula a page shows.
+first formula a page shows. A note that appears or changes once the form is drawn is said by the properties
+pane's one polite status, its tone, its title and its first line, for a screen reader: work a plugin runs off
+the queue says its progress and its end each in a note, as Meso's *Measure* does.
 
 ### A suite's tools
 
@@ -107,7 +109,8 @@ names the views it opens for the item, each a kind and a subject: selecting its 
 not open and brings the first forward; where the workspace has one area, each later view that names `beside`,
 `right` or `down`, and is newly opened, stands in an area of its own split from the first view's: a second
 view to the right stands over the full height, and a third below stands under the first, as a map beside a
-molecule with a table under it. A suite shown the first time opens its first tool's views for the
+molecule with a table under it. Where the view area is under 640 CSS px wide, as in a narrow window, each opens
+as a tab of the one area instead. A suite shown the first time opens its first tool's views for the
 open item of its kind. A tool's `paths` are the case paths its form holds: a link in the problems or the
 changed values, or the command `app:show-field` with `{item, path}`, selects the row of the tool whose
 paths hold the path and focuses its field.

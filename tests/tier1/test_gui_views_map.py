@@ -643,3 +643,106 @@ def test_ver103_j_a_region_chosen_by_keys_is_picked(browser: Browser, served: Se
         assert errors == []
     finally:
         page.close()
+
+
+# WCAG 2.2's 1.4.12: the text spacing a reader may set, which no text may lose under.
+TEXT_SPACING = (
+    "* { line-height: 1.5 !important; letter-spacing: 0.12em !important;"
+    " word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"
+)
+# The deployed charge's ends, the longest a bar holds: a sign, a number and a unit with a power.
+LONG_ENDS = {"high": "4.165e9", "low": "\N{MINUS SIGN}4.165e9"}
+BAR_ENDS = """([id, ends]) => {
+  const map = document.querySelector(`[data-view-id='${CSS.escape(id)}']`);
+  const column = map.querySelector('.np-map-column');
+  for (const [which, number] of Object.entries(ends)) {
+    const end = column.querySelector(`.np-map-bar-${which} .np-map-bar-text`);
+    end.replaceChildren();
+    const shown = document.createElement('span');
+    shown.className = 'np-map-bar-number';
+    shown.textContent = `${which === 'high' ? '≥' : '≤'}\\u202f${number}\\u202f`;
+    const unit = document.createElement('span');
+    unit.className = 'np-map-bar-unit';
+    unit.textContent = 'C m⁻³';
+    end.append(shown, document.createElement('wbr'), unit);
+  }
+  const box = (element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return { left, right, top, bottom };
+  };
+  return {
+    below: column.classList.contains('np-map-column-below'),
+    column: box(column),
+    ends: Object.fromEntries(['high', 'low'].map((which) => {
+      const end = column.querySelector(`.np-map-bar-${which}`);
+      return [which, { ...box(end), overflow: end.scrollWidth - end.clientWidth }];
+    })),
+  };
+}"""
+
+
+def _ends_whole(found: dict[str, Any]) -> None:
+    column, high, low = found["column"], found["ends"]["high"], found["ends"]["low"]
+    for end in (high, low):
+        assert end["overflow"] <= 0, found
+        assert end["left"] >= column["left"] - 0.5, found
+        assert end["right"] <= column["right"] + 0.5, found
+        assert end["top"] >= column["top"] - 0.5, found
+        assert end["bottom"] <= column["bottom"] + 0.5, found
+    apart = (
+        high["right"] <= low["left"]
+        or low["right"] <= high["left"]
+        or high["bottom"] <= low["top"]
+        or low["bottom"] <= high["top"]
+    )
+    assert apart, found
+
+
+def test_ver103_p_a_bars_long_ends_wrap_whole_within_its_column_under_the_text_spacing(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _opened_map(page)
+        page.add_style_tag(content=TEXT_SPACING)
+        page.wait_for_timeout(300)
+        found = page.evaluate(BAR_ENDS, [view, LONG_ENDS])
+        assert not found["below"]
+        _ends_whole(found)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_map(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        # The map alone in the view area, as a narrow window opens a tool's views (WB-96), once
+        # every view the workspace restored has drawn: a view closed while it opens logs an error.
+        _opened_map(page)
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('[data-view-id]')].every((node) =>"
+            " (window.__nanopnp.state().revs[node.dataset.viewId] ?? 0) >= 1)",
+            timeout=DRAWN_WAIT_MS,
+        )
+        execute(page, "workspace:reset-layout", {"asked": True})
+        view = _opened_map(page)
+        groups = page.evaluate("() => window.__nanopnp.state().groups")
+        assert [group for group in groups if view in group["views"]] == groups, groups
+        page.set_viewport_size({"width": 320, "height": 900})
+        page.wait_for_function(
+            "(id) => document.querySelector(`[data-view-id='${CSS.escape(id)}'] "
+            ".np-map-column-below`) !== null",
+            arg=view,
+            timeout=DRAWN_WAIT_MS,
+        )
+        page.add_style_tag(content=TEXT_SPACING)
+        page.wait_for_timeout(300)
+        found = page.evaluate(BAR_ENDS, [view, LONG_ENDS])
+        assert found["below"]
+        _ends_whole(found)
+        assert errors == []
+    finally:
+        page.close()

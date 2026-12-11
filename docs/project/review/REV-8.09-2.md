@@ -3,8 +3,8 @@ id: REV-8.09-2
 title: Meso's work off the queue says neither its progress nor its answer
 area: interface
 severity: medium
-status: open
-ruling: 'a finding of WP8.09''s walk of WCAG 2.2 (4.1.3), left to the author: the fix moves how the frame says a form''s notes, beyond a small edit'
+status: fixed
+ruling: 'RUL-8.09-4; found by K4''s walk of WP8.09''s Meso (item 10), at e25b91c; fixed in WP8.09 (item 10b): the properties pane''s one polite status says a note that appears or changes (`web/src/frame/Properties.tsx`)'
 ---
 
 # REV-8.09-2: Meso's work off the queue says neither its progress nor its answer
@@ -35,3 +35,11 @@ Either reaches the frame, the plugin interface or every suite's forms, beyond a 
 shown form after its first draw, its tone, title and first line, with the side adding the drawing's end; taken
 by WP8.16, whose sweep words every suite's notes, or before it by the package that next touches the served
 form.
+
+*Fixed* by the author's ruling, RUL-8.09-4 (the design document's WB-96): "Fix all three here". The properties
+pane keeps one `status` region, polite, which says each note that appears or changes in the shown form after its
+first draw for its tool and item, its tone, its title and its first line; the first draw says nothing
+(`web/src/frame/Properties.tsx`, `useNotesSaid`). *Measure*'s answer is said, "Error: The outline fails 3 checks.
+…", and the deployed charge's drawing ends in a note, "The deployed charge is drawn."
+(`gui/workbench/suites/meso.py`), which the status says. Tested by VER-102 (o) and VER-107 (h), (j); the walk's row
+4.1.3 is walked again in item 10b.

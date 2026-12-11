@@ -72,8 +72,8 @@ const MARGIN = { left: 64, right: 16, top: 12, bottom: 48 };
 const COLUMN = 120;
 const NARROW = 320;
 // The room below a narrow map for its bars, legends and notes, stacked: the bar's title, strip and
-// ends' texts, then a note of three lines.
-const BELOW = 128;
+// ends' texts, an end wrapped on two lines, then a note of three lines.
+const BELOW = 144;
 const TICK_PX = 5;
 const TICK_GAP_PX = 72;
 const POINT_R = 5;
@@ -92,6 +92,8 @@ const NAME_GAP_PX = 4;
 const NAME_TRIES = 4;
 const ANCHOR_R = 2;
 const SVG = "http://www.w3.org/2000/svg";
+// The narrow no-break space the server sets between a number and its unit, and the bar between a sign and its number.
+const UNIT_SPACE = "\u202f";
 
 /** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
 export function layout(width: number, height: number, column: boolean): Layout {
@@ -448,14 +450,22 @@ export class Furniture {
       else mark.style.bottom = `${at}%`;
       strip.append(mark);
     }
-    const high = made("span", "np-map-bar-end np-map-bar-high");
-    const low = made("span", "np-map-bar-end np-map-bar-low");
-    if (bar.clipped) {
-      high.append(made("span", "np-map-bar-beyond", "≥ "));
-      low.append(made("span", "np-map-bar-beyond", "≤ "));
-    }
-    high.append(made("span", "np-map-bar-text", bar.high_text));
-    low.append(made("span", "np-map-bar-text", bar.low_text));
+    // An end's sign and number, then its unit: a narrow column breaks the line between them alone.
+    const end = (which: "high" | "low", beyond: string, text: string): HTMLElement => {
+      const element = made("span", `np-map-bar-end np-map-bar-${which}`);
+      const at = text.indexOf(UNIT_SPACE);
+      const number = made("span", "np-map-bar-number");
+      if (bar.clipped) number.append(made("span", "np-map-bar-beyond", beyond));
+      number.append(at < 0 ? text : text.slice(0, at + 1));
+      const words = made("span", "np-map-bar-text");
+      words.append(number);
+      if (at >= 0) words.append(document.createElement("wbr"), made("span", "np-map-bar-unit", text.slice(at + 1)));
+      element.append(words);
+      return element;
+    };
+    // The sign is held to its number by a narrow no-break space.
+    const high = end("high", `≥${UNIT_SPACE}`, bar.high_text);
+    const low = end("low", `≤${UNIT_SPACE}`, bar.low_text);
     const body = made("div", "np-map-bar-body");
     body.append(strip, high, low);
     figure.append(body);

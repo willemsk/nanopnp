@@ -101,8 +101,12 @@ def form(context, item, tool):
         Action(id="build", label="Build", primary=True),
         Action(id="cancel", label="Cancel", held="Nothing is building."),
     ]
+    notes = [note]
+    if count is not None:
+        notes.append(FormNote(id="counted", tone="info", title="Counted",
+                              lines=[f"The count is {count} nm.", "A second line."]))
     section = FormSection(
-        title="Values", notes=[note], fields=fields, tables=[table], actions=actions
+        title="Values", notes=notes, fields=fields, tables=[table], actions=actions
     )
     return ServedForm(sections=[section]).model_dump(mode="json")
 
@@ -874,8 +878,8 @@ def test_ver102_m_a_writes_select_selects_its_item(charged: Served, browser: Bro
     assert selection == "molecular/charged-tube"
 
 
-def _three_areas(served: Served, browser: Browser) -> list[dict[str, Any]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _three_areas(served: Served, browser: Browser, width: int = 1440) -> list[dict[str, Any]]:
+    page = browser.new_page(viewport={"width": width, "height": 900})
     _file_tool(page, served.url)
     page.wait_for_function(
         "() => window.__nanopnp.state().groups.some((g) => g.views.some((v) => "
@@ -949,8 +953,11 @@ def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     _ready(page)
+    # The study's tools stand under its row once Study's suite shows, whatever suite the page
+    # opened on.
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
+    page.wait_for_selector(SERVED_ROW, timeout=10_000)
     before = len(_shown(page, 0))
-    page.locator(f"[data-item='{STUDY}']").click()
     page.locator(f"[data-tool-row='{STUDY}#panes:file']").click()
     page.wait_for_selector(FILE_FIELD, timeout=10_000)
     root: str = page.evaluate(
@@ -992,3 +999,45 @@ def test_ver102_n_an_action_that_names_confirm_writes_once_confirmed(
     written = _writes(page, before + 1)[before:]
     page.close()
     assert [each["action"] for each in written] == ["discard"]
+
+
+SAID = "[data-region='properties'] [data-said='notes']"
+
+
+def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_draw_is_silent(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    page.wait_for_timeout(500)
+    first = page.locator(SAID).text_content()
+    count = page.locator(f"{_field('panes.count')} input")
+    # Each value is typed once the form read after the one before stands, which redraws the box.
+    for value in ("7", "8"):
+        count.fill(value)
+        count.press("Enter")
+        page.wait_for_function(
+            "([selector, value]) => document.querySelector(selector)?.textContent"
+            ".includes(`${value} nm`)",
+            arg=[SAID, value],
+            timeout=10_000,
+        )
+    said = page.locator(SAID).text_content()
+    regions = page.locator(SAID).count()
+    role = page.locator(SAID).get_attribute("role")
+    statuses = page.locator("[data-region='properties'] [aria-live]:not([role='status'])").count()
+    page.close()
+    assert first == ""
+    assert said == "Note: Counted. The count is 8 nm."
+    assert regions == 1
+    assert role == "status"
+    assert statuses == 0
+
+
+def test_ver102_o_in_a_narrow_view_area_a_tools_views_beside_open_as_tabs_of_one_area(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        boxes = _three_areas(served, browser, width=600)
+    assert len(boxes) == 1
+    assert _box(boxes, "file") == _box(boxes, "beside") == _box(boxes, "under")

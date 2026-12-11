@@ -353,6 +353,23 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > project are REV-8.09-1, WP8.12's. After the walk's fixes `test_gui_views_map.py` and `test_gui_frame.py` pass, 41 in
   > 185 s, and `test_gui_meso.py` and `test_meso_charge.py` pass, 20 in 160 s, the browser required; the walk saw
   > `test_ver103_e` or `test_ver103_j`'s drag fail in 7 of 10 runs of the map's file, 1 of 7 at its base, undiagnosed.
+- [ ] 10b. K4's three AA fails fixed, as the author chose ("Fix all three here", RUL-8.09-4; WB-96): 4.1.3 by the
+  properties pane's one polite status, which says a note that appears or changes after the form's first draw, and a
+  note at the deployed charge's drawing's end; 1.4.12 by the map's bar's ends wrapping within its column and its row;
+  1.4.10 by a tool's `beside` views opening as tabs of one area in a view area under 640 px; done when
+  `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_views_map.py` and `tests/tier1/test_gui_meso.py`'s (h) and
+  (j) pass with the browser required, and `np-reviewer` walks the rows 1.4.10, 1.4.12 and 4.1.3 of
+  `docs/design/audit/wp8.09-criteria.md` again and they read pass. **Executor:** main, the walk `np-reviewer`
+  > **Outcome — the three built; the walk waits.** `Properties.tsx` keeps one `status` region and `useNotesSaid`
+  > says each note that a form read again adds or changes, "Error: The outline fails 3 checks. …"; `meso.py` adds
+  > "The deployed charge is drawn.". The bar's ends stand in the flow of its body beside the strip, centred on its
+  > ends by their first or last line, and break between the number and its unit, the unit whole; under a narrow map
+  > the high end stands under the low where the two do not fit, and the room under it is 144 px, from 128.
+  > `openViews` opens `beside` views as tabs where `workspace.width()` is under `BESIDE_MIN_PX`, 640, Molecular's
+  > as Meso's. VER-102 (o) and VER-103 (p) fail on the base and pass, with VER-107 (h) and (j) amended; the frame's
+  > file 29 pass in 99 s, the map's 16 in 52 s in each of four runs, Meso's (a), (h) and (j) in 46 s, the browser
+  > required. `test_ver102_n_a_tools_shown_write_hears_its_row_selected` failed alone at the base, the tool rows
+  > standing only once Study's suite shows: it now shows it first.
 - [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 - [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
   done when each card has its verdict. **Executor:** main

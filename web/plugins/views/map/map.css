@@ -125,10 +125,16 @@
 }
 .np-map-bar-body {
   position: relative;
-  flex: 1 1 auto;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gap);
   min-height: 3rem;
-  /* The ends' texts stand beside the strip, never over it. */
-  margin: 0.6em 0;
+  /* The ends' texts stand beside the strip, never over it, each centred on its end by its first or last line; an
+     end too long for the column wraps down or up beside the strip, and the body grows to hold it. */
+  margin: 0.5lh 0;
+  padding-left: 20px;
 }
 .np-map-bar-strip {
   position: absolute;
@@ -147,22 +153,30 @@
   background: var(--colourbar-outline);
 }
 .np-map-bar-end {
-  position: absolute;
-  left: 20px;
+  min-width: 0;
   font-family: var(--font-num);
+  overflow-wrap: anywhere;
+}
+/* A unit stays whole: an end breaks between its number and its unit, and within its number only where nothing else
+   fits. */
+.np-map-bar-unit {
   white-space: nowrap;
 }
 .np-map-bar-high {
-  top: 0;
-  transform: translateY(-50%);
+  margin-top: -0.5lh;
 }
 .np-map-bar-low {
-  bottom: 0;
-  transform: translateY(50%);
+  margin-bottom: -0.5lh;
 }
+/* Below a narrow map the strip runs across, the low end under its left and the high end under its right; where the
+   two do not fit side by side the high end stands under the low, each wrapping within the row. */
 .np-map-column-below .np-map-bar-body {
-  min-height: 2.5rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  min-height: 0;
   margin: 0 0.5em;
+  padding: 18px 0 0;
 }
 .np-map-column-below .np-map-bar-strip {
   top: 0;
@@ -177,17 +191,15 @@
   height: 4px;
 }
 .np-map-column-below .np-map-bar-end {
-  top: 18px;
-  bottom: auto;
+  flex: 0 1 auto;
+  margin: 0;
 }
 .np-map-column-below .np-map-bar-low {
-  left: 0;
-  transform: none;
+  order: -1;
 }
 .np-map-column-below .np-map-bar-high {
-  right: 0;
-  left: auto;
-  transform: none;
+  margin-left: auto;
+  text-align: right;
 }
 .np-map-legend {
   margin: 0;

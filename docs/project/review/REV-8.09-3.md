@@ -3,8 +3,8 @@ id: REV-8.09-3
 title: The map's colour bar loses its ends' texts in a narrow area, under the text spacing and on the deployed charge
 area: interface
 severity: medium
-status: open
-ruling: 'a finding of WP8.09''s walk of WCAG 2.2 (1.4.10, 1.4.12), left to the author: the fix moves WB-93''s three areas at a narrow width or the map''s bar, beyond a small edit'
+status: fixed
+ruling: 'RUL-8.09-4; found by K4''s walk of WP8.09''s Meso (item 10), at e25b91c; fixed in WP8.09 (item 10b): the bar''s ends wrap, and beside views open as tabs in a view area under 640 px (`web/plugins/views/map/map.css`, `web/src/frame/commands.ts`)'
 ---
 
 # REV-8.09-3: The map's colour bar loses its ends' texts in a narrow area, under the text spacing and on the deployed charge
@@ -32,3 +32,12 @@ own line under a narrow map, with the room the column and the row keep grown to 
 
 *Recommendation:* both, by WP8.16, which walks the whole workbench at 320 px; until then a narrow Meso is used with
 its views moved into one area (the command *Move the view to the next area*).
+
+*Fixed* by the author's ruling, RUL-8.09-4 (the design document's WB-96): "Fix all three here". The bar's ends are
+in the flow of its body, beside the strip, each centred on its end by its first or last line, and wrap within the
+column, or within the row under a narrow map, the high end under the low where the two do not fit side by side,
+between the number and its unit, the body growing to
+hold them and the room under a narrow map grown from 128 to 144 px (`web/plugins/views/map/map.css`,
+`furniture.ts`). Where the view area is under 640 CSS px wide, a tool's views named beside open as tabs of the one
+area (`web/src/frame/commands.ts:openViews`), so a narrow Meso gives its map the view area's width. Tested by
+VER-102 (o) and VER-103 (p); the walk's rows 1.4.10 and 1.4.12 are walked again in item 10b.
