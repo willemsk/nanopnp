@@ -4,7 +4,7 @@ title: An outline that keeps rules while a corner is dragged needs a 2D constrai
 area: interface
 severity: low
 status: deferred
-ruling: 'the author, 8 December 2026: "Edges follow now, solver later (Recommended)". The edges follow in WP8.05 item 10; the solver waits for the first suite whose outlines keep rules: WP8.09, Meso, as WP8.07''s plan places it'
+ruling: 'the author, 8 December 2026: "Edges follow now, solver later (Recommended)". The edges follow in WP8.05 item 10; the solver waits for the first suite whose outlines keep rules: Meso''s Outline keeps none (WP8.09''s plan, D8), so Phase 10, the 2D sketcher'
 ---
 
 # REV-8.05-2: An outline that keeps rules while a corner is dragged needs a 2D constraint solver
@@ -30,3 +30,9 @@ them and decides whether it is bundled; the map's vertex write takes its result.
 **Placed** (WP8.07's plan, D11, 9 December 2026): WP8.09, Meso's move. Continuum's Region edits no outline in the
 rebuilt workbench: each grip is one number, a face's z, the reservoir's radius or a pore's radius, which the server sets
 exactly, so no rule binds an outline there and the solver is not bundled with WP8.07.
+
+**Placed** (WP8.09's plan, D8, 11 December 2026): Phase 10, the 2D sketcher (FR-42). Meso's Outline edits free vertices:
+`gui/geometry.py:ProfileEditor` moves, inserts and deletes one at a time, and the only rule, the loader's check of the
+whole loop, is said after a move. No rule binds two vertices while one moves, so the solver is not bundled with
+WP8.09. The sketcher draws the (r, z) domain by lines, arcs and named boundaries: its plan states the rules its outlines
+keep, measures the solver against them and decides whether it is bundled.

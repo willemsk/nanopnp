@@ -1,54 +1,72 @@
 # WP8.09 — Meso
 
-**Status: a draft, its decisions put to the author; not started.** Drafted and grounded at `8176eaa` on 11 December
-2026 by Fable 5.2 at high effort. Lanes where they pay, by the author. The In brief, the work items, the
-verification rows and what is out of scope follow the author's answers on D6, D10 and D11.
+**Status: planned, not started.** Drafted and grounded at `8176eaa` on 11 December 2026 by Fable 5.2 at high
+effort; finished on the author's answers at `96c6111` the same day by Fable 5.2 at high effort. Lanes where they
+pay, by the author: serial (D15).
 
-Inherits the Phase 8 plan's entry, [WP8.08's molecule and tables](wp8.08-molecular.md), [WP8.07's builds and
-grips](wp8.07-continuum.md), [WP8.05's views](wp8.05-the-shared-views.md) and [the design
-document](../../design/workbench.md).
+Inherits the Phase 8 plan's entry, [WP8.08](wp8.08-molecular.md), [WP8.07](wp8.07-continuum.md),
+[WP8.05](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
 
+## In brief
+
+**What changes.** Meso is the fourth suite in the new workbench. Select a continuum model and three tools stand
+under it: Density, Outline and Charge map. Each shows the molecule, side on with its near half cut away, beside the
+map, and both stay drawn as you move between the tools. As you ruled, the residues stand in a table under the
+molecule: pick a row, a residue or a point of the map, and the other two follow. An outline's vertices are chosen,
+moved, added and deleted by the keyboard as by the mouse. One subunit cuts the charge overlay to that subunit's
+wedge of the ring, as you chose. When a check of the outline or of the charge stops a build, or an edited outline
+fails its measure, the workbench says it in plain words and marks the place on the map. Cut away the front half,
+which cut nothing you could see, is repaired.
+
+**Cost.** One carried session, 13 to 18 agent hours, and about five times you act: the three questions, this
+plan's merge, the digest's cards and the package's merge.
+
+**What could go wrong.** Where subunits interlock, a wedge holds some of a neighbour's charge; the form says what
+is drawn. The charge map may still look pale as it opens; two cards show two ranges for your
+verdict. Wording the checks, about two dozen cases, is the largest item; one left unworded keeps the library's
+message.
+
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change.
+
 ## Execution brief
 
-**Scope.** The Phase 8 plan's WP8.09 entry: Meso's move, Density, Outline and Charge map, with REV-266, REV-274's
-points 2 and 4, REV-8.05-2 and REV-8.08-2. **Depends on** nothing unmerged.
-**Pointers:** ADR-004's *Plugins*; IF-09, FR-31, FR-33, FR-34; QR-13, QR-16 and its NOTE; WB-41, WB-43, WB-44, WB-49,
-WB-75, WB-89, WB-90; RUL-P8.3-1, RUL-P8.3-4, RUL-P8.3-5; criteria 3, 4, 6, 8 and 11 (K1 to K4, K11, C1 to C3, P1,
-P2). **To amend with the plan:** VER-107, new, and Appendix A; QR-16's NOTE; the design document's Meso rows and a
-`WB-` row per ruling; REV-8.05-2's placing; the record `specification/history/wp8.09-meso.md`.
+**Scope.** The Phase 8 plan's WP8.09 entry: Meso's move, with REV-266, REV-274's points 2 and 4, REV-8.05-2 and
+REV-8.08-2. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; IF-09, FR-31, FR-33, FR-34; QR-13,
+QR-16 and its NOTE; WB-41, WB-43, WB-44, WB-49, WB-75, WB-89; RUL-P8.3-1, RUL-P8.3-4, RUL-P8.3-5; the marks K1 to K4,
+K11, C1 to C3, P1 and P2. **Amended with the plan:** VER-107, new, and Appendix A; VER-102 (n);
+VER-103 (n), (o); VER-106 (m); ADR-004's *Plugins*; QR-16's NOTE; WB-93 to WB-95; REV-8.05-2; the record
+`specification/history/wp8.09-meso.md`.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. One logic, two shells | What `_MesoPane` and the classic Meso routes decide without NiceGUI moves to `gui/web/meso.py`; both shells call it | RUL-P8.3-1; WP8.08's D1; decided by the plan |
-| D2. The tools and their rows | Three served tools of a plugin `meso` under a continuum model: Density, Outline, Charge map, each row its build's state. Where the model draws its own pore, Density and Outline show no state, with the reason, their values held; Outline still edits a supplied outline. Each form holds *Built over* | WB-41, WB-43, WB-75; decided by the plan |
-| D3. One pair | Every tool opens the same *Structure* and, to its right, the same *Map*. Both scenes follow the tool shown, which the host tells the server by a served tool's new `shown` write. The molecule's viewer is built once | WB-43, WB-44; mark P1; decided by the plan |
-| D4. The cut and *One subunit* | The molecule opens side on, the near half cut away. The cut is repaired for Molecular's View too, and a check holds that no atom is drawn in front of the plane. *One subunit* is a switch in the molecule's strip | WB-44; REV-8.08-2; decided by the plan |
-| D5. A residue and a point | A click in the molecule, a list's row or a point probed on the map picks a residue: every copy selected, its atoms ringed on the map. Density's point names the five residues that reach it first; Charge map's the one that adds most charge. Charge map keeps *Unlink* | FR-33; §8.2.44 AT1; decided by the plan |
-| D6. The residue lists | **The author's, asked.** Where Charge map's charged residues, Density's nearest and Outline's moved residues stand. Recommended: a table view under the molecule | WB-49, WB-90; REV-266 |
-| D7. Outline's editor | The edit is the server's, as today. A vertex is chosen by a click or `[` and `]`, dragged or stepped by the arrows, its r and z typed in the form; inserted and deleted by the form, the Insert and Delete keys, or a double click on an edge. Undo, Redo, *Measure*, *Seed from the map*, *Discard edit…*, asked first, and *Save edit…* are the form's | QR-16's NOTE; REV-266; live link 2; decided by the plan |
-| D8. The solver | Not bundled: the editor keeps no rule while a vertex moves, and says the loader's refusal after it. REV-8.05-2 goes to the sketcher's phase | REV-8.05-2, the author's ruling of 8 December 2026; decided by the plan |
-| D9. Charge map | Lattice or deployed; the scale opens on the 99th percentile, with *Map range*. The overlay's volumes are one table, each with its level, and a key under the molecule. *Conservation* leads the form: the legs, the three charges, the solid share, the charge per material, the axis guard's deficit and the boundary ring. The digest shows the map at the 99th and the 90th percentile, for the author's verdict on the default | WB-49; §8.2.44 AT2; REV-266; REV-274's point 4; decided by the plan |
-| D10. *One subunit*'s overlay | **The author's, asked.** What the overlay draws while one chain is shown. Recommended: none, said in the form | REV-266 |
-| D11. A stopped build, a failed measure | **The author's, asked.** Which checks the workbench says in its own words. Recommended: the outline's six. Under every option a failure's place is marked on the map | WB-89, WB-91; REV-266; REV-274's point 2 |
-| D12. Work off the queue | *Measure*, *Seed from the map* and the deployed charge's drawing stay spawned processes, polled by `Opened.later`; a delayed call names its topics through `Opened`, and the pump publishes them | Decided by the plan |
-| D13. REV-266's other points | A residue is named by its first present copy. The molecule and Density's list read stage 1's atoms where no protonation is built, and the molecule is drawn while a build runs. Three glossary terms | RUL-P8.3-4; decided by the plan |
-| D14. Verification, the fixture, the digest | VER-107, new. `pore.py`'s project gains the continuum model `pore` over `pore-prepared`, walked to its charge: residues 100 to 130 for the tests, the whole chains for the measures and the digest; `charged-tube` is the supplied outline. The digest's *before* is today's Meso | Criteria 3, 4, 6, 8; RUL-P8.3-5; decided by the plan |
-| D15. Lanes | Judged once the items are drafted | RUL-p722-1 |
-
-Fifteen rows: the suite holds three tools, two views, an editor and four review items.
+| D1. One logic, two shells | What `_MesoPane` and the classic Meso routes decide without NiceGUI moves to `gui/web/meso.py`, which both shells call | RUL-P8.3-1; decided by the plan |
+| D2. The tools | Three served tools of a plugin `meso` under a continuum model, each row its build's state. A model that draws its own pore holds Density's and Outline's values; Outline still edits a supplied outline | WB-43, WB-75; decided by the plan |
+| D3. One set of views | Every tool opens the same *Structure*, *Map* at its right and *Residues* under it; each follows the tool shown, told by a served tool's new `shown` write | WB-43; decided by the plan |
+| D4. The cut, *One subunit* | The molecule opens side on, its near half cut away: the cut is repaired, for Molecular's View too. *One subunit* is a switch in its strip | WB-44; REV-8.08-2; decided by the plan |
+| D5. Picking | A click in the molecule, a row of *Residues* or a point of the map picks a residue: every copy, its atoms ringed on the map. Charge map keeps *Unlink* | FR-33; decided by the plan |
+| D6. *Residues* | *Residues* is one table under the molecule: Charge map's charged residues, filtered; Density's five nearest the point; Outline's moved. The form holds no list | WB-93; ruled by the author, RUL-8.09-1 |
+| D7. Outline's editor | A vertex is chosen by a click or `[` and `]`, dragged, stepped by the arrows or typed; inserted and deleted by the form, Insert and Delete, or a double click on an edge. *Discard edit…* asks first | QR-16's NOTE; decided by the plan |
+| D8. The solver | Not bundled: no rule binds two vertices. REV-8.05-2 goes to Phase 10 | The author's ruling of 8 December 2026; decided by the plan |
+| D9. Charge map | The scale opens on the 99th percentile, with *Map range*; the overlay has a key; *Conservation* leads the form, with every figure of its record. Two cards put the 99th percentile against the 90th | WB-49; REV-274's point 4; decided by the plan |
+| D10. One subunit's overlay | Each surface is cut to the subunit's wedge, by two planes through the axis half a subunit's angle each side of the chain's centre; the form says so | WB-94; ruled by the author, RUL-8.09-2 |
+| D11. The checks' words | The outline's six checks, at a build and at *Measure*, and the twelve on a charge map's build are said in the workbench's words, a place marked on the map. Others keep the library's message | WB-95; ruled by the author, RUL-8.09-3 |
+| D12. Work off the queue | *Measure*, *Seed from the map* and the deployed charge's drawing stay spawned processes, polled by `Opened.later`, whose call names its topics | Decided by the plan |
+| D13. REV-266's rest | A residue is named by its first present copy. The molecule and Density's list read stage 1's atoms where no protonation is built; the molecule stays drawn through a build. Three glossary terms | RUL-P8.3-4; decided by the plan |
+| D14. The fixture | `pore.py`'s project gains the continuum model `pore` over `pore-prepared`, walked to its charge: residues 100 to 130 for the tests, the whole chains for the measures | RUL-P8.3-5; decided by the plan |
+| D15. Lanes | Serial | 970 minutes, against 810 with lanes A (items 5, 6) and B (items 2, 3): under a quarter saved; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
-Facts at `8176eaa`.
+Facts at `8176eaa`; the clip's shader and D11 read again at `96c6111`.
 
 **D1.**
 
-- `gui/web/meso_tools.py:_MesoPane`, about 1,050 lines, imports NiceGUI. These touch no element: `representation`,
+- `gui/web/meso_tools.py:_MesoPane` imports NiceGUI. These touch no element: `representation`,
   `measurable`, `held_overlay`, `group`, `scene_key`, `plane_note`, the rows of `show_near`, `show_moved`,
   `conservation_rows` and `view_rows`, the module's `_science`, `_power`, `_figures`, `IMAGE_TITLES`, `PORE_TOOLS`,
   `NEAR_LISTED` (5), `MOVED_LISTED` (12), `OVERLAY_TITLES` and `_RENDERS`.
@@ -63,8 +81,8 @@ Facts at `8176eaa`.
 
 **D2, D3.**
 
-- `web/src/frame/commands.ts:SUITE_KINDS` gives `meso` the kind `continuum`, and `Rail.tsx` lists the shown suite's
-  tools under each item of its kind. `suites/__init__.py:SIDES` has no `meso`; `web/plugins/` no `meso/`.
+- `web/src/frame/commands.ts:SUITE_KINDS` gives `meso` the kind `continuum`. `suites/__init__.py:SIDES` has no
+  `meso`; `web/plugins/` no `meso/`.
 - `screens.SUITES`' Meso: `density` with `geometry.density.grid_spacing_nm`, `.sharpness` and `.atoms`; `outline`
   with `geometry.contour.isolevel`, `.smoothing`, `.simplify_tol_nm` and the conditional `inputs.profile`;
   `charge` with no field. `builds.BUILDS` builds them to `symmetry`, `contour` and `charge`.
@@ -81,12 +99,11 @@ Facts at `8176eaa`.
 **D4.**
 
 - `molview.py:scene` puts the `clip` node, a plane through the origin with normal `(−sin φ, cos φ, 0)`, among the
-  representation's children, and the camera at `target − d · normal`. The vendored Mol* is 5.13.1, whose bundle
-  builds a `clip` node. MolViewSpec's `clip` has `point`, `normal`, `invert`, false by default, and `variant`, and
-  its parent is a representation, a volume representation or a primitives node; its documentation does not say
-  which half a plane keeps.
+  representation's children, and the camera at `target − d · normal`. The vendored Mol* is 5.13.1.
+  MolViewSpec's `clip` has `point`, `normal`, `invert`, false by default, and `variant`, under a representation, a
+  volume representation or a primitives node.
 - `molview.py:side_view` gives `cut_deg`, `chain`, `chain_deg`; `scene` draws one chain alone where
-  `SideView.alone`. The molecule's `strip` holds seven camera buttons, and the scene names no switch.
+  `SideView.alone`. The molecule's `strip` holds camera buttons alone.
   `view.ts:probe()` gives `loads` and `picked`.
 
 **D5, D6.**
@@ -97,8 +114,7 @@ Facts at `8176eaa`.
   `charge_e`.
 - The map writes `probe` with `r_nm` and `z_nm`, by a click in its probe mode or by P, the arrows and Enter.
   Density's section spans x from −R to R, its axes `x (nm), section y = 0`; the classic pane takes `abs(r)`.
-- `scenes.TableScene` has `keys`, `picked`, `filter` and `writes.pick`; `forms.TableRow` has `pressed`, a toggle
-  that runs its first action; `forms.FormTable` folds.
+- `scenes.TableScene` has `keys`, `picked`, `filter`, `notes` and `writes.pick`.
 
 **D7, D8.**
 
@@ -128,17 +144,29 @@ Facts at `8176eaa`.
   record's file; `charge_record()` needs the walk's run record, which `MesoModel.request` asks for.
 - `molview.py:overlaid` adds each volume as two isosurfaces under the structure's `clip` node; a scene of one
   subunit has none. `MoleculeScene.bar` is one bar; the scene has no key.
-- Measured on the fixture's lattice, 564 by 615 cells, 134,505 charged: the 50th, 90th and 99th percentiles of the
-  charge's size are 0.019, 16.7 and 75.4 C/m², the largest 951; on the 99th percentile 80 % of the charged cells
-  draw under a tenth of the scale, on the 90th 65 %.
+- Measured on the fixture's lattice: on the 99th percentile of the charge's size, 75.4 C/m², 80 % of the 134,505
+  charged cells draw under a tenth of the scale; on the 90th, 16.7 C/m², 65 %.
+- The bundle's loader gives a representation every `clip` child as a clip object; its shader's `clipTest` drops a
+  point where any object's `planeSD`, −n·(c − p), is at most 0. Read, not measured: a plane cuts the half its
+  normal points into, two planes leave the wedge between them, and `scene`'s camera stands in the half kept.
+  `SideView.cut_deg` is `chain_deg` less half a subunit's angle.
 
 **D11.**
 
-- `geometry/contour.py:ContourGateError` is raised with six criteria: *loop topology*, *validity*, *validity and
-  simplicity*, *minimum vertex spacing*, *minimum local feature size* and *radius profile*. `measured` and
-  `threshold` are text; it passes no `numbers`. `checks.CHECKS` words stages 1, 5 and 6.
-- `charge/` raises `ChargeFieldError` at 24 places, none with a `criterion`; `density/union.py` raises
-  `DensityGateError` at one.
+- `geometry/contour.py` builds `ContourGateError` at 13 places, `measured` and `threshold` text, no `numbers`:
+  *loop topology* at six (`extract_loops` two, `close_and_open` two, `condition`, `measure`'s axis clearance),
+  *validity* in `simplify`, and in `measure` *validity and simplicity*, *minimum vertex spacing*, *minimum local
+  feature size* and, at three, *radius profile*. `gui/assess.py:_refusal` copies no numbers; `checks.CHECKS` words
+  stages 1, 5 and 6. Measured on the fixture: an isolevel of 0.99 stops the build at *loop topology*, 0.02 at
+  *radius profile*, with a place.
+- `ChargeFieldError` holds `gate`, `quantity` and `location` as text, at 24 places. A charge map's build,
+  `ChargeStage.run` through `_produce`, reaches 14, twelve checks: `kernel.check_charged`;
+  `deposit.check_solid_share`; `kernel.check_spacing`, three; `deposit.deposit`;
+  `fields.check_deposit_conservation`, six; `stage.check_water_facing`, two. The rest are a supplied field's or a
+  later read's.
+- No form holds `charge.smearing.grid_spacing_nm`.
+  `test_contour.py`'s `test_ver51_gate_criteria_fire` and `test_ver51_topology` raise the outline's checks;
+  `test_charge_deposit.py`, `test_charge_kernel.py` and `test_derived_dielectric.py` eight of the charge's twelve.
 
 **D12.**
 
@@ -155,20 +183,18 @@ Facts at `8176eaa`.
 
 **D14.**
 
-- Measured on `pore.py`'s project of residues 100 to 130 (6.7 s to build), with a continuum model `pore` made by
+- Measured on `pore.py`'s project of residues 100 to 130 with a continuum model `pore` made by
   `Project.models.new` and paired with `pore-prepared` by `set_built_with`, where `molecular_for` else gives the
-  project's first molecular model: the walk of `Project.models.charge_case` runs
-  density 1.8 s, symmetry 2.9 s, contour 0.5 s, region 0.2 s, mesh 5.7 s and charge 1.6 s. The outline has 54
-  vertices, its narrowest radius 2.81 nm; 14 charged residues, each of 12 copies; the overlay's volumes take 1.0 s,
-  73 by 73 by 39; every conservation leg is within its tolerance.
+  project's first molecular model: the walk of `Project.models.charge_case` takes 12.7 s, the mesh 5.7 s of it.
+  The outline has 54 vertices, its narrowest radius 2.81 nm; 14 charged residues, each of 12 copies; the overlay's
+  volumes take 1.0 s; every conservation leg is within its tolerance.
 - `tests/tier1/gui_molecular.py:served` serves `pore.py`'s project; `gui_continuum.py:pixel` gives a map point's
   pixel. `.claude/scripts/gui/continuum.states.json` holds `servers`, `macros`, `states`, `keys` and `measures`.
 
 ### Implementation details
 
-A draft, to finish on the answers.
-
-**The interface**, version 0, in `workbench-api.d.ts`, its example's copy, `scenes.d.ts`, `forms.py`, `scenes.py`:
+**The interface** (item 1), version 0, in `workbench-api.d.ts`, its example's copy, `scenes.d.ts`, `forms.py`,
+`scenes.py`:
 
 ```ts
 // Tool.served: shown?: string   — a write the host sends {root, item, tool} when the tool's row is selected
@@ -177,10 +203,46 @@ A draft, to finish on the answers.
 //   writes.switch?: string      — takes {...context, id, on}
 // Marks.vertices: chosen?: number
 // Writes: choose?, insert?, remove?: string — {index}; insert takes {edge}
-// ViewRef.beside: a second `beside` view opens its own area (D6's first option)
 ```
 
-**The side.** `suites/meso.py:MesoSide(opened)`, in `SIDES`, each read inside `keyed_once`:
+**The host** (item 2). `selectItem` sends `shown`. `Form.tsx` asks an action's `confirm` through
+`Dialogs.tsx:Confirm`. Where the dock held one area before `openViews` ran, each fresh `beside` view after the
+first is opened from the first view's area and splits it: *Structure*, *Map* `right`, *Residues* `down`.
+
+**The views** (item 3), as VER-103 (n) and (o) state. The map's keys and its double click write `choose`, `insert`
+and `remove`. The molecule's `switches` are toggle buttons of its strip, its `keys` a legend beside `bar`;
+`probe()` gains `front`, as VER-106 (m) counts it.
+
+**The cut and the wedge** (item 4). `molview.py:_cut(kept)` builds every `clip` node: a plane through the axis
+that keeps the half `kept` points into. *Grounding* expects `invert` to mend the cut; where `front` equals the
+uncut view's, the viewer drops the node: move it to where the viewer honours it. `overlaid(document, volumes,
+wedge=None)` gives each surface, for `wedge=(cut_deg, 2 · chain_deg − cut_deg)`, a `_cut` plane at each azimuth,
+keeping the chain's side.
+
+**The library** (item 5). `ContourGateError` and `ChargeFieldError` take `numbers`, the second `criterion` too, as
+`SymmetryGateError` does; `assess.Refusal` gains `numbers`. Each of D11's 27 places passes every number its
+message states, named with its unit's suffix, its place as `r_nm` and `z_nm`. `checks.CHECKS` gains a `_Check` a
+criterion, worded as `_say` words the region's, a case told by a number it alone carries. The outline's link
+`geometry.contour.isolevel`, *validity*'s `geometry.contour.simplify_tol_nm`; the charge's link no field.
+
+| Criterion | Titles, a case each |
+|---|---|
+| `loop topology` | *The outline closes on the axis*; *The outline runs off the map*; *Nothing of the map reaches the isolevel*; *The outline is in pieces*; *The outline comes too close to the axis* |
+| `validity`; `validity and simplicity` | *Simplifying broke the outline*; *The outline crosses itself* |
+| `minimum vertex spacing`; `minimum local feature size` | *Two vertices are too close together*; *The outline pinches too thin* |
+| `radius profile` | *The outline spans no plane of the map*; *The outline cuts into the atoms*; *The outline stands off the atoms* |
+| `charged atoms`; `net charge`; `kernel width` | *The structure carries no charge*; *The structure carries no net charge*; *A charged atom has no radius* |
+| `solid share`; `mesh coverage` | *The structure's charge lies outside the pore's solid*; *Charge falls outside the mesh* |
+| `lattice spacing` | *The charge's lattice is too coarse*, naming `charge.smearing.grid_spacing_nm` in the model's file |
+| `lattice extent`; `quadrature`; `producer leg`; `consumer leg`; `cumulative charge (lattice\|mesh)`; `water-facing boundary` | *The charge map could not be made*, the check named, a report asked |
+
+**The logic** (item 6). `gui/web/meso.py` gains *Grounding*'s D1 list and the routes' compositions: `scene(model,
+look)`, `plane(model, look)`, `annotation(model, by)`, `structure(model)`, stage 1's first frame where no
+protonation is built, and `residues(model, look)`, *Residues*' rows. `plane.plane` and `charge_plane` take
+`failed`, each place a point of a layer `failed` with its title; `plane.py:grid_of(image)` gives `from_plane` a
+`Grid` of a picture's values. The glossary gains *Kernel width*, *Kernel sharpness* and *Deployed charge*.
+
+**The side** (item 8). `gui/workbench/suites/meso.py:MesoSide(opened)`, each read inside `keyed_once`:
 
 ```text
 reads   tools()  pane(item, tool)  states(item)  scene(model)  file(model, what, v="")  map(model)  marks(model)
@@ -191,16 +253,80 @@ writes  set(root, item, tool, field=None, value=None, reset=False, action=None) 
         remove(root, model, index)
 ```
 
-The map fits again where a scene's window changes while it is fitted. The side holds by project and model: the
-tool shown, the residue picked, Density's point and its five, the vertex chosen,
-the measure's answer, the picture, the layer, each layer's range, the overlay's levels, *One subunit*, the link.
-`file` returns, as `Text`, the structure, the colours by `chain`, `charge` or `moved`, or a volume as OpenDX. `map`
-gives `from_plane` a `Grid` of each picture's values, from a new `plane.py:grid_of(image)`.
+It holds, by project and model, what no file holds. `file` returns, as `Text`, the structure, the colours by
+`chain`, `charge` or `moved`, or a volume as OpenDX. A call given to `Opened.later` returns its topics, which
+`pump` publishes.
 
-**The cut.** In a browser, on the fixture's View with the cut on: count the pixels of a 9 by 9 grid whose picked
-atom lies on the camera's side of the plane by over 0.1 nm, as `probe().front`. Where every atom drawn is on that
-side, set the node's `invert`; where the count equals the uncut view's, the viewer drops the node as written: move
-it to where the viewer honours it. The check holds `front` at 0.
+| Tool | Its form, after the notes and the build |
+|---|---|
+| Density | *Built over*; its three fields; the point group, held, linked to Prepare; *Picture*; *Structure*; *Point*, an r and a z, which a probe sets, r as `abs(r)` |
+| Outline | *Built over*; its three fields, or the supplied file; stage 4's verdict; *Picture*; *Structure*; *Edit outline*, *Seed from the map*. While an edit is held: *Vertex*, k of n, its r and z; *Insert vertex*, *Delete vertex*, *Undo*, *Redo*; *Measure* and its answer, each failed check's title and first line, then "Move the outline at the mark."; *Discard edit…*; *Save edit*, a name, the write answering `select` |
+| Charge map | *Conservation*, a row a leg, then each of `figures`; *Built over*; *Layer*, the deployed held until its drawing ends; *Map range*; *Structure*; *Overlay*, a row a volume with its toggle and level, then the wedge's line; the residue picked, *Unlink* |
 
-**The fixture.** `pore.py:build` adds the continuum model `pore` and walks `charge_case` to the charge with its run
-record, as `states.py:_charge_map` does.
+*Residues* is `views:table` on `residues`, a note where it has no row: Density's *Residue* and *Distance (kernel
+widths)*; Outline's *Residue*, *Moved*, *Copies*, *Atoms* and *Charge per copy*; Charge map's *Residue*, *Charge
+per copy* and *Copies*, with `filter`.
+
+**The fixture** (item 8). `pore.py:build` adds the continuum model `pore` and walks `charge_case` to the charge
+with its run record, as `states.py:_charge_map` does.
+
+**The measures and the digest** (items 10 to 12). `meso.states.json`, the whole pore: each tool; a point probed;
+an edit held, a failed measure, a blocked build; the charge map at each percentile, deployed, the overlay whole
+and as a wedge; `charged-tube`; one dark; one at 2560. P1 on *Structure* through the tools, P2 on a vertex
+dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* today's Meso.
+
+### Work items
+
+- [ ] 1. The seam: the interface's additions, `suites/meso.py`'s names, `SIDES`, `web/plugins/meso/plugin.json`
+  (D2, D3, D5 to D7, D9); done when `uv run just web`, `tests/tier1/test_gui_plugins.py` and
+  `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
+- [ ] 2. The host, `web/src/frame/`: `shown`, `confirm`, `beside`; `docs/guide/plugins.md`, the example (D3, D6,
+  D7); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
+  **Executor:** main
+- [ ] 3. The views, `web/plugins/views/map/` and `molecule/view.ts`, and `.claude/scripts/gui/gallery/gallery.py`
+  (D3 to D5, D7, D9); done when `tests/tier1/test_gui_views_map.py` and
+  `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
+- [ ] 4. The cut repaired and the wedge, in `gui/web/molview.py` (D4, D10); done when
+  `tests/tier1/test_gui_molecular.py`, `tests/tier1/test_meso.py` and `tests/tier1/test_gui_screens.py` pass.
+  **Executor:** main
+- [ ] 5. The library: a residue's name in `plot/data.py`; the checks' numbers in `geometry/contour.py`,
+  `charge/fields.py`, `kernel.py`, `deposit.py`, `stage.py` and `gui/assess.py`, their words in
+  `gui/web/checks.py` (D11, D13); done when `tests/tier1/test_contour.py`, `tests/tier1/test_charge_deposit.py`,
+  `tests/tier1/test_charge_kernel.py`, `tests/tier1/test_derived_dielectric.py`, `tests/tier1/test_meso.py` and
+  `tests/tier1/test_gui_assess.py` pass. **Executor:** main
+- [ ] 6. The logic moved to `gui/web/meso.py`, `meso_tools.py` and `pages.py` calling it; `plane.py`; the glossary
+  (D1, D9, D11 to D13); done when `tests/tier1/test_meso.py`, `tests/tier1/test_meso_charge.py` and
+  `tests/tier1/test_gui_screens.py` pass. **Executor:** main
+- [ ] 7. Compaction checkpoint. **Executor:** main
+- [ ] 8. Meso's side, `web/plugins/meso/index.ts` and the fixture (D2 to D14); done when `uv run just web` and
+  `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+- [ ] 9. VER-107's test, with `tests/tier1/gui_meso.py` (D14); done when `tests/tier1/test_gui_meso.py` passes.
+  **Executor:** main
+- [ ] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
+  done when `docs/design/audit/wp8.09.json` holds each mark. **Executor:** main, the walk `np-reviewer`
+- [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
+  done when each card has its verdict. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_contour.py`; `test_charge_deposit.py`, `test_charge_kernel.py`, `test_derived_dielectric.py` | 1 | VER-51; VER-01, VER-02, VER-58, VER-59 | Each of the outline's 13 places and of the 14 on a charge map's build, built to fail as the files' gate tests build theirs, carries its criterion and numbers, the measured one the record's or the report's, and `checks.said` words it: an assertion a place | Exact |
+| `tests/tier1/test_meso.py` | 1 | VER-60 | A residue its first unit lacks, in a table built as the file's hetero-unit test builds its own, is named by its first present copy in `ResidueCharges`, `ResidueAtoms` and `DensityAtoms` | Exact |
+| `tests/tier1/test_gui_frame.py`; `test_gui_views_map.py`, `test_gui_views_others.py`; `test_gui_molecular.py` | 1 | VER-102 (n); VER-103 (n), (o); VER-106 (m): new | As each states: on the file's fixture plugin; the gallery's reads; `gui_molecular.py:served`'s `pore-prepared` | Exact |
+| `tests/tier1/test_gui_meso.py`, new | 1 | VER-107, new | As it states, on `gui_meso.py:served`, which serves `pore.py`'s project as `gui_molecular.py:served` does, and `charged-tube`; (d)'s planes from the side's `scene` | Exact, each number the text `Look.text` gives; (d) to 10⁻⁹ |
+
+Item 10's kept scripts, not tests (N1), measure the marks, K4 by the walk; a miss is fixed or put to the author
+(RUL-P7.1-8).
+
+### Out of scope
+
+- A constraint solver for an outline (REV-8.05-2): Phase 10. The structure's layers, Protonation's frames and the
+  dielectric on the mesh (REV-265; REV-274's points 1 and 3): WP8.14.
+- The other checks' words (REV-8.06-1) and a stage's record (REV-274's point 5): WP8.16. Study's graph opening
+  Charge map: WP8.10. The marks on a graphics card: WP8.15. Today's Meso pane removed: WP8.13.
+
+### Open questions
+
+None: D6, D10 and D11 are ruled (RUL-8.09-1 to RUL-8.09-3).

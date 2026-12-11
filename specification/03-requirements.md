@@ -369,7 +369,9 @@ NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 ships with these gaps. An ou
 click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). They
 close in Phase 8, each with the package that rebuilds its screen: the chord closed with the frame, WP8.04, where
 Settings unbinds it, and the handles with Continuum's move, WP8.07, whose grips are chosen by `[` and `]` and stepped
-by the arrows (WB-87); the vertex closes with Meso's, WP8.09 (§8.2.49 AY1; §8.2.53 BC7; RUL-P8.3-4). Until then
+by the arrows (WB-87); the vertex closes with Meso's, WP8.09, whose Outline chooses a vertex by `[` and `]`, steps it by
+the arrows, and adds and deletes one by Insert and Delete, each also a control of its form (VER-107 (i); §8.2.49 AY1;
+§8.2.53 BC7; RUL-P8.3-4). Until then
 QR-16 is met in part, and `nanopnp gui --classic` keeps all three gaps.
 
 NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
