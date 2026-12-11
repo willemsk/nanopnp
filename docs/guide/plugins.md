@@ -104,8 +104,10 @@ kind, a molecular model's under Molecular, a continuum model's under Meso and Co
 under Physics and a study's under Study; an item's own row stands for the suite's first tool. The
 properties pane shows the selected tool's form, titled by the item and the tool. A tool's `views(item)`
 names the views it opens for the item, each a kind and a subject: selecting its row opens each that is
-not open and brings the first forward; a view that names `beside`, `right` or `down`, and is opened where the
-workspace has one area, stands in a second area to the right of or under it, as a table beside a molecule, and a suite shown the first time opens its first tool's for the
+not open and brings the first forward; where the workspace has one area, each later view that names `beside`,
+`right` or `down`, and is newly opened, stands in an area of its own split from the first view's: a second
+view to the right stands over the full height, and a third below stands under the first, as a map beside a
+molecule with a table under it. A suite shown the first time opens its first tool's views for the
 open item of its kind. A tool's `paths` are the case paths its form holds: a link in the problems or the
 changed values, or the command `app:show-field` with `{item, path}`, selects the row of the tool whose
 paths hold the path and focuses its field.
@@ -122,7 +124,10 @@ of the tool's `topics`, which the write names by `context.changed(topic)`. A wri
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
 another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
 action, in the accent, or `held` with the reason it cannot run now, which it draws disabled with the reason
-under it. A held reason is said once a form: a later field or action held for the same reason keeps it for a
+under it. An action that names `confirm`, a question, is asked first in the workbench's dialog, and written
+only where the user confirms it, as a discard of an edit. Where several tools of a suite share their views,
+`served: {..., shown: "shown"}` names a write the workbench sends `{root, item, tool}` each time the pane
+shows the tool for an item, as its row selected, so that the shared views can follow the tool shown. A held reason is said once a form: a later field or action held for the same reason keeps it for a
 screen reader alone. A table that `folds` has its title as a button that folds its rows away and shows them
 again; it opens unfolded, or folded where it is `folded` too. A link to a field in a folded table unfolds it.
 
@@ -131,7 +136,8 @@ A served tool that builds a part of its item may also name a read `states`: `ser
 `nanopnp.gui.workbench.forms.ToolState`: a `state`, `none`, `empty`, `building`, `built` or `blocked`, and its
 `word`. The tool's row in the project tree shows the state's glyph, the word in its name and its tooltip,
 and a bar along its foot while it builds; the workbench reads the states again on the tools' `topics`.
-The example's tool *Debye length* is served, and names the valence on its row:
+The example's tool *Debye length* is served, names the valence on its row, and asks before its action
+*Forget every valence…* forgets each study's:
 
 ```python
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
@@ -234,7 +240,10 @@ probes, its cuts and an outline's vertices with the writes that move each; a wri
 0.01 nm and names a topic of the marks, and the map draws what it reads back. An outline's vertices come
 in their order along it, joined last to first unless `closed=False`; `outline=` names the scene's layer
 that draws them, which the map hides while a corner is dragged, drawing the two edges at it from the
-pointer, until the scene is read again with the corner written. A plot that draws along a
+pointer, until the scene is read again with the corner written. `chosen=` names the vertex the server
+holds chosen; marks whose writes name `choose`, `insert` and `remove` let the user choose a vertex by a
+click or `[` and `]`, insert one at the middle of the chosen edge by Insert or a double click on an edge, and
+remove the chosen one by Delete, each written as `{index}`, an insert as `{edge}`. A plot that draws along a
 cut says so by `follows=(cut, parameter)`: while the cut is dragged across a map, the plot reads its
 source again with `parameter` set to where the cut is, one read at a time, and the release writes the
 cut. The marks' `handles` are grips, each a segment at `axis` = `at_nm` over `span_nm` of the other axis
@@ -251,7 +260,9 @@ change, so a scene that changes its background or its picks alone is drawn at on
 `#rrggbb` or `theme`, the page's plot canvas, which follows the theme. Its `picked` residues, each
 `<chain>:<number><insertion code>` as `A:57`, are drawn selected, and a residue clicked writes `pick` with
 the scene's `context` and `{key}`; its `bar`, a title, the two ends' texts and the colours from low to high,
-stands under the canvas. A table's `keys` give each row a key, null for a row that picks nothing: a keyed
+stands under the canvas, and its `keys`, each a text in its colour, beside the bar. Its `switches`, each an
+id, a label and whether it is `on`, are toggle buttons of the molecule's strip: a press writes `switch` with
+the `context` and `{id, on}`. A table's `keys` give each row a key, null for a row that picks nothing: a keyed
 row picked by a click or by Enter writes `pick` with the `context` and `{key}`, and the rows whose keys are
 `picked` are marked, the first scrolled into view. A table with `filter` has a box whose words keep the
 rows that hold each, and says how many of its rows it shows.

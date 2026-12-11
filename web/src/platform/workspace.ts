@@ -429,14 +429,18 @@ export const workspace = {
   },
 
   /**
-   * Move the active view into a new area beside its own, to the right or below; false where it is
-   * alone in its area or none is active.
+   * Move the active view into a new area beside its own, to the right or below, or beside the area of the open view
+   * `of`; false where it is alone in its area or none is active.
    */
-  split(direction: "right" | "down"): boolean {
+  split(direction: "right" | "down", of?: string): boolean {
     const widget = views.get(active ?? "");
     const found = widget ? barOf(widget) : null;
     if (!widget || !found) return false;
-    const ref = found.bar.titles.map((title) => title.owner).find((owner) => owner !== widget);
+    const named = of === undefined ? undefined : views.get(of);
+    const ref =
+      named !== undefined && named !== widget && inDock(named)
+        ? named
+        : found.bar.titles.map((title) => title.owner).find((owner) => owner !== widget);
     if (!ref) return false;
     dock.addWidget(widget, { mode: direction === "right" ? "split-right" : "split-bottom", ref });
     dock.activateWidget(widget);
