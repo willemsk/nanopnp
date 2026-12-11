@@ -81,10 +81,14 @@
 }
 .np-map-label {
   position: absolute;
+  box-sizing: border-box;
+  width: max-content;
   padding: 0 0.25em;
   transform: translate(0.5em, -50%);
   background: var(--canvas-plot);
-  white-space: nowrap;
+}
+.np-map-label-left {
+  transform: translate(calc(-100% - 0.5em), -50%);
 }
 /* A name moved off a crowded place, and the thin line from its point to it. */
 .np-map-leader {

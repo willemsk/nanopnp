@@ -84,6 +84,9 @@ const VERTEX_PX = 5;
 const GRIP_LONG_PX = 14;
 const GRIP_WIDE_PX = 8;
 const TEXT_GAP_PX = 8;
+// A name wraps within the room beside its point less this gap, and never narrower than the least width.
+const LABEL_GAP_PX = 12;
+const LABEL_MIN_PX = 96;
 /** A name moved off a crowded place: the gap kept round it, and the farthest it moves, in its heights. */
 const NAME_GAP_PX = 4;
 const NAME_TRIES = 4;
@@ -270,7 +273,12 @@ export class Furniture {
         for (const label of layer.labels) {
           const [x, y] = toPixel(camera, plot, label.at_nm[0], label.at_nm[1]);
           const text = made("div", "np-map-label", label.text);
-          Object.assign(text.style, { left: `${x}px`, top: `${y}px` });
+          // A name stands on the side of its point with the more room, wrapped within it, so that it
+          // crosses neither the plot's edge nor the bars beside it.
+          const left = x > plot.width / 2;
+          if (left) text.classList.add("np-map-label-left");
+          const room = Math.max(LABEL_MIN_PX, (left ? x : plot.width - x) - LABEL_GAP_PX);
+          Object.assign(text.style, { left: `${x}px`, top: `${y}px`, maxWidth: `${room}px` });
           text.dataset.at = `${x},${y}`;
           texts.push(text);
         }
@@ -323,13 +331,16 @@ export class Furniture {
       text.style.top = `${Number.parseFloat(text.style.top) + shift}px`;
       text.dataset.moved = "true";
       const [x, y] = (text.dataset.at ?? "0,0").split(",").map(Number);
-      // The line runs from the name's point to the nearer edge of its box, at the box's left end.
+      // The line runs from the name's point to the nearer edge of its box, at the box's end beside the point.
       const toY = shift < 0 ? moved.top + moved.height : moved.top;
+      const toX = text.classList.contains("np-map-label-left")
+        ? Math.min(moved.left + moved.width - NAME_GAP_PX, x)
+        : Math.max(moved.left + NAME_GAP_PX, x);
       const line = document.createElementNS(SVG, "line");
       line.setAttribute("class", "np-map-leader");
       line.setAttribute("x1", String(x));
       line.setAttribute("y1", String(y));
-      line.setAttribute("x2", String(Math.max(moved.left + NAME_GAP_PX, x)));
+      line.setAttribute("x2", String(toX));
       line.setAttribute("y2", String(toY));
       const dot = document.createElementNS(SVG, "circle");
       dot.setAttribute("class", "np-map-anchor");
@@ -536,7 +547,11 @@ export class Furniture {
     for (const each of marks?.probes ?? []) {
       const group = shape("g", { "data-probe": `${each.r_nm},${each.z_nm}` }, "np-map-probe");
       const [x, y] = pixel(each.r_nm, each.z_nm);
-      group.append(...probe(each.r_nm, each.z_nm, ""), text(x + CROSS_PX + TEXT_GAP_PX / 2, y, each.text));
+      // The text stands on the side of the probe with the more room, as a chosen grip's does.
+      const left = x > plot.width / 2;
+      const words = text(x + (left ? -1 : 1) * (CROSS_PX + TEXT_GAP_PX / 2), y, each.text);
+      if (left) words.setAttribute("text-anchor", "end");
+      group.append(...probe(each.r_nm, each.z_nm, ""), words);
       parts.push(group);
     }
     const vertices = marks?.vertices?.points ?? [];

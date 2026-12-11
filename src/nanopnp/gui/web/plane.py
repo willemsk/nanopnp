@@ -106,12 +106,13 @@ IMAGES: tuple[str, ...] = ("density", "mean", "cn_variance", "raw_variance")
 """The pictures Density draws, stage 2's section then stage 3's maps; Outline draws stage 3's."""
 
 IMAGE_BARS: dict[str, tuple[str, str]] = {
-    "density": ("Density, stage 2", "fraction of space filled"),
-    "mean": ("Mean density, stage 3", "fraction of space filled"),
-    "cn_variance": ("Cn variance, stage 3", "fraction squared"),
-    "raw_variance": ("Raw variance, stage 3", "fraction squared"),
+    "density": ("Density, stage 2, fraction of space filled", ""),
+    "mean": ("Mean density, stage 3, fraction of space filled", ""),
+    "cn_variance": ("Cn variance, stage 3, fraction squared", ""),
+    "raw_variance": ("Raw variance, stage 3, fraction squared", ""),
 }
-"""Each picture's quantity and unit, which its colour bar names."""
+"""Each picture's quantity and unit, which its colour bar names. A fraction is said in words in
+the bar's title, and its ends give their numbers alone: beside the bar they would not fit."""
 
 DOMAINS: dict[str, str] = {
     "protein": "Protein",
