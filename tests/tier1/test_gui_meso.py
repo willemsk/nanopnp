@@ -1,0 +1,1176 @@
+"""VER-107: Meso builds a model's density, outline and charge map through served tools."""
+
+from __future__ import annotations
+
+import json
+import math
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pytest
+import yaml
+from gui_meso import (
+    BUILD_WAIT_MS,
+    PORE,
+    TOOLS,
+    action,
+    drawn,
+    field,
+    form,
+    probe,
+    row,
+    row_state,
+    select_tool,
+    served,
+    show_meso,
+    until,
+    view_ids,
+    write,
+)
+from gui_physics import FOCUSED, WRITTEN_WAIT_MS
+from gui_views import Served, browser, read, still
+
+from nanopnp.api.project import Project
+from nanopnp.geometry.contour import ContourGateError
+from nanopnp.gui.assess import AssessRequest, assess
+from nanopnp.gui.geometry import ProfileEditor
+from nanopnp.gui.web import meso
+from nanopnp.gui.web.checks import said
+from nanopnp.gui.web.meso import MesoLook, MesoModel
+from nanopnp.gui.web.plane import ROUND_NM
+from nanopnp.gui.web.settings import SETTINGS
+from nanopnp.gui.workbench.interface import Look
+from nanopnp.io.project import STORE_FOLDER
+from nanopnp.plot.data import CLIP_PERCENTILE
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page
+
+__all__ = ["browser"]
+
+ISOLEVEL = "geometry.contour.isolevel"
+SHARPNESS = "geometry.density.sharpness"
+ABOVE_THE_MAP = 0.9
+"""An isolevel above the largest value of the pore's stage 3 map, 0.847, and below 1."""
+INSIDE_THE_PROBE = 0.01
+"""An isolevel at which the pore's lumen lies inside the probe radius, at z = -0.375 nm."""
+SHARPER = 1.2
+"""A kernel sharpness other than the default 0.93, at which the pore builds to its charge."""
+AXIS_R_NM = 0.05
+WEDGE_RTOL = 1e-9
+"""VER-107 (d): a wedge plane's azimuth against the chain's centre, to 10^-9."""
+VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
+CLICK_SETTLE_POLLS = 5
+LOOK = Look(figures=int(str(SETTINGS["significant_figures"].default)))
+"""How the test servers show numbers: the settings' defaults, each server's configuration empty."""
+
+MAP_POINTS = """async (model) => {
+  const answer = await fetch(`api/read/meso/map?model=${encodeURIComponent(model)}`);
+  const buffer = await answer.arrayBuffer();
+  const length = new DataView(buffer).getUint32(0, true);
+  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
+  const start = Math.ceil((4 + length) / 8) * 8;
+  const points = {};
+  for (const each of meta.arrays) {
+    if (each.dtype !== "float32" || !each.name.endsWith(".points")) continue;
+    const count = each.shape.reduce((a, b) => a * b, 1);
+    points[each.name] = Array.from(new Float32Array(buffer, start + each.offset, count));
+  }
+  return { layers: meta.head.layers, points };
+}"""
+"""Read the map's scene from the page and return its layers and each points array, decoded."""
+
+
+@pytest.fixture(scope="module")
+def pore_served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    with served(tmp_path_factory, PORE) as found:
+        yield found
+
+
+@pytest.fixture(scope="module")
+def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    with served(tmp_path_factory, "charged-tube") as found:
+        yield found
+
+
+class Shown:
+    def __init__(self, page: Page, errors: list[str], asked: list[str]) -> None:
+        self.page = page
+        self.errors = errors
+        self.asked = asked
+        show_meso(page)
+        self.root = Path(read(page, "frame/project")["root"])
+        self.item = f"continuum/{PORE}"
+        self.structure, self.map, self.residues = view_ids(self.item)
+
+    def project(self) -> Project:
+        return Project.open(self.root)
+
+    def file(self, name: str = PORE) -> Path:
+        return self.project().path("continuum", name)
+
+    def value(self, path: str) -> object:
+        held: object = yaml.safe_load(self.file().read_text(encoding="utf-8"))
+        for part in path.split("."):
+            if not isinstance(held, dict):
+                return None
+            held = held.get(part)
+        return held
+
+    def model(self, name: str = PORE) -> MesoModel:
+        return MesoModel(self.project(), name)
+
+    def write(self, name: str, **body: object) -> None:
+        status = write(self.page, name, {"root": str(self.root), **body})
+        assert status == 200, (name, body, status)
+
+    def set(self, tool: str, **body: object) -> None:
+        self.write("set", item=self.item, tool=f"meso:{tool}", **body)
+
+    def states(self) -> dict[str, str]:
+        found = read(self.page, "meso/states", {"item": self.item})
+        return {tool.removeprefix("meso:"): each["state"] for tool, each in found.items()}
+
+    def marks(self) -> dict[str, Any]:
+        found: dict[str, Any] = read(self.page, "meso/marks", {"model": PORE})
+        return found
+
+    def loop(self) -> list[tuple[float, float]]:
+        held = self.marks()["vertices"]
+        return [] if held is None else [(float(r), float(z)) for r, z in held["points"]]
+
+    def scene(self) -> dict[str, Any]:
+        found: dict[str, Any] = read(self.page, "meso/scene", {"model": PORE})
+        return found
+
+    def entries(self, stage: str) -> list[dict[str, Any]]:
+        label = f"{PORE} to {stage}"
+        return [
+            each for each in read(self.page, "frame/queue")["entries"] if each["label"] == label
+        ]
+
+
+def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    errors: list[str] = []
+    asked: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(url)
+    page.wait_for_function(
+        "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
+    )
+    assert page.evaluate("() => document.body.dataset.ready") == "true"
+    return page, errors, asked
+
+
+def _asked(served: Served, path: str, body: dict[str, Any] | None = None) -> Any:  # noqa: ANN401
+    # The test speaks to the server itself, with no page whose views read again on each change.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    data = None if body is None else json.dumps(body).encode()
+    token = urllib.parse.parse_qs(urllib.parse.urlsplit(served.url).query)["token"][0]
+    joiner = "&" if "?" in path else "?"
+    asked = urllib.request.Request(
+        f"{urllib.parse.urljoin(served.url, path)}{joiner}token={token}",
+        data=data,
+        headers={"content-type": "application/json"},
+        method="GET" if body is None else "POST",
+    )
+    with opener.open(asked, timeout=WRITTEN_WAIT_MS / 1000) as answer:
+        return json.loads(answer.read())
+
+
+def _restore(served: Served, root: Path, text: str) -> None:
+    # What the server holds of the model, the held edit among it, is put back as each test found it.
+    item = f"continuum/{PORE}"
+
+    def write(name: str, **body: object) -> None:
+        _asked(served, f"api/write/meso/{name}", {"root": str(root), **body})
+
+    def act(tool: str, **body: object) -> None:
+        write("set", item=item, tool=f"meso:{tool}", **body)
+
+    query = urllib.parse.urlencode({"item": item, "tool": "meso:charge"})
+    pane = _asked(served, f"api/read/meso/pane?{query}")["value"]
+    pressed = [
+        each["id"]
+        for section in pane["sections"]
+        for table in section.get("tables", [])
+        if table["id"] == "volumes"
+        for each in table["rows"]
+        if each.get("pressed")
+    ]
+    act("outline", action="discard")
+    write("switch", model=PORE, id="subunit", on=False)
+    for which in pressed:
+        act("charge", action=f"overlay:{which}")
+    act("charge", action="link")
+    act("charge", action="unpick")
+    act("charge", field="look.layer", value="lattice")
+    act("charge", field="map.range", reset=True)
+    act("density", action="cancel")
+    Project.open(root).path("continuum", PORE).write_text(text, encoding="utf-8")
+    act("density", action="dismiss")
+    states = f"api/read/meso/states?{urllib.parse.urlencode({'item': item})}"
+    until(
+        lambda: {each["state"] for each in _asked(served, states)["value"].values()} == {"built"},
+        "the model built again at its restored values",
+    )
+
+
+@pytest.fixture
+def shown(pore_served: Served, browser: Browser) -> Iterator[Shown]:
+    page, errors, asked = _open(browser, pore_served.url)
+    found = Shown(page, errors, asked)
+    text = found.file().read_text(encoding="utf-8")
+    try:
+        yield found
+    finally:
+        page.close()
+        _restore(pore_served, found.root, text)
+
+
+def _show(shown: Shown, tool: str) -> None:
+    select_tool(shown.page, shown.item, tool)
+    for view in (shown.structure, shown.map, shown.residues):
+        drawn(shown.page, view)
+
+
+def _map_scene(shown: Shown) -> dict[str, Any]:
+    found: dict[str, Any] = shown.page.evaluate(MAP_POINTS, PORE)
+    return found
+
+
+def _points(scene: dict[str, Any], layer: str) -> list[tuple[float, float]]:
+    flat = scene["points"].get(f"{layer}.points", [])
+    return [(flat[k], flat[k + 1]) for k in range(0, len(flat), 2)]
+
+
+def _as_drawn(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    # The map sends each point rounded to its places, as float32.
+    return [
+        (float(np.float32(round(r, ROUND_NM))), float(np.float32(round(z, ROUND_NM))))
+        for r, z in points
+    ]
+
+
+def _layers(shown: Shown) -> list[str]:
+    found: list[str] = probe(shown.page, shown.map)["layers"]
+    return found
+
+
+def _wait_layers(shown: Shown, test: str, arg: object = None) -> None:
+    shown.page.wait_for_function(
+        f"([id, arg]) => {{ const layers = window.__nanopnp.state().probes[id]?.layers ?? [];"
+        f" return {test}; }}",
+        arg=[shown.map, arg],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _until_layers(shown: Shown, expected: list[str]) -> None:
+    deadline = time.monotonic() + WRITTEN_WAIT_MS / 1000
+    while (drawn_layers := _layers(shown)) != expected:
+        if time.monotonic() > deadline:
+            pytest.fail(f"the map draws {drawn_layers}, not {expected}")
+        time.sleep(0.1)
+
+
+def _cells(page: Page, view: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = page.evaluate(
+        """(id) => [...document.querySelectorAll(`[data-view-id="${id}"] tbody tr`)].map((row) => ({
+          key: row.dataset.key ?? null, picked: row.dataset.picked !== undefined,
+          cells: [...row.children].map((cell) => cell.textContent)}))""",
+        view,
+    )
+    return found
+
+
+def _wait_rows(shown: Shown, keys: list[str]) -> None:
+    shown.page.wait_for_function(
+        """([id, keys]) => JSON.stringify([...document.querySelectorAll(
+          `[data-view-id="${id}"] tbody tr`)].map((row) => row.dataset.key))
+          === JSON.stringify(keys)""",
+        arg=[shown.residues, keys],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _wait_picked(shown: Shown, keys: list[str]) -> None:
+    shown.page.wait_for_function(
+        "([id, keys]) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked)"
+        " === JSON.stringify(keys)",
+        arg=[shown.structure, keys],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def _note(page: Page, tool: str, note: str) -> list[str]:
+    selector = form(tool, f"[data-note='{note}']")
+    page.wait_for_selector(selector, timeout=WRITTEN_WAIT_MS)
+    return page.locator(f"{selector} .np-FormNoteLine").all_inner_texts()
+
+
+def _type(page: Page, selector: str, value: str) -> None:
+    box = page.locator(f"{selector} input")
+    box.fill(value)
+    box.press("Enter")
+
+
+def _focus_map(shown: Shown) -> None:
+    shown.page.locator(f"[data-view-id='{shown.map}'] .np-map").focus()
+
+
+def _hundredths(value: float) -> float:
+    # As the map rounds a vertex stepped by its arrows: half away from zero's floor, as JS rounds.
+    return math.floor(value * 100.0 + 0.5) / 100.0
+
+
+@pytest.mark.parametrize("state_name", ["pore_served", "charged_tube"])
+def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error_or_outside_request(
+    state_name: str, request: pytest.FixtureRequest, browser: Browser
+) -> None:
+    found: Served = request.getfixturevalue(state_name)
+    page, errors, asked = _open(browser, found.url)
+    try:
+        item = show_meso(page)
+        item = f"continuum/{PORE}" if state_name == "pore_served" else item
+        structure, mapped, residues = view_ids(item)
+        formed: dict[str, int] = {}
+        boxes: dict[str, list[dict[str, float]]] = {}
+        for tool in TOOLS:
+            select_tool(page, item, tool)
+            for view in (structure, mapped, residues):
+                drawn(page, view)
+            formed[tool] = page.locator(form(tool, "[data-field], [data-table]")).count()
+            boxes[tool] = [
+                page.locator(f"[data-view-id='{view}']").bounding_box() or {}
+                for view in (structure, mapped, residues)
+            ]
+        banners = page.locator(".np-Banner").count()
+        refusals = page.locator(VIEW_REFUSAL).all_text_contents()
+    finally:
+        page.close()
+    # A blob of the page's own origin is a file the molecule read, swapped in memory.
+    outside = [
+        url for url in asked if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
+    ]
+    assert banners == 0
+    assert all(count >= 1 for count in formed.values()), formed
+    for tool, (left, right, under) in boxes.items():
+        assert right["x"] >= left["x"] + left["width"] - 1, (tool, left, right)
+        assert under["y"] >= left["y"] + left["height"] - 1, (tool, left, under)
+        assert abs(under["x"] - left["x"]) <= 1, (tool, left, under)
+        assert right["height"] > left["height"], (tool, left, right)
+    assert refusals == []
+    assert errors == []
+    assert outside == []
+
+
+def test_ver107_b_structure_builds_its_viewer_once_and_map_its_canvas_once_each_drawing_its_tool(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    model = shown.model()
+    drawn_layers: dict[str, list[str]] = {}
+    columns: dict[str, int] = {}
+    expected_layers: dict[str, list[str]] = {}
+    expected_columns: dict[str, int] = {}
+    for tool in TOOLS:
+        look = MesoLook(tool=tool)
+        with model.keyed_once():
+            expected_layers[tool] = [str(layer["id"]) for layer in meso.plane(model, look).layers]
+            expected_columns[tool] = len(meso.residues(model, look).columns)
+        _show(shown, tool)
+        _until_layers(shown, expected_layers[tool])
+        page.wait_for_function(
+            "([id, n]) => window.__nanopnp.state().probes[id]?.columns === n",
+            arg=[shown.residues, expected_columns[tool]],
+            timeout=WRITTEN_WAIT_MS,
+        )
+        drawn_layers[tool] = _layers(shown)
+        columns[tool] = probe(page, shown.residues)["columns"]
+    builds = probe(page, shown.structure)["builds"]
+    canvases = probe(page, shown.map)["canvasCreated"]
+    assert builds == 1
+    assert canvases == 1
+    assert drawn_layers == expected_layers
+    assert columns == expected_columns
+    assert len({tuple(each) for each in drawn_layers.values()}) == len(TOOLS)
+    assert shown.errors == []
+
+
+def test_ver107_c_structure_opens_side_on_and_cut_with_no_atom_in_front_of_the_cut(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "density")
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id]?.front?.cut === true",
+        arg=shown.structure,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    still(page, shown.structure)
+    front = probe(page, shown.structure)["front"]
+    assert front["ahead"] == 0
+    assert front["picks"] >= 1
+    assert shown.errors == []
+
+
+def _nodes(node: object, kind: str) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    if isinstance(node, dict):
+        if node.get("kind") == kind:
+            found.append(node)
+        for child in node.get("children", ()):
+            found += _nodes(child, kind)
+    return found
+
+
+def _structure_part(scene: dict[str, Any]) -> tuple[object, int]:
+    (component,) = _nodes(scene["document"]["root"], "component")
+    return component["params"]["selector"], len(_nodes(component, "clip"))
+
+
+def _chain_centre(model: MesoModel) -> tuple[float, int]:
+    # The third route: the first chain's centre, from the atoms the molecule draws, apart from the
+    # side view's own reading of them.
+    atoms = meso.held_atoms(model)
+    assert atoms.table is not None
+    stop = int(atoms.table.frame_offsets[1])
+    xyz = np.asarray(atoms.table.positions_nm[:stop])
+    chains = [str(each) for each in atoms.table.chain[:stop]]
+    order = list(dict.fromkeys(chains))
+    first = np.array([each == order[0] for each in chains])
+    centre = math.atan2(float(xyz[first, 1].mean()), float(xyz[first, 0].mean()))
+    return centre, len(order)
+
+
+def _press_switch(shown: Shown, on: bool) -> str | None:
+    button = f"[data-view-id='{shown.structure}'] [data-switches] button[data-tool='subunit']"
+    shown.page.locator(button).click()
+    shown.page.wait_for_function(
+        "([id, on]) => (window.__nanopnp.state().probes[id]?.switches ?? [])"
+        ".some((each) => each.id === 'subunit' && each.on === on)",
+        arg=[shown.structure, on],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    shown.page.wait_for_function(
+        "([selector, on]) => document.querySelector(selector)?.getAttribute('aria-pressed')"
+        " === String(on)",
+        arg=[button, on],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    return shown.page.locator(button).get_attribute("aria-pressed")
+
+
+def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_wedge(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    ring = _structure_part(shown.scene())
+    pressed = _press_switch(shown, on=True)
+    alone = _structure_part(shown.scene())
+    page.locator(
+        form("charge", "[data-table='volumes'] [data-row='full'] button.np-TableToggle")
+    ).click()
+    until(
+        lambda: bool(_nodes(shown.scene()["document"]["root"], "volume_representation")),
+        "the overlay drawn",
+        WRITTEN_WAIT_MS,
+    )
+    surfaces = _nodes(shown.scene()["document"]["root"], "volume_representation")
+    wedge = _note(page, "charge", "wedge")
+    released = _press_switch(shown, on=False)
+    again = _structure_part(shown.scene())
+
+    centre, count = _chain_centre(shown.model())
+    half = math.pi / count
+    towards = (math.cos(centre), math.sin(centre))
+    planes = []
+    for surface in surfaces:
+        cuts = _nodes(surface, "clip")
+        assert len(cuts) == 2, surface
+        found = []
+        for cut in cuts:
+            params = cut["params"]
+            normal = np.asarray(params["normal"], dtype=float)
+            # The viewer drops the side a plane's normal points into, or keeps it where inverted.
+            kept = normal if params.get("invert") else -normal
+            assert params["point"] == [0.0, 0.0, 0.0]
+            assert normal[2] == 0.0
+            assert float(kept[0] * towards[0] + kept[1] * towards[1]) > 0.0
+            # The plane through the axis at azimuth a has the normal (-sin a, cos a), either sign.
+            azimuth = math.atan2(-normal[0], normal[1])
+            offset = (azimuth - centre + math.pi / 2) % math.pi - math.pi / 2
+            found.append(offset)
+        planes.append(sorted(found))
+    assert pressed == "true"
+    assert alone == ({"auth_asym_id": "A"}, 0)
+    assert ring == ("all", 1)
+    assert released == "false"
+    assert again == ring
+    assert count == 12
+    assert len(surfaces) == 2
+    for low, high in planes:
+        assert low == pytest.approx(-half, rel=WEDGE_RTOL, abs=0.0)
+        assert high == pytest.approx(half, rel=WEDGE_RTOL, abs=0.0)
+    assert wedge[0].startswith(
+        "The overlay shows the charge inside this subunit's wedge of the ring."
+    )
+    assert shown.errors == []
+
+
+def test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_a_row(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "density")
+    _focus_map(shown)
+    page.keyboard.press("p")
+    for _ in range(25):
+        page.keyboard.press("Shift+ArrowRight")
+    page.keyboard.press("Enter")
+    until(lambda: bool(shown.marks()["probes"]), "the point probed", WRITTEN_WAIT_MS)
+    (point,) = shown.marks()["probes"]
+    r_nm, z_nm = float(point["r_nm"]), float(point["z_nm"])
+    model = shown.model()
+    with model.keyed_once():
+        atoms = model.density_atoms()
+        residue_atoms = model.residue_atoms()
+        assert atoms is not None and residue_atoms is not None
+        nearest = atoms.nearest(abs(r_nm), z_nm, 5)
+        expected = [
+            [f"{key} {residue_atoms.name(key)}".strip(), LOOK.text(widths, "")]
+            for key, widths in nearest
+        ]
+    keys = [key for key, _ in nearest]
+    _wait_rows(shown, keys)
+    rows = _cells(page, shown.residues)
+
+    page.locator(f"[data-view-id='{shown.residues}'] .np-views-table-body").focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    entered = rows[1]["key"]
+    with model.keyed_once():
+        group = meso.group(model, "density", entered)
+        assert group is not None
+        markers = residue_atoms.markers(group[0])
+    _wait_picked(shown, list(group[1]))
+    _wait_layers(shown, "layers.includes('residue')")
+    ringed = _points(_map_scene(shown), "residue")
+    marked = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
+    assert len(nearest) == 5
+    assert [each["cells"] for each in rows] == expected
+    assert probe(page, shown.structure)["picked"] == list(group[1])
+    assert ringed == _as_drawn([(r, z) for r, z, _ in markers])
+    assert marked == [group[0]]
+    assert shown.errors == []
+
+
+def _click_a_residue(shown: Shown, before: list[str]) -> tuple[list[str], tuple[float, float]]:
+    page = shown.page
+    still(page, shown.structure)
+    canvas = page.locator(f"[data-view-id='{shown.structure}'] canvas").first.bounding_box()
+    assert canvas is not None
+    # The pore fills the middle of the fitted view: the first point on a charged residue picks.
+    for ring in range(1, 10):
+        for dx, dy in [(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)]:
+            at = (
+                canvas["x"] + canvas["width"] / 2 + dx * 12,
+                canvas["y"] + canvas["height"] / 2 + dy * 12,
+            )
+            page.mouse.click(*at)
+            for _ in range(CLICK_SETTLE_POLLS):
+                page.wait_for_timeout(100)
+                picked: list[str] = probe(page, shown.structure)["picked"]
+                if picked and picked != before:
+                    return picked, at
+    pytest.fail("no click on the molecule picked a charged residue")
+
+
+def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    model = shown.model()
+    with model.keyed_once():
+        charges = model.charges()
+        assert charges is not None
+        listed = charges.residues()
+    keys = [key for key, _, _, _ in listed]
+    _wait_rows(shown, keys)
+    rows = _cells(page, shown.residues)
+    expected = [
+        [f"{key} {name}", LOOK.text(float(charge_e), "e"), f"{copies:.0f}"]
+        for key, name, charge_e, copies in listed
+    ]
+
+    picked, at = _click_a_residue(shown, [])
+    with model.keyed_once():
+        clicked = charges.group(picked[0])
+        markers = charges.markers(clicked)
+    page.wait_for_function(
+        '([id, key]) => document.querySelector(`[data-view-id="${id}"] tbody '
+        'tr[data-key="${key}"]`)?.dataset.picked !== undefined',
+        arg=[shown.residues, clicked],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    marked = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
+    _wait_layers(shown, "layers.includes('residue')")
+    ringed = _points(_map_scene(shown), "residue")
+
+    # A point probed by keys on an atom of another charged residue picks what adds most there.
+    other = next(key for key in keys if key != clicked)
+    target = charges.markers(other)[0]
+    camera = probe(page, shown.map)["camera"]["centre"]
+    _focus_map(shown)
+    page.keyboard.press("p")
+    start = (_hundredths(camera[0]), _hundredths(camera[1]))
+    steps = [round((target[k] - start[k]) / 0.01) for k in (0, 1)]
+    for count, (plus, minus) in zip(
+        steps, (("ArrowRight", "ArrowLeft"), ("ArrowUp", "ArrowDown")), strict=True
+    ):
+        coarse, fine = divmod(abs(count), 10)
+        key = plus if count > 0 else minus
+        for _ in range(coarse):
+            page.keyboard.press(f"Shift+{key}")
+        for _ in range(fine):
+            page.keyboard.press(key)
+    page.keyboard.press("Enter")
+    placed = (
+        round(start[0] + steps[0] * 0.01, 2),
+        round(start[1] + steps[1] * 0.01, 2),
+    )
+    with model.keyed_once():
+        at_point = charges.at(*placed)
+        assert at_point
+        probed = charges.group(at_point[0][0])
+    page.wait_for_function(
+        '([id, key]) => document.querySelector(`[data-view-id="${id}"] tbody '
+        'tr[data-key="${key}"]`)?.dataset.picked !== undefined',
+        arg=[shown.residues, probed],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    by_probe = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
+
+    page.locator(action("charge", "unlink")).click()
+    page.locator(action("charge", "link")).wait_for(timeout=WRITTEN_WAIT_MS)
+    until(
+        lambda: read(page, "meso/marks", {"model": PORE})["writes"]["probe"] is None,
+        "the map's probe unlinked",
+        WRITTEN_WAIT_MS,
+    )
+    before = probe(page, shown.structure)["picked"]
+    page.mouse.click(*at)
+    page.wait_for_timeout(1000)
+    unlinked_rows = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
+    unlinked_molecule = probe(page, shown.structure)["picked"]
+    scene_pick = shown.scene()["writes"].get("pick")
+    assert [each["key"] for each in rows] == keys
+    assert [each["cells"] for each in rows] == expected
+    assert marked == [clicked]
+    assert ringed == _as_drawn([(r, z) for r, z, _ in markers])
+    assert by_probe == [probed]
+    assert unlinked_rows == [probed]
+    assert unlinked_molecule == before
+    assert scene_pick is None
+    assert shown.errors == []
+
+
+def test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_text(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    sections = page.locator(form("charge", "section.np-FormSection")).evaluate_all(
+        """(each) => each.map((section) => ({
+          title: section.querySelector('h3.np-SubHead')?.textContent ?? null,
+          build: section.querySelector("button[data-action='build']") !== null}))"""
+    )
+    legs = page.locator(form("charge", "[data-table='legs'] li.np-TableRow")).evaluate_all(
+        """(each) => each.map((row) => [row.querySelector('.np-TableLabel').textContent,
+          [...row.querySelectorAll('.np-TableLine')].map((line) => line.textContent)])"""
+    )
+    figures = page.locator(form("charge", "[data-table='figures'] li.np-TableRow")).evaluate_all(
+        """(each) => each.map((row) => [row.querySelector('.np-TableLabel').textContent,
+          row.querySelector('.np-TableLine').textContent])"""
+    )
+    model = shown.model()
+    with model.keyed_once():
+        view = model.conservation()
+    assert view is not None
+    expected_legs = [
+        [
+            leg.name,
+            [
+                f"{LOOK.text(leg.value, '')} against {LOOK.text(leg.tolerance, '')}: "
+                f"{leg.glyph} {leg.word}"
+                if leg.value is not None
+                else leg.word,
+                *([leg.location] if leg.location else []),
+            ],
+        ]
+        for leg in meso.conservation_rows(view)
+    ]
+    expected_figures = [
+        [figure.name, LOOK.text(figure.value, figure.unit)]
+        for figure in meso.conservation_figures(view)
+    ]
+    titled = [each for each in sections if each["title"] is not None]
+    assert sections[0]["build"]
+    assert titled[0]["title"] == "Conservation"
+    assert sections[1]["title"] == "Conservation"
+    assert [name for name, _ in legs] == [leg.name for leg in view.legs]
+    assert legs == expected_legs
+    assert figures == expected_figures
+    assert shown.errors == []
+
+
+def test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_deployed_draws(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "charge")
+    model = shown.model()
+    with model.keyed_once():
+        drawn_map = model.charge_map()
+        assert drawn_map is not None
+        sizes = np.abs(np.asarray(drawn_map.image.values, dtype=np.float64))
+        sizes = sizes[np.isfinite(sizes) & (sizes > 0.0)]
+        clip = float(np.percentile(sizes, CLIP_PERCENTILE))
+        shown_range = meso.map_range(model, "lattice", None)
+        assert shown_range is not None
+    _wait_layers(shown, "layers.includes('lattice')")
+    (opened,) = probe(page, shown.map)["range"]
+    page.evaluate("() => { window.__mesoNotReloaded = true; }")
+
+    _type(page, field("charge", "map.range"), "5")
+    span = 5 * shown_range.factor
+    page.wait_for_function(
+        "([id, high]) => { const range = window.__nanopnp.state().probes[id]?.range ?? [];"
+        " return range.length === 1 && Math.abs(range[0][1] - high) <= 1e-9 * high; }",
+        arg=[shown.map, span],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    (typed,) = probe(page, shown.map)["range"]
+
+    page.locator(f"{field('charge', 'look.layer')} button.np-SelectButton").click()
+    page.locator("[role='option'][data-key='deployed']").click()
+    _wait_layers(shown, "layers.includes('deployed')")
+    deployed = _layers(shown)
+    still_here = page.evaluate("() => window.__mesoNotReloaded === true")
+    canvases = probe(page, shown.map)["canvasCreated"]
+    assert LOOK.text(opened[1], "") == LOOK.text(clip, "")
+    assert opened[0] == -opened[1]
+    assert typed[0] == pytest.approx(-span, rel=1e-9, abs=0.0)
+    assert typed[1] == pytest.approx(span, rel=1e-9, abs=0.0)
+    assert "deployed" in deployed
+    assert "lattice" not in deployed
+    assert still_here
+    assert canvases == 1
+    assert shown.errors == []
+
+
+def _edit(shown: Shown) -> list[tuple[float, float]]:
+    page = shown.page
+    _show(shown, "outline")
+    page.locator(action("outline", "edit")).click()
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.state().probes[id]?.vertices ?? []).length > 0",
+        arg=shown.map,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    return shown.loop()
+
+
+def _drawn_loop(shown: Shown) -> list[tuple[float, float]]:
+    found = probe(shown.page, shown.map)["vertices"] or []
+    return [(float(r), float(z)) for r, z in found]
+
+
+def _agree(shown: Shown, loop: list[tuple[float, float]], chosen: int | None) -> None:
+    """Wait until the server holds ``loop``, the map draws it and the form shows its vertex."""
+    page = shown.page
+    until(lambda: shown.loop() == loop, f"the server's loop {loop[:3]}", WRITTEN_WAIT_MS)
+    page.wait_for_function(
+        "([id, loop]) => JSON.stringify(window.__nanopnp.state().probes[id]?.vertices)"
+        " === JSON.stringify(loop)",
+        arg=[shown.map, [list(each) for each in loop]],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    state = f"{len(loop)} vertices, edited, not saved."
+    page.wait_for_function(
+        "([selector, said]) => (document.querySelector(selector)?.textContent ?? '')"
+        ".includes(said)",
+        arg=[form("outline", "[data-note='state']"), state],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    if chosen is None:
+        page.locator(field("outline", "vertex.r")).wait_for(
+            state="detached", timeout=WRITTEN_WAIT_MS
+        )
+        return
+    for axis, value in zip("rz", loop[chosen], strict=True):
+        # The form holds the vertex to four places and its box shows it to the field's step.
+        until(
+            lambda axis=axis, value=value: _pane_value(shown, f"vertex.{axis}") == round(value, 4),
+            f"the form's vertex {axis}",
+            WRITTEN_WAIT_MS,
+        )
+        page.wait_for_function(
+            "([selector, value]) => Math.abs(Number(document.querySelector(selector)?.value)"
+            " - value) <= 0.005 + 1e-12",
+            arg=[f"{field('outline', f'vertex.{axis}')} input", value],
+            timeout=WRITTEN_WAIT_MS,
+        )
+
+
+def _pane_value(shown: Shown, path: str) -> object:
+    pane = read(shown.page, "meso/pane", {"item": shown.item, "tool": "meso:outline"})
+    for section in pane["sections"]:
+        for each in section["fields"]:
+            if each["id"] == path:
+                return each["value"]
+    return None
+
+
+def _press(page: Page, selector: str) -> None:
+    page.locator(selector).focus()
+    page.keyboard.press("Enter")
+
+
+def test_ver107_i_an_outlines_vertex_is_chosen_stepped_typed_inserted_and_deleted_by_keys(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    start = _edit(shown)
+    count = len(start)
+    _focus_map(shown)
+    page.keyboard.press("]")
+    label = f"{field('outline', 'vertex.r')} label"
+    page.wait_for_selector(label, timeout=WRITTEN_WAIT_MS)
+    chosen_label = page.locator(label).inner_text()
+    chosen_server = shown.marks()["vertices"]["chosen"]
+
+    page.keyboard.press("ArrowUp")
+    stepped = [(_hundredths(start[0][0]), _hundredths(start[0][1] + 0.01)), *start[1:]]
+    _agree(shown, stepped, 0)
+
+    _type(page, field("outline", "vertex.r"), "3.5")
+    typed_r = [(3.5, stepped[0][1]), *stepped[1:]]
+    _agree(shown, typed_r, 0)
+    _type(page, field("outline", "vertex.z"), "-2.2")
+    typed = [(3.5, -2.2), *stepped[1:]]
+    _agree(shown, typed, 0)
+
+    _focus_map(shown)
+    page.keyboard.press("Insert")
+    middle = (0.5 * (typed[0][0] + typed[1][0]), 0.5 * (typed[0][1] + typed[1][1]))
+    inserted = [typed[0], middle, *typed[1:]]
+    _agree(shown, inserted, 1)
+    _focus_map(shown)
+    page.keyboard.press("Delete")
+    _agree(shown, typed, None)
+
+    # Delete leaves no vertex chosen, and Undo and Redo choose none.
+    _press(page, action("outline", "undo"))
+    _agree(shown, inserted, None)
+    _press(page, action("outline", "undo"))
+    _agree(shown, typed, None)
+    _press(page, action("outline", "redo"))
+    _agree(shown, inserted, None)
+    _press(page, action("outline", "redo"))
+    _agree(shown, typed, None)
+    assert chosen_label == f"Vertex 1 of {count}, r"
+    assert chosen_server == 0
+    assert len(inserted) == count + 1
+    assert shown.errors == []
+
+
+def _assessed(shown: Shown, loop: list[tuple[float, float]]) -> Any:  # noqa: ANN401
+    # The third route: the library's own measure of the loop, apart from the server's process.
+    model = shown.model()
+    case = model.case()
+    assert case is not None
+    with tempfile.TemporaryDirectory() as folder:
+        written = Path(folder) / f"{PORE}.case.yaml"
+        written.write_text(case.dumps(), encoding="utf-8")
+        return assess(
+            AssessRequest(
+                case=str(written),
+                store=str(shown.root / STORE_FOLDER),
+                vertices=tuple(loop),
+            )
+        )
+
+
+def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_and_moved_residues(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    start = _edit(shown)
+    _focus_map(shown)
+    # The last vertex, chosen by [, stands on the pore's outer side: moved to the axis, the edit
+    # puts residues out of the protein.
+    page.keyboard.press("[")
+    page.wait_for_selector(field("outline", "vertex.r"), timeout=WRITTEN_WAIT_MS)
+    _type(page, field("outline", "vertex.r"), str(AXIS_R_NM))
+    last = len(start) - 1
+    moved_loop = [*start[:last], (AXIS_R_NM, start[last][1])]
+    _agree(shown, moved_loop, last)
+    page.locator(action("outline", "measure")).click()
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.dataset.tone === 'error'",
+        arg=form("outline", "[data-note='measure']"),
+        timeout=BUILD_WAIT_MS,
+    )
+    note = page.locator(form("outline", "[data-note='measure']"))
+    title = note.locator(".np-FormNoteTitle").inner_text()
+    lines = note.locator(".np-FormNoteLine").all_inner_texts()
+    answer = _assessed(shown, moved_loop)
+    worded = [said(failure.refusal(), LOOK.text) for failure in answer.failures]
+    assert all(each is not None for each in worded)
+    numbers = [dict(failure.numbers) for failure in answer.failures]
+    places = [(each.get("r_nm", 0.0), each["z_nm"]) for each in numbers if "z_nm" in each]
+    _wait_layers(shown, "layers.includes('failed')")
+    scene = _map_scene(shown)
+    marked = _points(scene, "failed")
+    (names,) = [layer for layer in scene["layers"] if layer["id"] == "failed-names"]
+
+    model = shown.model()
+    with model.keyed_once():
+        atoms = model.residue_atoms()
+        outline = model.outline()
+        assert atoms is not None and outline is not None
+        moved = atoms.moved(
+            np.asarray(ProfileEditor.from_profile(outline).vertices), np.asarray(moved_loop)
+        )
+    moved_keys = [
+        key
+        for counted in (moved.out, moved.in_)
+        for key, _ in sorted(counted.items(), key=lambda row: -row[1].atoms)
+    ]
+    _wait_rows(shown, moved_keys)
+    count = len(answer.failures)
+    assert count >= 1
+    assert title.endswith(f"The outline fails {count} check{'s' if count != 1 else ''}")
+    assert lines == [
+        *[
+            f"{each.title}: {each.lines[0]}" if each.lines else each.title
+            for each in worded
+            if each is not None
+        ],
+        "Move the outline at the mark.",
+    ]
+    assert marked == _as_drawn(places)
+    assert [label["text"] for label in names["labels"]] == [
+        each.title for each in worded if each is not None
+    ]
+    assert moved_keys
+    assert shown.errors == []
+
+
+def test_ver107_k_discard_asks_first_and_an_edit_saved_is_a_model_the_tree_selects(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    start = _edit(shown)
+    page.locator(action("outline", "discard")).click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
+    asked = dialog.inner_text()
+    dialog.get_by_role("button", name="Discard edit").click()
+    dialog.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
+    page.locator(action("outline", "edit")).wait_for(timeout=WRITTEN_WAIT_MS)
+    dropped = shown.marks()["vertices"]
+
+    _edit(shown)
+    _focus_map(shown)
+    page.keyboard.press("]")
+    page.wait_for_selector(field("outline", "vertex.r"), timeout=WRITTEN_WAIT_MS)
+    # The bottom vertex moved down, away from its neighbours, leaves a loop that loads.
+    lowered = round(start[0][1] - 0.05, 2)
+    _type(page, field("outline", "vertex.z"), str(lowered))
+    edited = [(start[0][0], lowered), *start[1:]]
+    _agree(shown, edited, 0)
+    name = f"{PORE}-saved"
+    _type(page, field("outline", "edit.name"), name)
+    page.wait_for_function(
+        "([selector, name]) => document.querySelector(selector)?.value === name",
+        arg=[f"{field('outline', 'edit.name')} input", name],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    page.locator(action("outline", "save")).click()
+    page.wait_for_function(
+        "(item) => window.__nanopnp.state().selection === item",
+        arg=f"continuum/{name}",
+        timeout=WRITTEN_WAIT_MS,
+    )
+    saved = shown.model(name)
+    with saved.keyed_once():
+        profile = saved.profile()
+        outline = saved.outline()
+    assert outline is not None
+    held = list(ProfileEditor.from_profile(outline).vertices)
+    assert "Discard the edited outline?" in asked
+    assert dropped is None
+    assert profile is not None
+    assert held == edited
+    assert shown.errors == []
+
+
+def _built_to(shown: Shown, upto: str) -> ContourGateError:
+    # The third route: the library's own walk of the model's file, apart from the server.
+    project = shown.project()
+    session = project.session()
+    session.write = False
+    with pytest.raises(ContourGateError) as raised:
+        session.run(project.models.build_case("continuum", PORE), upto=upto)
+    return raised.value
+
+
+def _build(shown: Shown, tool: str) -> None:
+    page = shown.page
+    button = page.locator(action(tool, "build"))
+    button.wait_for(timeout=WRITTEN_WAIT_MS)
+    button.click()
+
+
+def test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and_marked(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "outline")
+    _type(page, field("outline", ISOLEVEL), str(ABOVE_THE_MAP))
+    until(lambda: shown.value(ISOLEVEL) == ABOVE_THE_MAP, "typed", WRITTEN_WAIT_MS)
+    _build(shown, "outline")
+    row_state(page, shown.item, "outline", "blocked", BUILD_WAIT_MS)
+    above = _built_to(shown, "contour")
+    note = form("outline", "[data-note='refusal']")
+    page.wait_for_selector(note, timeout=WRITTEN_WAIT_MS)
+    title = page.locator(f"{note} .np-FormNoteTitle").inner_text()
+    words = page.locator(note).inner_text()
+    page.locator(f"{note} details summary").click()
+    detail = page.locator(f"{note} details p").inner_text()
+    page.locator(f"{note} [data-field-link='{ISOLEVEL}']").click()
+    page.wait_for_function(f"() => ({FOCUSED})() === '{ISOLEVEL}'", timeout=WRITTEN_WAIT_MS)
+    numbers = dict(above.numbers)
+
+    _type(page, field("outline", ISOLEVEL), str(INSIDE_THE_PROBE))
+    until(lambda: shown.value(ISOLEVEL) == INSIDE_THE_PROBE, "typed", WRITTEN_WAIT_MS)
+    _build(shown, "outline")
+    page.wait_for_function(
+        "([selector, said]) => (document.querySelector(selector)?.textContent ?? '')"
+        ".includes(said)",
+        arg=[f"{note} .np-FormNoteTitle", "The outline cuts into the atoms"],
+        timeout=BUILD_WAIT_MS,
+    )
+    inside = _built_to(shown, "contour")
+    inside_title = page.locator(f"{note} .np-FormNoteTitle").inner_text()
+    inside_words = page.locator(note).inner_text()
+    inside_numbers = dict(inside.numbers)
+    _wait_layers(shown, "layers.includes('failed')")
+    scene = _map_scene(shown)
+    marked = _points(scene, "failed")
+    (names,) = [layer for layer in scene["layers"] if layer["id"] == "failed-names"]
+    assert above.criterion == "loop topology"
+    assert title.endswith("Nothing of the map reaches the isolevel")
+    assert LOOK.text(float(numbers["isolevel"]), "") in words
+    assert LOOK.text(float(numbers["largest"]), "") in words
+    assert detail == str(above).replace(f"{shown.root}/", "")
+    assert inside.criterion == "radius profile"
+    assert inside_title.endswith("The outline cuts into the atoms")
+    for name in ("inside_nm", "probe_nm", "h_c_nm", "r_nm", "z_nm"):
+        assert LOOK.text(float(inside_numbers[name]), "nm") in inside_words, name
+    assert marked == _as_drawn([(inside_numbers["r_nm"], inside_numbers["z_nm"])])
+    assert [label["text"] for label in names["labels"]] == ["The outline cuts into the atoms"]
+    assert shown.errors == []
+
+
+def test_ver107_m_a_typed_density_value_unbuilds_the_rows_and_build_charge_map_builds_them(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _show(shown, "density")
+    _type(page, field("density", SHARPNESS), str(SHARPER))
+    until(lambda: shown.value(SHARPNESS) == SHARPER, "typed", WRITTEN_WAIT_MS)
+    for tool in TOOLS:
+        row_state(page, shown.item, tool, "empty", WRITTEN_WAIT_MS)
+    titles = [page.locator(row(shown.item, tool)).get_attribute("title") for tool in TOOLS]
+    select_tool(page, shown.item, "charge")
+    _build(shown, "charge")
+    row_state(page, shown.item, "charge", "building", WRITTEN_WAIT_MS)
+    loads = probe(page, shown.structure)["loads"]
+    refused_while = page.locator(VIEW_REFUSAL).count()
+    picks_while = probe(page, shown.structure)["front"]["picks"]
+    for tool in TOOLS:
+        row_state(page, shown.item, tool, "built", BUILD_WAIT_MS)
+    statuses = [each["status"] for each in shown.entries("charge")]
+    assert titles == ["Density: not built", "Outline: not built", "Charge map: not built"]
+    assert loads >= 1
+    assert refused_while == 0
+    assert picks_while >= 1
+    assert statuses[-1] == "done"
+    assert shown.errors == []
+
+
+def test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_its_loop(
+    charged_tube: Served, browser: Browser
+) -> None:
+    page, errors, _ = _open(browser, charged_tube.url)
+    try:
+        item = show_meso(page)
+        root = Path(read(page, "frame/project")["root"])
+        name = item.removeprefix("continuum/")
+        titles = {}
+        held: dict[str, list[object]] = {}
+        for tool in ("density", "outline"):
+            row_state(page, item, tool, "none")
+            titles[tool] = page.locator(row(item, tool)).get_attribute("title")
+            pane = read(page, "meso/pane", {"item": item, "tool": f"meso:{tool}"})
+            held[tool] = [
+                each["held"]
+                for section in pane["sections"]
+                for each in section["fields"]
+                if not each["id"].startswith(("look.", "point.")) and each["id"] != "built-over"
+            ]
+        row_state(page, item, "charge", "built")
+        select_tool(page, item, "outline")
+        _, mapped, _ = view_ids(item)
+        drawn(page, mapped)
+        page.locator(action("outline", "edit")).click()
+        page.wait_for_function(
+            "(id) => (window.__nanopnp.state().probes[id]?.vertices ?? []).length > 0",
+            arg=mapped,
+            timeout=WRITTEN_WAIT_MS,
+        )
+        loop = [(float(r), float(z)) for r, z in probe(page, mapped)["vertices"]]
+        write(
+            page,
+            "set",
+            {"root": str(root), "item": item, "tool": "meso:outline", "action": "discard"},
+        )
+    finally:
+        page.close()
+    model = MesoModel(Project.open(root), name)
+    with model.keyed_once():
+        outline = model.outline()
+    assert outline is not None
+    supplied = [(float(r), float(z)) for r, z in ProfileEditor.from_profile(outline).vertices]
+    for tool in ("density", "outline"):
+        assert titles[tool] is not None and len(titles[tool].split(": ", 1)[1]) > 0, titles
+        assert held[tool] and all(each for each in held[tool]), (tool, held[tool])
+    assert len(loop) == 4
+    assert loop == supplied
+    assert errors == []
