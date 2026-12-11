@@ -2,33 +2,206 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import dataclasses
+import json
+import shutil
+import tempfile
+import threading
+from dataclasses import dataclass, field
+from functools import partial
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
+from urllib.parse import urlencode
 
+from nanopnp.charge.fields import ChargeFieldError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
+from nanopnp.gui.assess import (
+    Assessed,
+    AssessFailed,
+    Assessment,
+    AssessProcess,
+    AssessRequest,
+    Seeded,
+)
+from nanopnp.gui.geometry import ProfileEditor
+from nanopnp.gui.render import RenderFailed
+from nanopnp.gui.web import meso
+from nanopnp.gui.web.builds import BUILDS, tool_states
+from nanopnp.gui.web.checks import POINT_GROUP, said
+from nanopnp.gui.web.continuum import SUPPLIED
+from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.meso import (
+    IMAGE_TITLES,
+    MOVED_TITLES,
+    OVERLAY_TITLES,
+    VOLUMES,
+    MesoLook,
+    MesoModel,
+)
+from nanopnp.gui.web.molview import MOVED_COLOURS, REPRESENTATIONS
+from nanopnp.gui.web.plane import IMAGES, STAGE_THREE, Plane, _picture, charge_ends
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.workbench.forms import ToolEntry
-from nanopnp.gui.workbench.suites.continuum import TOPIC
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.forms import (
+    Action,
+    Choice,
+    FormField,
+    FormNote,
+    FormSection,
+    FormTable,
+    ServedForm,
+    TableRow,
+    ToolEntry,
+    ToolState,
+)
+from nanopnp.gui.workbench.interface import Text
+from nanopnp.gui.workbench.suites.continuum import (
+    BUILT_OVER,
+    TOPIC,
+    _Form,
+    _held_reason,
+    _value_of,
+)
+from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, _bar, _empty
+from nanopnp.gui.workbench.suites.served import (
+    UNLOADED,
+    file_changed,
+    project_of,
+    refused,
+    typed,
+)
+from nanopnp.io.project import STORE_FOLDER
+from nanopnp.plot.data import OVERLAY_SMOOTHING_NM
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.geometry import ImageModel
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.io.artefact import Artefact
 
-__all__ = ["NAME", "SCENE_TOPICS", "TOPIC", "MesoSide"]
+__all__ = ["LOOK", "NAME", "POLL_S", "SCENE_TOPICS", "TOPIC", "MesoSide"]
 
 NAME = "meso"
 """The plugin Meso's front end reads and writes through."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings", "meso:look")
-"""The topics on which Meso's views read their scenes again; ``meso:look`` names a change of
-what the views show that no file holds, as the tool shown, a pick or a probe."""
+LOOK = "meso:look"
+"""The topic of a change of what Meso's views show that no file holds: the tool shown, a pick, a
+probe, the picture, the overlay or the held edit of the outline."""
+
+SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings", LOOK)
+"""The topics on which Meso's views read their scenes again."""
+
+POLL_S = 0.25
+"""How often a measure of the outline, a seed or the deployed charge's drawing is read, in s."""
+
+TITLES = {"density": "Density", "outline": "Outline", "charge": "Charge map"}
+LAYER_TITLES = {"lattice": "Lattice map", "deployed": "Deployed on the mesh"}
+MINUS = "\N{MINUS SIGN}"
+VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
+SKETCHER_LATER = (
+    "Later: the pore's (r, z) domain drawn by hand, with lines, arcs and booleans, comes with the "
+    "sketcher in a later phase."
+)
+WEDGE = (
+    "One subunit: each surface is cut to the subunit's wedge of the ring, by two planes through "
+    "the axis half a subunit's angle each side of its centre. Where subunits interlock, the "
+    "wedge holds some of a neighbour's charge."
+)
+SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
+NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+TERMS = {
+    "density": ["kernel-width", "kernel-sharpness"],
+    "layer": ["deployed-charge"],
+    BUILT_OVER: ["molecular-model"],
+}
+"""The glossary's terms each part of the forms names."""
+
+Key = tuple[str, str]
+
+
+@dataclass
+class _Held:
+    """What Meso shows of one model that no file holds, and the work it runs off the queue."""
+
+    tool: str = "density"
+    images: dict[str, str] = field(default_factory=dict)
+    residue: str = ""
+    representation: str = ""
+    subunit: bool = False
+    overlay: meso.Overlay = field(default_factory=meso.Overlay)
+    layer: Literal["lattice", "deployed"] = "lattice"
+    spans: dict[str, float | None] = field(default_factory=dict)
+    point: tuple[float, float] | None = None
+    linked: bool = True
+    chosen: int | None = None
+    assess: AssessProcess | None = None
+    folder: Path | None = None
+    assessed: Assessment | str | None = None
+    name: str = ""
+    drawing: str | None = None
 
 
 class MesoSide:
-    """Meso's reads and writes over the opened project: its tools of a continuum model."""
+    """Meso's reads and writes, each over the project ``opened`` holds when it is called.
+
+    A read takes the item, ``continuum/<name>``, or the model's name, and a write the folder of
+    the project its page laid out, ``root``: one that names another project acts on nothing.
+    What is shown, the tool, the picture, the residue picked, Density's point, the overlay, the
+    charge map's layer and range and the vertex chosen, is held here by project and model: every
+    tab shares it, and a restart forgets it. The held edit of the outline is the model's own.
+    """
 
     def __init__(self, opened: Opened) -> None:
         self.opened = opened
+        self.lock = threading.Lock()
+        self.kept: dict[Key, _Held] = {}
+
+    # -- the model a call names ------------------------------------------------------------
+
+    def model(self, context: Context, item: str) -> MesoModel:
+        """Return the continuum model ``item`` names, over the window's queue."""
+        project = context.project
+        if project is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        name = item.removeprefix("continuum/")
+        if name not in project.items("continuum"):
+            raise UnknownNameError(f"The project has no continuum model {name!r}.")
+        return MesoModel(project, name, self.opened.bench.queue)
+
+    def _key(self, model: MesoModel) -> Key:
+        return str(model.project.root), model.name
+
+    def held(self, model: MesoModel) -> _Held:
+        """Return what is held of the model, made where none is."""
+        with self.lock:
+            return self.kept.setdefault(self._key(model), _Held())
+
+    def look(self, context: Context, model: MesoModel) -> MesoLook:
+        """Return what the views show of the model, as the shared Meso logic reads it."""
+        held = self.held(model)
+        held.overlay.held(model)
+        image = held.images.get(held.tool, "")
+        pictures = STAGE_THREE if held.tool == "outline" else IMAGES
+        measured = held.assessed if isinstance(held.assessed, Assessment) else None
+        return MesoLook(
+            tool=held.tool,
+            image=image if image in pictures else "",
+            residue=held.residue,
+            positive=context.look.positive,
+            representation=held.representation,
+            subunit=held.subunit,
+            overlay=held.overlay.drawn(),
+            layer=held.layer,
+            span=held.spans.get(held.layer),
+            point=held.point,
+            measured=tuple(
+                failure.refusal() for failure in (() if measured is None else measured.failures)
+            ),
+        )
+
+    # -- the reads ---------------------------------------------------------------------------
 
     def tools(self, context: Context) -> object:
         """Return Meso's tools in their order, each with its title, case paths and topics."""
@@ -37,19 +210,1233 @@ class MesoSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue", "meso:look"],
+                topics=[TOPIC, "frame:queue", LOOK],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
 
+    def pane(self, context: Context, item: str, tool: str) -> object:
+        """Return the form of ``tool`` for the continuum model ``item``; the views follow it."""
+        found = _tool(tool)
+        model = self.model(context, item)
+        held = self.held(model)
+        held.tool = found.id
+        with model.keyed_once():
+            look = self.look(context, model)
+            sections = _MesoForm(context, model, found, held, look).sections()
+        return ServedForm(sections=sections).model_dump(mode="json")
+
+    def states(self, context: Context, item: str) -> object:
+        """Return each tool's state for ``item``, by tool id; none for an item not a continuum's."""
+        if not item.startswith("continuum/"):
+            return {}
+        model = self.model(context, item)
+        with model.keyed_once():
+            found = tool_states(model, _suite_tools())
+        return {
+            f"{NAME}:{tool}": ToolState(state=state, word=word).model_dump(mode="json")
+            for tool, (state, word) in found.items()
+        }
+
+    def scene(self, context: Context, model: str, **_view: str) -> object:
+        """Return the molecule from the side, cut at the axis, or one subunit with its wedge."""
+        shown = self.model(context, model)
+        held = self.held(shown)
+        where = {"root": str(shown.project.root), "model": shown.name}
+        chosen = self.opened.settings.value("viewer_background")
+        background = BACKGROUNDS.get(str(chosen), BACKGROUNDS["near-black"])
+        with shown.keyed_once():
+            look = self.look(context, shown)
+
+            def address(what: str, query: Any) -> str:  # noqa: ANN401 - a mapping of words
+                asked = {"model": shown.name, "what": what, **dict(query)}
+                return f"api/read/{NAME}/file?{urlencode(asked)}"
+
+            drawn = meso.scene(shown, look, address)
+            if drawn is None:
+                return scenes.molecule(
+                    _empty(), {}, background=background, topics=SCENE_TOPICS, context=where
+                )
+            colour, _ = meso.colouring(shown, look)
+            found = meso.group(shown, look.tool, look.residue)
+            keys = [
+                {"text": MOVED_TITLES[which], "colour": MOVED_COLOURS[which]}
+                for which in ("out", "in")
+                if colour == "moved"
+            ]
+            positive, negative = charge_ends(look.positive)
+            for which, level in look.overlay:
+                level_text = meso.figures(level)
+                keys += [
+                    {
+                        "text": f"{OVERLAY_TITLES[which]}, +{level_text} {VOLUME_UNIT}",
+                        "colour": positive,
+                    },
+                    {
+                        "text": f"{OVERLAY_TITLES[which]}, {MINUS}{level_text} {VOLUME_UNIT}",
+                        "colour": negative,
+                    },
+                ]
+            pickable = look.tool != "charge" or held.linked
+            return scenes.molecule(
+                drawn.document,
+                {url: url for url in drawn.files},
+                background=background,
+                topics=SCENE_TOPICS,
+                picked=[] if found is None else list(found[1]),
+                bar=_bar(look.positive) if colour == "charge" else None,
+                pick=f"{NAME}/pick" if pickable else None,
+                context=where,
+                switches=[{"id": "subunit", "label": "One subunit", "on": look.subunit}],
+                keys=keys or None,
+                switch=f"{NAME}/switch",
+            )
+
+    def file(  # noqa: PLR0913 - a scene's file names one of these
+        self,
+        context: Context,
+        model: str,
+        what: str,
+        v: str = "",
+        colour: str = "chain",
+        positive: str = "blue",
+        edit: str = "",
+        which: str = "full",
+        frame: str = "0",
+    ) -> object:
+        """Return a file a molecule's scene names: its atoms, their colours, or an overlay volume.
+
+        ``v`` and ``edit`` are stamps of what is drawn, which the address alone carries; Meso
+        draws one frame, so ``frame`` is always its first.
+        """
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            if what == "structure":
+                return Text(meso.structure(shown), "chemical/x-pdb")
+            if what == "annotation":
+                if colour not in meso.COLOURINGS:
+                    named = listed(list(meso.COLOURINGS), "or")
+                    raise InvalidValueError(f"A Meso molecule is coloured by {named}.")
+                if positive not in ("blue", "red"):
+                    raise InvalidValueError("A positive charge is blue or red.")
+                rows = meso.annotation(shown, colour, positive=positive)  # type: ignore[arg-type]
+                return Text(json.dumps(rows), "application/json")
+            if what == "volume":
+                if which not in VOLUMES:
+                    raise InvalidValueError(f"An overlay volume is {listed(list(VOLUMES), 'or')}.")
+                text = shown.volume_text(which)
+                if text is None:
+                    raise InvalidValueError("The model deposits no charge to overlay.")
+                return Text(text, "text/plain")
+        raise InvalidValueError(
+            f"A Meso molecule's file is its structure, its colours or a volume, not {what}."
+        )
+
+    def map(self, context: Context, model: str, **_view: str) -> object:
+        """Return the map of the tool shown: Density's or Outline's picture, or the charge."""
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            look = self.look(context, shown)
+            drawn = meso.plane(shown, look, context.look.text)
+            if look.tool == "charge" and shown.artefacts().get("charge") is None:
+                drawn = dataclasses.replace(drawn, notes=(meso.plane_note(shown),))
+            return scenes.from_plane(
+                drawn,
+                look=context.look,
+                grids=_grids(shown, look, drawn),
+                title=f"{TITLES[look.tool]}, {shown.name}",
+                marks=f"{NAME}/marks",
+                topics=SCENE_TOPICS,
+            )
+
+    def marks(self, context: Context, model: str, **_view: str) -> object:
+        """Return the map's marks: the outline's vertices, Density's point or the charge's probe."""
+        shown = self.model(context, model)
+        held = self.held(shown)
+        where = {"root": str(shown.project.root), "model": shown.name}
+        topics = [TOPIC, LOOK]
+        if held.tool == "outline":
+            editor = shown.editor()
+            if editor is None:
+                return scenes.marks(writes={}, topics=topics, context=where)
+            count = len(editor.vertices)
+            chosen = held.chosen if held.chosen is not None and held.chosen < count else None
+            return scenes.marks(
+                vertices=[(float(r), float(z)) for r, z in editor.vertices],
+                outline="contour",
+                chosen=chosen,
+                writes={
+                    each: f"{NAME}/{each}" for each in ("vertex", "choose", "insert", "remove")
+                },
+                topics=topics,
+                context=where,
+            )
+        if held.tool == "density":
+            probes = []
+            if held.point is not None:
+                r_nm, z_nm = held.point
+                probes.append(
+                    {
+                        "r_nm": r_nm,
+                        "z_nm": z_nm,
+                        "value": None,
+                        "text": "the residues nearest it are listed in Residues",
+                    }
+                )
+            return scenes.marks(
+                probes=probes, writes={"probe": f"{NAME}/probe"}, topics=topics, context=where
+            )
+        writes = {"probe": f"{NAME}/probe"} if held.linked else {}
+        return scenes.marks(writes=writes, topics=topics, context=where)
+
+    def residues(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Residues* of the tool shown: near Density's point, the edit's or the charge's."""
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            look = self.look(context, shown)
+            found = meso.residues(shown, look)
+            picked = meso.group(shown, look.tool, look.residue)
+        rows = [
+            [
+                cell
+                if isinstance(cell, str)
+                else f"{cell:.0f}"
+                if column == "Copies"
+                else context.look.text(cell, unit)
+                for cell, column, unit in zip(row.cells, found.columns, found.units, strict=True)
+            ]
+            for row in found.rows
+        ]
+        return scenes.table(
+            f"Residues, {shown.name}",
+            found.columns,
+            rows,
+            notes=[found.note] if found.note else [],
+            topics=SCENE_TOPICS,
+            keys=[row.key for row in found.rows],
+            picked=[] if picked is None else [picked[0]],
+            filter=found.filter,
+            pick=f"{NAME}/pick",
+            context={"root": str(shown.project.root), "model": shown.name},
+        )
+
+    # -- the writes --------------------------------------------------------------------------
+
+    def set(
+        self,
+        context: Context,
+        root: str,
+        item: str,
+        tool: str,
+        field: str | None = None,
+        value: object = None,
+        reset: bool = False,
+        action: str | None = None,
+    ) -> object:
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``.
+
+        Saving the held edit answers ``{select: "continuum/<name>"}``, which the host selects.
+        """
+        project = project_of(context, root)
+        found = _tool(tool)
+        model = self.model(context, item)
+        with refused(project, field), model.keyed_once():
+            if action is not None:
+                return self._act(context, model, found, action)
+            if field is None:
+                raise InvalidValueError("A write of a form names a field or an action.")
+            self._write(context, model, found, field, None if reset else value)
+        return True
+
+    def shown(self, context: Context, root: str, item: str, tool: str) -> object:
+        """Hold ``tool`` as the one shown of ``item``, which the views follow."""
+        project_of(context, root)
+        found = _tool(tool)
+        model = self.model(context, item)
+        held = self.held(model)
+        if held.tool != found.id:
+            held.tool = found.id
+            context.changed(LOOK)
+        return True
+
+    def pick(self, context: Context, root: str, model: str, key: str | None = None) -> object:
+        """Pick the residue ``key``, every copy, or none; the one picked again unpicks."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        held = self.held(shown)
+        with shown.keyed_once():
+            found = meso.group(shown, held.tool, key or "")
+        named = "" if found is None or found[0] == held.residue else found[0]
+        held.residue = named
+        context.changed(LOOK)
+        return named or None
+
+    def probe(self, context: Context, root: str, model: str, r_nm: float, z_nm: float) -> object:
+        """Take a point of the map: Density's point, or the residue adding most charge there."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        held = self.held(shown)
+        r, z = _float(r_nm, "A point's r"), _float(z_nm, "A point's z")
+        with shown.keyed_once():
+            if held.tool == "density":
+                # The section's x is r on its right half; its left half is the same pore.
+                held.point = (abs(r), z)
+                near = meso.near(shown, abs(r), z)
+                found = meso.group(shown, "density", near[0][0]) if near else None
+            elif held.tool == "charge":
+                charges = shown.charges()
+                at = [] if charges is None or not held.linked else charges.at(r, z)
+                found = meso.group(shown, "charge", at[0][0]) if at else None
+            else:
+                raise InvalidValueError("Outline takes no point: choose a vertex.")
+        if found is not None:
+            held.residue = found[0]
+        context.changed(LOOK)
+        return None if found is None else found[0]
+
+    def switch(self, context: Context, root: str, model: str, id: str, on: bool) -> object:
+        """Press a switch of the molecule's strip: ``subunit`` draws one subunit and its wedge."""
+        project_of(context, root)
+        if id != "subunit":
+            raise InvalidValueError(f"The molecule has no switch {id}.")
+        self.held(self.model(context, model)).subunit = bool(on)
+        context.changed(LOOK)
+        return bool(on)
+
+    def vertex(
+        self, context: Context, root: str, model: str, index: int, r_nm: float, z_nm: float
+    ) -> object:
+        """Move vertex ``index`` of the held edit to (r, z), and choose it."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        at = _index(editor, index)
+        editor.move(at, _float(r_nm, "A vertex's r"), _float(z_nm, "A vertex's z"))
+        self._edited(context, shown, at)
+        return True
+
+    def choose(self, context: Context, root: str, model: str, index: int | None = None) -> object:
+        """Choose vertex ``index`` of the held edit, or none."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        self.held(shown).chosen = None if index is None else _index(editor, index)
+        context.changed(LOOK)
+        return True
+
+    def insert(self, context: Context, root: str, model: str, edge: int) -> object:
+        """Insert a vertex at the middle of edge ``edge`` of the held edit, and choose it."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        self._edited(context, shown, editor.insert(_index(editor, edge)))
+        return True
+
+    def remove(self, context: Context, root: str, model: str, index: int) -> object:
+        """Delete vertex ``index`` of the held edit; a loop of three keeps it."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        editor = _editor(shown)
+        editor.delete(_index(editor, index))
+        self._edited(context, shown, None)
+        return True
+
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
-        return {"tools": self.tools}
+        return {
+            "tools": self.tools,
+            "pane": self.pane,
+            "states": self.states,
+            "scene": self.scene,
+            "file": self.file,
+            "map": self.map,
+            "marks": self.marks,
+            "residues": self.residues,
+        }
 
     def writes(self) -> dict[str, Handler]:
         """Return the writes by the names the page calls them by."""
-        return {}
+        return {
+            "set": self.set,
+            "shown": self.shown,
+            "pick": self.pick,
+            "probe": self.probe,
+            "switch": self.switch,
+            "vertex": self.vertex,
+            "choose": self.choose,
+            "insert": self.insert,
+            "remove": self.remove,
+        }
+
+    # -- what the writes do ------------------------------------------------------------------
+
+    def _edited(self, context: Context, model: MesoModel, chosen: int | None) -> None:
+        # An edit moved: its last measure no longer holds.
+        held = self.held(model)
+        held.chosen = chosen
+        if held.assess is None:
+            held.assessed = None
+        context.changed(LOOK)
+
+    def _act(self, context: Context, model: MesoModel, tool: Tool, action: str) -> object:
+        verb, _, what = action.partition(":")
+        held = self.held(model)
+        stage = BUILDS.get(tool.id, (None, "", ""))[0]
+        if verb == "build" and stage is not None:
+            refusal = model.build_held()
+            if refusal is not None:
+                raise InvalidValueError(refusal)
+            model.build(stage)
+            context.changed(TOPIC)
+            context.changed("frame:queue")
+        elif verb == "cancel":
+            model.cancel()
+            context.changed(TOPIC)
+            context.changed("frame:queue")
+        elif verb == "dismiss":
+            model.dismiss()
+            context.changed(TOPIC)
+            context.changed("frame:problems")
+        elif verb in ("edit", "seed", "measure", "discard", "save"):
+            return self._outline(context, model, verb)
+        elif verb in ("insert", "delete", "undo", "redo"):
+            self._step(context, model, verb)
+        elif verb == "overlay" and what in OVERLAY_TITLES:
+            self._overlay(context, model, what, on=what not in held.overlay.shown)
+        elif verb in ("link", "unlink"):
+            held.linked = verb == "link"
+            context.changed(LOOK)
+        elif verb == "unpick":
+            held.residue = ""
+            context.changed(LOOK)
+        else:
+            raise InvalidValueError(f"Meso's forms have no action {action!r}.")
+        return True
+
+    def _outline(self, context: Context, model: MesoModel, verb: str) -> object:
+        held = self.held(model)
+        if verb == "edit":
+            model.start_edit()
+        elif verb == "seed":
+            self._assess(model, None)
+        elif verb == "measure":
+            self._assess(model, tuple(_editor(model).vertices))
+        elif verb == "discard":
+            model.drop_edit()
+        else:
+            name = held.name.strip() or f"{model.name}-edit"
+            model.save_edit(name)
+            held.chosen, held.assessed, held.name = None, None, ""
+            file_changed(context, TOPIC)
+            context.changed(LOOK)
+            return {"select": f"continuum/{name}"}
+        if verb in ("edit", "discard"):
+            held.chosen, held.assessed = None, None
+        # A held edit holds the model's build, which every continuum form says.
+        context.changed(TOPIC)
+        context.changed(LOOK)
+        return True
+
+    def _step(self, context: Context, model: MesoModel, verb: str) -> None:
+        editor = _editor(model)
+        chosen = self.held(model).chosen
+        if verb in ("insert", "delete"):
+            if chosen is None:
+                raise InvalidValueError("Choose a vertex on the map first.")
+            at = _index(editor, chosen)
+            if verb == "insert":
+                self._edited(context, model, editor.insert(at))
+            else:
+                editor.delete(at)
+                self._edited(context, model, None)
+            return
+        if not (editor.undo() if verb == "undo" else editor.redo()):
+            raise InvalidValueError(f"There is no edit to {verb}.")
+        self._edited(
+            context, model, chosen if chosen is None else min(chosen, len(editor.vertices) - 1)
+        )
+
+    def _assess(self, model: MesoModel, vertices: tuple[tuple[float, float], ...] | None) -> None:
+        held = self.held(model)
+        if held.assess is not None:
+            raise InvalidValueError("A measure of the outline is running. Wait for its answer.")
+        case = model.case()
+        if case is None:
+            raise InvalidValueError("The model's file forms no case, so no outline is measured.")
+        folder = Path(tempfile.mkdtemp(prefix="nanopnp-assess-"))
+        written = folder / f"{model.name}.case.yaml"
+        written.write_text(case.dumps(), encoding="utf-8")
+        process = AssessProcess(
+            AssessRequest(
+                case=str(written),
+                store=str(model.project.root / STORE_FOLDER),
+                vertices=vertices,
+            )
+        )
+        process.start()
+        held.assess, held.folder, held.assessed = process, folder, None
+        root, name = self._key(model)
+        self.opened.later(
+            (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
+        )
+
+    def _poll_assess(self, root: str, name: str) -> tuple[str, ...]:
+        """Read a measure or a seed of the outline; once it ends, hold its answer."""
+        with self.lock:
+            held = self.kept.get((root, name))
+        process = None if held is None else held.assess
+        if held is None or process is None:
+            return ()
+        ended = not process.running
+        for event in process.drain():
+            if isinstance(event, Assessed):
+                held.assessed = event.assessment
+            elif isinstance(event, Seeded):
+                model = self._opened_model(root, name)
+                seed = event.seed
+                if model is not None:
+                    model.hold_edit(
+                        ProfileEditor.from_seed(seed.vertices, digest=seed.digest, name=seed.name)
+                    )
+                held.assessed, held.chosen = seed.assessment, None
+            elif isinstance(event, AssessFailed):
+                held.assessed = plain(event.message)
+            ended = True
+        if not ended:
+            self.opened.later(
+                (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
+            )
+            return ()
+        if held.assessed is None:
+            held.assessed = "The measure ended with no answer. Measure the outline again."
+        held.assess = None
+        if held.folder is not None:
+            shutil.rmtree(held.folder, ignore_errors=True)
+            held.folder = None
+        return (TOPIC, LOOK)
+
+    def _opened_model(self, root: str, name: str) -> MesoModel | None:
+        project = self.opened.project
+        if project is None or str(project.root) != root or name not in project.items("continuum"):
+            return None
+        return MesoModel(project, name, self.opened.bench.queue)
+
+    def _render(self, model: MesoModel) -> None:
+        process = meso.start_render(model)
+        if process is None or model.elements() is not None:
+            return
+        self.held(model).drawing = None
+        root, name = self._key(model)
+        self.opened.later(
+            (NAME, "render", root, name), POLL_S, lambda: self._poll_render(root, name)
+        )
+
+    def _poll_render(self, root: str, name: str) -> tuple[str, ...]:
+        """Read the deployed charge's drawing; once it ends, have the views draw it."""
+        model = self._opened_model(root, name)
+        process = None if model is None else meso.render_of(model)
+        if model is None or process is None:
+            return ()
+        for event in process.drain():
+            if isinstance(event, RenderFailed):
+                self.held(model).drawing = plain(event.message)
+        if process.running:
+            self.opened.later(
+                (NAME, "render", root, name), POLL_S, lambda: self._poll_render(root, name)
+            )
+            return ()
+        return (TOPIC, LOOK)
+
+    def _overlay(self, context: Context, model: MesoModel, which: str, *, on: bool) -> None:
+        overlay = self.held(model).overlay
+        overlay.held(model)
+        if on and overlay.peaks is None:
+            try:
+                volumes = model.volumes()
+            except ChargeFieldError as error:
+                raise InvalidValueError(f"The overlay is refused: {plain(str(error))}") from None
+            if volumes is None:
+                raise InvalidValueError("This model deposits no charge to overlay.")
+            overlay.read(volumes)
+        overlay.show(which, on)
+        context.changed(LOOK)
+
+    def _write(
+        self, context: Context, model: MesoModel, tool: Tool, field: str, value: object
+    ) -> None:
+        held = self.held(model)
+        if field.startswith(("look.", "point.", "vertex.", "overlay.", "map.", "edit.")):
+            self._look(context, model, tool, field, value)
+            return
+        if field == BUILT_OVER:
+            model.pair(None if value is None else str(value))
+        elif field in _paths():
+            if model.held(field):
+                raise InvalidValueError(_held_reason(model, field))
+            if value is None and _value_of(model.body(), field) is None:
+                return
+            model.project.models.set_value("continuum", model.name, field, typed(field, value))
+        else:
+            raise InvalidValueError(f"Meso's forms have no field {field!r}.")
+        held.overlay.held(model)
+        model.dismiss()
+        file_changed(context, TOPIC)
+
+    def _look(
+        self, context: Context, model: MesoModel, tool: Tool, field: str, value: object
+    ) -> None:
+        held = self.held(model)
+        if field == "look.image":
+            pictures = STAGE_THREE if tool.id == "outline" else IMAGES
+            if value is not None and value not in pictures:
+                named = listed([IMAGE_TITLES[name] for name in pictures], "or")
+                raise InvalidValueError(f"{TITLES[tool.id]} draws {named}.")
+            held.images[tool.id] = "" if value is None else str(value)
+        elif field == "look.representation":
+            if value is not None and value not in REPRESENTATIONS:
+                named = listed(list(REPRESENTATIONS.values()), "or")
+                raise InvalidValueError(f"The structure is drawn as {named}.")
+            held.representation = "" if value is None else str(value)
+        elif field == "look.layer":
+            held.layer = "deployed" if value == "deployed" else "lattice"
+            if held.layer == "deployed":
+                self._render(model)
+        elif field in ("point.r", "point.z"):
+            r, z = held.point or (0.0, 0.0)
+            number = 0.0 if value is None else _float(value, "A point's place")
+            r, z = (abs(number), z) if field == "point.r" else (r, number)
+            held.point = (r, z)
+            near = meso.near(model, r, z)
+            found = meso.group(model, "density", near[0][0]) if near else None
+            if found is not None:
+                held.residue = found[0]
+        elif field in ("vertex.r", "vertex.z"):
+            editor = _editor(model)
+            if held.chosen is None:
+                raise InvalidValueError("Choose a vertex on the map first.")
+            at = _index(editor, held.chosen)
+            r, z = editor.vertices[at]
+            number = _float(value, "A vertex's place")
+            editor.move(
+                at, number if field == "vertex.r" else r, z if field == "vertex.r" else number
+            )
+            self._edited(context, model, at)
+        elif field == "edit.name":
+            held.name = "" if value is None else str(value).strip()
+        elif field == "map.range":
+            self._range(model, value)
+        elif field.startswith("overlay."):
+            self._level(field.removeprefix("overlay."), held.overlay, value)
+        else:
+            raise InvalidValueError(f"Meso's forms have no value {field!r}.")
+        context.changed(LOOK)
+
+    def _range(self, model: MesoModel, value: object) -> None:
+        held = self.held(model)
+        if value is None:
+            held.spans[held.layer] = None
+            return
+        shown = meso.map_range(model, held.layer, held.spans.get(held.layer))
+        if shown is None:
+            raise InvalidValueError("Build the charge map first: it has no range to set.")
+        number = _float(value, "The map's range")
+        if number <= 0.0:
+            raise InvalidValueError("The map's range is above zero. Range > 0.")
+        held.spans[held.layer] = number * shown.factor
+
+    @staticmethod
+    def _level(which: str, overlay: meso.Overlay, value: object) -> None:
+        if which not in overlay.shown:
+            raise InvalidValueError("Show the volume first: its level is set while it is drawn.")
+        if value is None:
+            overlay.show(which, on=True)
+            return
+        number = _float(value, "A level")
+        if number <= 0.0:
+            raise InvalidValueError("A level is above zero. Level > 0.")
+        overlay.shown[which] = number
+
+
+# One tool's form of one model, read once: the sections the host draws.
+class _MesoForm(_Form):
+    def __init__(
+        self,
+        context: Context,
+        model: MesoModel,
+        tool: Tool,
+        held: _Held,
+        shown: MesoLook,
+    ) -> None:
+        super().__init__(context, model, tool, {})
+        self.meso = model
+        self.held = held
+        self.shown = shown
+        self.stored = model.artefacts() if self.usable else {}
+
+    def sections(self) -> list[FormSection]:
+        """Return the form: its notes and build, then the tool's own."""
+        drawn: list[FormSection] = getattr(self, f"_{self.tool.id}")()
+        return [self.notes(), *drawn]
+
+    # -- the parts the tools share -----------------------------------------------------------
+
+    def built_over(self) -> FormSection:
+        head = self.head()
+        if self.tool.id == "charge" or not self.usable or "contour" in self.meso.walked():
+            return head
+        supplied = self.meso.own_outline()
+        said = SUPPLIED.get(supplied or "", "reads no structure")
+        where = "here" if self.tool.id == "outline" else "in Outline"
+        line = f"This model {said}, so stages 2 to 4 do not run. Edit the outline {where}."
+        return FormSection(
+            fields=[*head.fields], notes=[FormNote(id="supplied", tone="info", lines=[line])]
+        )
+
+    def point_group(self) -> list[FormField]:
+        case = self.meso.case() if self.usable else None
+        if case is None or case.structure is None:
+            return []
+        molecular = self.meso.molecular() or "the molecular model"
+        return [
+            FormField(
+                id=POINT_GROUP,
+                label="Point group",
+                kind="text",
+                value=str(case.structure.symmetry.point_group),
+                held=f"Set in Molecular, Prepare, of {molecular}.",
+            )
+        ]
+
+    def picture(self, pictures: tuple[str, ...]) -> FormField:
+        stored = self.stored
+        drawn = "density" in stored if self.tool.id == "density" else "symmetry" in stored
+        return FormField(
+            id="look.image",
+            label="Picture",
+            kind="choice",
+            value=self.shown.picture,
+            choices=[
+                Choice(
+                    value=name,
+                    label=IMAGE_TITLES[name],
+                    held=None
+                    if ("density" if name == "density" else "symmetry") in stored
+                    else "Not built yet.",
+                )
+                for name in pictures
+            ],
+            held=None if drawn else "Build the density to draw its pictures.",
+        )
+
+    def structure(self) -> FormField:
+        drawn = self.usable and bool(meso.scene_key(self.meso))
+        return FormField(
+            id="look.representation",
+            label="Structure",
+            kind="choice",
+            value=meso.representation(self.meso, self.held.representation) if drawn else None,
+            choices=[Choice(value=key, label=label) for key, label in REPRESENTATIONS.items()],
+            held=None if drawn else "No atoms are built to draw yet.",
+            resets=bool(self.held.representation),
+        )
+
+    def own_fields(self) -> list[FormField]:
+        return [self.field(path) for path in self.tool.fields]
+
+    # -- each tool's sections ----------------------------------------------------------------
+
+    def _density(self) -> list[FormSection]:
+        point = self.held.point
+        usable = "density" in self.stored
+        held = None if usable else "Build the density to name the residues near a point."
+        places = [
+            FormField(
+                id=f"point.{axis}",
+                label=f"Point, {axis}",
+                kind="number",
+                value=None if point is None else round(point[k], 4),
+                unit="nm",
+                step=0.1,
+                held=held,
+                hint="Probe a point of the map, or type one.",
+            )
+            for k, axis in enumerate("rz")
+        ]
+        return [
+            self.built_over(),
+            FormSection(fields=[*self.own_fields(), *self.point_group()]),
+            FormSection(title="View", fields=[self.picture(IMAGES), self.structure()]),
+            FormSection(title="Point", fields=places),
+        ]
+
+    def _outline(self) -> list[FormSection]:
+        model = self.meso
+        supplied = self.usable and model.own_outline() == "inputs.profile"
+        if supplied:
+            path = model.profile()
+            fields = [
+                FormField(
+                    id="inputs.profile",
+                    label="Outline file",
+                    kind="text",
+                    value=None if path is None else path.name,
+                    held=SUPPLIED_HELD,
+                )
+            ]
+        else:
+            fields = self.own_fields()
+        notes = []
+        if "contour" in self.stored:
+            summary = self.stored["contour"].summary
+            narrowest = summary.get("constriction")
+            narrowest = narrowest if isinstance(narrowest, dict) else {}
+            notes.append(
+                FormNote(
+                    id="verdict",
+                    tone="info",
+                    title="Stage 4's checks passed",
+                    lines=[
+                        f"Narrowest radius {self.text(narrowest.get('r_nm'), 'nm')} at z = "
+                        f"{self.text(narrowest.get('z_nm'), 'nm')}; "
+                        f"{summary.get('vertex_count', 'unknown')} vertices; smallest feature "
+                        f"{self.text(summary.get('min_feature_size_nm'), 'nm')}."
+                    ],
+                )
+            )
+        return [
+            self.built_over(),
+            FormSection(fields=fields, notes=notes),
+            FormSection(title="View", fields=[self.picture(STAGE_THREE), self.structure()]),
+            self.editing(),
+        ]
+
+    def editing(self) -> FormSection:
+        model, held = self.meso, self.held
+        editor = model.editor()
+        measuring = held.assess is not None
+        measurable = self.usable and meso.measurable(model)
+        busy = "A measure of the outline is running." if measuring else None
+        later = FormNote(id="later", tone="info", lines=[SKETCHER_LATER])
+        if editor is None:
+            outlined = self.usable and (
+                model.profile() is not None or model.states().get("contour") == "built"
+            )
+            actions = [
+                Action(
+                    id="edit",
+                    label="Edit outline",
+                    held=UNLOADED
+                    if not self.loads
+                    else busy or (None if outlined else "Build the outline first."),
+                )
+            ]
+            lines = ["Edit the outline the model holds: stage 4's, or the one it supplies."]
+            if measurable:
+                mapped = model.states().get("symmetry") == "built"
+                actions.append(
+                    Action(
+                        id="seed",
+                        label="Seed from the map",
+                        held=busy or (None if mapped else "Build the density first."),
+                    )
+                )
+                lines.append(
+                    "Where stage 4 blocks the outline, Seed from the map traces a loop from the "
+                    "stored map to edit."
+                )
+            notes = [FormNote(id="edit", tone="info", lines=lines), *self.measured(), later]
+            return FormSection(title="Edit outline", notes=notes, actions=actions)
+        count = len(editor.vertices)
+        parent = (
+            "stage 4's outline"
+            if editor.parent_name.startswith("contour-")
+            else f"the outline {editor.parent_name}"
+        )
+        state = (
+            f"Editing {parent}: {count} vertices, edited, not saved."
+            if editor.changed
+            else f"Editing {parent}: no change yet."
+        )
+        notes = [FormNote(id="state", tone="info", lines=[state])]
+        chosen = held.chosen if held.chosen is not None and held.chosen < count else None
+        fields: list[FormField] = []
+        if chosen is None:
+            notes.append(
+                FormNote(
+                    id="vertex",
+                    tone="info",
+                    lines=[
+                        "Choose a vertex on the map: click it, or press [ and ]. Drag it or "
+                        "press the arrows to move it; double-click an edge to insert one."
+                    ],
+                )
+            )
+        else:
+            r_nm, z_nm = editor.vertices[chosen]
+            fields = [
+                FormField(
+                    id=f"vertex.{axis}",
+                    label=f"Vertex {chosen + 1} of {count}, {axis}",
+                    kind="number",
+                    value=round(float(value), 4),
+                    unit="nm",
+                    step=0.01,
+                )
+                for axis, value in (("r", r_nm), ("z", z_nm))
+            ]
+        none_chosen = "Choose a vertex on the map first." if chosen is None else None
+        actions = [
+            Action(id="insert", label="Insert vertex", held=none_chosen),
+            Action(
+                id="delete",
+                label="Delete vertex",
+                held=none_chosen or ("A loop keeps three vertices." if count <= 3 else None),
+            ),
+            Action(id="undo", label="Undo", held=None if editor.can_undo else "Nothing to undo."),
+            Action(id="redo", label="Redo", held=None if editor.can_redo else "Nothing to redo."),
+            Action(
+                id="measure",
+                label="Measure",
+                held=busy
+                or (
+                    None
+                    if measurable
+                    else "This model reads no structure to measure the outline against."
+                ),
+            ),
+        ]
+        if editor.problem is not None:
+            notes.append(
+                FormNote(
+                    id="problem",
+                    tone="warning",
+                    title="The loop would not load",
+                    lines=[plain(editor.problem)],
+                )
+            )
+        notes += self.measured()
+        name = FormField(
+            id="edit.name",
+            label="Name",
+            kind="text",
+            value=held.name or f"{model.name}-edit",
+            hint="The new continuum model supplies the edited outline.",
+        )
+        saving = (
+            "The loop would not load: correct it first."
+            if editor.problem is not None
+            else None
+            if editor.changed
+            else "Change the outline first."
+        )
+        closing = [
+            Action(
+                id="discard",
+                label="Discard edit\N{HORIZONTAL ELLIPSIS}",
+                confirm="Discard the edited outline? It is not saved; the model keeps its own.",
+            ),
+            Action(id="save", label="Save edit", primary=True, held=saving),
+        ]
+        return FormSection(
+            title="Edit outline",
+            notes=[*notes, later],
+            fields=[*fields, name],
+            actions=[*actions, *closing],
+        )
+
+    def measured(self) -> list[FormNote]:
+        """Return the last measure's answer: running, refused, passed, or each check failed."""
+        answer = self.held.assessed
+        if self.held.assess is not None:
+            return [
+                FormNote(
+                    id="measure",
+                    tone="info",
+                    lines=["Measuring the outline\N{HORIZONTAL ELLIPSIS}"],
+                )
+            ]
+        if answer is None:
+            return []
+        if isinstance(answer, str):
+            return [FormNote(id="measure", tone="error", title="Not measured", lines=[answer])]
+        if answer.passed:
+            return [
+                FormNote(
+                    id="measure", tone="info", lines=["The outline meets every check of stage 4."]
+                )
+            ]
+        lines = []
+        for failure in answer.failures:
+            worded = said(failure.refusal(), self.context.look.text)
+            if worded is None:
+                lines.append(f"{failure.criterion}: {plain(failure.message)}")
+            else:
+                lines.append(f"{worded.title}: {worded.lines[0]}" if worded.lines else worded.title)
+        lines.append("Move the outline at the mark.")
+        count = len(answer.failures)
+        return [
+            FormNote(
+                id="measure",
+                tone="error",
+                title=f"The outline fails {count} check{'s' if count != 1 else ''}",
+                lines=lines,
+            )
+        ]
+
+    def _charge(self) -> list[FormSection]:
+        return [
+            self.conservation(),
+            self.built_over(),
+            self.layer(),
+            self.overlay(),
+            self.residue(),
+        ]
+
+    def conservation(self) -> FormSection:
+        view = self.meso.conservation() if self.usable else None
+        if view is None:
+            built = "charge" in self.stored
+            line = (
+                "The charge record holds no conservation check: no structure deposits it."
+                if built
+                else "No charge is built, so nothing is checked yet."
+            )
+            return FormSection(
+                title="Conservation", notes=[FormNote(id="conservation", tone="info", lines=[line])]
+            )
+        legs = FormTable(
+            id="legs",
+            title="Legs",
+            columns=["Leg", "Relative error, against its tolerance"],
+            rows=[
+                TableRow(
+                    id=f"leg-{k}",
+                    label=leg.name,
+                    lines=[
+                        (
+                            f"{self.text(leg.value)} against {self.text(leg.tolerance)}: "
+                            f"{leg.glyph} {leg.word}"
+                            if leg.value is not None
+                            else leg.word
+                        ),
+                        *([leg.location] if leg.location else []),
+                    ],
+                )
+                for k, leg in enumerate(meso.conservation_rows(view))
+            ],
+        )
+        figures = FormTable(
+            id="figures",
+            title="Charges",
+            columns=["Figure"],
+            rows=[
+                TableRow(
+                    id=f"figure-{k}",
+                    label=figure.name,
+                    lines=[self.text(figure.value, figure.unit)],
+                )
+                for k, figure in enumerate(meso.conservation_figures(view))
+            ],
+        )
+        return FormSection(title="Conservation", tables=[legs, figures])
+
+    def layer(self) -> FormSection:
+        model, held = self.meso, self.held
+        built = "charge" in self.stored
+        layer = FormField(
+            id="look.layer",
+            label="Layer",
+            kind="choice",
+            value=held.layer,
+            choices=[Choice(value=key, label=label) for key, label in LAYER_TITLES.items()],
+            held=None if built else "Build the charge map first.",
+            terms=TERMS["layer"],
+        )
+        fields = [layer]
+        shown = meso.map_range(model, held.layer, held.spans.get(held.layer)) if built else None
+        if shown is not None:
+            fields.append(
+                FormField(
+                    id="map.range",
+                    label="Map range",
+                    kind="number",
+                    value=shown.value,
+                    unit=shown.unit,
+                    changed="value" if shown.typed else None,
+                    resets=shown.typed,
+                    hint=shown.hint,
+                    help="How far the colour scale runs each side of zero.",
+                )
+            )
+        fields.append(self.structure())
+        notes = []
+        if built and held.layer == "deployed":
+            process = meso.render_of(model)
+            if model.charge_record() is None:
+                line = "Build the charge map: the deployed charge is read from its record."
+                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
+            elif model.elements() is None and process is not None and process.running:
+                line = "Drawing the deployed charge\N{HORIZONTAL ELLIPSIS}"
+                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
+            elif model.elements() is None and held.drawing is not None:
+                notes.append(
+                    FormNote(
+                        id="drawing",
+                        tone="error",
+                        title="The deployed charge was not drawn",
+                        lines=[held.drawing],
+                    )
+                )
+        return FormSection(title="View", fields=fields, notes=notes)
+
+    def overlay(self) -> FormSection:
+        overlay, built = self.held.overlay, "charge" in self.stored
+        rows = []
+        for which, title in OVERLAY_TITLES.items():
+            on = which in overlay.shown
+            fields = []
+            if on and overlay.peaks is not None:
+                fields.append(
+                    FormField(
+                        id=f"overlay.{which}",
+                        label=f"Level, {title.lower()}",
+                        kind="number",
+                        value=float(f"{overlay.shown[which]:.3g}"),
+                        unit=VOLUME_UNIT,
+                        resets=True,
+                        hint=f"Largest {meso.figures(overlay.peaks[which])} {VOLUME_UNIT}.",
+                    )
+                )
+            rows.append(
+                TableRow(
+                    id=which,
+                    label=title,
+                    lines=["Drawn at plus and minus its level." if on else "Not drawn."],
+                    fields=fields,
+                    pressed=on,
+                    actions=[
+                        Action(
+                            id=f"overlay:{which}",
+                            label=f"{'Hide' if on else 'Show'} {title.lower()}",
+                            held=None if built else "Build the charge map first.",
+                        )
+                    ],
+                )
+            )
+        lines = [
+            f"Smoothed to {self.text(OVERLAY_SMOOTHING_NM, 'nm')}: each charged atom's Gaussian "
+            "widened to at least that width, drawn over the structure at plus and minus a level."
+        ]
+        if self.held.subunit:
+            lines.append(WEDGE)
+        return FormSection(
+            title="Overlay",
+            notes=[FormNote(id="overlay", tone="info", lines=lines)] if built else [],
+            tables=[FormTable(id="volumes", columns=["Volume"], rows=rows)],
+        )
+
+    def residue(self) -> FormSection:
+        held = self.held
+        charges = self.meso.charges() if "charge" in self.stored else None
+        if charges is None:
+            return FormSection(title="Residue")
+        picked = (
+            f"Residue {held.residue}. Pick another on the map, the molecule or Residues."
+            if held.residue
+            else "Pick a residue on the map, the molecule or Residues."
+        )
+        linked = (
+            "The map, the molecule and Residues are linked."
+            if held.linked
+            else "Not linked: a click on the map or the molecule picks nothing."
+        )
+        actions = [
+            Action(
+                id="unlink" if held.linked else "link", label="Unlink" if held.linked else "Link"
+            )
+        ]
+        if held.residue:
+            actions.append(Action(id="unpick", label="Clear the pick"))
+        return FormSection(
+            title="Residue",
+            notes=[FormNote(id="residue", tone="info", lines=[picked, linked])],
+            actions=actions,
+        )
+
+
+def _grids(model: MesoModel, look: MesoLook, drawn: Plane) -> dict[str, scenes.Grid]:
+    """Return the grid of each picture the map draws, from the stored artefact it pictures."""
+    stored = model.artefacts()
+    grids: dict[str, scenes.Grid] = {}
+    for layer in drawn.layers:
+        identifier = str(layer["id"])
+        if layer["kind"] != "image":
+            continue
+        if identifier in IMAGES:
+            artefact = stored["density" if identifier == "density" else "symmetry"]
+            grids[identifier] = meso.kept(
+                ("grid", identifier, artefact.hash), partial(_section, artefact, identifier)
+            )
+        elif identifier == "lattice":
+            shown, charge = model.charge_map(), stored.get("charge")
+            if shown is not None and charge is not None:
+                grids[identifier] = meso.kept(
+                    ("lattice", charge.hash, look.positive),
+                    partial(_lattice, shown.image, blue=look.positive == "blue"),
+                )
+    return grids
+
+
+def _section(artefact: Artefact, picture: str) -> scenes.Grid:
+    return scenes.grid_of(_picture(artefact, picture))
+
+
+def _lattice(image: ImageModel, *, blue: bool) -> scenes.Grid:
+    import numpy as np
+
+    # Where the lattice carries no charge the canvas shows through, on either theme.
+    values = np.where(np.asarray(image.values) == 0.0, np.nan, image.values)
+    light = "diverging_r" if blue else "diverging"
+    coloured = dataclasses.replace(image, values=values, palette=light)
+    return scenes.grid_of(coloured, dark="diverging_dark_r" if blue else "diverging_dark")
+
+
+def _editor(model: MesoModel) -> ProfileEditor:
+    editor = model.editor()
+    if editor is None:
+        raise InvalidValueError(NO_EDIT)
+    return editor
+
+
+def _index(editor: ProfileEditor, index: object) -> int:
+    if isinstance(index, bool) or not isinstance(index, int):
+        raise InvalidValueError(f"A vertex is a whole number, not {index}.")
+    count = len(editor.vertices)
+    if not 0 <= index < count:
+        raise InvalidValueError(f"The outline has {count} vertices: 0 ≤ index < {count}.")
+    return index
+
+
+def _float(value: object, label: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        raise InvalidValueError(f"{label} is a number, not {value}.")
+    try:
+        return float(value)
+    except ValueError:
+        raise InvalidValueError(f"{label} is a number, not {value}.") from None
 
 
 def _suite_tools() -> tuple[Tool, ...]:
     return next(each for each in SUITES if each.id == NAME).tools
+
+
+def _tool(tool: str) -> Tool:
+    noun = tool.removeprefix(f"{NAME}:")
+    found = next((each for each in _suite_tools() if each.id == noun), None)
+    if found is None:
+        raise UnknownNameError(f"Meso has no tool {tool!r}.")
+    return found
+
+
+def _paths() -> frozenset[str]:
+    return frozenset(path for tool in _suite_tools() for path in tool.fields)

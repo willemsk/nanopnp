@@ -396,7 +396,7 @@ class _Form:
         self.tool = tool
         self.picked = picked
         self.meshed = meshed
-        self.loads = bool(model.body())
+        self.loads = model.loads()
         try:
             listed = model.project.changes("physics", model.name)
         except (*REFUSED, OSError):

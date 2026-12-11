@@ -752,7 +752,7 @@ class _Form:
         self.tool = tool
         self.look = side.look(model)
         self.body = model.body()
-        self.loads = bool(self.body)
+        self.loads = model.loads()
         try:
             found = model.project.changes("molecular", model.name)
         except (*REFUSED, OSError):

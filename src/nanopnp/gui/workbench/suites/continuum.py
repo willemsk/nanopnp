@@ -178,7 +178,7 @@ class ContinuumSide:
         found = _tool(tool)
         model = self.model(context, item)
         with model.keyed_once():
-            sections = _Form(self, context, model, found, self.look(model)).sections()
+            sections = _Form(context, model, found, self.look(model), self.exposing).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
     def states(self, context: Context, item: str) -> object:
@@ -496,19 +496,19 @@ class ContinuumSide:
 class _Form:
     def __init__(
         self,
-        side: ContinuumSide,
         context: Context,
         model: ContinuumModel,
         tool: Tool,
         look: dict[str, Any],
+        exposing: Exposing | None = None,
     ) -> None:
-        self.side = side
+        self.exposing = exposing
         self.context = context
         self.model = model
         self.tool = tool
         self.look = look
         self.body = model.body()
-        self.loads = bool(self.body)
+        self.loads = model.loads()
         try:
             listed = model.project.changes("continuum", model.name)
         except (*REFUSED, OSError):
@@ -887,7 +887,9 @@ class _Form:
         return FormSection(title="Elements", fields=[choice], tables=[bands])
 
     def _exposed(self) -> list[FormSection]:
-        return [self.side.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
+        if self.exposing is None:
+            return []
+        return [self.exposing.section(self.model, loads=self.loads, terms=TERMS[EXPOSE])]
 
 
 def _handle_mark(handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401

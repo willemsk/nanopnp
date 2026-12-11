@@ -99,6 +99,7 @@ __all__ = [
     "Residues",
     "Scene",
     "annotation",
+    "colouring",
     "conservation_figures",
     "conservation_rows",
     "failed_places",
@@ -602,8 +603,8 @@ def annotation(
     return charge_rows(atoms.table, atoms.frame, positive=positive)
 
 
-def _colouring(model: MesoModel, look: MesoLook) -> tuple[str, str]:
-    # What the molecule is coloured by, and a stamp of the held edit where it colours the moves.
+def colouring(model: MesoModel, look: MesoLook) -> tuple[str, str]:
+    """Return what the molecule is coloured by, and the held edit's stamp where it colours them."""
     if look.tool == "outline":
         editor, moved = model.editor(), model.moved()
         if editor is not None and moved is not None and (moved.out or moved.in_):
@@ -626,7 +627,7 @@ def scene_stamp(model: MesoModel, look: MesoLook) -> str:
     charge = model.artefacts().get("charge")
     if charge is not None:
         key = f"{key}-{charge.hash[:12]}"
-    _, edit = _colouring(model, look)
+    _, edit = colouring(model, look)
     return f"{key}-{edit}" if edit else key
 
 
@@ -654,7 +655,7 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     if seen is None:
         return None
     key = scene_stamp(model, look)
-    colour, edit = _colouring(model, look)
+    colour, edit = colouring(model, look)
     alone = look.subunit and seen.chain is not None
     structure_url = address("structure", {"v": key})
     annotation_url = address(
@@ -676,9 +677,11 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
         if which in VOLUMES and level > 0.0
     ]
     wedge = wedge_planes(seen.cut_deg, seen.chain_deg) if alone and volumes else None
+    # The document reads the structure's first frame, its address the frame's.
+    joiner = "&" if "?" in structure_url else "?"
     return Scene(
         overlaid(drawn, volumes, wedge),
-        (structure_url, annotation_url, *(volume.url for volume in volumes)),
+        (f"{structure_url}{joiner}frame=0", annotation_url, *(volume.url for volume in volumes)),
     )
 
 
