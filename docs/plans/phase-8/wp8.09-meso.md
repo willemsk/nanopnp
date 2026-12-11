@@ -280,7 +280,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
 - [x] 1. The seam: the interface's additions, `suites/meso.py`'s names, `SIDES`, `web/plugins/meso/plugin.json`
   (D2, D3, D5 to D7, D9); done when `uv run just web`, `tests/tier1/test_gui_plugins.py` and
   `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 2. The host, `web/src/frame/`: `shown`, `confirm`, `beside`; `docs/guide/plugins.md`, the example (D3, D6,
+- [x] 2. The host, `web/src/frame/`: `shown`, `confirm`, `beside`; `docs/guide/plugins.md`, the example (D3, D6,
   D7); done when `tests/tier1/test_gui_frame.py`, `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass.
   **Executor:** main
 - [ ] 3. The views, `web/plugins/views/map/` and `molecule/view.ts`, and `.claude/scripts/gui/gallery/gallery.py`
