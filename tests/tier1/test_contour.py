@@ -13,7 +13,7 @@ import yaml
 from shapely.geometry import Point, Polygon, box
 
 from nanopnp import Case, Session
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, refusal_of
 from nanopnp.core.stages import create
 from nanopnp.geometry import contour
 from nanopnp.geometry.contour import (
@@ -22,6 +22,7 @@ from nanopnp.geometry.contour import (
     assemble_region,
     canonical,
     close_and_open,
+    condition,
     enforce_spacing,
     exterior,
     extract_loops,
@@ -40,6 +41,8 @@ from nanopnp.geometry.profile import (
     signed_area,
     write_profile,
 )
+from nanopnp.gui.web.checks import Said, said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.artefact import CASE_SCHEMA, Artefact, StageInputs
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.store import Store
@@ -327,6 +330,133 @@ def test_ver55_measure_is_the_gate_without_the_raise() -> None:
         "band",
         "constriction",
     }
+
+
+def _raised(build: object) -> ContourGateError:
+    with pytest.raises(ContourGateError) as caught:
+        build()  # type: ignore[operator]
+    return caught.value
+
+
+def _worded(error: ContourGateError) -> Said:
+    worded = said(refusal_of(error), Look().text)
+    assert worded is not None, error.criterion
+    return worded
+
+
+def _measured(loop: np.ndarray, probe: float) -> tuple[dict[str, object], ContourGateError]:
+    planes = _planes()
+    found = measure(loop, spacing_nm=H, planes_nm=planes, probe_nm=np.full(planes.size, probe))
+    return found.record, found.failures[0]
+
+
+def test_ver51_each_outline_check_carries_its_numbers_and_the_workbench_words_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Each of stage 4's thirteen places, raised as the gate tests above raise it.
+    r_nm, z_nm = _axes()
+    r, z = np.meshgrid(r_nm, z_nm)
+    closed = ((r >= 2.0) & (r <= 3.0) & (z >= 1.0) & (z <= 4.0)).astype(float)
+    closed[(z >= 2.0) & (z <= 2.5) & (r <= 2.0)] = 1.0
+    edge = closed.copy()
+    edge[:, -1] = 1.0
+    edge[(z >= 2.0) & (z <= 2.5)] = 0.0
+    body = box(2.0, 0.0, 3.0, 2.0)
+    island = box(4.0, 0.5, 4.5, 1.0)
+    delta = contour.CLOSING_SPACINGS * H
+    stopped = {
+        "on the axis": _raised(lambda: extract_loops(closed, r_nm, z_nm, 0.25)),
+        "off the map": _raised(lambda: extract_loops(edge, r_nm, z_nm, 0.25)),
+        "nothing above": _raised(
+            lambda: condition(
+                closed,
+                r_nm,
+                z_nm,
+                spacing_nm=H,
+                isolevel=1.5,
+                smoothing="none",
+                simplify_tol_nm=0.0,
+            )
+        ),
+        "nothing kept": _raised(lambda: close_and_open(Polygon(), delta)),
+        "in pieces": _raised(lambda: close_and_open(body.union(island), delta)),
+    }
+    with monkeypatch.context() as patched:
+        # Douglas-Peucker with its topology kept leaves a polygon; a stand-in leaves none.
+        patched.setattr(Polygon, "simplify", lambda *_, **__: Polygon())
+        stopped["simplified"] = _raised(lambda: simplify(_rectangle(), 0.2))
+    short = _failing_loops()["spacing"][0]
+    slot = _failing_loops()["feature"][0]
+    records: dict[str, dict[str, object]] = {}
+    for name, (loop, probe) in {
+        "crossing": (_failing_loops()["bowtie"][0], 1.9),
+        "near the axis": _failing_loops()["axis"],
+        "spacing": (short, 1.9),
+        "pinch": (slot, 1.9),
+        "no plane": (_rectangle() + np.array([0.0, 10.0]), 1.9),
+        "inside": (_rectangle(), 2.1),
+        "outside": (_rectangle(), 0.0),
+    }.items():
+        records[name], stopped[name] = _measured(loop, probe)
+    numbers = {name: dict(error.numbers) for name, error in stopped.items()}
+    worded = {name: _worded(error) for name, error in stopped.items()}
+    titles = {name: each.title for name, each in worded.items()}
+
+    assert numbers["on the axis"] == {
+        "isolevel": 0.25,
+        "closed_spans": 1.0,
+        "z_low_nm": pytest.approx(2.0),
+        "z_high_nm": pytest.approx(2.5),
+        "r_nm": 0.0,
+        "z_nm": pytest.approx(2.25),
+    }
+    assert numbers["off the map"]["edge_r_nm"] == pytest.approx(float(r_nm[-1]))
+    assert (numbers["off the map"]["r_nm"], numbers["off the map"]["z_nm"]) == pytest.approx(
+        stopped["off the map"].location_nm
+    )
+    assert numbers["nothing above"] == {"isolevel": 1.5, "largest": 1.0}
+    assert numbers["nothing kept"] == {"closing_nm": delta}
+    assert numbers["in pieces"]["parts"] == 2
+    assert (numbers["in pieces"]["r_nm"], numbers["in pieces"]["z_nm"]) == pytest.approx(
+        (4.25, 0.75)
+    )
+    assert numbers["simplified"] == {"tolerance_nm": 0.2}
+    assert numbers["crossing"] == {"vertices": 4, "r_nm": 2.5, "z_nm": 0.5}
+    assert (
+        numbers["near the axis"]["clearance_nm"]
+        == records["near the axis"]["axis_clearance"]["value_nm"]
+    )  # type: ignore[index]
+    assert numbers["spacing"]["length_nm"] == records["spacing"]["vertex_spacing"]["value_nm"]  # type: ignore[index]
+    assert numbers["pinch"]["size_nm"] == records["pinch"]["feature_size"]["value_nm"]  # type: ignore[index]
+    assert numbers["no plane"]["planes"] == _planes().size
+    assert -numbers["inside"]["inside_nm"] == records["inside"]["band"]["low"]["value_nm"]  # type: ignore[index]
+    assert numbers["outside"]["outside_nm"] == records["outside"]["band"]["high"]["value_nm"]  # type: ignore[index]
+    assert titles == {
+        "on the axis": "The outline closes on the axis",
+        "off the map": "The outline runs off the map",
+        "nothing above": "Nothing of the map reaches the isolevel",
+        "nothing kept": "Nothing of the map reaches the isolevel",
+        "in pieces": "The outline is in pieces",
+        "simplified": "Simplifying broke the outline",
+        "crossing": "The outline crosses itself",
+        "near the axis": "The outline comes too close to the axis",
+        "spacing": "Two vertices are too close together",
+        "pinch": "The outline pinches too thin",
+        "no plane": "The outline spans no plane of the map",
+        "inside": "The outline cuts into the atoms",
+        "outside": "The outline stands off the atoms",
+    }
+    assert all(len(each.lines) == 2 for each in worded.values())
+    assert {name for name, each in worded.items() if each.field != "geometry.contour.isolevel"} == {
+        "simplified"
+    }
+    assert worded["simplified"].field == "geometry.contour.simplify_tol_nm"
+    assert "z = 2\u202fnm to 2.5\u202fnm" in worded["on the axis"].lines[0]
+    assert "0.1\u202fnm inside the probe radius of 2.1\u202fnm" in worded["inside"].lines[0]
+    assert "(r, z) = (2\u202fnm, 0.025\u202fnm)" in worded["inside"].lines[0]
+    assert (
+        "has 2 vertices" in _worded(_measured(np.array([[2.0, 0.0], [3.0, 1.0]]), 1.9)[1]).lines[0]
+    )
 
 
 def test_ver51_spacing_and_canonical_form() -> None:

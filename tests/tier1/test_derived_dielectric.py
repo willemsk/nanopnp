@@ -18,8 +18,11 @@ from nanopnp.charge.dielectric import (
 )
 from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.charge.stage import check_water_facing, derive_fields
+from nanopnp.core.errors import refusal_of
 from nanopnp.density.grid import RadialGrid
 from nanopnp.geometry.region import RegionRecord, RegionStage, read_region
+from nanopnp.gui.web.checks import said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.resolved import ResolvedCase
@@ -133,10 +136,28 @@ def test_ver59_w_is_the_regions_protein_to_water_boundary(derived) -> None:
     water, membrane_facing = water_facing(record.points(), **_membrane(record))
     check_water_facing(record, water)
     shifted = water + np.array([0.0, 0.05])
-    with pytest.raises(ChargeFieldError, match="midpoint"):
+    with pytest.raises(ChargeFieldError, match="midpoint") as off:
         check_water_facing(record, shifted)
-    with pytest.raises(ChargeFieldError, match="nm long"):
+    with pytest.raises(ChargeFieldError, match="nm long") as long:
         check_water_facing(record, np.concatenate([water, membrane_facing]))
+
+    # Each carries its check and its numbers, and the workbench words it.
+    assert off.value.criterion == long.value.criterion == "water-facing boundary"
+    expected = float(np.hypot(*(water[:, 1] - water[:, 0]).T).sum())
+    found = expected + float(np.hypot(*(membrane_facing[:, 1] - membrane_facing[:, 0]).T).sum())
+    assert dict(long.value.numbers) == {
+        "length_nm": pytest.approx(found, rel=1e-12),
+        "edges_nm": pytest.approx(expected, rel=1e-12),
+    }
+    numbers = dict(off.value.numbers)
+    assert numbers["off_nm"] == pytest.approx(0.05, rel=1e-6)
+    midpoints = 0.5 * (shifted[:, 0] + shifted[:, 1])
+    assert [numbers["r_nm"], numbers["z_nm"]] in midpoints.tolist()
+    worded = [said(refusal_of(error.value), Look().text) for error in (off, long)]
+    assert [each.title if each else None for each in worded] == [
+        "The charge map could not be made"
+    ] * 2
+    assert all(each is not None and "water-facing boundary" in each.lines[0] for each in worded)
 
 
 def test_ver59_the_range_and_registration_gates_pass_and_an_inverted_chi_fails(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Literal, TypeAlias
@@ -17,6 +17,7 @@ from nanopnp.core.errors import (
     MissingFileError,
     NanopnpError,
     RuledValueError,
+    numbered,
     rules_in,
 )
 from nanopnp.core.registry import Registry
@@ -172,7 +173,16 @@ class FieldDocumentError(NanopnpError):
 
 
 class ChargeFieldError(NanopnpError):
-    """A supplied field failed one of the charge gates."""
+    """A charge map's build, or a supplied field, failed one of the charge gates.
+
+    Parameters
+    ----------
+    criterion
+        The check that failed, as ``solid share``; empty where the raise is no named check.
+    numbers
+        What it measured, by name, in the unit the name ends with: ``_nm`` or ``_e``; a count, a
+        share or a relative error has none. A place is ``r_nm`` and ``z_nm``, a plane ``z_nm``.
+    """
 
     exit_code = EXIT_GATE
 
@@ -182,10 +192,14 @@ class ChargeFieldError(NanopnpError):
         quantity: str,
         location: str | None = None,
         *,
+        criterion: str = "",
+        numbers: Mapping[str, float] | None = None,
         case_paths: Sequence[str] = (),
         file: str | None = None,
         rule: Sequence[str] = (),
     ) -> None:
+        self.criterion = criterion
+        self.numbers = numbered(numbers)
         where = f" at {location}" if location is not None else ""
         super().__init__(
             f"Charge gate{where}: {gate}. {quantity}", case_paths=case_paths, file=file, rule=rule
@@ -1040,6 +1054,11 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             quantity=f"|Q_net| is {report.reference_C / ELEMENTARY_CHARGE:.3g} e, a "
             f"net-neutral structure to within {NEUTRAL_Q_NET_E:g} e. Every leg of this check is "
             "relative to it, so no tolerance means anything.",
+            criterion="net charge",
+            numbers={
+                "q_net_e": report.reference_C / ELEMENTARY_CHARGE,
+                "limit_e": NEUTRAL_Q_NET_E,
+            },
             rule=("QR-03",),
         )
     if not report.ring_ratio <= RING_TOL:
@@ -1048,6 +1067,14 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             quantity=f"Its boundary ring reaches {report.ring_ratio:.3g} of its interior maximum, "
             f"against {RING_TOL:g}. The lattice must extend 6 w beyond every atom.",
             location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
+            criterion="lattice extent",
+            numbers={
+                "ratio": report.ring_ratio,
+                "tolerance": RING_TOL,
+                "widths": 6.0,
+                "r_nm": report.ring.r_nm,
+                "z_nm": report.ring.z_nm,
+            },
             rule=("PHY-16",),
         )
     if not report.quadrature_error <= QUADRATURE_TOL:
@@ -1055,6 +1082,12 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             gate="the deposited field's integral depends on the quadrature order",
             quantity=f"It moves by {report.quadrature_error:.3g} of Q_net between the solve's "
             f"order and three orders above it, against {QUADRATURE_TOL:g}.",
+            criterion="quadrature",
+            numbers={
+                "error": report.quadrature_error,
+                "orders": 3.0,
+                "tolerance": QUADRATURE_TOL,
+            },
         )
     if not abs(report.producer_error) <= CONSERVATION_TOL:
         raise ChargeFieldError(
@@ -1063,6 +1096,13 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             f"{report.q_net_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.producer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
             "kernel's: its per-atom renormalisation and its patches.",
+            criterion="producer leg",
+            numbers={
+                "q_grid_e": report.q_grid_C / ELEMENTARY_CHARGE,
+                "q_net_e": report.q_net_C / ELEMENTARY_CHARGE,
+                "error": report.producer_error,
+                "tolerance": CONSERVATION_TOL,
+            },
             rule=("QR-03",),
         )
     if not abs(report.consumer_error) <= CONSERVATION_TOL:
@@ -1072,9 +1112,19 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
             f"lattice's {report.q_grid_C / ELEMENTARY_CHARGE:.9g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
             "projection's: its r weight and the mesh's coverage of the lattice.",
+            criterion="consumer leg",
+            numbers={
+                "q_mesh_e": report.q_mesh_C / ELEMENTARY_CHARGE,
+                "q_grid_e": report.q_grid_C / ELEMENTARY_CHARGE,
+                "error": report.consumer_error,
+                "tolerance": CONSERVATION_TOL,
+            },
             rule=("QR-03",),
         )
-    for side, what in (("grid", "the export lattice"), ("mesh", "the deployed field")):
+    for side, what, named in (
+        ("grid", "the export lattice", "lattice"),
+        ("mesh", "the deployed field", "mesh"),
+    ):
         plane, error = report.worst_plane(side)
         if not error <= CONSERVATION_TOL:
             raise ChargeFieldError(
@@ -1086,6 +1136,13 @@ def check_deposit_conservation(report: DepositConservation) -> DepositConservati
                 f"{report.smoothing_nm:g} nm), against {CONSERVATION_TOL:g}. A globally conserved "
                 "charge can hide a compensating Jacobian error, and this check finds it.",
                 location=f"z = {plane:.4g} nm",
+                criterion=f"cumulative charge ({named})",
+                numbers={
+                    "error": error,
+                    "smoothing_nm": report.smoothing_nm,
+                    "tolerance": CONSERVATION_TOL,
+                    "z_nm": plane,
+                },
                 rule=("PHY-19",),
             )
     return report

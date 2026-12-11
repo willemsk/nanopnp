@@ -10,7 +10,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypeAlias
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core import errors
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError
 from nanopnp.core.stages import MissingExtraError, create
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
@@ -52,7 +53,13 @@ Record: TypeAlias = Any
 
 @dataclass(frozen=True)
 class Refusal:
-    """One criterion a loop fails, as data, with the location it names."""
+    """One criterion a loop fails, as data, with the location it names.
+
+    Parameters
+    ----------
+    numbers
+        What the criterion measured, by name, as :class:`ContourGateError` carries them.
+    """
 
     criterion: str
     measured: str
@@ -60,6 +67,19 @@ class Refusal:
     where: str
     message: str
     location_nm: tuple[float, float] | None
+    numbers: tuple[tuple[str, float], ...] = ()
+
+    def refusal(self) -> errors.Refusal:
+        """Return the failure as a refusal carries it: its words, check and numbers, no rule."""
+        return errors.Refusal(
+            "ContourGateError",
+            self.message,
+            ("geometry.contour.isolevel",),
+            None,
+            EXIT_GATE,
+            criterion=self.criterion,
+            numbers=self.numbers,
+        )
 
 
 @dataclass(frozen=True)
@@ -183,6 +203,7 @@ def _refusal(error: ContourGateError) -> Refusal:
         where=error.where,
         message=str(error),
         location_nm=error.location_nm,
+        numbers=error.numbers,
     )
 
 

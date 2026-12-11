@@ -107,6 +107,13 @@ class SourceAtoms:
         """Return the mean over frames of the summed absolute charge, in e."""
         return math.fsum(abs(value) for value in self.weight_e.tolist())
 
+    def numbers(self, row: int) -> dict[str, float]:
+        """Return the numbers :meth:`label` states of one row: a residue or atom, and a frame."""
+        frame = {"frame": float(self.frame[row])}
+        if self.table is None:
+            return {"atom": float(self.atom[row])} | frame
+        return {"resid": float(self.table.resid[int(self.atom[row])])} | frame
+
     def label(self, row: int) -> str:
         """Return one row as a diagnostic names it: frame, residue, chain and atom."""
         frame = int(self.frame[row])
@@ -172,6 +179,8 @@ def check_charged(atoms: SourceAtoms) -> None:
         raise ChargeFieldError(
             gate="the protonation artefact carries no charged atom",
             quantity="Every atom has q_i = 0, so there is no fixed charge to deposit.",
+            criterion="charged atoms",
+            numbers={"charged": 0.0},
             rule=("PHY-16",),
         )
 
@@ -184,6 +193,8 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
         raise ChargeFieldError(
             gate="the export lattice spacing is not positive (charge.smearing.grid_spacing_nm)",
             quantity=f"The spacing is {spacing_nm} nm. Set a positive spacing.",
+            criterion="lattice spacing",
+            numbers={"spacing_nm": spacing_nm},
             case_paths=("charge.smearing.grid_spacing_nm",),
         )
     if atoms.count == 0:
@@ -194,6 +205,8 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
         raise ChargeFieldError(
             gate="a charged atom has no kernel width",
             quantity=f"{atoms.label(narrowest)} has w = {width} nm. Its radius must be positive.",
+            criterion="kernel width",
+            numbers=atoms.numbers(narrowest) | {"width_nm": width},
             rule=("PHY-16",),
         )
     if not spacing_nm <= 0.5 * width:
@@ -203,6 +216,9 @@ def check_spacing(atoms: SourceAtoms, spacing_nm: float) -> None:
             rule=("PHY-16",),
             quantity=f"The spacing is {spacing_nm:g} nm, and {atoms.label(narrowest)} has "
             f"w = {width:.6g} nm. Set the spacing to at most w/2 = {0.5 * width:.6g} nm.",
+            criterion="lattice spacing",
+            numbers=atoms.numbers(narrowest)
+            | {"spacing_nm": spacing_nm, "width_nm": width, "limit_nm": 0.5 * width},
             case_paths=("charge.smearing.grid_spacing_nm",),
         )
 

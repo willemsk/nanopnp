@@ -300,6 +300,14 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   `gui/web/checks.py` (D11, D13); done when `tests/tier1/test_contour.py`, `tests/tier1/test_charge_deposit.py`,
   `tests/tier1/test_charge_kernel.py`, `tests/tier1/test_derived_dielectric.py`, `tests/tier1/test_meso.py` and
   `tests/tier1/test_gui_assess.py` pass. **Executor:** main
+  > **Outcome — each of the 27 places numbered and worded.** A `_Check` that shares its criterion with another names
+  > the number only its case `carries`. Two places the table gives one title read wrong under it, so each has its
+  > own: *lattice spacing* not positive is *The charge's lattice spacing is not positive*, told from the coarse
+  > lattice by `width_nm`; the outline's places on the axis or the map's edge carry `r_nm` and `z_nm`, and the
+  > cumulative charge's plane `z_nm` alone, for item 6 to mark. `close_and_open`'s radius is `closing_nm`, stage
+  > 4's closing and not `geometry.contour.smoothing`, a choice of filter; the outline's remedies name the isolevel
+  > alone. `assess.Refusal.refusal()` gives a failed measure to `checks.said`. `ResidueCopies.among(present)`
+  > names a residue by its first present copy, in `ResidueCharges`, `ResidueAtoms` and `DensityAtoms`.
 - [ ] 6. The logic moved to `gui/web/meso.py`, `meso_tools.py` and `pages.py` calling it; `plane.py`; the glossary
   (D1, D9, D11 to D13); done when `tests/tier1/test_meso.py`, `tests/tier1/test_meso_charge.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
