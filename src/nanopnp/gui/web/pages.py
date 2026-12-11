@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 from urllib.parse import urlencode
 
 from fastapi import HTTPException
@@ -23,6 +23,7 @@ from nanopnp.gui.render import (
     host_page,
     scene_stem,
 )
+from nanopnp.gui.web import meso
 from nanopnp.gui.web.analysis import AnalysisModel, FieldMap, cut_chart, dark_palette
 from nanopnp.gui.web.analysis_tools import Scales, analysis_page, comparison_maps, map_of
 from nanopnp.gui.web.assets import ASSETS, TOKENS
@@ -35,28 +36,16 @@ from nanopnp.gui.web.molecular import OVERLAY_MOST, MolecularModel
 from nanopnp.gui.web.molview import (
     COLOURINGS,
     REPRESENTATIONS,
-    Isosurfaces,
     annotation,
-    chain_rows,
-    charge_rows,
-    first_frame_pdb,
     frame_count,
-    has_backbone,
-    moved_rows,
-    overlaid,
-    pqr_frame,
-    pqr_pdb,
     scene,
     structure_text,
-    study_side_view,
 )
 from nanopnp.gui.web.physics import PhysicsModel
 from nanopnp.gui.web.physics_tools import physics_page
 from nanopnp.gui.web.plane import COLOURINGS as MESH_COLOURINGS
 from nanopnp.gui.web.plane import (
     IMAGES,
-    charge_ends,
-    charge_plane,
     image_png,
     plane,
     png,
@@ -77,8 +66,6 @@ __all__ = ["ROUTES", "install"]
 STYLESHEETS = (
     '<link rel="stylesheet" href="/tokens.css"><link rel="stylesheet" href="/workbench.css">'
 )
-MESO_COLOURINGS = ("charge", "chain", "moved")
-"""What a Meso scene colours its residues by: their charge, their chain, or an edit's moves."""
 
 
 def _route_of(suite: Suite, tool: Tool) -> Route:
@@ -377,7 +364,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
                 )
             )
 
-    def meso(name: str) -> MesoModel:
+    def meso_model(name: str) -> MesoModel:
         project = shell.bench.project
         if project is None or name not in project.items("continuum"):
             raise HTTPException(404, f"no continuum model {name!r}")
@@ -388,24 +375,23 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
             raise HTTPException(422, f"positive: {positive!r} is not blue or red")
         return cast("Literal['blue', 'red']", positive)
 
+    def look_of(**values: Any) -> meso.MesoLook:  # noqa: ANN401 - a look's fields
+        try:
+            return meso.MesoLook(**values)
+        except InvalidValueError as error:
+            raise HTTPException(422, str(error)) from None
+
     @app.get("/api/meso/{name}/plane")
     def meso_plane(
         name: str, tool: str = "density", image: str = "", residue: str = ""
     ) -> JSONResponse:
         """Serve what Density or Outline draws of a model in stage 1's frame, a residue marked."""
-        if tool not in ("density", "outline"):
+        if tool not in meso.PORE_TOOLS:
             raise HTTPException(422, f"tool: {tool!r} is not density or outline")
-        model = meso(name)
+        model = meso_model(name)
         try:
             with model.keyed_once():
-                atoms = model.residue_atoms() if residue else None
-                markers = [] if atoms is None else atoms.markers(residue)
-                drawn = plane(
-                    model,
-                    tool,
-                    image=image or ("density" if tool == "density" else "mean"),
-                    marked=(atoms.group(residue), markers) if atoms and markers else None,
-                )
+                drawn = meso.plane(model, look_of(tool=tool, image=image, residue=residue))
         except (NanopnpError, ValueError) as error:
             raise HTTPException(422, str(error)) from None
         return JSONResponse(drawn.json())
@@ -415,7 +401,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         """Serve one picture of a model's stages 2 and 3 as a PNG."""
         if layer not in IMAGES:
             raise HTTPException(422, f"layer: {layer!r} is not one of {', '.join(IMAGES)}")
-        found = image_png(meso(name), layer)
+        found = image_png(meso_model(name), layer)
         if found is None:
             raise HTTPException(404, f"the {layer} picture of {name!r} is not built")
         return Response(found, media_type="image/png")
@@ -423,8 +409,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
     @app.get("/api/meso/{name}/atoms")
     def meso_atoms(name: str, r: float, z: float) -> JSONResponse:
         """Serve the residues whose atoms stage 2 smears nearest a point, in kernel widths."""
-        atoms = meso(name).density_atoms()
-        found = [] if atoms is None else atoms.nearest(abs(r), z)
+        found = meso.near(meso_model(name), r, z)
         return JSONResponse([{"key": key, "widths": widths} for key, widths in found])
 
     @app.get("/api/meso/{name}/charge/plane")
@@ -440,28 +425,18 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         ``span``, where above zero, is how far the colour scale runs each side of zero, in the
         layer's unit; by default it opens on the layer's clip.
         """
-        if layer not in ("lattice", "deployed"):
+        if layer not in meso.LAYERS:
             raise HTTPException(422, f"layer: {layer!r} is not lattice or deployed")
-        opened = span if span > 0.0 else None
-        model = meso(name)
+        model = meso_model(name)
+        look = look_of(
+            tool="charge",
+            layer=layer,
+            residue=residue,
+            positive=colours(positive),
+            span=span if span > 0.0 else None,
+        )
         with model.keyed_once():
-            charge = model.artefacts().get("charge")
-            charges = model.charges()
-            markers = charges.markers(residue) if charges is not None and residue in charges else []
-            digest = "" if charge is None else charge.hash[:12]
-            spanned = "" if opened is None else f"&span={opened:.6g}"
-            drawn = charge_plane(
-                model.charge_map(),
-                model.conservation(),
-                image_url=(
-                    f"/api/meso/{name}/charge/image?positive={positive}&v={digest}{spanned}"
-                ),
-                positive=colours(positive),
-                deployed=model.elements(),
-                layer="deployed" if layer == "deployed" else "lattice",
-                picked=(residue, markers) if markers else None,
-                span=opened,
-            )
+            drawn = meso.plane(model, look)
         return JSONResponse(drawn.json())
 
     @app.get("/api/meso/{name}/charge/image")
@@ -474,7 +449,7 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         """
         if middle not in ("light", "dark"):
             raise HTTPException(422, f"middle: {middle!r} is not light or dark")
-        shown = meso(name).charge_map()
+        shown = meso_model(name).charge_map()
         if shown is None:
             raise HTTPException(404, f"continuum model {name!r} stores no charge lattice")
         import numpy as np
@@ -497,18 +472,14 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
     @app.get("/api/meso/{name}/residues")
     def meso_residues(name: str, r: float, z: float) -> JSONResponse:
         """Serve the residues that add most charge at a point of the map, the most first."""
-        charges = meso(name).charges()
+        charges = meso_model(name).charges()
         found = [] if charges is None else charges.at(r, z)
         return JSONResponse([{"key": key, "e_per_nm3": value} for key, value in found])
 
     @app.get("/api/meso/{name}/structure")
     def meso_structure(name: str) -> Response:
-        """Serve the model's atoms as PDB text: its protonated first frame, else its PQR."""
-        model = meso(name)
-        table = model.table()
-        pqr = None if table is not None else pqr_frame(model.pqr())
-        text = first_frame_pdb(table) if table is not None else "" if pqr is None else pqr_pdb(pqr)
-        return Response(text, media_type="chemical/x-pdb")
+        """Serve the model's atoms as PDB text: protonated, else its PQR's, else stage 1's."""
+        return Response(meso.structure(meso_model(name)), media_type="chemical/x-pdb")
 
     @app.get("/api/meso/{name}/annotation")
     def meso_annotation(name: str, colour: str = "charge", positive: str = "blue") -> JSONResponse:
@@ -516,23 +487,12 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
 
         ``moved`` colours the residues the held edit of the outline moves, every copy, each way.
         """
-        if colour not in MESO_COLOURINGS:
+        if colour not in meso.COLOURINGS:
             raise HTTPException(
-                422, f"colour: {colour!r} is not one of {', '.join(MESO_COLOURINGS)}"
+                422, f"colour: {colour!r} is not one of {', '.join(meso.COLOURINGS)}"
             )
-        model = meso(name)
-        table = model.table()
-        pqr = None if table is not None else pqr_frame(model.pqr())
-        if colour == "chain":
-            return JSONResponse(chain_rows(table, pqr))
-        if colour == "moved":
-            moved, atoms = model.moved(), model.residue_atoms()
-            if moved is None or atoms is None:
-                return JSONResponse([])
-            out = {copy for key in moved.out for copy in atoms.copies(key)}
-            into = {copy for key in moved.in_ for copy in atoms.copies(key)}
-            return JSONResponse(moved_rows(table, pqr, out, into))
-        return JSONResponse(charge_rows(table, pqr, positive=colours(positive)))
+        rows = meso.annotation(meso_model(name), colour, positive=colours(positive))
+        return JSONResponse(rows)
 
     @app.get("/api/meso/{name}/volume")
     def meso_volume(name: str, which: str = "full") -> Response:
@@ -542,70 +502,49 @@ def install(app: FastAPI, shell: Shell, secret: str) -> None:  # noqa: C901
         """
         if which not in VOLUMES:
             raise HTTPException(422, f"which: {which!r} is not one of {', '.join(VOLUMES)}")
-        text = meso(name).volume_text(which)
+        text = meso_model(name).volume_text(which)
         if text is None:
             raise HTTPException(404, f"continuum model {name!r} deposits no charge to overlay")
         return Response(text, media_type="text/plain")
 
     @app.get("/api/meso/{name}/scene")
-    def meso_scene(  # noqa: PLR0913
+    def meso_scene(
         name: str,
-        colour: str = "charge",
+        tool: str = "charge",
         positive: str = "blue",
         v: str = "",
         subunit: int = 0,
         full: float = 0.0,
         revolved: float = 0.0,
-        edit: str = "",
         representation: str = "",
     ) -> JSONResponse:
         """Serve the scene of a model's molecule from the side, cut at the axis or one subunit.
 
         ``full`` and ``revolved``, where above zero, draw that overlay volume's two isosurfaces
-        at plus and minus that level, in e/nm^3. ``edit`` names the held edit the ``moved``
-        colouring is drawn for, so a new edit takes a new annotation and the same structure.
-        ``representation`` is one of Mol*'s looks; by default a cartoon, or balls where the
-        atoms hold no backbone.
+        at plus and minus that level, in e/nm^3. ``v`` is the scene's stamp, which a new drawing
+        changes. ``representation`` is one of Mol*'s looks; by default a cartoon, or balls where
+        the atoms hold no backbone.
         """
-        if colour not in MESO_COLOURINGS:
-            raise HTTPException(
-                422, f"colour: {colour!r} is not one of {', '.join(MESO_COLOURINGS)}"
-            )
         if representation and representation not in REPRESENTATIONS:
             raise HTTPException(
                 422,
                 f"representation: {representation!r} is not one of {', '.join(REPRESENTATIONS)}",
             )
-        model = meso(name)
-        table = model.table()
-        pqr = None if table is not None else pqr_frame(model.pqr())
-        seen = study_side_view(table, pqr)
-        if seen is None:
-            return JSONResponse(None)
-        alone = bool(subunit) and seen.chain is not None
-        painted = f"colour={colour}&positive={colours(positive)}&v={v}&edit={edit}"
-        ends = charge_ends(colours(positive))
-        drawn = scene(
-            None,
-            structure_url=f"/api/meso/{name}/structure?v={v}",
-            annotation_url=f"/api/meso/{name}/annotation?{painted}",
-            # Atoms with no backbone, as a fixture's charges, draw as balls: a cartoon
-            # draws nothing of them.
-            representation=representation
-            if representation
-            else "cartoon"
-            if has_backbone(table, pqr)
-            else "spacefill",
-            # A pore of two chains or more is cut at its axis; fewer are seen whole.
-            clip=not alone and seen.chain is not None,
-            side_on=replace(seen, alone=alone),
+        model = meso_model(name)
+        look = look_of(
+            tool=tool,
+            positive=colours(positive),
+            subunit=bool(subunit),
+            overlay=(("full", full), ("revolved", revolved)),
+            representation=representation,
         )
-        volumes = [
-            Isosurfaces(f"/api/meso/{name}/volume?which={which}&v={v}", level, *ends)
-            for which, level in (("full", full), ("revolved", revolved))
-            if level > 0.0
-        ]
-        return JSONResponse(overlaid(drawn, volumes))
+
+        def address(what: str, query: Mapping[str, str]) -> str:
+            return f"/api/meso/{name}/{what}?{urlencode(query)}"
+
+        with model.keyed_once():
+            drawn = meso.scene(model, look, address)
+        return JSONResponse(None if drawn is None else drawn.document)
 
     def pump() -> None:
         # The server's one queue: each build, run and sweep member waits for a slot here.
