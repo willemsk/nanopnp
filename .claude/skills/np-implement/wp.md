@@ -56,10 +56,11 @@ the body. Tick the item `[x]` in its own commit: a tick names no commit, so a re
 session then resumes from the first unticked item. Set an item's task `in_progress` when you start it
 and `completed` when its commit lands; a deferred item's task is `deleted`, its reason in the plan. The gate hook runs lint, format, the records'
 check and types and no test (RUL-p822-1): run the item's test files yourself (`uv run pytest <files>`)
-before its commit. Run browser test files spread over the workers, as `CLAUDE.md`'s parallel row says
-but with `--dist load`: CI's `--dist loadfile` holds a whole file on one worker, so
-`tests/tier1/test_gui_screens.py` takes 493 s there and 176 s spread (`docs/project/carry-time.md`). It refuses a failing commit and remembers a pass, so you can split a gated tree into
-several commits. Where this file or
+before its commit. The hook refuses a failing commit and remembers a pass, so you can split a gated
+tree into several commits. Run browser test files spread over the workers, as `CLAUDE.md`'s parallel
+row says but with `--dist load`: CI's `--dist loadfile` holds a whole file on one worker, so
+`tests/tier1/test_gui_screens.py` took 493 s under it on the 4-core host and 176 s spread
+(`docs/project/carry-time.md`). Where this file or
 `finish.md` says to gate and push, a session run directly lands as the core says; a helper of
 `/np-carry` commits and hands back with `land: yes`, and the main session lands (§8.2.56 BF11).
 

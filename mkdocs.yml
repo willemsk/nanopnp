@@ -475,7 +475,6 @@ nav:
       - Modularity findings: _generated/project/modularity-findings.md
       - Architecture survey: project/architecture-survey.md
       - Ground-up review: project/ground-up-review.md
-      - Carry time: project/carry-time.md
       - "Ground-up review, appendices":
           - How it was made: project/ground-up-review/method.md
           - Blind design A: project/ground-up-review/design-a.md
@@ -485,6 +484,7 @@ nav:
           - Today's alternatives: project/ground-up-review/technologies.md
           - The walk: project/ground-up-review/walk.md
           - The challenge: project/ground-up-review/challenge.md
+      - Carry time: project/carry-time.md
       - Modularity measurements: _generated/project/modularity-measurements.md
       - Architecture: _generated/project/architecture.md
       - Review register: _generated/project/review-register.md
