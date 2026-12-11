@@ -105,9 +105,8 @@ SKETCHER_LATER = (
     "sketcher in a later phase."
 )
 WEDGE = (
-    "One subunit: each surface is cut to the subunit's wedge of the ring, by two planes through "
-    "the axis half a subunit's angle each side of its centre. Where subunits interlock, the "
-    "wedge holds some of a neighbour's charge."
+    "The overlay shows the charge inside this subunit's wedge of the ring. Where the chains "
+    "interlock, the wedge holds what lies in it of a neighbour's charge."
 )
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
@@ -287,7 +286,10 @@ class MesoSide:
                 bar=_bar(look.positive) if colour == "charge" else None,
                 pick=f"{NAME}/pick" if pickable else None,
                 context=where,
-                switches=[{"id": "subunit", "label": "One subunit", "on": look.subunit}],
+                # A structure of fewer than two chains has no subunit to draw alone.
+                switches=[{"id": "subunit", "label": "One subunit", "on": look.subunit}]
+                if drawn.ring
+                else None,
                 keys=keys or None,
                 switch=f"{NAME}/switch",
             )
@@ -1189,6 +1191,7 @@ class _MesoForm(_Form):
             self.built_over(),
             self.layer(),
             self.overlay(),
+            *self.wedge(),
             self.residue(),
         ]
 
@@ -1327,13 +1330,17 @@ class _MesoForm(_Form):
             f"Smoothed to {self.text(OVERLAY_SMOOTHING_NM, 'nm')}: each charged atom's Gaussian "
             "widened to at least that width, drawn over the structure at plus and minus a level."
         ]
-        if self.held.subunit:
-            lines.append(WEDGE)
         return FormSection(
             title="Overlay",
             notes=[FormNote(id="overlay", tone="info", lines=lines)] if built else [],
             tables=[FormTable(id="volumes", columns=["Volume"], rows=rows)],
         )
+
+    def wedge(self) -> list[FormSection]:
+        # The overlay's rows come first; the wedge they are cut to is said under them.
+        if not (self.held.subunit and self.held.overlay.shown):
+            return []
+        return [FormSection(notes=[FormNote(id="wedge", tone="info", lines=[WEDGE])])]
 
     def residue(self) -> FormSection:
         held = self.held
