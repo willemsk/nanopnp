@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, execute, opened, read, served, still
+from gui_views import Served, browser, drawn_points, execute, opened, read, served, still
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.scenes import display_of
@@ -258,24 +258,19 @@ def _molecule(page: Page) -> dict[str, Any]:
 def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page: Page) -> None:
     _write(page, "gallery/clear", {})
     _molecule(page)
-    box = page.locator(f"{_panel(MOLECULE)} canvas").bounding_box()
-    assert box is not None
-    # The tiny helix fills the middle of the fitted view: the first point on it is clicked, once the
-    # view has stopped fitting.
+    # The tiny helix is clicked where the fitted view draws it, once the view has stopped fitting:
+    # a thin strip that a fixed pattern of points about the middle can miss. A hit is written
+    # after a round trip and a draw that a loaded runner stretches: each click is given time to be
+    # written before the next is made.
     still(page, MOLECULE)
+    points = drawn_points(page, MOLECULE)
+    assert points
     found: list[str] = []
-    for ring in range(8):
-        for dx, dy in {(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)}:
-            page.mouse.click(
-                box["x"] + box["width"] / 2 + dx * 6, box["y"] + box["height"] / 2 + dy * 6
-            )
-            # A hit is written after a round trip and a draw that a loaded runner stretches: each
-            # click is given time to be written before the next is made.
-            for _ in range(CLICK_SETTLE_POLLS):
-                page.wait_for_timeout(100)
-                found = read(page, "gallery/molecule")["picked"]
-                if found:
-                    break
+    for x, y in points:
+        page.mouse.click(x, y)
+        for _ in range(CLICK_SETTLE_POLLS):
+            page.wait_for_timeout(100)
+            found = read(page, "gallery/molecule")["picked"]
             if found:
                 break
         if found:

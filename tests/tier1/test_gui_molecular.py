@@ -31,7 +31,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, read, still
+from gui_views import Served, browser, drawn_points, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -304,23 +304,17 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     )
     by_keys = _picked(page, structure)
 
+    # A residue is clicked where the fitted view draws one, once the view has stopped fitting. A
+    # click is drawn after a round trip to the server that a loaded runner stretches.
     still(page, structure)
-    canvas = page.locator(f"[data-view-id='{structure}'] canvas").bounding_box()
-    assert canvas is not None
+    points = drawn_points(page, structure)
+    assert points
     clicked: list[str] = by_keys
-    # The pore fills the middle of the fitted view: the first point on a residue is clicked. A click
-    # is drawn after a round trip to the server that a loaded runner stretches.
-    for ring in range(1, 10):
-        for dx, dy in [(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)]:
-            page.mouse.click(
-                canvas["x"] + canvas["width"] / 2 + dx * 12,
-                canvas["y"] + canvas["height"] / 2 + dy * 12,
-            )
-            for _ in range(CLICK_SETTLE_POLLS):
-                page.wait_for_timeout(100)
-                clicked = _picked(page, structure)
-                if clicked and clicked != by_keys:
-                    break
+    for x, y in points:
+        page.mouse.click(x, y)
+        for _ in range(CLICK_SETTLE_POLLS):
+            page.wait_for_timeout(100)
+            clicked = _picked(page, structure)
             if clicked and clicked != by_keys:
                 break
         if clicked and clicked != by_keys:

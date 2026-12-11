@@ -8,6 +8,8 @@ gallery, ``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build
 from __future__ import annotations
 
 import importlib.util
+import io
+import math
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -17,7 +19,9 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
+import numpy as np
 import pytest
+from PIL import Image
 from test_gui_screens import CLI, _launch, _start, _stop
 from test_gui_workbench import require_front_end
 
@@ -153,3 +157,45 @@ def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000)
         arg=[view, quiet_ms],
         timeout=timeout_ms,
     )
+
+
+# A pixel is drawn where its colour lies this far from the background's, per channel summed; it is
+# deep in the drawing where every pixel within DEPTH of it is drawn too.
+INK = 60
+DEPTH = 3
+
+
+def drawn_points(
+    page: Page, view: str, count: int = 24, spacing_px: float = 8.0
+) -> list[tuple[float, float]]:
+    """Return page points deep inside what ``view``'s canvas draws, nearest its middle first.
+
+    A click at one lands on the drawing wherever the camera's fit has put it on the canvas. The
+    background is the canvas's commonest colour; at most ``count`` points, ``spacing_px`` apart.
+    """
+    canvas = page.locator(f'[data-view-id="{view}"] canvas')
+    box = canvas.bounding_box()
+    assert box is not None
+    shot = np.asarray(Image.open(io.BytesIO(canvas.screenshot())).convert("RGB"), dtype=np.int64)
+    packed = (shot[..., 0] << 16) | (shot[..., 1] << 8) | shot[..., 2]
+    colours, counts = np.unique(packed, return_counts=True)
+    background = colours[np.argmax(counts)]
+    back = np.array([background >> 16, (background >> 8) & 255, background & 255])
+    ink = np.abs(shot - back).sum(axis=2) > INK
+    deep = ink.copy()
+    for dy in range(-DEPTH, DEPTH + 1):
+        for dx in range(-DEPTH, DEPTH + 1):
+            deep &= np.roll(np.roll(ink, dy, axis=0), dx, axis=1)
+    rows, cols = np.nonzero(deep)
+    if rows.size == 0:
+        return []
+    scale = shot.shape[1] / box["width"]
+    order = np.argsort((rows - rows.mean()) ** 2 + (cols - cols.mean()) ** 2)
+    points: list[tuple[float, float]] = []
+    for index in order:
+        point = (box["x"] + (cols[index] + 0.5) / scale, box["y"] + (rows[index] + 0.5) / scale)
+        if all(math.dist(point, kept) >= spacing_px for kept in points):
+            points.append(point)
+            if len(points) == count:
+                break
+    return points
