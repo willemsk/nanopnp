@@ -108,6 +108,9 @@ class Action(_Part):
     field
         A case path of the form's item: the host draws the action as a link that shows that
         field and focuses it, and writes nothing.
+    confirm
+        A question the host asks first, in its dialog: the write is sent only where the user
+        confirms it.
     """
 
     id: str
@@ -116,6 +119,7 @@ class Action(_Part):
     primary: bool = False
     held: str | None = None
     field: str | None = None
+    confirm: str | None = None
 
 
 class FormNote(_Part):

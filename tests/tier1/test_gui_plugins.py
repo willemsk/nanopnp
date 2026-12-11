@@ -195,6 +195,7 @@ def test_ver101_the_workbenchs_own_plugin_lists_every_plugin_in_its_named_panel(
         "about",
         "views",
         "continuum",
+        "meso",
         "molecular",
         "physics",
         "example",

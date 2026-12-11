@@ -57,7 +57,10 @@ __all__ = [
     "MapHead",
     "Marks",
     "MoleculeBar",
+    "MoleculeKey",
     "MoleculeScene",
+    "MoleculeSwitch",
+    "MoleculeWrites",
     "Panel",
     "PickWrites",
     "PlotScene",
@@ -262,12 +265,14 @@ class Vertices(_Head):
 
     ``closed`` joins the last to the first. ``layer`` names the scene's layer that draws the
     outline: the map hides it while a vertex is dragged and draws the outline's edges from the
-    marks, following the pointer, until the scene is read again.
+    marks, following the pointer, until the scene is read again. ``chosen`` is the index of the
+    vertex the server holds chosen; None leaves the choice to the page.
     """
 
     points: list[tuple[float, float]]
     closed: bool = True
     layer: str | None = None
+    chosen: int | None = None
 
 
 class HandleMark(_Head):
@@ -285,7 +290,11 @@ class HandleMark(_Head):
 
 
 class Writes(_Head):
-    """The writes, ``<plugin>/<name>``, that place a probe, move a mark, pick and clear."""
+    """The writes, ``<plugin>/<name>``, that place a probe, move a mark, pick and clear.
+
+    ``choose``, ``insert`` and ``remove`` choose a vertex, insert one at the midpoint of an edge
+    and remove one: the map's keys and its double click send them.
+    """
 
     probe: str | None = None
     cut: str | None = None
@@ -293,6 +302,9 @@ class Writes(_Head):
     handle: str | None = None
     pick: str | None = None
     clear: str | None = None
+    choose: str | None = None
+    insert: str | None = None
+    remove: str | None = None
 
 
 class Marks(_Head):
@@ -343,11 +355,33 @@ class PickWrites(_Head):
     pick: str | None = None
 
 
+class MoleculeSwitch(_Head):
+    """A toggle button of the molecule's strip: its id, its label and whether it is pressed."""
+
+    id: str
+    label: str
+    on: bool
+
+
+class MoleculeKey(_Head):
+    """One entry of the key beside a molecule's bar: its text in its colour, ``#rrggbb``."""
+
+    text: str
+    colour: str
+
+
+class MoleculeWrites(PickWrites):
+    """The writes of a molecule: a residue picked, and a switch pressed, ``{id, on}``."""
+
+    switch: str | None = None
+
+
 class MoleculeScene(_Head):
     """A molecule's MolViewSpec document, its files' addresses, background, picks and bar.
 
     ``background`` is ``#rrggbb`` or ``theme``, the page's plot canvas. ``picked`` holds the
-    residues drawn selected, each ``<chain>:<number><insertion code>``.
+    residues drawn selected, each ``<chain>:<number><insertion code>``. ``switches`` are toggle
+    buttons of the molecule's strip, and ``keys`` a key beside the bar.
     """
 
     document: dict[str, Any]
@@ -356,7 +390,9 @@ class MoleculeScene(_Head):
     topics: list[str]
     picked: list[str] = Field(default_factory=list)
     bar: MoleculeBar | None = None
-    writes: PickWrites = Field(default_factory=PickWrites)
+    switches: list[MoleculeSwitch] | None = None
+    keys: list[MoleculeKey] | None = None
+    writes: MoleculeWrites = Field(default_factory=MoleculeWrites)
     context: dict[str, str] = Field(default_factory=dict)
 
 
@@ -840,6 +876,7 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
     vertices: Sequence[tuple[float, float]] | None = None,
     closed: bool = True,
     outline: str | None = None,
+    chosen: int | None = None,
     handles: Iterable[Mapping[str, object]] = (),
     writes: Mapping[str, str],
     topics: Sequence[str] = (),
@@ -849,7 +886,8 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
 
     Each probe is ``{r_nm, z_nm, value, text}``, its value None outside the field; each cut
     ``{id, axis, at_nm, text}``. ``vertices`` are an outline's in their order, ``closed`` where
-    the last joins the first, and ``outline`` the scene's layer that draws them (`Vertices`).
+    the last joins the first, ``outline`` the scene's layer that draws them, and ``chosen`` the
+    vertex the server holds chosen (`Vertices`).
     Each handle is ``{id, label, axis, at_nm, span_nm, text}`` (`HandleMark`).
     ``topics`` are those whose writes make the map read its marks again, and ``context`` the
     values the map sends back with each write.
@@ -868,7 +906,12 @@ def marks(  # noqa: PLR0913 - each mark kind is a keyword of its own
         cuts=list(cuts),
         vertices=None
         if vertices is None
-        else {"points": [tuple(p) for p in vertices], "closed": closed, "layer": outline},
+        else {
+            "points": [tuple(p) for p in vertices],
+            "closed": closed,
+            "layer": outline,
+            "chosen": chosen,
+        },
         handles=list(handles),
         writes=dict(writes),
         topics=list(topics),
@@ -950,7 +993,7 @@ def plot(
     return scene.model_dump(mode="json")
 
 
-def molecule(
+def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     document: Mapping[str, Any],
     files: Mapping[str, str],
     *,
@@ -960,12 +1003,17 @@ def molecule(
     bar: Mapping[str, Any] | None = None,
     pick: str | None = None,
     context: Mapping[str, str] | None = None,
+    switches: Iterable[Mapping[str, object]] | None = None,
+    keys: Iterable[Mapping[str, str]] | None = None,
+    switch: str | None = None,
 ) -> dict[str, Any]:
     """Return a MolViewSpec document as the molecule's scene.
 
     ``files`` gives each address the document names by the address, relative to the page, the
     view reads it from; the view swaps each for the file it read. ``pick`` names the write a
-    residue clicked is sent to, with ``context`` and its key.
+    residue clicked is sent to, with ``context`` and its key. ``switches`` are the strip's
+    toggle buttons, each ``{id, label, on}``, whose press is sent to ``switch`` with ``context``,
+    its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
     """
     if background != "theme" and _HEX.fullmatch(background) is None:
         raise InvalidValueError(
@@ -979,7 +1027,9 @@ def molecule(
         topics=list(topics),
         picked=list(picked),
         bar=None if bar is None else dict(bar),
-        writes={"pick": pick},
+        switches=None if switches is None else [dict(each) for each in switches],
+        keys=None if keys is None else [dict(each) for each in keys],
+        writes={"pick": pick, "switch": switch},
         context=dict(context or {}),
     ).model_dump(mode="json")
 
