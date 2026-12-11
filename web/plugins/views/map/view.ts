@@ -245,8 +245,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let pending: MarksDrawn["pending"] = null;
   let chosen: Chosen | null = null;
   let dragged: MarksDrawn["dragged"] = null;
-  // A mark held under the pointer: the map keeps its camera through a resize till the release, so that the
-  // readout growing as the press chooses the mark does not fit the map again and move the mark from under it.
+  // A mark held under the pointer: each pixel keeps its point through a resize till the release, so that the
+  // readout growing as the press chooses the mark neither fits the map again nor moves the mark from under it.
   let holding = false;
   // While a vertex is dragged, and until the scene is read again after its write, the marks draw the
   // outline's edges and the scene's layer that draws it is hidden.
@@ -283,10 +283,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const place = (): void => {
     const { width, height } = root.getBoundingClientRect();
+    const before = at.plot;
     at = layout(width, height, scene !== null && hasColumn(scene));
     Furniture.place(plot, at.plot);
     drawing.resize(at.plot.width, at.plot.height);
-    if ((fitted && !holding) || camera === null) fit();
+    if (holding && camera !== null) {
+      // The plot keeps its top left corner as it resizes: each pixel keeps its point, so the held mark stays
+      // under the pointer rather than moving by half the readout's new line.
+      const { centre, scale } = camera;
+      camera = {
+        centre: [
+          centre[0] + (at.plot.width - before.width) / (2 * scale),
+          centre[1] + (before.height - at.plot.height) / (2 * scale),
+        ],
+        scale,
+      };
+    } else if (fitted || camera === null) fit();
   };
 
   const drawMarks = (): void => {
@@ -406,11 +418,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return writing;
   };
 
-  const listenMarks = (topics: string[]): void => {
+  // Listen on the marks' topics; returns whether any is newly listened on.
+  const listenMarks = (topics: string[]): boolean => {
     const key = [...topics].sort().join("\n");
-    if (key === marksListening.key) return;
+    if (key === marksListening.key) return false;
     for (const stop of marksListening.stop) stop();
     marksListening = { key, stop: topics.map((topic) => workbench.server.on(topic, () => void readMarks())) };
+    return topics.length > 0;
   };
 
   async function readMarks(): Promise<void> {
@@ -423,6 +437,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     marksAsked += 1;
     const asked = marksAsked;
+    const heard = workbench.server.heard();
     try {
       const found = await workbench.server.read<Marks>(name, own);
       if (disposed || asked !== marksAsked) return;
@@ -439,12 +454,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         } else if (chosen?.kind === "vertex") chosen = null;
       }
       root.setAttribute("aria-keyshortcuts", keysOf(found.writes));
-      listenMarks(found.topics ?? []);
+      const fresh = listenMarks(found.topics ?? []);
       refreshStrip();
       announce(found);
       drawMarks();
       workbench.views.changed(context.id);
       workbench.drawn(context.id);
+      // A write heard before its topics were listened on may be newer than the marks read.
+      if (fresh && workbench.server.heard() !== heard) void readMarks();
     } catch (error) {
       if (!disposed) line.set(`The marks were refused: ${reasonOf(error)}`);
     }

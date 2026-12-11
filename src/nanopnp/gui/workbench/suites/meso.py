@@ -81,7 +81,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.artefact import Artefact
 
-__all__ = ["LOOK", "NAME", "POLL_S", "SCENE_TOPICS", "TOPIC", "MesoSide"]
+__all__ = ["CHOSEN", "LOOK", "NAME", "POLL_S", "SCENE_TOPICS", "TOPIC", "MesoSide"]
 
 NAME = "meso"
 """The plugin Meso's front end reads and writes through."""
@@ -89,6 +89,10 @@ NAME = "meso"
 LOOK = "meso:look"
 """The topic of a change of what Meso's views show that no file holds: the tool shown, a pick, a
 probe, the picture, the overlay or the held edit of the outline."""
+
+CHOSEN = "meso:chosen"
+"""The topic of the vertex chosen alone, which the marks and the form show and no scene draws:
+a press that chooses the vertex it drags reads no scene again."""
 
 SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings", LOOK)
 """The topics on which Meso's views read their scenes again."""
@@ -210,7 +214,7 @@ class MesoSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue", LOOK],
+                topics=[TOPIC, "frame:queue", LOOK, CHOSEN],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -358,7 +362,7 @@ class MesoSide:
         shown = self.model(context, model)
         held = self.held(shown)
         where = {"root": str(shown.project.root), "model": shown.name}
-        topics = [TOPIC, LOOK]
+        topics = [TOPIC, LOOK, CHOSEN]
         if held.tool == "outline":
             editor = shown.editor()
             if editor is None:
@@ -525,7 +529,7 @@ class MesoSide:
         shown = self.model(context, model)
         editor = _editor(shown)
         self.held(shown).chosen = None if index is None else _index(editor, index)
-        context.changed(LOOK)
+        context.changed(CHOSEN)
         return True
 
     def insert(self, context: Context, root: str, model: str, edge: int) -> object:
