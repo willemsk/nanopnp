@@ -17,7 +17,8 @@ generated:
 
 ## Where the per-push suite's time goes
 
-Measured on the 4-core cloud host on 10 and 11 December 2026, at `e08f578`, with the push gate's
+Measured on the 4-core cloud host on 10 and 11 December 2026, before at `e08f578` and after at
+`24141b1`, with the push gate's
 environment: `-n auto --dist loadfile`, one BLAS thread per worker, `NPY_DISABLE_CPU_FEATURES` set
 **[verified][^pr822]**.
 

@@ -61,7 +61,8 @@ built here, serially.
 
 **One commit per work item.** An item is done when the tests of its done-criterion pass; where it
 names the land's push gate, when the test files the item touches pass, with any `ci` test file its code
-reaches, which the land leaves to CI (RUL-p822-2), and the land runs the rest. Use a
+reaches, which the land leaves to CI (RUL-p822-2), a browser test under `NANOPNP_REQUIRE_BROWSER=1`
+so that it cannot pass by skipping, and the land runs the rest. Use a
 conventional prefix, end the subject with `(WP<n> item <k>)`, and put the requirement identifier in
 the body. Tick the item `[x]` in its own commit: a tick names no commit, so a rebase moves none
 (§8.4.4). A checkpoint ticks itself. A later

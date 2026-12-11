@@ -141,7 +141,7 @@ fresh `np-builder` in its own worktree (RUL-p817-2), from which the main session
    conflict means the split missed a shared file: resolve it by hand and name the files in the join's
    commit body, or a chore's PR body, for the review to read.
 2. Run the lanes' test files together once, where they take under about 4 minutes; the land's push
-   gate runs the rest on the joined tree.
+   gate runs the rest on the joined tree, and CI the `ci` tests.
 3. Tick each joined lane item and the join item in one commit, `docs: join lanes A and B (WP<n> item
    <j>)`, with the records from the workers' replies. An item a worker stopped on stays unticked and
    is built serially after the join, as `main`; a chore ticks nothing and makes such a piece itself
