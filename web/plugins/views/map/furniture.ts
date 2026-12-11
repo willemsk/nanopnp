@@ -568,7 +568,9 @@ export class Furniture {
       const tag = marks?.vertices?.closed === false ? "polyline" : "polygon";
       parts.push(shape(tag, { points, "data-outline": "moving" }, "np-map-outline"));
     }
-    vertices.forEach(([r, z], index) => {
+    // The chosen vertex is drawn last, over the neighbours that crowd it on a loop of many vertices.
+    let chosenSquare: SVGElement | null = null;
+    for (const [index, [r, z]] of vertices.entries()) {
       const moving = dragged?.kind === "vertex" && dragged.index === index;
       const [x, y] = dragged?.kind === "vertex" && moving ? pixel(...dragged.at) : pixel(r, z);
       const isChosen = (chosen?.kind === "vertex" && chosen.index === index) || moving;
@@ -577,8 +579,10 @@ export class Furniture {
         { x: x - VERTEX_PX, y: y - VERTEX_PX, width: 2 * VERTEX_PX, height: 2 * VERTEX_PX, "data-vertex": index },
         `np-map-vertex${isChosen ? " np-map-mark-chosen" : ""}`,
       );
-      parts.push(square);
-    });
+      if (isChosen) chosenSquare = square;
+      else parts.push(square);
+    }
+    if (chosenSquare !== null) parts.push(chosenSquare);
     if (pending !== null) {
       const [r, z] = pending.at;
       parts.push(

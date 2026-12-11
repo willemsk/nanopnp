@@ -263,6 +263,10 @@
   stroke: var(--accent);
   stroke-width: 1.5;
 }
+/* The chosen vertex is filled with the accent, as a chosen grip is: a wider edge alone did not tell it. */
+.np-map-vertex.np-map-mark-chosen {
+  fill: var(--accent);
+}
 /* A handle's grip: filled with the canvas, edged in ink, in the accent once chosen. */
 .np-map-grip {
   fill: var(--canvas-plot);
