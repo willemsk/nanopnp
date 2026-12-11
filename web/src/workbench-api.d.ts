@@ -288,6 +288,11 @@ export interface WorkbenchApi {
     write<T>(name: string, values?: Record<string, unknown>): Promise<T>;
     /** Listen for a write's topic; returns the function that stops listening. */
     on(topic: string, listener: () => void): () => void;
+    /**
+     * How many writes' topics the page has heard. A read whose answer names the topics it listens on misses
+     * a write made while it was in flight: where the count moved over the read, it reads again.
+     */
+    heard(): number;
   };
   views: {
     register(kind: ViewKind): void;
