@@ -1,45 +1,36 @@
 # WP8.09 hand-off
 
-**Step**: implement. Items 1 to 8 are done, and item 9, VER-107's test, is next. This helper ended after item 8
-to leave item 9 a fresh context.
+**Step**: implement. Items 1 to 9 are done; item 10, the measures over `meso.states.json`, is next. This helper
+ended after item 9 to leave item 10 a fresh context.
 
 **Done**
 
-- `f6d3636` feat: Meso's side, its plugin and the pore's continuum model (item 8)
-- `325ea07` its tick, with its Outcome
-- `3452dd3` fix: the wedge said in RUL-8.09-2's words, *One subunit* only for a ring (item 8)
+- `bf1bd75` fix: Meso's form read leaves the tool its views follow (item 9)
+- `6f074e7` test: Meso's served tools in a headless Chromium, (a) to (n) (item 9)
+- `f40dee9` its tick, with its Outcome
 
 **Measured**
 
-- `pore.py` on residues 100 to 130, the continuum model walked to its charge included: 15 s.
-- Each Meso form reads in 0.1 s to 0.2 s, a map in 0.4 s at most; the deployed charge draws in 1.8 s.
-- Item 8's files: `test_gui_plugins.py`, `test_meso.py`, `test_meso_charge.py`, `test_gui_continuum_side.py`
-  pass; `test_gui_physics_side.py`, `test_gui_physics.py`, `test_gui_molecular.py`, `test_gui_frame.py` with the
-  browser required: 58 passed in 348 s with `-n 4 --dist loadfile`.
+- `tests/tier1/test_gui_meso.py` with the browser required: 15 passed in 312 s, serially; the slowest test is
+  (i), 49 s. Each test's restore takes 1 s.
+- `test_gui_plugins.py` and `test_meso.py` after the fix: 23 passed in 5 s.
+- On residues 100 to 130: the stage 3 map's largest value is 0.847. An isolevel of 0.01 is refused by the
+  radius profile check, the lumen 0.123 nm inside the probe radius at (2.805, −0.375) nm. An isolevel of 0.45 or
+  0.5 leaves two pieces. The whole range 0.05 to 0.4 builds. A sharpness of 1.2 builds to the charge in 14 s.
 
 **Decided**
 
-- `MesoSide` (`src/nanopnp/gui/workbench/suites/meso.py`) holds by project and model a `_Held`: the tool shown,
-  each tool's picture, the residue, the representation, `subunit`, `meso.Overlay`, the layer and each layer's
-  span, Density's point, `linked`, the chosen vertex, the running `AssessProcess` and its answer, the save's
-  name and the deployed drawing's failure.
-- Reads `tools`, `pane`, `states`, `scene`, `file`, `map`, `marks`, `residues`; writes `set`, `shown`, `pick`,
-  `probe`, `switch`, `vertex`, `choose`, `insert`, `remove`. Every view's subject is the same for each tool
-  (`source`, `item`, `model`, `title` *Structure, Map, Residues, <model>*); the views follow the tool by the
-  topic `meso:look` (`LOOK`), named by `shown`, a pick, a probe and every look's write.
-- A form's own ids: `built-over`, the tool's case paths, `look.image`, `look.representation`, `look.layer`,
-  `map.range` (in the shown unit; reset returns to the clip), `point.r`, `point.z`, `vertex.r`, `vertex.z`,
-  `edit.name`, `overlay.full`, `overlay.revolved` (levels). Actions: `build`, `cancel`, `dismiss`, `edit`,
-  `seed`, `measure`, `insert`, `delete`, `undo`, `redo`, `discard` (with `confirm`), `save` (answers `select`),
-  `overlay:<which>`, `link`, `unlink`, `unpick`.
-- The map's marks: Outline's vertices with `vertex`, `choose`, `insert`, `remove` while an edit is held;
-  Density's point with `probe`; Charge map's `probe` while linked. While unlinked the molecule's scene has no
-  `pick` write either; *Residues* keeps its.
-- Charge map's sections: the build, *Conservation* (tables `legs` and `figures`), *Built over*, *View* (layer,
-  *Map range*, *Structure*), *Overlay* (table `volumes`, pressed rows), the wedge's note `wedge`, *Residue*.
-- `Opened.later`'s call returns its topics; `run_due` returns them and `pump` publishes them.
-  `BuiltModel.loads()` replaces `bool(body)` in the Continuum, Molecular and Physics forms.
-- The point group is a held field saying where to set it: a form's link names a path of its own item only.
+- The pane read no longer sets `_Held.tool`. `MesoSide.look(context, model, tool=None)` gives the form the look
+  of its own tool. The write `shown` alone moves the tool the views follow, and it publishes `meso:look`.
+  Before, the pane read could reach the server ahead of `shown`. Then `shown` found no change and the map kept
+  drawing the tool before (VER-107 (b), one run in two).
+- The tests read the map's scene with `MAP_POINTS`, which decodes the binary read in the page. They compare a
+  layer's points as float32 of the points rounded to `ROUND_NM`.
+- A typed vertex snaps to the field's 0.01 nm step. The box shows the vertex to its step, and the pane's value
+  to four places.
+- Delete leaves no vertex chosen, and so do Undo and Redo after it.
+- (j) moves the last vertex, chosen by `[`, to the axis. Moving the first vertex there moves no residue.
+- (k) saves the model `pore-saved`, which stays in the served project.
 
 **Open**
 
@@ -47,10 +38,8 @@ None.
 
 **Next**
 
-Item 9 of `docs/plans/phase-8/wp8.09-meso.md`: read VER-107 (`uv run .claude/scripts/clause.py VER-107`), then
-`tests/tier1/gui_molecular.py` and `tests/tier1/test_gui_molecular.py` as the pattern, and write
-`tests/tier1/gui_meso.py` (`served`, as `gui_molecular.py:served`, the pore's project or a state) and
-`tests/tier1/test_gui_meso.py`, an assertion a test. Item 8's browser walk found a form slow to re-read under
-software GL: wait on the form's selector, not a delay. Done when `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/
-chrome-linux64/chrome NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_meso.py` passes, after
-`uv run just web`.
+Item 10 of `docs/plans/phase-8/wp8.09-meso.md`. First read its *Implementation details* (*The measures and the
+digest*) and the Phase 8 plan's marks K4, P1, P2, C1 and C2. Then read how WP8.08 measured, in
+`docs/design/audit/wp8.08.json`, `docs/design/audit/wp8.08-criteria.md` and `.claude/scripts/gui/molecular.states.json`. Write `meso.states.json` over the whole chains
+(`uv run python .claude/scripts/gui/pore.py <folder>`, no `--residues`). A measure of over about 4 minutes is
+handed back as `RUN`. K4's walk is an `np-reviewer`'s, so it is handed back as `WORKER`.
