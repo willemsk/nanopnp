@@ -191,7 +191,10 @@ class MesoSide:
         shown = held.tool if tool is None else tool
         image = held.images.get(shown, "")
         pictures = STAGE_THREE if shown == "outline" else IMAGES
-        measured = held.assessed if isinstance(held.assessed, Assessment) else None
+        # A measure's failures are places on the edited outline, which Outline's map alone draws.
+        measured = (
+            held.assessed if shown == "outline" and isinstance(held.assessed, Assessment) else None
+        )
         return MesoLook(
             tool=shown,
             image=image if image in pictures else "",
