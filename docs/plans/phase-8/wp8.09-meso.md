@@ -330,8 +330,15 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > where to set it. On residues 100 to 130 the fixture takes 15 s, each form reads in 0.1 s to 0.2 s, a map in
   > 0.4 s at most and the deployed charge draws in 1.8 s; a browser walk of the three tools, the deployed layer
   > and an edit held logged no page error.
-- [ ] 9. VER-107's test, with `tests/tier1/gui_meso.py` (D14); done when `tests/tier1/test_gui_meso.py` passes.
+- [x] 9. VER-107's test, with `tests/tier1/gui_meso.py` (D14); done when `tests/tier1/test_gui_meso.py` passes.
   **Executor:** main
+  > **Outcome — 15 tests pass in 312 s, browser required; one fault of item 8 fixed.** The pane read held the
+  > tool its form showed and published nothing, so a `shown` write that came after it found no change and the
+  > views kept the tool before: the write alone moves it now. On residues 100 to 130 an isolevel of 0.9 lies
+  > above the map's 0.847 and one of 0.01 puts the lumen 0.12 nm inside the probe radius at z = −0.375 nm;
+  > the last vertex, chosen by `[`, moved to the axis puts two residues out of the protein, the first none.
+  > A typed vertex snaps to the field's 0.01 nm step. Restoring the model over HTTP with the page closed takes
+  > 1 s, against 13 s through the page.
 - [ ] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
   done when `docs/design/audit/wp8.09.json` holds each mark. **Executor:** main, the walk `np-reviewer`
 - [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
