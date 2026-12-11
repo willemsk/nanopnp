@@ -377,6 +377,20 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > in 189 s, the browser required. Left to the author: Meso opened wide and then zoomed to 400 % keeps its three
   > areas, WB-96 acting when views open, and its bar's row of 54 px cuts the high end by 15 px; *Reset layout* mends it.
 - [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+  > **Outcome — the records and the digest.** The guide's workbench page gains Meso, its known gaps closed in the
+  > rebuilt workbench, and its first page names it; QR-16's Appendix A row records Meso's vertex chosen by keys and its
+  > walk, and its keyboard NOTE says all three gaps closed. `changelog.d/wp8.09.md` lists the interface's additions:
+  > nothing of version 0 breaks. A knowledge concept, *The Meso suite in the rebuilt workbench*, holds the shared
+  > views, work off the queue, a read's cost and what the browser and the map did. REV-266 and REV-274 are fixed in
+  > part (the map's share waits for item 12; REV-274's points 1, 3 and 5 for WP8.14 and WP8.16), REV-8.08-2 fixed. The
+  > digest's shots are the kit's 14 states at `342f979c`, shot in four batches of `meso.states.json` (K1 0 of 30 runs
+  > failing); its *before* today's Meso on a copy of the pore's project, 7 of 8 shots, *One subunit* not loaded
+  > (`.git/wp8.09/classic/`). The deployed state's wait ended while the drawing still ran, the map saying "Build the
+  > charge map to write one."; the state now waits for the form's "The deployed charge is drawn.". The digest
+  > ([round 1](../../design/meso/round-1/picks.json)) holds 14 cards: two feel, Charge map and Charge map at 2560, and
+  > twelve details, five with today's screen beside them, two of them the map at the 99th and the 90th percentile (D9).
+  > One card puts a fault seen to the author, the molecule drawn small in its view. The dark shots and the charged
+  > tube's supplied outline are unjudged.
 - [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
   done when each card has its verdict. **Executor:** main
 

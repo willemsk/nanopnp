@@ -1,0 +1,310 @@
+{
+  "title": "WP8.09 Meso",
+  "lede": "Meso is the fourth suite in the rebuilt workbench. Each card shows a new screen of the whole 2WCD pore, and some show today's screen beside it. Write a note first if you have one, then mark each card.",
+  "round": 1,
+  "label": "Round 1, Meso",
+  "earlier": {
+    "render": "/home/user/nanopnp/.git/wp8.09/classic/index.json",
+    "label": "Today's workbench, nanopnp gui --classic"
+  },
+  "verdicts": [
+    "keep",
+    "drop",
+    "change"
+  ],
+  "unjudged": {
+    "patterns": [
+      "*-dark",
+      "frame-tube-outline-light"
+    ],
+    "why": "Dark is not this round's question: each dark screen was measured for contrast and targets. The charged tube's supplied outline holds no decision of this round: its rows and its form are checked by the tests."
+  },
+  "picks": [
+    {
+      "id": "meso",
+      "kind": "feel",
+      "shot": "frame-charge-light",
+      "title": "Meso in the rebuilt workbench",
+      "question": "The tree with Meso's tools, Charge map's form, the molecule with the residues' table under it and the map at the right: does the layout read well?",
+      "hint": "Density and Outline open the same three views; only the form and what the views draw change.",
+      "stands_for": [
+        "frame-density-light",
+        "frame-outline-light",
+        "frame-charge-light"
+      ],
+      "record": "D2, D3, D6; RUL-8.09-1; WB-43, WB-93; the Phase 8 plan's criterion 3."
+    },
+    {
+      "id": "meso-2560",
+      "kind": "feel",
+      "shot": "frame-charge-2560-light",
+      "title": "Meso on a large screen",
+      "question": "At 2560 by 1440, does Charge map use the room well?",
+      "hint": "The form keeps its width; the three views take the rest.",
+      "stands_for": [
+        "frame-charge-2560-light"
+      ],
+      "record": "The plan's one state at 2560."
+    },
+    {
+      "id": "range-99",
+      "kind": "detail",
+      "shot": "frame-charge-light",
+      "region": [
+        1030,
+        120,
+        405,
+        710
+      ],
+      "verdicts": [
+        "prefer",
+        "either",
+        "reject"
+      ],
+      "title": "The map's range at the 99th percentile",
+      "question": "The map opens with its scale at the 99th percentile of the charge's size, 175 C m⁻²: is the charge easy to see?",
+      "hint": "Compare it with the next card, the same map at the 90th percentile. Map range in the form changes it either way.",
+      "record": "D9; REV-266's map's default share; WB-49."
+    },
+    {
+      "id": "range-90",
+      "kind": "detail",
+      "shot": "frame-charge-90-light",
+      "region": [
+        1030,
+        120,
+        405,
+        710
+      ],
+      "verdicts": [
+        "prefer",
+        "either",
+        "reject"
+      ],
+      "title": "The map's range at the 90th percentile",
+      "question": "The same map with its scale at the 90th percentile, 30.7 C m⁻²: is the charge easier to see?",
+      "hint": "Here more cells reach the ends of the scale, so the strongest charges look alike.",
+      "stands_for": [
+        "frame-charge-90-light"
+      ],
+      "record": "D9; REV-266's map's default share; WB-49."
+    },
+    {
+      "id": "molecule",
+      "kind": "detail",
+      "shot": "frame-density-light",
+      "region": [
+        612,
+        115,
+        410,
+        310
+      ],
+      "before": {
+        "shot": "classic-meso-density-light",
+        "region": [
+          840,
+          40,
+          170,
+          680
+        ]
+      },
+      "title": "The molecule beside the map",
+      "question": "The molecule opens side on with its near half cut away, but small in a wide view, where today's fills its column: should it open larger?",
+      "hint": "The buttons above it zoom and turn it; the view keeps what you set while you move between the tools.",
+      "record": "D4; REV-8.08-2; WB-44. Describer defect confirmed by eye: the molecule is drawn small."
+    },
+    {
+      "id": "wedge",
+      "kind": "detail",
+      "shot": "frame-charge-wedge-light",
+      "region": [
+        612,
+        115,
+        410,
+        310
+      ],
+      "title": "One subunit and its wedge of the charge",
+      "question": "With One subunit on, the charge's surfaces are cut to that subunit's wedge of the ring: is it clear what is drawn?",
+      "hint": "The form says so under the overlay; where the chains interlock, the wedge holds some of a neighbour's charge.",
+      "stands_for": [
+        "frame-charge-wedge-light"
+      ],
+      "record": "D10; RUL-8.09-2; WB-94; REV-266's overlay with One subunit."
+    },
+    {
+      "id": "overlay",
+      "kind": "detail",
+      "shot": "frame-charge-overlay-light",
+      "region": [
+        612,
+        115,
+        410,
+        310
+      ],
+      "before": {
+        "shot": "classic-meso-charge-overlay-full-light",
+        "region": [
+          840,
+          40,
+          170,
+          680
+        ]
+      },
+      "title": "The charge in 3D over the molecule",
+      "question": "The charge's two surfaces stand over the molecule with their key under it: can you tell the positive from the negative?",
+      "stands_for": [
+        "frame-charge-overlay-light"
+      ],
+      "record": "D9; REV-266's overlay's key and fields; AT2."
+    },
+    {
+      "id": "residues",
+      "kind": "detail",
+      "shot": "frame-charge-picked-light",
+      "region": [
+        612,
+        380,
+        410,
+        480
+      ],
+      "before": {
+        "shot": "classic-meso-charge-picked-light",
+        "region": [
+          490,
+          255,
+          340,
+          240
+        ]
+      },
+      "title": "The charged residues in a table",
+      "question": "The charged residues stand in a table under the molecule, where today they are buttons in the form: is it better?",
+      "hint": "Here GLU 11 is picked: its row is marked, the molecule names it and the map rings its atoms.",
+      "stands_for": [
+        "frame-charge-picked-light"
+      ],
+      "record": "D5, D6; RUL-8.09-1; WB-93; REV-266's pane's scroll."
+    },
+    {
+      "id": "probe",
+      "kind": "detail",
+      "shot": "frame-density-probed-light",
+      "region": [
+        612,
+        120,
+        825,
+        740
+      ],
+      "before": {
+        "shot": "classic-meso-density-near-light",
+        "region": [
+          496,
+          160,
+          780,
+          560
+        ]
+      },
+      "title": "A point probed on the density",
+      "question": "A point probed on the map lists the five residues nearest it in the table: is the link between the point and the rows clear?",
+      "hint": "The words at the point say where the residues are listed; the first row is picked in the molecule.",
+      "stands_for": [
+        "frame-density-probed-light"
+      ],
+      "record": "D5, D6; WB-93; §8.2.44 AT1."
+    },
+    {
+      "id": "vertices",
+      "kind": "detail",
+      "shot": "frame-outline-edit-light",
+      "region": [
+        1030,
+        120,
+        405,
+        730
+      ],
+      "before": {
+        "shot": "classic-meso-outline-edit-light",
+        "region": [
+          1016,
+          36,
+          264,
+          330
+        ]
+      },
+      "title": "The outline's vertices while editing",
+      "question": "Each of the outline's 156 vertices is drawn as a square you can choose and drag: is the outline still easy to see?",
+      "hint": "A vertex is also chosen by [ and ], stepped by the arrows, and added or deleted by Insert and Delete.",
+      "stands_for": [
+        "frame-outline-edit-light"
+      ],
+      "record": "D7; QR-16's NOTE; REV-266's keyboard path; REV-8.05-2."
+    },
+    {
+      "id": "measured",
+      "kind": "detail",
+      "shot": "frame-outline-measured-light",
+      "region": [
+        330,
+        480,
+        1105,
+        385
+      ],
+      "title": "A measured edit that fails",
+      "question": "After Measure, each failed check is named in the form and at its place on the map: can you tell where to move the outline?",
+      "hint": "Here the last vertex was moved to the axis.",
+      "stands_for": [
+        "frame-outline-measured-light"
+      ],
+      "record": "D11; RUL-8.09-3; WB-95; REV-274's point 2."
+    },
+    {
+      "id": "blocked",
+      "kind": "detail",
+      "shot": "frame-outline-blocked-light",
+      "region": [
+        330,
+        140,
+        1105,
+        480
+      ],
+      "title": "A build stopped by the outline's check",
+      "question": "When a check stops the outline's build, do the message and the mark on the map say clearly what is wrong and what to do?",
+      "hint": "The link goes to the isolevel's field; the library's own message is folded under Details.",
+      "stands_for": [
+        "frame-outline-blocked-light"
+      ],
+      "record": "D11; RUL-8.09-3; WB-89, WB-95."
+    },
+    {
+      "id": "conservation",
+      "kind": "detail",
+      "shot": "frame-charge-light",
+      "region": [
+        330,
+        185,
+        260,
+        680
+      ],
+      "title": "Conservation first in Charge map",
+      "question": "Conservation leads the form with each leg against its tolerance and each figure of the charge: is it clear what each line says?",
+      "record": "D9; REV-274's point 4; REV-266's checks below the fold."
+    },
+    {
+      "id": "deployed",
+      "kind": "detail",
+      "shot": "frame-charge-deployed-light",
+      "region": [
+        1030,
+        120,
+        405,
+        710
+      ],
+      "title": "The deployed charge on the mesh",
+      "question": "The deployed charge reads mostly grey, the mesh's lines dark over the pore: is it useful as it is?",
+      "hint": "Its scale runs to the largest element's charge; Map range narrows it as for the lattice.",
+      "stands_for": [
+        "frame-charge-deployed-light"
+      ],
+      "record": "D9; D12; WB-96's note at its drawing's end."
+    }
+  ]
+}
