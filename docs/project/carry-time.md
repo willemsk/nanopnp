@@ -3,15 +3,16 @@
 A closed study, measured on 11 December 2026 at `055cf6a` in a cloud container (4 CPUs, 15 GB,
 Python 3.14, Chromium 1243 under SwiftShader). Its evidence is WP8.09's `/np-carry` session of the same
 day (branch `claude/exciting-ritchie-er4aj9`): seven helpers took 185 min, and six lands with code
-took 271 to 293 s in the push gate each. The study changed one instruction (change 4 below). Every
-other change it lists waits for the author's word.
+took 271 to 293 s in the push gate each. The study changed one instruction (change 3 below). The
+author ruled on four of the others, and a later chore makes each one ruled in (*The author's rulings*).
 
 ## Where the time goes
 
 ### The land: about 5.3 min, and nothing else runs meanwhile
 
 `just land` runs the push gate. When a documentation source changed, it also runs `just docs`
-(28 s). In `/np-carry`, the next helper starts only after the push (§8.2.56 BF11, "Land first").
+(28 s). In `/np-carry`, the next helper starts only after the push (§8.2.56 BF11; `np-carry/SKILL.md`'s
+*Land first*).
 RUL-p817-2 adds: "No land overlaps a helper yet". So each land sits on the package's critical path.
 
 | Step of `gate.sh run` | Time |
@@ -78,7 +79,7 @@ fault in the code that builds it. Neither is proposed.
 | `test_gui_molecular.py` | 13 | 275 s | 244 s |
 | `test_gui_frame.py` | 20 | 123 s | 117 s |
 | `test_gui_continuum.py` | 12 | 84 s | 58 s |
-| `test_gui_views_map.py`, `_views_others.py`, `_physics.py`, `_views_linked.py`, `_plugins.py` | 36 | 244 s | 127 s |
+| `test_gui_views_map.py`, `_views_others.py`, `_physics.py`, `_views_linked.py`, `_plugins.py` | 45 | 244 s | 127 s |
 
 `--dist loadfile` keeps a file on one worker. So `test_gui_screens.py` takes 493 of the run's 500 s,
 and the other three workers sit idle for about half the run. VER-78's grid, every state by every screen,
@@ -169,13 +170,13 @@ builders.
 
 | # | Change | Saves | Touches | Ruling |
 |---|---|---|---|---|
-| 1 | Start the next helper while the land runs. Its base is the committed head, and a failed land goes to the next hand-back | 25 to 32 min (6 × 5.3 min off the critical path, less what the 4 CPUs lose when shared) | `np-carry/SKILL.md` §4, `helper.md`; §8.2.56 BF11, RUL-p817-2 | Yes: RUL-p817-2 rules that no land overlaps a helper |
-| 2 | A light gate at a mid-package land: lint, types, front end, self-test, the `records` tests and the test files the branch changed. The full push selection at the last land before the review | about 21 min (5 × ~250 s); with 1 it frees the CPU a helper shares | `gate.sh`, `land.sh`; §7.6's per-push NOTE, RUL-p822-2 | Yes: the push gate's selection is ruled |
+| 1 | Start the next helper while the land runs. Its base is the committed head, and a failed land goes to the next hand-back | 25 to 32 min (6 × 5.3 min off the critical path, less what the 4 CPUs lose when shared) | `np-carry/SKILL.md` §4, `helper.md`; §8.4.4, §8.2.56 BF11, RUL-p817-2 | Yes: RUL-p817-2 rules that no land overlaps a helper |
+| 2 | A light gate at a mid-package land: lint, types, front end, self-test, the `records` tests and the test files the branch changed. The full push selection at the last land before the review | about 21 min (5 × ~250 s); with 1 it frees the CPU a helper shares | `gate.sh`, `land.sh`; §7.6's per-push and timings NOTEs, RUL-p822-2 | Yes: the push gate's selection is ruled |
 | 3 | Browser test files spread with `--dist load` in a builder's own run | 10 to 15 min (493 → 176 s for `test_gui_screens.py`; 275 → 121 s for the three stateful files) | `np-implement/wp.md` | No. **Made here.** CI keeps `loadfile`, so nothing is checked less |
 | 4 | A done criterion that names the screens its item changes (`-k meso`), not the whole of `test_gui_screens.py`; the land's CI still runs the file | 2 to 6 min per such item | `np-plan/write.md`'s done criteria | Yes: it changes what a plan asks of a builder |
-| 5 | CI's Tier 1 leg: VER-78's grid split so that no worker holds it whole (by state into two or three files, or an `xdist_group`) | about 3 min per CI run, which the ship waits on | `tests/tier1/test_gui_screens.py`, `.github/workflows/ci.yml`; the traceability matrix's FR-31, FR-33 to FR-35 rows name the file | Yes: CI and the specification's matrix |
+| 5 | CI's Tier 1 leg: VER-78's grid split so that no worker holds it whole (by state into two or three files, or into one `xdist_group` per state under `--dist loadgroup`) | about 3 min per CI run, which the ship waits on | `tests/tier1/test_gui_screens.py`, `.github/workflows/ci.yml`; the traceability matrix's FR-31, FR-33 to FR-35 rows name the file | Yes: CI and the specification's matrix |
 | 6 | A fresh worktree copies the main checkout's `.mypy_cache`, and `web/node_modules` where the lock matches | about 4.5 min (38 s × 7 helpers) | `np-carry/SKILL.md`'s worktree line | Yes: RUL-p817-2 rules that a worktree's ignored files "are rebuilt, not copied" |
-| 7 | VER-78's grid sets the token's cookie by a request, not by loading the landing page | about 40 s per run (1.1 s of each test's 1.7 to 3.4 s) | `tests/tier1/test_gui_screens.py` | Yes: it drops the landing page's error check each grid test makes |
+| 7 | VER-78's grid sets the token's cookie by a request, not by loading the landing page | about 145 s of test time per run (1.1 s of each of the 132 grid tests' 1.7 to 3.4 s): about 40 s of a run spread over 4 workers, more under `loadfile` | `tests/tier1/test_gui_screens.py` | Yes: it drops the landing page's error check each grid test makes |
 | 8 | `SAVED_WAIT_S` polls the written file | about 5 s per run | `tests/tier1/test_gui_frame.py` | No, but not worth a change |
 
 Changes 1 and 2 overlap. With 1 alone, the land leaves the critical path. With 2 alone, it shrinks
