@@ -38,8 +38,8 @@ environment: `-n auto --dist loadfile`, one BLAS thread per worker, `NPY_DISABLE
 
 The commit hook runs no test (RUL-p822-1). The push gate leaves out the 254 tests marked `ci`, 236
 browser tests and 18 Tier 2 tests of 15 s or more with those that share their module fixture
-(RUL-p822-2). The commit hook took 2 s, and the whole push gate 226 s in the land of `24141b1`:
-lock, lint, types, the front end's build, pytest and the self-test. Its pytest stage, run apart with
+(RUL-p822-2). The commit hook took 1 to 2 s, and the whole push gate 226 s and 245 s in the lands of
+`24141b1` and `452cb2b`: lock, lint, types, the front end's build, pytest and the self-test. Its pytest stage, run apart with
 `--durations=0`, took 219 s wall, 804 s of test time at 92 % of the four workers. The largest files
 left are the two that seed the vendored 2WCD, `test_models.py` (51 s, its protonation) and
 `test_project.py` (46 s, its structure, contour and mesh), the only per-push users of those seeds
