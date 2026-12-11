@@ -43,12 +43,13 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
 
 * Before a push, `.claude/hooks/gate.sh run` passes on the tree being pushed. The session that pushes
   starts it in the background and waits for it in the same turn, and the push guard refuses a tree
-  it has not passed. A pass of the commit hook never stands in for it. (§7.6; §8.2.11 L2, L3)
+  it has not passed. A pass of the commit hook, which runs no test, never stands in for it. (§7.6;
+  §8.2.11 L3; RUL-p822-1, RUL-p822-2)
 * A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
   record's `*.holds.yaml`) and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
   in the commit hook, the push gate and CI alike; ruff and the records' check still run, and
-  the gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
+  the push gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
   BF11)
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
   top-level and as `hookSpecificOutput`, exit 0; failing to print it exits 2. Once a
@@ -230,9 +231,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   repaired on the author's word, and a session that reads the comment tells the author and starts
   nothing. (§8.2.67 BQ7, BQ9, BQ10; the concurrent-development plan, D10, D17)
 * An implementing session may restructure any code it works with, beyond what its plan names, as long
-  as every test of the push gate passes: Tiers 1 and 2 as a push selects them, without the `nightly`
-  and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the layering
-  guard (VER-61) and the backend guard (VER-65). The nightly run holds the other walks. A change of specified behaviour still edits
+  as every test of the per-push selection passes: Tiers 1 and 2 as a push selects them, without the
+  `nightly` and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the
+  layering guard (VER-61) and the backend guard (VER-65); the push gate runs them but the `ci` tests,
+  which CI's pull-request legs run (RUL-p822-2). The nightly run holds the other walks. A change of specified behaviour still edits
   its clause, and a break of the public surface or the case schema is still listed in `CHANGELOG.md`
   with its migration. The pull request names the restructure. A study package that its plan says
   changes no code changes none. Where a clearer structure and a held number disagree, the more modular and

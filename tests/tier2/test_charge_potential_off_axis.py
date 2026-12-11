@@ -18,6 +18,7 @@ def _released() -> Iterator[None]:
     release()
 
 
+@pytest.mark.ci
 def test_ver58_deposited_potential_converges_at_the_potentials_own_rate_off_the_axis() -> None:
     errors, rates = errors_and_rates(1.5, logger)
     assert rates[2][-1] >= 2.5

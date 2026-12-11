@@ -30,6 +30,9 @@ from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.solve.stage import warm_start_payload
 from nanopnp.solve.state import restore
 
+# Each test reads one solve of about 50 s: CI's legs run them, the push gate does not.
+pytestmark = pytest.mark.ci
+
 logger = logging.getLogger(__name__)
 
 INNER_RADIUS_NM = 3.0

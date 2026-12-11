@@ -36,17 +36,20 @@ Open-source Python reimplementation of the **ePNP-NS** framework for biological 
 | `uv run pytest --nightly` / `--slow` | Add the `nightly` walks / `slow` tests, which no `-m` selects without the flag; a test marked both needs `--slow` alone; naming a `nightly` test's file runs it without the flag |
 | `uv run pytest -n auto --dist loadfile` | Parallel; set `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` to 1 |
 | `uv run pytest -m tier1` / `-m tier3` / `--slow -m slow` | Unit / reference comparison / benchmarks (the last two not gated) |
+| `uv run pytest -m "(tier1 or tier2) and not ci"` | The push gate's tests: the browser tests and the heaviest Tier 2 benchmarks, marked `ci`, run in CI |
 | `uv run ruff check . && uv run ruff format .`; `uv run mypy src/` | Lint and format; strict types |
 | `uv run nanopnp --env` | Resolved environment and data locations |
 | `uv run just docs` | Strict documentation build with CI's `docs` checks (VER-45) |
 | `uv run just` | Lists the recipes; none commits or pushes |
 
-**The gate.** The commit hook, `.claude/hooks/gate.sh`, runs lint, format, types and Tier 1 before each
-`git commit` Claude Code makes. Do not run them by hand first: a manual run writes no stamp, so the
-hook repeats them. A push needs `gate.sh run` to pass on its tree: a main session runs it through
-`just land`, and a helper of `/np-carry` only commits (§8.2.56 BF11; `.claude/workflow/core.md`,
-*Gate and push*). A change confined to Markdown and `.claude/`, but `.claude/scripts/decisions.py`,
-runs only ruff, the decisions check and the `records` tests (`.github/scripts/prose-only.sh`).
+**The gate.** The commit hook, `.claude/hooks/gate.sh`, runs lint, format, the records' check and
+types before each `git commit` Claude Code makes, and no test (RUL-p822-1). Do not run them by hand
+first: a manual run writes no stamp, so the hook repeats them. A push needs `gate.sh run` to pass on
+its tree: the per-push selection less the `ci` tests, the browser tests and the heaviest Tier 2
+benchmarks, which CI's pull-request legs run (RUL-p822-2). A main session runs it through `just land`,
+and a helper of `/np-carry` only commits (§8.2.56 BF11; `.claude/workflow/core.md`, *Gate and push*). A
+change confined to Markdown and `.claude/`, but `.claude/scripts/decisions.py`, runs only ruff, the
+decisions check and, at the push gate, the `records` tests (`.github/scripts/prose-only.sh`).
 
 ## Project structure
 

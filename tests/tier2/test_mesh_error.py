@@ -309,6 +309,7 @@ def pore_estimate(pore_store: Path) -> Mapping[str, Any]:
     return dict(current[0])
 
 
+@pytest.mark.ci
 def test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds(
     pore_estimate: Mapping[str, Any], tmp_path: Path, ledger: Ledger
 ) -> None:
@@ -338,6 +339,7 @@ def test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds(
     assert true_error <= found["bar"], (true_error, found["bar"])
 
 
+@pytest.mark.ci
 def test_fr46_the_mesh_error_command_prints_the_table(
     pore_estimate: Mapping[str, Any],
     pore_store: Path,

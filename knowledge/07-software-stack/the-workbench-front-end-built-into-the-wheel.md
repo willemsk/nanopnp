@@ -62,8 +62,8 @@ keeps. The example's `npm ci` installed 17 packages, its `index.js` was 1.36 kB 
 ### Running the browser tests here
 
 This container's Playwright asks for `chromium_headless_shell-1255`, which is absent, so the browser tests skip
-in the commit hook. They run with `NANOPNP_CHROMIUM` set to the full Chromium under `/opt/pw-browsers/`, as
-`gate.sh run` sets it, and Node on `PATH` from `/opt/node22/bin`. The nine tests of `test_gui_plugins.py` took
+unless `NANOPNP_CHROMIUM` names the full Chromium under `/opt/pw-browsers/`; the push gate runs none of them
+(RUL-p822-2), and CI's Tier 1 leg does. They run with it set, and Node on `PATH` from `/opt/node22/bin`. The nine tests of `test_gui_plugins.py` took
 3.8 s **[verified][^wp803]**.
 
 [^wp803]: Measured on 6 December 2026 while WP8.03 was built, in this container, at the commits of its items 1 to

@@ -49,9 +49,13 @@ after its merge. The selection leaves the
 `nightly` tests out unless `--nightly` is passed or the test's file is named, and the `slow` tests
 out unless `--slow` is passed, whatever `-m` says. A test that carries both markers is `slow`'s:
 `--slow` selects it, and `--nightly` alone does not. That selection is
-what `uv run pytest` runs; the commit hook runs every Tier 1 test without the `nightly` marker and
-no Tier 2 test (§8.2.11 L2); the push gate (`gate.sh run`) runs the per-push selection. The marker
-never goes on an analytic benchmark, which is the test that localises a failure (§7.1).
+what `uv run pytest` runs, and what CI's pull-request legs run. The commit hook runs no test
+(RUL-p822-1). The push gate (`gate.sh run`) runs the per-push selection less the tests marked `ci`
+(RUL-p822-2): a test that drives a browser, which takes the `browser` fixture or is in
+`test_gui_plugins.py`, and a Tier 2 test measured at 15 s or more on four cores, with a test that
+shares its module fixture. CI runs the `ci` tests on every pull request, so every push still runs
+them before its merge. The `nightly` marker never goes on an analytic benchmark, which is the test
+that localises a failure (§7.1).
 
 NOTE (a stalled test; WP6.01): every pytest run of the gate and of CI bounds each test, at 600 s in
 the per-push selection and at 7,200 s for a `nightly`, `slow`, Tier 3 or Tier 4 test, so a hang
@@ -61,15 +65,14 @@ nightly issue as a failed one does. A bound is never raised to make a test pass 
 NOTE (the front end's build; ADR-004's packaging NOTE; RUL-P8.3-3; from WP8.03): `uv run just web` builds the
 rebuilt workbench's front end and the example plugin with Node, 22.12 or later, from their locks; from WP8.04
 it first runs Biome, pinned in `web/`, as `biome ci` over `web/` and `examples/plugin/`, which writes nothing
-and fails on a format, lint or import-order finding. `gate.sh run` and CI's Tier 1 leg run it before pytest,
-and the commit hook runs it only for a change under `web/` or `examples/plugin/`. The built files and the
+and fails on a format, lint or import-order finding. `gate.sh run` and CI's Tier 1 leg run it before pytest;
+the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-106 skip where the
-front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`. A release's workflow builds the
+front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 leg sets. A release's workflow builds the
 front end before the package and fails where the wheel lacks it.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
-fails instead of skipping, and the commit hook sets it only for a change to Gmsh's own code or
-tests. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).
+fails instead of skipping. No coverage is measured and no changed line is required to be executed (§8.2.13 N2).
 
 NOTE (a golden asserted on more than one platform; WP35): a test that holds a computed number
 against a recorded one, on every leg, asks one of two questions, and its tolerance follows the

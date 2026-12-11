@@ -77,8 +77,7 @@ the record scripts and the gate (`uv run just docs`, `uv run just gate`). `uv sy
 
 `uv run just web` builds the workbench's front end, [`web/`](web), into
 `src/nanopnp/gui/workbench/static/`, which git ignores and the wheel carries. It needs
-[Node](https://nodejs.org) 22.12 or later, with its `npm`, on `PATH`. The push gate builds it, and so
-does the commit hook when `web/` or `examples/plugin/` changes. A user who installs a release's wheel
+[Node](https://nodejs.org) 22.12 or later, with its `npm`, on `PATH`. The push gate builds it. A user who installs a release's wheel
 needs no Node.
 
 To install nothing locally, use the VS Code Dev Container or GitHub Codespace configuration in
@@ -87,14 +86,15 @@ To install nothing locally, use the VS Code Dev Container or GitHub Codespace co
 ## The gate
 
 Before a commit: `uv lock --check`, lint, format, the records' check
-(`uv run .claude/scripts/decisions.py --check`), types and Tier 1
-(`uv run pytest -m 'tier1 and not slow'`). Under Claude Code the commit hook runs these, so do not
-run them by hand.
+(`uv run .claude/scripts/decisions.py --check`) and types, and no test. Under Claude Code the commit
+hook runs these, so do not run them by hand.
 
-Before a push, run `.claude/hooks/gate.sh run`: lint, format, the records' check and types, then the
-per-push selection (`SPECIFICATION.md` §7.6): Tier 1, the Tier 2 tests that neither walk the
+Before a push, run `.claude/hooks/gate.sh run`: lint, format, the records' check and types, the front
+end's build, then the per-push selection (`SPECIFICATION.md` §7.6) less the tests marked `ci`
+(`uv run pytest -m "(tier1 or tier2) and not ci"`): Tier 1, the Tier 2 tests that neither walk the
 pipeline nor carry `slow`, example 01 while it solves in under 60 seconds, and example 02's charged
-ePNP-NS walk. The nightly run executes the rest of Tiers 1 and 2, the `nightly` tests among them,
+ePNP-NS walk. The `ci` tests, the browser tests and the Tier 2 tests of 15 s or more, run in CI on
+every pull request. The nightly run executes the rest of Tiers 1 and 2, the `nightly` tests among them,
 which walk the pipeline end to end (the executed worked examples and the vendored 2WCD entry); a
 failed nightly run opens an issue and blocks nothing (§7.6). Naming a test's file runs it without the flag:
 `uv run pytest tests/tier2/test_charge_2wcd.py`. No coverage is measured.
@@ -170,8 +170,8 @@ standard input closes or on Ctrl-C.
 
 `/np-gui render shell` shows what a change drew: every screen in every state, light and dark, with
 contrast, non-text contrast, target sizes and console errors. VER-78 loads every screen of every
-state in Chromium, and so needs a browser, which `gate.sh run` and CI require
-(`NANOPNP_REQUIRE_BROWSER=1`). `NANOPNP_CHROMIUM` names the executable where Playwright's own
+state in Chromium, and so needs a browser, which CI's Tier 1 leg requires
+(`NANOPNP_REQUIRE_BROWSER=1`); the push gate runs no browser test (RUL-p822-2). `NANOPNP_CHROMIUM` names the executable where Playwright's own
 download is not used; `uv run playwright install chromium` fetches one.
 
 ## The documentation

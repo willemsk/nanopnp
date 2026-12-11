@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+import pytest
+
 from nanopnp import Case, Session, Store
 from nanopnp.post.export import wall_current_shares
 
@@ -32,6 +34,7 @@ def _shares(store: Store, wall_h_nm: float) -> dict[str, float]:
     return wall_current_shares(wall, currents)
 
 
+@pytest.mark.ci
 def test_ver97_each_ions_current_into_the_wall_falls_with_the_walls_mesh(
     tmp_path: Path,
 ) -> None:
