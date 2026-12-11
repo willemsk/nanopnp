@@ -114,10 +114,13 @@ WEDGE = (
 )
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+SHARPNESS = "geometry.density.sharpness"
+SHARPNESS_HELP = "Kernel sharpness sets each atom's kernel width from its radius."
+NEAREST_HELP = "Residues lists the five residues nearest the point, each distance in kernel widths."
+LAYER_HELP = "The charge on the lattice, or the deployed charge as the solve reads it."
 TERMS = {
     "density": ["kernel-width", "kernel-sharpness"],
     "layer": ["deployed-charge"],
-    BUILT_OVER: ["molecular-model"],
 }
 """The glossary's terms each part of the forms names."""
 
@@ -949,7 +952,11 @@ class _MesoForm(_Form):
         )
 
     def own_fields(self) -> list[FormField]:
-        return [self.field(path) for path in self.tool.fields]
+        named = {"help": SHARPNESS_HELP, "terms": TERMS["density"]}
+        return [
+            self.field(path).model_copy(update=named if path == SHARPNESS else {})
+            for path in self.tool.fields
+        ]
 
     # -- each tool's sections ----------------------------------------------------------------
 
@@ -970,6 +977,7 @@ class _MesoForm(_Form):
             )
             for k, axis in enumerate("rz")
         ]
+        places[0] = places[0].model_copy(update={"help": NEAREST_HELP, "terms": TERMS["density"]})
         return [
             self.built_over(),
             FormSection(fields=[*self.own_fields(), *self.point_group()]),
@@ -1259,6 +1267,7 @@ class _MesoForm(_Form):
             value=held.layer,
             choices=[Choice(value=key, label=label) for key, label in LAYER_TITLES.items()],
             held=None if built else "Build the charge map first.",
+            help=LAYER_HELP,
             terms=TERMS["layer"],
         )
         fields = [layer]
