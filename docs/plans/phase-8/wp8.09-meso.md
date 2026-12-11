@@ -319,7 +319,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > `failed-names`; a height alone sits on the axis. `grid_of` lives in `gui/workbench/scenes.py`: `plane.py`
   > importing `scenes` closes a cycle through `analysis.py`. On `charged-tube`, the grid's quads carry the
   > lattice's charge to 10⁻⁹. `test_gui_screens.py` loads the classic Charge map; no screen was rendered.
-- [ ] 7. Compaction checkpoint. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. Meso's side, `web/plugins/meso/index.ts` and the fixture (D2 to D14); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 9. VER-107's test, with `tests/tier1/gui_meso.py` (D14); done when `tests/tier1/test_gui_meso.py` passes.
