@@ -376,7 +376,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > 40 pass, 0 fail, 15 not applicable, eight faults fixed. After the fix the map's file 16 pass in 76 s and Meso's 15
   > in 189 s, the browser required. Left to the author: Meso opened wide and then zoomed to 400 % keeps its three
   > areas, WB-96 acting when views open, and its bar's row of 54 px cuts the high end by 15 px; *Reset layout* mends it.
-- [ ] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [x] 11. The records, and the digest published; done when the land's push gate passes. **Executor:** main
   > **Outcome — the records and the digest.** The guide's workbench page gains Meso, its known gaps closed in the
   > rebuilt workbench, and its first page names it; QR-16's Appendix A row records Meso's vertex chosen by keys and its
   > walk, and its keyboard NOTE says all three gaps closed. `changelog.d/wp8.09.md` lists the interface's additions:
@@ -390,7 +390,8 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > ([round 1](../../design/meso/round-1/picks.json)) holds 14 cards: two feel, Charge map and Charge map at 2560, and
   > twelve details, five with today's screen beside them, two of them the map at the 99th and the 90th percentile (D9).
   > One card puts a fault seen to the author, the molecule drawn small in its view. The dark shots and the charged
-  > tube's supplied outline are unjudged.
+  > tube's supplied outline are unjudged. The main session published it, round 1 with the `db` capability, at
+  > <https://claude.ai/artifact/EftxXFLz5j4YLxEZmUNyku>.
 - [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
   done when each card has its verdict. **Executor:** main
 
