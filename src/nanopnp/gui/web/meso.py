@@ -633,10 +633,15 @@ def scene_stamp(model: MesoModel, look: MesoLook) -> str:
 
 @dataclass(frozen=True)
 class Scene:
-    """A Meso molecule's MolViewSpec document, and the addresses of the files it names."""
+    """A Meso molecule's MolViewSpec document, and the addresses of the files it names.
+
+    ``ring`` says whether the structure holds two chains or more, of which one may be drawn
+    alone.
+    """
 
     document: dict[str, Any]
     files: tuple[str, ...]
+    ring: bool = False
 
 
 Address = Callable[[str, Mapping[str, str]], str]
@@ -682,6 +687,7 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
     return Scene(
         overlaid(drawn, volumes, wedge),
         (f"{structure_url}{joiner}frame=0", annotation_url, *(volume.url for volume in volumes)),
+        ring=seen.chain is not None,
     )
 
 
