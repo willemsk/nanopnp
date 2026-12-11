@@ -194,6 +194,71 @@ def test_ver60_hetero_units_group_by_their_position_in_the_unit() -> None:
     assert ResidueCopies.of(_structure(["A", "B"], 3)).group("B:7") == "B:7"  # type: ignore[arg-type]
 
 
+def _lacking(table: ProtonationTable, missing: set[tuple[str, int]]) -> ProtonationTable:
+    # The table less the residues ``missing`` names, each as (chain, resid), in every frame.
+    kept = np.array(
+        [(str(c), int(r)) not in missing for c, r in zip(table.chain, table.resid, strict=True)]
+    )
+    held = np.array(
+        [
+            (str(c), int(r)) not in missing
+            for c, r in zip(table.residue_chain, table.residue_resid, strict=True)
+        ]
+    )
+    per_frame = int(kept[table.frame_slice(0)].sum())
+    arrays = {key: getattr(table, key) for key in ProtonationTable.ARRAYS}
+    for key in ("positions_nm", "charge_e", "radius_nm", "name", "resname", "chain", "resid"):
+        arrays[key] = arrays[key][kept]
+    arrays["icode"] = arrays["icode"][kept]
+    for key in ("residue_chain", "residue_resid", "residue_icode", "residue_name"):
+        arrays[key] = arrays[key][held]
+    for key in ("residue_charge_e", "tautomer", "expected_charge_e", "unapplied"):
+        arrays[key] = arrays[key][:, held]
+    arrays["frame_offsets"] = np.arange(table.frames + 1) * per_frame
+    return ProtonationTable(**arrays, header={})
+
+
+def test_ver60_a_residue_its_first_unit_lacks_is_named_by_its_first_present_copy(
+    tmp_path: Path,
+) -> None:
+    # Hetero units A+B, C+D, E+F: GLU 12 is missing from A, LYS 30 from B and D.
+    units = ["A+B", "C+D", "E+F"]
+    table = _lacking(_table(tuple("ABCDEF"), frames=1), {("A", 12), ("B", 30), ("D", 30)})
+    copies = ResidueCopies.of(_structure(units, 3))  # type: ignore[arg-type]
+    charges = ResidueCharges(table, _resolved(), copies)  # type: ignore[arg-type]
+    atoms = ResidueAtoms(table, copies)
+    expected = {"C:12", "B:12", "A:30", "F:30"}
+
+    assert {key for key, *_ in charges.residues()} == expected
+    assert charges.group("A:12") == "C:12"
+    assert charges.group("B:30") == "F:30"
+    assert charges.copies("E:12") == ("C:12", "E:12")
+    assert {atoms.group(key) for key in ("A:12", "C:12", "B:12", "D:30", "A:30")} == expected
+    assert atoms.copies("F:30") == ("F:30",)
+    assert len(atoms.markers("E:12")) == 2 * 2
+    ensemble = AlignedEnsemble(
+        positions_nm=table.positions_nm.reshape(1, -1, 3).astype(np.float32),
+        element=np.array([str(n)[0] for n in table.name]),
+        name=table.name,
+        resname=table.resname,
+        resid=table.resid,
+        icode=table.icode,
+        chain=table.chain,
+        header={},
+    )
+    structure = _structure(
+        units, 3, payload={ENSEMBLE_PAYLOAD: ensemble.write(tmp_path / "ensemble.npz")}
+    )
+    protonation = SimpleNamespace(payload={"protonation": table.write(tmp_path / "table.npz")})
+    for mode in ("protonated", "as_loaded"):
+        density = DensityAtoms.of(
+            _resolved(atoms=mode, sharpness=DENSITY_SHARPNESS),  # type: ignore[arg-type]
+            structure,  # type: ignore[arg-type]
+            protonation,  # type: ignore[arg-type]
+        )
+        assert {key for key, _ in density.nearest(3.0, 0.0, n=10)} == expected
+
+
 _SQUARE = np.array([(1.0, -2.0), (5.0, -2.0), (5.0, 2.0), (1.0, 2.0)])
 
 

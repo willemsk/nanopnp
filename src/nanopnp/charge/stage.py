@@ -479,6 +479,8 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
             gate="the water-facing profile is not the region's protein-to-water boundary",
             quantity=f"W is {found:.9g} nm long, and the region's protein-to-water edges "
             f"{expected:.9g} nm.",
+            criterion="water-facing boundary",
+            numbers={"length_nm": found, "edges_nm": expected},
             rule=("§4.4",),
         )
     if not segments.size:
@@ -494,6 +496,12 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
             location=(
                 f"(r, z) = ({float(midpoints[worst, 0]):.4f}, {float(midpoints[worst, 1]):.4f}) nm"
             ),
+            criterion="water-facing boundary",
+            numbers={
+                "off_nm": float(off[worst]),
+                "r_nm": float(midpoints[worst, 0]),
+                "z_nm": float(midpoints[worst, 1]),
+            },
             rule=("§4.4",),
         )
 

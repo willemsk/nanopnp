@@ -333,6 +333,14 @@ def deposit(
                 "that does not cover the structure, or a structure in another frame, moves "
                 "charge in silence.",
                 location=f"(r, z) = ({nodes[worst, 0]:.4g}, {nodes[worst, 1]:.4g}) nm",
+                criterion="mesh coverage",
+                numbers={
+                    "nodes": float(missing.sum()),
+                    "ratio": ratio,
+                    "tolerance": UNCOVERED_TOL,
+                    "r_nm": float(nodes[worst, 0]),
+                    "z_nm": float(nodes[worst, 1]),
+                },
                 rule=("PHY-16",),
             )
     check_cancelled(cancel, "the projection onto the mesh")
@@ -407,6 +415,12 @@ def check_solid_share(
             f"{', '.join(solids) or 'no solid'}, against the {SOLID_SHARE_MIN:g} this gate "
             f"requires. The atoms were shifted by z <- z - {atoms.shift_z_nm:g} nm into the "
             "model frame. A structure in another frame than its mesh shows exactly so.",
+            criterion="solid share",
+            numbers={
+                "share": share,
+                "minimum": SOLID_SHARE_MIN,
+                "shift_nm": atoms.shift_z_nm,
+            },
             rule=("PHY-16",),
         )
     return SolidShare(share=share, by_material=by_material)

@@ -16,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 from skimage.measure import find_contours
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, numbered
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -107,13 +107,16 @@ class ContourGateError(NanopnpError):
     ----------
     location_nm
         The ``(r, z)`` of the failure in nm, where there is one point to name; else ``None``.
+    numbers
+        What it measured, by name, in the unit the name ends with: ``_nm`` or ``_nm2``; a count
+        or a ratio has none. A place is ``r_nm`` and ``z_nm``.
     """
 
     exit_code = EXIT_GATE
 
     rule = ("FR-08", "§5.2.1")
 
-    def __init__(
+    def __init__(  # noqa: PLR0913
         self,
         criterion: str,
         measured: str,
@@ -121,11 +124,13 @@ class ContourGateError(NanopnpError):
         where: str,
         *,
         location_nm: tuple[float, float] | None = None,
+        numbers: Mapping[str, float] | None = None,
         case_paths: Sequence[str] = (),
         file: str | None = None,
         rule: Sequence[str] = (),
     ) -> None:
         self.criterion = criterion
+        self.numbers = numbered(numbers)
         self.measured = measured
         self.threshold = threshold
         self.where = where
@@ -186,11 +191,21 @@ def extract_loops(
                     f"z = {z0 + first * dz:.3f} to {z0 + last * dz:.3f} nm"
                     for first, last in closed
                 )
+                numbers = {"isolevel": isolevel, "closed_spans": len(closed)}
+                if closed:
+                    first, last = closed[0]
+                    numbers |= {
+                        "z_low_nm": z0 + first * dz,
+                        "z_high_nm": z0 + last * dz,
+                        "r_nm": 0.0,
+                        "z_nm": z0 + 0.5 * (first + last) * dz,
+                    }
                 raise ContourGateError(
                     criterion="loop topology",
                     measured=f"the isolevel {isolevel} contour is open at the axis",
                     threshold="a closed loop clear of the axis",
                     where=f"the lumen closed over {spans or 'no node'}",
+                    numbers=numbers,
                     case_paths=("geometry.contour.isolevel",),
                 )
             edges = {
@@ -200,11 +215,21 @@ def extract_loops(
             }
             named = ", ".join(name for name, hit in edges.items() if hit) or "the grid's edge"
             first = ends[0]
+            place = (r0 + first[1] * dr, z0 + first[0] * dz)
             raise ContourGateError(
                 criterion="loop topology",
                 measured=f"the isolevel {isolevel} contour is open at {named}",
                 threshold="a closed loop inside the grid",
-                where=_at(r0 + first[1] * dr, z0 + first[0] * dz),
+                where=_at(*place),
+                location_nm=place,
+                numbers={
+                    "isolevel": isolevel,
+                    "edge_r_nm": r0 + (columns - 1) * dr,
+                    "edge_low_z_nm": z0,
+                    "edge_high_z_nm": z0 + (rows - 1) * dz,
+                    "r_nm": place[0],
+                    "z_nm": place[1],
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         loop = np.column_stack((r0 + contour[:-1, 1] * dr, z0 + contour[:-1, 0] * dz))
@@ -254,6 +279,7 @@ def close_and_open(
             measured="no region lies above the isolevel",
             threshold="one component",
             where=f"after a closing and opening of radius {delta_nm:.4f} nm",
+            numbers={"closing_nm": delta_nm},
             case_paths=("geometry.contour.isolevel",),
         )
     if len(parts) > 1:
@@ -267,6 +293,14 @@ def close_and_open(
             measured=f"{len(parts)} components remain",
             threshold="one component, no detached island",
             where=f"beside the body of area {parts[0].area:.4g} nm^2: {others}",
+            location_nm=(parts[1].centroid.x, parts[1].centroid.y),
+            numbers={
+                "parts": len(parts),
+                "body_area_nm2": parts[0].area,
+                "part_area_nm2": parts[1].area,
+                "r_nm": parts[1].centroid.x,
+                "z_nm": parts[1].centroid.y,
+            },
             case_paths=("geometry.contour.isolevel",),
         )
     body = parts[0]
@@ -333,6 +367,7 @@ def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:
             measured=f"simplification at {tolerance_nm} nm left {simplified.geom_type}",
             threshold="one polygon",
             where="over the whole loop",
+            numbers={"tolerance_nm": tolerance_nm},
             case_paths=("geometry.contour.isolevel", "geometry.contour.simplify_tol_nm"),
         )
     return exterior(simplified)
@@ -441,6 +476,7 @@ def condition(
             measured=f"the map has no closed contour at isolevel {isolevel}",
             threshold="one closed loop",
             where=f"over the whole grid, whose largest value is {float(np.max(mean)):.4g}",
+            numbers={"isolevel": isolevel, "largest": float(np.max(mean))},
             case_paths=("geometry.contour.isolevel",),
         )
     steps: dict[str, Canonicalisable] = {}
@@ -522,6 +558,10 @@ def measure(
                 threshold="a simple ring",
                 where=where,
                 location_nm=location,
+                numbers={
+                    "vertices": len(points),
+                    **({} if location is None else {"r_nm": location[0], "z_nm": location[1]}),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -544,6 +584,12 @@ def measure(
                 threshold=f"a clearance of h_c = {h_c} nm",
                 where=_at(axis_r, float(points[nearest, 1])),
                 location_nm=(axis_r, float(points[nearest, 1])),
+                numbers={
+                    "clearance_nm": axis_r,
+                    "h_c_nm": h_c,
+                    "r_nm": axis_r,
+                    "z_nm": float(points[nearest, 1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -565,6 +611,12 @@ def measure(
                 threshold=f"an edge of at least h_c = {h_c} nm",
                 where=_at(float(middle[0]), float(middle[1])),
                 location_nm=(float(middle[0]), float(middle[1])),
+                numbers={
+                    "length_nm": float(lengths[edge]),
+                    "h_c_nm": h_c,
+                    "r_nm": float(middle[0]),
+                    "z_nm": float(middle[1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -587,6 +639,14 @@ def measure(
                 ),
                 where=_at(float(points[pinch, 0]), float(points[pinch, 1])),
                 location_nm=(float(points[pinch, 0]), float(points[pinch, 1])),
+                numbers={
+                    "size_nm": float(sizes[pinch]),
+                    "factor": FEATURE_FACTOR,
+                    "h_c_nm": h_c,
+                    "bound_nm": FEATURE_FACTOR * h_c,
+                    "r_nm": float(points[pinch, 0]),
+                    "z_nm": float(points[pinch, 1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -608,6 +668,11 @@ def measure(
                 measured="no mid-plane between z nodes crosses the loop",
                 threshold="at least one plane",
                 where="over the loop's z extent",
+                numbers={
+                    "planes": len(planes),
+                    "loop_low_z_nm": float(points[:, 1].min()),
+                    "loop_high_z_nm": float(points[:, 1].max()),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -638,6 +703,13 @@ def measure(
                 threshold=f"r_c - R_p >= -h_c = {-h_c} nm",
                 where=_at(float(lumen[low]), float(planes[low])),
                 location_nm=(float(lumen[low]), float(planes[low])),
+                numbers={
+                    "inside_nm": float(-margin[low]),
+                    "probe_nm": float(probe[low]),
+                    "h_c_nm": h_c,
+                    "r_nm": float(lumen[low]),
+                    "z_nm": float(planes[low]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -652,6 +724,13 @@ def measure(
                 threshold=f"r_c - R_p <= {BAND_HIGH_NM} nm",
                 where=_at(float(lumen[high]), float(planes[high])),
                 location_nm=(float(lumen[high]), float(planes[high])),
+                numbers={
+                    "outside_nm": float(margin[high]),
+                    "probe_nm": float(probe[high]),
+                    "bound_nm": BAND_HIGH_NM,
+                    "r_nm": float(lumen[high]),
+                    "z_nm": float(planes[high]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )

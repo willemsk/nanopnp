@@ -471,8 +471,9 @@ class ResidueCopies:
 
     Under Cn, n ≥ 2, stage 1 checked that the chains at one position of their units hold
     the same residue at a shared number, so a residue is named once, under its first unit's
-    chain. Under C1, without stage 1, or where the header's units cannot be read so, each chain's
-    residue stands alone.
+    chain, or under the first unit's that holds it where :meth:`among` names the residues
+    present. Under C1, without stage 1, or where the header's units cannot be read so, each
+    chain's residue stands alone.
     """
 
     def __init__(self, groups: Mapping[str, tuple[str, ...]] | None = None) -> None:
@@ -480,6 +481,21 @@ class ResidueCopies:
         self._group: dict[str, str] = {
             member: first for first, members in self._members.items() for member in members
         }
+        self._first: dict[str, str] = {}
+
+    def among(self, present: Iterable[str]) -> ResidueCopies:
+        """Return these copies, each residue named by its first copy among the keys ``present``."""
+        held = set(present)
+        named = ResidueCopies(self._members)
+        for key in held:
+            base = self._base(key)
+            if base not in named._first:
+                named._first[base] = next(copy for copy in self.copies(base) if copy in held)
+        return named
+
+    def _base(self, key: str) -> str:
+        chain, _, rest = key.partition(":")
+        return f"{self._group.get(chain, chain)}:{rest}"
 
     @classmethod
     def of(
@@ -518,13 +534,13 @@ class ResidueCopies:
         )
 
     def group(self, key: str) -> str:
-        """Return the key a residue is named by: its first unit's copy's."""
-        chain, _, rest = key.partition(":")
-        return f"{self._group.get(chain, chain)}:{rest}"
+        """Return the key a residue is named by: its first present copy's, else its first unit's."""
+        base = self._base(key)
+        return self._first.get(base, base)
 
     def copies(self, key: str) -> tuple[str, ...]:
         """Return the keys of every copy of a residue, its first unit's first."""
-        chain, _, rest = self.group(key).partition(":")
+        chain, _, rest = self._base(key).partition(":")
         return tuple(f"{member}:{rest}" for member in self._members.get(chain, (chain,)))
 
 
@@ -565,11 +581,20 @@ class ResidueCharges:
         )
         self._r, self._z = atoms.r_nm, atoms.z_nm
         self._width, self._weight = atoms.width_nm, atoms.weight_e
-        self._copies = copies if copies is not None else ResidueCopies()
+        letters = table_letters(table)
+        held = (
+            residue_key(letters[str(c)], int(r), str(i))
+            for c, r, i in zip(
+                table.residue_chain.tolist(),
+                table.residue_resid.tolist(),
+                table.residue_icode.tolist(),
+                strict=True,
+            )
+        )
+        self._copies = (copies if copies is not None else ResidueCopies()).among(held)
         # Every charged atom of every frame (an ensemble is tens of frames of tens of thousands of
         # atoms), keyed through plain lists and grouped in one pass in order of first appearance,
         # which the list's order follows.
-        letters = table_letters(table)
         chain, resid, icode = table.chain.tolist(), table.resid.tolist(), table.icode.tolist()
         resname = table.resname.tolist()
         rows = atoms.atom.tolist()
@@ -712,13 +737,13 @@ class ResidueAtoms:
         self._z = positions[:, 2].copy()
         self._charge = np.asarray(table.charge_e, dtype=np.float64)
         self._frames = table.frames
-        self._copies = copies if copies is not None else ResidueCopies()
         letters = table_letters(table)
         chain, resid, icode = table.chain.tolist(), table.resid.tolist(), table.icode.tolist()
         own = [
             residue_key(letters[str(c)], int(r), str(i))
             for c, r, i in zip(chain, resid, icode, strict=True)
         ]
+        self._copies = (copies if copies is not None else ResidueCopies()).among(own)
         keys = [self._copies.group(key) for key in own]
         index = {key: number for number, key in enumerate(dict.fromkeys(keys))}
         self._keys = list(index)
@@ -839,11 +864,12 @@ class DensityAtoms:
                 np.tile(column, frames)
                 for column in (ensemble.chain, ensemble.resid, ensemble.icode)
             )
-        copies = ResidueCopies.of(structure, letters)
-        keys = [
-            copies.group(residue_key(letters[str(c)], int(r), str(i)))
+        own = [
+            residue_key(letters[str(c)], int(r), str(i))
             for c, r, i in zip(chain.tolist(), resid.tolist(), icode.tolist(), strict=True)
         ]
+        copies = ResidueCopies.of(structure, letters).among(own)
+        keys = [copies.group(key) for key in own]
         return cls(
             np.hypot(positions[:, 0], positions[:, 1]),
             positions[:, 2],
