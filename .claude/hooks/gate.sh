@@ -483,8 +483,10 @@ if [[ $mode == run ]]; then
     case "$(uname -s)/$(uname -m)" in
         Darwin/* | Linux/x86_64) export NANOPNP_REQUIRE_APBS=1 ;;
     esac
-    # Gmsh's tests fail rather than skip where it cannot import, as in CI.
-    export NANOPNP_REQUIRE_GMSH=1
+    # Gmsh's tests fail rather than skip where it cannot import, as in CI. The push gate runs no
+    # browser test (the `ci` marker), but the variable still fails the server tests it runs where
+    # the front end is not built, instead of skipping them.
+    export NANOPNP_REQUIRE_GMSH=1 NANOPNP_REQUIRE_BROWSER=1
 else
     lead="The commit was not made: the gate"
     requirement="CLAUDE.md requires lint, format, types and the records to pass before committing."

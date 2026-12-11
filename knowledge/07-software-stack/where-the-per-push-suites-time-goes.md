@@ -24,21 +24,25 @@ environment: `-n auto --dist loadfile`, one BLAS thread per worker, `NPY_DISABLE
 ### Before the gates' selections
 
 - **Tier 1 alone**, the commit hook's selection where no browser launches: 177 s wall, 528 s of test
-  time. The 114 tests of 1 s or more carry 413 s of it; the 2,000 or so under 0.3 s carry 44 s.
+  time. The 114 tests of 1 s or more carry 413 s of it; the 2,000 or so under 0.3 s carry 44 s
+  **[verified][^pr822]**.
 - **The per-push selection with the front end built** and a browser found, as `gate.sh run` ran it:
   635 s wall, 2,383 s of test time. The browser tests of VER-78 and VER-101 to VER-106 carry 1,099 s,
   and `test_gui_screens.py` alone 523 s: `--dist loadfile` keeps a file in one worker, so that file set
-  the wall time. Tier 2 carried 710 s, the rest of Tier 1 573 s.
+  the wall time. Tier 2 carried 710 s, the rest of Tier 1 573 s **[verified][^pr822]**.
 - **CI**, on pull requests of 10 December 2026: the tier-1 leg, browser tests included, took 11 to
-  18 minutes; the tier-2 leg about 5.
+  18 minutes; the tier-2 leg about 5 **[verified][^ci]**.
 
 ### After
 
 The commit hook runs no test (RUL-p822-1). The push gate leaves out the 254 tests marked `ci`, 236
 browser tests and 18 Tier 2 tests of 15 s or more with those that share their module fixture
-(RUL-p822-2): its pytest stage took 219 s wall, 804 s of test time at 92 % of the four workers. The
-largest files left are the two that seed the vendored 2WCD, `test_models.py` (51 s, its protonation)
-and `test_project.py` (46 s, its structure, contour and mesh), the only per-push users of those seeds.
+(RUL-p822-2). The commit hook took 2 s, and the whole push gate 226 s in the land of `24141b1`:
+lock, lint, types, the front end's build, pytest and the self-test. Its pytest stage, run apart with
+`--durations=0`, took 219 s wall, 804 s of test time at 92 % of the four workers. The largest files
+left are the two that seed the vendored 2WCD, `test_models.py` (51 s, its protonation) and
+`test_project.py` (46 s, its structure, contour and mesh), the only per-push users of those seeds
+**[verified][^pr822]**.
 
 ### A browser test's fresh context
 
@@ -52,3 +56,6 @@ the state's screens, 55 s. A Mol* screen still spends about 2.5 s drawing its mo
     ([its record](../../specification/history/pr822-the-gates-selections.md)): pytest's
     `--durations=0` over the commit hook's and the push gate's selections, before and after, and a
     Playwright script that timed each navigation of the `charged-tube` state's screens.
+
+[^ci]: The `tests (tier1)` and `tests (tier2)` jobs of CI runs 48530301513 and 48658196229 on 10 December 2026,
+    from the GitHub API's job start and end times.
