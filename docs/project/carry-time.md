@@ -183,3 +183,15 @@ to about 40 s. Together, a light land overlaps a helper and takes little of its 
 study's only edit, to `np-implement/wp.md`'s *How the work lands*. It keeps every check: the files
 and the tests are the same, and CI still runs them under `loadfile`. Only a builder's own run is
 spread across workers.
+
+## The author's rulings
+
+On 11 December 2026 the author ruled on changes 1, 2 and 4 to 6
+([the record](../../specification/history/pr827-the-carry-time.md)):
+
+- Changes 1 and 2 are both to be made: RUL-p827-1.
+- Change 4 is to be made: RUL-p827-3.
+- Change 5 is to be made: RUL-p827-4.
+- Change 6 is not: a worktree keeps rebuilding its ignored files (RUL-p827-2).
+
+Each change ruled in is a later chore's. Change 7 was not put to the author: it would check less.
