@@ -394,11 +394,16 @@ function Confirm() {
     void Promise.resolve(asking.run()).catch(() => undefined);
   };
   return (
-    <Dialog className="np-Dialog" role="alertdialog" aria-labelledby="np-confirm-title">
+    <Dialog
+      className="np-Dialog"
+      role="alertdialog"
+      aria-labelledby="np-confirm-title"
+      aria-describedby="np-confirm-text"
+    >
       <Heading slot="title" id="np-confirm-title" className="np-DialogTitle">
         {asking.title}
       </Heading>
-      <p>{asking.text}</p>
+      <p id="np-confirm-text">{asking.text}</p>
       <p className="np-Muted">
         The setting <em>Ask before resetting or quitting</em>, under Keyboard and editing guards, turns this question
         off.
