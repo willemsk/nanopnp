@@ -235,6 +235,15 @@ def test_ver104_d_a_refused_pair_of_switches_is_a_problem_whose_link_focuses_its
     execute(page, "app:show-problems")
     link = page.locator(".np-Problems li .np-Link")
     link.first.wait_for(timeout=WRITTEN_WAIT_MS)
+    # The list is drawn again as the checks of the written pair arrive: its first link is read once
+    # it names a field of the pair.
+    wanted = [FIELDS[path].label for path, _ in REFUSED_PAIR]
+    page.wait_for_function(
+        """(wanted) => wanted.includes(
+          document.querySelector(".np-Problems li .np-Link")?.textContent)""",
+        arg=wanted,
+        timeout=WRITTEN_WAIT_MS,
+    )
     labels = link.all_text_contents()
     link.first.click()
     page.wait_for_function(
