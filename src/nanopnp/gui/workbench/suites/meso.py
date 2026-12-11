@@ -1226,8 +1226,9 @@ class _MesoForm(_Form):
             )
         legs = FormTable(
             id="legs",
-            title="Legs",
-            columns=["Leg", "Relative error, against its tolerance"],
+            # The frame hides a table's heads from a screen reader: the title says each line.
+            title="Legs: relative error, against its tolerance",
+            columns=[],
             rows=[
                 TableRow(
                     id=f"leg-{k}",
