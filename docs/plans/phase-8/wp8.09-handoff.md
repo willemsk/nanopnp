@@ -1,30 +1,37 @@
 # WP8.09 hand-off
 
-**Step**: implement, item 10b ticked; item 11 next.
+**Step**: implement, item 11: its records and its digest committed, its publish the main session's (`PUBLISH`).
+Item 11 is not ticked.
 
 **Done**
 
-- `def65c20` fix: a map's crowded names stand within its plot (WP8.09 item 10b), the walk's one fault, by
-  `np-reviewer`.
-- `37a6f42f` docs: WP8.09's K4 walked again (WP8.09 item 10b): the rows 1.4.10, 1.4.12 and 4.1.3 of
-  `docs/design/audit/wp8.09-criteria.md` and K4 in `docs/design/audit/wp8.09.json`, by `np-reviewer`.
-- `60049b90` docs: WP8.09 item 10b ticked, with its Outcome.
-- Landed with these: `bd5cd0ba` fix: name a write's reloads in shoot.cjs's step list (the rebase's review).
+- `342f979c` docs: the records of WP8.09: guide, QR-16's row and NOTE, changelog, knowledge, review items (WP8.09
+  item 11)
+- `1c175364` chore: Meso's deployed state waits for its drawing (WP8.09 item 11)
+- `ed4f278e` docs: the digest of WP8.09, round 1 (WP8.09 item 11)
 
 **Measured**
 
-- K4: 40 pass, 0 fail, 15 not applicable; Level A 23, 0, 8; Level AA 17, 0, 7; 8 faults fixed.
-- After `def65c20`, the browser required: `test_gui_views_map.py` 16 pass in 76 s, `test_gui_meso.py` 15 pass in
-  189 s (the walker's runs).
-- At 320 × 256 the three failed checks' names stand at y 764 to 797, 801 to 834 and 838 to 871, in a plot from
-  759 to 871.
+- The digest's shots, `kit.cjs --phase frame --only k1` over `meso.states.json` in four batches of states (each a
+  filtered copy of the file): 30 runs, 0 failing, 0 page errors; 55 s, 124 s for two batches, 24 s.
+- The *before*, today's Meso on a copy of `.git/wp8.08/pore` (`.git/wp8.09/classic.py`, into `.git/wp8.09/classic/`):
+  7 of 8 shots in 122 s, 1280 × 800, light; `charge-subunit` did not load and left the index.
+- The deployed charge drawn directly on a copy of the pore's project: 2.2 s.
+- `uv run just docs`: exit 0.
 
 **Decided**
 
-- Left to the author, not a fail of any row: Meso opened at 1440 × 900 and then zoomed to 400 % keeps its three
-  areas (WB-96 acts when views open), the bar's row 54 px wide cutting the high end by 15 px; *Reset layout* mends
-  it. A fix would measure the bar's room by its content or re-tab on narrowing, either moving WB-96. Item 12 may
-  carry it as a review item for WP8.16, should the author's verdicts ask for it.
+- The digest is the topic `meso`, round 1, no URL yet. Built into `<s>/gallery/meso/` (`<s>` =
+  `/tmp/claude-0/s/575269441776/scratchpad`); its picks are `docs/design/meso/round-1/picks.json`, whose `earlier`
+  names `/home/user/nanopnp/.git/wp8.09/classic/index.json` (a worktree's `.git` is a file).
+- `kit.cjs --shots` rewrites `index.json` with the last run's shots alone: the index was rebuilt from the PNGs.
+- The crops were checked by eye (a helper has no agent tool).
+- The Status lines, the phase plan's WP8.09 line and the stream's `current.md` wait for item 12, as WP8.08's did.
+- Seen and not fixed, for item 12 (a small finding each, fixed by the package): while the deployed charge draws, the
+  map says "The deployed charge is read from the charge's run record. Build the charge map to write one." though the
+  record exists (`plane.py:NO_DEPLOYED`; `meso.py` passes `deployed=model.elements()` alone), and that note runs
+  across the colour bar's column; the molecule opens small in its view, where today's fills its column (card
+  `molecule`).
 
 **Open**
 
@@ -32,6 +39,7 @@ None put to the author.
 
 **Next**
 
-Go on at item 11 of `docs/plans/phase-8/wp8.09-meso.md`: read `.claude/skills/np-implement/finish.md`, *Keeping the
-record straight*, and do it; then `/np-gui publish` steps 1 to 6 and 9 for WP8.09 (`.claude/skills/np-gui/`), commit,
-and hand back `PUBLISH` (`.claude/workflow/handbacks.md`).
+The prompt gives the published page's URL. Add to item 11's Outcome in `docs/plans/phase-8/wp8.09-meso.md` "The main
+session published it, round 1 with the `db` capability, at <url>.", tick item 11 in its own commit, then start item 12
+by handing back `MARKS` with `url:` that URL, `topic: meso`, `round: 1`, `digest: docs/design/meso/round-1/digest.json`.
+First command: `git log --oneline -5`.
