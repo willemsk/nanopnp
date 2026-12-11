@@ -339,7 +339,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > the last vertex, chosen by `[`, moved to the axis puts two residues out of the protein, the first none.
   > A typed vertex snaps to the field's 0.01 nm step. Restoring the model over HTTP with the page closed takes
   > 1 s, against 13 s through the page.
-- [ ] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
+- [x] 10. The measures over `meso.states.json`, each fault fixed, K4's walk, REV-266's points checked (D13, D14);
   done when `docs/design/audit/wp8.09.json` holds each mark. **Executor:** main, the walk `np-reviewer`
   > **Outcome — every mark met but K4, whose three AA fails go to the author; fourteen faults of the screens and one of
   > the measures fixed, one deferred.** [The marks](../../design/audit/wp8.09.json): K1 0 of 28 runs failing, K2 0 of
