@@ -400,3 +400,42 @@ def test_ver103_m_the_filter_leaves_the_rows_that_hold_each_typed_word(page: Pag
     assert kept == expected
     assert 0 < len(kept) <= len(scene["rows"])
     assert count == f"{len(kept)} of {len(scene['rows'])} rows"
+
+
+SWITCH = f"{_panel(MOLECULE)} [data-switches] button[data-tool='one']"
+
+
+def test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene_says(
+    page: Page,
+) -> None:
+    _write(page, "gallery/clear", {})
+    _molecule(page)
+    button = page.locator(SWITCH)
+    button.wait_for(timeout=PICK_WAIT_MS)
+    before = button.get_attribute("aria-pressed")
+    button.click()
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id].switches[0].on === true",
+        arg=MOLECULE,
+        timeout=PICK_WAIT_MS,
+    )
+    scene = read(page, "gallery/molecule")
+    after = button.get_attribute("aria-pressed")
+    _write(page, "gallery/clear", {})
+    assert before == "false"
+    assert scene["switches"] == [{"id": "one", "label": "One subunit", "on": True}]
+    assert after == "true"
+
+
+def test_ver103_o_the_molecules_keys_stand_under_its_canvas(page: Page) -> None:
+    _molecule(page)
+    keys = page.locator(f"{_panel(MOLECULE)} [data-keys]")
+    keys.wait_for(timeout=PICK_WAIT_MS)
+    texts = keys.locator(".np-views-molecule-key").all_text_contents()
+    canvas = page.locator(f"{_panel(MOLECULE)} canvas").first.bounding_box()
+    box = keys.bounding_box()
+    scene = read(page, "gallery/molecule")
+    assert texts == [each["text"] for each in scene["keys"]]
+    assert canvas is not None
+    assert box is not None
+    assert box["y"] >= canvas["y"] + canvas["height"] - 1

@@ -382,6 +382,135 @@ def test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and
         page.close()
 
 
+def _write(page: Page, name: str, values: dict[str, Any]) -> None:
+    page.evaluate(
+        """async ([name, values]) => {
+          const answer = await fetch(`api/write/${name}`, {method: 'POST',
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify(values)});
+          if (!answer.ok) throw new Error(await answer.text());
+        }""",
+        [name, values],
+    )
+
+
+def _outline(page: Page) -> str:
+    execute(page, "gallery:clear")
+    execute(page, "gallery:outline")
+    view = _view(page, OUTLINE)
+    _wait_probe(page, view, "probe.vertices !== null")
+    return view
+
+
+def _stored(page: Page) -> dict[str, Any]:
+    found: dict[str, Any] = read(page, "gallery/marks")["vertices"]
+    return found
+
+
+def _choose_first_vertex(page: Page, view: str) -> None:
+    _focus(page, view)
+    page.keyboard.press("]")
+    page.keyboard.press("]")
+    _wait_probe(page, view, "probe.chosen?.kind === 'vertex' && probe.chosen.index === 0")
+
+
+def test_ver103_n_a_vertex_chosen_by_keys_is_written(browser: Browser, served: Served) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        _choose_first_vertex(page, view)
+        page.wait_for_function(
+            "async () => (await (await fetch('api/read/gallery/marks')).json())"
+            ".value.vertices.chosen === 0",
+            timeout=WRITTEN_WAIT_MS,
+        )
+        chosen = _stored(page)["chosen"]
+        page.keyboard.press("Escape")
+        assert chosen == 0
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_n_the_scenes_chosen_vertex_is_drawn_chosen(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        _write(page, "gallery/choose-vertex", {"index": 2})
+        _wait_probe(page, view, "probe.chosen?.kind === 'vertex' && probe.chosen.index === 2")
+        chosen = _probe(page, view)["chosen"]
+        _write(page, "gallery/choose-vertex", {"index": None})
+        assert chosen == {"kind": "vertex", "index": 2}
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_n_insert_writes_the_chosen_vertexs_edge_and_delete_the_vertex(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        before = _stored(page)["points"]
+        _choose_first_vertex(page, view)
+        page.keyboard.press("Insert")
+        _wait_probe(page, view, "probe.vertices.length === argument", len(before) + 1)
+        inserted = _stored(page)["points"]
+        _wait_probe(page, view, "probe.chosen?.kind === 'vertex' && probe.chosen.index === 1")
+        page.keyboard.press("Delete")
+        _wait_probe(page, view, "probe.vertices.length === argument", len(before))
+        after = _stored(page)["points"]
+        middle = [round((before[0][k] + before[1][k]) / 2, 2) for k in (0, 1)]
+        assert inserted == [before[0], middle, *before[1:]]
+        assert after == before
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_n_a_double_click_on_an_edge_writes_that_edge(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        before = _stored(page)["points"]
+        probe = _probe(page, view)
+        a, b = _pixel(probe, *before[2]), _pixel(probe, *before[3])
+        page.mouse.dblclick(a[0] + (b[0] - a[0]) / 3, a[1] + (b[1] - a[1]) / 3)
+        _wait_probe(page, view, "probe.vertices.length === argument", len(before) + 1)
+        inserted = _stored(page)["points"]
+        _write(page, "gallery/remove-vertex", {"index": 3})
+        _wait_probe(page, view, "probe.vertices.length === argument", len(before))
+        middle = [round((before[2][k] + before[3][k]) / 2, 2) for k in (0, 1)]
+        assert inserted == [*before[:3], middle, *before[3:]]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_n_a_scene_of_another_window_is_fitted_again_while_the_view_is_fitted(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        _focus(page, view)
+        page.keyboard.press("0")
+        scale = _probe(page, view)["camera"]["scale"]
+        _write(page, "gallery/widen-outline", {"wide": True})
+        _wait_probe(page, view, "probe.camera.scale < argument * 0.9", scale)
+        wide = _probe(page, view)["camera"]["scale"]
+        _write(page, "gallery/widen-outline", {"wide": False})
+        _wait_probe(page, view, "probe.camera.scale > argument * 1.1", wide)
+        assert wide == pytest.approx(scale / 2, rel=1e-9)
+        assert errors == []
+    finally:
+        page.close()
+
+
 def test_ver103_h_a_map_moved_hidden_and_shown_again_is_mounted_once_and_keeps_its_canvas(
     browser: Browser, served: Served
 ) -> None:

@@ -8,7 +8,8 @@ import { ICONS, type IconName } from "./icons";
 export interface StripTool {
   id: string;
   label: string;
-  icon: IconName;
+  /** The tool's icon; a tool with none is drawn as its label, as a switch. */
+  icon?: IconName;
   keys?: string;
   /** What the tool does, beyond its label, said in its tooltip. */
   hint?: string;
@@ -104,7 +105,11 @@ export function strip(
     button.dataset.tool = tool.id;
     button.setAttribute("aria-label", tool.label);
     if (tool.keys) button.setAttribute("aria-keyshortcuts", KEY_NAMES[tool.keys] ?? tool.keys);
-    button.append(iconOf(tool.icon));
+    if (tool.icon !== undefined) button.append(iconOf(tool.icon));
+    else {
+      button.textContent = tool.label;
+      button.dataset.worded = "";
+    }
     const said = `${tool.label}${tool.keys ? ` (${tool.keys})` : ""}${tool.hint ? `: ${tool.hint}` : ""}`;
     button.dataset.tip = said;
     if (tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));

@@ -12,8 +12,9 @@ Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's
 plot along a cut; ``plane``, the Conditions view's drawing, and ``plane-marks``, its pick;
 ``outline``, an outline whose vertices move; ``chart``, ``electrolyte`` or ``iv``; ``molecule``;
 ``equations``; ``table``, a table alone. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
-``clear``; ``pick``, a boundary of the plane. The writes keep the marks in memory, rounded to
-0.01 nm, and each names ``gallery:marks``.
+``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``widen-outline``, the outline's window
+grown; ``switch``, a molecule's switch; ``clear``; ``pick``, a boundary of the plane. The writes
+keep the marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
 """
 
 from __future__ import annotations
@@ -125,6 +126,9 @@ class Gallery:
         self.probes: list[tuple[float, float]] = []
         self.cuts: dict[str, tuple[str, float]] = {"c1": ("r", 0.0)}
         self.vertices: list[tuple[float, float]] | None = None
+        self.chosen: int | None = None
+        self.wide = False
+        self.switches: dict[str, bool] = {"one": False}
         self.held: dict[Path, SolutionFields] = {}
         self.picked: str | None = None
         self.handles: dict[str, tuple[str, str, float, tuple[float, float]]] = dict(HANDLES)
@@ -214,6 +218,7 @@ class Gallery:
             probes = list(self.probes)
             cuts = dict(self.cuts)
             vertices = None if self.vertices is None else list(self.vertices)
+            chosen = self.chosen
         listed = []
         for r_nm, z_nm in probes:
             value = (
@@ -241,10 +246,14 @@ class Gallery:
             ],
             vertices=vertices,
             outline="edited",
+            chosen=chosen,
             writes={
                 "probe": f"{NAME}/place",
                 "cut": f"{NAME}/move-cut",
                 "vertex": f"{NAME}/move-vertex",
+                "choose": f"{NAME}/choose-vertex",
+                "insert": f"{NAME}/insert-vertex",
+                "remove": f"{NAME}/remove-vertex",
                 "clear": f"{NAME}/clear",
             },
             topics=[TOPIC],
@@ -340,6 +349,11 @@ class Gallery:
                     for fr, fz in ((0.2, 0.3), (0.6, 0.3), (0.6, 0.7), (0.2, 0.7))
                 ]
             vertices = list(self.vertices)
+            wide = self.wide
+        if wide:
+            r0, r1, z0, z1 = window
+            grown = (r1 - r0) / 2.0, (z1 - z0) / 2.0
+            window = (r0 - grown[0], r1 + grown[0], z0 - grown[1], z1 + grown[1])
         layers = (
             {
                 "id": "fluid",
@@ -482,6 +496,7 @@ class Gallery:
         document = scene(None, structure_url=STRUCTURE, annotation_url=None)
         with self.lock:
             picked, background = list(self.residues), self.background
+            on = self.switches["one"]
         return scenes.molecule(
             document,
             {f"{STRUCTURE}?frame=0": STRUCTURE_ADDRESS},
@@ -491,6 +506,12 @@ class Gallery:
             bar=BAR,
             pick=f"{NAME}/pick-residue",
             context={"source": NAME},
+            switches=[{"id": "one", "label": "One subunit", "on": on}],
+            keys=[
+                {"text": "Positive", "colour": "#2166ac"},
+                {"text": "Negative", "colour": "#b2182b"},
+            ],
+            switch=f"{NAME}/switch",
         )
 
     def equations(self, context: Context) -> object:
@@ -599,6 +620,66 @@ class Gallery:
         context.changed(TOPIC)
         return list(point)
 
+    def choose_vertex(self, context: Context, index: int | None = None) -> object:
+        """Choose the outline's vertex ``index``, or none."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            count = 0 if self.vertices is None else len(self.vertices)
+            if index is not None and not 0 <= int(index) < count:
+                raise InvalidValueError(f"The outline has no vertex {index}.")
+            self.chosen = None if index is None else int(index)
+        context.changed(TOPIC)
+        return self.chosen
+
+    def insert_vertex(self, context: Context, edge: int) -> object:
+        """Insert a vertex at the middle of the edge from vertex ``edge`` to the next; choose it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            if self.vertices is None or not 0 <= int(edge) < len(self.vertices):
+                raise InvalidValueError(f"The outline has no edge {edge}.")
+            at = int(edge)
+            (r0, z0), (r1, z1) = self.vertices[at], self.vertices[(at + 1) % len(self.vertices)]
+            middle = (round((r0 + r1) / 2.0, ROUND), round((z0 + z1) / 2.0, ROUND))
+            self.vertices.insert(at + 1, middle)
+            self.chosen = at + 1
+        context.changed(TOPIC)
+        return list(middle)
+
+    def remove_vertex(self, context: Context, index: int) -> object:
+        """Remove the outline's vertex ``index``; an outline keeps three."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            if self.vertices is None or not 0 <= int(index) < len(self.vertices):
+                raise InvalidValueError(f"The outline has no vertex {index}.")
+            if len(self.vertices) <= 3:
+                raise InvalidValueError("An outline keeps three vertices at least.")
+            del self.vertices[int(index)]
+            self.chosen = None
+        context.changed(TOPIC)
+        return None
+
+    def widen_outline(self, context: Context, wide: bool = True) -> object:
+        """Grow the outline's window to twice its size, or take it back."""
+        with self.lock:
+            self.wide = bool(wide)
+        context.changed(TOPIC)
+        return None
+
+    def switch(self, context: Context, id: str, on: bool, source: str = "") -> object:
+        """Set the molecule's switch ``id``, as its strip's button writes it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        self._ours(source)
+        with self.lock:
+            if id not in self.switches:
+                raise InvalidValueError(f"The molecule has no switch {id}.")
+            self.switches[id] = bool(on)
+        context.changed(TOPIC)
+        return None
+
     def pick_residue(self, context: Context, key: str, source: str = "") -> object:
         """Pick the molecule's residue ``key``, as a click in the molecule writes it."""
         self._ours(source)
@@ -643,6 +724,9 @@ class Gallery:
             self.picked = None
             self.handles = dict(HANDLES)
             self.region = None
+            self.chosen = None
+            self.wide = False
+            self.switches = {"one": False}
         context.changed(TOPIC)
         return None
 
@@ -726,6 +810,31 @@ def move_vertex(context: Context, index: int, r_nm: float, z_nm: float) -> objec
     return HELD.move_vertex(context, index, r_nm, z_nm)
 
 
+def choose_vertex(context: Context, index: int | None = None) -> object:
+    """Choose an outline's vertex."""
+    return HELD.choose_vertex(context, index)
+
+
+def insert_vertex(context: Context, edge: int) -> object:
+    """Insert an outline's vertex on an edge."""
+    return HELD.insert_vertex(context, edge)
+
+
+def remove_vertex(context: Context, index: int) -> object:
+    """Remove an outline's vertex."""
+    return HELD.remove_vertex(context, index)
+
+
+def widen_outline(context: Context, wide: bool = True) -> object:
+    """Grow the outline's window."""
+    return HELD.widen_outline(context, wide)
+
+
+def switch(context: Context, id: str, on: bool, source: str = "") -> object:
+    """Set a molecule's switch."""
+    return HELD.switch(context, id, on, source)
+
+
 def clear(context: Context) -> object:
     """Clear the marks."""
     return HELD.clear(context)
@@ -798,6 +907,11 @@ def register(registrar: Registrar) -> None:
             "place": place,
             "move-cut": move_cut,
             "move-vertex": move_vertex,
+            "choose-vertex": choose_vertex,
+            "insert-vertex": insert_vertex,
+            "remove-vertex": remove_vertex,
+            "widen-outline": widen_outline,
+            "switch": switch,
             "clear": clear,
             "pick": pick,
             "move-handle": move_handle,
