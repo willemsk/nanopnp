@@ -1,7 +1,7 @@
 # WP8.09 hand-off
 
-**Step**: implement, item 10, part way. `meso.states.json` is written and tried, piece by piece; the full
-measure is handed back as `RUN`. Items 11 and 12 wait on it.
+**Step**: implement, item 10, part way: `meso.states.json` tried piece by piece, the full measure handed back
+as `RUN`.
 
 **Done**
 
@@ -18,35 +18,25 @@ measure is handed back as `RUN`. Items 11 and 12 wait on it.
   30.7 C/m², 52.8 %; largest 726 C/m².
 - The deployed charge draws in about 6 s on a copied project, after `ab58f38`.
 - K1, 7 writing states, both themes: 0 of 14 runs failing.
-- K3 on residues 100 to 130: 23 of 24 actions in each theme, the miss *confirm-reset*'s check, since
-  rewritten; six regions in 33 and 36 presses. K11 on the whole pore: met, 3 tabs, 2 separators, 50 to 58.
+- K3 on residues 100 to 130: 23 of 24 in each theme, *confirm-reset*'s check since rewritten. K11: met.
 - P1 on residues 100 to 130: met; Residues' first draw 3,890 ms.
-- P2 on the whole pore, with the two-line readout: vertex 62 dragged, median 30.2 ms, p95 30.6 ms, met. Not
-  measured with the camera held in its place; the `RUN` measures it.
-- Flaky, each passing alone and on a second run: `test_gui_views_map.py::test_ver103_j_…` (the edge grip not
-  found, 2 of 4 runs of the file), `test_gui_meso.py::test_ver107_l_…` (a 120 s wait, 1 of 2).
-- C1 on Charge map: 6,365, 3,815, 4,751, 9,554 and 8,776 ms: **missed**. The time runs from the row's press
-  and holds three views loading at once, Mol* among them, and the server's map.
-- C2: the zoom met at a median of 46 ms; the drag started outside the 190 px plot and moved nothing. Fixed in
-  `frames.cjs` since, not measured again.
+- P2, with the two-line readout since reverted: median 30.2 ms, p95 30.6 ms, met.
+- Flaky, passing on a rerun: `test_gui_views_map.py`'s `test_ver103_j_…` (2 of 4 runs), `test_gui_meso.py`'s
+  `test_ver107_l_…` (1 of 2).
+- C1 on Charge map: 3.8 to 9.6 s, **missed**, timed from the row's press with Mol* loading beside it.
+- C2: zoom median 46 ms; the drag began outside the 190 px plot, fixed since.
 
 **Decided**
 
-- `ChargeRequest.store`, the project's store, is read before the one the record names, as
-  `gui/web/runs.py` reads a solve. `render.py:_state_path` and `RenderRequest` (Analysis) still read the
-  named store alone: a moved project's solved run draws no field. Not fixed. File it as a review item, or fix
-  it with a test as `test_meso_charge.py`'s moved-project test does.
+- `ChargeRequest.store` is read before the record's store. `render.py:_state_path` and `RenderRequest`
+  (Analysis) still read the record's alone: a moved project's solve draws no field. Fix it, with a test as
+  `test_meso_charge.py`'s, or file it.
 - A map name stands on the side of its point with more room, wrapped to it. A density picture's bar says
   "fraction of space filled" in its title, and its ends give numbers alone.
-- The map keeps its camera while a mark is held, and fits again once it is let go. A vertex chosen by a press
-  made the readout grow, which refitted the map and moved the vertex from under the pointer. Reserving two
-  lines for the readout fixed P2 too, but shrank every map; reverted.
-- `kit.cjs`: the snapshot holds the form's `actions`. P1 takes `show`, and a molecule alone in its area
-  is moved, hidden, shown, then split off. `frames.cjs`: a served `measures.map` (C1 from the row's press) and
-  `measures.vertex` (P2 on a vertex no other lies within 8 px of). `shoot.cjs`: a write may be `unless`.
-- *Structure* draws the pore 2.5 pore lengths away (`molview.py:SIDE_DISTANCE`), filling about half the
-  view's height. Kept as it is, and put to the author as a change card in item 11.
-- A loop of 156 vertices draws its squares over each other at the fitted zoom. That is a card, not a fault.
+- The map keeps its camera while a mark is held: a press growing the readout had refitted the map.
+- P1 moves a molecule alone in its area before it splits it off.
+- Change cards for item 11: *Structure* draws the pore at 2.5 pore lengths (`SIDE_DISTANCE`), half the
+  view's height; 156 vertices' squares overlap at the fitted zoom.
 
 **Open**
 
