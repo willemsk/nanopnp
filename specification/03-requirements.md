@@ -366,13 +366,12 @@ what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase
 (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 ships with these gaps. An outline's vertex is picked only by a
-click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). They
-close in Phase 8, each with the package that rebuilds its screen: the chord closed with the frame, WP8.04, where
-Settings unbinds it, and the handles with Continuum's move, WP8.07, whose grips are chosen by `[` and `]` and stepped
-by the arrows (WB-87); the vertex closes with Meso's, WP8.09, whose Outline chooses a vertex by `[` and `]`, steps it by
-the arrows, and adds and deletes one by Insert and Delete, each also a control of its form (VER-107 (i); §8.2.49 AY1;
-§8.2.53 BC7; RUL-P8.3-4). Until then
-QR-16 is met in part, and `nanopnp gui --classic` keeps all three gaps.
+click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). Each
+closed in Phase 8 with the package that rebuilt its screen: the chord with the frame, WP8.04, where Settings unbinds
+it; the handles with Continuum's move, WP8.07, whose grips are chosen by `[` and `]` and stepped by the arrows
+(WB-87); and the vertex with Meso's, WP8.09, whose Outline chooses a vertex by `[` and `]`, steps it by the arrows,
+and adds and deletes one by Insert and Delete, each also a control of its form (VER-107 (i); §8.2.49 AY1; §8.2.53
+BC7; RUL-P8.3-4). The rebuilt workbench has none of the three; `nanopnp gui --classic` keeps all three.
 
 NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
 `numerics.mesh` `maxh_nm` and `wall_h_nm` 0.068: 108,512 cells, about 10⁶ unknowns, its run timed from the case to its

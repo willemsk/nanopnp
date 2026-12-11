@@ -3,8 +3,8 @@ id: REV-8.08-2
 title: Cut away the front half leaves the whole pore in view
 area: interface
 severity: medium
-status: deferred
-ruling: 'the author''s note on the digest card `cut-away`, "Log this as a REV item to address later", deferred to WP8.09, whose Mol* beside an (r, z) view opens with the near half cut away (WB-44)'
+status: fixed
+ruling: 'the author''s note on the digest card `cut-away`, "Log this as a REV item to address later", deferred to WP8.09, whose Mol* beside an (r, z) view opens with the near half cut away (WB-44); fixed in WP8.09 (item 4): `gui/web/molview.py:_cut`'
 ---
 
 # REV-8.08-2: Cut away the front half leaves the whole pore in view
@@ -26,3 +26,10 @@ fault is not one of WP8.08's move.
 *Recommendation:* WP8.09, whose Mol* beside an (r, z) view opens side on with the near half cut away (WB-44), tells
 the two causes apart in the browser, fixes the cut for View and for its own view, and adds the check that a cut
 view draws no atom in front of the plane.
+
+**Fixed** (WP8.09, 11 December 2026, item 4). The first cause: Mol* 5.13.1's MolViewSpec loader turns its own clip
+plane, normal +y, onto the normal given about their cross product, which a normal along −y lacks, so the plane kept
++y and cut the far half. `gui/web/molview.py:_cut` gives such a plane its normal +y with `invert`, for View and for
+Meso's *Structure*; on `pore-prepared` a 9 by 9 grid of picks over the canvas found 5 atoms over 1 Å in front of the
+axis before and none after (VER-106 (m); [the knowledge
+note](../../../knowledge/07-software-stack/the-molecular-suite-in-the-rebuilt-workbench.md)).

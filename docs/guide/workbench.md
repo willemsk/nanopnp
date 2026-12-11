@@ -50,7 +50,7 @@ $ nanopnp project import case.yaml <project folder>
 ```
 
 `nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics,
-Continuum and Molecular first; until a suite has moved, its view area says so and names the command that opens today's
+Continuum, Molecular and Meso first; until a suite has moved, its view area says so and names the command that opens today's
 workbench, which still has all six:
 
 ```console
@@ -155,6 +155,28 @@ and *Charge colours* first follow your settings, *As in the settings*, and chang
 alone. Exposed values is as Physics'. The look, the picks, a preparation not yet saved and the staged edits are kept
 while the server runs.
 
+### Meso
+
+Under each continuum model the tree lists Meso's three tools beside Continuum's: Density, Outline and Charge map,
+each row saying whether its part is built. The three share their views: *Structure*, the molecule side on with its
+near half cut away; *Map*, the (r, z) map at its right over the full height; and *Residues*, a table under the
+molecule. They stay drawn as you move between the tools, and follow the tool shown; in a view area under 640 px
+wide they open as tabs of one area. Density draws the density section or a reduced map: a click on the map, or a
+probe placed by the keys, lists the five residues nearest the point in *Residues*, each at its distance in kernel
+widths. Outline draws a reduced map with the outline and the probe radius. *Edit outline* holds an edit: choose a
+vertex by a click or by `[` and `]`, drag it, step it by the arrows or type its r and z; add one by Insert, a double
+click on an edge or *Insert vertex*, and delete the chosen one by Delete or *Delete vertex*. *Measure* checks the
+edited outline, says each check it fails and marks the place on the map; *Residues* lists the residues the edit moves
+into the water and into the protein; *Save edit* writes a continuum model that holds it, and *Discard edit…* asks
+first. Charge map builds the charge through the queue. *Conservation* leads its form with each leg and figure of the
+charge's record; the map's scale opens on the 99th percentile of the charge's size, which *Map range* changes; and
+the overlay draws the charge in 3D over the molecule, its key beside the colour bar. *One subunit* shows one chain
+and cuts the overlay to that subunit's wedge of the ring. A residue picked in the molecule, a row of *Residues* or a
+point of the map is picked in the other two, on every copy, its atoms ringed on the map; Charge map's *Unlink* stops
+it following. Where a check of the outline or of the charge stops a build, the form says what is wrong with its
+numbers and what to change, and the map marks the place. The look, the point, the pick and an edit are kept while
+the server runs.
+
 ## Today's suites
 
 The rest of this page describes today's workbench, which `nanopnp gui --classic` opens. Six suites stand
@@ -234,10 +256,10 @@ Today's workbench meets the keyboard requirement (QR-16) in part:
 - Continuum's handles have no keyboard path.
 - A shortcut chord cannot be unbound.
 
-The rebuilt workbench closes the second and the third: Continuum's grips move by the keys, and Settings
-unbinds a chord.
+The rebuilt workbench closes all three: Meso's Outline chooses a vertex by `[` and `]`, Continuum's grips move by
+the keys, and Settings unbinds a chord.
 
-A vertex is moved by typing its r and z. It is not dragged.
+In today's workbench a vertex is moved by typing its r and z, and not dragged; the rebuilt workbench drags it.
 
 Five display details are carried to the next phase (REV-274). Each number is in the run's record and on
 the command line.
@@ -247,3 +269,6 @@ the command line.
 - The dielectric on the mesh in the deployed field.
 - The conservation view's solid share, charge per material and boundary ring.
 - Protonation's frames after the first.
+
+The rebuilt workbench's Meso shows the second and the fourth: *Measure*'s place is marked on the map, and
+*Conservation* holds every figure of the charge's record.
