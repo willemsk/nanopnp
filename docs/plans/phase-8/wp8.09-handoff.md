@@ -1,35 +1,43 @@
 # WP8.09 hand-off
 
-**Step**: plan, done. The plan is whole, its self-check run, and its pull request's title and body are written.
+**Step**: implement, items 1 to 4 done; item 5 next, before the compaction checkpoint (item 7). This helper handed
+back early so that item 5, the largest, starts in a fresh context.
 
 **Done**
 
-- `ae82854` docs: WP8.09 plan draft, the first helper's, as landed
-- `c20535c` docs: WP8.09 implementation plan
+- `d44628b` feat: the seam of Meso's plugin (item 1); `3f8dc20` its tick
+- `1e95069` feat: the host sends a tool's shown, asks an action's confirm and opens three views in three areas
+  (item 2); `af58009` its tick
+- `a815d18` feat: the map chooses, inserts and removes a vertex; the molecule's switches, key and front (item 3);
+  `2d2f2c9` its tick
+- `dae618e` fix: the front half cut away, and one subunit's wedge (item 4); `f834220` its tick
 
 **Measured**
 
-- The plan's words: 3,838 of at most 3,850; outside `### Grounding` and `### Implementation details` 1,645 of at
-  most 1,650; `### Grounding` 1,210; `### Implementation details` 983 of at most 1,100; the In brief 264 of at
-  most 275. `docs/plans/phase-8/current.md`: 446 of at most 500.
-- The lanes: 970 minutes serial against 810 with two lanes, 160 saved, 16 %.
-- The fixture's outline (residues 100 to 130): an isolevel of 0.99 stops its build at *loop topology*, the map's
-  largest value 0.8469; 0.02 stops it at *radius profile*, its place r = 2.8361 nm, z = −0.3750 nm.
-- `uv run .claude/scripts/decisions.py --check`: exit 0. `uv run pytest -m records`: 3 passed in 16.9 s.
-  `uv run just docs`: exit 0, built in 14.8 s.
+- VER-106 (m) on `pore-prepared`, cut on: before the fix 5 of the 9 by 9 grid's picks lay over 1 Å in front, for
+  either sign of the normal; after it 4 picks, 0 in front.
+- Item 4's three files: 180 passed in 451 s with `-n 4 --dist loadfile`.
 
 **Decided**
 
-- The author's answers: a table under the molecule (RUL-8.09-1), the subunit's own wedge (RUL-8.09-2), the
-  outline's checks and the charge's (RUL-8.09-3).
-- The wedge is two clip planes in the viewer, not a volume masked by the server. Which half a plane cuts is read
-  from the vendored bundle's shader and not measured in a browser: item 4's browser check of the cut settles it,
-  and `molview.py:_cut` is the one place that changes if the reading is wrong.
-- A changed document makes the molecule's view fetch every file again, so no clause promises that *One subunit*
-  reads no file.
-- Six of the charge's twelve checks are the library's own arithmetic, which no value of a form moves: they share
-  the title *The charge map could not be made*.
-- The stream's page names no `/np-plan wp 8.09 review`: this helper ran the self-check and wrote the summary.
+- `meso:look` is the topic Meso's views and forms read again on for what no file holds (tool shown, pick, probe);
+  `suites/meso.py:SCENE_TOPICS` names it. `MesoSide` lists its tools and serves nothing else yet; `web/plugins/meso/
+  index.ts` registers nothing yet: item 8 fills both.
+- `shown` is sent by the host from `served.ts:useToolForm` each time the pane shows a tool for an item, its row
+  selected or its suite shown, not from `selectItem` alone.
+- `confirm` goes through `store.askFirst`: the setting *Ask before resetting or quitting* turns it off too. The
+  dialog's title and button are the action's label less its `…`.
+- `beside`: where the dock held one area or none, each later fresh `beside` view is opened beside the first view's
+  area, `workspace.split(direction, of)`.
+- The map takes the server's `chosen` where its marks name a `choose` write; a click on the outline's edge while a
+  vertex is chosen moves nothing, so that a double click there inserts.
+- The molecule's switches are a second strip of worded buttons (`StripTool.icon` optional); its `probe().front` is
+  `{picks, ahead, cut}`, picked again only after a draw.
+- Mol* 5.13.1 takes a clip normal along −y for +y: `molview.py:_cut` gives such a plane +y with `invert`. Recorded
+  in item 4's Outcome and the Molecular note of `knowledge/07-software-stack/`; its log line is
+  `knowledge/log.d/2026-12-11-wp8.09.md`, which later items extend.
+- `molview.wedge_planes(cut_deg, chain_deg)` gives the wedge's azimuths; `overlaid(..., wedge=)` cuts each surface by
+  them, the chain's side kept (`test_ver107_d_…` in `test_meso.py`).
 
 **Open**
 
@@ -37,5 +45,11 @@ None.
 
 **Next**
 
-The author merges the plan's pull request. Then `/np-implement wp 8.09`, on the branch restarted from
-`origin/main`: read `docs/plans/phase-8/wp8.09-meso.md` and start at item 1.
+Item 5 of `docs/plans/phase-8/wp8.09-meso.md`. In this container Playwright's own Chromium is absent: run browser
+tests with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NANOPNP_REQUIRE_BROWSER=1`. Start
+with `ContourGateError` in `src/nanopnp/geometry/contour.py`: give it `numbers` as `SymmetryGateError` has them
+(`core/errors.py:numbered`), then pass them at its 13 places; `ChargeFieldError` (`charge/fields.py`) takes
+`criterion` and `numbers` at the 14 places on a charge map's build (`kernel.py` 3 and `check_charged`,
+`deposit.py:deposit` and `check_solid_share`, `fields.py:check_deposit_conservation` 6, `stage.py:
+check_water_facing` 2), the criteria the plan's table names. In `gui/web/checks.py` several cases share one
+criterion: a `_Check` needs a way to match on a number only its case carries.
