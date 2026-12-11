@@ -1,5 +1,5 @@
 {
-  "about": "WP8.09's Meso measured against the Phase 8 plan's criteria 3, 4, 6 and 8, over .claude/scripts/gui/meso.states.json, on 11 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the pore's whole project (pore.py: chains A to L of 2WCD; the molecular models pore and pore-prepared, and the continuum model pore over pore-prepared walked to its charge, D14) and the charged tube's. K1 axe-core in each of its 14 states in both themes: Density; Density with a point probed; Outline; Outline's edit with a vertex chosen; the edit moved to the axis and measured; Outline blocked by an isolevel of 0.02; Charge map; Charge map at the 90th percentile's range; the deployed charge; the overlay; the overlay with One subunit; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 24 key actions over the three tools, keys alone, in both themes (a row, a point probed, a residue's row, Edit outline, a vertex chosen, stepped, inserted and deleted, Discard edit... and its confirm, Map range, the layers, the overlay, One subunit and the whole ring, Unlink and Link, the range reset and its confirm), then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Structure, Map and Residues in three areas; P1 on Structure, moved into the next area, hidden, shown again and split off, and Residues' first draw timed from the row's click: `render_workbench.py --kit <out> --states .claude/scripts/gui/meso.states.json --only k1,k2,k3,k11,p1 --json --shots <out>/shots`, run at 5cabf28. C1, C2 and P2 are frames.cjs over the same states at 16c231e's tree: C1 five pages of Charge map's Map from the row's click to the first draw, C2 94 frames of drag and zoom on that Map, P2 a vertex of Outline's edit dragged 30 steps. C3 is VER-107's (e), (f) and (g): each distance of Residues is the text of density_atoms().nearest, each charge the text of charges().residues(), each leg and figure of Conservation the text of the charge's ConservationView. The first runs missed: P2 30 of 30 steps before 08acfe2, then 1 of 30; at 7674a4e's tree K1 2 of 28 runs failing, K2 0 of 56, K3 23 of 24 in light and 21 of 24 in dark, C1 a page's reads of 3 to 8 s each; their faults are in faults_fixed, fixed at 08acfe2, d96e8b6, 4e7e915, 58758ae and a13dd79, then C1, C2, P2 and K3 measured again at 16c231e and K1, K2, K3, K11 and P1 at 5cabf28: those are the marks below, no page error in any. Residues' first draw took 834 ms at the first run and 4,666 ms at 5cabf28, a time P1 records and does not judge. REV-266's ten points are checked on the shots of 5cabf28 and in the code. After that run three faults were fixed, the probe's words, the forms' terms and the overlay's labels: VER-107 (a) and (e) check the first two in the browser, and (d) and (h) pass after the third; no state's mark was measured again for them. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.09-criteria.md, added when it ends.",
+  "about": "WP8.09's Meso measured against the Phase 8 plan's criteria 3, 4, 6 and 8, over .claude/scripts/gui/meso.states.json, on 11 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the pore's whole project (pore.py: chains A to L of 2WCD; the molecular models pore and pore-prepared, and the continuum model pore over pore-prepared walked to its charge, D14) and the charged tube's. K1 axe-core in each of its 14 states in both themes: Density; Density with a point probed; Outline; Outline's edit with a vertex chosen; the edit moved to the axis and measured; Outline blocked by an isolevel of 0.02; Charge map; Charge map at the 90th percentile's range; the deployed charge; the overlay; the overlay with One subunit; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 24 key actions over the three tools, keys alone, in both themes (a row, a point probed, a residue's row, Edit outline, a vertex chosen, stepped, inserted and deleted, Discard edit... and its confirm, Map range, the layers, the overlay, One subunit and the whole ring, Unlink and Link, the range reset and its confirm), then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Structure, Map and Residues in three areas; P1 on Structure, moved into the next area, hidden, shown again and split off, and Residues' first draw timed from the row's click: `render_workbench.py --kit <out> --states .claude/scripts/gui/meso.states.json --only k1,k2,k3,k11,p1 --json --shots <out>/shots`, run at 5cabf28. C1, C2 and P2 are frames.cjs over the same states at 16c231e's tree: C1 five pages of Charge map's Map from the row's click to the first draw, C2 94 frames of drag and zoom on that Map, P2 a vertex of Outline's edit dragged 30 steps. C3 is VER-107's (e), (f) and (g): each distance of Residues is the text of density_atoms().nearest, each charge the text of charges().residues(), each leg and figure of Conservation the text of the charge's ConservationView. The first runs missed: P2 30 of 30 steps before 08acfe2, then 1 of 30; at 7674a4e's tree K1 2 of 28 runs failing, K2 0 of 56, K3 23 of 24 in light and 21 of 24 in dark, C1 a page's reads of 3 to 8 s each; their faults are in faults_fixed, fixed at 08acfe2, d96e8b6, 4e7e915, 58758ae and a13dd79, then C1, C2, P2 and K3 measured again at 16c231e and K1, K2, K3, K11 and P1 at 5cabf28: those are the marks below, no page error in any. Residues' first draw took 834 ms at the first run and 4,666 ms at 5cabf28, a time P1 records and does not judge. REV-266's ten points are checked on the shots of 5cabf28 and in the code. After that run three faults were fixed, the probe's words, the forms' terms and the overlay's labels: VER-107 (a) and (e) check the first two in the browser, and (d) and (h) pass after the third; no state's mark was measured again for them. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria over Meso, wp8.09-criteria.md, at e25b91c: 37 pass, 3 fail, 15 not applicable. It fixed seven faults, each walked again after its fix, the last at 05fcb67; the three fails are left to the author, each fix beyond a small edit (REV-8.09-2, REV-8.09-3), and K4 is not met until the author rules. K1 and K2 were not run again after the walk's fixes; test_gui_views_map.py, test_gui_frame.py, test_gui_meso.py and test_meso_charge.py pass on e25b91c with the browser required.",
   "marks": {
     "K1": {
       "met": true,
@@ -28,6 +28,31 @@
           36
         ]
       }
+    },
+    "K4": {
+      "met": false,
+      "criteria": 55,
+      "pass": 37,
+      "fail": 3,
+      "not_applicable": 15,
+      "level_A": {
+        "pass": 23,
+        "fail": 0,
+        "not_applicable": 8
+      },
+      "level_AA": {
+        "pass": 14,
+        "fail": 3,
+        "not_applicable": 7
+      },
+      "failing": [
+        "1.4.10 Reflow: at 320 x 256 Meso's three areas (WB-93) leave the map's plot and its colour bar's row 72 px wide; the bar's ends overlap and pass the row, and the failed checks' names pass the plot (REV-8.09-3).",
+        "1.4.12 Text Spacing: under the criterion's spacing at 1440 x 900, Charge map's lower end '−175 C m⁻²' passes the bar's column by 5 px, its '²' cut; the deployed charge's ends lose their unit's exponent at every size, with no spacing set (REV-8.09-3).",
+        "4.1.3 Status Messages: Measure, Seed from the map and the deployed charge's drawing run off the queue, and their progress and answer stand only as a form's note, in no live region (REV-8.09-2)."
+      ],
+      "faults_fixed": 7,
+      "fixed_at": "05fcb67",
+      "walk": "wp8.09-criteria.md"
     },
     "K11": {
       "met": true,
@@ -135,7 +160,15 @@
     "Density's probe said 'the residues nearest it are listed in Residues' in one line that ran past the plot's left edge and out of the view (the density-probed shots); a probe's words wrap at their spaces within the room on their side and within the plot's height (map/furniture.ts; VER-107 (e)), fixed at a063777.",
     "REV-266's polish (WB-25): Meso's forms named kernel sharpness, kernel width and deployed charge as terms but gave no field a help to mark them in, so none was marked; Kernel sharpness, Density's point and Charge map's Layer each say their terms in a help (suites/meso.py; VER-107 (a)), fixed at 7c450f7.",
     "The overlay's level field and its button lowered the whole title, 'Level, charge in 3d'; they lower its first letter alone, 'Level, charge in 3D' (suites/meso.py), fixed at 15f2040.",
-    "A moved project's solved run draws no field on the mesh, since Analysis's drawings read the store the record names alone: REV-8.09-1, deferred to WP8.12."
+    "A moved project's solved run draws no field on the mesh, since Analysis's drawings read the store the record names alone: REV-8.09-1, deferred to WP8.12.",
+    "K4 (4.1.3): after Delete, Discard edit... or Charge map opened while an edit held a vertex, the map's readout still said the vertex chosen before, 'Vertex 2 at r = 2.02 nm ...'; it says 'Vertex 3 deleted; no vertex is chosen.' and the map's keys, or the keys alone once the loop is gone (map/view.ts), fixed at c76982b.",
+    "K4 (4.1.3): a probe was said 'Probe placed: the residues nearest it are listed in Residues at r = ...', as if Residues stood there; the place comes first, 'Probe placed at r = ..., z = ...: the residues nearest it are listed in Residues.' (map/view.ts), fixed at 2d692e2.",
+    "K4 (4.1.3): a probe placed on Charge map, whose marks keep none, left the readout at '... Enter places it.'; it says 'Probe placed at r = 3.34 nm, z = −0.35 nm.' (map/view.ts), fixed at 6105e1f.",
+    "K4 (1.4.11): Outline's chosen vertex differed from its 155 neighbours by an edge 1 px wider in the same colour, drawn under its later neighbours; it is filled with the accent and drawn last (map/furniture.ts, map.css), fixed at f5cbca0.",
+    "K4 (4.1.2): Discard edit...'s confirmation had no description, so with the focus on Cancel a screen reader heard nothing of the loss; its question describes the dialog (frame/Dialogs.tsx), fixed at 2e9b8cb.",
+    "K4 (1.3.1): Conservation's Legs said 'relative error, against its tolerance' only in a column head hidden from screen readers; the table's title says it and the duplicate heads are gone (suites/meso.py), fixed at 05fcb67.",
+    "K4's walk, outside the criteria: an edited outline's failed-measure marks were drawn over Density's and Charge map's maps, which do not draw that outline; they stand on Outline's map alone (suites/meso.py), fixed at 133787e.",
+    "K4's three fails (1.4.10, 1.4.12, 4.1.3): REV-8.09-2 and REV-8.09-3, put to the author."
   ],
   "page_errors": 0
 }
