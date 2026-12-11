@@ -5,15 +5,19 @@
 ``build(folder, residues=None)`` writes a project ``pore`` into ``folder``, a missing or empty
 folder, and returns it. It cuts the ATOM records of chains A to L of
 ``tests/data/structures/2wcd.pdb.gz``, to the residues ``(first, last)`` where given, into the
-project's inputs, and holds two molecular models and no study:
+project's inputs, and holds two molecular models, a continuum model and no study:
 
 - ``pore`` reads the file as deposited, point group C12. Its first build is refused by the
   orientation check, since the deposited file lies tilted from the z axis.
 - ``pore-prepared`` reads ``prepared_pore``'s file of it, the *cis* end the wider, and its store
   holds it built to its protonation.
+- the continuum model ``pore`` holds no value of its own and is built over ``pore-prepared``.
+  Its store holds it walked to its charge, as Meso builds it, with the walk's run record, from
+  which Charge map draws the deployed charge.
 
-VER-106's test serves the project of residues 100 to 130 (``tests/tier1/gui_molecular.py``); the
-measures and the digest the whole chains.
+VER-106's and VER-107's tests serve the project of residues 100 to 130
+(``tests/tier1/gui_molecular.py``, ``tests/tier1/gui_meso.py``); the measures and the digest the
+whole chains.
 """
 
 from __future__ import annotations
@@ -27,6 +31,9 @@ from typing import Any
 import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.api.session import Session
+from nanopnp.io.project import STORE_FOLDER
+from nanopnp.io.store import Store
 from nanopnp.structure.orient import prepared_pore
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -72,6 +79,12 @@ def build(folder: str | Path, residues: tuple[int, int] | None = None) -> Path:
     session = project.session()
     session.write = False
     session.run(case, upto="protonation")
+    # The continuum model's charge walk writes its run record, which Meso's Charge map reads.
+    project.models.new("continuum", MODEL)
+    project.models.set_built_with(MODEL, PREPARED)
+    project = Project.open(project.root)
+    store = Store(project.root / STORE_FOLDER)
+    Session(store).run(project.models.charge_case(MODEL), upto="charge")
     return project.root
 
 

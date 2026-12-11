@@ -310,12 +310,20 @@ class BuiltModel:
 
     def body(self) -> dict[str, Any]:
         """Return the model file's own values, or none where it does not load."""
+        found = self._read_body()
+        return {} if found is None else found
+
+    def loads(self) -> bool:
+        """Return whether the model's file loads, though it may hold no value of its own."""
+        return self._read_body() is not None
+
+    def _read_body(self) -> dict[str, Any] | None:
         kind = cast("ModelKind", self.kind)
         try:
             location = self.project.path(kind, self.name)
             return dict(read_model_file(kind, location, rebase=False).body)
         except REFUSED:
-            return {}
+            return None
 
     def _built_case(self) -> Case | Refusal:
         try:
