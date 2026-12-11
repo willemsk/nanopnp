@@ -1,0 +1,141 @@
+{
+  "about": "WP8.09's Meso measured against the Phase 8 plan's criteria 3, 4, 6 and 8, over .claude/scripts/gui/meso.states.json, on 11 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the pore's whole project (pore.py: chains A to L of 2WCD; the molecular models pore and pore-prepared, and the continuum model pore over pore-prepared walked to its charge, D14) and the charged tube's. K1 axe-core in each of its 14 states in both themes: Density; Density with a point probed; Outline; Outline's edit with a vertex chosen; the edit moved to the axis and measured; Outline blocked by an isolevel of 0.02; Charge map; Charge map at the 90th percentile's range; the deployed charge; the overlay; the overlay with One subunit; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 24 key actions over the three tools, keys alone, in both themes (a row, a point probed, a residue's row, Edit outline, a vertex chosen, stepped, inserted and deleted, Discard edit... and its confirm, Map range, the layers, the overlay, One subunit and the whole ring, Unlink and Link, the range reset and its confirm), then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with Structure, Map and Residues in three areas; P1 on Structure, moved into the next area, hidden, shown again and split off, and Residues' first draw timed from the row's click: `render_workbench.py --kit <out> --states .claude/scripts/gui/meso.states.json --only k1,k2,k3,k11,p1 --json --shots <out>/shots`, run at 5cabf28. C1, C2 and P2 are frames.cjs over the same states at 16c231e's tree: C1 five pages of Charge map's Map from the row's click to the first draw, C2 94 frames of drag and zoom on that Map, P2 a vertex of Outline's edit dragged 30 steps. C3 is VER-107's (e), (f) and (g): each distance of Residues is the text of density_atoms().nearest, each charge the text of charges().residues(), each leg and figure of Conservation the text of the charge's ConservationView. The first runs missed: P2 30 of 30 steps before 08acfe2, then 1 of 30; at 7674a4e's tree K1 2 of 28 runs failing, K2 0 of 56, K3 23 of 24 in light and 21 of 24 in dark, C1 a page's reads of 3 to 8 s each; their faults are in faults_fixed, fixed at 08acfe2, d96e8b6, 4e7e915, 58758ae and a13dd79, then C1, C2, P2 and K3 measured again at 16c231e and K1, K2, K3, K11 and P1 at 5cabf28: those are the marks below, no page error in any. Residues' first draw took 834 ms at the first run and 4,666 ms at 5cabf28, a time P1 records and does not judge. REV-266's ten points are checked on the shots of 5cabf28 and in the code. After that run three faults were fixed, the probe's words, the forms' terms and the overlay's labels: VER-107 (a) and (e) check the first two in the browser, and (d) and (h) pass after the third; no state's mark was measured again for them. K4 is np-reviewer's walk of WCAG 2.2's A and AA criteria, wp8.09-criteria.md, added when it ends.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 28,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 56,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 24,
+      "good": {
+        "light": 24,
+        "dark": 24
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          33,
+          36
+        ],
+        "dark": [
+          33,
+          36
+        ]
+      }
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 2,
+        "separatorsGood": 2,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "58"
+      }
+    },
+    "C1": {
+      "met": true,
+      "line_ms": 5000,
+      "pages_ms": [
+        2478.2,
+        1503.1,
+        1517,
+        1579.2,
+        867.4
+      ]
+    },
+    "C2": {
+      "met": true,
+      "line_ms": 100,
+      "frames": 94,
+      "unchanged": 0,
+      "median_ms": 29.4,
+      "p95_ms": 63.5,
+      "drag": {
+        "count": 57,
+        "median_ms": 28.9,
+        "p95_ms": 29.7
+      },
+      "zoom": {
+        "count": 37,
+        "median_ms": 46.8,
+        "p95_ms": 80.1
+      }
+    },
+    "C3": {
+      "met": true,
+      "tests": [
+        "tests/tier1/test_gui_meso.py::test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_a_row",
+        "tests/tier1/test_gui_meso.py::test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked",
+        "tests/tier1/test_gui_meso.py::test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_text"
+      ],
+      "texts_equal": true
+    },
+    "P1": {
+      "met": true,
+      "order": "moved, hidden, shown, split",
+      "mounts": 1,
+      "builds": 1,
+      "canvases": 1,
+      "sameCanvas": true,
+      "contextLost": false,
+      "split": true,
+      "moved": true,
+      "hidden": true,
+      "drawsHidden": 29,
+      "drawsShown": 39,
+      "table_first_draw_ms": 4666
+    },
+    "P2": {
+      "met": true,
+      "line_ms": 100,
+      "vertex": 62,
+      "steps": 30,
+      "missed": 0,
+      "median_ms": 30.3,
+      "p95_ms": 30.8
+    },
+    "REV-266": {
+      "met": true,
+      "points": {
+        "Outline's keyboard path": "met: a vertex is chosen by [ and ], stepped by the arrows, typed, inserted and deleted by the keys (K3's actions; VER-107 (i))",
+        "the overlay's key and fields": "met: the molecule's key says 'Charge in 3D, +0.389 e nm-3' and '-0.389 e nm-3' (the overlay's shots); each surface's level stands in its own row of the overlay's table, 'Level, charge in 3D' and 'Level, azimuthal mean', the capital kept at 15f2040",
+        "Mol* while a build runs": "met: the molecule reads stage 1's atoms where no protonation is stored (meso.held_atoms) and stays drawn through a build (D13); seen drawn after Outline's refused build, not shot during one",
+        "the conservation checks below the fold": "met: Conservation is Charge map's first section after the build (the charge shots; VER-107 (g))",
+        "the map's default share": "item 12's cards: charge against charge-90, the 99th percentile against the 90th (D9)",
+        "the pane's scroll": "met: the pick is said under the molecule ('GLU 11 picked in 12 chains.'), the strip and the key stand in Structure, and Residues scrolls in its own view (D6)",
+        "the critique's polish": "met: Mol*'s controls stand in a strip above its canvas; Residues is a table, with no residue buttons; the stage-4 refusal is said in the workbench's words (D11); kernel sharpness, kernel width and deployed charge marked as glossary terms, fixed at 7c450f7",
+        "a residue its first unit lacks": "met: named by its first present copy (tests/tier1/test_meso.py, item 5)",
+        "the overlay with One subunit": "met: the overlay is cut to the subunit's wedge and the form says so (the wedge shots; VER-107 (d))",
+        "Density's list before the charge is built, under as_loaded": "met: DensityAtoms reads stage 1's atoms under as_loaded with no protonation, and the molecule draws them (tests/tier1/test_meso.py's as_loaded cases)"
+      }
+    }
+  },
+  "faults_fixed": [
+    "K1 (2.5.3, label-content-name-mismatch): the charged tube's Outline held Picture, whose box showed 'Mean, stage 3' and its reason 'Not built yet.', words not part of the box's name (2 of 28 runs, both themes); the box shows the choice's label alone, the reason in the list and under the field (Form.tsx), fixed at a13dd79.",
+    "C1 and K3: each of a model's reads keyed its walk to stage 11, whose key ingests the mesh (py-spy: 76 % of the workers' samples in meshio); a press made 5 reads at once, 3 to 8 s each, and K3's step-vertex, link and confirm-reset timed out (1 of 24 in light, 3 of 24 in dark). A model's reads key the walk to its own last stage, 0.03 s a read (gui/web/builds.py; BuiltModel._artefacts), fixed at d96e8b6.",
+    "C1: a view whose read was in flight missed a write heard meanwhile and kept the scene before it; a view reads again a write it missed (views/source.ts, platform/server.ts; workbench.server.heard() added to the plugin interface, docs/guide/plugins.md), fixed at 4e7e915.",
+    "P2: a press on a vertex grew the readout, and the map, fitted again about its centre, moved the vertex from under the pointer, 30 of 30 steps missed; the map keeps its camera while a mark is held (map/view.ts), fixed at 08acfe2. Then 1 of 30: the plot kept its centre, not its top left corner, as the readout grew, and choosing a vertex said meso:look, on which every view read its scene again mid-drag, a 110 to 213 ms frame; the plot keeps its top left corner while a mark is held, and a vertex chosen is the topic meso:chosen, which no scene hears (map/view.ts, suites/meso.py), fixed at 58758ae.",
+    "The measure: frames.cjs lost every mark measured before one failed; it keeps them (frames.cjs), fixed at 16c231e.",
+    "Density's probe said 'the residues nearest it are listed in Residues' in one line that ran past the plot's left edge and out of the view (the density-probed shots); a probe's words wrap at their spaces within the room on their side and within the plot's height (map/furniture.ts; VER-107 (e)), fixed at a063777.",
+    "REV-266's polish (WB-25): Meso's forms named kernel sharpness, kernel width and deployed charge as terms but gave no field a help to mark them in, so none was marked; Kernel sharpness, Density's point and Charge map's Layer each say their terms in a help (suites/meso.py; VER-107 (a)), fixed at 7c450f7.",
+    "The overlay's level field and its button lowered the whole title, 'Level, charge in 3d'; they lower its first letter alone, 'Level, charge in 3D' (suites/meso.py), fixed at 15f2040.",
+    "A moved project's solved run draws no field on the mesh, since Analysis's drawings read the store the record names alone: REV-8.09-1, deferred to WP8.12."
+  ],
+  "page_errors": 0
+}
