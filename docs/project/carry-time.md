@@ -188,7 +188,7 @@ spread across workers.
 ## The author's rulings
 
 On 11 December 2026 the author ruled on changes 1, 2 and 4 to 6
-([the record](../../specification/history/pr827-the-carry-time.md)):
+(`specification/history/pr827-the-carry-time.md`):
 
 - Changes 1 and 2 are both to be made: RUL-p827-1.
 - Change 4 is to be made: RUL-p827-3.
