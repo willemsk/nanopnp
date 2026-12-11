@@ -430,8 +430,11 @@ async function act(page, step) {
   } else if (step.write !== undefined) {
     // A write through the server, as a plugin's form sends it; a value "@root" is the open project's
     // folder, which a served write names. A `refusable` write may be refused, as one that undoes what
-    // a first run of the state did. A write that `reloads` a view, its id, waits until the view has
-    // loaded again and is no longer busy: the server's work after a write takes longer on a loaded host.
+    // a first run of the state did; one with `unless` is skipped where that selector finds an element,
+    // as a toggle the state's run in the other theme already turned on. A write that `reloads` a view,
+    // its id, waits until the view has loaded again and is no longer busy: the server's work after a
+    // write takes longer on a loaded host.
+    if (step.unless !== undefined && (await page.$(step.unless)) !== null) return;
     const loads = (id) => window.__nanopnp.state().probes[id]?.loads ?? 0;
     const before = step.reloads === undefined ? 0 : await page.evaluate(loads, step.reloads);
     await page.evaluate(
@@ -478,7 +481,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?}: ${JSON.stringify(step)}`,
     );
   }
 }
