@@ -5,6 +5,7 @@ Python 3.14, Chromium 1243 under SwiftShader). Its evidence is WP8.09's `/np-car
 day (branch `claude/exciting-ritchie-er4aj9`): seven helpers took 185 min, and six lands with code
 took 271 to 293 s in the push gate each. The study changed one instruction (change 3 below). The
 author ruled on four of the others, and a later chore makes each one ruled in (*The author's rulings*).
+At the author's request, it then measured a package's renders and made them faster (change 9).
 
 ## Where the time goes
 
@@ -154,6 +155,59 @@ no read could be cut without one of these. A helper boundary costs a land (5.3 m
 (about 1 min measured, plus its reads). WP8.09's builders ended early by choice, to give the next
 item a fresh context ("ended after item 9 to leave item 10 a fresh context").
 
+### The renders: about 8.5 min, most of it waiting before each shot
+
+A package that changes the frame renders its states for the digest and the measures:
+`render_workbench.py --kit <r> --states <file> --shots <r>/shots`, `kit.cjs`'s frame phase (`np-gui`'s
+`render.md`). WP8.09 had not reached its render (items 10 to 12), so WP8.08's `molecular.states.json`
+stood in: 13 states, each light and dark, 26 shots of the whole 2WCD pore. Before change 9 it took
+600 s: 92 s to build the pore's project once into the git directory, which every worktree then
+shares, and 508 s for the shots, one state at a time, about 19 s each.
+
+| Part of a shot, summed over the 26 | Time |
+|---|---|
+| The state's steps | 388 s |
+| ↳ fixed waits: the states' `{wait}` steps (0.8 s after the reset, 0.5 s after the tree's click, 1.5 s after the draw; 12 s and 6 s on two builds) and 150 ms after each step | 174 s |
+| ↳ the first click on the tree: its row shows 1.4 to 2.1 s after the suite's switch, then the click waits about 2 s on a busy page | about 100 s |
+| ↳ the molecule and its table drawn: 2.5 to 5.5 s for the pore under software GL | about 60 s |
+| K2's second density, compact, and back | 51 s |
+| K1, axe-core | 29 s |
+| The page opened | 13 s |
+| The screenshot itself | 10 s (0.06 s each, 3 s on a busy page) |
+| K2's contrast pass | 4 s |
+
+The phase ran its states one at a time on one browser, and played each state's steps twice, once per
+theme. Change 9 changes the three:
+
+- **Dark without the replay.** Both shots are taken on one page: light, then dark once the browser's
+  scheme is switched, and only then K1 and K2 in each theme, since K2 scrolls a form. The frame did
+  not follow a change of the system's scheme until a setting changed, so its views stayed light; it
+  now does (`web/src/platform/state.ts`).
+- **The servers side by side.** A server's states still run in order, since its state carries from
+  one to the next; the servers' run on `NANOPNP_SHOOT_JOBS` workers, as `shoot.cjs` runs them
+  (default: the CPUs less one, at most 3). A page applying a setting is given 30 s, not 4 s.
+- **A fixed wait ended once the page is still**: no DOM change, no view drawn, no animation, no read
+  or write in flight, and no view whose probe is `busy` (the molecule's, while it reads, parses and
+  draws a scene) for 0.5 s. It never waits longer than the step names. A page cannot see the
+  server's own work after a write, and under three workers `view-clipped`'s 2.5 s wait shot the
+  molecule mid-load: its write now names the view it `reloads`, and waits for the view to load again.
+
+Measured on the same host, with every shot compared pixel by pixel against the old code's:
+
+| States file | Before | After | Shots |
+|---|---|---|---|
+| `molecular.states.json` | 508 s | 259 s | 26 of 26; K1 and K2 clean in both |
+| `frame.states.json` | 154 s | 117 s | 50 of 50 |
+| `continuum.states.json` | 162 s | 82 s | 22 of 22 |
+
+Two runs of the old code differ by up to 1 % of a shot's pixels where a molecule is drawn. Within that,
+the light shots are the old ones. Three dark shots differ more, and the new one is the faithful one:
+the old phase replayed the dark steps on a server the light pass had moved on, so `edit-staged`,
+`prepare` and the frame's `uncharged` lost a tab or a selection their light shots show. A dialog that
+names the render's folder differs by that name. Of the 249 s saved on the molecular states, ending
+the waits early gives about 25 s (273 s with the other two changes alone); dropping the replay and
+running the servers side by side give the rest, not measured apart.
+
 ### The done criteria
 
 WP8.09's items 4 and 6 name the whole of `test_gui_screens.py`: 146 browser tests, 493 s under
@@ -178,7 +232,9 @@ builders.
 | 6 | A fresh worktree copies the main checkout's `.mypy_cache`, and `web/node_modules` where the lock matches | about 4.5 min (38 s × 7 helpers) | `np-carry/SKILL.md`'s worktree line | Yes: RUL-p817-2 rules that a worktree's ignored files "are rebuilt, not copied" |
 | 7 | VER-78's grid sets the token's cookie by a request, not by loading the landing page | about 145 s of test time per run (1.1 s of each of the 132 grid tests' 1.7 to 3.4 s): about 40 s of a run spread over 4 workers, more under `loadfile` | `tests/tier1/test_gui_screens.py` | Yes: it drops the landing page's error check each grid test makes |
 | 8 | `SAVED_WAIT_S` polls the written file | about 5 s per run | `tests/tier1/test_gui_frame.py` | No, but not worth a change |
+| 9 | A package's renders: dark without the replay, the servers' states side by side, a fixed wait ended once the page is still | 4 to 9 min (508 → 259 s for `molecular.states.json`, once or twice a package) | `kit.cjs`'s frame phase, `shoot.cjs`'s write step, `molecular.states.json`; `web/src/platform/state.ts`, the molecule view's probe | Asked for by the author: RUL-p827-5. **Made here** |
 
+Change 9 was measured after the others were ranked; by what it saves it stands between 3 and 4.
 Changes 1 and 2 overlap. With 1 alone, the land leaves the critical path. With 2 alone, it shrinks
 to about 40 s. Together, a light land overlaps a helper and takes little of its CPU. Change 3 is this
 study's only edit, to `np-implement/wp.md`'s *How the work lands*. It keeps every check: the files
@@ -196,3 +252,4 @@ On 11 December 2026 the author ruled on changes 1, 2 and 4 to 6
 - Change 6 is not: a worktree keeps rebuilding its ignored files (RUL-p827-2).
 
 Each change ruled in is a later chore's. Change 7 was not put to the author: it would check less.
+Change 9 the author asked for, after the study's renders were measured: RUL-p827-5.

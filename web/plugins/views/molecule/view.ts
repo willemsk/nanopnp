@@ -224,6 +224,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let shownKey: string | null = null;
   let blobs: string[] = [];
   let loading: Promise<void> = Promise.resolve();
+  // The scenes read and not yet shown: the probe's `busy` while a file is read, parsed and drawn.
+  let pending = 0;
   let disposed = false;
 
   const build = async (): Promise<Viewer> => {
@@ -412,10 +414,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const source = new Source<"read", MoleculeScene>(workbench, context, "read", (scene) => {
+    pending += 1;
     loading = loading
       .then(() => show(scene))
       .catch((error: unknown) => {
         if (!disposed) workbench.views.refused(context.id, reasonOf(error));
+      })
+      .finally(() => {
+        pending -= 1;
       });
   });
 
@@ -492,6 +498,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     probe() {
       return {
         builds,
+        busy: pending > 0,
         canvases: host.querySelectorAll("canvas").length,
         canvasCreated,
         contextLost,
