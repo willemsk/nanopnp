@@ -442,10 +442,18 @@ def test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along
             return {each["id"]: each for each in listed}
 
         def grip(handle: str) -> tuple[float, float]:
-            box = page.locator(f"[data-view-id='{view}'] [data-handle='{handle}'] rect")
-            found = box.bounding_box()
-            assert found is not None
-            return found["x"] + found["width"] / 2, found["y"] + found["height"] / 2
+            # The handles are drawn anew as the view redraws: a grip's centre is read in the page,
+            # in one step, once its rect is there.
+            found = page.wait_for_function(
+                """(selector) => {
+                  const rect = document.querySelector(selector)?.getBoundingClientRect();
+                  if (!rect || rect.width === 0) return null;
+                  return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+                }""",
+                arg=f"[data-view-id='{view}'] [data-handle='{handle}'] rect",
+                timeout=DRAWN_WAIT_MS,
+            ).json_value()
+            return found[0], found[1]
 
         before = stored()
         _focus(page, view)
