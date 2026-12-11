@@ -1125,7 +1125,8 @@ def start_render(model: MesoModel) -> RenderProcess | None:
     held = _RENDERS.get(record)
     if model.elements() is not None or (held is not None and (held.running or not held.answered)):
         return held
-    process = RenderProcess(ChargeRequest(run=str(record)))
+    store = model.project.root / STORE_FOLDER
+    process = RenderProcess(ChargeRequest(run=str(record), store=str(store)))
     process.start()
     _RENDERS[record] = process
     return process

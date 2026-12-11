@@ -327,10 +327,18 @@ CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
 
 @dataclass(frozen=True)
 class ChargeRequest:
-    """What the charge map asks for: each element's mean of a run's deployed charge or ``chi``."""
+    """What the charge map asks for: each element's mean of a run's deployed charge or ``chi``.
+
+    Parameters
+    ----------
+    store
+        The project's store, read before the one the record names: a project moved or copied
+        keeps its store and its records' old folder.
+    """
 
     run: str
     quantity: ChargeQuantity = "charge"
+    store: str | None = None
 
 
 @dataclass(frozen=True)
@@ -389,20 +397,30 @@ def _state_path(run: Path) -> Path:
     return Path(payload)
 
 
-def _recorded_artefact(run: Path, stage: str, *, needed: str | None) -> Artefact | None:
+def _recorded_artefact(
+    run: Path, stage: str, *, needed: str | None, store: str | None = None
+) -> Artefact | None:
     from nanopnp.io.runs import read_record
     from nanopnp.io.store import Store
 
     record = read_record(run)
     entry = record.artefacts.get(stage)
-    root = record.store
-    if entry is None or root is None:
+    named = record.store
+    roots = [root for root in (store, named) if root is not None]
+    if entry is None or not roots:
         return None
-    artefact = Store(Path(root)).get(entry.schema_, entry.hash)
+    artefact = next(
+        (
+            found
+            for root in roots
+            if (found := Store(Path(root)).get(entry.schema_, entry.hash)) is not None
+        ),
+        None,
+    )
     if artefact is None and needed is not None:
         raise MissingFileError(
-            f"{entry.schema_} {entry.hash[:12]} is not in the store at {root}; the run "
-            f"record refers to {needed} that has been removed"
+            f"{entry.schema_} {entry.hash[:12]} is not in the store at "
+            f"{' or '.join(roots)}; the run record refers to {needed} that has been removed"
         )
     return artefact
 
@@ -519,17 +537,17 @@ def render(request: RenderRequest) -> Rendered:
     )
 
 
-def _deployed(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
+def _deployed(run: Path, quantity: ChargeQuantity, store: str | None) -> DeployedCoefficient:
     # The run's artefacts, found and refused here; the coefficient is the library's.
     resolved = _resolved_run(run)
-    mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh))
+    mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh), store=store)
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
         raise MissingFileError(
             f"{run} records no stage-6 artefact, so there is no deployed mesh to draw on; run "
             "the build through 'charge' first"
         )
     stage7 = _stage7_need(resolved)
-    charge_artefact = _recorded_artefact(run, "charge", needed=stage7)
+    charge_artefact = _recorded_artefact(run, "charge", needed=stage7, store=store)
     if stage7 is not None and charge_artefact is None:
         raise MissingFileError(
             f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
@@ -544,7 +562,7 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     The means are :func:`nanopnp.post.deployed.element_means`'.
     """
     run = Path(request.run)
-    means = element_means(_deployed(run, request.quantity))
+    means = element_means(_deployed(run, request.quantity, request.store))
     directory = run / VIEWER_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
     path = means.write(directory / CHARGE_ELEMENTS_FILENAME)

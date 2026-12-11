@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -15,7 +16,7 @@ from nanopnp.api.project import Project
 from nanopnp.api.session import Session
 from nanopnp.charge.stage import stored_lattice
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import Refusal
+from nanopnp.core.errors import MissingFileError, Refusal
 from nanopnp.gui.charge import ConservationView, charge_image
 from nanopnp.gui.render import ChargeRequest, render_charge_elements
 from nanopnp.gui.web import meso
@@ -89,6 +90,36 @@ def test_ver60_the_charge_map_shows_the_walks_record(walked, charged_tube) -> No
         ranked = charges.at(r_nm, z_nm)
         assert ranked[0][0] == key
         assert math.copysign(1.0, ranked[0][1]) == math.copysign(1.0, q_e)
+
+
+def test_ver60_a_moved_projects_deployed_charge_is_read_from_its_own_store(
+    charged_tube, tmp_path: Path
+) -> None:
+    # A record names the store it was written into; a project moved since would draw no deployed
+    # charge, or one from another copy's store.
+    project = Project.create(tmp_path / "built")
+    project.import_case(Case.load(charged_tube.write(tmp_path / "case")))
+    (continuum,) = project.items("continuum")
+    walked = Session(Store(project.root / STORE_FOLDER)).run(
+        project.models.charge_case(continuum), upto="charge"
+    )
+    recorded = walked.artefacts["charge"].summary["charge"]["conservation"]
+    moved = Path(shutil.move(project.root, tmp_path / "moved"))
+    model = MesoModel(Project.open(moved), continuum)
+    record = model.charge_record()
+    assert record is not None
+    assert record.is_relative_to(moved)
+
+    with pytest.raises(MissingFileError, match="has been removed"):
+        render_charge_elements(ChargeRequest(run=str(record)))
+    rendered = render_charge_elements(
+        ChargeRequest(run=str(record), store=str(moved / STORE_FOLDER))
+    )
+    layer = deployed_layer(Path(rendered.path))
+    vertices = np.reshape(layer["vertices_nm"], (-1, 2))
+    triangles = np.reshape(layer["triangles"], (-1, 3))
+    mesh_e = float(np.dot(layer["values"], _volumes_m3(vertices, triangles))) / ELEMENTARY_CHARGE
+    assert mesh_e == pytest.approx(recorded["q_mesh_e"], rel=1e-12)
 
 
 def test_ver60_the_charge_map_draws_the_stages_and_planes_the_walk_recorded(charged) -> None:
