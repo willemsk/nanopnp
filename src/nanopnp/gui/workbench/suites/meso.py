@@ -177,15 +177,16 @@ class MesoSide:
         with self.lock:
             return self.kept.setdefault(self._key(model), _Held())
 
-    def look(self, context: Context, model: MesoModel) -> MesoLook:
-        """Return what the views show of the model, as the shared Meso logic reads it."""
+    def look(self, context: Context, model: MesoModel, tool: str | None = None) -> MesoLook:
+        """Return what the views show of the model, or a form of ``tool`` shows of it."""
         held = self.held(model)
         held.overlay.held(model)
-        image = held.images.get(held.tool, "")
-        pictures = STAGE_THREE if held.tool == "outline" else IMAGES
+        shown = held.tool if tool is None else tool
+        image = held.images.get(shown, "")
+        pictures = STAGE_THREE if shown == "outline" else IMAGES
         measured = held.assessed if isinstance(held.assessed, Assessment) else None
         return MesoLook(
-            tool=held.tool,
+            tool=shown,
             image=image if image in pictures else "",
             residue=held.residue,
             positive=context.look.positive,
@@ -215,13 +216,14 @@ class MesoSide:
         ]
 
     def pane(self, context: Context, item: str, tool: str) -> object:
-        """Return the form of ``tool`` for the continuum model ``item``; the views follow it."""
+        """Return the form of ``tool`` for the continuum model ``item``."""
         found = _tool(tool)
         model = self.model(context, item)
         held = self.held(model)
-        held.tool = found.id
+        # The views follow the write ``shown`` alone: a read that held the tool would publish no
+        # change, and a view read before it would keep drawing the tool before.
         with model.keyed_once():
-            look = self.look(context, model)
+            look = self.look(context, model, found.id)
             sections = _MesoForm(context, model, found, held, look).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
