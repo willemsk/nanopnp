@@ -3,7 +3,8 @@
 // names is read from the address the scene gives and handed to Mol* as a blob, only where the document
 // or its files' names changed. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
 // fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
-// clicked is written with its key, and the scene's bar stands under the canvas.
+// clicked is written with its key, the scene's bar and its key stand under the canvas, and its switches
+// are toggle buttons of a second strip, each press written and drawn as the scene read back says.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -28,6 +29,8 @@ interface Stream<T> {
 
 interface Canvas3D {
   camera: { getSnapshot(): CameraSnapshot; setState(snapshot: CameraSnapshot, durationMs?: number): void };
+  identify(target: [number, number]): { id: unknown } | undefined;
+  getLoci(id: unknown): { loci: unknown };
   didDraw: Stream<unknown>;
   setProps(props: Record<string, unknown>): void;
   requestDraw(force?: boolean): void;
@@ -40,7 +43,12 @@ type Location = unknown;
 
 interface Structures {
   StructureProperties: {
-    atom: { auth_comp_id(location: Location): string };
+    atom: {
+      auth_comp_id(location: Location): string;
+      x(location: Location): number;
+      y(location: Location): number;
+      z(location: Location): number;
+    };
     chain: { auth_asym_id(location: Location): string };
     residue: { auth_seq_id(location: Location): number; pdbx_PDB_ins_code(location: Location): string };
   };
@@ -139,7 +147,17 @@ const RULES = `
 .np-views-molecule-bar-ramp {
   flex: 0 1 12em; min-width: 4em; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
 }
+.np-views-molecule-keys { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
+.np-views-molecule-key { display: inline-flex; align-items: center; gap: 4px; }
+.np-views-molecule-swatch {
+  width: 10px; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
+}
 `;
+
+/** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
+const FRONT_A = 1.0;
+/** The grid of the canvas's points `front` picks at, a side. */
+const FRONT_GRID = 9;
 
 let canvasesSeen = 0;
 
@@ -191,7 +209,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   bar.className = "np-views-molecule-bar";
   bar.dataset.bar = "";
   bar.hidden = true;
-  bottom.append(bar, line.element);
+  // The key stands under the bar: each text in its colour.
+  const keys = document.createElement("div");
+  keys.className = "np-views-molecule-keys";
+  keys.dataset.keys = "";
+  keys.hidden = true;
+  bottom.append(bar, keys, line.element);
   const holder = document.createElement("div");
   holder.className = "np-views-molecule-holder";
   holder.tabIndex = 0;
@@ -354,11 +377,127 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     bar.hidden = false;
   };
 
+  const showKeys = (given: MoleculeScene["keys"]): void => {
+    if (!given || given.length === 0) {
+      keys.hidden = true;
+      keys.replaceChildren();
+      return;
+    }
+    keys.replaceChildren(
+      ...given.map((each) => {
+        const entry = document.createElement("span");
+        entry.className = "np-views-molecule-key";
+        const swatch = document.createElement("span");
+        swatch.className = "np-views-molecule-swatch";
+        swatch.setAttribute("aria-hidden", "true");
+        swatch.style.background = each.colour;
+        const text = document.createElement("span");
+        text.textContent = each.text;
+        entry.append(swatch, text);
+        return entry;
+      }),
+    );
+    keys.hidden = false;
+  };
+
+  // The scene's switches: a strip of toggle buttons, built again where their ids or labels change.
+  let switchStrip: ReturnType<typeof strip> | null = null;
+  let switchesKey = "";
+  const showSwitches = (given: MoleculeScene["switches"]): void => {
+    const listed = given ?? [];
+    const key = JSON.stringify(listed.map((each) => [each.id, each.label]));
+    if (key !== switchesKey) {
+      switchesKey = key;
+      switchStrip?.element.remove();
+      switchStrip = null;
+      if (listed.length > 0) {
+        switchStrip = strip(
+          "Molecule switches",
+          listed.map((each) => ({
+            id: each.id,
+            label: each.label,
+            pressed: each.on,
+            run: () => {
+              const write = scene?.writes?.switch;
+              const now = scene?.switches?.find((found) => found.id === each.id)?.on ?? false;
+              if (!write) return;
+              void workbench.server
+                .write(write, { ...(scene?.context ?? {}), id: each.id, on: !now })
+                .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+            },
+          })),
+        );
+        switchStrip.element.dataset.switches = "";
+        top.append(switchStrip.element);
+      }
+    }
+    for (const each of listed) switchStrip?.set(each.id, each.on);
+  };
+
+  // The document's first cut, a plane: its point and its normal, in Å.
+  const cutOf = (document: unknown): { point: Vec3; normal: Vec3 } | null => {
+    if (Array.isArray(document)) {
+      for (const each of document) {
+        const found = cutOf(each);
+        if (found) return found;
+      }
+      return null;
+    }
+    if (!document || typeof document !== "object") return null;
+    const node = document as { kind?: unknown; params?: { point?: number[]; normal?: number[] }; children?: unknown };
+    if (node.kind === "clip" && node.params?.point && node.params.normal) {
+      return { point: vec(node.params.point), normal: unit(vec(node.params.normal)) };
+    }
+    return cutOf(node.children ?? (node as { root?: unknown }).root ?? null);
+  };
+
+  // What a 9 by 9 grid over the canvas picks: how many points pick an atom, and how many of those
+  // atoms stand over 1 Å on the camera's side of the document's cut.
+  const front = (): { picks: number; ahead: number; cut: boolean } => {
+    const canvas3d = viewer?.plugin.canvas3d;
+    const cut = cutOf(scene?.document ?? null);
+    const box = holder.getBoundingClientRect();
+    let picks = 0;
+    let ahead = 0;
+    if (!canvas3d) return { picks, ahead, cut: cut !== null };
+    const eye = vec(canvas3d.camera.getSnapshot().position);
+    const side = cut === null ? 0 : Math.sign(dot(sub(eye, cut.point), cut.normal));
+    for (let i = 0; i < FRONT_GRID; i += 1) {
+      for (let j = 0; j < FRONT_GRID; j += 1) {
+        const x = ((i + 0.5) / FRONT_GRID) * box.width;
+        const y = ((j + 0.5) / FRONT_GRID) * box.height;
+        const found = canvas3d.identify([x, y]);
+        if (!found) continue;
+        const { loci } = canvas3d.getLoci(found.id);
+        if (!lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) continue;
+        picks += 1;
+        if (cut === null) continue;
+        const location = lib.StructureElement.Loci.getFirstLocation(loci);
+        const atom: Vec3 = [
+          lib.StructureProperties.atom.x(location),
+          lib.StructureProperties.atom.y(location),
+          lib.StructureProperties.atom.z(location),
+        ];
+        if (side * dot(sub(atom, cut.point), cut.normal) > FRONT_A) ahead += 1;
+      }
+    }
+    return { picks, ahead, cut: cut !== null };
+  };
+
+  // The measures poll the probe: the grid is picked again only once the canvas has drawn since.
+  let frontKept: { draws: number; found: ReturnType<typeof front> } | null = null;
+  const frontNow = (): ReturnType<typeof front> => {
+    if (frontKept === null || frontKept.draws !== draws) frontKept = { draws, found: front() };
+    return frontKept.found;
+  };
+
   const show = async (next: MoleculeScene): Promise<void> => {
     if (disposed) return;
     const made = await build();
     scene = next;
     await showBar(next.bar);
+    showKeys(next.keys);
+    showSwitches(next.switches);
     const key = JSON.stringify([next.document, Object.keys(next.files).sort()]);
     // The same document over the same files is drawn again with no file read.
     const first = shownKey === null;
@@ -506,6 +645,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         loads,
         picked: [...picked],
         background: shownBackground,
+        switches: (scene?.switches ?? []).map((each) => ({ id: each.id, on: each.on })),
+        keys: (scene?.keys ?? []).map((each) => each.text),
+        front: frontNow(),
       };
     },
     dispose() {

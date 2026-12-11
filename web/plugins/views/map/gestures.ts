@@ -114,7 +114,9 @@ export type KeyAction =
   | { kind: "start"; mark: "probe" | "cut" }
   | { kind: "place" }
   | { kind: "leave" }
-  | { kind: "choose"; step: 1 | -1 };
+  | { kind: "choose"; step: 1 | -1 }
+  | { kind: "insert" }
+  | { kind: "remove" };
 
 /** How much `+` and `-` zoom. */
 export const ZOOM_STEP = 1.25;
@@ -154,6 +156,10 @@ export function keyAction(event: KeyboardEvent): KeyAction | null {
       return { kind: "choose", step: -1 };
     case "]":
       return { kind: "choose", step: 1 };
+    case "Insert":
+      return { kind: "insert" };
+    case "Delete":
+      return { kind: "remove" };
     default:
       return null;
   }

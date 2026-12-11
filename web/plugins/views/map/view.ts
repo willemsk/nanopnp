@@ -77,7 +77,15 @@ function hintOf(writes: Marks["writes"]): string {
         : writes.pick
           ? "[ and ] choose a line or a region, Enter picks it"
           : "";
-  const marks = [placing, choosing].filter(Boolean).join("; ");
+  const editing =
+    writes.insert && writes.remove
+      ? "Insert adds a vertex after the chosen one, Delete removes it"
+      : writes.insert
+        ? "Insert adds a vertex after the chosen one"
+        : writes.remove
+          ? "Delete removes the chosen vertex"
+          : "";
+  const marks = [placing, choosing, editing].filter(Boolean).join("; ");
   return `Arrows pan, + and − zoom, 0 fits.${marks ? ` ${marks}.` : ""}`;
 }
 
@@ -89,6 +97,8 @@ function keysOf(writes: Marks["writes"]): string {
   if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
   keys.push("Escape");
   if (writes.cut || writes.vertex || writes.handle || writes.pick) keys.push("[", "]");
+  if (writes.insert) keys.push("Insert");
+  if (writes.remove) keys.push("Delete");
   return keys.join(" ");
 }
 // What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
@@ -414,6 +424,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const found = await workbench.server.read<Marks>(name, own);
       if (disposed || asked !== marksAsked) return;
       marks = found;
+      // Where the server holds the chosen vertex, the map draws its choice.
+      if (found.writes.choose && dragged === null) {
+        const index = found.vertices?.chosen;
+        if (typeof index === "number" && index < (found.vertices?.points.length ?? 0)) {
+          if (chosen?.kind !== "vertex" || chosen.index !== index) {
+            chosen = { kind: "vertex", index };
+            target = null;
+            line.set(describe(chosen));
+          }
+        } else if (chosen?.kind === "vertex") chosen = null;
+      }
       root.setAttribute("aria-keyshortcuts", keysOf(found.writes));
       listenMarks(found.topics ?? []);
       refreshStrip();
@@ -670,6 +691,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           setTool(tool);
           return true;
         }
+        if (chosen?.kind === "vertex" && marks?.writes.choose) void write("choose", { index: null });
         pending = null;
         chosen = null;
         target = null;
@@ -690,8 +712,21 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         chosen = listed[next];
         target = null;
         if (chosen.kind === "handle") bringIn(chosen.id);
+        if (chosen.kind === "vertex" && marks?.writes.choose) void write("choose", { index: chosen.index });
         line.set(describe(chosen));
         drawMarks();
+        return true;
+      }
+      case "insert": {
+        if (chosen?.kind !== "vertex" || !marks?.writes.insert) return false;
+        target = null;
+        void write("insert", { edge: chosen.index });
+        return true;
+      }
+      case "remove": {
+        if (chosen?.kind !== "vertex" || !marks?.writes.remove) return false;
+        target = null;
+        void write("remove", { index: chosen.index });
         return true;
       }
     }
@@ -748,6 +783,35 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return { kind: "plane" };
   };
 
+  // The outline's edge within reach of a point of the plot: the index of the vertex it starts at.
+  function edgeAt(x: number, y: number): number | null {
+    const points = marks?.vertices?.points ?? [];
+    if (camera === null || points.length < 2) return null;
+    const closed = marks?.vertices?.closed !== false;
+    let best: number | null = null;
+    let bestPx = HIT_CUT_PX;
+    for (let index = 0; index < points.length - (closed ? 0 : 1); index += 1) {
+      const [ax, ay] = toPixel(camera, at.plot, points[index][0], points[index][1]);
+      const next = points[(index + 1) % points.length];
+      const [bx, by] = toPixel(camera, at.plot, next[0], next[1]);
+      const distance = toSegment(x, y, ax, ay, bx, by);
+      if (distance <= bestPx) [best, bestPx] = [index, distance];
+    }
+    return best;
+  }
+
+  // A double click on the outline's edge inserts a vertex at its middle.
+  const onDouble = (event: MouseEvent): void => {
+    if (!marks?.writes.insert || tool !== "select") return;
+    const box = plot.getBoundingClientRect();
+    const edge = edgeAt(event.clientX - box.left, event.clientY - box.top);
+    if (edge === null) return;
+    event.preventDefault();
+    target = null;
+    void write("insert", { edge });
+  };
+  root.addEventListener("dblclick", onDouble);
+
   const stopGestures = gestures(root, {
     plot: () => plot.getBoundingClientRect(),
     hit: hitAt,
@@ -775,6 +839,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
       if (tool === "select" && chosen !== null && chosen.kind !== "pick") {
         const mark = chosen;
+        // A click on the outline's edge is the first of a double click that inserts there.
+        if (mark.kind === "vertex" && marks?.writes.insert && edgeAt(x, y) !== null) return;
         if (mark.kind === "cut") {
           const cut = marks?.cuts.find((each) => each.id === mark.id);
           if (cut) void write("cut", { id: cut.id, axis: cut.axis, at_nm: cut.axis === "r" ? rh : zh });
@@ -872,6 +938,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         if (phase === "start") {
           chosen = hit;
           target = null;
+          if (marks?.writes.choose) void write("choose", { index: hit.index });
           line.set(describe(hit));
         } else if (phase === "move") {
           dragged = { kind: "vertex", index: hit.index, at: position };
@@ -1099,6 +1166,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const found = sceneOf(read);
       const first = scene === null;
       const marksBefore = scene?.head.marks;
+      const windowBefore = scene?.head.window_nm;
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
       blank = found.head.layers.length === 0;
@@ -1111,8 +1179,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (reshaping?.settling === true) reshaping = null;
       const hidden = reshaping?.layer ?? null;
       drawing.setScene(found, look, (id) => shown(id) && id !== hidden);
+      const moved = windowBefore?.some((each, k) => each !== found.head.window_nm[k]) === true;
       place();
-      if (first) fit();
+      if (first || (fitted && moved)) fit();
       schedule();
       if (first || found.head.marks !== marksBefore || (marks === null && found.head.marks)) void readMarks();
       if (pickSaid) {
@@ -1193,6 +1262,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       stopTheme();
       for (const stop of marksListening.stop) stop();
       root.removeEventListener("keydown", onKey);
+      root.removeEventListener("dblclick", onDouble);
       source.dispose();
       drawing.dispose();
     },

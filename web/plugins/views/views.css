@@ -38,6 +38,9 @@
   color: var(--ink);
   font: inherit;
 }
+.np-views-strip button[data-worded] {
+  padding: 3px 8px;
+}
 .np-views-strip button svg {
   display: block;
   flex: none;
