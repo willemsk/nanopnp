@@ -441,17 +441,37 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     try {
       const found = await workbench.server.read<Marks>(name, own);
       if (disposed || asked !== marksAsked) return;
+      const before = marks?.vertices?.points.length ?? 0;
       marks = found;
-      // Where the server holds the chosen vertex, the map draws its choice.
+      // Where the server holds the chosen vertex, the map draws its choice. A vertex the marks no longer
+      // choose, deleted, its edit dropped or its tool left, is said gone, not described from the old marks.
+      const count = found.vertices?.points.length ?? 0;
       if (found.writes.choose && dragged === null) {
         const index = found.vertices?.chosen;
-        if (typeof index === "number" && index < (found.vertices?.points.length ?? 0)) {
+        if (typeof index === "number" && index < count) {
           if (chosen?.kind !== "vertex" || chosen.index !== index) {
             chosen = { kind: "vertex", index };
             target = null;
             line.set(describe(chosen));
           }
-        } else if (chosen?.kind === "vertex") chosen = null;
+        }
+      }
+      if (
+        chosen?.kind === "vertex" &&
+        dragged === null &&
+        (chosen.index >= count || (found.writes.choose && found.vertices?.chosen !== chosen.index))
+      ) {
+        const gone = chosen.index;
+        chosen = null;
+        target = null;
+        // Said only where the vertex went; a choice the server has not yet heard keeps the readout's height.
+        if (!holding && (count < before || gone >= count)) {
+          line.set(
+            count > 0 && count < before
+              ? `Vertex ${gone + 1} deleted; no vertex is chosen. ${hintOf(found.writes)}`
+              : hintOf(found.writes),
+          );
+        }
       }
       root.setAttribute("aria-keyshortcuts", keysOf(found.writes));
       const fresh = listenMarks(found.topics ?? []);
