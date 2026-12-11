@@ -590,12 +590,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     if (placed === null) return;
     const [r, z] = placed.at;
+    // A map that keeps no probe or cut, as one whose probe picks a residue, still says it was placed.
     if (placed.mark === "probe") {
       const probe = found.probes.find((each) => near(each.r_nm, r) && near(each.z_nm, z));
-      if (probe) line.set(`Probe placed at r = ${nm(r)}, z = ${nm(z)}: ${probe.text}.`);
+      const where = `r = ${nm(r)}, z = ${nm(z)}`;
+      line.set(probe ? `Probe placed at ${where}: ${probe.text}.` : `Probe placed at ${where}.`);
     } else {
       const cut = found.cuts.find((each) => each.axis === "r" && near(each.at_nm, r));
-      if (cut) line.set(`Cut ${cut.id} placed, ${cut.text}.`);
+      line.set(cut ? `Cut ${cut.id} placed, ${cut.text}.` : `Cut placed at r = ${nm(r)}.`);
     }
     placed = null;
   }
