@@ -41,5 +41,5 @@ checks, about two dozen cases, is the largest item.
 - **WP8.09, Meso, is planned** ([its plan](wp8.09-meso.md);
   [RUL-8.09-1 to RUL-8.09-3](../../../specification/history/wp8.09-meso.md)): twelve items, serial. It takes
   REV-266, REV-274's points 2 and 4 and REV-8.08-2; VER-107 is its clause.
-- **Next:** `/np-plan wp 8.09 review`; then, after the plan's merge, `/np-implement wp 8.09`.
+- **Next:** after the plan's merge, `/np-implement wp 8.09`; the plan's self-check ran with it.
 - **Waiting on the author:** the merge of the plan's pull request.
