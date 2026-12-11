@@ -1,43 +1,36 @@
 # WP8.09 hand-off
 
-**Step**: implement, items 1 to 4 done; item 5 next, before the compaction checkpoint (item 7). This helper handed
-back early so that item 5, the largest, starts in a fresh context.
+**Step**: implement. Items 1 to 5 are done, and item 6 is next. This helper handed back after item 5 so
+that item 6, a move of about 1,900 lines (`meso_tools.py` 1,154 and `pages.py`'s `/api/meso/` routes), starts
+in a fresh context. Item 7, the compaction checkpoint, follows item 6.
 
 **Done**
 
-- `d44628b` feat: the seam of Meso's plugin (item 1); `3f8dc20` its tick
-- `1e95069` feat: the host sends a tool's shown, asks an action's confirm and opens three views in three areas
-  (item 2); `af58009` its tick
-- `a815d18` feat: the map chooses, inserts and removes a vertex; the molecule's switches, key and front (item 3);
-  `2d2f2c9` its tick
-- `dae618e` fix: the front half cut away, and one subunit's wedge (item 4); `f834220` its tick
+- `8b2f5e9` feat: the outline's and the charge's checks carry their numbers and are worded (item 5)
+- `0e8cc75` its tick
 
 **Measured**
 
-- VER-106 (m) on `pore-prepared`, cut on: before the fix 5 of the 9 by 9 grid's picks lay over 1 Å in front, for
-  either sign of the normal; after it 4 picks, 0 in front.
-- Item 4's three files: 180 passed in 451 s with `-n 4 --dist loadfile`.
+- Item 5's files, with `test_errors.py`, `test_structure_axis.py` and `test_meso_charge.py`: 206 passed in
+  47 s with `-n 4 --dist loadfile`. `test_charge_fields.py`, `test_dielectric_field.py` and
+  `test_nan_gates.py`: 72 passed.
 
 **Decided**
 
-- `meso:look` is the topic Meso's views and forms read again on for what no file holds (tool shown, pick, probe);
-  `suites/meso.py:SCENE_TOPICS` names it. `MesoSide` lists its tools and serves nothing else yet; `web/plugins/meso/
-  index.ts` registers nothing yet: item 8 fills both.
-- `shown` is sent by the host from `served.ts:useToolForm` each time the pane shows a tool for an item, its row
-  selected or its suite shown, not from `selectItem` alone.
-- `confirm` goes through `store.askFirst`: the setting *Ask before resetting or quitting* turns it off too. The
-  dialog's title and button are the action's label less its `…`.
-- `beside`: where the dock held one area or none, each later fresh `beside` view is opened beside the first view's
-  area, `workspace.split(direction, of)`.
-- The map takes the server's `chosen` where its marks name a `choose` write; a click on the outline's edge while a
-  vertex is chosen moves nothing, so that a double click there inserts.
-- The molecule's switches are a second strip of worded buttons (`StripTool.icon` optional); its `probe().front` is
-  `{picks, ahead, cut}`, picked again only after a draw.
-- Mol* 5.13.1 takes a clip normal along −y for +y: `molview.py:_cut` gives such a plane +y with `invert`. Recorded
-  in item 4's Outcome and the Molecular note of `knowledge/07-software-stack/`; its log line is
-  `knowledge/log.d/2026-12-11-wp8.09.md`, which later items extend.
-- `molview.wedge_planes(cut_deg, chain_deg)` gives the wedge's azimuths; `overlaid(..., wedge=)` cuts each surface by
-  them, the chain's side kept (`test_ver107_d_…` in `test_meso.py`).
+- The numbers of each place are as item 5's Outcome in the plan gives them. For item 6's map marks: a
+  place is `r_nm` and `z_nm` in a refusal's `numbers`. The cumulative charge's plane carries `z_nm` alone, so
+  mark it as a line across the map, or as a point at r = 0. Where no number is a place (the outline that
+  spans no plane, the map below the isolevel, the closing), mark nothing.
+- `checks._Check.carries` names the number only its case carries. `said` skips a check whose `carries` is
+  absent, so in `CHECKS` the cases that share a criterion stand in order, and the case with no `carries` comes
+  last.
+- `gui/assess.Refusal.refusal()` returns a `core.errors.Refusal` (kind `ContourGateError`, no rule) for
+  `checks.said`. Item 8's *Measure* answer words each failure through it: title, first line, then "Move the
+  outline at the mark."
+- The charge's checks link no field. *lattice spacing* names `charge.smearing.grid_spacing_nm` in its words.
+- `ResidueCopies.among(present)` returns copies that name each residue by its first present copy.
+  `ResidueCharges` takes `present` from the table's residue arrays. `ResidueAtoms` and `DensityAtoms` take it
+  from their atoms. `copies(key)` still lists the copies from the first unit's.
 
 **Open**
 
@@ -45,11 +38,14 @@ None.
 
 **Next**
 
-Item 5 of `docs/plans/phase-8/wp8.09-meso.md`. In this container Playwright's own Chromium is absent: run browser
-tests with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome NANOPNP_REQUIRE_BROWSER=1`. Start
-with `ContourGateError` in `src/nanopnp/geometry/contour.py`: give it `numbers` as `SymmetryGateError` has them
-(`core/errors.py:numbered`), then pass them at its 13 places; `ChargeFieldError` (`charge/fields.py`) takes
-`criterion` and `numbers` at the 14 places on a charge map's build (`kernel.py` 3 and `check_charged`,
-`deposit.py:deposit` and `check_solid_share`, `fields.py:check_deposit_conservation` 6, `stage.py:
-check_water_facing` 2), the criteria the plan's table names. In `gui/web/checks.py` several cases share one
-criterion: a `_Check` needs a way to match on a number only its case carries.
+Item 6 of `docs/plans/phase-8/wp8.09-meso.md` (D1, D9, D11 to D13). Read the plan's *Grounding* D1 and *The
+logic* under *Implementation details*. Then read `src/nanopnp/gui/web/meso.py` (296 lines), the `/api/meso/`
+routes of `src/nanopnp/gui/web/pages.py` (lines 380 to about 560) and `_MesoPane` in
+`src/nanopnp/gui/web/meso_tools.py`. Move the NiceGUI-free logic into `gui/web/meso.py` as `scene(model,
+look)`, `plane(model, look)`, `annotation(model, by)`, `structure(model)` and `residues(model, look)`, and have
+both shells call it. Add `failed` to `plane.plane` and `plane.charge_plane`: a point layer `failed`, each place
+a point with its title, from `checks.said`. Add `plane.py:grid_of(image)` and the glossary's three terms.
+Done when `uv run pytest tests/tier1/test_meso.py tests/tier1/test_meso_charge.py
+tests/tier1/test_gui_screens.py -n 4 --dist loadfile` passes. Playwright's own Chromium is absent in this
+container. Run browser tests with `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome
+NANOPNP_REQUIRE_BROWSER=1`.
