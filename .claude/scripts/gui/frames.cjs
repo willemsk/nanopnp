@@ -362,8 +362,11 @@ async function viewsC2(browser, spec, errors) {
   let unchanged = 0;
   // 240 px, or as much of a narrow plot's width as starts and ends inside it.
   const reach = Math.min(120, 0.4 * box.width);
-  await page.mouse.move(cx - reach, cy);
+  // The press stands 4 px short of the first step and is moved there untimed: a narrow plot's steps are
+  // under the 3 px a press moves before it pans (CLICK_PX, views/map/gestures.ts).
+  await page.mouse.move(cx - reach - 4, cy);
   await page.mouse.down();
+  await page.mouse.move(cx - reach, cy);
   for (let i = 1; i <= 60; i++) {
     const before = await cameraOf();
     const ms = await step(page, () => page.mouse.move(cx - reach + (2 * reach * i) / 60, cy), changed, before);
@@ -436,20 +439,25 @@ async function viewsP2(browser, spec, errors) {
   await page.waitForTimeout(500);
   // The map takes a press within this many pixels of a vertex as one on it (HIT_VERTEX_PX, views/map/view.ts).
   const hit = 8;
-  const index = m.vertex
-    ? await page.evaluate(([id, hit]) => {
-        const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === id);
-        const centres = [...(panel?.querySelectorAll("[data-vertex]") ?? [])].map((q) => {
-          const box = q.getBoundingClientRect();
-          return [Number(q.dataset.vertex), box.left + box.width / 2, box.top + box.height / 2];
-        });
-        const alone = centres.find(([k, x, y]) => centres.every(([j, u, v]) => j === k || Math.hypot(u - x, v - y) > hit));
-        return alone ? alone[0] : 0;
-      }, [V.outline, hit])
-    : 0;
-  const square = page.locator(`[data-view-id="${V.outline}"] [data-vertex="${index}"]`);
-  const box = await square.boundingBox();
-  const x0 = box.x + box.width / 2, y0 = box.y + box.height / 2;
+  // The square is chosen and its centre read in one evaluation: the marks are drawn anew on each read of
+  // them, and a square found first and measured after may be detached by then.
+  const found = await page.evaluate(
+    ([id, hit, alone]) => {
+      const panel = [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === id);
+      const centres = [...(panel?.querySelectorAll("[data-vertex]") ?? [])].map((q) => {
+        const box = q.getBoundingClientRect();
+        return [Number(q.dataset.vertex), box.left + box.width / 2, box.top + box.height / 2];
+      });
+      const first = alone ? centres.find(([k, x, y]) => centres.every(([j, u, v]) => j === k || Math.hypot(u - x, v - y) > hit)) : undefined;
+      return first ?? centres.find(([k]) => k === 0) ?? null;
+    },
+    [V.outline, hit, Boolean(m.vertex)],
+  );
+  if (found === null) {
+    await context.close();
+    return { drew: false, met: false };
+  }
+  const [index, x0, y0] = found;
   await page.mouse.move(x0, y0);
   await page.mouse.down();
   const times = [];
@@ -517,10 +525,19 @@ async function viewsMain(argv) {
     const context = await browser.newContext({ viewport: VIEWPORT });
     Object.assign(result, await machine(browser, await open(context, spec.measures.url, errors)));
     await context.close();
-    if (marks.includes("c1")) result.c1 = await viewsC1(browser, spec, pages, errors);
-    if (marks.includes("c2")) result.c2 = await viewsC2(browser, spec, errors);
-    if (marks.includes("k7")) result.k7 = await viewsK7(browser, spec, errors);
-    if (marks.includes("p2")) result.p2 = await (spec.measures.grip ? viewsGripP2 : viewsP2)(browser, spec, errors);
+    // A mark that fails says why in its place, and the marks measured before it are kept.
+    const measured = async (name, take) => {
+      try {
+        result[name] = await take();
+      } catch (error) {
+        console.error(`frames: ${name}: ${error.stack || error.message}`);
+        result[name] = { error: String(error.message || error).slice(0, 300), met: false };
+      }
+    };
+    if (marks.includes("c1")) await measured("c1", () => viewsC1(browser, spec, pages, errors));
+    if (marks.includes("c2")) await measured("c2", () => viewsC2(browser, spec, errors));
+    if (marks.includes("k7")) await measured("k7", () => viewsK7(browser, spec, errors));
+    if (marks.includes("p2")) await measured("p2", () => (spec.measures.grip ? viewsGripP2 : viewsP2)(browser, spec, errors));
   } catch (error) {
     console.error(`frames: ${error.stack || error.message}`);
     await browser.close();
@@ -531,7 +548,7 @@ async function viewsMain(argv) {
   if (argv.includes("--json")) return console.log(JSON.stringify(result));
   const say = (label, value) => console.log(`${label.padEnd(28)} ${value}`);
   say("renderer", result.gpu.renderer);
-  if (result.c1) say("C1", `${result.c1.pages_ms.join(", ")} ms over ${result.c1.triangles} triangles${result.c1.met ? "" : "  MISS"}`);
+  if (result.c1?.pages_ms) say("C1", `${result.c1.pages_ms.join(", ")} ms over ${result.c1.triangles} triangles${result.c1.met ? "" : "  MISS"}`);
   for (const mark of ["c2", "k7", "p2"]) {
     const r = result[mark];
     if (r) say(mark.toUpperCase(), `median ${r.median_ms} ms, p95 ${r.p95_ms} ms, ${JSON.stringify({ unchanged: r.unchanged, lost: r.lost, missed: r.missed })}${r.met ? "" : "  MISS"}`);
