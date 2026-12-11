@@ -34,7 +34,8 @@ on:
         default: ""
   schedule:
     # 02:30 UTC, nightly. Section 7.1: Tier 3 runs "once Tier 2 passes", which the
-    # push gate establishes; this is the recording run, not a second gate.
+    # push gate and a pull request's tier2 leg establish; this is the recording run,
+    # not a second gate.
     - cron: "30 2 * * *"
 
 # The nightly run takes hours (it adds the `slow` tests), so a push to `main` neither

@@ -9,7 +9,7 @@ paths:
 ## Coding conventions
 
 - **Restructuring (§8.4.4; §8.2.51 BA7).** A session may restructure any code it works with, beyond what its plan
-  names, while the push gate passes. A change of specified behaviour edits its clause; a break of a public name or
+  names, while the per-push selection passes: the push gate, and CI's legs for the `ci` tests. A change of specified behaviour edits its clause; a break of a public name or
   the case schema goes into `CHANGELOG.md`; a break of the extension interface, its doors, the records a door takes
   or the arguments passed to a function handed through one, goes into `CHANGELOG.md` and from v1.0 raises
   `Registrar.API_VERSION` (§5.5) and the `written_for` call of `docs/guide/extensions.md`; before v1.0 the version
