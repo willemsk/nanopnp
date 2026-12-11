@@ -286,7 +286,7 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
 - [x] 3. The views, `web/plugins/views/map/` and `molecule/view.ts`, and `.claude/scripts/gui/gallery/gallery.py`
   (D3 to D5, D7, D9); done when `tests/tier1/test_gui_views_map.py` and
   `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 4. The cut repaired and the wedge, in `gui/web/molview.py` (D4, D10); done when
+- [x] 4. The cut repaired and the wedge, in `gui/web/molview.py` (D4, D10); done when
   `tests/tier1/test_gui_molecular.py`, `tests/tier1/test_meso.py` and `tests/tier1/test_gui_screens.py` pass.
   **Executor:** main
   > **Outcome — the cut repaired; *Grounding*'s reading of the clip held, the viewer's normal did not.** A clip plane
