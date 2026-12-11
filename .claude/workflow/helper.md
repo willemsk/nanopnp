@@ -38,9 +38,10 @@ commits before it serves the hand-back. Where a level's file opens a PR, write i
 session opens it after the land, so that its first CI runs on the landed head. An open PR's body
 you update before the hand-back.
 
-**The land runs Tiers 1 and 2.** Where an item's done-criterion names the land's push gate, the
-carried tests or Tier 2, run only the test files the item touches, commit, and hand back with
-`land: yes`. A `RUN` names its tests by file or node id, with `--slow` where one is `slow`, and never
+**The land runs Tiers 1 and 2, less the `ci` tests** (RUL-p822-2). Where an item's done-criterion
+names the land's push gate, the carried tests or Tier 2, run the test files the item touches, and
+any `ci` test file its code reaches (a browser test of a screen it changes, a heavy benchmark of the
+numerics it changes), commit, and hand back with `land: yes`. A `RUN` names its tests by file or node id, with `--slow` where one is `slow`, and never
 a marker selection or the carried tests, which the land already runs.
 
 ## The hand-off note

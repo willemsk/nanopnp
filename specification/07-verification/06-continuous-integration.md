@@ -35,8 +35,10 @@ input.
 
 NOTE (the development loop's timings): the commit hook, the push gate and a pull request's CI run are
 reported, not enforced (§8.4.2). The floor of the nightly run is example 07's walk, which the runtime
-NOTE above does not let the suite shorten. A slow loop is met by the ways of the runtime NOTE, never
-by loosening a tolerance or weakening an oracle.
+NOTE above does not let the suite shorten. A slow loop is met by the ways of the runtime NOTE, and
+the push gate's also by the `ci` marker of the per-push NOTE below, which leaves a test to CI's
+pull-request legs and never out of them (RUL-p822-2); never by loosening a tolerance or weakening an
+oracle.
 
 NOTE (the per-push selection; §8.2.13 N4): a Tier-1 or Tier-2 test that walks the pipeline end to end
 carries the marker `nightly`: an executed worked example of VER-46 other than example 01, or the
@@ -68,7 +70,8 @@ it first runs Biome, pinned in `web/`, as `biome ci` over `web/` and `examples/p
 and fails on a format, lint or import-order finding. `gate.sh run` and CI's Tier 1 leg run it before pytest;
 the commit hook does not (RUL-p822-1). The built files and the
 tools' folders are ignored by git, so the build leaves the tree as it was. VER-101 to VER-106 skip where the
-front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 leg sets. A release's workflow builds the
+front end is not built, and fail there under `NANOPNP_REQUIRE_BROWSER=1`, which CI's Tier 1 leg sets, and
+the push gate too, for the server tests it runs. A release's workflow builds the
 front end before the package and fails where the wheel lacks it.
 
 NOTE (Gmsh): `gate.sh run` and CI set `NANOPNP_REQUIRE_GMSH=1`, so a Gmsh that cannot import
