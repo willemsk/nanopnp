@@ -308,9 +308,17 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > 4's closing and not `geometry.contour.smoothing`, a choice of filter; the outline's remedies name the isolevel
   > alone. `assess.Refusal.refusal()` gives a failed measure to `checks.said`. `ResidueCopies.among(present)`
   > names a residue by its first present copy, in `ResidueCharges`, `ResidueAtoms` and `DensityAtoms`.
-- [ ] 6. The logic moved to `gui/web/meso.py`, `meso_tools.py` and `pages.py` calling it; `plane.py`; the glossary
+- [x] 6. The logic moved to `gui/web/meso.py`, `meso_tools.py` and `pages.py` calling it; `plane.py`; the glossary
   (D1, D9, D11 to D13); done when `tests/tier1/test_meso.py`, `tests/tier1/test_meso_charge.py` and
   `tests/tier1/test_gui_screens.py` pass. **Executor:** main
+  > **Outcome — one logic, `MesoLook` its input; `grid_of` in `scenes.py`.** `meso.py` takes a `MesoLook` (tool,
+  > picture, residue, colours, representation, subunit, overlay, layer, span, Density's point, the measure's
+  > failures) and gives `scene(model, look, address)`, whose `address` names each file a shell serves, `plane`,
+  > `residues`, `annotation`, `structure`, `map_range`, `conservation_rows`, `conservation_figures`, `Overlay`
+  > and `start_render`. A failed place is a `plane.Failed`: a `points` layer `failed` and a `names` layer
+  > `failed-names`; a height alone sits on the axis. `grid_of` lives in `gui/workbench/scenes.py`: `plane.py`
+  > importing `scenes` closes a cycle through `analysis.py`. On `charged-tube`, the grid's quads carry the
+  > lattice's charge to 10⁻⁹. `test_gui_screens.py` loads the classic Charge map; no screen was rendered.
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. Meso's side, `web/plugins/meso/index.ts` and the fixture (D2 to D14); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
