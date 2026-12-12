@@ -66,7 +66,7 @@ RUNS_TOOL = "study:runs"
 
 _CLOSED = {"residual": "residual test", "update": "update test", "": "—"}
 
-_AXES = ("Newton step", "residual and relative update")
+_AXES = ("Newton step", "Residual, update")
 
 
 def _request(
