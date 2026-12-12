@@ -1,56 +1,49 @@
 # WP8.10 hand-off
 
-**Step**: implement, items 1 to 5 done. Item 6 is next.
+**Step**: implement, items 1 to 6 done. Item 7 is next.
 
 **Done**
 
-- `dd5a728` feat: Study's side and plugin, with the graph (item 5)
-- `d9c59bf` docs: WP8.10 item 5 ticked
+- `9a0a7a4` test: Study's browser test over the solved state (WP8.10 item 6)
+- `2b46a17` docs: WP8.10 item 6 ticked
 
 **Measured**
 
-- `test_gui_study_side.py`, 8 passed in 11 s; `states.boot("solved")` takes 9 s here.
-- `test_gui_study_side.py`, `test_gui_plugins.py`, `test_gui_frame.py`, `test_study_runs.py`, `test_study.py`:
-  59 passed in 60 s on 4 workers (`--dist load`, browser required). `test_gui_screens.py -k "study or overview or
-  setup or runs or sweep"`: 22 passed in 40 s.
-- `render_workbench.py --kit <r> --states .claude/scripts/gui/study.states.json --only k1,k2`: the four tools,
-  light and dark, K1 0 of 8 runs failing, K2 0 of 16.
+- `test_gui_study.py`, 17 tests, VER-108 (a) to (k): 17 passed in 52 s serial, 43 s on 4 workers (`--dist load`,
+  browser required); the server's boot is 14 s of it.
+- A run through the queue at 0.1 V on `solved`: 7 s, 19 rungs, the plot's table 100 rows for the 50 mV record.
 
 **Decided**
 
-- Field ids that hold no case path: `whole`, `more`, `more-value`, `variable-name`, `variable-value`,
-  `variable-unit`, `sweep-mode`, `sweep-add`, `axis:<i>`. Actions: `run`, `sweep`, `cancel`, `open:<kind>`,
-  `output:<word>`, `remove-variable:<name>` (asks first), `add-variable` (held until name and value),
-  `remove-axis:<i>` (asks first). Any other field with a dot is a case path written by `set_value`.
-- *Add axis* is a choice alone: the axis starts at the value the study runs with, one value; its row's text box
-  takes the rest. A unit the units library does not know is refused at `variable-unit` (`io.variables.known_unit`),
-  nothing held.
-- Views' subjects are `{source: study/<read>, item, study, title: "<Title>, <study>"}`; reads `case`, `graph`,
-  `points`, `runs`, `convergence`, `rungs`. *Runs* picks through `study/pick` with `{root, study, key}`, keys
-  `entry:<n>` or `record:<folder>`; no pick shows the newest. An ended entry picked is its record.
-- `study:graph` lives in `web/plugins/study/graph.ts` and `study.css`: boxes `button[data-box=<id>]`, a box with
-  a question `data-asks`, asked with `app:ask` (label *Pair the models*), then `study/open`, then `app:show-tool`
-  or `app:show-field`. A line over a column between runs level and bends in the last gap. It calls
-  `workbench.drawn`.
-- *Rungs* drops the *Note* column: each note is said once under the table, with the rungs that share it.
-- *Case*'s rows are `(path, value, owner)` from `study.case_rows`; the project's folder is left out of paths.
-- `.claude/scripts/gui/study.states.json` holds the four tool states, a minimal `dock` and `keys`; item 7 fills it.
-  `kit.cjs` needs `npm ci` in `.claude/scripts/gui/` first (axe-core).
+- `tests/tier1/gui_study.py` holds `served` (from `gui_physics.py`), `show_study`, `row`, `select_tool`, `form`,
+  `field`, `action`, `view_id`, `views`, `table_rows` and `write`; a tool's form is waited on by `SHOWN`'s
+  field, Runs' by its note `picked`.
+- (j) and (k) take a run of the queue through `_ran`: (i)'s where it ran on that server, else one run at 0.1 V
+  by the write, so that each test stands alone under `--dist load`. The fixture `shown` restores the study's
+  and the sweep's files and clears the held boxes, the whole case and the pick.
+- Earlier, still in force: field ids with no case path are `whole`, `more`, `more-value`, `variable-name`,
+  `variable-value`, `variable-unit`, `sweep-mode`, `sweep-add`, `axis:<i>`; views' subjects are
+  `{source: study/<read>, item, study, title: "<Title>, <study>"}`; `study.states.json` holds the four tool
+  states, a minimal `dock` and `keys`, and `kit.cjs` needs `npm ci` in `.claude/scripts/gui/` first.
 
 **Open**
 
 None for the author.
 
-For item 7: in the narrow areas of Runs the shared `views:table` wraps cells: *Rungs*' rung names and *Last update*
-take three lines, and *Runs*' row is tall with *Threads* and *Recorded* off to the right (WB-84). Judge it at
-the measures.
+For item 7, faults to judge at the measures:
+
+- A choice's popover over a long list (*More values*, 95 paths) can open over its own button where the field
+  stands low in the pane: a mouse click's release then picks the option under the pointer, and *More values*
+  holds a path nobody chose (seen at 1440 × 900 with Study setup scrolled to it). The test opens choices by
+  Enter. The shared `np-Select` popover's placement is the likely fix (`web/src/frame/Form.tsx`, the `choice`
+  case).
+- In the narrow areas of Runs the shared `views:table` wraps cells: *Rungs*' names and *Last update* take three
+  lines, and *Runs*' row is tall with *Threads* and *Recorded* off to the right (WB-84).
 
 **Next**
 
 The next helper reads `.claude/skills/np-implement/wp.md` and `docs/plans/phase-8/wp8.10-study-and-the-runs.md`,
-then starts item 6: `tests/tier1/gui_study.py` (`served` as `tests/tier1/gui_physics.py:served`, on `solved`,
-with Study's `select_tool`, `form`, `field`, `view_id` over the subject above) and
-`tests/tier1/test_gui_study.py`, VER-108 (a) to (k) (`uv run .claude/scripts/clause.py VER-108`), each assertion
-separate, modelled on `tests/tier1/test_gui_physics.py`. Run `uv run just web` (Node on
-`PATH=/opt/node22/bin:$PATH`), then `NANOPNP_CHROMIUM=/usr/bin/google-chrome NANOPNP_REQUIRE_BROWSER=1 uv run
-pytest tests/tier1/test_gui_study.py`.
+then starts item 7: fill `.claude/scripts/gui/study.states.json` as the plan's *The measures and the digest*
+lists, run `npm ci` in `.claude/scripts/gui/`, `uv run just web` (Node on `PATH=/opt/node22/bin:$PATH`), then
+`uv run .claude/scripts/gui/render_workbench.py --kit <r> --states .claude/scripts/gui/study.states.json`, fix
+each fault, the two above among them, and hand back `WORKER` for K4's walk by `np-reviewer`.
