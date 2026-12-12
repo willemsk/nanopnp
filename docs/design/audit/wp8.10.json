@@ -1,5 +1,5 @@
 {
-  "about": "WP8.10's Study measured against the Phase 8 plan's criteria 3 and 4, over .claude/scripts/gui/study.states.json, on 12 December 2026, at 1440 x 900 (Runs also at 2560 x 1440 and in a page 600 px wide) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases). K1 axe-core in each of its 13 states in both themes: each of the four tools; Overview's whole case; a variable added with its unit; the solver chosen under More values with its list open; the older record picked in Runs; New study's dialog; a run running, at 0.13 V on a mesh of size scale 0.5, and the log filtered by it; Runs at 2560 x 1440 and 600 px wide. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the four tools and New study, keys alone, in both themes, then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock on Runs' three areas: render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json --only k1,k2 --json --shots <out>/shots at 52aa8e4, and --only k3,k11 at the same code with bc65e98's hint words, no page error in any. The first runs missed: K1 4 of 12 runs failing where a write waited for a reload the table's probe does not count (the states file's fault, its waits made still waits), K2 4 of 16 on the solver's open list, its held option told apart by a fill of 1.2:1, and K3 2 of 22 in each theme, the solver's word and the record's pick, where the states file chose the default word and the fixture held one record; their faults are in faults_fixed. C3 is VER-108's (b), (c) and (h): each physics value of Overview is Look.text of the resolved case's in its unit, each value of Study setup is labelled by fields.label_of with its range's words, and each quantity of Runs is Look.text of the record's. REV-261's and REV-275's points placed with WP8.10 are checked on the shots and in the code. K4 is np-reviewer's walk of WCAG 2.2's 31 A and 24 AA criteria over what Study adds, at 4c8ddea, in wp8.10-criteria.md.",
+  "about": "WP8.10's Study measured against the Phase 8 plan's criteria 3 and 4, over .claude/scripts/gui/study.states.json, on 12 December 2026, at 1440 x 900 (Runs also at 2560 x 1440 and in a page 600 px wide) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases). K1 axe-core in each of its 13 states in both themes: each of the four tools; Overview's whole case; a variable added with its unit; the solver chosen under More values with its list open; the older record picked in Runs; New study's dialog; a run running, at 0.13 V on a mesh of size scale 0.5, and the log filtered by it; Runs at 2560 x 1440 and 600 px wide. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the four tools and New study, keys alone, in both themes, then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock on Runs' three areas: render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json --only k1,k2 --json --shots <out>/shots at 52aa8e4, and --only k3,k11 at the same code with bc65e98's hint words, no page error in any. The first runs missed: K1 4 of 12 runs failing where a write waited for a reload the table's probe does not count (the states file's fault, its waits made still waits), K2 4 of 16 on the solver's open list, its held option told apart by a fill of 1.2:1, and K3 2 of 22 in each theme, the solver's word and the record's pick, where the states file chose the default word and the fixture held one record; their faults are in faults_fixed. C3 is VER-108's (b), (c) and (h): each physics value of Overview is Look.text of the resolved case's in its unit, each value of Study setup is labelled by fields.label_of with its range's words, and each quantity of Runs is Look.text of the record's. REV-261's and REV-275's points placed with WP8.10 are checked on the shots and in the code. K4 is np-reviewer's walk of WCAG 2.2's 31 A and 24 AA criteria over what Study adds, at 4c8ddea, in wp8.10-criteria.md. Item 7's walk read 39 pass, 1 fail and 15 not applicable: 2.4.6, eleven paths labelled in More values and Values by the words another tool's form gives them under its section (REV-8.10-1), left to the author. The author ruled it fixed here (RUL-8.10-4), 88adb69 gave the eleven a label that says what they are, and np-reviewer walked 2.4.6 again at 8eb80e6 on the solved state at 1440 x 900 through Chromium's accessibility tree: More values' 89 options in their order, the eleven unique by their new labels, and 'Mesh size at the protein' set to 0.4 standing in Values under that label. The row reads pass: K4 is met, 40 pass, 0 fail, 15 not applicable. K1 and K2 were not run again after the fix; test_gui_study.py and test_gui_study_side.py pass on 88adb69 with the browser required.",
   "marks": {
     "K1": {
       "met": true,
@@ -30,10 +30,10 @@
       }
     },
     "K4": {
-      "met": false,
+      "met": true,
       "criteria": 55,
-      "pass": 39,
-      "fail": 1,
+      "pass": 40,
+      "fail": 0,
       "not_applicable": 15,
       "level_A": {
         "pass": 23,
@@ -41,17 +41,15 @@
         "not_applicable": 8
       },
       "level_AA": {
-        "pass": 16,
-        "fail": 1,
+        "pass": 17,
+        "fail": 0,
         "not_applicable": 7
       },
-      "failing": [
-        "2.4.6"
-      ],
-      "faults_fixed": 7,
-      "fixed_at": "4c8ddea",
+      "failing": [],
+      "faults_fixed": 8,
+      "fixed_at": "88adb69",
       "walk": "wp8.10-criteria.md",
-      "ruling": "RUL-8.10-4: the author chose \"Fix here, name the section (Recommended)\"; item 7 gives the eleven paths of REV-8.10-1 labels that say what they are in More values and Values (REV-8.10-1 fixed), and K4 is met once np-reviewer walks 2.4.6 again and it reads pass"
+      "ruling": "RUL-8.10-4: the author chose \"Fix here, name the section (Recommended)\"; item 7 gives the eleven paths of REV-8.10-1 labels that say what they are in More values and Values (REV-8.10-1 fixed, 88adb69), and np-reviewer walked 2.4.6 again at 8eb80e6: pass"
     },
     "K11": {
       "met": true,
@@ -113,7 +111,8 @@
     "K4 (3.3.1, 3.3.3): an axis's value Sweep cannot take ('0.1, abc') was written to the file, and the plan's note then named the axis 'steps', counted from 0, beside 'No sweep yet' while the axis stood; each value is checked before the write and refused at its box, 'The axis does not take abc. Value is a number.' (suites/study.py), fixed at 34d02fe.",
     "K4 (3.3.1): a refusal stayed under a text box after its own value was typed back; it is dropped (web/src/frame/Form.tsx), fixed at 2b271b3.",
     "K4 (1.4.4), the hand-off's point: the convergence plot's y title, 'residual and relative update', was cut where the plot is short; it reads 'Residual, update' (gui/web/runs.py), fixed at 05c8230.",
-    "K4 (3.3.3, WB-81): a taken study name was refused with the name quoted and no remedy; it reads 'The project already holds a study named charged-tube. Choose another name.' (api/project/folder.py), fixed at 4c8ddea."
+    "K4 (3.3.3, WB-81): a taken study name was refused with the name quoted and no remedy; it reads 'The project already holds a study named charged-tube. Choose another name.' (api/project/folder.py), fixed at 4c8ddea.",
+    "K4 (2.4.6): More values and Values labelled eleven paths by the words Continuum's and Physics' forms give them under a section, 'Protein', 'Wall', 'Axis', 'Model'; REV-8.10-1, put to the author, ruled fixed here (RUL-8.10-4; WB-101): each gets a label that says what it is, 'Mesh size at the protein', 'Symmetry axis', 'Equations solved' (suites/study.py), fixed at 88adb69 and walked again pass at 8eb80e6."
   ],
   "page_errors": 0
 }
