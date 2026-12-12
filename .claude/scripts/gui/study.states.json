@@ -1,7 +1,23 @@
 {
-  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps.",
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases): kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps. What Study holds of a study (the whole case shown, the run picked, the adders' boxes) and what a run writes are the server's, so the states that write stand on servers of their own: `written` takes the whole case shown, then a variable added with its unit, then the solver chosen in More values with its list open; `picked` the older record picked in Runs; `running` the study's sweep run again, its two points recorded, then a run at 0.13 V on a mesh of size scale 0.5, about 100 s, the queue's fifth entry after the boot's two and the sweep's two, its Runs while it runs and the log filtered by it. The states: each tool; the whole case; a variable; the solver; a record picked; New study's dialog; a run running; the log filtered by it; Runs at 2560 x 1440 and in a page 600 px wide, its three views tabs of one area. K3's 22 key actions: Study shown; Overview's row, the whole case on and off, a model opened and Study again; Study setup's row, the bias typed and reset, an output on and off, the solver chosen under More values and its word, the graph's physics box and Study again; Sweep's row, an axis's removal asked and kept; Runs' row, the older record picked by the arrows and Enter; New study's dialog opened and closed. The keys' server is put back as it booted (`as-booted`) and runs the study once at 0.1 V (`second-record`) before each theme's run, so that Runs lists two records to pick between.",
   "servers": {
     "solved": {
+      "state": "solved",
+      "recent": true
+    },
+    "written": {
+      "state": "solved",
+      "recent": true
+    },
+    "picked": {
+      "state": "solved",
+      "recent": true
+    },
+    "running": {
+      "state": "solved",
+      "recent": true
+    },
+    "keys": {
       "state": "solved",
       "recent": true
     }
@@ -70,6 +86,90 @@
       {
         "wait": 500
       }
+    ],
+    "as-booted": [
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "whole",
+          "value": null
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "more",
+          "value": null
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "numerics.linear.solver",
+          "reset": true
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "boundary_conditions.bias_V",
+          "reset": true
+        }
+      },
+      {
+        "write": "study/pick",
+        "values": {
+          "root": "@root",
+          "study": "charged-tube",
+          "key": null
+        }
+      }
+    ],
+    "second-record": [
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "boundary_conditions.bias_V",
+          "value": 0.1
+        }
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:runs",
+          "action": "run"
+        }
+      },
+      {
+        "wait": 15000
+      },
+      {
+        "write": "study/set",
+        "values": {
+          "root": "@root",
+          "item": "study/charged-tube",
+          "tool": "study:setup",
+          "field": "boundary_conditions.bias_V",
+          "reset": true
+        }
+      }
     ]
   },
   "states": [
@@ -104,6 +204,224 @@
         "@reset",
         "@runs"
       ]
+    },
+    {
+      "id": "new-study",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@overview",
+        {
+          "execute": "app:new-study"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "id": "runs-2560",
+      "server": "solved",
+      "viewport": [
+        2560,
+        1440
+      ],
+      "steps": [
+        "@reset",
+        "@runs"
+      ]
+    },
+    {
+      "id": "runs-600",
+      "server": "solved",
+      "viewport": [
+        600,
+        900
+      ],
+      "steps": [
+        "@reset",
+        "@runs"
+      ]
+    },
+    {
+      "id": "whole",
+      "server": "written",
+      "steps": [
+        "@reset",
+        "@overview",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:overview",
+            "field": "whole",
+            "value": true
+          }
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "variable",
+      "server": "written",
+      "steps": [
+        "@reset",
+        "@setup",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "variable-name",
+            "value": "gap"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "variable-value",
+            "value": "12"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "variable-unit",
+            "value": "angstrom"
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "action": "add-variable"
+          }
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "solver",
+      "server": "written",
+      "steps": [
+        "@reset",
+        "@setup",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "more",
+            "value": "numerics.linear.solver"
+          }
+        },
+        {
+          "wait": 1000
+        },
+        "[data-region=\"properties\"] [data-field=\"more-value\"] button.np-SelectButton",
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "id": "picked",
+      "server": "picked",
+      "steps": [
+        "@reset",
+        "@second-record",
+        "@runs",
+        "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] tbody tr:last-child",
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "running",
+      "server": "running",
+      "steps": [
+        "@reset",
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:sweep",
+            "action": "sweep"
+          }
+        },
+        {
+          "wait": 5000
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "numerics.mesh.size_scale",
+            "value": 0.5
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:setup",
+            "field": "boundary_conditions.bias_V",
+            "value": 0.13
+          }
+        },
+        {
+          "write": "study/set",
+          "values": {
+            "root": "@root",
+            "item": "study/charged-tube",
+            "tool": "study:runs",
+            "action": "run"
+          }
+        },
+        "@runs",
+        {
+          "wait": 4000
+        }
+      ]
+    },
+    {
+      "id": "log",
+      "server": "running",
+      "steps": [
+        "@reset",
+        "@runs",
+        {
+          "execute": "app:show-log"
+        },
+        {
+          "wait": 500
+        },
+        "[data-region=\"bottom\"] .np-LogFilter button.np-SelectButton",
+        "[role=\"option\"][data-key=\"5\"]",
+        {
+          "wait": 1000
+        }
+      ]
     }
   ],
   "dock": {
@@ -114,9 +432,22 @@
     ]
   },
   "keys": {
-    "server": "solved",
+    "server": "keys",
     "steps": [
-      "@reset"
+      "@as-booted",
+      "@second-record",
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 500
+      }
     ],
     "regions": [
       "title",
@@ -126,8 +457,319 @@
       "properties",
       "bottom"
     ],
-    "walk": [],
-    "order": [],
-    "actions": {}
+    "walk": [
+      {
+        "press": "Control+k"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "type": "Go to Study"
+      },
+      {
+        "wait": 200
+      },
+      {
+        "press": "Enter"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "order": [
+      "show-study",
+      "overview-row",
+      "whole",
+      "whole-off",
+      "open-model",
+      "study-back",
+      "setup-row",
+      "type-value",
+      "reset-value",
+      "output",
+      "output-off",
+      "more",
+      "more-value",
+      "graph-box",
+      "study-again",
+      "sweep-row",
+      "remove-axis-asks",
+      "remove-axis-kept",
+      "runs-row",
+      "pick-record",
+      "new-study",
+      "close-dialog"
+    ],
+    "actions": {
+      "show-study": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Study"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "overview-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "whole": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"whole\"] input[role=\"switch\"]"
+        },
+        {
+          "press": "Space"
+        }
+      ],
+      "whole-off": [
+        {
+          "press": "Space"
+        }
+      ],
+      "open-model": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"open:physics\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "study-back": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Study"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "setup-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "type-value": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"boundary_conditions.bias_V\"] input"
+        },
+        {
+          "press": "Control+a"
+        },
+        {
+          "type": "0.06"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "reset-value": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"boundary_conditions.bias_V\"] button.np-Quiet"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "focus": "[role=\"alertdialog\"] .np-Primary"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "output": [
+        {
+          "focus": "[data-region=\"properties\"] [data-table=\"outputs\"] [data-row=\"eof_rate\"] button",
+          "back": true
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "output-off": [
+        {
+          "press": "Enter"
+        }
+      ],
+      "more": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"more\"] button.np-SelectButton"
+        },
+        {
+          "choose": "Linear solver"
+        }
+      ],
+      "more-value": [
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"more-value\"] button.np-SelectButton"
+        },
+        {
+          "choose": "superlu"
+        }
+      ],
+      "graph-box": [
+        {
+          "focus": "[data-view-id=\"study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube\"] button[data-box=\"physics\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "study-again": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Study"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "sweep-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "remove-axis-asks": [
+        {
+          "focus": "[data-region=\"properties\"] button[data-action=\"remove-axis:0\"]"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "remove-axis-kept": [
+        {
+          "press": "Escape"
+        }
+      ],
+      "runs-row": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "pick-record": [
+        {
+          "focus": "[data-view-id=\"views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube\"] [role=\"region\"]"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "new-study": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "New study"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "close-dialog": [
+        {
+          "press": "Escape"
+        }
+      ]
+    },
+    "checks": {
+      "show-study": "(s) => s.suite === 'study'",
+      "overview-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:overview\"]' && s.views.includes(V.case)",
+      "whole": "(s) => s.fields.whole === 'true' && (s.probes[V.case]?.rows || 0) > 50",
+      "whole-off": "(s) => s.fields.whole === 'false' && (s.probes[V.case]?.rows || 0) < 50",
+      "open-model": "(s) => s.suite === 'physics' && s.selection === 'physics/charged-tube'",
+      "study-back": "(s) => s.suite === 'study'",
+      "setup-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:setup\"]' && s.views.includes(V.graph)",
+      "type-value": "(s, b) => s.fields['boundary_conditions.bias_V'] === '0.06' && s.changed === b.changed + 1",
+      "reset-value": "(s, b) => s.changed === b.changed - 1 && s.dialog === null",
+      "output": "(s, b) => s.changed === b.changed + 1",
+      "output-off": "(s, b) => s.changed === b.changed - 1",
+      "more": "(s) => 'more-value' in s.fields",
+      "more-value": "(s) => s.listed.includes('values/numerics.linear.solver') && !('more-value' in s.fields)",
+      "graph-box": "(s) => s.suite === 'physics'",
+      "study-again": "(s) => s.suite === 'study'",
+      "sweep-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:sweep\"]' && s.views.includes(V.points)",
+      "remove-axis-asks": "(s) => s.dialog !== null",
+      "remove-axis-kept": "(s) => s.dialog === null && s.actions.includes('remove-axis:0')",
+      "runs-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:runs\"]' && s.views.includes(V.runs)",
+      "pick-record": "(s, b) => JSON.stringify(s.probes[V.runs]?.picked) !== JSON.stringify(b.probes[V.runs]?.picked) && (s.probes[V.runs]?.picked || []).length === 1",
+      "new-study": "(s) => /new study/i.test(s.dialog || '')",
+      "close-dialog": "(s) => s.dialog === null"
+    }
   }
 }
