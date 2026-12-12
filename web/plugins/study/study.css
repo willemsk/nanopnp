@@ -92,9 +92,7 @@
 
 .np-study-holds {
   max-width: 100%;
-  overflow: hidden;
   color: var(--muted);
   font-size: var(--text-sm, 13px);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
