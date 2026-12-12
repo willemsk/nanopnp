@@ -1,0 +1,75 @@
+---
+type: Library Behaviour
+title: The Study suite in the rebuilt workbench (WP8.10)
+description: How Study follows a run as it solves, lists each run once, keeps its sweep's plan while nothing it reads moves, and what the browser, the forms and WCAG 2.2's walk found on its screens.
+tags:
+- software
+- library-behaviour
+- gui
+- accessibility
+sources:
+- id: wp8.10-plan
+  resource: docs/plans/phase-8/wp8.10-study-and-the-runs.md
+  title: WP8.10 plan, D1 to D14, and the Outcome of item 7
+- id: wp8.10-measures
+  resource: docs/design/audit/wp8.10.json
+  title: The record of WP8.10's measures, K1 to K4, K11, C3, REV-261's and REV-275's points and the faults fixed
+- id: wp8.10-walk
+  resource: docs/design/audit/wp8.10-criteria.md
+  title: K4's walk of Study against WCAG 2.2 A and AA
+generated:
+  by: claude-code/0.9.0-alpha.7
+  at: '2026-12-12T00:00:00Z'
+---
+
+## The Study suite in the rebuilt workbench (WP8.10)
+
+Study is the fifth suite in the rebuilt workbench, served as Meso is
+([The Meso suite in the rebuilt workbench](the-meso-suite-in-the-rebuilt-workbench.md)): its four tools' forms are
+plain data from `suites/study.py`, which calls the logic today's Study pane calls, `gui/web/study.py`; the server
+keeps the whole case shown, the run picked and the adders' typed boxes by project and study.[^plan] [verified]
+
+### A run followed, and each run listed once
+
+- **A running run is followed by a delayed call, not a poll of the page.** *Run study*, *Run sweep* and a tool's
+  `shown` write give `Opened.later` a call, keyed by project and study, that compares the followed run's state, its
+  rungs and its Newton steps every 0.5 s, returns the topic `study:run` where they moved, and arms itself again
+  while an entry of the study has not ended; once every entry has ended it names nothing.[^plan]
+  [tested: test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once_it_ended]
+- **An ended queue entry is its record's row.** *Runs* lists the study's entries that have not ended, then its
+  records, each newest first; an ended entry is found among the records by its run's folder, so a run stands once
+  whether it waits, runs or is recorded.[^plan]
+  [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
+- **The sweep's plan goes stale as the store fills.** The forecast reads the store, which any study's run fills, so
+  a plan kept by the files alone goes stale. `planned` keeps the plan and its forecast while the texts of the
+  sweep's, the study's and its three models' files, and the count of the queue's ended entries, stand, and drops
+  them as Sweep is shown.[^plan]
+  [tested: test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves]
+- **The charged tube's numbers.** `states.boot("solved")` took 25 s at the plan; a run of its study through the
+  queue takes 7 s at 0.1 V. Its record at 50 mV has 17 rungs and 83 Newton steps, which the plot ticks at 0, 20, 40,
+  60 and 80.[^plan]
+  [tested: test_ver44_the_convergence_plot_ticks_its_steps_by_a_round_stride_and_its_decades_evenly]
+
+### What the browser and the forms did
+
+- **A popover placed by a page taller than the window opens over its own button.** The properties pane's hidden
+  status stretched the page to 1,710 px past the 900 px window, and react-aria placed *More values*' list of 95 paths
+  over the button that opened it: the press's release chose the option under the pointer. The rail and properties
+  panes contain what they position, and the popover scrolls within itself.[^measures] [verified]
+- **An SVG's lines say nothing to a screen reader.** The study's graph draws its lines in an SVG hidden from the
+  accessibility tree, so a screen reader heard six buttons and not which feeds which; each box's button is described
+  by what its lines join it to, "From Molecular model and Continuum model. Feeds Solve." (WCAG 2.2
+  1.3.1).[^walk] [verified]
+- **A refusal of a staged write carries pydantic's error down its chain.** A study's value refused at its box named
+  the staged file and the case path, `studies/.charged-tube.yaml.staged: … charge.ph: Value <= 14.`; the shared
+  refusal walks the exception's chain to pydantic's error and says "Value <= 14." (WCAG 2.2 3.3.1).[^walk] [verified]
+- **A label read in a flat list loses its section.** A field's label, given under a section's title in its own form,
+  read alone in *More values*' list of 89 paths: "Protein", "Wall", "Model". Eleven paths take labels that say what
+  they are, "Mesh size at the protein", "Symmetry axis", "Equations solved" (RUL-8.10-4; WCAG 2.2 2.4.6).[^walk]
+  [tested: test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row]
+- **A table that grows while watched talks.** *Rungs*' polite readout says its row count at each rung a followed
+  run adds, "4 rows" to "19 rows" in a run of 7 s: the shared table's readout.[^walk] [verified]
+
+[^plan]: WP8.10's plan, `docs/plans/phase-8/wp8.10-study-and-the-runs.md`: *Grounding*, *Implementation details* and the Outcome of item 7.
+[^measures]: `docs/design/audit/wp8.10.json`, `faults_fixed`, the measures of item 7.
+[^walk]: `docs/design/audit/wp8.10-criteria.md`, K4's walk and its faults fixed, `8eb80e6` the last walked.
