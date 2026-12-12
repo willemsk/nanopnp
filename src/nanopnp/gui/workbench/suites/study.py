@@ -2,19 +2,114 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import threading
+from collections.abc import Hashable, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import datetime
+from typing import TYPE_CHECKING, Any, Literal, cast
 
-from nanopnp.core.errors import UnknownNameError
+from pydantic import BaseModel, ConfigDict
+
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.quantities import unit_of
+from nanopnp.gui.convergence import ConvergenceModel
+from nanopnp.gui.web.builds import REFUSED
+from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, plain
+from nanopnp.gui.web.physics import field_tex
+from nanopnp.gui.web.plane import ROLE_TITLES
+from nanopnp.gui.web.runs import (
+    RUNG_COLUMNS,
+    convergence_chart,
+    queue_run,
+    queue_sweep,
+    rung_rows,
+    sweep_file,
+    write_sweep,
+)
 from nanopnp.gui.web.screens import SUITES
-from nanopnp.gui.workbench.forms import ServedForm, ToolEntry
+from nanopnp.gui.web.study import (
+    KIND_TITLES,
+    MODEL_PATHS,
+    STAGE_WORDS,
+    SWEEP_MODES,
+    Listed,
+    StudyModel,
+    SweepMode,
+    axes,
+    axis_names,
+    axis_paths,
+    case_rows,
+    default_of,
+    entry_record,
+    forget,
+    graph,
+    listed,
+    listed_runs,
+    models,
+    offered,
+    pair_charge_map,
+    parsed,
+    physics_rows,
+    planned,
+    point_rows,
+    point_states,
+    reached,
+    record_quantities,
+    replayed,
+    sets,
+    study_entries,
+    sweep_rows,
+    text_of,
+    value_hint,
+    value_mark,
+    written_axes,
+)
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.forms import (
+    Action,
+    Choice,
+    FormField,
+    FormNote,
+    FormSection,
+    FormTable,
+    ServedForm,
+    TableRow,
+    ToolEntry,
+    ToolState,
+)
+from nanopnp.gui.workbench.suites.served import (
+    file_changed,
+    project_of,
+    range_text,
+    refused,
+)
+from nanopnp.io.case_paths import UnknownCasePathError, case_fields, value_at
+from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.variables import known_unit
+from nanopnp.physics.registry import case_model, role_conditions
+from nanopnp.physics.terms import CONDITIONS
+from nanopnp.pipeline.checks import options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
-    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["NAME", "RUN_TOPIC", "SCENE_TOPICS", "TOPIC", "StudySide"]
+__all__ = [
+    "NAME",
+    "POLL_S",
+    "RUN_TOPIC",
+    "SCENE_TOPICS",
+    "TOPIC",
+    "GraphNode",
+    "GraphScene",
+    "StudySide",
+    "run_held",
+    "run_state",
+]
 
 NAME = "study"
 """The plugin Study's front end reads and writes through."""
@@ -28,16 +123,111 @@ RUN_TOPIC = "study:run"
 SCENE_TOPICS = (TOPIC, "frame:queue")
 """The topics on which Study's forms and views read again."""
 
+RUN_TOPICS = (*SCENE_TOPICS, RUN_TOPIC)
+"""The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
+
+POLL_S = 0.5
+"""How often a run of the study that has not ended is looked at, in seconds."""
+
+WHOLE = "whole"
+MORE = "more"
+MORE_VALUE = "more-value"
+NEW_NAME = "variable-name"
+NEW_VALUE = "variable-value"
+NEW_UNIT = "variable-unit"
+MODE = "sweep-mode"
+ADD_AXIS = "sweep-add"
+AXIS = "axis:"
+"""The ids of the fields that hold no case path: the toggle, the adders' boxes and the sweep's."""
+
+NO_RUN = "No run yet. Run study starts one."
+NO_CASE = "The study forms no case"
+NO_SWEEP = "No sweep yet. Add an axis over a value, a variable or a model."
+OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
+MODE_HINTS: dict[SweepMode, str] = {
+    "every": "Each combination of the rows' values is a point.",
+    "stepped": "Point k takes each row's k-th value. A row of one value keeps it at every point.",
+}
+WAVE_NOTE = (
+    "Wave: a point starts from the solution of a point in the wave before it, so it waits for "
+    "that wave. State: the point's run in the queue."
+)
+RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance", "Threads", "Recorded")
+QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
+"""The column of *Runs* each recorded quantity stands in."""
+DASH = "\N{EM DASH}"
+RowState = Literal["empty", "building", "built", "blocked"]
+
+Key = tuple[str, str]
+
+
+class GraphNode(BaseModel):
+    """One box of *Study*'s graph: its id, column, label, what it holds and what a press asks."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    column: int
+    label: str
+    holds: str
+    question: str = ""
+
+
+class GraphScene(BaseModel):
+    """*Study*'s scene: the boxes in their columns, the lines between them, and where to write."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    title: str
+    boxes: list[GraphNode]
+    lines: list[tuple[str, str]]
+    topics: list[str]
+    context: dict[str, str]
+    write: str
+
+
+@dataclass
+class _Held:
+    """What no file holds of one study: what is shown, the run picked and the adders' boxes."""
+
+    whole: bool = False
+    picked: str | None = None
+    boxes: dict[str, str] = field(default_factory=dict)
+    more: str | None = None
+    mode: SweepMode = "every"
+    seen: Hashable = None
+
 
 class StudySide:
     """Study's reads and writes, each over the project ``opened`` holds when it is called.
 
-    A read takes the item, ``study/<name>``, and a write the folder of the project its page laid
-    out, ``root``: one that names another project acts on nothing.
+    A read takes the item, ``study/<name>``, or the study's name, and a write the folder of the
+    project its page laid out, ``root``: one that names another project acts on nothing. What no
+    file holds, the whole case shown, the run picked and the adders' typed boxes, is held here by
+    project and study: every tab shares it, and a restart forgets it.
     """
 
     def __init__(self, opened: Opened) -> None:
         self.opened = opened
+        self.lock = threading.Lock()
+        self.kept: dict[Key, _Held] = {}
+
+    # -- the study a call names ------------------------------------------------------------
+
+    def model(self, context: Context, item: str) -> StudyModel:
+        """Return the study ``item`` names, over the window's queue."""
+        project = context.project
+        if project is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        name = item.removeprefix(f"{NAME}/")
+        if name not in project.items("study"):
+            raise UnknownNameError(f"The project has no study {name!r}.")
+        return StudyModel(project, name, self.opened.bench.queue)
+
+    def held(self, model: StudyModel) -> _Held:
+        """Return what is held of the study: what is shown, the run picked, the typed boxes."""
+        with self.lock:
+            return self.kept.setdefault(_key(model), _Held())
 
     # -- the reads ---------------------------------------------------------------------------
 
@@ -55,16 +245,548 @@ class StudySide:
 
     def pane(self, context: Context, item: str, tool: str) -> object:
         """Return the form of ``tool`` for the study ``item``."""
+        found = _tool(tool)
+        model = self.model(context, item)
+        with model.keyed_once():
+            sections = _Form(self, context, model, found).sections()
+        return ServedForm(sections=sections).model_dump(mode="json")
+
+    def states(self, context: Context, item: str) -> object:
+        """Return each tool's state for ``item``: Runs' the newest run's, the others none."""
+        if not item.startswith(f"{NAME}/"):
+            return {}
+        model = self.model(context, item)
+        with model.keyed_once():
+            rows = listed_runs(model, self.opened.bench.queue)
+            state, word = run_state(rows[0] if rows else None)
+        return {
+            f"{NAME}:{tool.id}": (
+                ToolState(state=state, word=word)
+                if tool.id == "runs"
+                else ToolState(state="none", word="")
+            ).model_dump(mode="json")
+            for tool in _suite_tools()
+        }
+
+    def case(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Case*: each value the study's files set, or every value, and who sets it."""
+        model = self.model(context, study)
+        whole = self.held(model).whole
+        title = "Whole case" if whole else "Case"
+        with model.keyed_once():
+            found = model.case()
+            if found is None:
+                return scenes.table(
+                    title,
+                    ("Value", "Set to", "Set by"),
+                    [],
+                    notes=[f"{NO_CASE}, so no case is shown."],
+                    topics=SCENE_TOPICS,
+                )
+            root = f"{model.project.root}/"
+            rows = [
+                (path, _plain_value(context.look, path, value).replace(root, ""), owner)
+                for path, value, owner in case_rows(model, found, whole=whole)
+            ]
+        return scenes.table(
+            title, ("Value", "Set to", "Set by"), rows, topics=SCENE_TOPICS, filter=True
+        )
+
+    def graph(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Study*: a box for each model, the charge map, the solve and each output."""
+        model = self.model(context, study)
+        with model.keyed_once():
+            drawn = graph(model)
+        return GraphScene(
+            title=f"Study {model.name}",
+            boxes=[
+                GraphNode(
+                    id=box.id,
+                    column=box.column,
+                    label=box.label,
+                    holds=box.holds,
+                    question=box.question,
+                )
+                for box in drawn.boxes
+            ],
+            lines=[(start, end) for start, end in drawn.lines],
+            topics=list(SCENE_TOPICS),
+            context={"root": str(model.project.root), "study": model.name},
+            write=f"{NAME}/open",
+        ).model_dump(mode="json")
+
+    def points(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Points*: a row a point of the sweep's plan, its values, wave and state."""
+        model = self.model(context, study)
+        queue = self.opened.bench.queue
+        with model.keyed_once():
+            found = planned(model, _ended(self.opened))
+            plan = found.plan
+            if plan is None:
+                return scenes.table(
+                    "Points",
+                    ("Point",),
+                    [],
+                    notes=[found.refusal or NO_SWEEP],
+                    topics=SCENE_TOPICS,
+                )
+            states = point_states(model, queue, len(plan.points))
+            head, rows = point_rows(found, states, axis_paths(model))
+        notes = [WAVE_NOTE]
+        if plan.rectification:
+            notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
+        return scenes.table("Points", head, rows, notes=notes, topics=SCENE_TOPICS)
+
+    def runs(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Runs*: each run of the study once, the newest first, the picked one marked."""
+        model = self.model(context, study)
+        with model.keyed_once():
+            rows = listed_runs(model, self.opened.bench.queue)
+            picked = self.picked(model, rows)
+            cells = [_run_cells(context.look, row) for row in rows]
+        return scenes.table(
+            "Runs",
+            RUN_COLUMNS,
+            cells,
+            notes=[] if rows else [NO_RUN],
+            topics=SCENE_TOPICS,
+            keys=[row.key for row in rows],
+            picked=[] if picked is None else [picked.key],
+            pick=f"{NAME}/pick",
+            context={"root": str(model.project.root), "study": model.name},
+        )
+
+    def convergence(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Convergence*: the picked run's plot, which follows each Newton step."""
+        model = self.model(context, study)
+        with model.keyed_once():
+            run = self.picked(model)
+            found, said = _convergence(model, run)
+        chart = convergence_chart(found if found is not None else ConvergenceModel())
+        if found is None:
+            chart = replace(chart, notes=(said,))
+        return scenes.plot(chart, look=context.look, topics=RUN_TOPICS)
+
+    def rungs(self, context: Context, study: str, **_view: str) -> object:
+        """Return *Rungs*: a row a rung of the picked run, its steps, its test and its damping.
+
+        A rung's note is said under the table, once for the rungs that share it.
+        """
+        model = self.model(context, study)
+        with model.keyed_once():
+            found, said = _convergence(model, self.picked(model))
+        rows = [] if found is None else rung_rows(found)
+        shown = [column for column in RUNG_COLUMNS if column["field"] != "note"]
+        noted: dict[str, list[str]] = {}
+        for row in rows:
+            if row["note"]:
+                noted.setdefault(row["note"], []).append(row["number"])
+        notes = [
+            f"Rung{'' if len(numbers) == 1 else 's'} {listed_words(numbers)}: {note.rstrip('.')}."
+            for note, numbers in noted.items()
+        ]
+        return scenes.table(
+            "Rungs",
+            tuple(column["label"] for column in shown),
+            [[row[column["field"]] for column in shown] for row in rows],
+            notes=notes if rows else [said if found is None else "The run reported no rung yet."],
+            topics=RUN_TOPICS,
+        )
+
+    # -- the writes --------------------------------------------------------------------------
+
+    def set(
+        self,
+        context: Context,
+        root: str,
+        item: str,
+        tool: str,
+        field: str | None = None,
+        value: object = None,
+        reset: bool = False,
+        action: str | None = None,
+    ) -> object:
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of ``item``."""
+        project = project_of(context, root)
+        found = _tool(tool)
+        model = self.model(context, item)
+        with refused(project, field):
+            if action is not None:
+                return self._act(context, model, found, action)
+            if field is None:
+                raise InvalidValueError("A write of a form names a field or an action.")
+            self._write(context, model, found, field, None if reset else value)
+        return True
+
+    def shown(
+        self, context: Context, root: str, item: str, tool: str, entry: int | None = None
+    ) -> object:
+        """Take a tool shown: its sweep planned again, ``entry``'s run picked, the runs followed."""
+        project_of(context, root)
         _tool(tool)
-        return ServedForm(sections=[]).model_dump(mode="json")
+        model = self.model(context, item)
+        forget(model)
+        if entry is not None:
+            if not isinstance(entry, int) or isinstance(entry, bool):
+                raise InvalidValueError(f"A queue's entry is a number, not {entry!r}.")
+            self.held(model).picked = f"entry:{entry}"
+            context.changed(TOPIC)
+        self.follow(model)
+        return True
+
+    def pick(self, context: Context, root: str, study: str, key: str | None = None) -> object:
+        """Pick the run ``key``, ``entry:<number>`` or ``record:<folder>``; None the newest."""
+        project_of(context, root)
+        model = self.model(context, study)
+        if key is not None and not key.startswith(("entry:", "record:")):
+            raise InvalidValueError(f"A run is picked by its entry or its record, not {key!r}.")
+        self.held(model).picked = key
+        context.changed(TOPIC)
+        self.follow(model)
+        return key
+
+    def open(self, context: Context, root: str, study: str, box: str) -> object:
+        """Open what a box of *Study* stands for: answer the item and tool, or the study's field.
+
+        *Charge map* pairs the study's continuum model with its molecular model first, where
+        they differ.
+        """
+        project = project_of(context, root)
+        model = self.model(context, study)
+        with refused(project):
+            found = next((each for each in graph(model).boxes if each.id == box), None)
+            if found is None:
+                raise InvalidValueError(f"Study {model.name} has no box {box!r}.")
+            if found.question:
+                pair_charge_map(model)
+                file_changed(context, TOPIC)
+                context.changed("continuum:model")
+        if found.item:
+            return {"select": found.item, "tool": found.tool}
+        return {"select": f"{NAME}/{model.name}", "field": found.field}
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
-        return {"tools": self.tools, "pane": self.pane}
+        return {
+            "tools": self.tools,
+            "pane": self.pane,
+            "states": self.states,
+            "case": self.case,
+            "graph": self.graph,
+            "points": self.points,
+            "runs": self.runs,
+            "convergence": self.convergence,
+            "rungs": self.rungs,
+        }
 
     def writes(self) -> dict[str, Handler]:
         """Return the writes by the names the page calls them by."""
-        return {}
+        return {"set": self.set, "shown": self.shown, "pick": self.pick, "open": self.open}
+
+    # -- the run followed ----------------------------------------------------------------------
+
+    def picked(self, model: StudyModel, rows: Sequence[Listed] | None = None) -> Listed | None:
+        """Return the run picked: an entry not ended, a record, else the newest run; None for none.
+
+        An ended entry picked is its record.
+        """
+        queue = self.opened.bench.queue
+        rows = listed_runs(model, queue) if rows is None else rows
+        key = self.held(model).picked
+        if key is not None and key.startswith("entry:"):
+            number = key.removeprefix("entry:")
+            entry = next(
+                (
+                    each
+                    for each in study_entries(model, queue, every=True)
+                    if str(each.number) == number
+                ),
+                None,
+            )
+            record = None if entry is None or not entry.ended else entry_record(model, entry)
+            key = None if record is None else f"record:{record.name}"
+            key = f"entry:{number}" if entry is not None and not entry.ended else key
+        return next((row for row in rows if row.key == key), rows[0] if rows else None)
+
+    def follow(self, model: StudyModel) -> None:
+        """Look at the study's run every :data:`POLL_S` while one of its entries has not ended.
+
+        The look names :data:`RUN_TOPIC` where the run followed moved: its state, its bands or
+        its Newton steps.
+        """
+        queue = self.opened.bench.queue
+        if all(entry.ended for entry in study_entries(model, queue, every=True)):
+            return
+        self.held(model).seen = self._signature(model)
+        root, name = _key(model)
+        self.opened.later((NAME, root, name), POLL_S, lambda: self._follow(root, name))
+
+    def _signature(self, model: StudyModel) -> Hashable:
+        entries = study_entries(model, self.opened.bench.queue, every=True)
+        picked = self.picked(model)
+        waiting = [entry for entry in reversed(entries) if not entry.ended]
+        followed = picked.entry if picked is not None and picked.entry is not None else None
+        followed = followed or (waiting[0] if waiting else None)
+        if followed is None:
+            return None
+        run = followed.run
+        if run is None:
+            return followed.number, followed.status
+        bands = run.convergence.bands
+        steps = sum(len(band.steps) for band in bands)
+        return followed.number, followed.status, run.convergence.state, len(bands), steps
+
+    def _follow(self, root: str, name: str) -> tuple[str, ...]:
+        project = self.opened.project
+        if project is None or str(project.root) != root or name not in project.items("study"):
+            return ()
+        model = StudyModel(project, name, self.opened.bench.queue)
+        held = self.held(model)
+        seen = self._signature(model)
+        moved = seen != held.seen
+        held.seen = seen
+        entries = study_entries(model, self.opened.bench.queue, every=True)
+        if not all(entry.ended for entry in entries):
+            self.opened.later((NAME, root, name), POLL_S, lambda: self._follow(root, name))
+        return (RUN_TOPIC,) if moved else ()
+
+    # -- what the writes do ------------------------------------------------------------------
+
+    def _act(self, context: Context, model: StudyModel, tool: Tool, action: str) -> object:
+        verb, _, what = action.partition(":")
+        project = model.project
+        queue = self.opened.bench.queue
+        threads = int(str(self.opened.settings.value("threads_per_solve")))
+        if verb == "run":
+            reason = run_held(model)
+            if reason is not None:
+                raise InvalidValueError(reason)
+            entry = queue_run(queue, project, model.name, threads=threads)
+            self.held(model).picked = f"entry:{entry.number}"
+            self._queued(context, model)
+        elif verb == "sweep":
+            reason = self._sweep_held(model)
+            if reason is not None:
+                raise InvalidValueError(reason)
+            try:
+                queue_sweep(queue, project, model.name, threads=threads)
+            except (*REFUSED, TypeError) as error:
+                raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+            self._queued(context, model)
+        elif verb == "cancel":
+            picked = self.picked(model)
+            if picked is None or picked.entry is None or picked.entry.ended:
+                raise InvalidValueError("The run picked has ended. Pick a run that runs.")
+            queue.drop(picked.entry)
+            context.changed(TOPIC)
+            context.changed("frame:queue")
+        elif verb == "open" and what in MODEL_KINDS:
+            box = next(each for each in graph(model).boxes if each.id == what)
+            if not box.item:
+                raise InvalidValueError(f"The study names no {what} model.")
+            return {"select": box.item, "tool": box.tool}
+        elif verb == "output" and what:
+            self._output(context, model, what)
+        elif verb == "remove-variable" and what:
+            project.studies.set_variable(model.name, what)
+            self._written(context, model)
+        elif verb == "add-variable":
+            self._add_variable(context, model)
+        elif verb == "remove-axis" and what.isdigit():
+            found = self._rows(model)
+            if found is None:
+                raise InvalidValueError(OTHER_FORM)
+            mode, rows = found
+            self._write_rows(
+                context, model, mode, [r for k, r in enumerate(rows) if k != int(what)]
+            )
+        else:
+            raise InvalidValueError(f"Study's forms have no action {action!r}.")
+        return True
+
+    def _queued(self, context: Context, model: StudyModel) -> None:
+        context.changed(TOPIC)
+        context.changed("frame:queue")
+        context.changed("frame:log")
+        self.follow(model)
+
+    def _written(self, context: Context, model: StudyModel) -> None:
+        model.dismiss()
+        file_changed(context, TOPIC)
+
+    def _output(self, context: Context, model: StudyModel, word: str) -> None:
+        words = options_at("outputs") or ()
+        if word not in words:
+            raise InvalidValueError(f"A study has no output {word!r}.")
+        case = model.case()
+        if case is None:
+            raise InvalidValueError(f"{NO_CASE}. Correct it first.")
+        chosen = list(case.outputs)
+        chosen = [each for each in chosen if each != word] if word in chosen else [*chosen, word]
+        model.project.studies.set_value(model.name, "outputs", [w for w in words if w in chosen])
+        self._written(context, model)
+
+    def _add_variable(self, context: Context, model: StudyModel) -> None:
+        held = self.held(model)
+        name = held.boxes.get(NEW_NAME, "").strip()
+        typed = held.boxes.get(NEW_VALUE, "").strip()
+        unit = held.boxes.get(NEW_UNIT, "").strip() or "dimensionless"
+        if not name or not typed:
+            raise InvalidValueError("Type the variable's name and its value first.")
+        found = parsed(typed)
+        number = found if isinstance(found, int | float) and not isinstance(found, bool) else None
+        model.project.studies.set_variable(
+            model.name,
+            name,
+            value=None if number is None else float(number),
+            expression=typed if number is None else None,
+            unit=unit,
+        )
+        for box in (NEW_NAME, NEW_VALUE, NEW_UNIT):
+            held.boxes.pop(box, None)
+        self._written(context, model)
+
+    def _write(
+        self, context: Context, model: StudyModel, tool: Tool, field: str, value: object
+    ) -> None:
+        held = self.held(model)
+        if field == WHOLE:
+            held.whole = bool(value)
+            context.changed(TOPIC)
+        elif field in (NEW_NAME, NEW_VALUE, NEW_UNIT):
+            text = "" if value is None else str(value).strip()
+            if field == NEW_UNIT and text and not known_unit(text):
+                raise InvalidValueError(
+                    f"The units library does not know {text}. Write a unit such as nm, mV "
+                    "or angstrom, or leave it empty for a number without a unit."
+                )
+            held.boxes[field] = text
+            context.changed(TOPIC)
+        elif field == MORE:
+            if value is not None and value not in _more_offered(model, tool):
+                raise InvalidValueError(f"A study cannot set {value!r} here.")
+            held.more = None if value is None else str(value)
+            context.changed(TOPIC)
+        elif field == MORE_VALUE:
+            if held.more is None:
+                raise InvalidValueError("Choose a value to set under More values first.")
+            if value is None:
+                return
+            model.project.studies.set_value(model.name, held.more, _typed(held.more, value))
+            held.more = None
+            self._written(context, model)
+        elif field == MODE:
+            self._mode(context, model, value)
+        elif field == ADD_AXIS:
+            self._add_axis(context, model, value)
+        elif field.startswith(AXIS):
+            self._axis(context, model, field.removeprefix(AXIS), value)
+        elif "." in field:
+            self._value(context, model, field, value)
+        else:
+            raise InvalidValueError(f"Study's forms have no field {field!r}.")
+
+    def _value(self, context: Context, model: StudyModel, path: str, value: object) -> None:
+        if path.split(".", 1)[0] in ("variables", "schema", "name"):
+            raise InvalidValueError(f"{path} is not a value Study's forms set.")
+        if value is None:
+            if path in MODEL_PATHS or not sets(model.body(), path):
+                return
+            model.project.studies.set_value(model.name, path, None)
+        else:
+            model.project.studies.set_value(
+                model.name, path, str(value) if path in MODEL_PATHS else _typed(path, value)
+            )
+        self._written(context, model)
+
+    # -- the sweep ---------------------------------------------------------------------------
+
+    def _rows(self, model: StudyModel) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
+        found = axes(model)
+        if not found:
+            return self.held(model).mode, []
+        return sweep_rows(found)
+
+    def _write_rows(
+        self,
+        context: Context,
+        model: StudyModel,
+        mode: SweepMode,
+        rows: Sequence[tuple[str, Sequence[Any]]],
+    ) -> None:
+        project = model.project
+        try:
+            if rows:
+                kept = axes(model)
+                write_sweep(project, model.name, written_axes(mode, rows, axis_paths(model), kept))
+            else:
+                sweep_file(project, model.name).unlink(missing_ok=True)
+        except (*REFUSED, TypeError) as error:
+            raise InvalidValueError(str(error).replace(f"{project.root}/", "")) from None
+        self.held(model).mode = mode
+        forget(model)
+        context.changed(TOPIC)
+        context.changed("frame:changes")
+
+    def _mode(self, context: Context, model: StudyModel, value: object) -> None:
+        if value not in SWEEP_MODES:
+            raise InvalidValueError("A sweep combines its rows as every combination or a list.")
+        mode = value
+        found = self._rows(model)
+        if found is None:
+            raise InvalidValueError(OTHER_FORM)
+        if not found[1]:
+            self.held(model).mode = mode
+            context.changed(TOPIC)
+            return
+        self._write_rows(context, model, mode, found[1])
+
+    def _add_axis(self, context: Context, model: StudyModel, value: object) -> None:
+        offered_paths = axis_paths(model)
+        if value is None:
+            return
+        path = str(value)
+        if path not in offered_paths:
+            raise InvalidValueError(f"A sweep of this study cannot vary {path!r}.")
+        found = self._rows(model)
+        if found is None:
+            raise InvalidValueError(OTHER_FORM)
+        mode, rows = found
+        if any(each == path for each, _ in rows):
+            raise InvalidValueError(f"{offered_paths[path]} has an axis already.")
+        self._write_rows(context, model, mode, [*rows, (path, [_current(model, path)])])
+
+    def _axis(self, context: Context, model: StudyModel, index: str, value: object) -> None:
+        found = self._rows(model)
+        if found is None:
+            raise InvalidValueError(OTHER_FORM)
+        mode, rows = found
+        if not index.isdigit() or int(index) >= len(rows):
+            raise InvalidValueError(f"The sweep has no axis {index}.")
+        values = [parsed(part.strip()) for part in str(value or "").split(",") if part.strip()]
+        if not values:
+            raise InvalidValueError("An axis takes one value or more, apart by commas.")
+        rows[int(index)] = (rows[int(index)][0], values)
+        self._write_rows(context, model, mode, rows)
+
+    def _sweep_held(self, model: StudyModel) -> str | None:
+        if model.problem() is not None:
+            return f"{NO_CASE}. Correct it first."
+        if not axes(model):
+            return "Add an axis to sweep."
+        found = planned(model, _ended(self.opened))
+        return None if found.refusal is None else "The sweep does not plan. Its note says why."
+
+
+# -- what the reads and writes share ----------------------------------------------------------
+
+
+def _key(model: StudyModel) -> Key:
+    return str(model.project.root), model.name
+
+
+def _ended(opened: Opened) -> int:
+    return sum(entry.ended for entry in opened.bench.queue.entries)
 
 
 def _suite_tools() -> tuple[Tool, ...]:
@@ -77,3 +799,694 @@ def _tool(tool: str) -> Tool:
         if each.id == noun:
             return each
     raise UnknownNameError(f"Study has no tool {tool!r}.")
+
+
+def run_held(model: StudyModel) -> str | None:
+    """Return why *Run study* cannot run now, the refusal's first line; None where it can."""
+    problem = model.problem()
+    if problem is None:
+        return None
+    return f"{NO_CASE}: {plain(problem.message).splitlines()[0]}"
+
+
+def run_state(row: Listed | None) -> tuple[RowState, str]:
+    """Return a run's state for the tree's row, and its word, as *solved* or *waiting*."""
+    if row is None:
+        return "empty", "no run"
+    if row.entry is not None:
+        return "building", "running" if row.entry.status == "running" else "waiting"
+    if row.record is not None and "qoi" in reached(row.record):
+        return "built", "solved"
+    return "blocked", "stopped"
+
+
+def _typed(path: str, value: object) -> object:
+    # A word of a choice stays a word: YAML would read none as nothing.
+    if isinstance(value, str) and not options_at(path):
+        return parsed(value)
+    return value
+
+
+def _current(model: StudyModel, path: str) -> object:
+    # The value an axis added starts from: the one the study runs with.
+    if path in MODEL_PATHS:
+        return models(model).get(path.removeprefix("models."), "")
+    case = model.case()
+    if case is None:
+        return default_of(path)
+    if path.startswith("variables."):
+        entry = case.variables.get(path.removeprefix("variables."), {})
+        return entry.get("value", entry.get("expression")) if isinstance(entry, dict) else entry
+    try:
+        return value_at(case, path)
+    except UnknownCasePathError:
+        return default_of(path)
+
+
+def _unit_text(unit: str) -> str:
+    return "" if unit in ("", "dimensionless") else UNITS.get(unit, unit)
+
+
+def _plain_value(look: Look, path: str, value: object) -> str:
+    """Return a case's value as a tool writes it: a number in its unit with its prefix."""
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        unit = unit_of(path.rpartition(".")[2])
+        return look.text(float(value), "" if unit is None else unit.pint)
+    return text_of(value)
+
+
+def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
+    """Return the paths *More values* offers, each with its label, a shared one with its section."""
+    shown = {value.path for value in listed(model)} | set(tool.fields)
+    paths = [
+        each.path
+        for each in case_fields()
+        if each.path not in shown and offered(each.path) and each.path not in MODEL_PATHS
+    ]
+    labels = {path: label_of(path) for path in paths}
+    counted: dict[str, int] = {}
+    for label in labels.values():
+        counted[label] = counted.get(label, 0) + 1
+    return {
+        path: label
+        if counted[label] == 1
+        else f"{label}, {label_of(path.rpartition('.')[0]) if '.' in path else path}"
+        for path, label in labels.items()
+    }
+
+
+def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceModel | None, str]:
+    """Return the run's convergence, and what is said where there is none."""
+    if row is None:
+        return None, NO_RUN
+    if row.entry is not None:
+        run = row.entry.run
+        if run is None or not run.convergence.bands:
+            return None, "The run has not reached its solve yet."
+        return run.convergence, ""
+    if row.record is None:
+        return None, NO_RUN
+    found = replayed(model, row.record)
+    if found is None:
+        return None, "Its solve recorded no Newton history."
+    return found, ""
+
+
+def _run_cells(look: Look, row: Listed) -> list[str]:
+    """Return a row of *Runs*: the run, its state, its quantities, threads and when recorded."""
+    cells = [DASH] * len(RUN_COLUMNS)
+    cells[1] = run_state(row)[1]
+    if row.entry is not None:
+        cells[0] = row.entry.label
+        progress = "" if row.entry.run is None else row.entry.run.progress_line()
+        if progress:
+            cells[1] = f"running, {progress}"
+        return cells
+    directory = row.record
+    if directory is None:
+        return cells
+    cells[0] = directory.name[:12]
+    stages = reached(directory)
+    if "qoi" not in stages:
+        cells[1] = (
+            f"stopped at its {STAGE_WORDS.get(stages[-1], stages[-1])}" if stages else ("stopped")
+        )
+    for name, value, pint in record_quantities(directory):
+        if name in QUANTITY_COLUMNS:
+            cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
+    record = held_record(directory)
+    if record is not None and record.threads is not None and "solve" in stages:
+        cells[5] = str(record.threads)
+    written = datetime.fromtimestamp((directory / RUN_RECORD_FILENAME).stat().st_mtime)
+    cells[6] = written.strftime("%d %b %Y, %H:%M")
+    return cells
+
+
+# One tool's form of one study, read once: the sections the host draws.
+class _Form:
+    def __init__(self, side: StudySide, context: Context, model: StudyModel, tool: Tool) -> None:
+        self.side = side
+        self.context = context
+        self.model = model
+        self.tool = tool
+        self.held = side.held(model)
+        self.problem = model.problem()
+        self.case = model.case()
+
+    def sections(self) -> list[FormSection]:
+        made = getattr(self, f"_{self.tool.id}")()
+        if self.problem is None:
+            return cast("list[FormSection]", made)
+        note = FormNote(
+            id="problem",
+            tone="error",
+            title=NO_CASE,
+            lines=[plain(self.problem.message)],
+        )
+        return [FormSection(notes=[note]), *made]
+
+    def _run_action(self) -> Action:
+        return Action(id="run", label="Run study", primary=True, held=run_held(self.model))
+
+    # -- Overview --------------------------------------------------------------------------
+
+    def _overview(self) -> list[FormSection]:
+        named = models(self.model)
+        boxes = {box.id: box for box in graph(self.model).boxes}
+        rows = [
+            TableRow(
+                id=kind,
+                label=f"{KIND_TITLES[kind]} model",
+                lines=[named.get(kind, "none")],
+                actions=[
+                    Action(
+                        id=f"open:{kind}",
+                        label="Open",
+                        held=None if boxes[kind].item else f"The study names no {kind} model.",
+                    )
+                ],
+            )
+            for kind in MODEL_KINDS
+        ]
+        found = physics_rows(self.model)
+        physics = [
+            TableRow(
+                id=path,
+                label=label.partition(",")[0],
+                lines=[f"{_plain_value(self.context.look, path, value)}, set by {owner}"],
+            )
+            for path, label, value, owner in found or ()
+        ]
+        return [
+            FormSection(
+                title="Models",
+                tables=[FormTable(id="models", title="Models", rows=rows)],
+            ),
+            FormSection(
+                title="Physics",
+                tables=[
+                    FormTable(
+                        id="physics",
+                        title="Physics",
+                        columns=["Value", "Set to"],
+                        rows=physics,
+                        empty=f"{NO_CASE}, so its physics is not shown.",
+                    )
+                ],
+            ),
+            FormSection(
+                title="Sweep", notes=[FormNote(id="sweep", tone="info", lines=self._sweep_lines())]
+            ),
+            FormSection(
+                title="Runs", notes=[FormNote(id="runs", tone="info", lines=self._runs_lines())]
+            ),
+            FormSection(title="Boundary conditions", tables=[self._roles()]),
+            FormSection(
+                title="Case",
+                fields=[
+                    FormField(
+                        id=WHOLE,
+                        label="Show the whole case",
+                        kind="toggle",
+                        value=self.held.whole,
+                        help="The view Case lists the values the files set; on, it adds each "
+                        "default.",
+                    )
+                ],
+                actions=[self._run_action()],
+            ),
+        ]
+
+    def _sweep_lines(self) -> list[str]:
+        found = axes(self.model)
+        if not found:
+            return ["No sweep. Sweep varies a value, a variable or a model."]
+        names = axis_paths(self.model)
+        return [
+            f"{names.get(str(axis.path), axis.name)}: {text_of(axis.values)}"
+            if axis.values is not None
+            else f"{axis.name}: {len(axis.points())} steps"
+            for axis in found
+        ]
+
+    def _runs_lines(self) -> list[str]:
+        records = self.model.records()
+        solved = self.model.runs()
+        rows = listed_runs(self.model, self.side.opened.bench.queue)
+        counted = f"{len(records)} run{'' if len(records) == 1 else 's'} recorded"
+        newest = run_state(rows[0] if rows else None)[1]
+        return [f"{counted}, {len(solved) or 'none'} solved. The newest: {newest}."]
+
+    def _roles(self) -> FormTable:
+        resolved = self.model.resolved()
+        empty = f"{NO_CASE}, so no condition is shown."
+        roles: dict[str, dict[str, str]] = {}
+        if resolved is not None:
+            try:
+                roles = role_conditions(case_model(resolved), resolved.ground)
+            except (NanopnpError, KeyError, ValueError) as error:
+                empty = f"The conditions cannot be read: {plain(str(error))}"
+        rows = []
+        for name, texts in roles.items():
+            title = ROLE_TITLES.get(name, name.capitalize())
+            if resolved is not None and name == resolved.ground:
+                title = f"{title}, grounded"
+            # A condition written alike for each ion shows once.
+            lines = dict.fromkeys(
+                f"${latex or field_tex(each)}$ {words}"
+                for each, text in texts.items()
+                for latex, words in [CONDITIONS.get(text, ("", text))]
+            )
+            rows.append(TableRow(id=name, label=title, lines=list(lines)))
+        return FormTable(
+            id="roles",
+            title="Boundary conditions",
+            columns=["Boundary", "Conditions"],
+            rows=rows,
+            empty=empty,
+        )
+
+    # -- Study setup -----------------------------------------------------------------------
+
+    def _setup(self) -> list[FormSection]:
+        return [
+            FormSection(title="Models", fields=self._model_fields()),
+            FormSection(title="Outputs", tables=[self._outputs()]),
+            FormSection(title="Continuation", fields=[self._continuation()]),
+            FormSection(title="Values", tables=[self._values()]),
+            FormSection(title="More values", fields=self._more()),
+            FormSection(title="Variables", tables=[self._variables()]),
+            FormSection(
+                title="New variable",
+                fields=self._new_variable(),
+                actions=[
+                    Action(
+                        id="add-variable",
+                        label="Add variable",
+                        held=None
+                        if self.held.boxes.get(NEW_NAME) and self.held.boxes.get(NEW_VALUE)
+                        else "Type a name and a value first.",
+                    )
+                ],
+            ),
+        ]
+
+    def _model_fields(self) -> list[FormField]:
+        named = models(self.model)
+        project = self.model.project
+        return [
+            FormField(
+                id=f"models.{kind}",
+                label=f"{KIND_TITLES[kind]} model",
+                kind="choice",
+                value=named.get(kind),
+                choices=[Choice(value=name, label=name) for name in project.items(kind)],
+            )
+            for kind in MODEL_KINDS
+        ]
+
+    def _outputs(self) -> FormTable:
+        chosen = [] if self.case is None else list(self.case.outputs)
+        rows = [
+            TableRow(
+                id=word,
+                label=word.replace("_", " ").capitalize(),
+                pressed=word in chosen,
+                actions=[Action(id=f"output:{word}", label=word.replace("_", " ").capitalize())],
+            )
+            for word in options_at("outputs") or ()
+        ]
+        return FormTable(
+            id="outputs",
+            title="Outputs",
+            columns=["Output"],
+            rows=rows if self.case is not None else [],
+            empty=f"{NO_CASE}, so its outputs are not shown.",
+        )
+
+    def _continuation(self) -> FormField:
+        path = "numerics.continuation"
+        value = self._value_of(path)
+        return FormField(
+            id=path,
+            label=label_of(path),
+            kind="choice",
+            value=None if value is None else str(value),
+            choices=[Choice(value=word, label=word) for word in options_at(path) or ()],
+            default=_scalar(default_of(path)),
+            changed="value" if sets(self.model.body(), path) else None,
+            resets=sets(self.model.body(), path),
+            help="Continuation reaches the bias asked for rung by rung, each from the one before.",
+            terms=["continuation"],
+        )
+
+    def _value_of(self, path: str) -> object:
+        if self.case is None:
+            return None
+        try:
+            return value_at(self.case, path)
+        except UnknownCasePathError:
+            return None
+
+    def _values(self) -> FormTable:
+        shown = [value for value in listed(self.model) if value.path not in self.tool.fields]
+        rows = []
+        for value in shown:
+            label = label_of(value.path)
+            own = "the study's own" if value.kind == "study" else f"from the {value.kind} model"
+            name = "" if value.name == value.path else f"{value.name}, "
+            rows.append(
+                TableRow(
+                    id=value.path,
+                    label=label,
+                    lines=[f"{name}{own}. Range: {range_text(value.low, value.high)}."],
+                    fields=[
+                        _field(
+                            value.path,
+                            label,
+                            value.value,
+                            unit=_unit_text(value.unit),
+                            default=value.model,
+                            changed=value_mark(value),
+                            hint=value_hint(value) or None,
+                            resets=value.study is not None,
+                        )
+                    ],
+                )
+            )
+        said = (
+            "The values show once the study forms a case."
+            if self.problem is not None
+            else "No model exposes a value, and the study sets none."
+        )
+        return FormTable(
+            id="values", title="Values", columns=["Value", "Set to"], rows=rows, empty=said
+        )
+
+    def _more(self) -> list[FormField]:
+        offered_paths = _more_offered(self.model, self.tool)
+        chosen = self.held.more if self.held.more in offered_paths else None
+        fields = [
+            FormField(
+                id=MORE,
+                label="More values",
+                kind="choice",
+                value=chosen,
+                choices=[Choice(value=path, label=label) for path, label in offered_paths.items()],
+                help="Choose a value the study sets itself; once set, it is a row of Values.",
+                held=None if self.case is not None else f"{NO_CASE}. Correct it first.",
+            )
+        ]
+        if chosen is not None:
+            fields.append(
+                _field(
+                    MORE_VALUE,
+                    offered_paths[chosen],
+                    self._value_of(chosen),
+                    path=chosen,
+                    default=_scalar(default_of(chosen)),
+                )
+            )
+        return fields
+
+    def _variables(self) -> FormTable:
+        defined = self.model.body().get("variables")
+        rows = []
+        for name, entry in (defined if isinstance(defined, dict) else {}).items():
+            held = entry if isinstance(entry, dict) else {}
+            said = held.get("expression", held.get("value"))
+            unit = str(held.get("unit", "dimensionless"))
+            rows.append(
+                TableRow(
+                    id=f"variables.{name}",
+                    label=str(name),
+                    lines=[f"{text_of(said)} {'' if unit == 'dimensionless' else unit}".strip()],
+                    actions=[
+                        Action(
+                            id=f"remove-variable:{name}",
+                            label=f"Remove {name}",
+                            icon="remove",
+                            confirm=f"The variable {name} is removed from the study. A value "
+                            "that uses it is refused until it is set again.",
+                        )
+                    ],
+                )
+            )
+        return FormTable(
+            id="variables",
+            title="Variables",
+            columns=["Variable", "Value"],
+            rows=rows,
+            empty="The study defines no variable.",
+        )
+
+    def _new_variable(self) -> list[FormField]:
+        boxes = self.held.boxes
+        return [
+            FormField(
+                id=NEW_NAME,
+                label="Name",
+                kind="text",
+                value=boxes.get(NEW_NAME) or None,
+                help="Variable: a name the study defines, which a value or a sweep can use.",
+                terms=["variable"],
+            ),
+            FormField(
+                id=NEW_VALUE,
+                label="Value or expression",
+                kind="text",
+                value=boxes.get(NEW_VALUE) or None,
+                hint="A number, or an expression of other variables.",
+            ),
+            FormField(
+                id=NEW_UNIT,
+                label="Unit",
+                kind="text",
+                value=boxes.get(NEW_UNIT) or None,
+                hint="Empty is a number without a unit.",
+            ),
+        ]
+
+    # -- Sweep -----------------------------------------------------------------------------
+
+    def _sweep(self) -> list[FormSection]:
+        model = self.model
+        found = self.side._rows(model)
+        mode = self.held.mode if found is None else found[0]
+        names = axis_paths(model)
+        plan = planned(model, _ended(self.side.opened))
+        warned = plan.forecast.warnings() if plan.forecast is not None else ()
+        notes = []
+        rows: list[TableRow] = []
+        if found is None:
+            notes.append(FormNote(id="form", tone="warning", lines=[OTHER_FORM]))
+        else:
+            labels = axis_names(found[1], axes(model))
+            for index, (path, values) in enumerate(found[1]):
+                label = names.get(path, path)
+                mine = [line for line in warned if f"axis '{labels[index]}'" in line]
+                rows.append(
+                    TableRow(
+                        id=f"axis-{index}",
+                        label=label,
+                        lines=mine if mode == "every" else [],
+                        fields=[
+                            FormField(
+                                id=f"{AXIS}{index}",
+                                label=f"Values of {label}",
+                                kind="text",
+                                value=", ".join(text_of(each) for each in values),
+                                hint="Values apart by commas.",
+                            )
+                        ],
+                        actions=[
+                            Action(
+                                id=f"remove-axis:{index}",
+                                label=f"Remove axis {label}",
+                                icon="remove",
+                                confirm=f"The axis over {label} is removed from the sweep.",
+                            )
+                        ],
+                    )
+                )
+        if plan.refusal is not None:
+            notes.append(
+                FormNote(
+                    id="refused",
+                    tone="error",
+                    title="The sweep does not plan",
+                    lines=[plain(plan.refusal)],
+                )
+            )
+        taken = {path for path, _ in (found[1] if found is not None else [])}
+        lines = self._plan_lines(plan, warned if mode == "stepped" else ())
+        return [
+            FormSection(
+                title="Sweep",
+                notes=notes,
+                fields=[
+                    FormField(
+                        id=MODE,
+                        label="Combine rows as",
+                        kind="choice",
+                        value=mode,
+                        choices=[
+                            Choice(value=key, label=title) for key, title in SWEEP_MODES.items()
+                        ],
+                        hint=MODE_HINTS[mode],
+                        help="Sweep: the study run once a point, each point a run of the queue.",
+                        terms=["sweep"],
+                        held=None if found is not None else OTHER_FORM,
+                    )
+                ],
+                tables=[
+                    FormTable(
+                        id="axes",
+                        title="Axes",
+                        columns=["Axis", "Values"],
+                        rows=rows,
+                        empty="No axis yet. Add one over a value, a variable or a model.",
+                    )
+                ],
+            ),
+            FormSection(
+                title="Add axis",
+                fields=[
+                    FormField(
+                        id=ADD_AXIS,
+                        label="Add axis",
+                        kind="choice",
+                        value=None,
+                        choices=[
+                            Choice(value=path, label=label)
+                            for path, label in names.items()
+                            if path not in taken
+                        ],
+                        help="The axis starts at the value the study runs with; type its values "
+                        "in its row.",
+                        held=None if found is not None else OTHER_FORM,
+                    )
+                ],
+            ),
+            FormSection(
+                title="Plan",
+                notes=[FormNote(id="plan", tone="info", lines=lines, terms=["wave"])],
+                actions=[
+                    Action(
+                        id="sweep",
+                        label="Run sweep",
+                        primary=True,
+                        held=self.side._sweep_held(model),
+                    )
+                ],
+            ),
+        ]
+
+    def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
+        plan = found.plan
+        if plan is None:
+            return [NO_SWEEP]
+        waves = len({point.wave for point in plan.points})
+        lines = [
+            f"Waves: {waves}, over {len(plan.points)} point{'' if len(plan.points) == 1 else 's'}."
+        ]
+        if found.forecast is not None:
+            builds = ", ".join(
+                f"{count} {STAGE_WORDS.get(stage, stage)}"
+                for stage, count in found.forecast.builds.items()
+                if count
+            )
+            lines.append(f"It builds {builds or 'nothing new'}.")
+        return [*lines, *warned]
+
+    # -- Runs ------------------------------------------------------------------------------
+
+    def _runs(self) -> list[FormSection]:
+        row = self.side.picked(self.model)
+        lines: list[str] = []
+        title = "No run"
+        if row is None:
+            lines.append(NO_RUN)
+        elif row.entry is not None:
+            entry = row.entry
+            title = entry.label
+            lines.append(f"State: {run_state(row)[1]}.")
+            progress = "" if entry.run is None else entry.run.progress_line()
+            if progress:
+                lines.append(f"Reached: {progress}.")
+            if entry.run is not None and entry.run.convergence.bands:
+                lines.append(entry.run.convergence.headline)
+        elif row.record is not None:
+            directory = row.record
+            title = f"Run {directory.name[:12]}"
+            stages = reached(directory)
+            lines.append(f"State: {run_state(row)[1]}.")
+            if stages:
+                lines.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
+            record = held_record(directory)
+            if record is not None and record.threads is not None and "solve" in stages:
+                lines.append(f"Threads: {record.threads}.")
+            found, said = _convergence(self.model, row)
+            lines.append(found.headline if found is not None else said)
+        actions = [self._run_action()]
+        if row is not None and row.entry is not None and not row.entry.ended:
+            actions.append(Action(id="cancel", label="Cancel run"))
+        return [
+            FormSection(
+                title="Run picked",
+                notes=[FormNote(id="picked", tone="info", title=title, lines=lines)],
+                actions=actions,
+            )
+        ]
+
+
+def _scalar(value: object) -> float | int | str | bool | None:
+    return value if isinstance(value, float | int | str | bool) else None
+
+
+def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
+    id: str,
+    label: str,
+    value: object,
+    *,
+    path: str | None = None,
+    unit: str = "",
+    default: object = None,
+    changed: Literal["value", "override"] | None = None,
+    hint: str | None = None,
+    resets: bool = False,
+) -> FormField:
+    """Return a field of a case path's kind: a choice of its words, a toggle, a number or a text."""
+    at = path or id
+    words = options_at(at)
+    if words:
+        kind: Literal["number", "text", "choice", "toggle"] = "choice"
+    elif isinstance(value, bool) or isinstance(default, bool):
+        kind = "toggle"
+    elif (isinstance(value, int | float) or isinstance(default, int | float)) and not isinstance(
+        value, str
+    ):
+        kind = "number"
+    else:
+        kind = "text"
+    shown: float | int | str | bool | None
+    if value is None:
+        shown = None
+    elif kind == "choice":
+        shown = str(value)
+    elif kind in ("number", "toggle") and isinstance(value, float | int | bool):
+        shown = value
+    else:
+        shown = text_of(value)
+    return FormField(
+        id=id,
+        label=label,
+        kind=kind,
+        value=shown,
+        unit=unit or (FIELDS[at].unit if at in FIELDS and FIELDS[at].unit else None),
+        choices=[Choice(value=word, label=word) for word in words] if words else None,
+        default=_scalar(default),
+        changed=changed,
+        hint=hint,
+        resets=resets,
+    )

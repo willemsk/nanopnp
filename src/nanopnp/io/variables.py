@@ -54,6 +54,7 @@ __all__ = [
     "Variable",
     "expression_paths",
     "field_unit",
+    "known_unit",
     "numeric_paths",
     "resolve",
 ]
@@ -271,13 +272,20 @@ class _Cycles:
         )
 
 
-def _check_unit(unit: str, where: _Where) -> None:
+def known_unit(unit: str) -> bool:
+    """Return whether the units library knows ``unit``, as a variable's unit is checked."""
     try:
         quantity(Fraction(1), unit).to_root_units()
     except Exception:  # pint raises several types, and AssertionError among them
+        return False
+    return True
+
+
+def _check_unit(unit: str, where: _Where) -> None:
+    if not known_unit(unit):
         raise where.problem(
             f"{unit!r} is not a unit that the units library knows. Write another unit."
-        ) from None
+        )
 
 
 def _definitions(raw: FieldValue, source: str) -> dict[str, Variable]:
