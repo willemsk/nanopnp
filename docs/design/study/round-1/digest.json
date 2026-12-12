@@ -1,0 +1,591 @@
+{
+ "title": "WP8.10 Study",
+ "lede": "Study is the fifth suite in the rebuilt workbench. Each card shows a new screen of the solved charged tube, and most show today's screen beside it. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, Study",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/wp8.10/classic/index.json",
+  "label": "Today's workbench, nanopnp gui --classic"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast and targets, the running run, its log and the solver's list among them.",
+  "members": [
+   "frame-log-dark",
+   "frame-new-study-dark",
+   "frame-overview-dark",
+   "frame-picked-dark",
+   "frame-running-dark",
+   "frame-runs-2560-dark",
+   "frame-runs-600-dark",
+   "frame-runs-dark",
+   "frame-setup-dark",
+   "frame-solver-dark",
+   "frame-sweep-dark",
+   "frame-variable-dark",
+   "frame-whole-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "setup",
+   "kind": "feel",
+   "shot": "frame-setup-light",
+   "title": "Study in the rebuilt workbench",
+   "question": "The tree with the study's four tools, Study setup's form and the study drawn as a graph: does the layout read well?",
+   "hint": "Overview and Sweep open the same way, their form at the left and their view at the right.",
+   "stands_for": [
+    "frame-setup-light",
+    "frame-variable-light"
+   ],
+   "record": "D2, D4, D5; WB-29, WB-75; the Phase 8 plan's criterion 3.",
+   "file": "shots/frame-setup-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-setup-light",
+    "frame-variable-light"
+   ]
+  },
+  {
+   "id": "runs",
+   "kind": "feel",
+   "shot": "frame-runs-light",
+   "title": "Runs in three areas",
+   "question": "The convergence plot, the rungs under it and the study's runs at their right: does Runs read well at 1440 by 900?",
+   "hint": "The form keeps the picked run's lines and Run study; the runs and the rungs are tables of their own.",
+   "stands_for": [
+    "frame-runs-light",
+    "frame-picked-light"
+   ],
+   "record": "D8; RUL-8.10-1; WB-98.",
+   "file": "shots/frame-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-runs-light"
+   ]
+  },
+  {
+   "id": "runs-2560",
+   "kind": "feel",
+   "shot": "frame-runs-2560-light",
+   "title": "Runs on a large screen",
+   "question": "At 2560 by 1440, does Runs use the room well?",
+   "record": "The plan's one state at 2560.",
+   "file": "shots/frame-runs-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "frame-runs-2560-light"
+   ]
+  },
+  {
+   "id": "runs-600",
+   "kind": "feel",
+   "shot": "frame-runs-600-light",
+   "title": "Runs in a narrow page",
+   "question": "In a page 600 px wide the regions stand in one column and Runs' three views open as tabs: is that usable?",
+   "record": "WB-96; the plan's state at 600 px.",
+   "file": "shots/frame-runs-600-light.png",
+   "size": [
+    600,
+    900
+   ],
+   "members": [
+    "frame-runs-600-light"
+   ]
+  },
+  {
+   "id": "graph",
+   "kind": "detail",
+   "shot": "frame-setup-light",
+   "region": [
+    612,
+    84,
+    820,
+    230
+   ],
+   "before": {
+    "shot": "classic-study-setup-light",
+    "region": [
+     842,
+     46,
+     582,
+     446
+    ],
+    "crop": [
+     830,
+     34,
+     606,
+     470
+    ],
+    "file": "cards/graph-before.png"
+   },
+   "title": "The study as a graph",
+   "question": "The study drawn in four columns of buttons in the workbench's own style, today's drawing beside it: is it as clear which part feeds which?",
+   "hint": "Each box is a button that opens its part; Tab reaches it and Enter presses it.",
+   "record": "D5; RUL-8.10-2; WB-99; REV-261's graph's face.",
+   "file": "shots/frame-setup-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    600,
+    72,
+    840,
+    254
+   ],
+   "after": "cards/graph-after.png",
+   "where": "cards/graph-where.png",
+   "members": [
+    "frame-setup-light"
+   ]
+  },
+  {
+   "id": "physics",
+   "kind": "detail",
+   "shot": "frame-overview-light",
+   "region": [
+    330,
+    345,
+    262,
+    412
+   ],
+   "before": {
+    "shot": "classic-study-overview-light",
+    "region": [
+     494,
+     355,
+     340,
+     330
+    ],
+    "crop": [
+     482,
+     343,
+     364,
+     354
+    ],
+    "file": "cards/physics-before.png"
+   },
+   "title": "The physics a run uses",
+   "question": "Each value in its unit, as 50 mV, with who sets it under it: is it easier to read than today's table?",
+   "record": "D3; REV-261's numbers in words and units; VER-108 (b).",
+   "file": "shots/frame-overview-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    333,
+    286,
+    436
+   ],
+   "after": "cards/physics-after.png",
+   "where": "cards/physics-where.png",
+   "members": [
+    "frame-overview-light"
+   ]
+  },
+  {
+   "id": "case",
+   "kind": "detail",
+   "shot": "frame-overview-light",
+   "region": [
+    618,
+    120,
+    545,
+    490
+   ],
+   "before": {
+    "shot": "classic-study-overview-light",
+    "region": [
+     846,
+     46,
+     578,
+     560
+    ],
+    "crop": [
+     834,
+     34,
+     602,
+     584
+    ],
+    "file": "cards/case-before.png"
+   },
+   "title": "The case the study runs",
+   "question": "Each value set is a row with who sets it, in place of today's file text; the long paths end in an ellipsis though the view has room at its right. Should the paths be shown whole?",
+   "hint": "Show the whole case adds every default, 91 rows; the filter above narrows them.",
+   "stands_for": [
+    "frame-overview-light",
+    "frame-whole-light"
+   ],
+   "record": "D3; WB-46. Describer defect confirmed by eye: the path column is cut while the view is wider.",
+   "file": "shots/frame-overview-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    606,
+    108,
+    569,
+    514
+   ],
+   "after": "cards/case-after.png",
+   "where": "cards/case-where.png",
+   "members": [
+    "frame-overview-light",
+    "frame-whole-light"
+   ]
+  },
+  {
+   "id": "values",
+   "kind": "detail",
+   "shot": "frame-solver-light",
+   "region": [
+    330,
+    42,
+    262,
+    490
+   ],
+   "before": {
+    "shot": "classic-study-more-solver-light",
+    "region": [
+     494,
+     440,
+     345,
+     385
+    ],
+    "crop": [
+     482,
+     428,
+     369,
+     409
+    ],
+    "file": "cards/values-before.png"
+   },
+   "title": "Values and More values",
+   "question": "Each value under its label with a line naming it, its model and its range, and More values choosing the linear solver from its words: is it clear what the study sets and where each value comes from?",
+   "hint": "The list is held open on purpose to show the solver's two words.",
+   "stands_for": [
+    "frame-solver-light"
+   ],
+   "record": "D4; REV-262; REV-275's point 1; RUL-8.10-4; WB-76, WB-77, WB-101; VER-108 (c), (d).",
+   "file": "shots/frame-solver-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    30,
+    286,
+    514
+   ],
+   "after": "cards/values-after.png",
+   "where": "cards/values-where.png",
+   "members": [
+    "frame-solver-light"
+   ]
+  },
+  {
+   "id": "variable",
+   "kind": "detail",
+   "shot": "frame-solver-light",
+   "region": [
+    330,
+    480,
+    262,
+    385
+   ],
+   "title": "A new variable with its unit",
+   "question": "New variable takes a name, a value or an expression, and a unit in its own box; the variable shows as 12 angstrom. Is the unit box clear, and should the unit be written as a symbol?",
+   "record": "D6; RUL-8.10-3; WB-100; REV-263's variable's unit; VER-108 (e).",
+   "hint": "The open list over the table is More values' solver, shown in the card before.",
+   "file": "shots/frame-solver-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    468,
+    286,
+    409
+   ],
+   "after": "cards/variable-after.png",
+   "where": "cards/variable-where.png",
+   "members": [
+    "frame-solver-light"
+   ]
+  },
+  {
+   "id": "sweep",
+   "kind": "detail",
+   "shot": "frame-sweep-light",
+   "region": [
+    330,
+    120,
+    690,
+    530
+   ],
+   "before": {
+    "shot": "classic-study-sweep-light",
+    "region": [
+     494,
+     46,
+     930,
+     450
+    ],
+    "crop": [
+     482,
+     34,
+     954,
+     474
+    ],
+    "file": "cards/sweep-before.png"
+   },
+   "title": "Sweep",
+   "question": "An axis a row with its values as text, an axis added from a choice, and the plan said before Run sweep, its points in a table beside: is the sweep easy to set up?",
+   "hint": "Removing an axis asks first.",
+   "record": "D7; REV-261's layout and guards; REV-263's sweep's plan; VER-108 (g).",
+   "file": "shots/frame-sweep-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    108,
+    714,
+    554
+   ],
+   "after": "cards/sweep-after.png",
+   "where": "cards/sweep-where.png",
+   "members": [
+    "frame-sweep-light"
+   ]
+  },
+  {
+   "id": "convergence",
+   "kind": "detail",
+   "shot": "frame-runs-light",
+   "region": [
+    618,
+    84,
+    400,
+    345
+   ],
+   "before": {
+    "shot": "classic-study-runs-picked-light",
+    "region": [
+     494,
+     275,
+     340,
+     550
+    ],
+    "crop": [
+     482,
+     263,
+     364,
+     574
+    ],
+    "file": "cards/convergence-before.png"
+   },
+   "title": "The convergence plot",
+   "question": "At 1440 the plot stands in a third of the view area, its key at its right and its rung numbers thinned. Is it large enough to read, or should it take more room?",
+   "hint": "Today's screen showed the rungs as a list in the form and drew no plot until a run was picked; the larger-screen card shows the same plot wide.",
+   "record": "D8; REV-261's convergence plot; VER-44.",
+   "file": "shots/frame-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    606,
+    72,
+    424,
+    369
+   ],
+   "after": "cards/convergence-after.png",
+   "where": "cards/convergence-where.png",
+   "members": [
+    "frame-runs-light"
+   ]
+  },
+  {
+   "id": "runs-table",
+   "kind": "detail",
+   "shot": "frame-picked-light",
+   "region": [
+    1028,
+    90,
+    408,
+    110
+   ],
+   "before": {
+    "shot": "classic-study-runs-picked-light",
+    "region": [
+     846,
+     130,
+     575,
+     110
+    ],
+    "crop": [
+     834,
+     118,
+     599,
+     134
+    ],
+    "file": "cards/runs-table-before.png"
+   },
+   "title": "The study's runs",
+   "question": "Each run once, its bias, current and conductance each a column with its unit; at 1440 Threads and Recorded stand past the right edge, reached by scrolling. Is that acceptable?",
+   "record": "D8; REV-275's point 5; VER-108 (h), (k).",
+   "file": "shots/frame-picked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1016,
+    78,
+    424,
+    134
+   ],
+   "after": "cards/runs-table-after.png",
+   "where": "cards/runs-table-where.png",
+   "members": [
+    "frame-picked-light"
+   ]
+  },
+  {
+   "id": "running",
+   "kind": "detail",
+   "shot": "frame-running-light",
+   "region": [
+    330,
+    84,
+    1105,
+    345
+   ],
+   "title": "A run followed as it solves",
+   "question": "While the run solves, its row says running, the plot draws the rungs so far and the form says its stage and rung: is it clear what the run is doing?",
+   "hint": "The plot and the rungs follow each Newton step with no reload.",
+   "stands_for": [
+    "frame-running-light"
+   ],
+   "record": "D8; RUL-8.10-1; VER-108 (i).",
+   "file": "shots/frame-running-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    72,
+    1122,
+    369
+   ],
+   "after": "cards/running-after.png",
+   "where": "cards/running-where.png",
+   "members": [
+    "frame-running-light"
+   ]
+  },
+  {
+   "id": "log",
+   "kind": "detail",
+   "shot": "frame-log-light",
+   "region": [
+    76,
+    620,
+    1000,
+    280
+   ],
+   "title": "The run's log",
+   "question": "The log filtered by the run names the study's file by its full path on this computer. Should it name the file within the project?",
+   "hint": "The full path is the third line.",
+   "record": "D13; REV-275's point 6. Seen at item 7: the log's run line names the study's absolute path.",
+   "file": "shots/frame-log-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    64,
+    608,
+    1024,
+    292
+   ],
+   "after": "cards/log-after.png",
+   "where": "cards/log-where.png",
+   "members": [
+    "frame-log-light"
+   ]
+  },
+  {
+   "id": "new-study",
+   "kind": "detail",
+   "shot": "frame-new-study-light",
+   "region": [
+    460,
+    72,
+    520,
+    278
+   ],
+   "before": {
+    "shot": "classic-study-new-light",
+    "region": [
+     544,
+     287,
+     352,
+     326
+    ],
+    "crop": [
+     532,
+     275,
+     376,
+     350
+    ],
+    "file": "cards/new-study-before.png"
+   },
+   "title": "New study",
+   "question": "The dialog opened from the + beside Studies, its labels at the left of their boxes and Create study held until a name is typed: is it clear?",
+   "record": "D10; REV-261's layout and guards; VER-102 (p).",
+   "file": "shots/frame-new-study-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    448,
+    60,
+    544,
+    302
+   ],
+   "after": "cards/new-study-after.png",
+   "where": "cards/new-study-where.png",
+   "members": [
+    "frame-new-study-light"
+   ]
+  }
+ ],
+ "total": 26
+}
