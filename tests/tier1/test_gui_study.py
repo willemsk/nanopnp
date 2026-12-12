@@ -1,0 +1,844 @@
+"""VER-108: Study shows, sets, sweeps and runs a study by served tools, its values the library's."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import yaml
+from gui_study import (
+    TOOLS,
+    WRITTEN_WAIT_MS,
+    action,
+    drawn,
+    field,
+    form,
+    root,
+    row,
+    select_tool,
+    served,
+    show_study,
+    state,
+    table_rows,
+    views,
+    write,
+)
+from gui_views import Served, browser, execute, read
+
+from nanopnp.api.project import Project
+from nanopnp.core.quantities import unit_of
+from nanopnp.gui.web.fields import label_of
+from nanopnp.gui.web.queue import Queue
+from nanopnp.gui.web.runs import (
+    RUNG_COLUMNS,
+    convergence_chart,
+    rung_rows,
+    sweep_file,
+)
+from nanopnp.gui.web.settings import SETTINGS
+from nanopnp.gui.web.study import (
+    StudyModel,
+    case_rows,
+    graph,
+    physics_rows,
+    record_quantities,
+    replayed,
+    text_of,
+)
+from nanopnp.gui.workbench.interface import Look
+from nanopnp.io.runs import RUN_RECORD_FILENAME
+from nanopnp.pipeline.checks import options_at
+from nanopnp.sweep.document import load_sweep
+from nanopnp.sweep.plan import build_plan
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page
+
+__all__ = ["browser"]
+
+LOOK = Look(figures=int(str(SETTINGS["significant_figures"].default)))
+BIAS = "boundary_conditions.bias_V"
+TYPED_BIAS_V = 0.1
+"""The bias typed before a run: one the solved state has no record of, so that it solves anew."""
+SOLVER = "numerics.linear.solver"
+UNKNOWN_UNIT = "furlongs_per_fortnight_squared"
+QUANTITIES = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
+"""The column of *Runs* each recorded quantity stands in."""
+RUN_WAIT_MS = 180_000
+VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
+
+
+@pytest.fixture(scope="module")
+def solved(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    with served(tmp_path_factory, "solved") as found:
+        yield found
+
+
+def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    errors: list[str] = []
+    asked: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(url)
+    page.wait_for_function(
+        "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
+    )
+    assert page.evaluate("() => document.body.dataset.ready") == "true"
+    return page, errors, asked
+
+
+def until(test: Callable[[], bool], what: str, timeout_ms: int = WRITTEN_WAIT_MS) -> None:
+    deadline = time.monotonic() + timeout_ms / 1000
+    while not test():
+        if time.monotonic() > deadline:
+            pytest.fail(f"not within {timeout_ms} ms: {what}")
+        time.sleep(0.1)
+
+
+class Shown:
+    def __init__(self, page: Page, errors: list[str], asked: list[str]) -> None:
+        self.page = page
+        self.errors = errors
+        self.asked = asked
+        self.item = show_study(page)
+        self.name = self.item.removeprefix("study/")
+        self.root = root(page)
+        self.project = Project.open(self.root)
+        self.file = self.project.path("study", self.name)
+        self.sweep = sweep_file(self.project, self.name)
+
+    def body(self) -> dict[str, Any]:
+        loaded = yaml.safe_load(self.file.read_text(encoding="utf-8"))
+        assert isinstance(loaded, dict)
+        return loaded
+
+    def model(self) -> StudyModel:
+        return StudyModel(Project.open(self.root), self.name, Queue())
+
+    def records(self) -> list[Path]:
+        # The newest first, as *Runs* lists them.
+        folders = Project.open(self.root).runs.of(self.name)
+        return sorted(
+            folders, key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime, reverse=True
+        )
+
+    def view(self, tool: str, index: int = 0) -> str:
+        return views(tool, self.item)[index]
+
+    def set(self, tool: str, **values: object) -> None:
+        status = write(
+            self.page,
+            "set",
+            {"root": str(self.root), "item": self.item, "tool": f"study:{tool}", **values},
+        )
+        assert status == 200, status
+
+    def pane_field(self, tool: str, path: str) -> dict[str, Any] | None:
+        pane = read(self.page, "study/pane", {"item": self.item, "tool": f"study:{tool}"})
+        for section in pane["sections"]:
+            for each in section["fields"]:
+                if each["id"] == path:
+                    found: dict[str, Any] = each
+                    return found
+            for table in section["tables"]:
+                for line in table["rows"]:
+                    for each in line["fields"]:
+                        if each["id"] == path:
+                            found = each
+                            return found
+        return None
+
+
+@pytest.fixture
+def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
+    page, errors, asked = _open(browser, solved.url)
+    found = Shown(page, errors, asked)
+    # Every test leaves the study's files and what the server holds of the study as it found them.
+    texts = {
+        path: path.read_bytes() if path.is_file() else None for path in (found.file, found.sweep)
+    }
+    try:
+        yield found
+    finally:
+        for path, text in texts.items():
+            if text is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(text)
+        for box in ("whole", "more", "variable-name", "variable-value", "variable-unit"):
+            found.set("setup", field=box, value=None)
+        write(page, "pick", {"root": str(found.root), "study": found.name, "key": None})
+        page.close()
+
+
+def _ran(page: Page, shown: Shown) -> tuple[int, str]:
+    # A run of the study that ended through the queue: its entry's number and its record. One run
+    # of the module serves each test that needs it: an ended run of the queue where one stands, else
+    # the study run at TYPED_BIAS_V through its write.
+    entries = read(page, "frame/queue")["entries"]
+    ended = [
+        each
+        for each in entries
+        if each["study"] == shown.name and each["tool"] == "study:runs" and each["status"] == "done"
+    ]
+    if not ended:
+        before = {folder.name for folder in shown.records()}
+        shown.set("setup", field=BIAS, value=TYPED_BIAS_V)
+        shown.set("runs", action="run")
+        until(
+            lambda: (
+                len(shown.records()) > len(before)
+                and all(
+                    each["status"] != "running" for each in read(page, "frame/queue")["entries"]
+                )
+            ),
+            "a run ended",
+            RUN_WAIT_MS,
+        )
+        shown.set("setup", field=BIAS, reset=True)
+        entries = read(page, "frame/queue")["entries"]
+        ended = [
+            each
+            for each in entries
+            if each["study"] == shown.name
+            and each["tool"] == "study:runs"
+            and each["status"] == "done"
+        ]
+    entry = ended[-1]
+    record = Path(entry["result"]).name if entry["result"] else shown.records()[0].name
+    return int(entry["number"]), record
+
+
+def _outside(asked: list[str], origin: str) -> list[str]:
+    return [url for url in asked if not url.startswith((f"{origin}/", f"blob:{origin}/"))]
+
+
+# -- (a) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_a_each_tool_shows_its_form_and_views_with_runs_solved_and_its_terms_marked(
+    solved: Served, shown: Shown
+) -> None:
+    page = shown.page
+    formed: dict[str, int] = {}
+    drawn_views: dict[str, int] = {}
+    for tool in TOOLS:
+        select_tool(page, shown.item, tool)
+        for view in views(tool, shown.item):
+            drawn(page, view)
+            drawn_views[view] = state(page)["revs"][view]
+        formed[tool] = page.locator(
+            form(tool, "[data-section], section, [data-field], [data-note]")
+        ).count()
+    runs_row = page.locator(row(shown.item, "runs"))
+    runs_state = runs_row.get_attribute("data-state")
+    runs_text = runs_row.text_content()
+    select_tool(page, shown.item, "setup")
+    setup_terms = page.locator(form("setup", "[data-term]")).evaluate_all(
+        "(each) => each.map((e) => e.dataset.term)"
+    )
+    select_tool(page, shown.item, "sweep")
+    sweep_terms = page.locator(form("sweep", "[data-term]")).evaluate_all(
+        "(each) => each.map((e) => e.dataset.term)"
+    )
+    banners = page.locator(".np-Banner").count()
+    refused = page.locator(VIEW_REFUSAL).all_text_contents()
+    assert banners == 0
+    assert all(count >= 1 for count in formed.values()), formed
+    assert len(drawn_views) == 6
+    assert all(count >= 1 for count in drawn_views.values()), drawn_views
+    assert refused == []
+    assert runs_state == "built"
+    assert runs_text is not None and "solved" in runs_text
+    assert {"continuation", "variable"} <= set(setup_terms)
+    assert {"sweep", "wave"} <= set(sweep_terms)
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []
+
+
+# -- (b) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_b_overview_names_the_models_and_each_physics_value_as_look_text_with_its_owner(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "overview")
+    model = shown.model()
+    named = {
+        kind: page.locator(
+            form("overview", f"[data-table='models'] [data-row='{kind}'] .np-TableLine")
+        ).text_content()
+        for kind in ("molecular", "continuum", "physics")
+    }
+    rows = physics_rows(model)
+    assert rows
+    expected = {}
+    for path, label, value, owner in rows:
+        if isinstance(value, int | float) and not isinstance(value, bool):
+            unit = unit_of(path.rpartition(".")[2])
+            text = LOOK.text(float(value), "" if unit is None else unit.pint)
+        else:
+            text = text_of(value)
+        expected[path] = (label.partition(",")[0], f"{text}, set by {owner}")
+    found = {
+        path: (
+            page.locator(
+                form("overview", f"[data-table='physics'] [data-row='{path}'] .np-TableLabel")
+            ).text_content(),
+            page.locator(
+                form("overview", f"[data-table='physics'] [data-row='{path}'] .np-TableLine")
+            ).text_content(),
+        )
+        for path in expected
+    }
+    study_models = shown.body()["models"]
+    assert named == {kind: Path(str(study_models[kind])).stem for kind in named}
+    assert found == expected
+    assert found[BIAS][1].startswith("50\N{NARROW NO-BREAK SPACE}mV")
+
+
+def test_ver108_b_case_lists_the_values_set_and_with_the_whole_case_every_value(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "overview")
+    view = shown.view("overview")
+    drawn(page, view)
+    model = shown.model()
+    case = model.case()
+    assert case is not None
+    set_only = [path for path, _, _ in case_rows(model, case, whole=False)]
+    every = [path for path, _, _ in case_rows(model, case, whole=True)]
+    until(lambda: [r["cells"][0] for r in table_rows(page, view)] == set_only, "the values set")
+    rev = state(page)["revs"][view]
+    page.locator(f"{field('overview', 'whole')} input[role='switch']").click(force=True)
+    drawn(page, view, rev + 1)
+    until(lambda: [r["cells"][0] for r in table_rows(page, view)] == every, "the whole case")
+    assert len(every) > len(set_only) > 0
+
+
+def test_ver108_b_a_models_row_pressed_shows_that_models_suite_with_it_selected(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "overview")
+    physics = Path(str(shown.body()["models"]["physics"])).stem
+    page.locator(action("overview", "open:physics")).click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().suite === 'physics'", timeout=WRITTEN_WAIT_MS
+    )
+    found = state(page)
+    assert (found["suite"], found["selection"]) == ("physics", f"physics/{physics}")
+
+
+# -- (c) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_range_says_so(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    values = shown.project.studies.values(shown.name)
+    shown_rows = {
+        value.path: (
+            page.locator(
+                form("setup", f"[data-table='values'] [data-row='{value.path}'] .np-TableLabel")
+            ).text_content(),
+            page.locator(
+                form("setup", f"[data-table='values'] [data-row='{value.path}'] .np-TableLine")
+            ).text_content(),
+            page.locator(
+                form("setup", f"[data-table='values'] [data-row='{value.path}'] [data-field]")
+            ).count(),
+        )
+        for value in values
+    }
+    tables = page.locator(form("setup", "[data-table='values']")).count()
+    unbounded = [value.path for value in values if value.low is None and value.high is None]
+    assert values
+    assert tables == 1
+    for value in values:
+        label, line, boxes = shown_rows[value.path]
+        assert label == label_of(value.path)
+        assert line is not None and line.startswith(value.name)
+        assert boxes == 1
+    assert unbounded
+    for path in unbounded:
+        assert "no limit set" in str(shown_rows[path][1])
+
+
+def test_ver108_c_a_value_typed_is_the_studys_override_and_its_reset_removes_it(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    before = shown.file.read_bytes()
+    box = page.locator(f"{field('setup', BIAS)} input")
+    box.fill(str(TYPED_BIAS_V))
+    box.press("Enter")
+    until(
+        lambda: shown.body().get("boundary_conditions", {}).get("bias_V") == TYPED_BIAS_V,
+        "the bias typed",
+    )
+    page.wait_for_selector(
+        f"{field('setup', BIAS)} [data-changed='override']", timeout=WRITTEN_WAIT_MS
+    )
+    page.get_by_role("button", name=f"Reset {label_of(BIAS)}", exact=True).click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
+    dialog.locator(".np-DialogActions .np-Primary").click()
+    until(lambda: shown.file.read_bytes() == before, "the bias reset")
+    assert BIAS.rpartition(".")[2] not in str(yaml.safe_load(before))
+
+
+def test_ver108_c_an_output_switched_on_stands_in_the_studys_outputs(shown: Shown) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    case = shown.model().case()
+    assert case is not None
+    word = next(each for each in options_at("outputs") or () if each not in case.outputs)
+    page.locator(
+        form("setup", f"[data-table='outputs'] [data-row='{word}'] .np-TableToggle")
+    ).click()
+    until(lambda: word in (shown.body().get("outputs") or []), "the output switched on")
+    page.wait_for_selector(
+        form("setup", f"[data-table='outputs'] [data-row='{word}'][data-pressed]"),
+        timeout=WRITTEN_WAIT_MS,
+    )
+    outputs = shown.body()["outputs"]
+    assert set(outputs) == {*case.outputs, word}
+
+
+# -- (d) ------------------------------------------------------------------------------------------
+
+
+def _open_choice(page: Page, selector: str) -> None:
+    # Opened by its key: a long list's popover may cover the button, where a click's release would
+    # pick the option under it.
+    page.locator(f"{selector} button.np-SelectButton").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[role='option']", timeout=WRITTEN_WAIT_MS)
+
+
+def test_ver108_d_more_values_offers_the_solvers_words_and_the_one_chosen_stands_in_the_file(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    _open_choice(page, field("setup", "more"))
+    page.locator(f"[role='option'][data-key='{SOLVER}']").click()
+    chosen = field("setup", "more-value")
+    page.wait_for_selector(chosen, timeout=WRITTEN_WAIT_MS)
+    _open_choice(page, chosen)
+    offered = page.locator("[role='option']").evaluate_all(
+        "(each) => each.map((e) => e.dataset.key)"
+    )
+    words = list(options_at(SOLVER) or ())
+    word = words[0]
+    page.locator(f"[role='option'][data-key='{word}']").click()
+    until(
+        lambda: shown.body().get("numerics", {}).get("linear", {}).get("solver") == word,
+        "the solver chosen",
+    )
+    assert words
+    assert offered == words
+
+
+# -- (e) ------------------------------------------------------------------------------------------
+
+
+def _typed(shown: Shown, box: str, text: str) -> None:
+    locator = shown.page.locator(f"{field('setup', box)} input")
+    locator.fill(text)
+    locator.press("Enter")
+    until(lambda: (shown.pane_field("setup", box) or {}).get("value") == text, f"{box} held")
+
+
+def test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refused_at_its_box(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    before = shown.file.read_bytes()
+    unit = page.locator(f"{field('setup', 'variable-unit')} input")
+    unit.fill(UNKNOWN_UNIT)
+    unit.press("Enter")
+    refusal = page.locator(f"{field('setup', 'variable-unit')} .np-Refusal")
+    refusal.wait_for(timeout=WRITTEN_WAIT_MS)
+    refused_text = refusal.text_content()
+    held_unit = (shown.pane_field("setup", "variable-unit") or {}).get("value")
+    after_refusal = shown.file.read_bytes()
+    _typed(shown, "variable-name", "gap")
+    _typed(shown, "variable-value", "12")
+    _typed(shown, "variable-unit", "angstrom")
+    page.wait_for_selector(
+        f"{action('setup', 'add-variable')}:not([disabled])", timeout=WRITTEN_WAIT_MS
+    )
+    page.locator(action("setup", "add-variable")).click()
+    until(lambda: "gap" in (shown.body().get("variables") or {}), "the variable defined")
+    line = form("setup", "[data-table='variables'] [data-row='variables.gap'] .np-TableLine")
+    page.wait_for_selector(line, timeout=WRITTEN_WAIT_MS)
+    shown_line = page.locator(line).text_content()
+    assert refused_text and UNKNOWN_UNIT in refused_text
+    assert held_unit is None
+    assert after_refusal == before
+    assert shown.body()["variables"] == {"gap": {"value": 12.0, "unit": "angstrom"}}
+    assert shown_line == "12 angstrom"
+    assert shown.errors == [] or all("status of 422" in error for error in shown.errors)
+
+
+# -- (f) ------------------------------------------------------------------------------------------
+
+
+def _graph(shown: Shown) -> tuple[list[str], list[str]]:
+    view = shown.view("setup")
+    drawn(shown.page, view)
+    boxes = shown.page.locator(f"[data-view-id='{view}'] button[data-box]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.box)"
+    )
+    lines = shown.page.locator(f"[data-view-id='{view}'] svg path[data-line]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.line)"
+    )
+    return boxes, lines
+
+
+def test_ver108_f_the_study_is_a_button_a_box_joined_by_four_lines_and_one_an_output(
+    shown: Shown,
+) -> None:
+    select_tool(shown.page, shown.item, "setup")
+    boxes, lines = _graph(shown)
+    expected = graph(shown.model())
+    case = shown.model().case()
+    assert case is not None
+    outputs = list(case.outputs)
+    assert sorted(boxes) == sorted(
+        ["molecular", "continuum", "physics", "charge", "solve", *(f"output:{o}" for o in outputs)]
+    )
+    assert sorted(boxes) == sorted(box.id for box in expected.boxes)
+    assert sorted(lines) == sorted(f"{start} {end}" for start, end in expected.lines)
+    assert len(lines) == 4 + len(outputs)
+
+
+def _press_box(shown: Shown, box: str, key: str) -> None:
+    view = shown.view("setup")
+    select_tool(shown.page, shown.item, "setup")
+    drawn(shown.page, view)
+    buttons = shown.page.locator(f"[data-view-id='{view}'] button[data-box]")
+    buttons.first.focus()
+    for _ in range(buttons.count()):
+        if shown.page.evaluate("() => document.activeElement?.dataset?.box") == box:
+            break
+        shown.page.keyboard.press("Tab")
+    assert shown.page.evaluate("() => document.activeElement?.dataset?.box") == box
+    shown.page.keyboard.press(key)
+
+
+def test_ver108_f_by_keys_a_models_box_shows_its_suite_and_charge_maps_shows_mesos_charge_map(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    named = {kind: Path(str(path)).stem for kind, path in shown.body()["models"].items()}
+    _press_box(shown, "continuum", "Enter")
+    page.wait_for_function(
+        "() => window.__nanopnp.state().suite === 'continuum'", timeout=WRITTEN_WAIT_MS
+    )
+    model_shown = state(page)
+    execute(page, "app:suite-study")
+    page.wait_for_function(
+        "() => window.__nanopnp.state().suite === 'study'", timeout=WRITTEN_WAIT_MS
+    )
+    _press_box(shown, "charge", " ")
+    page.wait_for_function(
+        "() => window.__nanopnp.state().tool === 'meso:charge'", timeout=WRITTEN_WAIT_MS
+    )
+    charge_shown = state(page)
+    selected = page.evaluate(
+        "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
+        ".map((e) => e.dataset.toolRow)"
+    )
+    continuum = f"continuum/{named['continuum']}"
+    assert (model_shown["suite"], model_shown["selection"]) == ("continuum", continuum)
+    assert (charge_shown["suite"], charge_shown["selection"]) == ("meso", continuum)
+    assert selected == [f"{continuum}#meso:charge"]
+
+
+# -- (g) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_g_points_holds_a_row_a_planned_point_with_its_values_wave_and_state(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    view = shown.view("sweep")
+    drawn(page, view)
+    plan = build_plan(load_sweep(shown.sweep), source=shown.sweep, check_meshes=False)
+    scene = read(page, "study/points", {"study": shown.name})
+    until(lambda: len(table_rows(page, view)) == len(plan.points), "a row a point")
+    rows = table_rows(page, view)
+    names = list(plan.points[0].assignments)
+    waves = scene["columns"].index("Wave")
+    states = scene["columns"].index("State")
+    assert [r["cells"] for r in rows] == [
+        [cell["text"] if isinstance(cell, dict) else cell for cell in line]
+        for line in scene["rows"]
+    ]
+    for point, shown_row in zip(plan.points, rows, strict=True):
+        cells = shown_row["cells"]
+        assert cells[1 : 1 + len(names)] == [text_of(point.assignments[n]) for n in names]
+        assert cells[waves] == str(point.wave + 1)
+        assert cells[states]
+    assert len(rows) == 2
+
+
+def _remove_axis(page: Page, answer: str) -> None:
+    page.locator(action("sweep", "remove-axis:0")).click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
+    if answer == "Cancel":
+        dialog.get_by_role("button", name="Cancel", exact=True).click()
+    else:
+        dialog.locator(".np-DialogActions .np-Primary").click()
+    dialog.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
+
+
+def test_ver108_g_an_axis_removed_asks_first_and_confirmed_leaves_run_sweep_held(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "sweep")
+    before = shown.sweep.read_bytes()
+    axes_before = len(load_sweep(shown.sweep).axes)
+    _remove_axis(page, "Cancel")
+    page.wait_for_timeout(500)
+    kept = shown.sweep.read_bytes()
+    _remove_axis(page, "Remove")
+    until(
+        lambda: not shown.sweep.is_file() or len(load_sweep(shown.sweep).axes) < axes_before,
+        "the axis removed",
+    )
+    run = page.locator(action("sweep", "sweep"))
+    page.wait_for_selector(f"{action('sweep', 'sweep')}[disabled]", timeout=WRITTEN_WAIT_MS)
+    held = page.locator(form("sweep", "[data-actions] [data-held]")).all_text_contents()
+    assert kept == before
+    assert run.is_disabled()
+    assert any(text.strip() for text in held), held
+
+
+# -- (h) ------------------------------------------------------------------------------------------
+
+
+def _area(page: Page, view: str) -> dict[str, float]:
+    box = page.locator(f"[data-view-id='{view}']").bounding_box()
+    assert box is not None
+    return box
+
+
+def _plot_rows(page: Page, view: str) -> list[list[str]]:
+    panel = f"[data-view-id='{view}']"
+    table = page.locator(f"{panel} .np-views-plot-table")
+    if table.count() == 0 or not table.first.is_visible():
+        page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
+    found: list[list[str]] = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((row) =>
+          [...row.querySelectorAll('td, th')].map((cell) => cell.textContent))""",
+        f"{panel} .np-views-plot-table tbody tr",
+    )
+    return found
+
+
+def _samples(shown: Shown, record: Path) -> int:
+    found = replayed(shown.model(), record)
+    assert found is not None
+    chart = convergence_chart(found)
+    shared = all(each.x == chart.series[0].x for each in chart.series)
+    return len(chart.series[0].x) if shared else sum(len(each.x) for each in chart.series)
+
+
+def _rungs(shown: Shown, record: Path) -> list[list[str]]:
+    found = replayed(shown.model(), record)
+    assert found is not None
+    fields = [column["field"] for column in RUNG_COLUMNS if column["field"] != "note"]
+    return [[line[name] for name in fields] for line in rung_rows(found)]
+
+
+def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value_the_records(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "runs")
+    plot, runs, rungs = views("runs", shown.item)
+    for view in (plot, runs, rungs):
+        drawn(page, view)
+    records = shown.records()
+    until(lambda: len(table_rows(page, runs)) == len(records), "a row a record")
+    listed = table_rows(page, runs)
+    newest = records[0]
+    until(lambda: len(table_rows(page, rungs)) == len(_rungs(shown, newest)), "the rungs")
+    rung_cells = [r["cells"] for r in table_rows(page, rungs)]
+    samples = _samples(shown, newest)
+    until(lambda: len(_plot_rows(page, plot)) == samples, "the plot's samples")
+    boxes = {
+        name: _area(page, view) for name, view in (("plot", plot), ("runs", runs), ("rungs", rungs))
+    }
+    expected = []
+    for record in records:
+        cells: dict[int, str] = {}
+        for name, value, pint in record_quantities(record):
+            if name in QUANTITIES:
+                cells[QUANTITIES[name]] = LOOK.text(value, pint)
+        expected.append(cells)
+    assert [r["key"] for r in listed] == [f"record:{record.name}" for record in records]
+    for line, cells in zip(listed, expected, strict=True):
+        assert set(cells) == set(QUANTITIES.values())
+        for column, text in cells.items():
+            assert line["cells"][column] == text
+    assert rung_cells == _rungs(shown, newest)
+    assert boxes["runs"]["x"] >= boxes["plot"]["x"] + boxes["plot"]["width"] - 1
+    assert boxes["rungs"]["y"] >= boxes["plot"]["y"] + boxes["plot"]["height"] - 1
+    assert abs(boxes["rungs"]["x"] - boxes["plot"]["x"]) <= 1
+
+
+# -- (i) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_listed_once(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select_tool(page, shown.item, "setup")
+    box = page.locator(f"{field('setup', BIAS)} input")
+    box.fill(str(TYPED_BIAS_V))
+    box.press("Enter")
+    until(
+        lambda: shown.body().get("boundary_conditions", {}).get("bias_V") == TYPED_BIAS_V,
+        "the bias typed",
+    )
+    before = {record.name for record in shown.records()}
+    select_tool(page, shown.item, "runs")
+    plot, runs, _ = views("runs", shown.item)
+    drawn(page, plot)
+    _plot_rows(page, plot)
+    page.evaluate("() => { window.__kept = true; }")
+    page.locator(action("runs", "run")).click()
+    running = f"{row(shown.item, 'runs')}"
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.textContent.includes('running')",
+        arg=running,
+        timeout=RUN_WAIT_MS,
+    )
+    listed_running = table_rows(page, runs)
+    # The plot follows the run: its table gains rows while the tree's row still says running.
+    page.wait_for_function(
+        """(selector) => document.querySelectorAll(selector).length > 0""",
+        arg=f"[data-view-id='{plot}'] .np-views-plot-table tbody tr",
+        timeout=RUN_WAIT_MS,
+    )
+    first = len(_plot_rows(page, plot))
+    page.wait_for_function(
+        """([rows, row, n]) => document.querySelectorAll(rows).length > n
+          && document.querySelector(row)?.textContent.includes('running')""",
+        arg=[f"[data-view-id='{plot}'] .np-views-plot-table tbody tr", running, first],
+        timeout=RUN_WAIT_MS,
+    )
+    page.wait_for_selector(f"{running}[data-state='built']", timeout=RUN_WAIT_MS)
+    until(lambda: len(shown.records()) == len(before) + 1, "the run's record", RUN_WAIT_MS)
+    (new,) = [record for record in shown.records() if record.name not in before]
+    until(
+        lambda: (
+            [r["key"] for r in table_rows(page, runs)].count(f"record:{new.name}") == 1
+            and not any(str(r["key"]).startswith("entry:") for r in table_rows(page, runs))
+        ),
+        "the run listed as its record",
+    )
+    ended = table_rows(page, runs)
+    kept = page.evaluate("() => window.__kept === true")
+    ended_text = page.locator(running).text_content()
+    (new_row,) = [r for r in ended if r["key"] == f"record:{new.name}"]
+    current = next(
+        LOOK.text(value, pint)
+        for name, value, pint in record_quantities(new)
+        if name == "current_A"
+    )
+    assert len([r for r in listed_running if str(r["key"]).startswith("entry:")]) == 1
+    assert len(listed_running) == len(before) + 1
+    assert first > 0
+    assert kept is True
+    assert ended_text is not None and "solved" in ended_text
+    assert len(ended) == len(before) + 1
+    assert current
+    assert new_row["cells"][QUANTITIES["current_A"]] == current
+
+
+# -- (j) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_its_row(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    number, record = _ran(page, shown)
+    execute(page, "app:suite-physics")
+    page.wait_for_function(
+        "() => window.__nanopnp.state().suite === 'physics'", timeout=WRITTEN_WAIT_MS
+    )
+    execute(page, "app:show-queue")
+    link = page.locator(f"[data-entry='{number}'] .np-Link")
+    link.wait_for(timeout=WRITTEN_WAIT_MS)
+    link.click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().tool === 'study:runs'", timeout=WRITTEN_WAIT_MS
+    )
+    found = state(page)
+    selected = page.evaluate(
+        "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
+        ".map((e) => e.dataset.toolRow)"
+    )
+    runs = views("runs", shown.item)[1]
+    drawn(page, runs)
+    until(
+        lambda: [r["key"] for r in table_rows(page, runs) if r["picked"]] == [f"record:{record}"],
+        "the run's row marked",
+    )
+    assert (found["suite"], found["selection"]) == ("study", shown.item)
+    assert selected == [f"{shown.item}#study:runs"]
+
+
+# -- (k) ------------------------------------------------------------------------------------------
+
+
+def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_rungs(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _ran(page, shown)
+    records = shown.records()
+    assert len(records) >= 2
+    older = records[-1]
+    select_tool(page, shown.item, "runs")
+    plot, runs, rungs = views("runs", shown.item)
+    drawn(page, runs)
+    until(lambda: len(table_rows(page, runs)) == len(records), "a row a record")
+    page.locator(f"[data-view-id='{runs}'] tbody tr[data-key='record:{older.name}']").focus()
+    page.keyboard.press("Enter")
+    until(
+        lambda: (
+            [r["key"] for r in table_rows(page, runs) if r["picked"]] == [f"record:{older.name}"]
+        ),
+        "the older record picked",
+    )
+    expected_rungs = _rungs(shown, older)
+    until(lambda: [r["cells"] for r in table_rows(page, rungs)] == expected_rungs, "its rungs")
+    samples = _samples(shown, older)
+    until(lambda: len(_plot_rows(page, plot)) == samples, "its samples")
+    assert expected_rungs
+    assert samples > 0
+    # The newest run's rungs differ, so that a plot left on it cannot pass for the older one's.
+    assert expected_rungs != _rungs(shown, records[0])
