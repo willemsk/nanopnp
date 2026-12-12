@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal, cast
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
@@ -84,7 +84,8 @@ from nanopnp.gui.workbench.suites.served import (
     range_text,
     refused,
 )
-from nanopnp.io.case_paths import UnknownCasePathError, case_fields, value_at
+from nanopnp.io.case import CaseValidationError, asked
+from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import known_unit
@@ -766,7 +767,11 @@ class StudySide:
         values = [parsed(part.strip()) for part in str(value or "").split(",") if part.strip()]
         if not values:
             raise InvalidValueError("An axis takes one value or more, apart by commas.")
-        rows[int(index)] = (rows[int(index)][0], values)
+        path = rows[int(index)][0]
+        if not path.startswith(("variables.", "models.")):
+            for each in values:
+                _axis_value(path, each)
+        rows[int(index)] = (path, values)
         self._write_rows(context, model, mode, rows)
 
     def _sweep_held(self, model: StudyModel) -> str | None:
@@ -779,6 +784,22 @@ class StudySide:
 
 
 # -- what the reads and writes share ----------------------------------------------------------
+
+
+# Refuse a value an axis of the case path ``path`` cannot take, at the axis's box, in the words
+# of what the schema asks, as the plan would refuse it after the write.
+def _axis_value(path: str, value: object) -> None:
+    try:
+        field_at(path).validate(value)
+    except CaseValidationError as error:
+        found = error.__context__
+        said = (
+            [asked(problem) for problem in found.errors()]
+            if isinstance(found, ValidationError)
+            else []
+        )
+        words = " ".join(f"{each}." for each in said if each) or plain(str(error))
+        raise InvalidValueError(f"The axis does not take {text_of(value)}. {words}") from None
 
 
 def _key(model: StudyModel) -> Key:
@@ -1383,7 +1404,8 @@ class _Form:
     def _plan_lines(self, found: Any, warned: Sequence[str]) -> list[str]:  # noqa: ANN401 - a Planned
         plan = found.plan
         if plan is None:
-            return [NO_SWEEP]
+            # A sweep that does not plan says why in its note; NO_SWEEP is for one with no axis.
+            return [] if found.refusal is not None else [NO_SWEEP]
         waves = len({point.wave for point in plan.points})
         lines = [
             f"Waves: {waves}, over {len(plan.points)} point{'' if len(plan.points) == 1 else 's'}."
