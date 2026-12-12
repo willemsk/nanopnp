@@ -392,8 +392,16 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > One card puts a fault seen to the author, the molecule drawn small in its view. The dark shots and the charged
   > tube's supplied outline are unjudged. The main session published it, round 1 with the `db` capability, at
   > <https://claude.ai/artifact/EftxXFLz5j4YLxEZmUNyku>.
-- [ ] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
+- [x] 12. The verdicts collected, the map's range among them, a fault fixed, a wish a review item for WP8.16;
   done when each card has its verdict. **Executor:** main
+  > **Outcome — the verdicts.** All 14 cards marked on 12 December 2026 ([the record](../../design/reviews/2026-12-12-meso.md)):
+  > twelve `keep`, `range-90` `prefer` and `range-99` `reject`, no note and no pin. The charge map, the lattice and
+  > the deployed charge, opens on the 90th percentile of the charge's size in both shells, 30.74 C m⁻² on the pore's
+  > lattice, shot again with no page error and K1 0 of 4 runs failing (RUL-8.09-5, WB-97, VER-107 (h); REV-266
+  > fixed). The `molecule` card's question, whether the molecule should open larger, was kept as it is. The fault
+  > fixed: while the deployed charge drew, the map asked for a build though the record existed, over the lattice's
+  > bar, which a scene with no layer left shown; it now says the drawing runs, the column hides and the note stands
+  > in the plot's frame. No note asked for anything, so no wish goes to WP8.16.
 
 ### Verification
 
