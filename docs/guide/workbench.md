@@ -50,7 +50,7 @@ $ nanopnp project import case.yaml <project folder>
 ```
 
 `nanopnp gui` opens the rebuilt workbench. Its suites move into it one by one through v0.9, Physics,
-Continuum, Molecular and Meso first; until a suite has moved, its view area says so and names the command that opens today's
+Continuum, Molecular, Meso and Study first; until a suite has moved, its view area says so and names the command that opens today's
 workbench, which still has all six:
 
 ```console
@@ -176,6 +176,29 @@ point of the map is picked in the other two, on every copy, its atoms ringed on 
 it following. Where a check of the outline or of the charge stops a build, the form says what is wrong with its
 numbers and what to change, and the map marks the place. The look, the point, the pick and an edit are kept while
 the server runs.
+
+### Study
+
+Under each study the tree lists Study's four tools: Overview, Study setup, Sweep and Runs, Runs' row saying the
+newest run's state, *no run*, *waiting*, *running*, *solved* or *stopped*. The + at the head of *Studies*, or the
+command *New study*, opens a dialog of a name and a model of each kind; *Create study* waits for a name. Overview
+names the study's three models, each opened in its suite by *Open*, and the physics a run uses, each value in its
+unit with its prefix, as 50 mV, and who sets it; *Boundary conditions* writes each boundary's conditions as
+mathematics. Its view *Case* is a table of the values the files set, or of every value with *Show the whole case*.
+Study setup chooses the three models, the outputs and the continuation. *Values* lists each value the models expose
+and each the study sets itself, under its label, with its name and its range: a value typed there is the study's
+own, and its reset removes it. *More values* sets any other value of the case, as a choice where the value takes
+one of a list of words. *New variable* takes a name, a value or an expression, and a unit the units library knows;
+a variable with no unit has none. Its view *Study* draws the study as boxes joined by lines, the models, the charge
+map, the solve and the outputs, each a button that opens its part; where the continuum model is built over another
+molecular model, *Charge map* asks before it changes the pairing. Sweep holds a row an axis, its values as text, a
+removal asking first, and *Add axis*; the form says the plan's points, waves and forecast, and the view *Points*
+lists each point with its wave and its state. Runs runs the study through the queue. *Convergence* draws the picked
+run's residual and update at each Newton step, a band a rung; *Rungs* tables the rungs under it; and *Runs*, at
+their right, lists every run of the study once, the newest first, its bias, current and conductance each a column.
+A running run's plot and rungs follow each step as it solves. A row picked by a click or by Enter draws that run,
+and a run's line in the queue opens Runs on it; in a view area under 640 px wide the three views open as tabs of
+one area. The whole case shown, the run picked and the boxes typed are kept while the server runs.
 
 ## Today's suites
 
