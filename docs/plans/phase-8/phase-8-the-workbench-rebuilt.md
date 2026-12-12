@@ -111,7 +111,7 @@ today's is no fault of the move for that alone, and a poorly designed part of to
 (RUL-8.04-1). A design wish from a digest is a review item for WP8.16. Until
 WP8.13 a library change that moves a screen is made in both shells.
 
-- **WP8.10 — Study and the runs.** Delivered 12 December 2026, [the plan](wp8.10-study-and-the-runs.md). Live: the host's `app:show-tool` and `app:ask`, a write's `tool`, version 0; a run's place one count (RUL-8.10-6); a sweep's point a row of Runs of its own (RUL-8.10-7); REV-8.10-2 waits for WP8.16.
+- **WP8.10 — Study and the runs.** Delivered 12 December 2026, [the plan](wp8.10-study-and-the-runs.md). Live: the host's `app:show-tool` and `app:ask`, a write's `tool`, version 0; a run's place one count (RUL-8.10-6); a sweep's point a row of Runs of its own (RUL-8.10-7); REV-8.10-2 waits for WP8.16; REV-8.10-5, a nit of the review of the second fix, is open (accepted unless a long sweep is slow).
 
 ### The results, and today's shell
 

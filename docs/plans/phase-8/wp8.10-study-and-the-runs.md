@@ -10,7 +10,7 @@ study* a plus at the head of *Studies*, and Runs' convergence, rungs and every r
 (RUL-8.10-1 to RUL-8.10-5; ADR-004's *Plugins*; IF-09; FR-33; QR-13, QR-16; WB-98 to WB-102). The host gains `app:show-tool`
 and `app:ask`, a write's `tool` and a queue entry's `tool`, version 0. VER-108 passes in `tests/tier1/test_gui_study.py`,
 VER-102 (p), VER-44 and VER-60 in their files. REV-261 and REV-262 are fixed, REV-263 and REV-275 in part, REV-8.10-1
-fixed; REV-8.10-2 waits for WP8.16; REV-8.10-3 and REV-8.10-4, pulled in by the author after the review, are fixed
+fixed; REV-8.10-2 waits for WP8.16, REV-8.10-5 is open; REV-8.10-3 and REV-8.10-4, pulled in by the author after the review, are fixed
 (RUL-8.10-6): a run's place one count in its queue line and in *Runs*, an ended run with no record its own row; and
 a sweep's point a row of *Runs* of its own, apart and uncounted, which its queue line opens (RUL-8.10-7).
 
@@ -370,6 +370,13 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > no change of behaviour. Finding 6, a run listed twice for one pump tick: accepted as is. `test_gui_study_side.py`
   > 12 pass, two new; with the browser required, `test_gui_study.py` 17 and the queue's, Study's and VER-102 (p)'s of
   > `test_gui_frame.py` and `test_gui_screens.py` 12.
+
+  > **Outcome — the review of the second fix.** [The report](../../code_reviews/wp8.10-3.md), at medium effort on
+  > `fa55226d..5ff7999e`: the fix sound, RUL-8.10-7 and `QueuePlaces` checked against the code, no code changed, one
+  > nit left to the author, [REV-8.10-5](../../project/review/REV-8.10-5.md): *Runs* reads each ended sweep point's
+  > record at every read, so a sweep of hundreds of points costs that many reads per tick (not measured); accept, and
+  > cache the cells by each record's `run.json` time should a long sweep prove slow. `test_gui_study_side.py` and
+  > `test_layering.py` 41 pass. Not measured: no log in the worktree.
 
 ### Verification
 
