@@ -41,6 +41,7 @@ __all__ = [
     "queue_run",
     "queue_sweep",
     "recorded_convergence",
+    "run_place",
     "rung_rows",
     "sweep_file",
     "sweep_label",
@@ -138,6 +139,19 @@ def _queued(
     return entry
 
 
+def run_place(queue: Queue, project: Project, study: str) -> int:
+    """Return the place in the study of a run queued now: one past its records and its entries.
+
+    Study's Runs names a run by the same count, its records from the oldest, then the entries.
+    """
+    waiting = [
+        entry
+        for entry in queue.entries
+        if entry.run is not None and entry.study == study and not entry.ended
+    ]
+    return len(project.runs.of(study)) + len(waiting) + 1
+
+
 def queue_run(
     queue: Queue, project: Project, study: str, *, threads: int = 1, upto: str | None = None
 ) -> Entry:
@@ -147,7 +161,10 @@ def queue_run(
     """
     request = _request(project, project.path("study", study), threads=threads, upto=upto)
     entry = _queued(
-        queue, f"{study} run" if upto is None else f"{study} to {upto}", request, study=study
+        queue,
+        f"{study} run {run_place(queue, project, study)}" if upto is None else f"{study} to {upto}",
+        request,
+        study=study,
     )
     queue.pump()
     return entry

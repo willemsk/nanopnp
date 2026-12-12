@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.runs import sweep_file
+from nanopnp.gui.web.runs import run_place, sweep_file
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.workbench.interface import Context
@@ -27,6 +28,7 @@ from nanopnp.gui.workbench.suites.study import (
     RUN_TOPIC,
     StudySide,
 )
+from nanopnp.io.runs import RUN_RECORD_FILENAME
 
 BIAS = "boundary_conditions.bias_V"
 PROTEIN_SIZE = "numerics.mesh.sizes.protein_nm"
@@ -196,6 +198,18 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
         f"entry:{waiting.number}",
         f"record:{records[0].name}",
     ]
+    written = datetime.fromtimestamp((records[0] / RUN_RECORD_FILENAME).stat().st_mtime)
+    queued = datetime.fromtimestamp(waiting.queued)
+    assert [row.name for row in rows] == [
+        f"Run 2, {queued.day} {queued:%b %H:%M}",
+        f"Run 1, {written.day} {written:%b %H:%M}",
+    ]
+    assert run_place(queue, bench.project, bench.name) == len(rows) + 1
+    table = bench.side.runs(bench.context(), bench.item)
+    assert isinstance(table, dict)
+    assert table["columns"] == ["Run", "State", "Bias", "Current", "Conductance"]
+    assert [cells[0] for cells in table["rows"]] == [row.name for row in rows]
+    assert table["tips"] == [None, f"Identifier {records[0].name[:12]}"]
     # An ended entry whose run wrote the record is that record's row alone.
     assert waiting.run is not None
     waiting.run.directory = records[0]
@@ -208,6 +222,22 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
+
+
+def test_study_side_case_groups_each_row_under_its_top_level_key(bench: Bench) -> None:
+    held = bench.side.held(bench.model())
+    try:
+        for whole in (False, True):
+            held.whole = whole
+            table = bench.side.case(bench.context(), bench.item)
+            assert isinstance(table, dict)
+            paths = [cells[0] for cells in table["rows"]]
+            expected = [path.partition(".")[0] if "." in path else None for path in paths]
+            assert table["groups"] == expected
+            # A top-level leaf, as `outputs`, stands in no group.
+            assert (None in expected) is whole
+    finally:
+        held.whole = False
 
 
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(

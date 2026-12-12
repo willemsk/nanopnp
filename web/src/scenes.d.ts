@@ -303,4 +303,12 @@ export interface TableScene {
   /** A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
   writes?: { pick?: string };
   context?: Record<string, string>;
+  /**
+   * Each row's group, null for a row in none: a header row stands over the first row of each run of a group, and
+   * a row's head that starts with its group and a dot shows the rest, its copy and tooltip the whole. The filter
+   * keeps a header while one of its rows holds the words.
+   */
+  groups?: (string | null)[] | null;
+  /** Each row's head's tooltip, null for none. */
+  tips?: (string | null)[] | null;
 }

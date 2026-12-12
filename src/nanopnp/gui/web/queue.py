@@ -63,6 +63,8 @@ class Entry:
     tool
         The tool, ``<plugin>:<noun>``, the entry's line opens under its item; empty where the line
         selects the item alone.
+    queued
+        When the entry was queued, in seconds since the epoch.
     """
 
     number: int
@@ -80,6 +82,7 @@ class Entry:
     item: str = ""
     said: float | None = None
     tool: str = ""
+    queued: float = field(default_factory=time.time)
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""

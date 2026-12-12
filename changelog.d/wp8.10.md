@@ -12,7 +12,9 @@ Study against WCAG 2.2.
   graph in the workbench's own face, each box a button that opens its part (RUL-8.10-2). Sweep holds an axis a row,
   its removal asked first, and the view *Points*. Runs shows *Convergence*, *Rungs* under it and *Runs*, every run of
   the study once, at their right; a running run's plot follows each Newton step, and a row picked by a click or by
-  Enter draws an older run (RUL-8.10-1). A run's line in the queue opens Runs on it. `nanopnp gui --classic` keeps
+  Enter draws an older run (RUL-8.10-1). A run is named by its place in the study and when it ran, as "Run 2, 12 Dec
+  14:03" (RUL-8.10-5). A run's line in the queue opens Runs on it. *Case* stands each value under a header of its
+  top-level key. `nanopnp gui --classic` keeps
   today's Study.
 - **Added**: *New study*, a + at the head of *Studies* in the tree and a command, opens a dialog of a name and a
   model of each kind, *Create study* held until a name is typed.
@@ -22,7 +24,8 @@ Study against WCAG 2.2.
 - **Added** (the plugin interface, version 0; [Plugins](../docs/guide/plugins.md)): a served write's answer may name
   a `tool`, which the host shows with its suite; the commands `app:show-tool`, which carries a queue entry's number to
   the tool's next `shown` write, and `app:ask`, true once confirmed and false where cancelled; a queue entry's `tool`,
-  the tool its line opens. No part of version 0 breaks.
+  the tool its line opens; a `TableScene`'s `groups`, a small header over each group's rows, and `tips`, a tooltip on
+  each row's head. No part of version 0 breaks.
 - **Changed**: the convergence plot steps its x ticks by 1, 2 or 5 times a power of ten and its decades evenly, and
   draws a narrow rung's number only clear of the last one drawn; its y title reads "Residual, update". *Stop
   exposing* asks first in every suite. An unset end of a range reads *no limit set*. A study's value says who sets it

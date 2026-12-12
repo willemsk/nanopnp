@@ -98,13 +98,30 @@ def views(tool: str, item: str) -> list[str]:
 
 
 def table_rows(page: Page, view: str) -> list[dict[str, Any]]:
-    """Return the rows of a table view: each row's key, whether it is picked, and its cells."""
+    """Return the rows of a table view, not its groups' headers.
+
+    Each row's key, whether it is picked, its cells, its group, and its head whole: its group and
+    a dot before the rest it shows, where it stands under its group.
+    """
     found: list[dict[str, Any]] = page.evaluate(
-        """(id) => [...document.querySelectorAll(`[data-view-id="${id}"] tbody tr`)].map((row) => ({
+        """(id) => [...document.querySelectorAll(
+            `[data-view-id="${id}"] tbody tr:not(.np-views-group)`)].map((row) => ({
           key: row.dataset.key ?? null,
           picked: row.dataset.picked !== undefined,
           cells: [...row.children].map((cell) => cell.textContent),
+          group: row.dataset.group ?? null,
+          head: `${row.dataset.prefix ?? ''}${row.children[0]?.textContent ?? ''}`,
         }))""",
+        view,
+    )
+    return found
+
+
+def table_groups(page: Page, view: str) -> list[str]:
+    """Return the headers of a table view's groups, in their order."""
+    found: list[str] = page.evaluate(
+        """(id) => [...document.querySelectorAll(
+            `[data-view-id="${id}"] tbody tr.np-views-group`)].map((row) => row.textContent)""",
         view,
     )
     return found

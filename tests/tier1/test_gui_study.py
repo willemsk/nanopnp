@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable, Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -22,6 +23,7 @@ from gui_study import (
     served,
     show_study,
     state,
+    table_groups,
     table_rows,
     views,
     write,
@@ -315,12 +317,18 @@ def test_ver108_b_case_lists_the_values_set_and_with_the_whole_case_every_value(
     assert case is not None
     set_only = [path for path, _, _ in case_rows(model, case, whole=False)]
     every = [path for path, _, _ in case_rows(model, case, whole=True)]
-    until(lambda: [r["cells"][0] for r in table_rows(page, view)] == set_only, "the values set")
+    until(lambda: [r["head"] for r in table_rows(page, view)] == set_only, "the values set")
     rev = state(page)["revs"][view]
     page.locator(f"{field('overview', 'whole')} input[role='switch']").click(force=True)
     drawn(page, view, rev + 1)
-    until(lambda: [r["cells"][0] for r in table_rows(page, view)] == every, "the whole case")
+    until(lambda: [r["head"] for r in table_rows(page, view)] == every, "the whole case")
     assert len(every) > len(set_only) > 0
+    rows = table_rows(page, view)
+    tops = [path.partition(".")[0] for path in every if "." in path]
+    assert table_groups(page, view) == [top for k, top in enumerate(tops) if top not in tops[:k]]
+    for line, path in zip(rows, every, strict=True):
+        top, _, rest = path.partition(".")
+        assert (line["group"], line["cells"][0]) == ((top, rest) if rest else (None, path))
 
 
 def test_ver108_b_a_models_row_pressed_shows_that_models_suite_with_it_selected(
@@ -696,6 +704,11 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
                 cells[QUANTITIES[name]] = LOOK.text(value, pint)
         expected.append(cells)
     assert [r["key"] for r in listed] == [f"record:{record.name}" for record in records]
+    named = []
+    for place, record in zip(range(len(records), 0, -1), records, strict=True):
+        written = datetime.fromtimestamp((record / RUN_RECORD_FILENAME).stat().st_mtime)
+        named.append(f"Run {place}, {written.day} {written:%b %H:%M}")
+    assert [r["cells"][0] for r in listed] == named
     for line, cells in zip(listed, expected, strict=True):
         assert set(cells) == set(QUANTITIES.values())
         for column, text in cells.items():

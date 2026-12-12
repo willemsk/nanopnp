@@ -40,6 +40,11 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   records, each newest first; an ended entry is found among the records by its run's folder, so a run stands once
   whether it waits, runs or is recorded.[^plan]
   [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
+- **A run's place is counted, not stored.** No record holds a run's number: *Runs* counts the study's records from
+  the oldest by when each was written, then its entries not ended in the queue's order, and `run_place` gives a run
+  queued now the next, so that its queue line, "Run 2 of charged-tube", and its row, "Run 2, 12 Dec 14:03", agree;
+  a record removed renumbers the runs after it (RUL-8.10-5).[^plan]
+  [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
 - **The sweep's plan goes stale as the store fills.** The forecast reads the store, which any study's run fills, so
   a plan kept by the files alone goes stale. `planned` keeps the plan and its forecast while the texts of the
   sweep's, the study's and its three models' files, and the count of the queue's ended entries, stand, and drops

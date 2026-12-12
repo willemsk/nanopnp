@@ -11,6 +11,7 @@ import re
 import threading
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
@@ -732,10 +733,16 @@ def picked_run(model: StudyModel, queue: Queue, shown: int | None) -> Entry | No
 
 @dataclass(frozen=True)
 class Listed:
-    """One run of a study, listed once: a queue's entry not ended, or a run record."""
+    """One run of a study, listed once: a queue's entry not ended, or a run record.
+
+    ``place`` counts the study's runs from its oldest, 1, and ``at`` is when the entry was queued
+    or the record written, in seconds since the epoch.
+    """
 
     entry: Entry | None = None
     record: Path | None = None
+    place: int = 0
+    at: float | None = None
 
     @property
     def key(self) -> str:
@@ -744,20 +751,39 @@ class Listed:
             return f"entry:{self.entry.number}"
         return f"record:{'' if self.record is None else self.record.name}"
 
+    @property
+    def identifier(self) -> str:
+        """The record's folder as its first 12 characters; empty for an entry."""
+        return "" if self.entry is not None or self.record is None else self.record.name[:12]
+
+    @property
+    def name(self) -> str:
+        """The run's name, its place in the study and when it ran: ``Run 2, 12 Dec 14:03``."""
+        if self.at is None:
+            return f"Run {self.place}"
+        when = datetime.fromtimestamp(self.at)
+        return f"Run {self.place}, {when.day} {when:%b %H:%M}"
+
 
 def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     """Return each run of the study once, the newest first: its entries not ended, then its records.
 
-    An ended entry is listed as its record, found by the folder its run wrote.
+    An ended entry is listed as its record, found by the folder its run wrote. A run's place counts
+    the records from the oldest, then the entries in the queue's order.
     """
-    waiting = [
-        Listed(entry=entry)
-        for entry in reversed(study_entries(model, queue, every=True))
-        if not entry.ended
-    ]
     folders = model.project.runs.of(model.name)
-    dated = sorted(folders, key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime, reverse=True)
-    return [*waiting, *(Listed(record=folder) for folder in dated)]
+    written = {folder: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
+    dated = sorted(folders, key=lambda folder: written[folder])
+    waiting = [entry for entry in study_entries(model, queue, every=True) if not entry.ended]
+    records = [
+        Listed(record=folder, place=place, at=written[folder])
+        for place, folder in enumerate(dated, start=1)
+    ]
+    entries = [
+        Listed(entry=entry, place=place, at=entry.queued)
+        for place, entry in enumerate(waiting, start=len(dated) + 1)
+    ]
+    return [*reversed(entries), *reversed(records)]
 
 
 def entry_record(model: StudyModel, entry: Entry) -> Path | None:

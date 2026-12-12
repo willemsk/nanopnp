@@ -442,6 +442,9 @@ class TableScene(_Head):
 
     ``keys`` gives each row's key, None for a row that picks nothing; ``picked`` the keys drawn
     picked; ``filter`` puts a box over the rows whose words keep the rows that hold each.
+    ``groups`` gives each row's group, None for a row in none: a header row stands over the first
+    row of each run of a group, and a row's head that starts with its group and a dot shows the
+    rest. ``tips`` gives each row's head a tooltip, None for none.
     """
 
     title: str
@@ -454,6 +457,8 @@ class TableScene(_Head):
     filter: bool = False
     writes: PickWrites = Field(default_factory=PickWrites)
     context: dict[str, str] = Field(default_factory=dict)
+    groups: list[str | None] | None = None
+    tips: list[str | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -1112,12 +1117,15 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     filter: bool = False,
     pick: str | None = None,
     context: Mapping[str, str] | None = None,
+    groups: Sequence[str | None] | None = None,
+    tips: Sequence[str | None] | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
     A row holds a cell per column. A table with no row draws its first note in its place.
     ``keys``, where given, holds a key per row, which a row picked sends to ``pick`` with
-    ``context``.
+    ``context``; ``groups`` a group per row, drawn as a header over its rows, and ``tips`` a
+    tooltip per row's head.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -1126,8 +1134,9 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
             f"The table's row {ragged} holds {len(listed[ragged])} cells for "
             f"{len(columns)} columns."
         )
-    if keys is not None and len(keys) != len(listed):
-        raise InvalidValueError(f"The table holds {len(listed)} rows and {len(keys)} keys.")
+    for named, each in (("keys", keys), ("groups", groups), ("tips", tips)):
+        if each is not None and len(each) != len(listed):
+            raise InvalidValueError(f"The table holds {len(listed)} rows and {len(each)} {named}.")
     return _checked(
         TableScene,
         title=title,
@@ -1140,4 +1149,6 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         filter=filter,
         writes={"pick": pick},
         context=dict(context or {}),
+        groups=None if groups is None else list(groups),
+        tips=None if tips is None else list(tips),
     ).model_dump(mode="json")
