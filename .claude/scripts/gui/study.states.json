@@ -1,0 +1,133 @@
+{
+  "about": "Study's states, keys and measures (WP8.10's items 5 and 7), over the solved fixture: kit.cjs --phase frame measures K1, K2, K3 and K11 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11). A step is shoot.cjs's, as physics.states.json says; \"@<macro>\" stands for the macro's steps.",
+  "servers": {
+    "solved": {
+      "state": "solved",
+      "recent": true
+    }
+  },
+  "views": {
+    "case": "views:table?item=study%2Fcharged-tube&source=study%2Fcase&study=charged-tube&title=Case%2C%20charged-tube",
+    "graph": "study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube",
+    "points": "views:table?item=study%2Fcharged-tube&source=study%2Fpoints&study=charged-tube&title=Points%2C%20charged-tube",
+    "convergence": "views:plot?item=study%2Fcharged-tube&source=study%2Fconvergence&study=charged-tube&title=Convergence%2C%20charged-tube",
+    "runs": "views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube",
+    "rungs": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube"
+  },
+  "macros": {
+    "reset": [
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "execute": "app:suite-study"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "overview": [
+      "[data-tool-row=\"study/charged-tube#study:overview\"]",
+      {
+        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fcase&study=charged-tube&title=Case%2C%20charged-tube"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "setup": [
+      "[data-tool-row=\"study/charged-tube#study:setup\"]",
+      {
+        "drawn": "study:graph?item=study%2Fcharged-tube&source=study%2Fgraph&study=charged-tube&title=Study%2C%20charged-tube"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "sweep": [
+      "[data-tool-row=\"study/charged-tube#study:sweep\"]",
+      {
+        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fpoints&study=charged-tube&title=Points%2C%20charged-tube"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "runs": [
+      "[data-tool-row=\"study/charged-tube#study:runs\"]",
+      {
+        "drawn": "views:plot?item=study%2Fcharged-tube&source=study%2Fconvergence&study=charged-tube&title=Convergence%2C%20charged-tube"
+      },
+      {
+        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube"
+      },
+      {
+        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube"
+      },
+      {
+        "wait": 500
+      }
+    ]
+  },
+  "states": [
+    {
+      "id": "overview",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@overview"
+      ]
+    },
+    {
+      "id": "setup",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@setup"
+      ]
+    },
+    {
+      "id": "sweep",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@sweep"
+      ]
+    },
+    {
+      "id": "runs",
+      "server": "solved",
+      "steps": [
+        "@reset",
+        "@runs"
+      ]
+    }
+  ],
+  "dock": {
+    "server": "solved",
+    "steps": [
+      "@reset",
+      "@runs"
+    ]
+  },
+  "keys": {
+    "server": "solved",
+    "steps": [
+      "@reset"
+    ],
+    "regions": [
+      "title",
+      "suites",
+      "rail",
+      "views",
+      "properties",
+      "bottom"
+    ],
+    "walk": [],
+    "order": [],
+    "actions": {}
+  }
+}

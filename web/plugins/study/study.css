@@ -1,0 +1,100 @@
+/* Study setup's graph (D5): four columns of boxes, each a button, the lines behind them in the text's colour. */
+
+.np-study-graph {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: auto;
+  padding: var(--pad, 12px);
+  gap: var(--gap, 8px);
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.np-study-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm, 13px);
+}
+
+.np-study-stage {
+  position: relative;
+  flex: none;
+  min-width: 36em;
+}
+
+.np-study-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  color: var(--muted);
+}
+
+.np-study-lines path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.np-study-columns {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(8em, 1fr));
+  column-gap: 3em;
+}
+
+.np-study-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--gap, 8px);
+}
+
+.np-study-head {
+  align-self: flex-start;
+  color: var(--muted);
+  font-size: var(--text-xs, 12px);
+}
+
+.np-study-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: var(--target-min, 24px);
+  padding: var(--gap, 8px) var(--pad, 12px);
+  border: 1px solid var(--control-edge, var(--line));
+  border-radius: var(--radius, 4px);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-study-box:hover {
+  border-color: var(--accent);
+}
+
+.np-study-box:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: 1px;
+}
+
+.np-study-box[data-asks] {
+  border-style: dashed;
+}
+
+.np-study-label {
+  font-weight: 600;
+}
+
+.np-study-holds {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm, 13px);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

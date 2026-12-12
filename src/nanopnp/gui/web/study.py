@@ -58,6 +58,7 @@ __all__ = [
     "axes",
     "axis_names",
     "axis_paths",
+    "case_rows",
     "charge_record",
     "default_of",
     "entry_record",
@@ -67,6 +68,7 @@ __all__ = [
     "listed_runs",
     "models",
     "offered",
+    "owner_of",
     "pair_charge_map",
     "parsed",
     "physics_rows",
@@ -382,26 +384,55 @@ def physics_rows(model: StudyModel) -> list[tuple[str, str, object, str]] | None
     case = model.case()
     if case is None:
         return None
-    overridden = set(case.overrides)
-    record = case.models_record
-    files = () if record is None else record.files
-    own = model.body()
     rows: list[tuple[str, str, object, str]] = []
     for path, label in PHYSICS_SHOWN:
         try:
             value = value_at(case, path)
         except UnknownCasePathError:
             continue
-        if path in overridden:
-            owner = "\u25c7 the study"
-        elif sets(own, path):
-            owner = "the study"
-        else:
-            owner = next(
-                (f"{file.kind} {file.name}" for file in files if sets(file.body, path)),
-                "default",
-            )
-        rows.append((path, label, value, owner))
+        rows.append((path, label, value, owner_of(model, case, path)))
+    return rows
+
+
+def owner_of(model: StudyModel, case: Case, path: str) -> str:
+    """Return who sets a case path in words: the study, a model by kind and name, or the default.
+
+    A study's override is said with the outlined diamond. A list's member is set by whoever sets
+    its list.
+    """
+    kept = path.split(".")
+    while kept and any(part.isdigit() for part in kept):
+        kept.pop()
+    owned = ".".join(kept)
+    if owned in case.overrides:
+        return "\u25c7 the study"
+    if sets(model.body(), owned):
+        return "the study"
+    record = case.models_record
+    files = () if record is None else record.files
+    return next((f"{file.kind} {file.name}" for file in files if sets(file.body, owned)), "default")
+
+
+def case_rows(model: StudyModel, case: Case, *, whole: bool) -> list[tuple[str, object, str]]:
+    """Return each leaf of the case the study runs: its path, its value and who sets it.
+
+    The values the files set, or with ``whole`` every value, each default among them; a list's
+    members are leaves of their own, by their index.
+    """
+    loaded = yaml.safe_load(case.dumps(set_only=not whole))
+    rows: list[tuple[str, object, str]] = []
+
+    def walk(node: object, at: str) -> None:
+        if isinstance(node, Mapping) and node:
+            for key, each in node.items():
+                walk(each, f"{at}.{key}" if at else str(key))
+        elif isinstance(node, list) and node and any(isinstance(each, Mapping) for each in node):
+            for index, each in enumerate(node):
+                walk(each, f"{at}.{index}")
+        elif at.split(".", 1)[0] not in METADATA_KEYS:
+            rows.append((at, node, owner_of(model, case, at)))
+
+    walk(loaded if isinstance(loaded, Mapping) else {}, "")
     return rows
 
 
