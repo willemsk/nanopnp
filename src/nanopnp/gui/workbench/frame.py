@@ -22,6 +22,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.study import queue_places
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.served import refused
@@ -398,12 +399,19 @@ class FrameSide:
         return [each.model_dump(mode="json") for each in listed]
 
     def queue(self, context: Context) -> object:
-        """Return the queue's entries and its status line."""
+        """Return the queue's entries and its status line.
+
+        A study's run is labelled by its place among the study's runs, as Study's *Runs* names it.
+        """
         held = self.opened.bench.queue
+        project = self.opened.bench.project
+        places = {} if project is None else queue_places(project, held)
         entries = [
             EntryView(
                 number=entry.number,
-                label=entry.label,
+                label=f"{entry.study} run {places[entry.number]}"
+                if entry.number in places
+                else entry.label,
                 status=entry.status,
                 cause=entry.cause,
                 suite=entry.suite,

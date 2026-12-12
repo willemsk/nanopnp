@@ -40,7 +40,6 @@ from nanopnp.gui.web.study import (
     axis_paths,
     case_rows,
     default_of,
-    entry_record,
     forget,
     graph,
     listed,
@@ -95,6 +94,7 @@ from nanopnp.pipeline.checks import options_at
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import StudyValue
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.web.queue import Entry
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
@@ -514,26 +514,16 @@ class StudySide:
     # -- the run followed ----------------------------------------------------------------------
 
     def picked(self, model: StudyModel, rows: Sequence[Listed] | None = None) -> Listed | None:
-        """Return the run picked: an entry not ended, a record, else the newest run; None for none.
+        """Return the run picked, else the newest run; None where the study has none.
 
-        An ended entry picked is its record.
+        An entry picked stays picked while the queue holds it: as its record once its run wrote
+        one, else as the entry, ended or not.
         """
-        queue = self.opened.bench.queue
-        rows = listed_runs(model, queue) if rows is None else rows
+        rows = listed_runs(model, self.opened.bench.queue) if rows is None else rows
         key = self.held(model).picked
         if key is not None and key.startswith("entry:"):
             number = key.removeprefix("entry:")
-            entry = next(
-                (
-                    each
-                    for each in study_entries(model, queue, every=True)
-                    if str(each.number) == number
-                ),
-                None,
-            )
-            record = None if entry is None or not entry.ended else entry_record(model, entry)
-            key = None if record is None else f"record:{record.name}"
-            key = f"entry:{number}" if entry is not None and not entry.ended else key
+            key = next((row.key for row in rows if str(row.number) == number), None)
         return next((row for row in rows if row.key == key), rows[0] if rows else None)
 
     def follow(self, model: StudyModel) -> None:
@@ -861,14 +851,38 @@ def run_held(model: StudyModel) -> str | None:
 
 
 def run_state(row: Listed | None) -> tuple[RowState, str]:
-    """Return a run's state for the tree's row, and its word, as *solved* or *waiting*."""
+    """Return a run's state for the tree's row, and its word, as *solved* or *waiting*.
+
+    An entry ended with no record is *stopped* where it was dropped or stopped, else *failed*.
+    """
     if row is None:
         return "empty", "no run"
+    if row.entry is not None and row.entry.ended:
+        if row.entry.status == "done":
+            return "blocked", "no record"
+        return "blocked", "stopped" if row.entry.cause == "dropped" else "failed"
     if row.entry is not None:
         return "building", "running" if row.entry.status == "running" else "waiting"
     if row.record is not None and "qoi" in reached(row.record):
         return "built", "solved"
     return "blocked", "stopped"
+
+
+# What *Runs* says of a run that ended with no record, by why its entry ended.
+_CAUSE_WORDS: dict[str, str] = {
+    "refused": "failed, a check refused it",
+    "fault": "failed, it broke off",
+    "dropped": "stopped before it ended",
+}
+
+
+# An entry's state in *Runs*: its word, and for one ended with no record its cause.
+def _entry_state(entry: Entry) -> str:
+    if not entry.ended:
+        return "running" if entry.status == "running" else "waiting"
+    if entry.status == "done":
+        return "no record"
+    return _CAUSE_WORDS[entry.cause or "fault"]
 
 
 def _typed(path: str, value: object) -> object:
@@ -963,6 +977,8 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
     if row.entry is not None:
         run = row.entry.run
         if run is None or not run.convergence.bands:
+            if row.entry.ended:
+                return None, "The run ended before its solve."
             return None, "The run has not reached its solve yet."
         return run.convergence, ""
     if row.record is None:
@@ -977,7 +993,7 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
 def _run_cells(look: Look, row: Listed) -> list[str]:
     cells = [DASH] * len(RUN_COLUMNS)
     cells[0] = row.name
-    cells[1] = run_state(row)[1]
+    cells[1] = _entry_state(row.entry) if row.entry is not None else run_state(row)[1]
     directory = row.record
     # An entry's stage and rung stand in the form and the queue's line.
     if row.entry is not None or directory is None:
@@ -1479,7 +1495,9 @@ class _Form:
         elif row.entry is not None:
             entry = row.entry
             title = row.name
-            lines.append(f"State: {run_state(row)[1]}.")
+            lines.append(f"State: {_entry_state(entry)}.")
+            if entry.ended:
+                lines.append("It wrote no record; the log says why.")
             progress = "" if entry.run is None else entry.run.progress_line()
             if progress:
                 lines.append(f"Reached: {progress}.")

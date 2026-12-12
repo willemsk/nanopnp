@@ -36,15 +36,21 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   rungs and its Newton steps every 0.5 s, returns the topic `study:run` where they moved, and arms itself again
   while an entry of the study has not ended; once every entry has ended it names nothing.[^plan]
   [tested: test_study_side_follows_a_running_entrys_newton_steps_and_names_nothing_once_it_ended]
-- **An ended queue entry is its record's row.** *Runs* lists the study's entries that have not ended, then its
-  records, each newest first; an ended entry is found among the records by its run's folder, so a run stands once
-  whether it waits, runs or is recorded.[^plan]
+- **An ended queue entry is its record's row, or its own.** *Runs* lists the study's own runs once: an entry of
+  the queue while it has not ended, and after it ends where its run wrote no record the study holds, *failed* or
+  *stopped* with its cause; an ended entry whose run wrote a record is that record's row, found by its run's
+  folder. A picked entry stays picked while the queue holds it, so its queue line never opens another run
+  (RUL-8.10-6).[^plan]
   [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
-- **A run's place is counted, not stored.** No record holds a run's number: *Runs* counts the study's records from
-  the oldest by when each was written, then its entries not ended in the queue's order, and `run_place` gives a run
-  queued now the next, so that its queue line, "Run 2 of charged-tube", and its row, "Run 2, 12 Dec 14:03", agree;
-  a record removed renumbers the runs after it (RUL-8.10-5).[^plan]
-  [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
+  [tested: test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked]
+- **A run's place is counted once, not stored.** No record holds a run's number. `listed_runs` counts the study's
+  runs from the oldest, a run of the queue by when it was queued, whether it waits, ended without a record or wrote
+  one, and a record no entry of the queue wrote by when it was written; a sweep's point, a rebuild and a build are
+  not counted (`Entry.counted`). The queue's line takes its place from the same count when the queue is sent, so
+  "Run 2 of charged-tube" and "Run 2, 12 Dec 14:03" agree even where a run fails before its record or runs end out
+  of order; a place fixed in the entry's label at queueing parted from the recount in those cases. A record removed
+  renumbers the runs after it (RUL-8.10-5, RUL-8.10-6).[^plan]
+  [tested: test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs]
 - **The sweep's plan goes stale as the store fills.** The forecast reads the store, which any study's run fills, so
   a plan kept by the files alone goes stale. `planned` keeps the plan and its forecast while the texts of the
   sweep's, the study's and its three models' files, and the count of the queue's ended entries, stand, and drops
