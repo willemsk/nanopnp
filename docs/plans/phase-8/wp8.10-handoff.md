@@ -17,7 +17,7 @@
 - `test_gui_study.py` 17 and `test_gui_study_side.py` 10 passed in 64 s with `NANOPNP_REQUIRE_BROWSER=1` and
   `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`;
   `test_gui_views_others.py`, `test_gui_physics.py`, `test_gui_plugins.py` 37 passed; `test_study_runs.py` 3 passed.
-  `test_gui_frame.py` was not run after `plainEntry`'s new branch (it timed out with three other files under 280 s).
+  `test_gui_frame.py` 37 passed in 96 s, the browser required.
 
 **Decided**
 
@@ -38,5 +38,5 @@ None.
 **Next**
 
 The main session lands, opens the PR from `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md`, then
-runs `/np-ship wp 8.10` on Sonnet 5.5 at medium effort (§8.2.56 BF1); the review should run `test_gui_frame.py`
-with the browser required, which this step did not.
+runs `/np-ship wp 8.10` on Sonnet 5.5 at medium effort (§8.2.56 BF1).
+
