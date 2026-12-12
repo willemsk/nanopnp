@@ -296,7 +296,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > left for item 9 or WP8.16: Rungs announces its row count at each rung a followed run adds, 19 times in 7 s; the
   > shared views log "there is no open view" as a console error when a tool's views close during a read; the log's
   > run line names the study's absolute path; an unset value's hint reads "the continuum model gives unset".
-- [ ] 8. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [x] 8. The records, and the digest published; done when the land's push gate passes. **Executor:** main
   > **Outcome — the records and the digest.** The guide's workbench page gains Study and its first page names it;
   > QR-16's Appendix A row records Study's graph and runs pressed and picked by keys, and its walk.
   > `changelog.d/wp8.10.md` lists the interface's additions: nothing of version 0 breaks. A knowledge concept, *The
