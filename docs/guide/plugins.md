@@ -240,7 +240,7 @@ beside its page as `scenes.d.ts`:
 | `views:plot` | A `PlotScene`: a `scenes.Chart` with its table of values | `scenes.plot(chart, look=..., follows=...)` |
 | `views:molecule` | A `MoleculeScene`: a MolViewSpec document and the files it names, the residues picked and a colour bar | `scenes.molecule(document, files, background=..., picked=..., bar=..., pick=..., context=...)` |
 | `views:equations` | An `EquationsScene`: a block of LaTeX per equation, each with its definitions and notes, then titled lists and tables of sentences | `scenes.equations(written, lists=..., tables=...)` |
-| `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes, each row's key and a filter | `scenes.table(title, columns, rows, notes=..., keys=..., picked=..., filter=..., pick=..., context=...)` |
+| `views:table` | A `TableScene`: a title, the columns' heads, rows of sentences and notes, each row's key, group and tooltip, and a filter | `scenes.table(title, columns, rows, notes=..., keys=..., picked=..., filter=..., pick=..., context=..., groups=..., tips=...)` |
 
 Every number a shared view shows as text is the server's: the page places points and ticks its axes, and
 writes nothing else. A scene's texts follow the user's figures and number style through `context.look`,
@@ -278,7 +278,10 @@ id, a label and whether it is `on`, are toggle buttons of the molecule's strip: 
 the `context` and `{id, on}`. A table's `keys` give each row a key, null for a row that picks nothing: a keyed
 row picked by a click or by Enter writes `pick` with the `context` and `{key}`, and the rows whose keys are
 `picked` are marked, the first scrolled into view. A table with `filter` has a box whose words keep the
-rows that hold each, and says how many of its rows it shows.
+rows that hold each, and says how many of its rows it shows. A table's `groups` give each row a group, null
+for none: a small header stands over each run of a group's rows, a row's head that starts with its group and
+a dot shows the rest, its copy the whole, and the filter keeps a header while one of its rows stands. Its
+`tips` give each row's head a tooltip.
 
 A map's `lines` or `regions` layer that names a `pick` can be picked, where its marks give the write
 `pick`: a click within 6 px of the line, or `[` and `]` to choose a line and Enter, writes `pick` with

@@ -86,10 +86,12 @@ const itemName = (reference: string): { name: string; kind: string } => {
   return { name: name ?? kind, kind: KIND_NAMES[kind] ?? kind };
 };
 
-/** A queue entry's label in plain words: `Build charged-tube, up to the charge stage`. */
+/** A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. */
 export function plainEntry(label: string): string {
   const build = /^(.+) to (\w+)$/.exec(label);
   if (build) return `Build ${build[1]}, up to the ${build[2]} stage`;
+  const placed = /^(.+) run (\d+)$/.exec(label);
+  if (placed) return `Run ${placed[2]} of ${placed[1]}`;
   const run = /^(.+) run$/.exec(label);
   return run ? `Run ${run[1]}` : label;
 }

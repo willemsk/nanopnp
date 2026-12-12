@@ -310,8 +310,19 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > *Case*'s paths cut by an ellipsis while the view has room, *Runs*' Threads and Recorded past the right edge at
   > 1440, and the log naming the study's file by its absolute path; two ask whether the convergence plot needs more
   > room and the variable's unit a symbol. The dark shots are unjudged.
-- [ ] 9. The verdicts collected, a fault fixed, a wish a review item for WP8.16; done when each card has its
+- [x] 9. The verdicts collected, a fault fixed, a wish a review item for WP8.16; done when each card has its
   verdict. **Executor:** main
+  > **Outcome — 15 cards marked, 14 `keep` and `runs-table` `change`; every note acted on.** [The
+  > record](../../design/reviews/2026-12-12-study.md) holds each disposition. Fixed at `8494a33`: Values' words in one
+  > line across the row, a variable's unit as its symbol, "12 Å", and a name in a table whole while it takes under half
+  > its view. Two notes went to the author, who ruled RUL-8.10-5 (WB-102; VER-108 (b) and (h) amended): a run is named
+  > "Run 2, 12 Dec 14:03", by its place in the study and when it ran, its queue line "Run 2 of charged-tube", its
+  > identifier in the picked run's lines and the name's tooltip; *Runs* reads Run, State, Bias, Current and
+  > Conductance and fits its area at 1440, 381 px in 392, a table's cells closing up in an area under 28 rem; *Case*
+  > stands each top-level key's rows under a small header, a `TableScene`'s new `groups`, each row naming the rest of
+  > its path, copied and filtered whole. The narrow page's wish is [REV-8.10-2](../../project/review/REV-8.10-2.md),
+  > for WP8.16. K1 0 of 14 runs failing over `picked`, `runs`, `runs-2560`, `runs-600`, `overview`, `whole` and
+  > `running`; `test_gui_study.py` 17 and `test_gui_study_side.py` 10 pass, the browser required.
 
 ### Verification
 

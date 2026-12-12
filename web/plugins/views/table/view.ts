@@ -4,6 +4,7 @@
 // note in its place. A keyed row picked by a click, or by Enter once the arrows reach it, is written with
 // its key; the rows the scene picks are marked, the first scrolled into view. A filter's words keep the
 // rows that hold each. A row's head, its first cell, a column's head and a short text stay on one line (WB-84).
+// A scene's groups stand each over its rows as a small header, a row's head showing the rest of its path (WB-102).
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -32,7 +33,18 @@ const RULES = `
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 .np-views-sheet thead th, .np-views-sheet .np-views-one-line { white-space: nowrap; }
-.np-views-sheet tbody tr:nth-child(even) { background: var(--bg); }
+.np-views-sheet tbody tr:nth-child(even of :not(.np-views-group)) { background: var(--bg); }
+/* A group's header, small and on its rows' left edge; its rows' heads set in under it. */
+.np-views-sheet tr.np-views-group th {
+  padding-top: var(--gap); font-size: 0.85em; font-weight: 600; color: var(--muted); white-space: nowrap;
+}
+.np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
+/* In a narrow area the cells close up, so that a table of a few short columns fits its area. */
+@container (width < 28rem) {
+  .np-views-sheet { margin-inline: 0; }
+  .np-views-sheet th, .np-views-sheet td { padding-inline: calc(var(--pad) / 2); }
+  .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
+}
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-sheet tr[data-key] { cursor: pointer; }
 .np-views-sheet tr[data-key]:focus-visible {
@@ -73,14 +85,17 @@ function nameColumns(scene: TableScene): Set<number> {
   return found;
 }
 
-/** A name's cell: the name on one line, cut with an ellipsis, whole in its tooltip, and its copy beside it. */
-function nameCell(cell: HTMLElement, text: string, column: string): HTMLElement {
+/**
+ * A name's cell: the name on one line, cut with an ellipsis, whole in its tooltip, and its copy beside it. Under
+ * a group it shows `shown`, the rest of the name, and copies the whole.
+ */
+function nameCell(cell: HTMLElement, text: string, column: string, shown = text): HTMLElement {
   cell.classList.add("np-views-name");
   if (text === "") return cell;
   const line = document.createElement("span");
   line.className = "np-views-name-line";
   const name = document.createElement("code");
-  name.textContent = text;
+  name.textContent = shown;
   name.title = text;
   line.append(name, copyButton(text, `Copy the ${column.toLowerCase()} ${text}`));
   cell.append(line);
@@ -109,18 +124,29 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
       headRow.append(cell);
     }
     head.append(headRow);
-    const body = document.createElement("tbody");
     const named = nameColumns(scene);
     const rows = await Promise.all(
       scene.rows.map(async (row, at) => {
         const element = document.createElement("tr");
+        const group = scene.groups?.[at] ?? null;
+        const tip = scene.tips?.[at] ?? null;
         const cells = await Promise.all(
           row.map((text, index) => {
             const cell = document.createElement(index === 0 ? "th" : "td");
-            if (index === 0) cell.setAttribute("scope", "row");
-            if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name"));
+            // A head under its group shows the rest of its path; the filter reads it whole.
+            let shown = text;
+            if (index === 0) {
+              cell.setAttribute("scope", "row");
+              if (group !== null && text.startsWith(`${group}.`)) {
+                shown = text.slice(group.length + 1);
+                element.dataset.prefix = `${group}.`;
+              }
+              if (tip !== null) cell.title = tip;
+            }
+            if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name", shown));
             if (!text.includes("$")) {
-              cell.textContent = text;
+              cell.textContent = shown;
+              if (shown !== text && tip === null) cell.title = text;
               // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
               if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
               return Promise.resolve(cell);
@@ -129,6 +155,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
           }),
         );
         element.append(...cells);
+        if (group !== null) element.dataset.group = group;
         const key = scene.keys?.[at];
         if (typeof key === "string") {
           element.dataset.key = key;
@@ -137,8 +164,30 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
         return element;
       }),
     );
-    body.append(...rows);
-    table.append(caption, head, body);
+    // A run of rows of one group is a body of its own, its header first; the rows in no group stand alone.
+    const bodies: HTMLTableSectionElement[] = [];
+    let last: string | null | undefined;
+    rows.forEach((element, at) => {
+      const group = scene.groups?.[at] ?? null;
+      if (bodies.length === 0 || group !== last) {
+        const body = document.createElement("tbody");
+        if (group !== null) {
+          const header = document.createElement("tr");
+          header.className = "np-views-group";
+          header.dataset.header = group;
+          const cell = document.createElement("th");
+          cell.scope = "rowgroup";
+          cell.colSpan = scene.columns.length;
+          cell.textContent = group;
+          header.append(cell);
+          body.append(header);
+        }
+        bodies.push(body);
+        last = group;
+      }
+      bodies[bodies.length - 1]?.append(element);
+    });
+    table.append(caption, head, ...bodies);
     parts.push(table);
   }
   for (const note of notes) {
@@ -191,15 +240,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   filter.append(box, count);
   top.append(filter);
 
-  const rowsOf = (): HTMLTableRowElement[] => [...body.querySelectorAll<HTMLTableRowElement>("tbody tr")];
+  const rowsOf = (): HTMLTableRowElement[] => [
+    ...body.querySelectorAll<HTMLTableRowElement>("tbody tr:not(.np-views-group)"),
+  ];
 
   const keep = (): void => {
     const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
     let kept = 0;
     for (const row of rowsOf()) {
-      const text = (row.textContent ?? "").toLowerCase();
+      const text = `${row.dataset.prefix ?? ""}${row.textContent ?? ""}`.toLowerCase();
       row.hidden = !words.every((word) => text.includes(word));
       if (!row.hidden) kept += 1;
+    }
+    // A group's header stands while one of its rows does.
+    for (const header of body.querySelectorAll<HTMLTableRowElement>("tbody tr.np-views-group")) {
+      header.hidden = [...(header.parentElement?.children ?? [])].every(
+        (row) => row === header || (row as HTMLElement).hidden,
+      );
     }
     shown = { ...shown, kept };
     count.textContent = words.length > 0 ? `${kept} of ${shown.rows} rows` : "";

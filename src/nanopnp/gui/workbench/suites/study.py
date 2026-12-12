@@ -5,7 +5,6 @@ from __future__ import annotations
 import threading
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import datetime
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -87,7 +86,7 @@ from nanopnp.gui.workbench.suites.served import (
 from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.runs import held_record
 from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
@@ -155,7 +154,7 @@ WAVE_NOTE = (
     "Wave: a point starts from the solution of a point in the wave before it, so it waits for "
     "that wave. State: the point's run in the queue."
 )
-RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance", "Threads", "Recorded")
+RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
 DASH = "\N{EM DASH}"
@@ -306,8 +305,15 @@ class StudySide:
                 (path, _plain_value(context.look, path, value).replace(root, ""), owner)
                 for path, value, owner in case_rows(model, found, whole=whole)
             ]
+        # Each top-level key heads its rows, as the file's indentation groups them.
+        groups = [path.partition(".")[0] if "." in path else None for path, _, _ in rows]
         return scenes.table(
-            title, ("Value", "Set to", "Set by"), rows, topics=SCENE_TOPICS, filter=True
+            title,
+            ("Value", "Set to", "Set by"),
+            rows,
+            topics=SCENE_TOPICS,
+            filter=True,
+            groups=groups,
         )
 
     def graph(self, context: Context, study: str, **_view: str) -> object:
@@ -369,6 +375,7 @@ class StudySide:
             notes=[] if rows else [NO_RUN],
             topics=SCENE_TOPICS,
             keys=[row.key for row in rows],
+            tips=[f"Identifier {row.identifier}" if row.identifier else None for row in rows],
             picked=[] if picked is None else [picked.key],
             pick=f"{NAME}/pick",
             context={"root": str(model.project.root), "study": model.name},
@@ -961,17 +968,14 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
 
 
 def _run_cells(look: Look, row: Listed) -> list[str]:
-    """Return a row of *Runs*: the run, its state, its quantities, threads and when recorded."""
+    """Return a row of *Runs*: the run's name, its state and its quantities."""
     cells = [DASH] * len(RUN_COLUMNS)
+    cells[0] = row.name
     cells[1] = run_state(row)[1]
-    if row.entry is not None:
-        # The stage and the rung a run reached stand in the form and the queue's line.
-        cells[0] = row.entry.label
-        return cells
     directory = row.record
-    if directory is None:
+    # An entry's stage and rung stand in the form and the queue's line.
+    if row.entry is not None or directory is None:
         return cells
-    cells[0] = directory.name[:12]
     stages = reached(directory)
     if "qoi" not in stages:
         cells[1] = (
@@ -980,11 +984,6 @@ def _run_cells(look: Look, row: Listed) -> list[str]:
     for name, value, pint in record_quantities(directory):
         if name in QUANTITY_COLUMNS:
             cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
-    record = held_record(directory)
-    if record is not None and record.threads is not None and "solve" in stages:
-        cells[5] = str(record.threads)
-    written = datetime.fromtimestamp((directory / RUN_RECORD_FILENAME).stat().st_mtime)
-    cells[6] = written.strftime("%d %b %Y, %H:%M")
     return cells
 
 
@@ -1473,7 +1472,7 @@ class _Form:
             lines.append(NO_RUN)
         elif row.entry is not None:
             entry = row.entry
-            title = entry.label
+            title = row.name
             lines.append(f"State: {run_state(row)[1]}.")
             progress = "" if entry.run is None else entry.run.progress_line()
             if progress:
@@ -1482,8 +1481,9 @@ class _Form:
                 lines.append(entry.run.convergence.headline)
         elif row.record is not None:
             directory = row.record
-            title = f"Run {directory.name[:12]}"
+            title = row.name
             stages = reached(directory)
+            lines.append(f"Identifier: {row.identifier}.")
             lines.append(f"State: {run_state(row)[1]}.")
             if stages:
                 lines.append(f"Reached: {STAGE_WORDS.get(stages[-1], stages[-1])}.")
