@@ -34,6 +34,7 @@ from nanopnp.sweep.plan import build_plan, read_plan, write_plan
 __all__ = [
     "OTHER_SOLVE_NOTE",
     "RUNG_COLUMNS",
+    "RUNS_TOOL",
     "SERVED_NOTE",
     "convergence_chart",
     "queue_rebuild",
@@ -59,6 +60,9 @@ RUNG_COLUMNS: list[dict[str, str]] = [
     {"name": "note", "label": "Note", "field": "note", "align": "left"},
 ]
 """The columns of a run's rung table."""
+
+RUNS_TOOL = "study:runs"
+"""The tool a run's line in the queue opens under its study: Study's Runs."""
 
 _CLOSED = {"residual": "residual test", "update": "update test", "": "—"}
 
@@ -105,6 +109,7 @@ def _queued(
     )
     entry.study = study
     entry.item = f"study/{study}"
+    entry.tool = RUNS_TOOL
     # Called by the queue as the entry ends, so a member dropped unstarted counts as one ended.
     entry.then = then
 
