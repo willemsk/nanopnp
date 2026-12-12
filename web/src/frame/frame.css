@@ -164,8 +164,11 @@ code {
   border-left-color: var(--accent);
 }
 
+/* Each pane contains what it positions: a hidden status at a long form's foot would otherwise stretch the page past
+   the window, where a choice's list is placed. */
 .np-Rail,
 .np-Properties {
+  position: relative;
   background: var(--panel);
   overflow: auto;
   min-width: 0;
@@ -797,7 +800,10 @@ code {
   text-underline-offset: 2px;
 }
 
+/* A long list scrolls within the room the popover is given: past it, its options stood over the button that
+   opened it, and the press's release chose one. */
 .np-Popover {
+  overflow: auto;
   background: var(--panel);
   border: 1px solid var(--control-edge);
   border-radius: var(--radius);
@@ -806,10 +812,16 @@ code {
 
 .np-Option {
   padding: 4px 10px;
+  border-left: 3px solid transparent;
 }
 
 .np-Option[data-focused] {
   background: var(--sel);
+}
+
+/* The value a choice holds is marked by a bar on its left, which its fill alone does not tell apart (1.4.11). */
+.np-Option[data-selected] {
+  border-left-color: var(--accent);
 }
 
 .np-Glossary {
