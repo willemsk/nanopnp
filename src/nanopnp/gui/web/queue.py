@@ -65,6 +65,9 @@ class Entry:
         selects the item alone.
     queued
         When the entry was queued, in seconds since the epoch.
+    counted
+        Whether the entry is a study's own run, which Study's *Runs* lists and counts; False for
+        a sweep's point, a rebuild and a build.
     """
 
     number: int
@@ -83,6 +86,7 @@ class Entry:
     said: float | None = None
     tool: str = ""
     queued: float = field(default_factory=time.time)
+    counted: bool = False
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""

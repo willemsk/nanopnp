@@ -805,6 +805,7 @@ def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_it
     execute(page, "app:show-queue")
     link = page.locator(f"[data-entry='{number}'] .np-Link")
     link.wait_for(timeout=WRITTEN_WAIT_MS)
+    line = link.text_content()
     link.click()
     page.wait_for_function(
         "() => window.__nanopnp.state().tool === 'study:runs'", timeout=WRITTEN_WAIT_MS
@@ -820,8 +821,10 @@ def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_it
         lambda: [r["key"] for r in table_rows(page, runs) if r["picked"]] == [f"record:{record}"],
         "the run's row marked",
     )
+    (marked,) = [r for r in table_rows(page, runs) if r["picked"]]
     assert (found["suite"], found["selection"]) == ("study", shown.item)
     assert selected == [f"{shown.item}#study:runs"]
+    assert line == f"{str(marked['cells'][0]).split(',')[0]} of {shown.name}"
 
 
 # -- (k) ------------------------------------------------------------------------------------------

@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import threading
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
@@ -35,7 +35,7 @@ from nanopnp.sweep.plan import SweepPlan, build_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
-    from nanopnp.api.project import StudyValue
+    from nanopnp.api.project import Project, StudyValue
     from nanopnp.gui.convergence import ConvergenceModel
     from nanopnp.gui.web.queue import Entry, Queue
     from nanopnp.io.resolved import ResolvedCase
@@ -62,7 +62,6 @@ __all__ = [
     "case_rows",
     "charge_record",
     "default_of",
-    "entry_record",
     "forget",
     "graph",
     "listed",
@@ -77,6 +76,7 @@ __all__ = [
     "planned",
     "point_rows",
     "point_states",
+    "queue_places",
     "reached",
     "record_quantities",
     "replayed",
@@ -743,16 +743,20 @@ def picked_run(model: StudyModel, queue: Queue, shown: int | None) -> Entry | No
 
 @dataclass(frozen=True)
 class Listed:
-    """One run of a study, listed once: a queue's entry not ended, or a run record.
+    """One run of a study, listed once: a queue's entry, or a run record.
 
-    ``place`` counts the study's runs from its oldest, 1, and ``at`` is when the entry was queued
-    or the record written, in seconds since the epoch.
+    An entry is listed while it has not ended, and after it ends where its run wrote no record the
+    study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
+    oldest, 1; ``at`` is when the record was written or the entry queued, in seconds since the
+    epoch; ``number`` is the queue's entry the run came from, None for a record of an earlier
+    session.
     """
 
     entry: Entry | None = None
     record: Path | None = None
     place: int = 0
     at: float | None = None
+    number: int | None = None
 
     @property
     def key(self) -> str:
@@ -776,39 +780,46 @@ class Listed:
 
 
 def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
-    """Return each run of the study once, the newest first: its entries not ended, then its records.
+    """Return each run of the study once, the newest first.
 
-    An ended entry is listed as its record, found by the folder its run wrote. A run's place counts
-    the records from the oldest, then the entries in the queue's order.
+    A run is a record, or an entry of the queue that is the study's own run: one not ended, or
+    ended with no record the study holds. An ended entry whose run wrote a record is listed as that
+    record. A run's place counts from the oldest, by when it was queued, a record no entry of the
+    queue wrote by when it was written; a sweep's point and a rebuild are not counted. The queue's
+    line names a run by the same place (:func:`queue_places`).
     """
     folders = model.project.runs.of(model.name)
-    written = {folder: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
-    dated = sorted(folders, key=lambda folder: written[folder])
-    waiting = [entry for entry in study_entries(model, queue, every=True) if not entry.ended]
-    records = [
-        Listed(record=folder, place=place, at=written[folder])
-        for place, folder in enumerate(dated, start=1)
-    ]
-    entries = [
-        Listed(entry=entry, place=place, at=entry.queued)
-        for place, entry in enumerate(waiting, start=len(dated) + 1)
-    ]
-    return [*reversed(entries), *reversed(records)]
+    written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
+    by_name = {folder.name: folder for folder in folders}
+    # Each run with the time it is ordered by and the entry's number, which breaks a tie.
+    ordered: list[tuple[float, int, Listed]] = []
+    for entry in queue.entries:
+        if not entry.counted or entry.study != model.name:
+            continue
+        directory = None if entry.run is None else entry.run.directory
+        folder = by_name.pop(Path(directory).name, None) if entry.ended and directory else None
+        found = (
+            Listed(entry=entry, at=entry.queued, number=entry.number)
+            if folder is None
+            else Listed(record=folder, at=written[folder.name], number=entry.number)
+        )
+        ordered.append((entry.queued, entry.number, found))
+    for name, folder in by_name.items():
+        ordered.append((written[name], 0, Listed(record=folder, at=written[name])))
+    ordered.sort(key=lambda each: each[:2])
+    placed = [replace(found, place=place) for place, (_, _, found) in enumerate(ordered, start=1)]
+    return placed[::-1]
 
 
-def entry_record(model: StudyModel, entry: Entry) -> Path | None:
-    """Return the record an ended entry's run wrote, or None where it wrote none the study holds."""
-    written = None if entry.run is None else entry.run.directory
-    if written is None:
-        return None
-    return next(
-        (
-            folder
-            for folder in model.project.runs.of(model.name)
-            if folder.name == Path(written).name
-        ),
-        None,
-    )
+def queue_places(project: Project, queue: Queue) -> dict[int, int]:
+    """Return the place in its study of each run of the queue that *Runs* lists, by entry number."""
+    studies = dict.fromkeys(entry.study for entry in queue.entries if entry.counted)
+    places: dict[int, int] = {}
+    for study in studies:
+        for row in listed_runs(StudyModel(project, study, queue), queue):
+            if row.number is not None:
+                places[row.number] = row.place
+    return places
 
 
 def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:

@@ -56,7 +56,7 @@ WB-100; REV-261's, REV-263's and REV-275's placings; the record
 | D5. The study as a graph | Study setup's view *Study*: a box for each model, the charge map, the solve and each output, drawn by the plugin as HTML and SVG, each a button. No graph library | Ruled by the author, RUL-8.10-2 |
 | D6. A variable's unit | *New variable* holds a name, a value or an expression, and a unit box. Empty is dimensionless; an unknown unit is refused at the box | Ruled by the author, RUL-8.10-3 |
 | D7. Sweep | A row an axis, its removal asked first; *Run sweep* held with its reason; the view *Points*, a table. The plan and its forecast are built once a showing, for the files as they stand and the queue's ended runs | WB-46; REV-261; REV-263's finding 13; decided by the plan |
-| D8. Runs | Three areas: *Convergence*; *Rungs*, a table under it; *Runs*, a table at their right, each run once, its bias, current and conductance each a column with its prefix. A row picked shows its convergence; a running run's plot follows each Newton step | Ruled by the author, RUL-8.10-1 |
+| D8. Runs | Three areas: *Convergence*; *Rungs*, a table under it; *Runs*, a table at their right, each of the study's own runs once, one ended with no record its own row, *failed* with its cause or *stopped*, its bias, current and conductance each a column with its prefix. A row picked shows its convergence, and a run picked from its queue line stays picked while the queue holds it; a running run's plot follows each Newton step | Ruled by the author, RUL-8.10-1, RUL-8.10-6 |
 | D9. A run's queue line, its result | The line opens Runs on that run. *Result*, live link 4, waits for the tree of results: the line keeps its result's folder | WB-45, WB-61; decided by the plan |
 | D10. *New study* | The frame's: a + at the head of *Studies* in the tree, and a command, open its dialog, labels beside boxes. *Create study* is held until a name is typed | WB-46; REV-261; decided by the plan |
 | D11. Another item opened | A served write's answer may name a `tool` beside `select`: the host shows that tool's suite and selects its row. Overview's models and the graph's boxes use it. *Charge map* asks first where it changes the continuum model's pairing | FR-33; WB-32; decided by the plan |
@@ -214,8 +214,11 @@ them:
 
 - `graph(model)`: the boxes, each with what it opens, and the lines; the charge map's box holds its question
   where `molecular_for` differs from the study's model.
-- `listed_runs(model, queue)`: each entry of the study that has not ended, the newest first, then each record, the
-  newest first, read once. An ended entry is its record's row, found by `entry.run.directory`.
+- `listed_runs(model, queue)`: each of the study's own runs once, the newest first, read once: a record, an entry
+  of the queue marked `counted` while it has not ended, and one ended with no record the study holds. An ended entry
+  whose run wrote a record is its record's row, found by `entry.run.directory`. A run's place counts from the
+  oldest, a run of the queue by when it was queued, a record no entry wrote by when it was written; `queue_places`
+  gives `FrameSide.queue` the same places for the queue's lines (RUL-8.10-6).
 - `planned(model, ended)`: the plan and its forecast, kept by project and study while the texts of the sweep's,
   the study's and its three models' files and `ended`, the count of the queue's ended entries, stand;
   `forget(model)` drops them, and today's pane calls it as it draws Sweep.
@@ -349,7 +352,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 |---|---|---|---|---|
 | `tests/tier1/test_study_runs.py` | 1 | VER-44 | On a `ConvergenceModel` fed as the file's replay test feeds its own: 83 steps tick x at 0, 20, 40, 60 and 80; 20 decades tick at every third, none added | Exact |
 | `tests/tier1/test_meso.py`, `test_meso_charge.py` | 1 | VER-60 | `ResidueCharges.at`'s kept values stand, and it calls `volume_density`, counted through a wrapper, once | The files' own |
-| `tests/tier1/test_gui_study_side.py`, new | 1 | None, as above | On `states.boot("solved")`, no browser: `set` writes the study's file, a reset restores it; `listed_runs` gives an entry not ended and each record a row, an ended entry none beside its record; `planned` builds once over two reads, and again after a file's change, an ended entry and `shown`; a step added to a queued entry's convergence makes `Opened.run_due` name `study:run`, each time, and an ended entry nothing; the charge map's box holds a question only where the pairing differs | Exact |
+| `tests/tier1/test_gui_study_side.py`, new | 1 | None, as above | On `states.boot("solved")`, no browser: `set` writes the study's file, a reset restores it; `listed_runs` gives an entry not ended and each record a row, an ended entry none beside its record, an ended entry with no record its own row, kept picked and *failed* or *stopped*, and the queue's line the row's place, a sweep's point not counted; `planned` builds once over two reads, and again after a file's change, an ended entry and `shown`; a step added to a queued entry's convergence makes `Opened.run_due` name `study:run`, each time, and an ended entry nothing; the charge map's box holds a question only where the pairing differs | Exact |
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102 (p), new | As it states, on the file's fixture plugin and its state `charged-tube` | Exact |
 | `tests/tier1/test_gui_study.py`, new | 1 | VER-108, new | As it states, on `gui_study.py:served`, which serves `solved` as `gui_physics.py:served` serves its state | Exact |
 

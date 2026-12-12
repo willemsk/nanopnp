@@ -14,9 +14,10 @@ from nanopnp.api.project import Project
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.runs import run_place, sweep_file
+from nanopnp.gui.web.runs import sweep_file, sweep_label
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.web.study import StudyModel, listed_runs
+from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.study import (
@@ -64,16 +65,22 @@ class Bench:
     def model(self) -> StudyModel:
         return StudyModel(self.project, self.name, self.opened.bench.queue)
 
-    def entry(self, status: str = "waiting") -> Entry:
+    def entry(self, status: str = "waiting", *, counted: bool = True) -> Entry:
         queue = self.opened.bench.queue
         entry = queue.add(f"{self.name} run", run=RunModel())
         entry.study = self.name
+        entry.counted = counted
         if status != "waiting":
             queue.set(entry, status)  # type: ignore[arg-type]
         return entry
 
     def due(self) -> tuple[str, ...]:
         return self.opened.run_due(now=_far())
+
+    def queue_labels(self) -> dict[int, str]:
+        sent = FrameSide(self.opened, lambda: None).queue(self.context())
+        assert isinstance(sent, dict)
+        return {each["number"]: each["label"] for each in sent["entries"]}
 
 
 def _far() -> float:
@@ -169,7 +176,7 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
         f"Run 2, {queued.day} {queued:%b %H:%M}",
         f"Run 1, {written.day} {written:%b %H:%M}",
     ]
-    assert run_place(queue, bench.project, bench.name) == len(rows) + 1
+    assert bench.queue_labels()[waiting.number] == f"{bench.name} run 2"
     table = bench.side.runs(bench.context(), bench.item)
     assert isinstance(table, dict)
     assert table["columns"] == ["Run", "State", "Bias", "Current", "Conductance"]
@@ -187,6 +194,51 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
+
+
+def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench: Bench) -> None:
+    # A sweep's point is not counted, and a run ended before its record keeps its place.
+    model = bench.model()
+    queue = bench.opened.bench.queue
+    first = bench.entry()
+    point = bench.entry(counted=False)
+    point.label = sweep_label(bench.name, 0, 2)
+    second = bench.entry()
+    queue.set(first, "failed", "refused")
+    rows = listed_runs(model, queue)
+    assert [(row.key, row.place) for row in rows] == [
+        (f"entry:{second.number}", 3),
+        (f"entry:{first.number}", 2),
+        (rows[-1].key, 1),
+    ]
+    labels = bench.queue_labels()
+    assert labels[first.number] == f"{bench.name} run 2"
+    assert labels[second.number] == f"{bench.name} run 3"
+    assert labels[point.number] == point.label
+
+
+def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: Bench) -> None:
+    # Its queue line opens it, not the newest record, and the tree does not call the study solved.
+    model = bench.model()
+    queue = bench.opened.bench.queue
+    refused = bench.entry()
+    queue.set(refused, "failed", "refused")
+    bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=refused.number)
+    picked = bench.side.picked(model)
+    assert picked is not None
+    assert picked.key == f"entry:{refused.number}"
+    table = bench.side.runs(bench.context(), bench.item)
+    assert isinstance(table, dict)
+    assert table["picked"] == [f"entry:{refused.number}"]
+    assert table["rows"][0][1] == "failed, a check refused it"
+    states = bench.side.states(bench.context(), bench.item)
+    assert isinstance(states, dict)
+    assert states["study:runs"] == {"state": "blocked", "word": "failed"}
+    stopped = bench.entry()
+    queue.drop(stopped)
+    states = bench.side.states(bench.context(), bench.item)
+    assert isinstance(states, dict)
+    assert states["study:runs"] == {"state": "blocked", "word": "stopped"}
 
 
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(
