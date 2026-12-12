@@ -3,8 +3,8 @@ id: REV-8.10-4
 title: An ended run with no record has no row in Runs, and its queue line opens another run
 area: interface
 severity: medium
-status: open
-ruling: 'found by WP8.10''s review (finding 2); it moves D8 and the plan''s listed_runs, so the author rules it; fix it with REV-8.10-3'
+status: fixed
+ruling: 'found by WP8.10''s review (finding 2); it moves D8 and the plan''s listed_runs, so the author rules it; fix it with REV-8.10-3; the author pulled it in after the review and it is fixed in `e6393e47`: an ended entry with no record listed as its own row, failed or stopped with its cause, kept picked while the queue holds it (RUL-8.10-6, WB-98, WB-102)'
 ---
 
 # REV-8.10-4: An ended run with no record has no row in Runs, and its queue line opens another run
@@ -20,3 +20,5 @@ opens another run's convergence, and the tree's state says the older record's *s
 *Recommendation:* with REV-8.10-3, list such an entry as its own row, *failed* or *stopped* with its cause, and keep
 it picked while its queue line names it. It moves D8 and the plan's `listed_runs`, and its state, cause and place
 change the tree's state and REV-8.10-3's count.
+
+*Fixed* in `e6393e47`, on the author's ruling RUL-8.10-6, as recommended.

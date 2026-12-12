@@ -3,8 +3,8 @@ id: REV-8.10-3
 title: A run's place in its queue line and in Runs is one count
 area: interface
 severity: medium
-status: open
-ruling: 'found by WP8.10''s review (finding 1); it moves RUL-8.10-5, which states the place as a recount, so the author rules it; fix it with REV-8.10-4'
+status: fixed
+ruling: 'found by WP8.10''s review (finding 1); it moves RUL-8.10-5, which states the place as a recount, so the author rules it; fix it with REV-8.10-4; the author pulled it in after the review and it is fixed in `e6393e47`: one count names a run in its queue line and in Runs, a sweep''s points and a rebuild not counted (RUL-8.10-6, WB-98, WB-102)'
 ---
 
 # REV-8.10-3: A run's place in its queue line and in Runs is one count
@@ -22,3 +22,5 @@ number.
 *Recommendation:* build the queue line's name from `listed_runs` when the queue is sent (`FrameSide`'s `EntryView`),
 so one count names both, and leave a sweep's points and a rebuild out of that count, as their records are. Do it with
 [REV-8.10-4](REV-8.10-4.md); the fix moves RUL-8.10-5.
+
+*Fixed* in `e6393e47`, on the author's ruling RUL-8.10-6, as recommended.

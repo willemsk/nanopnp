@@ -10,8 +10,8 @@ study* a plus at the head of *Studies*, and Runs' convergence, rungs and every r
 (RUL-8.10-1 to RUL-8.10-5; ADR-004's *Plugins*; IF-09; FR-33; QR-13, QR-16; WB-98 to WB-102). The host gains `app:show-tool`
 and `app:ask`, a write's `tool` and a queue entry's `tool`, version 0. VER-108 passes in `tests/tier1/test_gui_study.py`,
 VER-102 (p), VER-44 and VER-60 in their files. REV-261 and REV-262 are fixed, REV-263 and REV-275 in part, REV-8.10-1
-fixed; REV-8.10-2 waits for WP8.16, REV-8.10-3 and REV-8.10-4 for the author. Live: the plan's `listed_runs` and
-RUL-8.10-5's place, which those two move.
+fixed; REV-8.10-2 waits for WP8.16; REV-8.10-3 and REV-8.10-4, pulled in by the author after the review, are fixed
+(RUL-8.10-6): a run's place one count in its queue line and in *Runs*, an ended run with no record its own row.
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
@@ -346,6 +346,15 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > ended run with no record listed as its own row; both move RUL-8.10-5 or D8, so they are the author's, to be fixed
   > together. Not measured: no log in the review's worktree.
 
+  > **Outcome — the two left to the author, pulled in and fixed.** The author: "Let's pull in the two open REVs now."
+  > RUL-8.10-6 takes the review's recommendation on each, amending RUL-8.10-1's list and RUL-8.10-5's count, with
+  > WB-98, WB-102, VER-108 (j) and D8 (`e6393e47`). `listed_runs` counts the study's own runs, an entry marked
+  > `counted` by when it was queued and a record no entry wrote by when it was written, a sweep's point and a rebuild
+  > not counted; `FrameSide.queue` names each line by the same place (`queue_places`), and `run_place` is gone. An
+  > entry ended with no record is its own row, *failed* with its cause or *stopped*, kept picked while the queue holds
+  > it. `test_gui_study_side.py` 10 and `test_gui_study.py` 17 pass, the browser required; VER-108 (j) now asserts
+  > the line's name, "Run n of <study>", is the marked row's place. REV-8.10-3 and REV-8.10-4 are fixed.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
@@ -364,4 +373,4 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 
 ### Open questions
 
-None: D5, D6 and D8 are ruled (RUL-8.10-1 to RUL-8.10-3).
+None: D5, D6 and D8 are ruled (RUL-8.10-1 to RUL-8.10-3, D8 amended by RUL-8.10-6).
