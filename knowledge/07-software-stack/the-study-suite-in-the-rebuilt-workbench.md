@@ -39,8 +39,8 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
 - **An ended queue entry is its record's row, or its own.** *Runs* lists the study's own runs once: an entry of
   the queue while it has not ended, and after it ends where its run wrote no record the study holds, *failed* or
   *stopped* with its cause; an ended entry whose run wrote a record is that record's row, found by its run's
-  folder. A picked entry stays picked while the queue holds it, so its queue line never opens another run
-  (RUL-8.10-6).[^plan]
+  folder. A picked entry of these stays picked while the queue holds it, so a study run's queue line never opens
+  another run (RUL-8.10-6).[^plan]
   [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
   [tested: test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked]
 - **A run's place is counted once, not stored.** No record holds a run's number. `listed_runs` counts the study's

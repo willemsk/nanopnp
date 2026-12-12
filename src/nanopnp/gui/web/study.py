@@ -748,8 +748,8 @@ class Listed:
     An entry is listed while it has not ended, and after it ends where its run wrote no record the
     study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
     oldest, 1; ``at`` is when the record was written or the entry queued, in seconds since the
-    epoch; ``number`` is the queue's entry the run came from, None for a record of an earlier
-    session.
+    epoch; ``number`` is the queue's entry the run came from, None for a record no entry of the
+    queue wrote.
     """
 
     entry: Entry | None = None
