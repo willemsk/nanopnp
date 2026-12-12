@@ -60,6 +60,9 @@ class Entry:
     said
         When the log last said something about the entry, in seconds since the epoch; None where
         it never did.
+    tool
+        The tool, ``<plugin>:<noun>``, the entry's line opens under its item; empty where the line
+        selects the item alone.
     """
 
     number: int
@@ -76,6 +79,7 @@ class Entry:
     cause: Cause | None = None
     item: str = ""
     said: float | None = None
+    tool: str = ""
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""

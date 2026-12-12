@@ -141,6 +141,9 @@ class EntryView(BaseModel):
         The project item it builds or runs, ``<kind>/<name>``; empty where it names none.
     result
         A finished run's folder, relative to the project's; empty where it has none.
+    tool
+        The tool the entry's line opens under its item, ``<plugin>:<noun>``; empty where the line
+        selects the item alone.
     """
 
     number: int
@@ -153,6 +156,7 @@ class EntryView(BaseModel):
     time: float | None
     item: str
     result: str
+    tool: str
 
 
 class QueueView(BaseModel):
@@ -404,6 +408,7 @@ class FrameSide:
                 time=entry.said,
                 item=entry.item,
                 result=_result_of(entry, self.opened.bench.project),
+                tool=entry.tool,
             )
             for entry in held.entries
         ]

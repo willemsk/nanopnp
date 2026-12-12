@@ -191,7 +191,14 @@ export type Suite = string;
  * returns: the host calls the read with `item` and `tool`, and the write with `{root, item, tool}` and one of
  * `{field, value}`, `{field, file}`, `{field, reset: true}` and `{action}`; a refusal shows at the field, or for
  * an action in a notice. A write that answers `{select: "<kind>/<name>"}` has the host select that item, as a
- * variant just saved. The host reads a served form again after its own write and on each of `topics`.
+ * variant just saved; one that answers `{select, tool: "<plugin>:<noun>"}` has the host run `app:show-tool` with
+ * them, which shows that tool's suite and selects its row under the item. The host reads a served form again after
+ * its own write and on each of `topics`.
+ *
+ * Two of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the tool's
+ * suite and selects its row under the item, and `app:ask` with `{question, label?}` asks the question in the host's
+ * dialog, its confirming button named `label`, and resolves true once it is confirmed and false where it is
+ * cancelled.
  */
 export interface Tool {
   /** `<plugin>:<noun>`, for example `example:settings`. */
@@ -208,7 +215,9 @@ export interface Tool {
    * The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. `states`, where
    * given, is called with `item` and returns a `ToolState` by tool id; the host reads it again on `topics`.
    * `shown`, where given, is a write the host sends `{root, item, tool}` each time the tool's row is selected, so
-   * that views the tools share can follow the tool shown.
+   * that views the tools share can follow the tool shown; where the row was selected by `app:show-tool` given an
+   * `entry`, as a queue's line does, the next `shown` carries it too, `{root, item, tool, entry}`, the number of the
+   * queue's entry.
    */
   served?: { read: string; write: string; states?: string; shown?: string };
   /** The views the tool opens for the item, with their subjects; the first is brought forward. */

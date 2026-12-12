@@ -63,6 +63,8 @@ export interface Entry {
   item: string;
   /** A finished run's folder, relative to the project's; empty where it has none. */
   result: string;
+  /** The tool, `<plugin>:<noun>`, the entry's line opens under its item; empty where the line selects the item alone. */
+  tool: string;
 }
 
 export interface QueueView {
