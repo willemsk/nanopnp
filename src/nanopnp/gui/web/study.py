@@ -459,11 +459,12 @@ def value_hint(value: StudyValue) -> str:
     """Return the sentence under a study's value: who sets it and what the other gives."""
     default = default_of(value.path)
     if value.study is not None and value.kind != "study":
-        return f"The study's own. The {value.kind} model gives {text_of(value.model)}."
+        return f"Set by the study; the {value.kind} model gives {text_of(value.model)}."
     if value_mark(value) is not None and value.kind != "study":
-        return f"Set in the {value.kind} model. The default is {text_of(default)}."
+        # The field's own default is the model's value: the case's default is said apart from it.
+        return f"The {value.kind} model sets it; unset, it is {text_of(default)}."
     if value.kind == "study" and default is not None:
-        return f"The study's own. The default is {text_of(default)}."
+        return f"Set by the study; unset, it is {text_of(default)}."
     return ""
 
 
