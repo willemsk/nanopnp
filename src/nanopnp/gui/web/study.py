@@ -21,7 +21,7 @@ from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
 from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
-from nanopnp.gui.web.fields import FIELDS, UNITS
+from nanopnp.gui.web.fields import FIELDS, UNITS, output_label
 from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
@@ -570,7 +570,7 @@ def graph(model: StudyModel) -> Graph:
         GraphBox(
             id=f"output:{output}",
             column=3,
-            label=output.replace("_", " ").capitalize(),
+            label=output_label(output),
             holds="output",
             field="outputs",
         )

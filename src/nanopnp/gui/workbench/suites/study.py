@@ -15,7 +15,7 @@ from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.builds import REFUSED
-from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, plain
+from nanopnp.gui.web.fields import FIELDS, UNITS, label_of, output_label, plain
 from nanopnp.gui.web.physics import field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.runs import (
@@ -897,10 +897,8 @@ def _run_cells(look: Look, row: Listed) -> list[str]:
     cells = [DASH] * len(RUN_COLUMNS)
     cells[1] = run_state(row)[1]
     if row.entry is not None:
+        # The stage and the rung a run reached stand in the form and the queue's line.
         cells[0] = row.entry.label
-        progress = "" if row.entry.run is None else row.entry.run.progress_line()
-        if progress:
-            cells[1] = f"running, {progress}"
         return cells
     directory = row.record
     if directory is None:
@@ -1110,9 +1108,9 @@ class _Form:
         rows = [
             TableRow(
                 id=word,
-                label=word.replace("_", " ").capitalize(),
+                label=output_label(word),
                 pressed=word in chosen,
-                actions=[Action(id=f"output:{word}", label=word.replace("_", " ").capitalize())],
+                actions=[Action(id=f"output:{word}", label=output_label(word))],
             )
             for word in options_at("outputs") or ()
         ]
@@ -1224,7 +1222,7 @@ class _Form:
                     actions=[
                         Action(
                             id=f"remove-variable:{name}",
-                            label=f"Remove {name}",
+                            label="Remove variable",
                             icon="remove",
                             confirm=f"The variable {name} is removed from the study. A value "
                             "that uses it is refused until it is set again.",
@@ -1302,7 +1300,7 @@ class _Form:
                         actions=[
                             Action(
                                 id=f"remove-axis:{index}",
-                                label=f"Remove axis {label}",
+                                label="Remove axis",
                                 icon="remove",
                                 confirm=f"The axis over {label} is removed from the sweep.",
                             )

@@ -8,7 +8,7 @@ from typing import Literal
 
 from nanopnp.gui.web.screens import CORRECTED
 
-__all__ = ["FIELDS", "UNITS", "Field", "label_of", "plain"]
+__all__ = ["FIELDS", "NAMED", "OUTPUTS", "UNITS", "Field", "label_of", "output_label", "plain"]
 
 UNITS = {
     "molar": "M",
@@ -130,6 +130,29 @@ FIELDS: dict[str, Field] = {
 }
 """Every value a suite's tool sets, by case path."""
 
+NAMED = {
+    "geometry.analyte.shape": "Analyte shape",
+    "geometry.analyte.a_nm": "Analyte semi-axis a",
+    "geometry.analyte.b_nm": "Analyte semi-axis b",
+    "geometry.analyte.z_nm": "Analyte centre, z",
+    "geometry.analyte.charge_e": "Analyte charge",
+    "geometry.pore.shape": "Pore shape",
+    "charge.smearing.sharpness": "Smearing sharpness",
+    "charge.smearing.grid_spacing_nm": "Smearing grid spacing",
+    "charge.smearing.axis_cutoff_nm": "Smearing axis cut-off",
+    "charge.dielectric_transition_nm": "Dielectric transition width",
+    "numerics.mesh.wall_for_concentration_M": "Wall size's concentration",
+    "numerics.nonlinear.strategy": "Newton strategy",
+    "numerics.nonlinear.damping": "Newton damping",
+    "numerics.nonlinear.max_iter": "Newton steps at most",
+    "numerics.nonlinear.rtol": "Newton relative tolerance",
+    "numerics.linear.solver": "Linear solver",
+}
+"""The label of each case value no tool's field sets whose last part reads poorly as words."""
+
+OUTPUTS = {"eof_rate": "Electro-osmotic flow rate"}
+"""The words of each output whose name reads poorly in words."""
+
 ION_LEAVES = {"z": "charge number"}
 """An ion's values as words, by their leaf under ``electrolyte.species.<k>``."""
 
@@ -143,6 +166,8 @@ def label_of(path: str) -> str:
     found = FIELDS.get(path)
     if found is not None:
         return found.label
+    if path in NAMED:
+        return NAMED[path]
     parent, _, last = path.rpartition(".")
     # A row of a table the forms set by key is labelled as its row's box is.
     if parent == "physics.names":
@@ -159,6 +184,14 @@ def label_of(path: str) -> str:
         return f"{words[:1].upper()}{words[1:]} of edit {int(index) + 1}"
     leaf = last.replace("_", " ")
     return leaf[:1].upper() + leaf[1:]
+
+
+def output_label(word: str) -> str:
+    """Return the words an output of a study is shown under."""
+    if word in OUTPUTS:
+        return OUTPUTS[word]
+    words = word.replace("_", " ")
+    return words[:1].upper() + words[1:]
 
 
 # The prefixes of the specification's identifiers and its records' alone: a plugin's own words,
