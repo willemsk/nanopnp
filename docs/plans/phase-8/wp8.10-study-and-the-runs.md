@@ -263,7 +263,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 - [x] 1. The seam: the interface's additions, `queue.py`'s and `frame.py`'s `tool`, `suites/study.py`'s names,
   `SIDES`, `web/plugins/study/plugin.json` (D2, D9, D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 2. The host, `web/src/frame/` and `gui/workbench/frame.py`: `app:show-tool`, `app:ask`, *New study*;
+- [x] 2. The host, `web/src/frame/` and `gui/workbench/frame.py`: `app:show-tool`, `app:ask`, *New study*;
   `docs/guide/plugins.md`, the example (D9 to D11); done when `tests/tier1/test_gui_frame.py`,
   `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass. **Executor:** main
 - [ ] 3. The logic in `gui/web/study.py`, `study_tools.py` calling it; `gui/convergence.py`, `runs.py`,
