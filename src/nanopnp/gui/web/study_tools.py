@@ -77,6 +77,7 @@ from nanopnp.gui.web.tools import (
 from nanopnp.io.case_paths import case_fields
 from nanopnp.io.models import MODEL_KINDS, Kind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.variables import unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
 from nanopnp.sweep.document import Axis
@@ -543,8 +544,8 @@ class _StudyPane(_Pane[StudyModel]):
                 ui.label("").classes("mark")
                 ui.label(name).classes("field-label")
                 said = entry.get("expression", entry.get("value"))
-                unit = entry.get("unit", "dimensionless")
-                ui.label(f"{_text(said)} {'' if unit == 'dimensionless' else unit}".strip())
+                unit = unit_symbol(str(entry.get("unit", "dimensionless")))
+                ui.label(f"{_text(said)} {unit}".strip())
                 ui.button(
                     icon="sym_o_close", on_click=lambda _, n=name: self.set_variable(n, None, "")
                 ).props(f'flat dense aria-label="Remove variable {name}"')
