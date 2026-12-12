@@ -1,24 +1,28 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.09 delivered and merged, the
-last as `v0.9.0-alpha.7`; the rebuild planned as WP8.03 to WP8.19.** Navigation; `SPECIFICATION.md` governs; an unmerged branch is not
-shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
+last as `v0.9.0-alpha.7`; the rebuild planned as WP8.03 to WP8.19; WP8.10, Study and the runs, planned on 12
+December 2026, its plan's pull request waiting for the merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
+branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
 ## In brief
 
-**What changes.** Meso, the fourth suite of the new workbench, is merged: Density, Outline and Charge map under a
-continuum model, the molecule cut at the axis, a subunit's wedge of the charge, and a failing check said in plain
-words at its place on the map. The next package, Study, gives the runs and their graphs the same frame, and opens
-the charge map from a graph.
+**What changes.** Study is the fifth suite planned for the new workbench. Select a study and four tools stand under
+it: Overview, Study setup, Sweep and Runs. Overview shows the three models, the physics a run uses, each value in its
+unit, and what is set and by whom. As you ruled, Study setup draws the study as a graph in the workbench's own
+style, each box a button that opens its part, and a new variable takes its unit in a box beside its value. Runs
+shows the convergence plot with the rungs under it and every run of the study once, in a table at its right; a
+running run's plot follows each solver step. New study is a plus at the head of Studies in the tree.
 
-**Cost.** Planning is one session; the build, a carried session as for Meso. Nothing new to install.
+**Cost.** One carried session, 12 to 16 agent hours, and about five times you act: the three questions, the plan's
+merge, the digest's cards and the package's merge.
 
-**What could go wrong.** Study reads the runs the solver wrote, so a moved project's solved run, which draws no field
-on the mesh yet, shows in its plan as a gap. Each risk shows at the plan's review.
+**What could go wrong.** A run's link to its result waits for the tree of results; until then its line names the
+result's folder. The graph stands in four fixed columns, so many outputs give a tall drawing; a card shows it for
+your verdict.
 
-**Your call.** Start WP8.10's plan. *Recommendation:* start it; Meso is merged and its open items belong to later
-packages.
+**Your call.** The merge of the plan's pull request. *Recommendation:* merge it; your three answers are in it.
 
 ## Position
 
@@ -32,5 +36,8 @@ packages.
   [WP8.08](wp8.08-molecular.md) and [WP8.09](wp8.09-meso.md), the last as `v0.9.0-alpha.7`: VER-101 to VER-107 pass. Open: REV-8.06-1 to
   REV-8.06-3 and REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls), REV-8.08-1 and REV-8.08-3
   (WP8.17), REV-8.09-1 (WP8.12), REV-274's points 1, 3 and 5 (WP8.14, WP8.16), REV-8.05-2 (Phase 10).
-- **Next:** plan WP8.10, Study and the runs (REV-261 to REV-263; REV-275's points 5 and 6), `/np-plan`.
-- **Waiting on the author:** nothing.
+- **WP8.10, Study and the runs, is planned** ([its plan](wp8.10-study-and-the-runs.md);
+  [RUL-8.10-1 to RUL-8.10-3](../../../specification/history/wp8.10-study-and-the-runs.md)): nine items, serial. It
+  takes REV-261, REV-263, REV-262's list in Study setup and REV-275's points 1, 5 and 6; VER-108 is its clause.
+- **Next:** `/np-plan wp 8.10 review`; then, after the plan's merge, `/np-implement wp 8.10`.
+- **Waiting on the author:** the merge of the plan's pull request.

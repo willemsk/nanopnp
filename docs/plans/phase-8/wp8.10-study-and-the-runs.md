@@ -1,47 +1,59 @@
 # WP8.10 — Study and the runs
 
-**Status: a draft, its decisions put to the author; not started.** Drafted and grounded at `e9470c2` on 12 December
-2026 by Fable 5.2 at high effort. Lanes where they pay, by the author. The In brief, the implementation details, the
-work items, the verification rows and what is out of scope follow the author's answers on D5, D6 and D8.
-
-Inherits the Phase 8 plan's entry, [WP8.09's shared views and work off the queue](wp8.09-meso.md), [WP8.06's served
-tools and exposed values](wp8.06-physics.md), [WP8.04's frame, queue and log](wp8.04-the-frame.md) and [the design
-document](../../design/workbench.md).
+**Status: planned, not started.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
+on 12 December 2026 by Fable 5.2 at high effort. Inherits the Phase 8 plan's entry, [WP8.09](wp8.09-meso.md),
+[WP8.06](wp8.06-physics.md), [WP8.04](wp8.04-the-frame.md) and [the design document](../../design/workbench.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
 
+## In brief
+
+**What changes.** Study is the fifth suite in the new workbench. Select a study and four tools stand under it:
+Overview, Study setup, Sweep and Runs. Overview shows the three models, the physics a run uses, each value in its
+unit, as 50 mV, and what is set and by whom. Study setup lists every value in one box of rows and, as you ruled,
+draws the study as a graph in the workbench's own style, each box a button that opens its part; a new variable
+takes its unit in a box beside its value. Runs, as you ruled, shows the convergence plot with the rungs under it
+and every run of the study once, in a table at its right; a running run's plot follows each solver step, and a
+run's line in the queue opens it there. New study is a plus at the head of Studies in the tree.
+
+**Cost.** One carried session, 12 to 16 agent hours, and about five times you act: the three questions, this plan's
+merge, the digest's cards and the package's merge.
+
+**What could go wrong.** A run's link to its result waits for the tree of results; until then its line names the
+result's folder. The graph stands in four fixed columns, so many outputs give a tall drawing; a card shows it for
+your verdict. A plot that follows every solver step could slow the page in a long run; the measures on a running
+run would show it.
+
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change.
+
 ## Execution brief
 
-**Scope.** The Phase 8 plan's WP8.10 entry: Study's move, Overview, Study setup, Sweep and Runs, with REV-261,
-REV-262's list in Study setup, REV-263, and REV-275's point 1's *More values*, the rest of its point 5 and its
-point 6. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; IF-09, FR-30, FR-31, FR-33 to FR-35,
-FR-39; QR-13, QR-16; WB-16, WB-28, WB-29, WB-32, WB-35, WB-45, WB-46, WB-52, WB-61, WB-75 to WB-86; RUL-P8.3-1,
-RUL-P8.3-4, RUL-P8.3-5, RUL-8.06-1 to RUL-8.06-3; criteria 3, 4, 8 and 11 (K1 to K4, K11, C3). **To amend with the
-plan:** VER-108, new, and Appendix A; a `WB-` row per ruling and the design document's Study rows; ADR-004's
-*Plugins* for the interface's additions; REV-261's, REV-263's and REV-275's placings; the record
+**Scope.** The Phase 8 plan's WP8.10 entry: Study's move, with REV-261, REV-263, REV-262's list in Study setup
+and REV-275's points 1, 5 and 6. **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; IF-09, FR-30,
+FR-31, FR-33 to FR-35, FR-39; QR-13, QR-16; WB-35, WB-45, WB-46, WB-52, WB-75 to WB-86; RUL-P8.3-4; the marks K1 to
+K4, K11 and C3. **Amended with the plan:** VER-108, new, and Appendix A; VER-102 (p); ADR-004's *Plugins*; WB-98 to
+WB-100; REV-261's, REV-263's and REV-275's placings; the record
 `specification/history/wp8.10-study-and-the-runs.md`.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. One logic, two shells | What `_StudyPane` decides without NiceGUI moves to `gui/web/study.py`, which both shells call | RUL-P8.3-1; WP8.09's D1; decided by the plan |
-| D2. The tools | Four served tools of a plugin `study` under a study: Overview, Study setup, Sweep, Runs. Runs' row says the newest run's state, *no run*, *running*, *solved* or *stopped*; the others say none. No picker of the study: the tree selects it | WB-29, WB-75; decided by the plan |
-| D3. Overview | The form: the three models, each opened from its row; the physics a run uses, each value in its unit with its prefix and who sets it; the sweep and the runs, a line each; the boundary conditions as mathematics; *Run study*. The view *Case*, a table of each value the models and the study set, with who sets it; *Show the whole case* adds each default | WB-46; REV-261; decided by the plan |
-| D4. Study setup's values | *Models*; *Outputs*, a table of toggles; *Continuation*; each model's exposed values and the study's own as one box of rows, the field's label first and the name beside it, each a field of its schema's kind; *More values*, a choice that adds such a field, a registered word a choice | WB-35, WB-76, WB-77; REV-262; REV-275's point 1; decided by the plan |
-| D5. The study as a graph | **The author's, asked.** How Study setup's view draws the models, the charge map, the solve and the outputs. Recommended: the workbench's own drawing, each box a button, with no new dependency | RE1; REV-261 |
-| D6. A variable's unit | **The author's, asked.** How *New variable* takes its unit. Recommended: a unit box beside the value | REV-263's finding 11 |
-| D7. Sweep | The form: *Combine rows as*; a row an axis, its values typed, its removal asked first; *Add axis*; *Run sweep*, held with its reason. The view *Points*, a table. The plan and its forecast are built once for the files as they stand and the study's ended runs, not at each move of the queue | WB-46; REV-261's guard; REV-263's finding 13; decided by the plan |
-| D8. Runs | **The author's, asked.** Where the convergence, the rungs and the study's runs stand. Recommended: three areas, the plot with *Rungs* under it and *Runs* at its right. Under every option: one list holds each run once, waiting, running or recorded, its bias, current and conductance each in a column with its prefix; a row picked shows its convergence; a running run's plot follows each Newton step | WB-45; REV-275's point 5 |
-| D9. A run's queue line, its result | A run's line in the queue opens Runs on that run. *Result*, live link 4, waits for the tree of results: the line keeps its result's folder | WB-45, WB-61; WP8.12; decided by the plan |
-| D10. *New study* | The frame's: a + at the head of *Studies* in the tree, and a command, open the frame's dialog, its labels beside its boxes; *Create study* is held until a name is typed | WB-46; REV-261; decided by the plan |
-| D11. Another item opened | A served write's answer may name a `tool` beside `select`: the host shows that tool's suite and selects its row. Overview's models and the graph's boxes use it. *Charge map* asks first where the continuum model is built over another molecular model than the study's | FR-33; WB-32; decided by the plan |
-| D12. The review items' other points | The convergence plot's ticks step by 1, 2 or 5 times a power of ten, its decades evenly; *Stop exposing* asks first in every suite; a value with no range says *no limit set*; four glossary terms. REV-263's finding 12 stands as built, 14 lapses with today's Meso pane, 15 is one call over the near atoms. The true minus is WP8.16's | REV-261, REV-263, REV-275; decided by the plan |
-| D13. Verification, the fixture, the digest | VER-108, new, on the state `solved`. `study.states.json` holds a running run, the log filtered by it and *More values*' solver, each in the dark theme too. The digest's *before* is today's Study | Criteria 3, 4, 8; RUL-P8.3-5; REV-275's point 6; decided by the plan |
-| D14. Lanes | Judged once the items are drafted | RUL-p722-1 |
-
-Fourteen rows: the suite holds four tools, six views, the frame's dialog and three review items.
+| D1. One logic, two shells | What `_StudyPane` decides without NiceGUI moves to `gui/web/study.py`; both shells call it | RUL-P8.3-1; decided by the plan |
+| D2. The tools | Four served tools of a plugin `study` under a study. Runs' row says the newest run's state: *no run*, *waiting*, *running*, *solved* or *stopped*. The tree selects the study: no picker | WB-29, WB-75; decided by the plan |
+| D3. Overview | The three models, each opened from its row; the physics a run uses, each value with its unit's prefix and who sets it. The view *Case* tables the values set; *Show the whole case* adds the defaults | WB-46; REV-261; decided by the plan |
+| D4. Study setup's values | Each exposed value and each of the study's own is a row of one box: its field's label, its name, a field of its schema's kind. *More values*, a choice, adds such a field. *Outputs* is a table of toggles | WB-35, WB-76, WB-77; REV-262; REV-275's point 1; decided by the plan |
+| D5. The study as a graph | Study setup's view *Study*: a box for each model, the charge map, the solve and each output, drawn by the plugin as HTML and SVG, each a button. No graph library | Ruled by the author, RUL-8.10-2 |
+| D6. A variable's unit | *New variable* holds a name, a value or an expression, and a unit box. Empty is dimensionless; an unknown unit is refused at the box | Ruled by the author, RUL-8.10-3 |
+| D7. Sweep | A row an axis, its removal asked first; *Run sweep* held with its reason; the view *Points*, a table. The plan and its forecast are built once a showing, for the files as they stand and the queue's ended runs | WB-46; REV-261; REV-263's finding 13; decided by the plan |
+| D8. Runs | Three areas: *Convergence*; *Rungs*, a table under it; *Runs*, a table at their right, each run once, its bias, current and conductance each a column with its prefix. A row picked shows its convergence; a running run's plot follows each Newton step | Ruled by the author, RUL-8.10-1 |
+| D9. A run's queue line, its result | The line opens Runs on that run. *Result*, live link 4, waits for the tree of results: the line keeps its result's folder | WB-45, WB-61; decided by the plan |
+| D10. *New study* | The frame's: a + at the head of *Studies* in the tree, and a command, open its dialog, labels beside boxes. *Create study* is held until a name is typed | WB-46; REV-261; decided by the plan |
+| D11. Another item opened | A served write's answer may name a `tool` beside `select`: the host shows that tool's suite and selects its row. Overview's models and the graph's boxes use it. *Charge map* asks first where it changes the continuum model's pairing | FR-33; WB-32; decided by the plan |
+| D12. The review items' other points | The convergence plot's ticks step by 1, 2 or 5 times a power of ten, its decades evenly. *Stop exposing* asks first in every suite. A value with no range says *no limit set*. Four glossary terms. REV-263's finding 12 stands as built, 14 lapses with today's Meso pane, 15 is one call. The true minus is WP8.16's | REV-261, REV-263; decided by the plan |
+| D13. Verification, the fixture, the digest | VER-108, new, on the state `solved`. `study.states.json` holds a running run, the log filtered by it and *More values*' solver, each in dark too. The deviations' and the on-mesh shots wait for WP8.12, which first draws a result. The digest's *before* is today's Study | RUL-P8.3-5; REV-275's point 6; decided by the plan |
+| D14. Lanes | Serial | 880 minutes, against 775 with lanes A (item 3) and B (item 2): under a quarter saved; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -95,10 +107,10 @@ Facts at `e9470c2`.
 
 **D6.**
 
-- `Project.studies.set_variable(name, variable, value=, expression=, unit="dimensionless")`; `set_variable` of the
-  pane passes no unit. `io/variables.py:_check_unit` refuses a unit the units library does not know; a variable at
-  a field is refused where its dimension differs, and converted where it matches: an ångström at a nanometre's field
-  holds (`tests/tier1/test_study.py`).
+- `Project.studies.set_variable(name, variable, value=, expression=, unit="dimensionless")`; each call of the
+  pane's `set_variable` passes an empty unit. `io/variables.py:_check_unit` refuses a unit the units library does
+  not know; a variable at a field is refused where its dimension differs, and converted where it matches: an
+  ångström at a nanometre's field holds (`tests/tier1/test_study.py`).
 
 **D7.**
 
@@ -167,7 +179,128 @@ Facts at `e9470c2`.
 - `.claude/scripts/gui/meso.states.json` holds `servers`, `macros`, `states`, `keys` and `measures`;
   `render_workbench.py --kit` runs it.
 
+### Implementation details
+
+**The interface** (item 1), version 0, in `workbench-api.d.ts` and the example's copy:
+
+```ts
+// A served write's answer: {select?: string; tool?: string} — with `tool`, the host runs app:show-tool
+// Tool.served.shown: takes {root, item, tool, entry?} — the number of the queue's entry whose line opened the tool
+// Commands: app:show-tool {item, tool, entry?}; app:ask {question, label?}, true once confirmed, false where cancelled
+```
+
+`queue.Entry` gains `tool: str = ""`, `frame.py:EntryView` sends it, and `runs.py:_queued` sets `study:runs`.
+
+**The host** (item 2). `app:show-tool` shows the tool's suite as `showField` does, then calls `selectItem(item,
+tool)`; given `entry`, the tool's next `shown` carries it, and no `shown` holds the key otherwise. `served.ts` runs
+it on an answer's `tool`, and `BottomPanel.tsx:Queue`'s link where the entry names one. `app:ask` wraps
+`store.askFirst`. *New study*: `store.ts:Dialog` gains `new-study`; `Dialogs.tsx` draws a name and a choice of the
+project's models of each kind, *Create study* held, with its reason, until a name is typed and each kind has a
+model; `Rail.tsx` draws a button +, named *New study*, in the head of *Studies*; `app:new-study` opens the dialog.
+`FrameSide.new_study(root, name, molecular, continuum, physics)` calls `Project.studies.new` inside `refused`, names
+`frame.py`'s project topics and answers `{select: "study/<name>", tool: "study:overview"}`.
+
+**The logic** (item 3). `gui/web/study.py` gains *Grounding*'s D1 list as functions of a `StudyModel`, and with
+them:
+
+- `graph(model)`: the boxes, each with what it opens, and the lines; the charge map's box holds its question
+  where `molecular_for` differs from the study's model.
+- `listed_runs(model, queue)`: each entry of the study that has not ended, the newest first, then each record, the
+  newest first, read once. An ended entry is its record's row, found by `entry.run.directory`.
+- `planned(model, ended)`: the plan and its forecast, kept by project and study while the texts of the sweep's,
+  the study's and its three models' files and `ended`, the count of the queue's ended entries, stand;
+  `forget(model)` drops them, and today's pane calls it as it draws Sweep.
+
+`ConvergenceModel.ticks` steps from the lowest decade by the least whole stride that gives at most `limit` ticks,
+and adds none. `convergence_chart` steps x by the least of 1, 2 and 5 times a power of ten that gives at most eight
+steps: 83 steps tick at 0, 20, 40, 60 and 80. `glossary.GLOSSARY` gains *Sweep*, *Wave*, *Continuation* and
+*Variable*. `served.range_text`, `tools.py`'s range words and both shells' *From* and *To* hints say *no limit
+set*; `Exposing.section`'s *Stop exposing* gains `confirm`. `kernel.volume_density` takes an array for `r_i`,
+`z_i` and `width_nm`, its arithmetic unchanged, and `ResidueCharges.at` calls it once.
+
+**The side** (item 5). `gui/workbench/suites/study.py:StudySide(opened)`, each read inside `keyed_once`:
+
+```text
+reads   tools()  pane(item, tool)  states(item)  case(study)  graph(study)  points(study)  runs(study)
+        convergence(study)  rungs(study)
+writes  set(root, item, tool, field=None, value=None, reset=False, action=None)
+        shown(root, item, tool, entry=None)  pick(root, study, key=None)  open(root, study, box)
+```
+
+It holds, by project and study, what no file holds: the whole case shown, the run picked, by `entry:<number>` or
+`record:<folder>`, and the adders' typed boxes. A write of a file calls `file_changed(context, TOPIC)`, `TOPIC`
+being `study:study`. Each tool's topics are `TOPIC` and `frame:queue`; *Convergence* and *Rungs* read again on
+`study:run` too. `shown`, *Run study* and *Run sweep* give `Opened.later` a call, keyed by project and study, that
+compares the followed run's state, bands and steps as `_StudyPane.follow_run` does, returns `study:run` where they
+moved, and arms itself again while an entry of the study has not ended. `shown` drops `planned`'s and, given
+`entry`, picks that run. `states` maps the first row of `listed_runs` to `empty`, `building`, `built` or `blocked`
+under D2's words. `open` writes `set_built_with` for the charge map where the pairing differs, and answers `select`
+with `tool`, the suite's first of `screens.SUITES` or `meso:charge`, or `field`.
+
+| Tool | Its form | Its views |
+|---|---|---|
+| Overview | *Models*, a row a kind: the model's name, *Open*. *Physics*, a row a path of `PHYSICS_SHOWN`: its label, `Look.text` of the resolved value in `unit_of`'s unit, who sets it. *Sweep* and *Runs*, a line each. *Boundary conditions*, each role's of `role_conditions`, between `$` signs. *Show the whole case*, a toggle. *Run study*, primary, held with the refusal's first line | *Case*, `views:table`: the leaves of `Case.dumps(set_only=True)`, or of `dumps()`, each with its value and who sets it |
+| Study setup | *Models*, a choice a kind. *Outputs*, a row a word of `options_at("outputs")`, a toggle. *Continuation*. *Values*, a row a `StudyValue`: `fields.label_of(path)`, then its name, the model that exposes it and its range; its default the model's value. *Variables*, a row each: its value or expression, its unit, *Remove*, asked first; *New variable*'s name, value and unit, and *Add variable*, held until the first two are typed. *More values*: a choice of the paths `_offered` passes, a label two paths share said with its section; the path chosen is a field, a choice where `options_at` gives it words, else of its default's type, and once set a row of *Values* | *Study*, `study:graph` |
+| Sweep | *Combine rows as*, `SWEEP_MODES`. A row an axis: its values as text, *Remove axis* with `confirm`. *Add axis*, a choice of `axis_paths`. The plan's points and waves and its forecast, a line each. *Run sweep*, held with its reason | *Points*, `views:table`: a column an axis, *Wave*, *State* |
+| Runs | *Run study*. The picked run's lines: its state, the stage it reached, its threads, its convergence's headline. *Cancel run* while it runs | *Convergence*, `views:plot` of `convergence_chart`; *Runs*, `views:table`, `beside: right`, picked by `pick`; *Rungs*, `views:table` of `rung_rows`, `beside: down` |
+
+*Runs*' columns are *Run*, *State*, *Bias*, *Current*, *Conductance*, *Threads* and *Recorded*, each quantity
+`Look.text(value, unit_of(name).pint)`.
+
+**The plugin** (item 5). `web/plugins/study/index.ts` registers the tools as `meso/index.ts` does and the view kind
+`study:graph`: four columns, the models, the charge map, the solve and the outputs, each box a `<button>` with
+its label and what it holds, the lines an SVG behind them in `currentColor`, drawn again when the box or the
+theme changes. A press runs `app:ask` where the box holds a question, then writes `open` and runs `app:show-tool`
+or `app:show-field` on its answer.
+
+**The measures and the digest** (items 7 to 9). `study.states.json`, on `solved`: each tool; the whole case; the
+solver chosen in *More values*; a variable with its unit; the graph; a record picked; *New study*'s dialog; a run
+running; the log filtered by it; the last two and the solver in dark too; one at 2560; Runs at 600 px. K1 to
+K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the *before* today's Study.
+
+### Work items
+
+- [ ] 1. The seam: the interface's additions, `queue.py`'s and `frame.py`'s `tool`, `suites/study.py`'s names,
+  `SIDES`, `web/plugins/study/plugin.json` (D2, D9, D11); done when `uv run just web` and
+  `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+- [ ] 2. The host, `web/src/frame/` and `gui/workbench/frame.py`: `app:show-tool`, `app:ask`, *New study*;
+  `docs/guide/plugins.md`, the example (D9 to D11); done when `tests/tier1/test_gui_frame.py`,
+  `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass. **Executor:** main
+- [ ] 3. The logic in `gui/web/study.py`, `study_tools.py` calling it; `gui/convergence.py`, `runs.py`,
+  `glossary.py`; `suites/served.py`, `gui/web/tools.py`; `charge/kernel.py`, `plot/data.py` (D1, D7, D8, D12);
+  done when `tests/tier1/test_study_runs.py`, `tests/tier1/test_gui_screens.py`,
+  `tests/tier1/test_gui_physics_side.py`, `tests/tier1/test_charge_kernel.py`, `tests/tier1/test_meso.py` and
+  `tests/tier1/test_meso_charge.py` pass. **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. Study's side, `gui/workbench/suites/study.py`, and `web/plugins/study/index.ts` (D2 to D11); done when
+  `uv run just web`, `tests/tier1/test_gui_study_side.py` and `tests/tier1/test_gui_plugins.py` pass.
+  **Executor:** main
+- [ ] 6. VER-108's test, with `tests/tier1/gui_study.py` (D13); done when `tests/tier1/test_gui_study.py` passes.
+  **Executor:** main
+- [ ] 7. The measures over `.claude/scripts/gui/study.states.json`, each fault fixed, K4's walk, REV-261's and
+  REV-275's points checked (D12, D13); done when `docs/design/audit/wp8.10.json` holds each mark. **Executor:**
+  main, the walk `np-reviewer`
+- [ ] 8. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+- [ ] 9. The verdicts collected, a fault fixed, a wish a review item for WP8.16; done when each card has its
+  verdict. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_study_runs.py` | 1 | VER-44 | On a `ConvergenceModel` fed as the file's replay test feeds its own: 83 steps tick x at 0, 20, 40, 60 and 80; 20 decades tick at every third, none added | Exact |
+| `tests/tier1/test_meso.py`, `test_meso_charge.py` | 1 | VER-60 | `ResidueCharges.at`'s kept values stand, and it calls `volume_density`, counted through a wrapper, once | The files' own |
+| `tests/tier1/test_gui_physics_side.py` | 1 | None: a core mechanism | On the file's project, a value exposed in each of Physics', Continuum's and Molecular's forms: *Stop exposing* holds a question, an assertion a suite; no range reads *no limit set* | Exact |
+| `tests/tier1/test_gui_study_side.py`, new | 1 | None, as above | On `states.boot("solved")`, no browser: `set` writes the study's file, a reset restores it; `listed_runs` gives an entry not ended and each record a row, an ended entry none beside its record; `planned` builds once over two reads, and again after a file's change, an ended entry and `shown`; a step added to a queued entry's convergence makes `Opened.run_due` name `study:run`, each time, and an ended entry nothing; the charge map's box holds a question only where the pairing differs | Exact |
+| `tests/tier1/test_gui_frame.py` | 1 | VER-102 (p), new | As it states, on the file's fixture plugin and its state `charged-tube` | Exact |
+| `tests/tier1/test_gui_study.py`, new | 1 | VER-108, new | As it states, on `gui_study.py:served`, which serves `solved` as `gui_physics.py:served` serves its state | Exact |
+
+### Out of scope
+
+- *Result*, live link 4, the shot of the deviations and the shots of a field on the mesh (REV-275's points 2 and
+  6): WP8.12. The true minus in every suite's numbers (REV-261): WP8.16.
+- Today's Study pane and its Mermaid removed: WP8.13.
+
 ### Open questions
 
-Three, asked before the plan is written: D5, the study as a graph; D6, a variable's unit; D8, where a run's
-convergence, its rungs and the study's runs stand.
+None: D5, D6 and D8 are ruled (RUL-8.10-1 to RUL-8.10-3).
