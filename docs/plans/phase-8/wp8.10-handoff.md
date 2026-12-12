@@ -1,42 +1,44 @@
 # WP8.10 hand-off
 
-**Step**: implement, item 7: the author's answer to 2.4.6 (REV-8.10-1) built and recorded; `REVIEW` handed back
-for np-reviewer to walk 2.4.6 again. Item 7 stays unticked until that walk reads it pass.
+**Step**: implement, items 7 and 8 done; the digest's round 1 built and committed, handed back as `PUBLISH` for the
+main session to publish. Item 9, the verdicts, waits for the author's marks.
 
 **Done**
 
-- `88adb69` fix: Study labels eleven settings shown alone by what they are (WP8.10 item 7):
-  `suites/study.py`'s `SAID_ALONE` and `study_label`, read by `_more_offered` and `_values`; RUL-8.10-4 in
-  `specification/history/wp8.10-study-and-the-runs.md` and its `.holds.yaml`; WB-101 and the Study setup row in
-  `docs/design/workbench.md`; VER-108 (c) and D4 amended; REV-8.10-1 `status: fixed`; `K4`'s `ruling` set in
-  `docs/design/audit/wp8.10.json`, `met: false` until the walk; the side test
-  `test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row`.
+- `393cc42` docs: WP8.10's K4 met (WP8.10 item 7)
+- `94fab0b` docs: WP8.10 item 7 done, its Outcome
+- `bf6aa05` docs: the records of WP8.10: guide, QR-16's row, changelog, knowledge, review items (WP8.10 item 8)
+- `8317cb4` docs: the digest of WP8.10, round 1 (WP8.10 item 8)
+- `9918b49` docs: WP8.10 item 8 ticked
 
 **Measured**
 
-- `test_gui_study.py` and `test_gui_study_side.py` with the browser required, after `uv run just web`: 26 passed in
-  69 s (`-n 4 --dist load`).
+- K1 over the 13 states at `bf6aa05`, after every fix of the walk: 0 of 26 runs failing, no page error
+  (`render_workbench.py --kit … --only k1 --shots`, about 2 min).
+- `uv run just docs` passes, built in 10 s.
 
 **Decided**
 
-- The author's answer, recorded as RUL-8.10-4: "Fix here, name the section (Recommended)": "Only these eleven
-  settings get a label that says what they are, such as 'Mesh size at the protein' or 'Symmetry axis'. The other 78
-  keep their short labels, in the list and in the rows alike."
-- The eleven labels: Symmetry axis; Global mesh size; Mesh size at the protein, in the electrolyte, at the outer
-  boundary, on the axis in the pore, at the wall; Mesh boundary layer; Equations solved (`physics.model`); Wall
-  distance measured from; Cap on the wall distance.
-- No `/np-gui render`: no rendered state draws one of the eleven, which stand only in the closed *More values* list
-  and in a row once chosen; the reviewer's walk reads them in Chromium.
+- The digest's topic is `study`. Its *before* is today's Study shot by a scratch script over `render_shell.py`'s own
+  `launch` and `entry`, the classic server on `--state solved` at 1440 × 900, light: the four tools, the whole case,
+  *New study*, the solver chosen and a run picked; kept with the kit's shots in `/home/user/nanopnp/.git/wp8.10/`
+  (`classic/`, `kit/`). `picks.json`'s `earlier` reads `classic/index.json` there.
+- The describe and crop-check steps (`publish.md` steps 2 and 6) were done by eye: a helper starts no sub-agent.
+- REV-262 is `status: fixed`; REV-261, REV-263 and REV-275 stay `accepted`, fixed in part.
 
 **Open**
 
-None.
+None for the author until the marks. Three faults seen and put to the author on cards, not fixed: *Case*'s paths
+cut by an ellipsis while the view has room (`case`); *Runs*' Threads and Recorded past the right edge at 1440
+(`runs-table`); the log's run line naming the study's absolute path (`log`). Left for item 9 or WP8.16, not on a
+card: *Rungs*' polite readout says its count at each rung of a followed run; the shared views log "there is no open
+view" when a tool's views close during a read; an unset value's hint reads "the continuum model gives unset"; the
+whole case writes `{}` for an empty mapping and `0 m` for the membrane's centre.
 
 **Next**
 
-1. With the reviewer's walk of 2.4.6 a pass: in `docs/design/audit/wp8.10.json` set `K4` `met: true`, `pass` 40,
-   `fail` 0, `failing` [], `level_AA` 17/0/7, and add the walk again to its `about`, as `wp8.09.json` does for item
-   10b; amend `docs/design/audit/wp8.10-criteria.md`'s 2.4.6 row; commit as `docs: WP8.10's K4 met (WP8.10 item 7)`.
-   With a fault found, fix it first (the reviewer may have).
-2. Add item 7's Outcome to `docs/plans/phase-8/wp8.10-study-and-the-runs.md`, tick item 7 in its own commit, and go
-   on at item 8.
+The main session lands, then publishes
+`/tmp/claude-0/s/995683941482/scratchpad/gallery/study/` as `.claude/skills/np-gui/publish.md` steps 7 and 8 say,
+recording the URL in `/tmp/claude-0/s/995683941482/scratchpad/gallery/study/url`. Once the author has marked the
+cards, the next helper reads `.claude/skills/np-gui/collect.md`, hands back `MARKS` for its step 1, and with the
+rows goes on at item 9 of `docs/plans/phase-8/wp8.10-study-and-the-runs.md`, as WP8.09's item 12 did.
