@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
@@ -88,7 +89,8 @@ def _start_on(browser: Browser, served: Served, suite: str | None) -> Any:  # no
 def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_styles(
     browser: Browser, served: Served
 ) -> None:
-    # Molecular, the first suite, opens its molecule at the start; Study opens no view.
+    # Molecular, the first suite, opens its molecule at the start; Study opens its Case table, whose
+    # chunk is the one view chunk the page may ask before the map opens.
     held = _start_on(browser, served, "study")
     page, errors, asked = opened(browser, served)
     try:
@@ -99,7 +101,9 @@ def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_
         }
         allowed = {"index.js", "plugin.json", "views.css", "map/map.css", "plot/plot.css"}
         assert "index.js" in own
-        assert own <= allowed, own - allowed
+        extra = {name for name in own - allowed if re.fullmatch(r"view-[\w-]+\.js", name)}
+        assert len(extra) <= 1, extra
+        assert own <= allowed | extra, own - allowed - extra
         _opened_map(page)
         later = {urlsplit(url).path for url in asked if "/plugins/views/" in url}
         assert any(path.endswith(".js") and not path.endswith("/index.js") for path in later), later
