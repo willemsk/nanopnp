@@ -77,7 +77,12 @@ forms are plain data from `suites/meso.py`, which calls the logic the classic pa
   spacing, the bar cut its ends' texts; they wrap within their column, or the high end stands under the low under a
   narrow map, breaking between the number and its unit.[^walk]
   [tested: test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_map]
+- **A map with no layer kept the last one's bar.** While the deployed charge drew, the map's scene held no layer,
+  and its column, hidden by `hidden`, still showed the lattice's bar and worst planes under the note: the column's
+  `display: flex` outdoes the attribute, as the Molecular suite's filter box found. The column has its own `[hidden]`
+  rule, and the note stands in the plot's frame.[^review] [verified]
 
 [^plan]: WP8.09's plan, `docs/plans/phase-8/wp8.09-meso.md`: D1 to D14 and the Outcomes of items 6, 8, 9 and 10b.
 [^measures]: `docs/design/audit/wp8.09.json`, the marks C1, C2, P1 and P2 and `faults_fixed`, the measures of item 10.
+[^review]: `docs/design/reviews/2026-12-12-meso.md`, the round's verdicts and the fault fixed at item 12.
 [^walk]: `docs/design/audit/wp8.09-criteria.md`, K4's walk and its faults fixed, `def65c20` the last.

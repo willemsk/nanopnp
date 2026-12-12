@@ -286,6 +286,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const before = at.plot;
     at = layout(width, height, scene !== null && hasColumn(scene));
     Furniture.place(plot, at.plot);
+    // The note of a scene with no layer stands in the plot's frame, clear of the axes and the column.
+    Furniture.place(empty, at.plot);
     drawing.resize(at.plot.width, at.plot.height);
     if (holding && camera !== null) {
       // The plot keeps its top left corner as it resizes: each pixel keeps its point, so the held mark stays

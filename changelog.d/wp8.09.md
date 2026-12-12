@@ -1,5 +1,5 @@
 WP8.09: Meso, the fourth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-31, FR-33, FR-34; QR-13,
-QR-16; VER-102 (n), (o); VER-103 (n) to (p); VER-106 (m); VER-107; WB-93 to WB-96; RUL-8.09-1 to RUL-8.09-4; REV-266,
+QR-16; VER-102 (n), (o); VER-103 (n) to (p); VER-106 (m); VER-107; WB-93 to WB-97; RUL-8.09-1 to RUL-8.09-5; REV-266,
 REV-274, REV-8.08-2, REV-8.09-2, REV-8.09-3). The [plan](../docs/plans/phase-8/wp8.09-meso.md) records the work, [the
 record of the measures](../docs/design/audit/wp8.09.json) each mark, and [the audit](../docs/design/audit/wp8.09-criteria.md)
 Meso against WCAG 2.2.
@@ -13,7 +13,7 @@ Meso against WCAG 2.2.
   double click on an edge or the form, and deleted by Delete or the form; *Measure* marks each failed check's place on
   the map, *Residues* lists the residues the edit moves, and *Discard edit…* asks first. Charge map builds the charge
   through the queue, *Conservation* first in its form with every figure of the record; the map's scale opens on the
-  99th percentile, *Map range* changes it, and the overlay has a key. *One subunit* cuts the overlay to the subunit's
+  90th percentile, *Map range* changes it, and the overlay has a key. *One subunit* cuts the overlay to the subunit's
   wedge of the ring, and the form says so (RUL-8.09-2). A residue picked in the molecule, a row or a point of the map
   is picked in the other two, every copy. `nanopnp gui --classic` keeps today's Meso.
 - **Added**: a build stopped by one of the outline's six checks or of the twelve on a charge map's path, and each

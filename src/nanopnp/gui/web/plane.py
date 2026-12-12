@@ -1124,6 +1124,8 @@ NO_LATTICE = "The charge stores no lattice to draw: it is supplied on the mesh."
 NO_DEPLOYED = (
     "The deployed charge is read from the charge's run record. Build the charge map to write one."
 )
+DRAWING_DEPLOYED = "Drawing the deployed charge: the map shows it when the drawing ends."
+UNDRAWN_DEPLOYED = "The deployed charge is not drawn. Choose its layer again to draw it."
 
 
 def _charge_palette(positive: Literal["blue", "red"], *, dark: bool = False) -> list[str]:
@@ -1145,6 +1147,7 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
     image_url: str,
     positive: Literal["blue", "red"] = "blue",
     deployed: Path | None = None,
+    missing: str = NO_DEPLOYED,
     layer: Literal["lattice", "deployed"] = "lattice",
     picked: tuple[str, Sequence[tuple[float, float, float]]] | None = None,
     span: float | None = None,
@@ -1163,6 +1166,8 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
         ``&middle=dark``.
     deployed
         The file of the deployed charge per element, where one is drawn.
+    missing
+        What the map says where the deployed charge is asked for and ``deployed`` is None.
     picked
         The picked residue's key and its charged atoms, each ``(r_nm, z_nm, q_e)``.
     span
@@ -1179,7 +1184,7 @@ def charge_plane(  # noqa: PLR0913 - each a view's look, keyword alone
         extent = (r_low, r_high, z_low, z_high)
     if layer == "deployed":
         if deployed is None:
-            notes.append(NO_DEPLOYED)
+            notes.append(missing)
         else:
             drawn = deployed_layer(deployed, positive=positive, span=span)
             layers.append(drawn)
