@@ -416,6 +416,15 @@ dragged, C1 and C2 on *Map*. At most 4 feel and 12 change cards, the *before* to
   > bar, which a scene with no layer left shown; it now says the drawing runs, the column hides and the note stands
   > in the plot's frame. No note asked for anything, so no wish goes to WP8.16.
 
+  > **Outcome — the review.** [The report](../../code_reviews/wp8.09.md): nine findings, eight fixed, one refuted (a
+  > hand-off note's commit subject names the package, as the workflow gives it). Fixed: the classic Charge map's *One
+  > subunit* button, which the scene's address no longer carried; a measure still running when the edit changed marked
+  > the old loop's failures, now answered "The outline changed while it was measured. Measure it again."; a residue
+  > named alike by Density's rows, the pick and the map's rings in both shells; the nearest residues read off the
+  > event loop; a writes' value that is not finite refused; a loop's several closed spans counted; a negative shift
+  > worded up; six private docstrings dropped. Nothing left to the author. Measured: 2 sessions, 23 sub-agents, 11.6
+  > agent hours, 14 touches.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
