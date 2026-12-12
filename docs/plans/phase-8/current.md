@@ -13,11 +13,11 @@ plus at the head of Studies makes a study. The next package plans the results fi
 
 **Cost.** Planning is one session; the build, a carried session.
 
-**What could go wrong.** Two review items wait for you: a run's place can differ between its queue line and Runs, and
-a run that ended with no record has no row. Both change a ruling of this package.
+**What could go wrong.** Nothing waits on you but CI and the merge: the two review items you pulled in are fixed, a
+run's place one count in its queue line and in Runs, and a run that ended with no record its own row (RUL-8.10-6).
 
-**Your call.** Merge WP8.10's pull request once CI is green, and rule REV-8.10-3 and REV-8.10-4.
-*Recommendation:* merge, and fix both together in a later package, as the review recommends.
+**Your call.** Merge WP8.10's pull request once CI is green.
+*Recommendation:* merge.
 
 ## Position
 
@@ -32,8 +32,8 @@ a run that ended with no record has no row. Both change a ruling of this package
   REV-8.06-3 and REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls), REV-8.08-1 and REV-8.08-3
   (WP8.17), REV-8.09-1 (WP8.12), REV-274's points 1, 3 and 5 (WP8.14, WP8.16), REV-8.05-2 (Phase 10).
 - **WP8.10, Study and the runs, is delivered** ([its plan](wp8.10-study-and-the-runs.md);
-  [RUL-8.10-1 to RUL-8.10-5](../../../specification/history/wp8.10-study-and-the-runs.md)): VER-108 passes; its
-  digest ruled; [the review](../../code_reviews/wp8.10.md) fixed seven findings. Open: REV-8.10-2 (WP8.16),
-  REV-8.10-3 and REV-8.10-4 (the author).
+  [RUL-8.10-1 to RUL-8.10-6](../../../specification/history/wp8.10-study-and-the-runs.md)): VER-108 passes; its
+  digest ruled; [the review](../../code_reviews/wp8.10.md) fixed seven findings, and the two left to the author,
+  REV-8.10-3 and REV-8.10-4, are fixed on RUL-8.10-6. Open: REV-8.10-2 (WP8.16).
 - **Next:** plan WP8.11, the results file, `/np-plan`, once the pull request merges.
 - **Waiting on the author:** CI and the merge of WP8.10's pull request.
