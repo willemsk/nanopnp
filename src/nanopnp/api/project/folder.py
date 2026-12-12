@@ -145,7 +145,10 @@ class ProjectFolder:
                 "with a letter or a digit."
             )
         if name in self.file.names(kind) or self.path(kind, name).exists():
-            raise ProjectError(f"The project already holds a {kind} {name!r}.")
+            noun = kind if kind in ("study", "comparison") else f"{kind} model"
+            raise ProjectError(
+                f"The project already holds a {noun} named {name}. Choose another name."
+            )
 
     def input_path(self, kind: ItemKind, target: Path) -> str:
         """Return the path by which an item of ``kind`` names a file of the project's inputs."""
