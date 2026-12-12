@@ -1,28 +1,23 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.09 delivered and merged, the
-last as `v0.9.0-alpha.7`; the rebuild planned as WP8.03 to WP8.19; WP8.10, Study and the runs, planned and built on 12
-December 2026, its pull request waiting for the review.** Navigation; `SPECIFICATION.md` governs; an unmerged
+**Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.10 delivered; the rebuild
+planned as WP8.03 to WP8.19; WP8.10's pull request waits on CI and the merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
 ## In brief
 
-**What changes.** Study is the fifth suite planned for the new workbench. Select a study and four tools stand under
-it: Overview, Study setup, Sweep and Runs. Overview shows the three models, the physics a run uses, each value in its
-unit, and what is set and by whom. As you ruled, Study setup draws the study as a graph in the workbench's own
-style, each box a button that opens its part, and a new variable takes its unit in a box beside its value. Runs
-shows the convergence plot with the rungs under it and every run of the study once, in a table at its right; a
-running run's plot follows each solver step. New study is a plus at the head of Studies in the tree.
+**What changes.** Study, the fifth suite of the new workbench, is built and reviewed: Overview, Study setup, Sweep and
+Runs under a study, the study drawn as a graph of buttons, every run listed once and a running run followed, and a
+plus at the head of Studies makes a study. The next package plans the results file.
 
-**Cost.** One carried session, 12 to 16 agent hours, and about five times you act: the three questions, the plan's
-merge, the digest's cards and the package's merge.
+**Cost.** Planning is one session; the build, a carried session.
 
-**What could go wrong.** A run's link to its result waits for the tree of results; until then its line names the
-result's folder. The graph stands in four fixed columns, so many outputs give a tall drawing; a card shows it for
-your verdict.
+**What could go wrong.** Two review items wait for you: a run's place can differ between its queue line and Runs, and
+a run that ended with no record has no row. Both change a ruling of this package.
 
-**Your call.** The merge of the plan's pull request. *Recommendation:* merge it; your three answers are in it.
+**Your call.** Merge WP8.10's pull request once CI is green, and rule REV-8.10-3 and REV-8.10-4.
+*Recommendation:* merge, and fix both together in a later package, as the review recommends.
 
 ## Position
 
@@ -33,11 +28,12 @@ your verdict.
   ruled (WP8.01, WP8.02).
 - **Merged:** [WP8.03](wp8.03-the-ground.md), [WP8.04](wp8.04-the-frame.md),
   [WP8.05](wp8.05-the-shared-views.md), [WP8.06](wp8.06-physics.md), [WP8.07](wp8.07-continuum.md) and
-  [WP8.08](wp8.08-molecular.md) and [WP8.09](wp8.09-meso.md), the last as `v0.9.0-alpha.7`: VER-101 to VER-107 pass. Open: REV-8.06-1 to
+  [WP8.08](wp8.08-molecular.md) and [WP8.09](wp8.09-meso.md), the last as `v0.9.0-alpha.7`: VER-101 to VER-107 pass; WP8.10 follows its merge. Open: REV-8.06-1 to
   REV-8.06-3 and REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls), REV-8.08-1 and REV-8.08-3
   (WP8.17), REV-8.09-1 (WP8.12), REV-274's points 1, 3 and 5 (WP8.14, WP8.16), REV-8.05-2 (Phase 10).
-- **WP8.10, Study and the runs, is built** ([its plan](wp8.10-study-and-the-runs.md), its nine items ticked;
-  [RUL-8.10-1 to RUL-8.10-5](../../../specification/history/wp8.10-study-and-the-runs.md)). It
-  takes REV-261, REV-263, REV-262's list in Study setup and REV-275's points 1, 5 and 6; VER-108 is its clause.
-- **Next:** `/np-ship wp 8.10`: the review, then CI.
-- **Waiting on the author:** nothing until the ship's report; then the package's merge.
+- **WP8.10, Study and the runs, is delivered** ([its plan](wp8.10-study-and-the-runs.md);
+  [RUL-8.10-1 to RUL-8.10-5](../../../specification/history/wp8.10-study-and-the-runs.md)): VER-108 passes; its
+  digest ruled; [the review](../../code_reviews/wp8.10.md) fixed seven findings. Open: REV-8.10-2 (WP8.16),
+  REV-8.10-3 and REV-8.10-4 (the author).
+- **Next:** plan WP8.11, the results file, `/np-plan`, once the pull request merges.
+- **Waiting on the author:** CI and the merge of WP8.10's pull request.

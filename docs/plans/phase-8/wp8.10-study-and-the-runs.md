@@ -1,8 +1,17 @@
 # WP8.10 — Study and the runs
 
-**Status: implemented, its pull request waiting for the review.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
+**Status: delivered, 12 December 2026.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
 on 12 December 2026 by Fable 5.2 at high effort. Inherits the Phase 8 plan's entry, [WP8.09](wp8.09-meso.md),
 [WP8.06](wp8.06-physics.md), [WP8.04](wp8.04-the-frame.md) and [the design document](../../design/workbench.md).
+
+**Delivered.** Study in the new workbench, the plugin `study` over `gui/workbench/suites/study.py` and `gui/web/study.py`,
+the logic both shells call: Overview, Study setup, Sweep and Runs under a study, Study setup's graph of buttons, *New
+study* a plus at the head of *Studies*, and Runs' convergence, rungs and every run once, a running run followed
+(RUL-8.10-1 to RUL-8.10-5; ADR-004's *Plugins*; IF-09; FR-33; QR-13, QR-16; WB-98 to WB-102). The host gains `app:show-tool`
+and `app:ask`, a write's `tool` and a queue entry's `tool`, version 0. VER-108 passes in `tests/tier1/test_gui_study.py`,
+VER-102 (p), VER-44 and VER-60 in their files. REV-261 and REV-262 are fixed, REV-263 and REV-275 in part, REV-8.10-1
+fixed; REV-8.10-2 waits for WP8.16, REV-8.10-3 and REV-8.10-4 for the author. Live: the plan's `listed_runs` and
+RUL-8.10-5's place, which those two move.
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
@@ -322,7 +331,17 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > stands each top-level key's rows under a small header, a `TableScene`'s new `groups`, each row naming the rest of
   > its path, copied and filtered whole. The narrow page's wish is [REV-8.10-2](../../project/review/REV-8.10-2.md),
   > for WP8.16. K1 0 of 14 runs failing over `picked`, `runs`, `runs-2560`, `runs-600`, `overview`, `whole` and
-  > `running`; `test_gui_study.py` 17 and `test_gui_study_side.py` 10 pass, the browser required.
+  > `running`; `test_gui_study.py` 17 and `test_gui_study_side.py` 8 pass, the browser required.
+
+  > **Outcome — the review.** [The report](../../code_reviews/wp8.10.md): eleven findings, seven fixed, two refuted
+  > (the kept plan while the store changes; `app:ask` under the setting that skips questions) and two left to the
+  > author. Fixed: a `molecular_for` failure that *Charge map* swallowed, now refused with its reason; a failing
+  > `app:show-tool` after a write, in the queue's line and in *New study*, now falling back to selecting the item;
+  > private docstrings; `!r` in ten refusals; `remove-axis` past the last axis; six tests outside the test scope
+  > dropped, the plan's row for `test_gui_physics_side.py` with them. Left: [REV-8.10-3](../../project/review/REV-8.10-3.md),
+  > a run's place in its queue line and in *Runs* one count, and [REV-8.10-4](../../project/review/REV-8.10-4.md), an
+  > ended run with no record listed as its own row; both move RUL-8.10-5 or D8, so they are the author's, to be fixed
+  > together. Not measured: no log in the review's worktree.
 
 ### Verification
 
@@ -330,7 +349,6 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 |---|---|---|---|---|
 | `tests/tier1/test_study_runs.py` | 1 | VER-44 | On a `ConvergenceModel` fed as the file's replay test feeds its own: 83 steps tick x at 0, 20, 40, 60 and 80; 20 decades tick at every third, none added | Exact |
 | `tests/tier1/test_meso.py`, `test_meso_charge.py` | 1 | VER-60 | `ResidueCharges.at`'s kept values stand, and it calls `volume_density`, counted through a wrapper, once | The files' own |
-| `tests/tier1/test_gui_physics_side.py` | 1 | None: a core mechanism | On the file's project, a value exposed in each of Physics', Continuum's and Molecular's forms: *Stop exposing* holds a question, an assertion a suite; no range reads *no limit set* | Exact |
 | `tests/tier1/test_gui_study_side.py`, new | 1 | None, as above | On `states.boot("solved")`, no browser: `set` writes the study's file, a reset restores it; `listed_runs` gives an entry not ended and each record a row, an ended entry none beside its record; `planned` builds once over two reads, and again after a file's change, an ended entry and `shown`; a step added to a queued entry's convergence makes `Opened.run_due` name `study:run`, each time, and an ended entry nothing; the charge map's box holds a question only where the pairing differs | Exact |
 | `tests/tier1/test_gui_frame.py` | 1 | VER-102 (p), new | As it states, on the file's fixture plugin and its state `charged-tube` | Exact |
 | `tests/tier1/test_gui_study.py`, new | 1 | VER-108, new | As it states, on `gui_study.py:served`, which serves `solved` as `gui_physics.py:served` serves its state | Exact |
