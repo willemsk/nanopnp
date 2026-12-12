@@ -1,8 +1,21 @@
 # WP8.09 — Meso
 
-**Status: planned, not started.** Drafted and grounded at `8176eaa` on 11 December 2026 by Fable 5.2 at high
+**Status: delivered, 12 December 2026.** Drafted and grounded at `8176eaa` on 11 December 2026 by Fable 5.2 at high
 effort; finished on the author's answers at `96c6111` the same day by Fable 5.2 at high effort. Lanes where they
 pay, by the author: serial (D15).
+
+**Delivered.** Meso in the new workbench, the plugin `meso` over `gui/workbench/suites/meso.py` and `gui/web/meso.py`,
+the logic both shells call: Density, Outline and Charge map under a continuum model, sharing *Structure*, cut at the
+axis, *Map* and *Residues* (RUL-8.09-1); *One subunit*'s wedge of the overlay (RUL-8.09-2); the outline's and the
+charge's checks worded, their places marked (RUL-8.09-3); WCAG 2.2's three AA fails fixed (RUL-8.09-4); the charge
+map opening on the 90th percentile (RUL-8.09-5) (ADR-004's *Plugins*; IF-09; FR-31, FR-33, FR-34; QR-13, QR-16; WB-93
+to WB-97). VER-107 passes in `tests/tier1/test_gui_meso.py`, VER-102 (n), (o), VER-103 (n) to (p) and VER-106 (m)
+in their files. Every mark is met ([the record](../../design/audit/wp8.09.json); [the
+walk](../../design/audit/wp8.09-criteria.md)); the verdicts are in [their
+record](../../design/reviews/2026-12-12-meso.md). REV-266, REV-8.08-2, REV-8.09-2 and REV-8.09-3 are fixed, REV-274 in
+part; REV-8.09-1 waits for WP8.12. Live: a served tool's `shown`, an action's `confirm`, a third `beside` view, a
+map's chosen vertices, a scene's `switches`, version 0; `meso.states.json` is the measures' contract, `pore.py`'s
+continuum model `pore` its project.
 
 Inherits the Phase 8 plan's entry, [WP8.08](wp8.08-molecular.md), [WP8.07](wp8.07-continuum.md),
 [WP8.05](wp8.05-the-shared-views.md) and [the design document](../../design/workbench.md).
