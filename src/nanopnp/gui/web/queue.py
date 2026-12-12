@@ -68,6 +68,9 @@ class Entry:
     counted
         Whether the entry is a study's own run, which Study's *Runs* lists and counts; False for
         a sweep's point, a rebuild and a build.
+    point
+        Whether the entry is a sweep's point, which Study's *Runs* lists apart from the study's
+        runs, by its label and uncounted.
     """
 
     number: int
@@ -87,6 +90,7 @@ class Entry:
     tool: str = ""
     queued: float = field(default_factory=time.time)
     counted: bool = False
+    point: bool = False
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""

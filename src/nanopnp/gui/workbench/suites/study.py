@@ -43,6 +43,7 @@ from nanopnp.gui.web.study import (
     forget,
     graph,
     listed,
+    listed_points,
     listed_runs,
     models,
     offered,
@@ -157,6 +158,8 @@ WAVE_NOTE = (
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
+POINTS_GROUP = "The sweep's points"
+"""The header *Runs* sets over a sweep's points, apart from the study's runs."""
 DASH = "\N{EM DASH}"
 SAID_ALONE = {
     "structure.symmetry.axis": "Symmetry axis",
@@ -361,12 +364,16 @@ class StudySide:
         return scenes.table("Points", head, rows, notes=notes, topics=SCENE_TOPICS)
 
     def runs(self, context: Context, study: str, **_view: str) -> object:
-        """Return *Runs*: each run of the study once, the newest first, the picked one marked."""
+        """Return *Runs*: each run of the study once, the newest first, the picked one marked.
+
+        A sweep's points follow under a header of their own, each by its label.
+        """
         model = self.model(context, study)
         with model.keyed_once():
-            rows = listed_runs(model, self.opened.bench.queue)
+            rows = self.rows(model)
             picked = self.picked(model, rows)
             cells = [_run_cells(context.look, row) for row in rows]
+        points = any(row.point for row in rows)
         return scenes.table(
             "Runs",
             RUN_COLUMNS,
@@ -378,6 +385,7 @@ class StudySide:
             picked=[] if picked is None else [picked.key],
             pick=f"{NAME}/pick",
             context={"root": str(model.project.root), "study": model.name},
+            groups=[POINTS_GROUP if row.point else None for row in rows] if points else None,
         )
 
     def convergence(self, context: Context, study: str, **_view: str) -> object:
@@ -513,13 +521,18 @@ class StudySide:
 
     # -- the run followed ----------------------------------------------------------------------
 
-    def picked(self, model: StudyModel, rows: Sequence[Listed] | None = None) -> Listed | None:
-        """Return the run picked, else the newest run; None where the study has none.
+    def rows(self, model: StudyModel) -> list[Listed]:
+        """Return the rows of *Runs*: the study's runs, then its sweep's points, newest first."""
+        queue = self.opened.bench.queue
+        return [*listed_runs(model, queue), *listed_points(model, queue)]
 
-        An entry picked stays picked while the queue holds it: as its record once its run wrote
-        one, else as the entry, ended or not.
+    def picked(self, model: StudyModel, rows: Sequence[Listed] | None = None) -> Listed | None:
+        """Return the run picked, else the newest run, else the newest point; None for neither.
+
+        An entry picked stays picked while the queue holds it: a run as its record once it wrote
+        one, else as the entry, ended or not; a sweep's point as its entry.
         """
-        rows = listed_runs(model, self.opened.bench.queue) if rows is None else rows
+        rows = self.rows(model) if rows is None else rows
         key = self.held(model).picked
         if key is not None and key.startswith("entry:"):
             number = key.removeprefix("entry:")
@@ -857,11 +870,11 @@ def run_state(row: Listed | None) -> tuple[RowState, str]:
     """
     if row is None:
         return "empty", "no run"
-    if row.entry is not None and row.entry.ended:
+    if row.entry is not None and row.record is None and row.entry.ended:
         if row.entry.status == "done":
             return "blocked", "no record"
         return "blocked", "stopped" if row.entry.cause == "dropped" else "failed"
-    if row.entry is not None:
+    if row.entry is not None and row.record is None:
         return "building", "running" if row.entry.status == "running" else "waiting"
     if row.record is not None and "qoi" in reached(row.record):
         return "built", "solved"
@@ -974,13 +987,13 @@ def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
 def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceModel | None, str]:
     if row is None:
         return None, NO_RUN
-    if row.entry is not None:
-        run = row.entry.run
-        if run is None or not run.convergence.bands:
-            if row.entry.ended:
-                return None, "The run ended before its solve."
-            return None, "The run has not reached its solve yet."
+    run = None if row.entry is None else row.entry.run
+    if run is not None and run.convergence.bands:
         return run.convergence, ""
+    if row.entry is not None and row.record is None:
+        if row.entry.ended:
+            return None, "The run ended before its solve."
+        return None, "The run has not reached its solve yet."
     if row.record is None:
         return None, NO_RUN
     found = replayed(model, row.record)
@@ -993,11 +1006,12 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
 def _run_cells(look: Look, row: Listed) -> list[str]:
     cells = [DASH] * len(RUN_COLUMNS)
     cells[0] = row.name
-    cells[1] = _entry_state(row.entry) if row.entry is not None else run_state(row)[1]
     directory = row.record
     # An entry's stage and rung stand in the form and the queue's line.
-    if row.entry is not None or directory is None:
+    if directory is None:
+        cells[1] = _entry_state(row.entry) if row.entry is not None else run_state(row)[1]
         return cells
+    cells[1] = run_state(row)[1]
     stages = reached(directory)
     if "qoi" not in stages:
         cells[1] = (
@@ -1492,7 +1506,7 @@ class _Form:
         title = "No run"
         if row is None:
             lines.append(NO_RUN)
-        elif row.entry is not None:
+        elif row.entry is not None and row.record is None:
             entry = row.entry
             title = row.name
             lines.append(f"State: {_entry_state(entry)}.")
@@ -1500,6 +1514,8 @@ class _Form:
                 lines.append(
                     "It wrote no record; the log says why."
                     if entry.status == "failed"
+                    else "Its record is not in the sweep's folder."
+                    if row.point
                     else "Its record is not among the study's runs."
                 )
             progress = "" if entry.run is None else entry.run.progress_line()

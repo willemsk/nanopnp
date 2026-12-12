@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -54,6 +54,7 @@ __all__ = [
     "GraphBox",
     "Listed",
     "Planned",
+    "QueuePlaces",
     "StudyModel",
     "SweepMode",
     "axes",
@@ -65,6 +66,7 @@ __all__ = [
     "forget",
     "graph",
     "listed",
+    "listed_points",
     "listed_runs",
     "models",
     "offered",
@@ -743,13 +745,14 @@ def picked_run(model: StudyModel, queue: Queue, shown: int | None) -> Entry | No
 
 @dataclass(frozen=True)
 class Listed:
-    """One run of a study, listed once: a queue's entry, or a run record.
+    """One run of a study, listed once: a queue's entry, a run record, or a sweep's point.
 
     An entry is listed while it has not ended, and after it ends where its run wrote no record the
     study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
-    oldest, 1; ``at`` is when the record was written or the entry queued, in seconds since the
-    epoch; ``number`` is the queue's entry the run came from, None for a record no entry of the
-    queue wrote.
+    oldest, 1, and is 0 for a sweep's point, which is not counted; ``at`` is when the record was
+    written or the entry queued, in seconds since the epoch; ``number`` is the queue's entry the
+    run came from, None for a record no entry of the queue wrote. A point is listed by its entry,
+    with the record its run wrote once it wrote one.
     """
 
     entry: Entry | None = None
@@ -767,12 +770,19 @@ class Listed:
 
     @property
     def identifier(self) -> str:
-        """The record's folder as its first 12 characters; empty for an entry."""
-        return "" if self.entry is not None or self.record is None else self.record.name[:12]
+        """The record's folder as its first 12 characters; empty where no record is listed."""
+        return "" if self.record is None else self.record.name[:12]
+
+    @property
+    def point(self) -> bool:
+        """Whether the run is a sweep's point."""
+        return self.entry is not None and self.entry.point
 
     @property
     def name(self) -> str:
-        """The run's name, its place in the study and when it ran: ``Run 2, 12 Dec 14:03``."""
+        """The run's name: its place and when it ran, ``Run 2, 12 Dec 14:03``; a point's label."""
+        if self.entry is not None and self.entry.point:
+            return self.entry.label
         if self.at is None:
             return f"Run {self.place}"
         when = datetime.fromtimestamp(self.at)
@@ -785,8 +795,8 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     A run is a record, or an entry of the queue that is the study's own run: one not ended, or
     ended with no record the study holds. An ended entry whose run wrote a record is listed as that
     record. A run's place counts from the oldest, by when it was queued, a record no entry of the
-    queue wrote by when it was written; a sweep's point and a rebuild are not counted. The queue's
-    line names a run by the same place (:func:`queue_places`).
+    queue wrote by when it was written; a sweep's point (:func:`listed_points`) and a rebuild are
+    not counted. The queue's line names a run by the same place (:func:`queue_places`).
     """
     folders = model.project.runs.of(model.name)
     written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
@@ -811,15 +821,83 @@ def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
     return placed[::-1]
 
 
+def listed_points(model: StudyModel, queue: Queue) -> list[Listed]:
+    """Return the study's sweep points in the queue, the newest first, each by its entry.
+
+    An ended point whose run wrote its record is listed with it; a point is not counted.
+    """
+    found = [
+        Listed(entry=entry, record=_point_record(entry), at=entry.queued, number=entry.number)
+        for entry in queue.entries
+        if entry.point and entry.study == model.name
+    ]
+    return found[::-1]
+
+
+# The record an ended point's run wrote, in its sweep's folder; None before it wrote one.
+def _point_record(entry: Entry) -> Path | None:
+    directory = None if entry.run is None else entry.run.directory
+    if not entry.ended or directory is None:
+        return None
+    folder = Path(directory)
+    return folder if (folder / RUN_RECORD_FILENAME).is_file() else None
+
+
 def queue_places(project: Project, queue: Queue) -> dict[int, int]:
     """Return the place in its study of each run of the queue that *Runs* lists, by entry number."""
-    studies = dict.fromkeys(entry.study for entry in queue.entries if entry.counted)
     places: dict[int, int] = {}
-    for study in studies:
-        for row in listed_runs(StudyModel(project, study, queue), queue):
-            if row.number is not None:
-                places[row.number] = row.place
+    for study in dict.fromkeys(entry.study for entry in queue.entries if entry.counted):
+        places.update(_study_places(project, study, queue))
     return places
+
+
+def _study_places(project: Project, study: str, queue: Queue) -> dict[int, int]:
+    rows = listed_runs(StudyModel(project, study, queue), queue)
+    return {row.number: row.place for row in rows if row.number is not None}
+
+
+class QueuePlaces:
+    """:func:`queue_places` kept per study, counted again only where the study's runs moved.
+
+    A study's runs move where a record folder comes or goes, a ``run.json`` is written, or one of
+    its counted entries is queued or changes state.
+    """
+
+    def __init__(self) -> None:
+        self._kept: dict[tuple[Path, str], tuple[Hashable, dict[int, int]]] = {}
+
+    def __call__(self, project: Project, queue: Queue) -> dict[int, int]:
+        """Return the place in its study of each run of the queue that *Runs* lists."""
+        kept: dict[tuple[Path, str], tuple[Hashable, dict[int, int]]] = {}
+        places: dict[int, int] = {}
+        for study in dict.fromkeys(entry.study for entry in queue.entries if entry.counted):
+            key = (project.root, study)
+            seen = _runs_seen(project, study, queue)
+            found = self._kept.get(key)
+            if found is None or found[0] != seen:
+                found = (seen, _study_places(project, study, queue))
+            kept[key] = found
+            places.update(found[1])
+        self._kept = kept
+        return places
+
+
+# What a study's places are counted from: each record folder's name and run.json time, and
+# each counted entry's number and state. A scan and a stat each, no record read.
+def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
+    base = project.root / RUNS_FOLDER / study
+    written: list[tuple[str, int | None]] = []
+    for folder in sorted(base.iterdir()) if base.is_dir() else ():
+        try:
+            written.append((folder.name, (folder / RUN_RECORD_FILENAME).stat().st_mtime_ns))
+        except OSError:
+            written.append((folder.name, None))
+    entries = tuple(
+        (entry.number, entry.status)
+        for entry in queue.entries
+        if entry.counted and entry.study == study
+    )
+    return tuple(written), entries
 
 
 def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:
