@@ -61,7 +61,6 @@ from nanopnp.gui.web.study import (
     study_entries,
     sweep_rows,
     text_of,
-    value_hint,
     value_mark,
     written_axes,
 )
@@ -79,6 +78,7 @@ from nanopnp.gui.workbench.forms import (
     ToolState,
 )
 from nanopnp.gui.workbench.suites.served import (
+    NO_LIMIT,
     file_changed,
     project_of,
     range_text,
@@ -88,12 +88,13 @@ from nanopnp.io.case import CaseValidationError, asked
 from nanopnp.io.case_paths import UnknownCasePathError, case_fields, field_at, value_at
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
-from nanopnp.io.variables import known_unit
+from nanopnp.io.variables import known_unit, unit_symbol
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
 from nanopnp.pipeline.checks import options_at
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project import StudyValue
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context, Look
@@ -884,6 +885,31 @@ def _unit_text(unit: str) -> str:
     return "" if unit in ("", "dimensionless") else UNITS.get(unit, unit)
 
 
+def _value_line(value: StudyValue) -> str:
+    # One line across the row says it all: the cell under the box holds no words.
+    unit = _unit_text(value.unit)
+
+    def said(number: object) -> str:
+        return f"{text_of(number)} {unit}".strip()
+
+    default = default_of(value.path)
+    if value.study is not None and value.kind != "study":
+        given = "sets none" if value.model is None else f"gives {said(value.model)}"
+        who = f"set by the study; the {value.kind} model {given}"
+    elif value.kind == "study":
+        who = "set by the study"
+        if default is not None:
+            who += f"; default {said(default)}"
+    elif value_mark(value) is not None:
+        who = f"set by the {value.kind} model; default {said(default)}"
+    else:
+        who = f"from the {value.kind} model"
+    limit = range_text(value.low, value.high)
+    limit = limit if limit == NO_LIMIT else f"range {limit}"
+    head = who[0].upper() + who[1:] if value.name == value.path else f"{value.name}, {who}"
+    return f"{head}; {limit}."
+
+
 def _plain_value(look: Look, path: str, value: object) -> str:
     """Return a case's value as a tool writes it: a number in its unit with its prefix."""
     if isinstance(value, int | float) and not isinstance(value, bool):
@@ -1193,13 +1219,11 @@ class _Form:
         rows = []
         for value in shown:
             label = study_label(value.path)
-            own = "set by the study" if value.kind == "study" else f"from the {value.kind} model"
-            name = "" if value.name == value.path else f"{value.name}, "
             rows.append(
                 TableRow(
                     id=value.path,
                     label=label,
-                    lines=[f"{name}{own}. Range: {range_text(value.low, value.high)}."],
+                    lines=[_value_line(value)],
                     fields=[
                         _field(
                             value.path,
@@ -1208,7 +1232,6 @@ class _Form:
                             unit=_unit_text(value.unit),
                             default=value.model,
                             changed=value_mark(value),
-                            hint=value_hint(value) or None,
                             resets=value.study is not None,
                         )
                     ],
@@ -1255,12 +1278,12 @@ class _Form:
         for name, entry in (defined if isinstance(defined, dict) else {}).items():
             held = entry if isinstance(entry, dict) else {}
             said = held.get("expression", held.get("value"))
-            unit = str(held.get("unit", "dimensionless"))
+            unit = unit_symbol(str(held.get("unit", "dimensionless")))
             rows.append(
                 TableRow(
                     id=f"variables.{name}",
                     label=str(name),
-                    lines=[f"{text_of(said)} {'' if unit == 'dimensionless' else unit}".strip()],
+                    lines=[f"{text_of(said)} {unit}".strip()],
                     actions=[
                         Action(
                             id=f"remove-variable:{name}",

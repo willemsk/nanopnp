@@ -161,7 +161,7 @@ def test_study_side_a_variable_keeps_its_unit_and_an_unknown_unit_is_refused_at_
         for table in section["tables"]
         if table["id"] == "variables"
     )
-    assert [(row["label"], row["lines"]) for row in rows] == [("gap", ["12 angstrom"])]
+    assert [(row["label"], row["lines"]) for row in rows] == [("gap", ["12 Å"])]
 
 
 def test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row(

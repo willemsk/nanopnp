@@ -14,13 +14,15 @@ import { Source } from "../source";
 import { reasonOf } from "../words";
 
 const RULES = `
-.np-views-table-body { overflow: auto; }
+/* The body is the container a name's cell measures its room against. */
+.np-views-table-body { overflow: auto; container-type: inline-size; }
 .np-views-table-body:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
 .np-views-sheet { border-collapse: collapse; margin: var(--gap) var(--pad); font-family: var(--font-ui); }
 .np-views-sheet caption { padding: var(--gap) var(--pad); text-align: start; font-weight: 600; }
-.np-views-sheet .np-views-name { white-space: nowrap; max-width: 16em; }
+/* A name is whole while it takes under half the view's width; past that the ellipsis cuts it. */
+.np-views-sheet .np-views-name { white-space: nowrap; max-width: max(16em, 50cqi); }
 .np-views-name-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .np-views-sheet tr:not(:hover, :focus-within) .np-views-icon-button { opacity: 0; }
 .np-views-name-line > code { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-num); }

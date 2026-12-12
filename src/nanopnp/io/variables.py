@@ -37,6 +37,7 @@ from nanopnp.io.expressions import (
     order,
     parse,
     quantity,
+    registry,
     root,
     units_read,
     walk,
@@ -57,6 +58,7 @@ __all__ = [
     "known_unit",
     "numeric_paths",
     "resolve",
+    "unit_symbol",
 ]
 
 # A unit follows from the last component of a field's name; the longest suffix is tried first.
@@ -279,6 +281,35 @@ def known_unit(unit: str) -> bool:
     except Exception:  # pint raises several types, and AssertionError among them
         return False
     return True
+
+
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def unit_symbol(unit: str) -> str:
+    """Return a variable's unit as its symbols, ``Å`` for ``angstrom``; as written where none fits.
+
+    The dimensionless unit is the empty text; a unit with a power not whole stays as written.
+    """
+    if unit == _DIMENSIONLESS:
+        return ""
+    try:
+        items = list(quantity(Fraction(1), unit).unit_items())
+    except Exception:  # pint raises several types, and AssertionError among them
+        return unit
+    if any(Fraction(power).denominator != 1 for _, power in items):
+        return unit
+    units = registry()
+
+    def written(name: str, power: int) -> str:
+        # pint's micro is the Greek mu; the package writes the micro sign, as in µm/s.
+        symbol = str(units.get_symbol(name)).replace("\u03bc", "\u00b5")
+        return symbol if power == 1 else f"{symbol}{str(power).translate(_SUPERSCRIPT)}"
+
+    above = [written(name, int(power)) for name, power in items if power > 0]
+    below = [written(name, -int(power)) for name, power in items if power < 0]
+    top = "·".join(above) or "1"
+    return top if not below else f"{top}/{'·'.join(below)}"
 
 
 def _check_unit(unit: str, where: _Where) -> None:

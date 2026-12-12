@@ -490,7 +490,7 @@ def test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refused
     assert held_unit is None
     assert after_refusal == before
     assert shown.body()["variables"] == {"gap": {"value": 12.0, "unit": "angstrom"}}
-    assert shown_line == "12 angstrom"
+    assert shown_line == "12 Å"
     assert shown.errors == [] or all("status of 422" in error for error in shown.errors)
 
 
