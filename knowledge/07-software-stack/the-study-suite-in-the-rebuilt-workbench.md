@@ -71,7 +71,7 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
 - **A label read in a flat list loses its section.** A field's label, given under a section's title in its own form,
   read alone in *More values*' list of 89 paths: "Protein", "Wall", "Model". Eleven paths take labels that say what
   they are, "Mesh size at the protein", "Symmetry axis", "Equations solved" (RUL-8.10-4; WCAG 2.2 2.4.6).[^walk]
-  [tested: test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row]
+  [tested: test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_range_says_so]
 - **A table that grows while watched talks.** *Rungs*' polite readout says its row count at each rung a followed
   run adds, "4 rows" to "19 rows" in a run of 7 s: the shared table's readout.[^walk] [verified]
 

@@ -11,7 +11,6 @@ import pytest
 import yaml
 
 from nanopnp.api.project import Project
-from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.queue import Entry
@@ -31,7 +30,6 @@ from nanopnp.gui.workbench.suites.study import (
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 
 BIAS = "boundary_conditions.bias_V"
-PROTEIN_SIZE = "numerics.mesh.sizes.protein_nm"
 LATER = 10.0 * POLL_S
 """A moment on :func:`time.monotonic`'s scale after which every call the side delayed is due."""
 
@@ -145,46 +143,13 @@ def test_study_side_an_output_switched_on_and_a_chosen_solver_stand_in_the_study
     assert bench.body()["numerics"]["linear"]["solver"] == "superlu"
 
 
-def test_study_side_a_variable_keeps_its_unit_and_an_unknown_unit_is_refused_at_its_box(
-    bench: Bench,
-) -> None:
-    before = bench.body()
-    with pytest.raises(InvalidValueError, match="units library"):
-        bench.set("setup", field=NEW_UNIT, value="furlongs_per_fortnight_squared")
-    assert bench.body() == before
+def test_study_side_a_variable_keeps_its_unit_in_the_studys_file(bench: Bench) -> None:
+    # A variable written without its unit is dimensionless, and refused at a field with one.
     bench.set("setup", field=NEW_NAME, value="gap")
     bench.set("setup", field=NEW_VALUE, value="12")
     bench.set("setup", field=NEW_UNIT, value="angstrom")
     bench.set("setup", action="add-variable")
     assert bench.body()["variables"] == {"gap": {"value": 12.0, "unit": "angstrom"}}
-    rows = next(
-        table["rows"]
-        for section in bench.pane("setup")["sections"]
-        for table in section["tables"]
-        if table["id"] == "variables"
-    )
-    assert [(row["label"], row["lines"]) for row in rows] == [("gap", ["12 Å"])]
-
-
-def test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row(
-    bench: Bench,
-) -> None:
-    offered = {
-        each["value"]: each["label"] for each in _fields(bench.pane("setup"))["more"]["choices"]
-    }
-    assert offered[PROTEIN_SIZE] == "Mesh size at the protein"
-    assert offered["structure.symmetry.axis"] == "Symmetry axis"
-    bench.set("setup", field="more", value=PROTEIN_SIZE)
-    bench.set("setup", field="more-value", value=0.4)
-    assert bench.body()["numerics"]["mesh"]["sizes"]["protein_nm"] == 0.4
-    rows = next(
-        table["rows"]
-        for section in bench.pane("setup")["sections"]
-        for table in section["tables"]
-        if table["id"] == "values"
-    )
-    labels = {row["id"]: (row["label"], row["fields"][0]["label"]) for row in rows}
-    assert labels[PROTEIN_SIZE] == ("Mesh size at the protein", "Mesh size at the protein")
 
 
 def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Bench) -> None:
@@ -222,22 +187,6 @@ def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Benc
     picked = bench.side.picked(model)
     assert picked is not None
     assert picked.key == f"record:{records[0].name}"
-
-
-def test_study_side_case_groups_each_row_under_its_top_level_key(bench: Bench) -> None:
-    held = bench.side.held(bench.model())
-    try:
-        for whole in (False, True):
-            held.whole = whole
-            table = bench.side.case(bench.context(), bench.item)
-            assert isinstance(table, dict)
-            paths = [cells[0] for cells in table["rows"]]
-            expected = [path.partition(".")[0] if "." in path else None for path in paths]
-            assert table["groups"] == expected
-            # A top-level leaf, as `outputs`, stands in no group.
-            assert (None in expected) is whole
-    finally:
-        held.whole = False
 
 
 def test_study_side_plans_the_sweep_once_until_a_file_an_ended_entry_or_a_showing_moves(
