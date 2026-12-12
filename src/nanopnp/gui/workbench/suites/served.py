@@ -109,9 +109,12 @@ def _at(error: BaseException, field: str | None) -> bool:
 # Return what the schema asks of a value it refused, as ``Value > 0.``, or None.
 #
 # A refusal of the case's schema keeps pydantic's own error as its context, its words a
-# developer's: its types are read here.
+# developer's: its types are read here. A refusal raised again over a staged file, as a study's
+# value, holds it one context further down.
 def _asked(error: BaseException) -> str | None:
     found = error.__context__
+    while found is not None and not isinstance(found, ValidationError):
+        found = found.__context__
     if not isinstance(found, ValidationError):
         return None
     said = []
