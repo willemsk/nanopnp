@@ -1497,7 +1497,11 @@ class _Form:
             title = row.name
             lines.append(f"State: {_entry_state(entry)}.")
             if entry.ended:
-                lines.append("It wrote no record; the log says why.")
+                lines.append(
+                    "It wrote no record; the log says why."
+                    if entry.status == "failed"
+                    else "Its record is not among the study's runs."
+                )
             progress = "" if entry.run is None else entry.run.progress_line()
             if progress:
                 lines.append(f"Reached: {progress}.")
