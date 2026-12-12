@@ -3,7 +3,7 @@
 // where it holds no `$`; every number in it is the server's text. A table with no row says its first
 // note in its place. A keyed row picked by a click, or by Enter once the arrows reach it, is written with
 // its key; the rows the scene picks are marked, the first scrolled into view. A filter's words keep the
-// rows that hold each. A row's head, its first cell, stays on one line (WB-84).
+// rows that hold each. A row's head, its first cell, a column's head and a short text stay on one line (WB-84).
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -29,6 +29,7 @@ const RULES = `
 }
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
+.np-views-sheet thead th, .np-views-sheet .np-views-one-line { white-space: nowrap; }
 .np-views-sheet tbody tr:nth-child(even) { background: var(--bg); }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
 .np-views-sheet tr[data-key] { cursor: pointer; }
@@ -48,6 +49,9 @@ const RULES = `
 `;
 
 let tables = 0;
+
+/** The longest plain text a cell keeps on one line, in characters. */
+const ONE_LINE_CHARS = 40;
 
 /** A name the program defines, as a field's library name: one word of letters, figures, `_` and `.`, no `$`. */
 const NAME = /^[A-Za-z_][\w.]*$/;
@@ -115,6 +119,8 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
             if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name"));
             if (!text.includes("$")) {
               cell.textContent = text;
+              // A value, a name or a short phrase stays on one line, the table scrolling; a long text wraps (WB-84).
+              if (text.length <= ONE_LINE_CHARS) cell.classList.add("np-views-one-line");
               return Promise.resolve(cell);
             }
             return sentence(workbench, cell, text);
