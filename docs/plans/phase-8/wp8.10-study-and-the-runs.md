@@ -360,14 +360,16 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > it. `test_gui_study_side.py` 10 and `test_gui_study.py` 17 pass, the browser required; VER-108 (j) now asserts
   > the line's name, "Run n of <study>", is the marked row's place. REV-8.10-3 and REV-8.10-4 are fixed.
 
-  > **Outcome — the review of that fix.** [The report](../../code_reviews/wp8.10-2.md), at medium effort: six findings,
-  > three fixed in it (`066ff875`), three left to the author. Finding 1, a sweep's point's queue line opening the
-  > newest run's convergence since *Runs* no longer listed points: the author, "Pick the most long term stale
-  > solution", read as the most stable one, RUL-8.10-7, with WB-98, WB-102, VER-108's rulings and D8: `listed_points`
-  > lists each point the queue holds as a row of its own, under *The sweep's points*, by its label and uncounted, with
-  > its record once it wrote one, and `picked` finds it. Finding 2, a queue read counting every study's places from
-  > every `run.json`: "Cache the count, fix now (Recommended)", `QueuePlaces`, with no change of behaviour. Finding 6,
-  > a run listed twice for one pump tick: accepted as is. `test_gui_study_side.py` 12 pass, two new.
+  > **Outcome — the review of that fix.** [The report](../../code_reviews/wp8.10-2.md), at medium effort: six
+  > findings, three fixed in it (`066ff875`), three left to the author. Finding 1, a sweep's point's queue line
+  > opening the newest run's convergence since *Runs* no longer listed points: the author, "Pick the most long term
+  > stale solution", read as the most stable one, RUL-8.10-7, with WB-98, WB-102, VER-108's rulings and D8
+  > (`5ff7999e`): `listed_points` lists each point the queue holds as a row of its own, under *The sweep's points*, by
+  > its label and uncounted, with its record once it wrote one, and `picked` finds it. Finding 2, a queue read
+  > counting every study's places from every `run.json`: "Cache the count, fix now (Recommended)", `QueuePlaces`, with
+  > no change of behaviour. Finding 6, a run listed twice for one pump tick: accepted as is. `test_gui_study_side.py`
+  > 12 pass, two new; with the browser required, `test_gui_study.py` 17 and the queue's, Study's and VER-102 (p)'s of
+  > `test_gui_frame.py` and `test_gui_screens.py` 12.
 
 ### Verification
 
