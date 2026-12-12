@@ -1,0 +1,88 @@
+{
+  "about": "WP8.10's Study measured against the Phase 8 plan's criteria 3 and 4, over .claude/scripts/gui/study.states.json, on 12 December 2026, at 1440 x 900 (Runs also at 2560 x 1440 and in a page 600 px wide) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases). K1 axe-core in each of its 13 states in both themes: each of the four tools; Overview's whole case; a variable added with its unit; the solver chosen under More values with its list open; the older record picked in Runs; New study's dialog; a run running, at 0.13 V on a mesh of size scale 0.5, and the log filtered by it; Runs at 2560 x 1440 and 600 px wide. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the four tools and New study, keys alone, in both themes, then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock on Runs' three areas: render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json --only k1,k2 --json --shots <out>/shots at 52aa8e4, and --only k3,k11 at the same code with bc65e98's hint words, no page error in any. The first runs missed: K1 4 of 12 runs failing where a write waited for a reload the table's probe does not count (the states file's fault, its waits made still waits), K2 4 of 16 on the solver's open list, its held option told apart by a fill of 1.2:1, and K3 2 of 22 in each theme, the solver's word and the record's pick, where the states file chose the default word and the fixture held one record; their faults are in faults_fixed. C3 is VER-108's (b), (c) and (h): each physics value of Overview is Look.text of the resolved case's in its unit, each value of Study setup is labelled by fields.label_of with its range's words, and each quantity of Runs is Look.text of the record's. REV-261's and REV-275's points placed with WP8.10 are checked on the shots and in the code. K4 is np-reviewer's walk, to come.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 26,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 52,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 22,
+      "good": {
+        "light": 22,
+        "dark": 22
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          23,
+          25
+        ],
+        "dark": [
+          23,
+          25
+        ]
+      }
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 4,
+        "tabsWired": 4,
+        "separators": 2,
+        "separatorsGood": 2,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "58"
+      }
+    },
+    "C3": {
+      "met": true,
+      "tests": [
+        "tests/tier1/test_gui_study.py::test_ver108_b_overview_names_the_models_and_each_physics_value_as_look_text_with_its_owner",
+        "tests/tier1/test_gui_study.py::test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_range_says_so",
+        "tests/tier1/test_gui_study.py::test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value_the_records"
+      ],
+      "texts_equal": true
+    },
+    "REV-261": {
+      "met": true,
+      "points": {
+        "the convergence plot": "met: x ticks at 0, 20, 40, 60 and 80 over 83 steps, the decades every third (10k, 10, 0.01, 10µ, 10n, 10p, 10f), the key at the plot's right; a narrow rung's number is drawn only where it stands clear of the last one drawn, fixed at 57cdfbc (the runs shots)",
+        "numbers in words and units": "met: Overview's physics reads 50 mV, 1 M, 298.1 K; a value with no range reads 'Range: no limit set.' (the overview and setup shots; VER-108 (b), (c)); the sweep's hyphen-minus stays WP8.16's",
+        "repeated words": "met: each tool's form opens with the study's name once, under Properties, and the tree selects the study: no picker (the shots)",
+        "layout": "met: New study's labels stand at the left of their boxes (the new-study shots); the graph is drawn in the workbench's face, no Mermaid (the setup shots); the sweep's rows, adder and plan share one left edge (the sweep shots)",
+        "guards": "met: Remove axis asks first and Escape keeps the axis (K3's remove-axis-asks and remove-axis-kept); Stop exposing asks first (item 3); Create study is held with 'Name the study.' until a name is typed (the new-study shots; VER-102 (p))",
+        "status colour": "met: the queue's lines draw each state's glyph in its own colour and no line is picked in the accent (the queue tab, seen); a blocking switch's hint is Physics', not shown on Study's screens"
+      }
+    },
+    "REV-275": {
+      "met": true,
+      "points": {
+        "1, a study's own value by its path": "met: More values offers 95 paths, each by its label, 16 of them named at 52aa8e4 (Linear solver, Newton relative tolerance, Analyte semi-axis a); the solver's two words are offered as a choice (the solver shots; VER-108 (d)); its long list scrolls within its popover at e79b59d",
+        "5, wording and display": "met: a run's current reads 1.712 nA and Runs' columns each a quantity with its prefix (VER-108 (h)); Runs lists each run once and says nothing is queued nowhere; 'The study's own' reads 'set by the study' at bc65e98; Rungs' and Runs' cells stand on one line and the table scrolls at 57cdfbc (a headless shot hides the scrollbar a browser shows); the queue's entries are numbered (WP8.04)",
+        "6, the render's gaps": "met for WP8.10's part: the running run, the log filtered by it and the solver chosen are shot dark as well as light (the kit's shots); the deviations' and the on-mesh shots are WP8.12's"
+      }
+    }
+  },
+  "faults_fixed": [
+    "Hand-off and K2: More values' list of 95 paths spilled past its popover over the button that opened it, and a press's release there chose a path nobody chose; the properties pane's hidden status stretched the page to 1,710 px past the 900 px window, where react-aria placed the list; and the held option of an open choice was told apart by a fill of 1.2:1 alone (4 of 16 K2 runs). The popover scrolls, the rail and properties panes contain what they position, and the held option has an accent bar (frame.css), fixed at e79b59d.",
+    "Hand-off: in Runs' narrow areas the shared table wrapped Rungs' names and updates over three lines and Runs' row stood tall with Threads and Recorded out of sight (WB-84); the convergence plot printed narrow rungs' numbers over one another. A short cell and each column's head stay on one line, the table scrolling; a band's label is drawn only clear of the last one drawn (views/table/view.ts, views/plot/view.ts), fixed at 57cdfbc.",
+    "K3: a removal's name said its row twice, 'Remove axis bias, V, bias, V', the frame adding the row's label to the action's; More values named 16 paths by their leaf and unit ('A nm', 'Rtol', 'Max iter'); an output read 'Eof rate'; a running run's state in Runs repeated the stage and rung its form and the queue's line say (fields.NAMED, fields.output_label, suites/study.py), fixed at 52aa8e4.",
+    "Seen on the solver shots: the size scale's hint said 'The default is 1.' over its field's 'Default 5', the model's value its reset returns to, and a study's own value opened 'The study's own.' (REV-275's point 5, WB-52); the hint says who sets the value and what it is unset (web/study.py), fixed at bc65e98.",
+    "K1 and K3, the states file's own: a write's wait on a table's reload, which its probe does not count, timed out (4 of 12 K1 runs); the keys chose the solver's default word, which changes nothing, and picked a record where the fixture held one; the waits are still waits, the word superlu, and the keys' server runs the study once at 0.1 V first, at 9a695ab."
+  ],
+  "page_errors": 0
+}
