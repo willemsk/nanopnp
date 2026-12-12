@@ -297,6 +297,19 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   > shared views log "there is no open view" as a console error when a tool's views close during a read; the log's
   > run line names the study's absolute path; an unset value's hint reads "the continuum model gives unset".
 - [ ] 8. The records, and the digest published; done when the land's push gate passes. **Executor:** main
+  > **Outcome — the records and the digest.** The guide's workbench page gains Study and its first page names it;
+  > QR-16's Appendix A row records Study's graph and runs pressed and picked by keys, and its walk.
+  > `changelog.d/wp8.10.md` lists the interface's additions: nothing of version 0 breaks. A knowledge concept, *The
+  > Study suite in the rebuilt workbench*, holds a run followed, each run listed once, the plan kept and what the
+  > browser and the forms did. REV-262 is fixed; REV-261, REV-263 and REV-275 are fixed in part (the true minus
+  > WP8.16's, finding 14 WP8.13's, point 2 and the result's shots WP8.12's). The digest's shots are the kit's 13
+  > states at `bf6aa05`, after every fix of the walk, K1 0 of 26 runs failing and no page error; its *before* is
+  > today's Study on the classic shell's `solved` state, 8 shots (`.git/wp8.10/classic/`). The digest
+  > ([round 1](../../design/study/round-1/picks.json)) holds 15 cards: four feel, Study setup and Runs at 1440, 2560
+  > and 600 px, and eleven details, eight with today's screen beside them. Three put a fault seen to the author:
+  > *Case*'s paths cut by an ellipsis while the view has room, *Runs*' Threads and Recorded past the right edge at
+  > 1440, and the log naming the study's file by its absolute path; two ask whether the convergence plot needs more
+  > room and the variable's unit a symbol. The dark shots are unjudged.
 - [ ] 9. The verdicts collected, a fault fixed, a wish a review item for WP8.16; done when each card has its
   verdict. **Executor:** main
 
