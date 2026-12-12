@@ -588,13 +588,23 @@ def graph(model: StudyModel) -> Graph:
     return Graph(tuple(boxes), tuple(lines))
 
 
-def pair_charge_map(model: StudyModel) -> str | None:
+def pair_charge_map(model: StudyModel, *, pair: bool = True) -> str | None:
     """Pair the study's continuum model with its molecular model, as its charge map is shown over.
 
-    Return the continuum model, or None where the study names none.
+    Return the continuum model, or None where the study names none. With ``pair`` false the
+    pairing is read and nothing is written.
+
+    Raises
+    ------
+    NanopnpError, ValueError
+        If the continuum model's pairing cannot be read or written.
     """
-    continuum, molecular, differs = _pairing(model)
-    if continuum is not None and molecular is not None and differs:
+    named = models(model)
+    continuum, molecular = named.get("continuum"), named.get("molecular")
+    if continuum is None or molecular is None:
+        return continuum
+    # The graph's question is drawn quietly; the box pressed says why the pairing is not read.
+    if model.project.models.molecular_for(continuum) != molecular and pair:
         model.project.models.set_built_with(continuum, molecular)
     return continuum
 
