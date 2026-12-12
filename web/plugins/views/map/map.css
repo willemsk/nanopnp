@@ -108,6 +108,10 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* A scene with no column hides the last one's bars, which the flex box would keep shown. */
+.np-map-column[hidden] {
+  display: none;
+}
 .np-map-bar {
   display: flex;
   flex: 1 1 auto;
@@ -226,10 +230,10 @@
   margin: 0;
   color: var(--muted);
 }
-/* A map with no layer says why in its body, where the drawing would stand. */
+/* A map with no layer says why in its body, where the drawing would stand: the plot's box, set by the view. */
 .np-map-empty {
   position: absolute;
-  inset: 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;

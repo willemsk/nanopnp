@@ -907,9 +907,9 @@ class DensityAtoms:
         return [(self._keys[k], float(least[k])) for k in order if np.isfinite(least[k])]
 
 
-CLIP_PERCENTILE = 99.0
-"""The share of a charge's size, in percent, its colour scale opens on (WB-49): a few atoms near
-the axis set the largest value, so a scale to it leaves the bulk of a map at its middle colour."""
+CLIP_PERCENTILE = 90.0
+"""The share of a charge's size, in percent, its colour scale opens on: a few atoms near the axis
+set the largest value, so a scale to it leaves the bulk of a map at its middle colour."""
 
 
 @dataclass(frozen=True)
@@ -954,8 +954,8 @@ def colour_scale(values: np.ndarray) -> ColourScale:
 
 
 MAP_PERCENTILE = 99.0
-"""The percentile of a quantity's size a field map's scale across zero opens on, as the charge
-map's does: a few nodes beside a charged atom then do not wash out the rest."""
+"""The percentile of a quantity's size a field map's scale across zero opens on: a few nodes beside
+a charged atom then do not wash out the rest."""
 
 
 @dataclass(frozen=True)

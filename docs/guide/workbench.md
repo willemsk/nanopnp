@@ -169,7 +169,7 @@ click on an edge or *Insert vertex*, and delete the chosen one by Delete or *Del
 edited outline, says each check it fails and marks the place on the map; *Residues* lists the residues the edit moves
 into the water and into the protein; *Save edit* writes a continuum model that holds it, and *Discard edit…* asks
 first. Charge map builds the charge through the queue. *Conservation* leads its form with each leg and figure of the
-charge's record; the map's scale opens on the 99th percentile of the charge's size, which *Map range* changes; and
+charge's record; the map's scale opens on the 90th percentile of the charge's size, which *Map range* changes; and
 the overlay draws the charge in 3D over the molecule, its key beside the colour bar. *One subunit* shows one chain
 and cuts the overlay to that subunit's wedge of the ring. A residue picked in the molecule, a row of *Residues* or a
 point of the map is picked in the other two, on every copy, its atoms ringed on the map; Charge map's *Unlink* stops

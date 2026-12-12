@@ -43,8 +43,11 @@ from nanopnp.gui.web.molview import (
 )
 from nanopnp.gui.web.molview import scene as molecule_scene
 from nanopnp.gui.web.plane import (
+    DRAWING_DEPLOYED,
     IMAGES,
+    NO_DEPLOYED,
     STAGE_THREE,
+    UNDRAWN_DEPLOYED,
     Failed,
     Plane,
     charge_ends,
@@ -761,11 +764,20 @@ def plane(model: MesoModel, look: MesoLook, text: Callable[[float, str], str] = 
         ),
         positive=look.positive,
         deployed=model.elements(),
+        missing=deployed_note(model) if look.layer == "deployed" else NO_DEPLOYED,
         layer=look.layer,
         picked=(look.residue, markers) if markers else None,
         span=look.span,
         failed=failed,
     )
+
+
+def deployed_note(model: MesoModel) -> str:
+    """Say why the map draws no deployed charge: no run record, a drawing running, or none drawn."""
+    if model.charge_record() is None:
+        return NO_DEPLOYED
+    process = render_of(model)
+    return DRAWING_DEPLOYED if process is not None and process.running else UNDRAWN_DEPLOYED
 
 
 def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
