@@ -1,6 +1,6 @@
 # WP8.10 — Study and the runs
 
-**Status: planned, not started.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
+**Status: in progress.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
 on 12 December 2026 by Fable 5.2 at high effort. Inherits the Phase 8 plan's entry, [WP8.09](wp8.09-meso.md),
 [WP8.06](wp8.06-physics.md), [WP8.04](wp8.04-the-frame.md) and [the design document](../../design/workbench.md).
 
@@ -260,7 +260,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 
 ### Work items
 
-- [ ] 1. The seam: the interface's additions, `queue.py`'s and `frame.py`'s `tool`, `suites/study.py`'s names,
+- [x] 1. The seam: the interface's additions, `queue.py`'s and `frame.py`'s `tool`, `suites/study.py`'s names,
   `SIDES`, `web/plugins/study/plugin.json` (D2, D9, D11); done when `uv run just web` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 2. The host, `web/src/frame/` and `gui/workbench/frame.py`: `app:show-tool`, `app:ask`, *New study*;
