@@ -199,10 +199,12 @@ function FileControl({
 function Control({
   field,
   commit,
+  kept,
   described,
 }: {
   field: FieldSpec;
   commit: (value: Value) => void;
+  kept: () => void;
   described?: string;
 }) {
   const unit = field.unit ? <span className="np-Unit">{field.unit}</span> : null;
@@ -290,20 +292,23 @@ function Control({
         </Select>
       );
     default:
-      return <TextControl field={field} commit={commit} described={described} unit={unit} />;
+      return <TextControl field={field} commit={commit} kept={kept} described={described} unit={unit} />;
   }
 }
 
 // A text box keeps what is typed and commits it on Enter or on leaving the box, as a number's does: a served
-// write lands only once the form is read again, so a commit per key would lose the keys typed meanwhile.
+// write lands only once the form is read again, so a commit per key would lose the keys typed meanwhile. Text typed
+// back to the value the box holds writes nothing, and a refusal of what was typed before no longer stands.
 function TextControl({
   field,
   commit,
+  kept,
   described,
   unit,
 }: {
   field: FieldSpec;
   commit: (value: Value) => void;
+  kept: () => void;
   described?: string;
   unit: ReactNode;
 }) {
@@ -312,6 +317,7 @@ function TextControl({
   useEffect(() => setTyped(given), [given]);
   const done = (): void => {
     if (typed !== given) commit(typed);
+    else kept();
   };
   return (
     <TextField
@@ -426,7 +432,15 @@ export function FieldRow({
           described={described}
         />
       ) : (
-        <Control field={field} commit={(value) => run(() => field.set?.(value))} described={described} />
+        <Control
+          field={field}
+          commit={(value) => run(() => field.set?.(value))}
+          kept={() => {
+            setRefusal(field.refusal ?? null);
+            setTone(field.tone);
+          }}
+          described={described}
+        />
       )}
       {field.reset && field.changed && !field.held ? (
         <IconButton
