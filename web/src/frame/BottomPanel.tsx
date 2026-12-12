@@ -140,7 +140,13 @@ function Queue() {
               {entry.item ? (
                 <Button
                   className="np-Link"
-                  onPress={() => openField(entry.item)}
+                  onPress={() =>
+                    entry.tool
+                      ? void commands
+                          .execute("app:show-tool", { item: entry.item, tool: entry.tool, entry: entry.number })
+                          .catch(() => undefined)
+                      : openField(entry.item)
+                  }
                   aria-label={`${plainEntry(entry.label)}: go to ${itemName(entry.item).name}`}
                 >
                   {plainEntry(entry.label)}

@@ -24,6 +24,7 @@ from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.served import refused
 from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
@@ -60,6 +61,9 @@ TOPICS = (
 """The topics the frame's writes and the queue's pump name."""
 
 _PROJECT_TOPICS = ("frame:project", "frame:problems", "frame:changes", "frame:settings")
+
+NEW_STUDY_TOOL = "study:overview"
+"""The tool a study just made is shown at."""
 
 
 class ItemView(BaseModel):
@@ -566,6 +570,24 @@ class FrameSide:
             context.changed(topic)
         return name
 
+    def new_study(
+        self,
+        context: Context,
+        name: str,
+        molecular: str,
+        continuum: str,
+        physics: str,
+        root: str | None = None,
+    ) -> object:
+        """Create the study ``name`` over one model of each kind; answer it and its Overview."""
+        current = _project(context, root)
+        with refused(current):
+            current.studies.new(name, molecular, continuum, physics)
+        self.opened.bench.queue.say(f"created study {name}")
+        for topic in (*_PROJECT_TOPICS, "frame:log"):
+            context.changed(topic)
+        return {"select": f"study/{name}", "tool": NEW_STUDY_TOOL}
+
     def export(
         self, context: Context, path: str, store: bool = False, root: str | None = None
     ) -> object:
@@ -624,6 +646,7 @@ class FrameSide:
             "open-project": self.open_project,
             "new-project": self.new_project,
             "import-case": self.import_case,
+            "new-study": self.new_study,
             "export": self.export,
             "reset": self.reset,
             "open-item": self.open_item,

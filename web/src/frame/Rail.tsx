@@ -1,10 +1,11 @@
 // The project rail: the project's items by kind as a tree, each with its kind's icon, its changed and
 // blocked marks, and the open item marked; under each item of the shown suite's kind, a row per tool of the
-// suite (WB-75). Folded, it is a strip of the kinds' icons with their counts and states (WB-39). A comparison
+// suite (WB-75); the head of Studies holds a + that opens *New study*. Folded, it is a strip of the kinds' icons with their counts and states (WB-39). A comparison
 // is a Data node of Analysis's tree of results, not a project item (WB-54).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
+import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
@@ -220,6 +221,21 @@ export function Rail({ head = true }: { head?: boolean }) {
                   </Button>
                   {title}
                   <span className="np-Count">{itemsOf(kind).length}</span>
+                  {kind === "study" && (
+                    // A study is made in the frame's dialog, from the head of its branch (D10).
+                    <TooltipTrigger delay={300}>
+                      <Button
+                        className="np-HeadAdd"
+                        aria-label="New study"
+                        onPress={() => void commands.execute("app:new-study").catch(() => undefined)}
+                      >
+                        <Icon name="add" size={14} />
+                      </Button>
+                      <Tooltip className="np-Tooltip" placement="end" offset={6}>
+                        New study
+                      </Tooltip>
+                    </TooltipTrigger>
+                  )}
                 </span>
               </TreeItemContent>
               {itemsOf(kind).map((item) => {

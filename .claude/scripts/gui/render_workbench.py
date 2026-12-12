@@ -364,6 +364,7 @@ TRY_WALK = [
     "app:open-project",
     "app:new-project",
     "app:import-case",
+    "app:new-study",
     "app:export",
     "app:show-queue",
     "app:show-log",

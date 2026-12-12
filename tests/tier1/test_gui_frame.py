@@ -60,7 +60,8 @@ def form(context, item, tool):
         )
         made = Action(id="make", label="Make")
         dropped = Action(id="discard", label="Discard…", confirm="The values set are lost.")
-        section = FormSection(fields=[chosen], actions=[made, dropped])
+        moved = Action(id="show", label="Show")
+        section = FormSection(fields=[chosen], actions=[made, dropped, moved])
         return ServedForm(sections=[section]).model_dump(mode="json")
     count = VALUES.get("panes.count")
     fields = [
@@ -131,6 +132,9 @@ def set_value(
                    "reset": reset, "action": action, "file": file})
     if action == "make":
         return {"select": f"molecular/{context.project.items('molecular')[0]}"}
+    if action == "show":
+        return {"select": f"physics/{context.project.items('physics')[0]}",
+                "tool": "physics:conditions"}
     if field == "panes.file":
         VALUES[field] = value if file is None else file["name"]
     elif field == "panes.count" and reset:
@@ -613,7 +617,8 @@ WRITTEN_WAIT_S = 10.0
 def _served(page: Page, url: str) -> None:
     page.goto(url)
     _ready(page)
-    page.locator(f"[data-item='{STUDY}']").click()
+    # Study's own tools stand before the fixture's under the study: its row is chosen by its tool.
+    _execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
     page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=10_000)
 
 
@@ -1041,3 +1046,139 @@ def test_ver102_o_in_a_narrow_view_area_a_tools_views_beside_open_as_tabs_of_one
         boxes = _three_areas(served, browser, width=600)
     assert len(boxes) == 1
     assert _box(boxes, "file") == _box(boxes, "beside") == _box(boxes, "under")
+
+
+def test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _file_tool(page, charged.url)
+    page.locator(f"{FILE_TOOL} [data-action='show']").click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().tool === 'physics:conditions'", timeout=10_000
+    )
+    found = _state(page)
+    row = page.locator("[data-tool-row='physics/charged-tube#physics:conditions']")
+    row.wait_for(timeout=10_000)
+    selected = row.locator("xpath=ancestor::*[@role='row'][1]").get_attribute("aria-selected")
+    page.close()
+    assert (found["suite"], found["selection"]) == ("physics", "physics/charged-tube")
+    assert selected == "true"
+
+
+def _asked(page: Page, answer: str) -> bool:
+    page.evaluate(
+        "() => { window.__asked = window.__nanopnp.execute("
+        "'app:ask', {question: 'The run is stopped.', label: 'Stop run'}); }"
+    )
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=10_000)
+    dialog.get_by_role("button", name=answer, exact=True).click()
+    dialog.wait_for(state="detached", timeout=10_000)
+    said: bool = page.evaluate("() => window.__asked")
+    return said
+
+
+def test_ver102_p_ask_resolves_true_once_confirmed(charged: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    said = _asked(page, "Stop run")
+    page.close()
+    assert said is True
+
+
+def test_ver102_p_ask_resolves_false_where_cancelled(charged: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    said = _asked(page, "Cancel")
+    page.close()
+    assert said is False
+
+
+NEW_STUDY = "[role='dialog']"
+
+
+def _new_study_dialog(page: Page, url: str, by: str) -> None:
+    page.goto(url)
+    _ready(page)
+    if by == "plus":
+        page.get_by_role("button", name="New study", exact=True).click()
+    else:
+        _execute(page, "app:new-study")
+    page.locator(NEW_STUDY).get_by_role("heading", name="New study").wait_for(timeout=10_000)
+
+
+@pytest.mark.parametrize("by", ["plus", "command"])
+def test_ver102_p_the_plus_and_the_command_open_new_study(
+    charged: Served, browser: Browser, by: str
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _new_study_dialog(page, charged.url, by)
+    dialog = _state(page)["dialog"]
+    page.close()
+    assert dialog == "new-study"
+
+
+def test_ver102_p_new_studys_labels_stand_beside_their_boxes(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _new_study_dialog(page, charged.url, "command")
+    boxes = page.evaluate(
+        """() => [...document.querySelectorAll('[role=dialog] .np-Pairs .np-Label')].map((label) =>
+        {
+          const box = label.nextElementSibling.getBoundingClientRect();
+          const own = label.getBoundingClientRect();
+          return {label: label.textContent, right: own.right, left: box.left,
+                  own: own.top + own.height / 2, box: box.top + box.height / 2};
+        })"""
+    )
+    page.close()
+    assert [each["label"] for each in boxes] == [
+        "Name",
+        "Molecular model",
+        "Continuum model",
+        "Physics model",
+    ]
+    assert all(
+        each["right"] <= each["left"] and abs(each["own"] - each["box"]) <= 2 for each in boxes
+    ), boxes
+
+
+def test_ver102_p_create_study_is_held_until_a_name_is_typed(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _new_study_dialog(page, charged.url, "command")
+    create = page.locator(NEW_STUDY).get_by_role("button", name="Create study")
+    held = create.is_disabled()
+    why = page.locator(f"{NEW_STUDY} #np-ask-why").inner_text()
+    page.locator(NEW_STUDY).get_by_role("textbox", name="Name").fill("second")
+    page.close()
+    assert held
+    assert why == "Name the study."
+
+
+def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selects_it(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        _new_study_dialog(page, served.url, "plus")
+        page.locator(NEW_STUDY).get_by_role("textbox", name="Name").fill("second")
+        page.locator(NEW_STUDY).get_by_role("button", name="Create study").click()
+        page.wait_for_function(
+            "() => window.__nanopnp.state().selection === 'study/second'", timeout=10_000
+        )
+        root: str = page.evaluate(
+            "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+        )
+        page.close()
+        written = yaml.safe_load(Path(root, "studies", "second.yaml").read_text(encoding="utf-8"))
+    assert {kind: Path(path).stem for kind, path in written["models"].items()} == {
+        "molecular": "charged-tube",
+        "continuum": "charged-tube",
+        "physics": "charged-tube",
+    }

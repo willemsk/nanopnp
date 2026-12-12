@@ -117,6 +117,7 @@ export type Dialog =
   | "help"
   | "open-project"
   | "new-project"
+  | "new-study"
   | "import-case"
   | "export"
   | "quit"
@@ -132,6 +133,8 @@ export interface Asking {
   run: () => void | Promise<void>;
   /** Whether the caller asked already, so that the action runs at once. */
   asked?: boolean;
+  /** Called where the question is cancelled, so that a caller waiting on the answer hears it. */
+  cancel?: () => void;
 }
 
 /** What the `file` dialog chooses for a form's file field: its label, its suffixes, its folder and what takes the path. */
@@ -177,7 +180,7 @@ export const FRAME_DEFAULTS: FrameSizes = {
 const OWNER = "frame";
 
 /** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
-const PROJECT_WRITES = new Set(["setting", "workspace", "import-case", "export", "reset", "open-item"]);
+const PROJECT_WRITES = new Set(["setting", "workspace", "import-case", "new-study", "export", "reset", "open-item"]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
 // The server holds one project for every tab, and refuses a project's write from a page that laid out another.

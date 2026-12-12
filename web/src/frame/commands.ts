@@ -90,6 +90,7 @@ export function openViews(tool: Tool, item: string | null): boolean {
  */
 export function selectItem(item: string, tool: string | null = null): void {
   const before = state.selection();
+  if (opening !== null && (opening.item !== item || opening.tool !== tool)) opening = null;
   store.set({ tool });
   state.select(item);
   if (before !== item) void store.write("open-item", { item }).catch(() => undefined);
@@ -138,6 +139,45 @@ export function showField(item: string, path: string): void {
   const tool = toolbox.of(suite).find(holds);
   selectItem(item, tool?.id ?? null);
   if (tool !== undefined) void focusField(path);
+}
+
+// The queue's entry whose line asked for a tool, held until that tool's next `shown` write carries it.
+let opening: { item: string; tool: string; entry: number } | null = null;
+
+/** The entry `app:show-tool` was given for this item and tool, once: the tool's next `shown` carries it. */
+export function takeEntry(item: string, tool: string): number | undefined {
+  if (opening === null || opening.item !== item || opening.tool !== tool) return undefined;
+  const { entry } = opening;
+  opening = null;
+  return entry;
+}
+
+/**
+ * Show a tool under an item (D11): its suite, as `showField` shows a field's, and the tool's row selected. Given the
+ * number of the queue's entry whose line asked for it, the tool's next `shown` write carries it.
+ */
+export function showTool(item: string, id: string, entry?: number): void {
+  const tool = toolbox.get(id);
+  if (tool === undefined) throw new Error(`no tool ${id} is registered`);
+  if (SUITES.some((each) => each.id === tool.suite) && store.get().suite !== tool.suite)
+    store.set({ suite: tool.suite });
+  opening = entry === undefined ? null : { item, tool: id, entry };
+  const again = state.selection() === item && shownTool(item)?.id === id;
+  selectItem(item, id);
+  // The tool shown already sends no `shown` of its own: the entry goes now.
+  if (again && entry !== undefined) shownAgain(tool, item);
+}
+
+const shownListeners = new Set<(tool: Tool, item: string) => void>();
+
+/** Listen for a tool shown again for an item it already showed; returns the function that stops listening. */
+export function onShownAgain(listener: (tool: Tool, item: string) => void): () => void {
+  shownListeners.add(listener);
+  return () => void shownListeners.delete(listener);
+}
+
+function shownAgain(tool: Tool, item: string): void {
+  for (const listener of [...shownListeners]) listener(tool, item);
 }
 
 /**
@@ -201,7 +241,39 @@ const APP: Command[] = [
       showField(item, path);
     },
   },
+  {
+    id: "app:show-tool",
+    label: "Show a tool under an item",
+    group: "app",
+    run: (args) => {
+      const item = typeof args?.item === "string" ? args.item : "";
+      const tool = typeof args?.tool === "string" ? args.tool : "";
+      const entry = typeof args?.entry === "number" ? args.entry : undefined;
+      if (!item.includes("/") || tool === "") throw new Error("app:show-tool takes an item and a tool");
+      showTool(item, tool, entry);
+    },
+  },
+  {
+    id: "app:ask",
+    label: "Ask a question first",
+    group: "app",
+    run: (args) => {
+      const question = typeof args?.question === "string" ? args.question : "";
+      const label = typeof args?.label === "string" && args.label !== "" ? args.label : "Continue";
+      if (question === "") throw new Error("app:ask takes a question");
+      return new Promise<boolean>((answer) =>
+        store.askFirst({
+          title: `${label}?`,
+          text: question,
+          action: label,
+          run: () => answer(true),
+          cancel: () => answer(false),
+        }),
+      );
+    },
+  },
   { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
+  { id: "app:new-study", label: "New study…", group: "app", enabled: hasProject, run: () => open("new-study") },
   { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },
   {
     id: "app:import-case",

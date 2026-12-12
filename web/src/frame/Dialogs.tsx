@@ -1,4 +1,5 @@
-// The dialogs: open a project, with the recent ones first; a new project, with its name; import a case,
+// The dialogs: open a project, with the recent ones first; a new project, with its name; a new study, over one
+// model of each kind; import a case,
 // its inputs copied or linked (FR-32), into the project open or a new one; export, with or without the
 // store; a file for a form's file field; and the quit's question. The server lists the folders: the page
 // reads no disk of its own.
@@ -10,13 +11,19 @@ import {
   Heading,
   Input,
   Label,
+  ListBox,
+  ListBoxItem,
   Modal,
   ModalOverlay,
+  Popover,
   Radio,
   RadioGroup,
+  Select,
+  SelectValue,
   Switch,
   TextField,
 } from "react-aria-components";
+import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { plainEntry } from "./BottomPanel";
@@ -34,7 +41,12 @@ interface Folders {
 
 const join = (folder: string, name: string): string => `${folder.replace(/[\\/]$/, "")}/${name}`;
 const message = reasonOf;
-const close = (): void => store.set({ dialog: null, asking: null, choosing: null });
+// A question closed unconfirmed tells its caller, which may wait on the answer (`app:ask`).
+const close = (): void => {
+  const { asking } = store.get();
+  store.set({ dialog: null, asking: null, choosing: null });
+  asking?.cancel?.();
+};
 
 /** The suffixes of a case file. */
 const CASE_FILES = [".yaml", ".yml"];
@@ -261,6 +273,101 @@ function NewProject() {
   );
 }
 
+/** The kinds of model a study pairs, each with its label in *New study*. */
+const STUDY_MODELS: [string, string][] = [
+  ["molecular", "Molecular model"],
+  ["continuum", "Continuum model"],
+  ["physics", "Physics model"],
+];
+
+/** A choice of the project's models of one kind, its label beside its box. */
+function ModelChoice({
+  kind,
+  label,
+  names,
+  chosen,
+  choose,
+}: {
+  kind: string;
+  label: string;
+  names: string[];
+  chosen: string;
+  choose: (name: string) => void;
+}) {
+  return (
+    <Select
+      className="np-Select np-Beside"
+      data-model={kind}
+      selectedKey={chosen === "" ? null : chosen}
+      onSelectionChange={(key) => key !== null && choose(String(key))}
+      isDisabled={names.length === 0}
+      placeholder="None in the project"
+    >
+      <Label className="np-Label">{label}</Label>
+      <Button className="np-Button np-SelectButton">
+        <SelectValue />
+        <span aria-hidden="true">▾</span>
+      </Button>
+      <Popover className="np-Popover">
+        <ListBox className="np-ListBox">
+          {names.map((name) => (
+            <ListBoxItem key={name} id={name} className="np-Option" textValue={name}>
+              {name}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+}
+
+/** A study over one model of each kind the project holds, the first of each chosen; it is selected once made. */
+function NewStudy() {
+  const { project } = useFrame();
+  const namesOf = (kind: string): string[] => (project?.items[kind] ?? []).map((item) => item.name);
+  const [name, setName] = useState("");
+  const [chosen, setChosen] = useState<Record<string, string>>(() =>
+    Object.fromEntries(STUDY_MODELS.map(([kind]) => [kind, namesOf(kind)[0] ?? ""])),
+  );
+  const missing = STUDY_MODELS.find(([kind]) => (chosen[kind] ?? "") === "");
+  return (
+    <Ask
+      title="New study"
+      action="Create study"
+      ready={name !== "" && missing === undefined}
+      why={
+        name === ""
+          ? "Name the study."
+          : `Choose a ${missing?.[1].toLowerCase() ?? "model"}: the project holds none. Create one first.`
+      }
+      act={async () => {
+        const answer = await store.write<{ select: string; tool: string }>("new-study", { name, ...chosen });
+        await commands.execute("app:show-tool", { item: answer.select, tool: answer.tool }).catch(() => undefined);
+      }}
+    >
+      <p className="np-Muted">
+        A <Term id="study" /> pairs one model of each kind; its values are set in Study setup.
+      </p>
+      <div className="np-Pairs">
+        <TextField value={name} onChange={setName} className="np-Text np-Beside" autoFocus>
+          <Label className="np-Label">Name</Label>
+          <Input className="np-Input" placeholder="my-study" />
+        </TextField>
+        {STUDY_MODELS.map(([kind, label]) => (
+          <ModelChoice
+            key={kind}
+            kind={kind}
+            label={label}
+            names={namesOf(kind)}
+            chosen={chosen[kind] ?? ""}
+            choose={(model) => setChosen({ ...chosen, [kind]: model })}
+          />
+        ))}
+      </div>
+    </Ask>
+  );
+}
+
 function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => void }) {
   return (
     <RadioGroup className="np-Radios" value={link ? "link" : "copy"} onChange={(value) => setLink(value === "link")}>
@@ -423,6 +530,7 @@ function Confirm() {
 const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   "open-project": OpenProject,
   "new-project": NewProject,
+  "new-study": NewStudy,
   "import-case": ImportCase,
   export: Export,
   quit: Quit,
