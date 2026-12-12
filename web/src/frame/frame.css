@@ -441,6 +441,27 @@ code {
   transform: rotate(90deg);
 }
 
+/* A branch's add, at the right of its count: *New study* at the head of Studies. */
+.np-HeadAdd {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  margin-left: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.np-HeadAdd[data-hovered] {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
 /* The chevron's place in a row with nothing under it. */
 .np-ChevronSlot {
   width: 24px;
@@ -823,6 +844,25 @@ code {
 .np-Ask .np-Text > .np-Input {
   flex: none;
   width: 100%;
+}
+
+/* A dialog's labels beside their boxes, in one column of labels: *New study*'s name and models. */
+.np-Pairs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.np-Pairs > .np-Beside,
+.np-Ask .np-Pairs > .np-Text.np-Beside {
+  display: contents;
+}
+
+.np-Pairs > .np-Beside > .np-SelectButton,
+.np-Ask .np-Pairs > .np-Text.np-Beside > .np-Input {
+  width: 100%;
+  justify-content: space-between;
 }
 
 /* The title bar's menus and the changed count (WB-03, WB-09, WB-28). */

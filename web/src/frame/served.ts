@@ -7,7 +7,7 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
 import type { Action, Field, Form, Note, Row, Section, Table, Tool } from "../workbench-api";
-import { selectItem } from "./commands";
+import { onShownAgain, selectItem, takeEntry } from "./commands";
 import { refusalOf } from "./Form";
 import { store } from "./store";
 
@@ -25,7 +25,8 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const served = tool.served;
   if (!served) throw new Error(`the tool ${tool.id} is not served`);
   const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];
-  // A write that answers `{select}` names the item it made, as a variant saved: the tree selects it.
+  // A write that answers `{select}` names the item it made, as a variant saved: the tree selects it; one that names
+  // `tool` beside it shows that tool's suite and its row under the item.
   const write = async (values: Raw): Promise<void> => {
     const answer = await server.write<unknown>(owner, served.write, {
       root: store.laidOut(),
@@ -35,7 +36,12 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     });
     written();
     const select = (answer as Raw | null)?.select;
-    if (typeof select === "string" && select.includes("/")) selectItem(select);
+    const shows = (answer as Raw | null)?.tool;
+    if (typeof select === "string" && select.includes("/")) {
+      if (typeof shows === "string" && shows !== "") {
+        await commands.execute("app:show-tool", { item: select, tool: shows });
+      } else selectItem(select);
+    }
   };
   const action = (each: Raw): Action => {
     const id = String(each.id);
@@ -117,13 +123,26 @@ export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
       for (const stop of stops) stop();
     };
   }, [tool]);
-  // The tool's `shown` hears of each item and tool the pane shows, so that views the tools share follow it.
+  // The tool's `shown` hears of each item and tool the pane shows, so that views the tools share follow it, and of
+  // the queue's entry whose line showed it (`app:show-tool`), even where the tool was shown already.
   useEffect(() => {
     const shown = tool.served?.shown;
     if (shown === undefined || item === null) return;
-    void server
-      .write(toolbox.owner(tool.id) ?? tool.id.split(":")[0], shown, { root: store.laidOut(), item, tool: tool.id })
-      .catch(() => undefined);
+    const send = (): void => {
+      const entry = takeEntry(item, tool.id);
+      void server
+        .write(toolbox.owner(tool.id) ?? tool.id.split(":")[0], shown, {
+          root: store.laidOut(),
+          item,
+          tool: tool.id,
+          ...(entry !== undefined && { entry }),
+        })
+        .catch(() => undefined);
+    };
+    send();
+    return onShownAgain((again, at) => {
+      if (again === tool && at === item) send();
+    });
   }, [tool, item]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a form is read again on its revision alone
   useEffect(() => {

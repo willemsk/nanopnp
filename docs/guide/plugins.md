@@ -113,7 +113,11 @@ molecule with a table under it. Where the view area is under 640 CSS px wide, as
 as a tab of the one area instead. A suite shown the first time opens its first tool's views for the
 open item of its kind. A tool's `paths` are the case paths its form holds: a link in the problems or the
 changed values, or the command `app:show-field` with `{item, path}`, selects the row of the tool whose
-paths hold the path and focuses its field.
+paths hold the path and focuses its field. The command `app:show-tool` with `{item, tool}` shows the tool's
+suite and selects its row under the item, and `entry`, where given, goes to the tool's next `shown`. A plugin's
+own view that acts on the project asks first with `app:ask`, `{question, label}`: the workbench puts the question
+in its dialog, its confirming button named `label`, and the command resolves `true` once it is confirmed and
+`false` where it is cancelled, or `true` at once where the user turned the questions off.
 
 A tool's form is its `pane(item)`, or, where it is `served`, what a read of its plugin's Python side
 returns: `served: {read: "form", write: "set"}` names the two. The workbench calls the read with `item`
@@ -122,7 +126,9 @@ and `tool`, and builds the form from the plain data it returns, which
 the write with `root`, the folder of the project the page laid out, `item` and `tool`, and one of
 `{field, value}`, `{field, file}`, `{field, reset: true}` and `{action}`. A write that refuses shows its
 refusal at the field, or for an action in a notice. A write that returns `{"select": "<kind>/<name>"}` has
-the workbench select that item in the project tree, as an item the action made. The workbench reads the form again after its own write and on each
+the workbench select that item in the project tree, as an item the action made; one that returns
+`{"select": "<kind>/<name>", "tool": "<plugin>:<noun>"}` shows that tool's suite and selects the tool's row under
+the item, as an action that opens another part of the project. The workbench reads the form again after its own write and on each
 of the tool's `topics`, which the write names by `context.changed(topic)`. A write acts on the project it
 names alone: one whose `root` is not the folder of the project open is refused, as a tab that shows
 another project sends. An action of a section may be `primary`, which the workbench draws as the form's main
@@ -130,7 +136,9 @@ action, in the accent, or `held` with the reason it cannot run now, which it dra
 under it. An action that names `confirm`, a question, is asked first in the workbench's dialog, and written
 only where the user confirms it, as a discard of an edit. Where several tools of a suite share their views,
 `served: {..., shown: "shown"}` names a write the workbench sends `{root, item, tool}` each time the pane
-shows the tool for an item, as its row selected, so that the shared views can follow the tool shown. A held reason is said once a form: a later field or action held for the same reason keeps it for a
+shows the tool for an item, as its row selected, so that the shared views can follow the tool shown. Where a
+line of the queue showed the tool, as a run's line shows Study's *Runs*, the next `shown` carries `entry` too,
+the number of the queue's entry, so that the tool can show that run. A held reason is said once a form: a later field or action held for the same reason keeps it for a
 screen reader alone. A table that `folds` has its title as a button that folds its rows away and shows them
 again; it opens unfolded, or folded where it is `folded` too. A link to a field in a folded table unfolds it.
 

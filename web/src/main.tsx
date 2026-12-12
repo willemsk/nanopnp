@@ -44,6 +44,8 @@ const nanopnp = {
       workspace: current(),
       shownDock: workspace.saveShown(),
       suite: frame.suite,
+      tool: frame.tool,
+      dialog: frame.dialog,
       project: frame.project?.name ?? null,
       laidOut: store.laidOut(),
       problems: frame.problems.length,

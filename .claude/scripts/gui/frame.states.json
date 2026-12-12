@@ -35,6 +35,7 @@
     { "id": "open-project", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:open-project" }] },
     { "id": "import-case", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:import-case" }] },
     { "id": "export", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:export" }] },
+    { "id": "new-study", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-study" }, { "execute": "app:new-study" }] },
     { "id": "quit", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:quit" }] },
     { "id": "reset-layout", "server": "charged-tube", "steps": ["@open-split", { "execute": "workspace:reset-layout" }] },
     { "id": "help", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:help" }] },

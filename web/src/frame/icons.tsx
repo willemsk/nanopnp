@@ -1,5 +1,5 @@
 // The frame's icons: Lucide's (ISC; lucide-static, pinned in web/), one per suite, each the icon of its items'
-// kind too, and the controls' icons: a form's reset, remove and delete, a row's small actions, a tree's chevron and
+// kind too, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a tree's chevron and
 // a pane's menu, drawn in the text's colour and hidden from assistive technology: the button that holds one is
 // named by its label. Only the icons named here are bundled.
 
@@ -16,6 +16,7 @@ import {
   Keyboard,
   Layers,
   PanelLeftOpen,
+  Plus,
   RotateCcw,
   Sigma,
   Square,
@@ -39,6 +40,7 @@ export const SUITE_ICONS: Record<string, string> = {
 /** The controls' icons, by name: a field's reset, an action's `icon`, and the frame's small actions. */
 export const CONTROL_ICONS: Record<string, string> = {
   reset: RotateCcw,
+  add: Plus,
   remove: X,
   delete: Trash2,
   close: X,
