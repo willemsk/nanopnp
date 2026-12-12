@@ -178,8 +178,10 @@ def _offset_limit(facts: _Facts) -> str:
 
 
 def _closed_over(facts: _Facts) -> str:
+    spans = round(facts["closed_spans"]) if facts.has("closed_spans") else 1
+    first = "" if spans < 2 else f" in {spans} places, the first"
     over = (
-        f" from z = {facts.nm('z_low_nm')} to {facts.nm('z_high_nm')}"
+        f"{first} from z = {facts.nm('z_low_nm')} to {facts.nm('z_high_nm')}"
         if facts.has("z_low_nm")
         else ""
     )
@@ -202,9 +204,14 @@ def _of_residue(facts: _Facts) -> str:
 
 
 def _positive_spacing(facts: _Facts) -> str:
-    value = facts.nm("spacing_nm")
-    stated = f"The lattice spacing is {value}. " if value else ""
-    return f"{stated}It must be above 0 and finite."
+    return f"The lattice spacing is {facts.nm('spacing_nm')}. It must be above 0 and finite."
+
+
+def _shifted(facts: _Facts) -> str:
+    # The atoms took z <- z - shift into the region's frame: a positive shift moved them down.
+    shift = facts["shift_nm"]
+    way = "down" if shift >= 0.0 else "up"
+    return f"The structure was moved {facts.text(abs(shift), 'nm')} {way} along z"
 
 
 _MADE = "The charge map could not be made"
@@ -764,8 +771,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
             _say(
                 lambda f: (
                     f"{f.share('share')} of the structure's charge lies in the pore's solid. At "
-                    f"least {f.share('minimum')} must. The structure was moved "
-                    f"{f.nm('shift_nm')} down along z to the region's frame."
+                    f"least {f.share('minimum')} must. {_shifted(f)} to the region's frame."
                 ),
                 FRAMES,
             ),

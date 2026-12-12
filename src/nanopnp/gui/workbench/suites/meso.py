@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import math
 import shutil
 import tempfile
 import threading
@@ -114,6 +115,7 @@ WEDGE = (
 )
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+STALE = "The outline changed while it was measured. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
 SHARPNESS_HELP = "Kernel sharpness sets each atom's kernel width from its radius."
 NEAREST_HELP = "Residues lists the five residues nearest the point, each distance in kernel widths."
@@ -127,10 +129,10 @@ TERMS = {
 Key = tuple[str, str]
 
 
+# ``edits`` counts the held edit's changes, and ``measuring`` the count a running measure was
+# started at: an answer for a loop the edit has left is stale.
 @dataclass
 class _Held:
-    """What Meso shows of one model that no file holds, and the work it runs off the queue."""
-
     tool: str = "density"
     images: dict[str, str] = field(default_factory=dict)
     residue: str = ""
@@ -145,6 +147,8 @@ class _Held:
     assess: AssessProcess | None = None
     folder: Path | None = None
     assessed: Assessment | str | None = None
+    edits: int = 0
+    measuring: int = 0
     name: str = ""
     drawing: str | None = None
 
@@ -588,6 +592,7 @@ class MesoSide:
         # An edit moved: its last measure no longer holds.
         held = self.held(model)
         held.chosen = chosen
+        held.edits += 1
         if held.assess is None:
             held.assessed = None
         context.changed(LOOK)
@@ -641,11 +646,13 @@ class MesoSide:
             name = held.name.strip() or f"{model.name}-edit"
             model.save_edit(name)
             held.chosen, held.assessed, held.name = None, None, ""
+            held.edits += 1
             file_changed(context, TOPIC)
             context.changed(LOOK)
             return {"select": f"continuum/{name}"}
         if verb in ("edit", "discard"):
             held.chosen, held.assessed = None, None
+            held.edits += 1
         # A held edit holds the model's build, which every continuum form says.
         context.changed(TOPIC)
         context.changed(LOOK)
@@ -689,13 +696,13 @@ class MesoSide:
         )
         process.start()
         held.assess, held.folder, held.assessed = process, folder, None
+        held.measuring = held.edits
         root, name = self._key(model)
         self.opened.later(
             (NAME, "assess", root, name), POLL_S, lambda: self._poll_assess(root, name)
         )
 
     def _poll_assess(self, root: str, name: str) -> tuple[str, ...]:
-        """Read a measure or a seed of the outline; once it ends, hold its answer."""
         with self.lock:
             held = self.kept.get((root, name))
         process = None if held is None else held.assess
@@ -704,7 +711,8 @@ class MesoSide:
         ended = not process.running
         for event in process.drain():
             if isinstance(event, Assessed):
-                held.assessed = event.assessment
+                # A measure of a loop the edit has since left marks places the outline lacks.
+                held.assessed = event.assessment if held.edits == held.measuring else STALE
             elif isinstance(event, Seeded):
                 model = self._opened_model(root, name)
                 seed = event.seed
@@ -746,7 +754,6 @@ class MesoSide:
         )
 
     def _poll_render(self, root: str, name: str) -> tuple[str, ...]:
-        """Read the deployed charge's drawing; once it ends, have the views draw it."""
         model = self._opened_model(root, name)
         process = None if model is None else meso.render_of(model)
         if model is None or process is None:
@@ -1397,7 +1404,6 @@ class _MesoForm(_Form):
 
 
 def _grids(model: MesoModel, look: MesoLook, drawn: Plane) -> dict[str, scenes.Grid]:
-    """Return the grid of each picture the map draws, from the stored artefact it pictures."""
     stored = model.artefacts()
     grids: dict[str, scenes.Grid] = {}
     for layer in drawn.layers:
@@ -1453,9 +1459,12 @@ def _float(value: object, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float | str):
         raise InvalidValueError(f"{label} is a number, not {value}.")
     try:
-        return float(value)
+        number = float(value)
     except ValueError:
         raise InvalidValueError(f"{label} is a number, not {value}.") from None
+    if not math.isfinite(number):
+        raise InvalidValueError(f"{label} is a finite number, not {value}.")
+    return number
 
 
 def _suite_tools() -> tuple[Tool, ...]:

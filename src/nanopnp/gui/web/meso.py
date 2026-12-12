@@ -957,10 +957,16 @@ def group(model: MesoModel, tool: str, key: str) -> tuple[str, tuple[str, ...]] 
 def near(model: MesoModel, r_nm: float, z_nm: float) -> list[tuple[str, float]]:
     """Return the residues whose atoms stage 2 smears nearest a point, in kernel widths.
 
-    The section's x is r on its right half; its left half is the same pore, so ``abs(r)``.
+    The section's x is r on its right half; its left half is the same pore, so ``abs(r)``. Each
+    residue is named as the molecule and the map name it, by the protonation's atoms.
     """
     atoms = model.density_atoms()
-    return [] if atoms is None else atoms.nearest(abs(r_nm), z_nm, NEAR_LISTED)
+    if atoms is None:
+        return []
+    found = atoms.nearest(abs(r_nm), z_nm, NEAR_LISTED)
+    # Stage 1's atoms may hold a copy the protonation lacks, which would name the residue apart.
+    named = model.residue_atoms()
+    return found if named is None else [(named.group(key), widths) for key, widths in found]
 
 
 def _names(model: MesoModel) -> Callable[[str], str]:

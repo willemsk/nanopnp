@@ -40,7 +40,12 @@ from nanopnp.gui.web.meso import (
     MesoModel,
     science,
 )
-from nanopnp.gui.web.molview import MOVED_COLOURS, REPRESENTATIONS, Representation
+from nanopnp.gui.web.molview import (
+    MOVED_COLOURS,
+    REPRESENTATIONS,
+    Representation,
+    study_side_view,
+)
 from nanopnp.gui.web.plane import IMAGES, STAGE_THREE
 from nanopnp.gui.web.screens import Tool
 from nanopnp.gui.web.shell import Shell
@@ -73,6 +78,8 @@ class _MesoPane(_ContinuumPane):
         self.point_r: ui.number
         self.point_z: ui.number
         self.point: tuple[float, float] | None = None
+        # The residues nearest the point, read off the loop: a list drawn again reads none.
+        self.near: list[tuple[str, float]] = []
         self.charge_box: ui.column
         self.layer: Literal["lattice", "deployed"] = "lattice"
         self.residue = ""
@@ -813,13 +820,8 @@ class _MesoPane(_ContinuumPane):
         self.near_box.clear()
         model = self.meso
         atoms = None if model is None else model.residue_atoms()
-        listed = (
-            None
-            if model is None or self.point is None
-            else meso.residues(model, MesoLook(tool="density", point=self.point))
-        )
         with self.near_box:
-            if listed is None or not listed.rows:
+            if not self.near:
                 ui.label(
                     "Click the picture, or type a point, to name the residues whose atoms reach "
                     "it first at any angle about the axis: stage 2's density is a union of its "
@@ -827,8 +829,8 @@ class _MesoPane(_ContinuumPane):
                     "kernel width."
                 ).classes("later")
                 return
-            for row in listed.rows:
-                key, (named, widths) = row.key, row.cells
+            for key, widths in self.near:
+                named = f"{key} {'' if atoms is None else atoms.name(key)}".strip()
                 copies = 0 if atoms is None else len(atoms.copies(key))
                 each = f", each of {copies} copies" if copies > 1 else ""
                 ui.button(
@@ -923,10 +925,10 @@ class _MesoPane(_ContinuumPane):
             return
         self.point = (r, z)
         # A first read gathers the structure's atoms: off the loop, so the window stays live.
-        found = await run.io_bound(meso.near, model, r, z)
+        self.near = await run.io_bound(meso.near, model, r, z)
         self.show_near()
-        if found:
-            await self.select(found[0][0])
+        if self.near:
+            await self.select(self.near[0][0])
 
     async def on_mol(self, event: events.GenericEventArguments) -> None:
         if self.tool.id != "charge" or self.linked:
@@ -1001,6 +1003,11 @@ class _MesoPane(_ContinuumPane):
         }
         for which, level in look.overlay:
             query[which] = f"{level:.6g}"
+        atoms = meso.held_atoms(model)
+        seen = study_side_view(atoms.table, atoms.frame)
+        if seen is not None and seen.chain is not None:
+            # A pore of two chains or more offers One subunit, which the page swaps to 1.
+            query["subunit"] = "0"
         return f"/api/meso/{model.name}/scene?{urlencode(query)}"
 
     def plane_url(self) -> str | None:

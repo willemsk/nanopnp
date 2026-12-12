@@ -603,13 +603,10 @@ OVERLAY_OPACITY = 0.5
 """The opacity of an overlay's isosurfaces, so the structure shows through them."""
 
 
+# A clip node: the plane through the axis that keeps the half ``kept`` points into. The viewer drops
+# each point on the side a clip plane's normal points into, so the normal is ``kept`` reversed; or,
+# where that would be the viewer's own normal, +y, reversed, ``kept`` itself with ``invert``.
 def _cut(kept: Sequence[float]) -> dict[str, object]:
-    """Return a clip node: the plane through the axis that keeps the half ``kept`` points into.
-
-    The viewer drops each point on the side a clip plane's normal points into, so the normal is
-    ``kept`` reversed; or, where that would be the viewer's own normal, +y, reversed, ``kept``
-    itself with ``invert``.
-    """
     x, y, z = (float(each) for each in kept)
     length = math.sqrt(x * x + y * y + z * z) or 1.0
     # The viewer turns its plane's normal, +y, onto the normal given about their cross product:

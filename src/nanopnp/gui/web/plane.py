@@ -294,7 +294,6 @@ class Failed:
 
 
 def _failed_layers(failed: Sequence[Failed]) -> list[dict[str, Any]]:
-    """Return the places where checks failed as points, each named by its title beside it."""
     if not failed:
         return []
     return [
