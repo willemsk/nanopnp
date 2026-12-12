@@ -34,6 +34,23 @@ interface Opening {
 
 const COLUMNS = ["Models", "Charge", "Solve", "Outputs"];
 const SVG = "http://www.w3.org/2000/svg";
+let described = 0;
+
+/** Labels in words: one, two joined by "and", more by commas and a last "and". */
+function inWords(labels: string[]): string {
+  return labels.length < 2 ? (labels[0] ?? "") : `${labels.slice(0, -1).join(", ")} and ${labels.at(-1)}`;
+}
+
+/** What the lines say of a box, for a reader that does not see them: the boxes that feed it and those it feeds. */
+function joins(box: Box, read: GraphScene): string {
+  const labelOf = new Map(read.boxes.map((each) => [each.id, each.label]));
+  const named = (ids: string[]): string[] => ids.flatMap((id) => labelOf.get(id) ?? []);
+  const from = named(read.lines.filter(([, end]) => end === box.id).map(([start]) => start));
+  const to = named(read.lines.filter(([start]) => start === box.id).map(([, end]) => end));
+  return [from.length ? `From ${inWords(from)}.` : "", to.length ? `Feeds ${inWords(to)}.` : ""]
+    .filter(Boolean)
+    .join(" ");
+}
 
 /** Why a read or a write failed, in words: a refusal's text, else an error's message. */
 function reasonOf(error: unknown): string {
@@ -155,6 +172,15 @@ export function mountGraph(element: HTMLElement, context: ViewContext, workbench
         button.append(label, holds);
         button.addEventListener("click", () => void press(box));
         column.append(button);
+        const said = joins(box, read);
+        if (said !== "") {
+          const description = document.createElement("span");
+          description.className = "sr-only";
+          description.id = `np-study-joins-${++described}`;
+          description.textContent = said;
+          button.setAttribute("aria-describedby", description.id);
+          column.append(description);
+        }
       }
       return column;
     });
