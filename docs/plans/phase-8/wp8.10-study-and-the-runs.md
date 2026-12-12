@@ -1,6 +1,6 @@
 # WP8.10 — Study and the runs
 
-**Status: in progress.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
+**Status: implemented, its pull request waiting for the review.** Drafted and grounded at `e9470c2`, then finished on the author's three answers,
 on 12 December 2026 by Fable 5.2 at high effort. Inherits the Phase 8 plan's entry, [WP8.09](wp8.09-meso.md),
 [WP8.06](wp8.06-physics.md), [WP8.04](wp8.04-the-frame.md) and [the design document](../../design/workbench.md).
 

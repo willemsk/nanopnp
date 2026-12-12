@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.09 delivered and merged, the
-last as `v0.9.0-alpha.7`; the rebuild planned as WP8.03 to WP8.19; WP8.10, Study and the runs, planned on 12
-December 2026, its plan's pull request waiting for the merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
+last as `v0.9.0-alpha.7`; the rebuild planned as WP8.03 to WP8.19; WP8.10, Study and the runs, planned and built on 12
+December 2026, its pull request waiting for the review.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
@@ -36,8 +36,8 @@ your verdict.
   [WP8.08](wp8.08-molecular.md) and [WP8.09](wp8.09-meso.md), the last as `v0.9.0-alpha.7`: VER-101 to VER-107 pass. Open: REV-8.06-1 to
   REV-8.06-3 and REV-8.07-1 (WP8.16), REV-8.07-2 (a lock over the queue's polls), REV-8.08-1 and REV-8.08-3
   (WP8.17), REV-8.09-1 (WP8.12), REV-274's points 1, 3 and 5 (WP8.14, WP8.16), REV-8.05-2 (Phase 10).
-- **WP8.10, Study and the runs, is planned** ([its plan](wp8.10-study-and-the-runs.md);
-  [RUL-8.10-1 to RUL-8.10-3](../../../specification/history/wp8.10-study-and-the-runs.md)): nine items, serial. It
+- **WP8.10, Study and the runs, is built** ([its plan](wp8.10-study-and-the-runs.md), its nine items ticked;
+  [RUL-8.10-1 to RUL-8.10-5](../../../specification/history/wp8.10-study-and-the-runs.md)). It
   takes REV-261, REV-263, REV-262's list in Study setup and REV-275's points 1, 5 and 6; VER-108 is its clause.
-- **Next:** `/np-plan wp 8.10 review`; then, after the plan's merge, `/np-implement wp 8.10`.
-- **Waiting on the author:** the merge of the plan's pull request.
+- **Next:** `/np-ship wp 8.10`: the review, then CI.
+- **Waiting on the author:** nothing until the ship's report; then the package's merge.
