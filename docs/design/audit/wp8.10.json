@@ -1,5 +1,5 @@
 {
-  "about": "WP8.10's Study measured against the Phase 8 plan's criteria 3 and 4, over .claude/scripts/gui/study.states.json, on 12 December 2026, at 1440 x 900 (Runs also at 2560 x 1440 and in a page 600 px wide) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases). K1 axe-core in each of its 13 states in both themes: each of the four tools; Overview's whole case; a variable added with its unit; the solver chosen under More values with its list open; the older record picked in Runs; New study's dialog; a run running, at 0.13 V on a mesh of size scale 0.5, and the log filtered by it; Runs at 2560 x 1440 and 600 px wide. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the four tools and New study, keys alone, in both themes, then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock on Runs' three areas: render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json --only k1,k2 --json --shots <out>/shots at 52aa8e4, and --only k3,k11 at the same code with bc65e98's hint words, no page error in any. The first runs missed: K1 4 of 12 runs failing where a write waited for a reload the table's probe does not count (the states file's fault, its waits made still waits), K2 4 of 16 on the solver's open list, its held option told apart by a fill of 1.2:1, and K3 2 of 22 in each theme, the solver's word and the record's pick, where the states file chose the default word and the fixture held one record; their faults are in faults_fixed. C3 is VER-108's (b), (c) and (h): each physics value of Overview is Look.text of the resolved case's in its unit, each value of Study setup is labelled by fields.label_of with its range's words, and each quantity of Runs is Look.text of the record's. REV-261's and REV-275's points placed with WP8.10 are checked on the shots and in the code. K4 is np-reviewer's walk, to come.",
+  "about": "WP8.10's Study measured against the Phase 8 plan's criteria 3 and 4, over .claude/scripts/gui/study.states.json, on 12 December 2026, at 1440 x 900 (Runs also at 2560 x 1440 and in a page 600 px wide) in Playwright's Chromium 158.0.8127.88 on SwiftShader, on the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases). K1 axe-core in each of its 13 states in both themes: each of the four tools; Overview's whole case; a variable added with its unit; the solver chosen under More values with its list open; the older record picked in Runs; New study's dialog; a run running, at 0.13 V on a mesh of size scale 0.5, and the log filtered by it; Runs at 2560 x 1440 and 600 px wide. K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 its 22 key actions over the four tools and New study, keys alone, in both themes, then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock on Runs' three areas: render_workbench.py --kit <out> --states .claude/scripts/gui/study.states.json --only k1,k2 --json --shots <out>/shots at 52aa8e4, and --only k3,k11 at the same code with bc65e98's hint words, no page error in any. The first runs missed: K1 4 of 12 runs failing where a write waited for a reload the table's probe does not count (the states file's fault, its waits made still waits), K2 4 of 16 on the solver's open list, its held option told apart by a fill of 1.2:1, and K3 2 of 22 in each theme, the solver's word and the record's pick, where the states file chose the default word and the fixture held one record; their faults are in faults_fixed. C3 is VER-108's (b), (c) and (h): each physics value of Overview is Look.text of the resolved case's in its unit, each value of Study setup is labelled by fields.label_of with its range's words, and each quantity of Runs is Look.text of the record's. REV-261's and REV-275's points placed with WP8.10 are checked on the shots and in the code. K4 is np-reviewer's walk of WCAG 2.2's 31 A and 24 AA criteria over what Study adds, at 4c8ddea, in wp8.10-criteria.md.",
   "marks": {
     "K1": {
       "met": true,
@@ -28,6 +28,30 @@
           25
         ]
       }
+    },
+    "K4": {
+      "met": false,
+      "criteria": 55,
+      "pass": 39,
+      "fail": 1,
+      "not_applicable": 15,
+      "level_A": {
+        "pass": 23,
+        "fail": 0,
+        "not_applicable": 8
+      },
+      "level_AA": {
+        "pass": 16,
+        "fail": 1,
+        "not_applicable": 7
+      },
+      "failing": [
+        "2.4.6"
+      ],
+      "faults_fixed": 7,
+      "fixed_at": "4c8ddea",
+      "walk": "wp8.10-criteria.md",
+      "ruling": "pending: REV-8.10-1, More values and Values label eleven paths by the words another tool's form gives them under its section ('Protein', 'Wall', 'Axis', 'Model'); its fix moves D4 and VER-108 (c), so it is put to the author"
     },
     "K11": {
       "met": true,
@@ -82,7 +106,14 @@
     "Hand-off: in Runs' narrow areas the shared table wrapped Rungs' names and updates over three lines and Runs' row stood tall with Threads and Recorded out of sight (WB-84); the convergence plot printed narrow rungs' numbers over one another. A short cell and each column's head stay on one line, the table scrolling; a band's label is drawn only clear of the last one drawn (views/table/view.ts, views/plot/view.ts), fixed at 57cdfbc.",
     "K3: a removal's name said its row twice, 'Remove axis bias, V, bias, V', the frame adding the row's label to the action's; More values named 16 paths by their leaf and unit ('A nm', 'Rtol', 'Max iter'); an output read 'Eof rate'; a running run's state in Runs repeated the stage and rung its form and the queue's line say (fields.NAMED, fields.output_label, suites/study.py), fixed at 52aa8e4.",
     "Seen on the solver shots: the size scale's hint said 'The default is 1.' over its field's 'Default 5', the model's value its reset returns to, and a study's own value opened 'The study's own.' (REV-275's point 5, WB-52); the hint says who sets the value and what it is unset (web/study.py), fixed at bc65e98.",
-    "K1 and K3, the states file's own: a write's wait on a table's reload, which its probe does not count, timed out (4 of 12 K1 runs); the keys chose the solver's default word, which changes nothing, and picked a record where the fixture held one; the waits are still waits, the word superlu, and the keys' server runs the study once at 0.1 V first, at 9a695ab."
+    "K1 and K3, the states file's own: a write's wait on a table's reload, which its probe does not count, timed out (4 of 12 K1 runs); the keys chose the solver's default word, which changes nothing, and picked a record where the fixture held one; the waits are still waits, the word superlu, and the keys' server runs the study once at 0.1 V first, at 9a695ab.",
+    "K4 (1.3.1): the graph's lines are an SVG hidden from the accessibility tree, so a screen reader heard six buttons and not which feeds which; each box's button is described by what its lines join it to, 'From Molecular model and Continuum model. Feeds Solve.' (web/plugins/study/graph.ts), fixed at 2f0f0f3.",
+    "K4 (1.4.10): at 320 x 256 the Charge map box's model name was cut to 'on charged-…' with no tooltip; the line wraps inside its box (web/plugins/study/study.css), fixed at 080552e.",
+    "K4 (3.3.1, WB-81): pH 15 in Study setup was refused naming a staged file and a case path, 'studies/.charged-tube.yaml.staged: … charge.ph: Value <= 14. [from …]'; the shared refusal walks the exception's chain to pydantic's error, and the box says 'Value <= 14.' (suites/served.py), fixed at e22c47f.",
+    "K4 (3.3.1, 3.3.3): an axis's value Sweep cannot take ('0.1, abc') was written to the file, and the plan's note then named the axis 'steps', counted from 0, beside 'No sweep yet' while the axis stood; each value is checked before the write and refused at its box, 'The axis does not take abc. Value is a number.' (suites/study.py), fixed at 34d02fe.",
+    "K4 (3.3.1): a refusal stayed under a text box after its own value was typed back; it is dropped (web/src/frame/Form.tsx), fixed at 2b271b3.",
+    "K4 (1.4.4), the hand-off's point: the convergence plot's y title, 'residual and relative update', was cut where the plot is short; it reads 'Residual, update' (gui/web/runs.py), fixed at 05c8230.",
+    "K4 (3.3.3, WB-81): a taken study name was refused with the name quoted and no remedy; it reads 'The project already holds a study named charged-tube. Choose another name.' (api/project/folder.py), fixed at 4c8ddea."
   ],
   "page_errors": 0
 }
