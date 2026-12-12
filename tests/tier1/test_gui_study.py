@@ -30,7 +30,6 @@ from gui_views import Served, browser, execute, read
 
 from nanopnp.api.project import Project
 from nanopnp.core.quantities import unit_of
-from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.runs import (
     RUNG_COLUMNS,
@@ -49,6 +48,7 @@ from nanopnp.gui.web.study import (
     text_of,
 )
 from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.suites.study import study_label
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.document import load_sweep
@@ -366,7 +366,7 @@ def test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_r
     assert tables == 1
     for value in values:
         label, line, boxes = shown_rows[value.path]
-        assert label == label_of(value.path)
+        assert label == study_label(value.path)
         assert line is not None and line.startswith(value.name)
         assert boxes == 1
     assert unbounded
@@ -390,7 +390,7 @@ def test_ver108_c_a_value_typed_is_the_studys_override_and_its_reset_removes_it(
     page.wait_for_selector(
         f"{field('setup', BIAS)} [data-changed='override']", timeout=WRITTEN_WAIT_MS
     )
-    page.get_by_role("button", name=f"Reset {label_of(BIAS)}", exact=True).click()
+    page.get_by_role("button", name=f"Reset {study_label(BIAS)}", exact=True).click()
     dialog = page.get_by_role("alertdialog")
     dialog.wait_for(timeout=WRITTEN_WAIT_MS)
     dialog.locator(".np-DialogActions .np-Primary").click()
