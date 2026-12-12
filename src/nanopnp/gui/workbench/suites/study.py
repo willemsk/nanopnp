@@ -203,10 +203,9 @@ class GraphScene(BaseModel):
     write: str
 
 
+# What no file holds of one study: what is shown, the run picked and the adders' boxes.
 @dataclass
 class _Held:
-    """What no file holds of one study: what is shown, the run picked and the adders' boxes."""
-
     whole: bool = False
     picked: str | None = None
     boxes: dict[str, str] = field(default_factory=dict)
@@ -238,7 +237,7 @@ class StudySide:
             raise InvalidValueError("No project is open. Open or create one first.")
         name = item.removeprefix(f"{NAME}/")
         if name not in project.items("study"):
-            raise UnknownNameError(f"The project has no study {name!r}.")
+            raise UnknownNameError(f"The project has no study {name}.")
         return StudyModel(project, name, self.opened.bench.queue)
 
     def held(self, model: StudyModel) -> _Held:
@@ -453,7 +452,7 @@ class StudySide:
         forget(model)
         if entry is not None:
             if not isinstance(entry, int) or isinstance(entry, bool):
-                raise InvalidValueError(f"A queue's entry is a number, not {entry!r}.")
+                raise InvalidValueError(f"A queue's entry is a number, not {text_of(entry)}.")
             self.held(model).picked = f"entry:{entry}"
             context.changed(TOPIC)
         self.follow(model)
@@ -464,7 +463,9 @@ class StudySide:
         project_of(context, root)
         model = self.model(context, study)
         if key is not None and not key.startswith(("entry:", "record:")):
-            raise InvalidValueError(f"A run is picked by its entry or its record, not {key!r}.")
+            raise InvalidValueError(
+                f"A run is picked by its entry or its record, not {text_of(key)}."
+            )
         self.held(model).picked = key
         context.changed(TOPIC)
         self.follow(model)
@@ -481,9 +482,11 @@ class StudySide:
         with refused(project):
             found = next((each for each in graph(model).boxes if each.id == box), None)
             if found is None:
-                raise InvalidValueError(f"Study {model.name} has no box {box!r}.")
+                raise InvalidValueError(f"Study {model.name} has no box {text_of(box)}.")
+            if found.id == "charge":
+                # Paired only where the press asked; a pairing that cannot be read is refused.
+                pair_charge_map(model, pair=bool(found.question))
             if found.question:
-                pair_charge_map(model)
                 file_changed(context, TOPIC)
                 context.changed("continuum:model")
         if found.item:
@@ -618,15 +621,9 @@ class StudySide:
         elif verb == "add-variable":
             self._add_variable(context, model)
         elif verb == "remove-axis" and what.isdigit():
-            found = self._rows(model)
-            if found is None:
-                raise InvalidValueError(OTHER_FORM)
-            mode, rows = found
-            self._write_rows(
-                context, model, mode, [r for k, r in enumerate(rows) if k != int(what)]
-            )
+            self._remove_axis(context, model, int(what))
         else:
-            raise InvalidValueError(f"Study's forms have no action {action!r}.")
+            raise InvalidValueError(f"Study's forms have no action {text_of(action)}.")
         return True
 
     def _queued(self, context: Context, model: StudyModel) -> None:
@@ -642,7 +639,7 @@ class StudySide:
     def _output(self, context: Context, model: StudyModel, word: str) -> None:
         words = options_at("outputs") or ()
         if word not in words:
-            raise InvalidValueError(f"A study has no output {word!r}.")
+            raise InvalidValueError(f"A study has no output {text_of(word)}.")
         case = model.case()
         if case is None:
             raise InvalidValueError(f"{NO_CASE}. Correct it first.")
@@ -689,7 +686,7 @@ class StudySide:
             context.changed(TOPIC)
         elif field == MORE:
             if value is not None and value not in _more_offered(model, tool):
-                raise InvalidValueError(f"A study cannot set {value!r} here.")
+                raise InvalidValueError(f"A study cannot set {text_of(value)} here.")
             held.more = None if value is None else str(value)
             context.changed(TOPIC)
         elif field == MORE_VALUE:
@@ -709,7 +706,7 @@ class StudySide:
         elif "." in field:
             self._value(context, model, field, value)
         else:
-            raise InvalidValueError(f"Study's forms have no field {field!r}.")
+            raise InvalidValueError(f"Study's forms have no field {text_of(field)}.")
 
     def _value(self, context: Context, model: StudyModel, path: str, value: object) -> None:
         if path.split(".", 1)[0] in ("variables", "schema", "name"):
@@ -753,6 +750,15 @@ class StudySide:
         context.changed(TOPIC)
         context.changed("frame:changes")
 
+    def _remove_axis(self, context: Context, model: StudyModel, index: int) -> None:
+        found = self._rows(model)
+        if found is None:
+            raise InvalidValueError(OTHER_FORM)
+        mode, rows = found
+        if index >= len(rows):
+            raise InvalidValueError(f"The sweep has no axis {index}.")
+        self._write_rows(context, model, mode, [r for k, r in enumerate(rows) if k != index])
+
     def _mode(self, context: Context, model: StudyModel, value: object) -> None:
         if value not in SWEEP_MODES:
             raise InvalidValueError("A sweep combines its rows as every combination or a list.")
@@ -772,7 +778,7 @@ class StudySide:
             return
         path = str(value)
         if path not in offered_paths:
-            raise InvalidValueError(f"A sweep of this study cannot vary {path!r}.")
+            raise InvalidValueError(f"A sweep of this study cannot vary {path}.")
         found = self._rows(model)
         if found is None:
             raise InvalidValueError(OTHER_FORM)
@@ -843,7 +849,7 @@ def _tool(tool: str) -> Tool:
     for each in _suite_tools():
         if each.id == noun:
             return each
-    raise UnknownNameError(f"Study has no tool {tool!r}.")
+    raise UnknownNameError(f"Study has no tool {text_of(tool)}.")
 
 
 def run_held(model: StudyModel) -> str | None:
@@ -917,8 +923,8 @@ def _value_line(value: StudyValue) -> str:
     return f"{head}; {limit}."
 
 
+# A case's value as a tool writes it: a number in its unit with its prefix.
 def _plain_value(look: Look, path: str, value: object) -> str:
-    """Return a case's value as a tool writes it: a number in its unit with its prefix."""
     if isinstance(value, int | float) and not isinstance(value, bool):
         unit = unit_of(path.rpartition(".")[2])
         return look.text(float(value), "" if unit is None else unit.pint)
@@ -930,8 +936,8 @@ def study_label(path: str) -> str:
     return SAID_ALONE.get(path) or label_of(path)
 
 
+# The paths *More values* offers, each with its label, a shared one with its section.
 def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
-    """Return the paths *More values* offers, each with its label, a shared one with its section."""
     shown = {value.path for value in listed(model)} | set(tool.fields)
     paths = [
         each.path
@@ -950,8 +956,8 @@ def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
     }
 
 
+# The run's convergence, and what is said where there is none.
 def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceModel | None, str]:
-    """Return the run's convergence, and what is said where there is none."""
     if row is None:
         return None, NO_RUN
     if row.entry is not None:
@@ -967,8 +973,8 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
     return found, ""
 
 
+# A row of *Runs*: the run's name, its state and its quantities.
 def _run_cells(look: Look, row: Listed) -> list[str]:
-    """Return a row of *Runs*: the run's name, its state and its quantities."""
     cells = [DASH] * len(RUN_COLUMNS)
     cells[0] = row.name
     cells[1] = run_state(row)[1]
@@ -1508,6 +1514,7 @@ def _scalar(value: object) -> float | int | str | bool | None:
     return value if isinstance(value, float | int | str | bool) else None
 
 
+# A field of a case path's kind: a choice of its words, a toggle, a number or a text.
 def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
     id: str,
     label: str,
@@ -1520,7 +1527,6 @@ def _field(  # noqa: PLR0913 - a field's parts, each a keyword of its own
     hint: str | None = None,
     resets: bool = False,
 ) -> FormField:
-    """Return a field of a case path's kind: a choice of its words, a toggle, a number or a text."""
     at = path or id
     words = options_at(at)
     if words:

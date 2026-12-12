@@ -38,8 +38,9 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     const select = (answer as Raw | null)?.select;
     const shows = (answer as Raw | null)?.tool;
     if (typeof select === "string" && select.includes("/")) {
+      // The file is written: a tool that cannot be shown leaves the item selected, not the write refused.
       if (typeof shows === "string" && shows !== "") {
-        await commands.execute("app:show-tool", { item: select, tool: shows });
+        await commands.execute("app:show-tool", { item: select, tool: shows }).catch(() => selectItem(select));
       } else selectItem(select);
     }
   };

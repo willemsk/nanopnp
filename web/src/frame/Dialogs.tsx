@@ -27,6 +27,7 @@ import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import { plainEntry } from "./BottomPanel";
+import { selectItem } from "./commands";
 import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -342,7 +343,9 @@ function NewStudy() {
       }
       act={async () => {
         const answer = await store.write<{ select: string; tool: string }>("new-study", { name, ...chosen });
-        await commands.execute("app:show-tool", { item: answer.select, tool: answer.tool }).catch(() => undefined);
+        await commands
+          .execute("app:show-tool", { item: answer.select, tool: answer.tool })
+          .catch(() => selectItem(answer.select));
       }}
     >
       <p className="np-Muted">
