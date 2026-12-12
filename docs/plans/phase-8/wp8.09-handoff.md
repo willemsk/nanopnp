@@ -1,34 +1,42 @@
 # WP8.09 hand-off
 
-**Step**: implement, item 12: its marks asked for (`MARKS`). Item 11 is ticked.
+**Step**: implement, done: item 12 ticked and the package delivered; the PR's title and body written for the main
+session to open after the land.
 
 **Done**
 
-- `f6631ff2` docs: WP8.09 item 11 ticked
+- `b7fa5f10` fix: the round-1 verdicts acted on (WP8.09 item 12)
+- `91cd3a61` docs: WP8.09 item 12 ticked (WP8.09 item 12)
+- `ed2ddc0f` docs: WP8.09 delivered: both plans' status and the stream's position
 
 **Measured**
 
-Nothing this step.
+- The charge map's lattice on the pore's whole project, reshot (`render_workbench.py --kit --only k1 --state-ids
+  charge,charge-deployed`): opens at 30.74 C m⁻²; K1 0 of 4 runs failing; no page error; 38 s.
+- `test_gui_meso.py`, `test_gui_views_map.py`, `test_meso_charge.py`, `test_meso.py`, `test_gui_charge.py` at `-n 4
+  --dist load`, the browser required: 52 of 53 passed in 143 s; `test_ver103_e`'s drag failed, then passed alone in 20 s
+  and in its file's 16 in 61 s serially.
+- `uv run just docs`: exit 0, 30 s.
 
 **Decided**
 
-- The digest is published: topic `meso`, round 1, with the `db` capability, the marks saving to its `verdicts`
-  collection, at <https://claude.ai/artifact/EftxXFLz5j4YLxEZmUNyku> (slug `6eb515ec-bc10-4458-a6a1-fd47c1df30ca`).
-  Its build is `<s>/gallery/meso/` (`<s>` = `/tmp/claude-0/s/575269441776/scratchpad`), its cards
-  `docs/design/meso/round-1/digest.json`.
-- Seen and not fixed, for item 12 (a small finding each, fixed by the package): while the deployed charge draws, the
-  map says "The deployed charge is read from the charge's run record. Build the charge map to write one." though the
-  record exists (`plane.py:NO_DEPLOYED`; `meso.py` passes `deployed=model.elements()` alone), and that note runs
-  across the colour bar's column; the molecule opens small in its view, where today's fills its column (card
-  `molecule`).
+- The `molecule` card's `keep` answers its question "should it open larger?" as no: the molecule's size is unchanged.
+- The deployed charge's map note while drawing: three texts in `plane.py` (`NO_DEPLOYED`, `DRAWING_DEPLOYED`,
+  `UNDRAWN_DEPLOYED`), chosen by `meso.py:deployed_note`; the classic shell keeps its own. The note's overlap was the
+  map column's `display: flex` outdoing `hidden`: `.np-map-column[hidden]` in `map.css`, and `view.ts:place` puts
+  `.np-map-empty` in the plot's box.
+- Analysis's field maps keep `MAP_PERCENTILE` at 99: no card asked about them.
+- The browser tests here need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`: Playwright's
+  own headless shell is absent. The kit needs `.claude/scripts/gui/node_modules`, linked from the main checkout and
+  removed after.
+- The PR's title and body are in `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md`; the merge would take
+  `v0.9.0-alpha.7` if it merges first.
 
 **Open**
 
-None put to the author. The author has the URL to mark.
+None put to the author.
 
 **Next**
 
-The prompt gives round 1's rows as JSON. Go on at `.claude/skills/np-gui/collect.md` step 2: write
-`docs/design/reviews/<yyyy-mm-dd>-meso.md` (the date the rows arrive) from the rows and
-`docs/design/meso/round-1/digest.json`, act on each note and pin (the two findings above among them), and finish
-item 12 of `docs/plans/phase-8/wp8.09-meso.md`. First command: `git log --oneline -5`.
+The main session opens the PR from `np-pr-title` and `np-pr.md` after the land; then `/np-ship wp 8.09` on it, Sonnet
+5.5 at medium effort. First command: `git log --oneline -5`.
