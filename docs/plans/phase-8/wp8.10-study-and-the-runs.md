@@ -272,7 +272,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   `tests/tier1/test_gui_physics_side.py`, `tests/tier1/test_charge_kernel.py`, `tests/tier1/test_meso.py` and
   `tests/tier1/test_meso_charge.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. Study's side, `gui/workbench/suites/study.py`, and `web/plugins/study/index.ts` (D2 to D11); done when
+- [x] 5. Study's side, `gui/workbench/suites/study.py`, and `web/plugins/study/index.ts` (D2 to D11); done when
   `uv run just web`, `tests/tier1/test_gui_study_side.py` and `tests/tier1/test_gui_plugins.py` pass.
   **Executor:** main
 - [ ] 6. VER-108's test, with `tests/tier1/gui_study.py` (D13); done when `tests/tier1/test_gui_study.py` passes.
