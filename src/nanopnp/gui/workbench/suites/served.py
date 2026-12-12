@@ -31,6 +31,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 __all__ = [
     "EXPOSE",
     "FILE_TOPICS",
+    "NO_LIMIT",
     "UNITS",
     "UNLOADED",
     "Exposing",
@@ -52,6 +53,9 @@ FILE_TOPICS = ("frame:project", "frame:changes", "frame:problems")
 
 EXPOSE = "expose"
 """The id of the field that lists a value for the studies that use the model."""
+
+NO_LIMIT = "no limit set"
+"""What an end of a range that is not set says, as a hint and in words."""
 
 UNLOADED = "The model's file does not load. Correct it, and its values can be set here."
 
@@ -183,7 +187,7 @@ def value_text(context: Context, value: object) -> str:
 def range_text(low: float | None, high: float | None) -> str:
     """Return an exposed value's range in words."""
     if low is None and high is None:
-        return "any"
+        return NO_LIMIT
     if high is None:
         return f"from {low:g}"
     return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"
@@ -304,7 +308,7 @@ class Exposing:
                             label=f"Lowest {label}",
                             kind="number",
                             value=low,
-                            hint="any",
+                            hint=NO_LIMIT,
                             resets=low is not None,
                         ),
                         FormField(
@@ -313,12 +317,19 @@ class Exposing:
                             kind="number",
                             value=high,
                             unit=unit or None,
-                            hint="any",
+                            hint=NO_LIMIT,
                             resets=high is not None,
                         ),
                     ],
                     actions=[
-                        Action(id=f"unexpose:{entry.path}", label="Stop exposing", icon="remove")
+                        Action(
+                            id=f"unexpose:{entry.path}",
+                            label="Stop exposing",
+                            icon="remove",
+                            confirm=(
+                                f"{label} is no longer listed in the studies that use the model."
+                            ),
+                        )
                     ],
                 )
             )

@@ -657,15 +657,13 @@ class ResidueCharges:
 
         reach = REACH_WIDTHS * self._width
         near = np.flatnonzero((np.abs(self._z - z_nm) < reach) & (np.abs(self._r - r_nm) < reach))
+        densities = volume_density(
+            np.array(r_nm), np.array(z_nm), self._r[near], self._z[near], self._width[near]
+        )
         totals: dict[str, float] = {}
-        for i in near:
-            density = float(
-                volume_density(
-                    np.array(r_nm), np.array(z_nm), self._r[i], self._z[i], self._width[i]
-                )
-            )
+        for i, density in zip(near, np.atleast_1d(densities), strict=True):
             key = self._keys[i]
-            totals[key] = totals.get(key, 0.0) + float(self._weight[i]) * density
+            totals[key] = totals.get(key, 0.0) + float(self._weight[i]) * float(density)
         return sorted(totals.items(), key=lambda item: -abs(item[1]))[:n]
 
 

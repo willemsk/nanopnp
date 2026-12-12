@@ -296,19 +296,29 @@ def _factors(
 
 
 def volume_density(
-    r_nm: np.ndarray, z_nm: np.ndarray, r_i: float, z_i: float, width_nm: float
+    r_nm: np.ndarray,
+    z_nm: np.ndarray,
+    r_i: float | np.ndarray,
+    z_i: float | np.ndarray,
+    width_nm: float | np.ndarray,
 ) -> np.ndarray:
-    """Return the closed form of one unit atom's charge density, in nm^-3."""
+    """Return the closed form of one unit atom's charge density, in nm^-3.
+
+    The atom's ``r_i``, ``z_i`` and ``width_nm`` may each be an array, broadcast against the
+    points: one call then gives each atom's density at its point.
+    """
     import numpy as np
     from scipy.special import i0e
 
     radius = np.abs(np.asarray(r_nm, dtype=np.float64))
-    axial = np.asarray(z_nm, dtype=np.float64) - z_i
+    r_i = np.asarray(r_i, dtype=np.float64)
+    width = np.asarray(width_nm, dtype=np.float64)
+    axial = np.asarray(z_nm, dtype=np.float64) - np.asarray(z_i, dtype=np.float64)
     return np.asarray(
         math.pi**-1.5
-        * width_nm**-3
-        * np.exp(-(((radius - r_i) ** 2) + axial**2) / width_nm**2)
-        * i0e(2.0 * radius * r_i / width_nm**2)
+        * width**-3
+        * np.exp(-(((radius - r_i) ** 2) + axial**2) / width**2)
+        * i0e(2.0 * radius * r_i / width**2)
     )
 
 

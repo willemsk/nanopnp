@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites import SIDES
 from nanopnp.gui.workbench.suites.physics import TOPIC, PhysicsSide
 from nanopnp.io.switches import SWITCHES
 from nanopnp.physics.registry import declaration
@@ -217,3 +219,56 @@ def test_physics_side_each_read_resolves_the_shown_case_once(
         calls.clear()
         call()
         assert len(calls) == 1, read
+
+
+def _exposed_rows(opened: Opened, kind: str) -> list[dict[str, Any]]:
+    side = SIDES[kind](opened)
+    project = opened.project
+    assert project is not None
+    item = f"{kind}/{project.items(kind)[0]}"
+    form = side.pane(Context(project=project), item, f"{kind}:exposed")
+    assert isinstance(form, dict)
+    return [
+        row
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "exposed"
+        for row in table["rows"]
+    ]
+
+
+def _stop_asks_first(opened: Opened, kind: str) -> None:
+    rows = _exposed_rows(opened, kind)
+    assert rows, kind
+    for row in rows:
+        (stop,) = (each for each in row["actions"] if each["label"] == "Stop exposing")
+        assert stop["confirm"], (kind, row["id"])
+
+
+def test_physics_side_stop_exposing_asks_first_in_physics(booted: Opened) -> None:
+    # A press that stops exposing at once takes the value out of every study's list unasked.
+    _stop_asks_first(booted, "physics")
+
+
+def test_physics_side_stop_exposing_asks_first_in_continuum(booted: Opened) -> None:
+    _stop_asks_first(booted, "continuum")
+
+
+def test_physics_side_stop_exposing_asks_first_in_molecular(booted: Opened) -> None:
+    _stop_asks_first(booted, "molecular")
+
+
+def test_physics_side_an_exposed_value_with_no_range_reads_no_limit_set(booted: Opened) -> None:
+    # "any" read as a value a user may type, not as an end left unset.
+    row = next(
+        row for row in _exposed_rows(booted, "physics") if row["id"] == "boundary_conditions.bias_V"
+    )
+    ends = [field for field in row["fields"] if field["id"].endswith((":low", ":high"))]
+    assert [(field["value"], field["hint"]) for field in ends] == [
+        (None, "no limit set"),
+        (None, "no limit set"),
+    ]
+    side = PhysicsSide(booted)
+    scene = side.exposed(Context(project=booted.project), booted.project.items("physics")[0])
+    assert isinstance(scene, dict)
+    assert any("no limit set" in json.dumps(row) for row in scene["rows"])

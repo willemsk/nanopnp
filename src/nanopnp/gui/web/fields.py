@@ -8,7 +8,17 @@ from typing import Literal
 
 from nanopnp.gui.web.screens import CORRECTED
 
-__all__ = ["FIELDS", "Field", "label_of", "plain"]
+__all__ = ["FIELDS", "UNITS", "Field", "label_of", "plain"]
+
+UNITS = {
+    "molar": "M",
+    "volt": "V",
+    "kelvin": "K",
+    "nanometre": "nm",
+    "nanometer": "nm",
+    "dimensionless": "",
+}
+"""The symbol the panes write for each unit an exposed value names in words; none for a ratio."""
 
 
 @dataclass(frozen=True)

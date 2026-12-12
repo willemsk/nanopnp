@@ -3,24 +3,22 @@
 from __future__ import annotations
 
 import json
-import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
-from typing import Any, ClassVar, Literal, cast
+from typing import Any, ClassVar, cast
 
-import yaml
 from nicegui import events, ui
 from nicegui.elements.mixins.text_element import TextElement
 from nicegui.elements.mixins.validation_element import ValidationElement
 
 from nanopnp.api.project import StudyValue
-from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal
+from nanopnp.core.errors import NanopnpError, Refusal
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.convergence import ConvergenceModel
-from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES
+from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.chart_view import ChartView
-from nanopnp.gui.web.fields import FIELDS
+from nanopnp.gui.web.fields import FIELDS, UNITS
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.physics_tools import _field_tex, _mtext, _tex
 from nanopnp.gui.web.plane import ROLE_TITLES
@@ -30,51 +28,62 @@ from nanopnp.gui.web.runs import (
     convergence_chart,
     queue_run,
     queue_sweep,
-    recorded_convergence,
     rung_rows,
     sweep_file,
-    sweep_label,
     write_sweep,
 )
 from nanopnp.gui.web.screens import Tool, field_control
 from nanopnp.gui.web.shell import Shell
-from nanopnp.gui.web.study import StudyModel, reached
+from nanopnp.gui.web.study import (
+    KIND_TITLES,
+    MODEL_PATHS,
+    RUNS_LISTED,
+    SWEEP_MODES,
+    Planned,
+    StudyModel,
+    SweepMode,
+    pair_charge_map,
+    point_rows,
+    reached,
+    record_quantities,
+    value_hint,
+    value_label,
+    value_mark,
+)
+from nanopnp.gui.web.study import axes as _axes
+from nanopnp.gui.web.study import axis_names as _axis_names
+from nanopnp.gui.web.study import axis_paths as _axis_paths
+from nanopnp.gui.web.study import forget as _forget
+from nanopnp.gui.web.study import graph as _graph
+from nanopnp.gui.web.study import listed as _listed
+from nanopnp.gui.web.study import models as _models
+from nanopnp.gui.web.study import offered as _offered
+from nanopnp.gui.web.study import parsed as _parsed
+from nanopnp.gui.web.study import physics_rows as _physics_rows
+from nanopnp.gui.web.study import picked_run as _picked_run
+from nanopnp.gui.web.study import planned as _planned
+from nanopnp.gui.web.study import point_states as _point_states
+from nanopnp.gui.web.study import replayed as _replayed
+from nanopnp.gui.web.study import study_entries as _study_entries
+from nanopnp.gui.web.study import sweep_rows as _sweep_rows
+from nanopnp.gui.web.study import text_of as _text
+from nanopnp.gui.web.study import written_axes as _written
 from nanopnp.gui.web.tools import (
-    UNITS,
     _Pane,
     _range,
     _view_table,
     current_name,
 )
-from nanopnp.io.case_paths import UnknownCasePathError, case_fields, schema_default, value_at
-from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS, Kind
+from nanopnp.io.case_paths import case_fields
+from nanopnp.io.models import MODEL_KINDS, Kind
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.physics.registry import case_model, role_conditions
 from nanopnp.physics.terms import CONDITIONS
-from nanopnp.sweep.document import Axis, load_sweep
-from nanopnp.sweep.forecast import Forecast, forecast
-from nanopnp.sweep.plan import SweepPlan, build_plan
+from nanopnp.sweep.document import Axis
+from nanopnp.sweep.forecast import Forecast
+from nanopnp.sweep.plan import SweepPlan
 
 __all__ = ["current_study", "study_page"]
-
-MODEL_PATHS = tuple(f"models.{kind}" for kind in MODEL_KINDS)
-KIND_TITLES = {"molecular": "Molecular", "continuum": "Continuum", "physics": "Physics"}
-RECORD_KINDS = frozenset({"potential", "current", "conductance"})
-"""The kinds of quantity Runs lists as scalars: the bias, the current and the conductance."""
-RUNS_LISTED = 12
-"""How many of a study's run records Runs lists, the newest first."""
-
-PHYSICS_SHOWN: tuple[tuple[str, str], ...] = (
-    ("physics.model", "Model"),
-    ("physics.flow", "Flow"),
-    ("electrolyte.parameters", "Parameter set"),
-    ("electrolyte.concentration_M", "Concentration, M"),
-    ("electrolyte.temperature_K", "Temperature, K"),
-    ("boundary_conditions.bias_V", "Bias, V"),
-    ("boundary_conditions.ground", "Grounded side"),
-    ("numerics.stabilisation", "Stabilisation"),
-)
-"""The physics a study's Overview lists, by case path, each with its name."""
 
 
 def current_study(shell: Shell) -> StudyModel | None:
@@ -85,145 +94,6 @@ def current_study(shell: Shell) -> StudyModel | None:
     names = project.items("study")
     chosen = shell.study if shell.study in names else current_name(shell, "study")
     return None if chosen is None else StudyModel(project, chosen, shell.queue)
-
-
-def _text(value: object) -> str:
-    if value is None:
-        return "unset"
-    if isinstance(value, bool):
-        return "on" if value else "off"
-    if isinstance(value, float):
-        return f"{value:.6g}"
-    if isinstance(value, list | tuple):
-        return ", ".join(_text(entry) for entry in value) or "none"
-    return str(value)
-
-
-def _sets(body: Mapping[str, Any], path: str) -> bool:
-    node: Any = body
-    for part in path.split("."):
-        if not isinstance(node, Mapping) or part not in node:
-            return False
-        node = node[part]
-    return True
-
-
-_STAGE_WORDS = {
-    **{stage: title[0].lower() + title[1:] for stage, title in STAGE_TITLES.items()},
-    "case": "case",
-    "materials": "materials",
-    "solve": "solve",
-    "qoi": "quantities",
-    "report": "report",
-}
-"""Each stage's name in words, as a sweep's table of points lists what a point builds."""
-
-
-def _default(path: str) -> object:
-    try:
-        has_default, default = schema_default(path)
-    except UnknownCasePathError:
-        return None
-    return default if has_default else None
-
-
-# A number with an exponent and no point, which YAML 1.1 reads as text.
-_EXPONENT = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+")
-
-
-def _offered(path: str) -> bool:
-    # A header key, an input, a variable and a list's member are not a study's to set by path.
-    parts = path.split(".")
-    if parts[0] in METADATA_KEYS or parts[0] in ("inputs", "variables"):
-        return False
-    return not any(part.isdigit() for part in parts)
-
-
-def _parsed(text: str) -> object:
-    # As YAML reads it, a number, a word or a list; 1e-3 is the number a person typed.
-    try:
-        found = yaml.safe_load(text)
-    except yaml.YAMLError:
-        return text
-    if isinstance(found, str) and _EXPONENT.fullmatch(found.strip()):
-        return float(found)
-    return found
-
-
-SweepMode = Literal["every", "stepped"]
-SWEEP_MODES: dict[SweepMode, str] = {"every": "Every combination", "stepped": "Stepped list"}
-"""The two ways a sweep's rows make its points, with the title each shows."""
-
-STEPS = "steps"
-"""The name of a stepped list's one axis."""
-
-
-def _sweep_rows(axes: Sequence[Axis]) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
-    # One axis of assignments is a stepped list; axes of one path each are crossed. A file
-    # written by hand in another form has no rows.
-    if len(axes) == 1 and axes[0].assignments is not None:
-        steps = axes[0].points()
-        paths = list(dict.fromkeys(path for step in steps for path in step))
-        if any(set(step) != set(paths) for step in steps):
-            return None
-        rows: list[tuple[str, list[Any]]] = []
-        for path in paths:
-            values = [step[path] for step in steps]
-            rows.append((path, values[:1] if all(v == values[0] for v in values) else values))
-        return "stepped", rows
-    if all(axis.path is not None and axis.values is not None for axis in axes):
-        return "every", [(str(axis.path), list(axis.values or ())) for axis in axes]
-    return None
-
-
-def _axis_names(rows: Sequence[tuple[str, Sequence[Any]]], kept: Sequence[Axis]) -> list[str]:
-    # An axis keeps the name its file gives it, else takes its path's last part; one that another
-    # axis already holds takes its whole path, as a sweep's axes are named apart.
-    named = {axis.path: axis.name for axis in kept if axis.path is not None}
-    names: list[str] = []
-    for path, _ in rows:
-        name = named.get(path) or path.rpartition(".")[2]
-        names.append(path if name in names else name)
-    return names
-
-
-def _written(
-    mode: SweepMode,
-    rows: Sequence[tuple[str, Sequence[Any]]],
-    labels: dict[str, str],
-    kept: Sequence[Axis] = (),
-) -> list[Axis]:
-    # Each axis keeps the origin its file gives it while its values still reach it: the origin
-    # roots the sweep's warm starts.
-    origins = {axis.path: axis.origin for axis in kept if axis.path is not None}
-    if mode == "every":
-        crossed: list[Axis] = []
-        for name, (path, values) in zip(_axis_names(rows, kept), rows, strict=True):
-            origin = origins.get(path, 0)
-            crossed.append(
-                Axis(
-                    name=name,
-                    path=path,
-                    values=cast("Any", list(values)),
-                    origin=origin if origin < len(values) else 0,
-                )
-            )
-        return crossed
-    longest = max(len(values) for _, values in rows)
-    for path, values in rows:
-        if len(values) not in (1, longest):
-            raise InvalidValueError(
-                f"Give each row of a stepped list 1 value or {longest} values. "
-                f"{labels.get(path, path)} has {len(values)}.",
-                case_paths=(path,),
-            )
-    steps = [
-        {path: values[0] if len(values) == 1 else values[step] for path, values in rows}
-        for step in range(longest)
-    ]
-    stepped = next((axis.origin for axis in kept if axis.assignments is not None), 0)
-    origin = stepped if stepped < longest else 0
-    return [Axis(name=STEPS, assignments=cast("Any", steps), origin=origin)]
 
 
 class _StudyPane(_Pane[StudyModel]):
@@ -298,12 +168,7 @@ class _StudyPane(_Pane[StudyModel]):
 
     def models(self) -> dict[str, str]:
         """Return the model of each kind the study names, by kind."""
-        if self.model is None:
-            return {}
-        named = self.model.body().get("models")
-        if not isinstance(named, dict):
-            return {}
-        return {kind: Path(str(path)).stem for kind, path in named.items() if kind in MODEL_KINDS}
+        return {} if self.model is None else _models(self.model)
 
     def ask_new(self) -> None:
         project = self.project
@@ -463,31 +328,11 @@ class _StudyPane(_Pane[StudyModel]):
                         f'aria-label="Open {kind} model {name}"'
                     )
         heading("Physics model", 2)
-        case = model.case()
-        if case is None:
+        found = _physics_rows(model)
+        if found is None:
             ui.label("The study forms no case, so its physics is not shown.").classes("later")
         else:
-            overridden = set(case.overrides)
-            record = case.models_record
-            files = () if record is None else record.files
-            own = model.body()
-            rows: list[tuple[str, ...]] = []
-            for path, label in PHYSICS_SHOWN:
-                try:
-                    value = value_at(case, path)
-                except UnknownCasePathError:
-                    continue
-                # Who sets it, said in words: the study, a model's file, else the default.
-                if path in overridden:
-                    owner = "\u25c7 the study"
-                elif _sets(own, path):
-                    owner = "the study"
-                else:
-                    owner = next(
-                        (f"{file.kind} {file.name}" for file in files if _sets(file.body, path)),
-                        "default",
-                    )
-                rows.append((label, _text(value), owner))
+            rows = [(label, _text(value), owner) for _, label, value, owner in found]
             _view_table(("Value", "Set to", "Set by"), rows, "overview-physics")
         heading("Sweep", 2)
         axes = self.axes()
@@ -567,12 +412,7 @@ class _StudyPane(_Pane[StudyModel]):
         self.show_values()
 
     def listed(self) -> tuple[StudyValue, ...]:
-        if self.model is None:
-            return ()
-        try:
-            return self.model.project.studies.values(self.model.name)
-        except REFUSED:
-            return ()
+        return () if self.model is None else _listed(self.model)
 
     def show_values(self) -> None:
         if self.tool.id != "setup":
@@ -612,24 +452,12 @@ class _StudyPane(_Pane[StudyModel]):
             self.variable_rows()
 
     def value_row(self, value: StudyValue) -> None:
-        if value.name != value.path:
-            shown = value.name
-        elif value.path in FIELDS:
-            shown = FIELDS[value.path].label
-        else:
-            # A value no tool names: its last part, the whole path in its title.
-            shown = value.path.rpartition(".")[2].replace("_", " ")
+        shown = value_label(value)
         unit = "" if value.unit in ("", "dimensionless") else UNITS.get(value.unit, value.unit)
         named = f'data-control={field_control(value.path)} aria-label="{shown}"'
-        default = _default(value.path)
         # A study's override is the outlined diamond; its own key, or a model's value away from
         # its default, the filled one.
-        if value.study is not None:
-            mark = "◆" if value.kind == "study" else "◇"
-        elif value.model is not None and default is not None and value.model != default:
-            mark = "◆"
-        else:
-            mark = ""
+        mark = {"value": "◆", "override": "◇", None: ""}[value_mark(value)]
         with ui.element("div").classes("field-row").props(f'data-field="{value.path}"'):
             ui.label(mark).classes("changed mark").props("aria-hidden=true")
             ui.label(shown).classes("field-label").props(f'title="{value.path}"')
@@ -653,14 +481,7 @@ class _StudyPane(_Pane[StudyModel]):
                 icon="sym_o_undo", on_click=lambda _, p=value.path: self.write_value(p, None, None)
             ).props(f'flat dense aria-label="Reset {shown}"')
             reset.set_visibility(value.study is not None)
-            if value.study is not None and value.kind != "study":
-                hint = f"The study's own. The {value.kind} model gives {_text(value.model)}."
-            elif mark and value.kind != "study":
-                hint = f"Set in the {value.kind} model. The default is {_text(default)}."
-            elif value.kind == "study" and default is not None:
-                hint = f"The study's own. The default is {_text(default)}."
-            else:
-                hint = ""
+            hint = value_hint(value)
             if hint:
                 ui.label(hint).classes("field-hint")
             if value.low is not None or value.high is not None:
@@ -795,25 +616,21 @@ class _StudyPane(_Pane[StudyModel]):
         )
 
     def graph(self) -> str:
-        named = self.models()
-        case = None if self.model is None else self.model.case()
-        outputs = list(case.outputs) if case is not None else []
+        if self.model is None:
+            return "flowchart TB"
+        drawn = _graph(self.model)
         # Top to bottom: the pane's column is tall and narrow, so the labels keep their size.
         lines = ["flowchart TB"]
-        for kind in MODEL_KINDS:
-            lines.append(
-                f'  node_{kind}["{KIND_TITLES[kind]} model<br/>{named.get(kind, "none")}"]'
-            )
-        lines += [
-            '  node_charge(["Charge map"])',
-            '  node_solve(["Solve"])',
-            "  node_molecular --> node_charge",
-            "  node_continuum --> node_charge",
-            "  node_charge --> node_solve",
-            "  node_physics --> node_solve",
-        ]
-        for output in outputs:
-            lines.append(f'  node_solve --> node_output_{output}["{output.replace("_", " ")}"]')
+        for box in drawn.boxes:
+            node = f"node_{box.id.replace(':', '_')}"
+            if box.column == 0:
+                lines.append(f'  {node}["{box.label}<br/>{box.holds}"]')
+            elif box.column == 3:
+                lines.append(f'  {node}["{box.id.removeprefix("output:").replace("_", " ")}"]')
+            else:
+                lines.append(f'  {node}(["{box.label}"])')
+        for start, end in drawn.lines:
+            lines.append(f"  node_{start.replace(':', '_')} --> node_{end.replace(':', '_')}")
         return "\n".join(lines)
 
     async def on_node(self, event: events.MermaidNodeClickEventArguments) -> None:
@@ -829,15 +646,15 @@ class _StudyPane(_Pane[StudyModel]):
 
     def open_charge_map(self) -> None:
         """Open Meso's Charge map on the study's continuum model, over its molecular model."""
-        project, named = self.project, self.models()
-        continuum, molecular = named.get("continuum"), named.get("molecular")
-        if project is None or continuum is None:
+        project, model = self.project, self.model
+        if project is None or model is None:
             return
         try:
-            if molecular is not None and project.models.molecular_for(continuum) != molecular:
-                project.models.set_built_with(continuum, molecular)
+            continuum = pair_charge_map(model)
         except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
+            return
+        if continuum is None:
             return
         project.window.open_item(f"continuum/{continuum}")
         ui.navigate.to("/meso/charge")
@@ -845,25 +662,14 @@ class _StudyPane(_Pane[StudyModel]):
     # -- Sweep ----------------------------------------------------------------------------------
 
     def axes(self) -> tuple[Axis, ...]:
-        if self.model is None:
-            return ()
-        source = sweep_file(self.model.project, self.model.name)
-        if not source.is_file():
-            return ()
-        try:
-            return tuple(load_sweep(source).axes)
-        except (*REFUSED, TypeError):
-            return ()
+        return () if self.model is None else _axes(self.model)
 
     def plan(self) -> tuple[SweepPlan | None, Forecast | None, str | None]:
-        if self.model is None or not self.axes():
+        if self.model is None:
             return None, None, None
-        source = sweep_file(self.model.project, self.model.name)
-        try:
-            plan = build_plan(load_sweep(source), source=source, check_meshes=False)
-            return plan, forecast(plan, store=self.model.project.session().store), None
-        except (*REFUSED, TypeError) as error:
-            return None, None, str(error).replace(f"{self.model.project.root}/", "")
+        ended = sum(entry.ended for entry in self.shell.queue.entries)
+        found = _planned(self.model, ended)
+        return found.plan, found.forecast, found.refusal
 
     def sweep_section(self) -> None:
         heading("Axes", 2)
@@ -875,14 +681,9 @@ class _StudyPane(_Pane[StudyModel]):
 
     def axis_paths(self) -> dict[str, str]:
         """Return what an axis can vary: each value the study lists, each variable, each model."""
-        offered = {f"models.{kind}": f"{KIND_TITLES[kind]} model" for kind in MODEL_KINDS}
-        for value in self.listed():
-            unit = "" if value.unit in ("", "dimensionless") else UNITS.get(value.unit, value.unit)
-            offered[value.path] = f"{value.name}, {unit}" if unit else value.name
-        case = None if self.model is None else self.model.case()
-        for name in () if case is None else case.variables:
-            offered[f"variables.{name}"] = f"Variable {name}"
-        return offered
+        if self.model is None:
+            return {f"models.{kind}": f"{KIND_TITLES[kind]} model" for kind in MODEL_KINDS}
+        return _axis_paths(self.model)
 
     def sweep_rows(self) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
         """Return the sweep as the pane edits it: its mode and a row per path, or None."""
@@ -892,6 +693,9 @@ class _StudyPane(_Pane[StudyModel]):
         return _sweep_rows(axes)
 
     def show_axes(self) -> None:
+        if self.model is not None:
+            # Sweep drawn again reads the files as they stand: the plan is built again.
+            _forget(self.model)
         self.axes_box.clear()
         found = self.sweep_rows()
         if found is not None:
@@ -1054,32 +858,9 @@ class _StudyPane(_Pane[StudyModel]):
                 "later"
             )
             return
-        names = list(plan.points[0].assignments) if plan.points else []
-        built = found.points if found is not None else ()
-        offered = self.axis_paths()
         states = self.point_states(len(plan.points))
-        _view_table(
-            (
-                "Point",
-                *(offered.get(name, name) for name in names),
-                "Wave",
-                "Stages it builds",
-                "State",
-            ),
-            [
-                (
-                    str(point.index + 1),
-                    *(_text(point.assignments.get(name)) for name in names),
-                    str(point.wave + 1),
-                    ", ".join(_STAGE_WORDS.get(stage, stage) for stage in built[point.index])
-                    if point.index < len(built)
-                    else "",
-                    states[point.index],
-                )
-                for point in plan.points
-            ],
-            "sweep-points",
-        )
+        head, rows = point_rows(Planned(plan, found, refused), states, self.axis_paths())
+        _view_table(head, rows, "sweep-points")
         ui.label(
             "Wave: a point starts from the solution of a point in the wave before it, "
             "so it waits for that wave. State: the point's run in the queue."
@@ -1091,19 +872,9 @@ class _StudyPane(_Pane[StudyModel]):
 
     def point_states(self, total: int) -> list[str]:
         """Return each point's state: the last queue entry that ran it, else not queued."""
-        model = self.model
-        latest = {
-            entry.label: entry
-            for entry in self.shell.queue.entries
-            if model is not None and entry.study == model.name
-        }
-        return [
-            latest[label].state() if label in latest else "\u25cb not queued"
-            for label in (
-                sweep_label("" if model is None else model.name, index, total)
-                for index in range(total)
-            )
-        ]
+        if self.model is None:
+            return ["\u25cb not queued"] * total
+        return _point_states(self.model, self.shell.queue, total)
 
     def follow_sweep(self) -> None:
         """Draw the sweep's points again when a point's run moves in the queue."""
@@ -1131,24 +902,16 @@ class _StudyPane(_Pane[StudyModel]):
 
     def study_entries(self, *, every: bool = False) -> list[Entry]:
         """Return the queue's runs of the study shown: the last ones, or with ``every`` all."""
-        model = self.model
-        if model is None:
+        if self.model is None:
             return []
-        found = [
-            entry
-            for entry in self.shell.queue.entries
-            if entry.run is not None and entry.study == model.name
-        ]
-        return found if every else found[-RUNS_LISTED:]
+        return _study_entries(self.model, self.shell.queue, every=every)
 
     def picked_run(self) -> Entry | None:
         """Return the run whose convergence the view shows: the one opened, else the last."""
         # Among them all: the queue's *Open* can name a run older than the last ones listed.
-        entries = self.study_entries(every=True)
-        for entry in entries:
-            if entry.number == self.shell.run_shown:
-                return entry
-        return entries[-1] if entries else None
+        if self.model is None:
+            return None
+        return _picked_run(self.model, self.shell.queue, self.shell.run_shown)
 
     def show_runs(self) -> None:
         self.queue_box.clear()
@@ -1192,8 +955,9 @@ class _StudyPane(_Pane[StudyModel]):
 
     def replayed(self, recorded: str) -> ConvergenceModel | None:
         """Return a recorded run's convergence, read from the project's store first."""
-        store = None if self.model is None else self.model.project.session().store
-        return recorded_convergence(Path(recorded), store)
+        if self.model is None:
+            return None
+        return _replayed(self.model, Path(recorded))
 
     def show_rungs(self, convergence: ConvergenceModel | None) -> None:
         self.rungs_box.clear()
@@ -1339,17 +1103,13 @@ class _StudyPane(_Pane[StudyModel]):
         stages = reached(directory)
         done = "qoi" in stages
         record = held_record(directory)
-        quantities = None if record is None else record.quantities
         # The scalar quantities, each in its unit with its prefix: the bias, the current, the
         # conductance.
         said = ", ".join(
-            f"{name.removesuffix(unit.suffix)} {self.text(value, unit.pint)}"
-            for name, value in (quantities.items() if quantities is not None else ())
+            f"{name.removesuffix(unit.suffix)} {self.text(value, pint)}"
+            for name, value, pint in record_quantities(directory)
             for unit in [unit_of(name)]
             if unit is not None
-            and unit.kind in RECORD_KINDS
-            and isinstance(value, int | float)
-            and not isinstance(value, bool)
         )
         written = datetime.fromtimestamp((directory / RUN_RECORD_FILENAME).stat().st_mtime)
         cells = (

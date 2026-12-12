@@ -316,16 +316,15 @@ class ConvergenceModel:
         return (low, high) if high > low else (low - 1.0, high + 1.0)
 
     def ticks(self, *, limit: int = 8) -> tuple[float, ...]:
-        """Return the decade ticks of :attr:`y_range`, thinned to at most ``limit``."""
+        """Return the decade ticks of :attr:`y_range`, thinned to at most ``limit``.
+
+        The ticks step from the lowest decade by the least whole stride that gives at most
+        ``limit`` of them, so that they stand evenly; the highest decade is not added out of step.
+        """
         low, high = self.y_range
         decades = [float(value) for value in range(int(low), int(high) + 1)]
-        if len(decades) <= limit:
-            return tuple(decades)
-        stride = math.ceil(len(decades) / limit)
-        thinned = decades[::stride]
-        if thinned[-1] != decades[-1]:
-            thinned.append(decades[-1])
-        return tuple(thinned)
+        stride = max(1, math.ceil(len(decades) / limit))
+        return tuple(decades[::stride])
 
     def count_omitted(self) -> int:
         """Count and record the non-positive samples the axis cannot place."""

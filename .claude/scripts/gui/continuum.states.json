@@ -625,6 +625,12 @@
         },
         {
           "press": "Enter"
+        },
+        {
+          "focus": "[role=\"alertdialog\"] button.np-Primary"
+        },
+        {
+          "press": "Enter"
         }
       ],
       "region-again": [
