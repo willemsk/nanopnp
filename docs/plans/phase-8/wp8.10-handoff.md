@@ -1,45 +1,55 @@
 # WP8.10 hand-off
 
-**Step**: plan, finished. The plan is written on the author's three answers; its pull request's title and body
-wait in the git directory for the main session.
+**Step**: implement, items 1 to 4 done; the compaction checkpoint ticked. Item 5 is next.
 
 **Done**
 
-- `2c6e9ad` docs: WP8.10 plan draft
-- `25727a0` docs: WP8.10 implementation plan
+- `b067771` feat: the seam of Study's plugin: show-tool, ask and an entry's tool (item 1)
+- `9bf1d38` feat: the host shows a tool, asks first and makes a study (item 2)
+- `77389dc` refactor: Study's logic shared by both shells, with even ticks and plain words (item 3)
+- `39e824d`, `897d286`, `de46fc6`, `6fc53f6`: items 1 to 4 ticked
 
 **Measured**
 
-- The plan's words: 3,776 of at most 3,850; 1,648 of 1,650 outside `### Grounding` and `### Implementation
-  details`; the details 1,088 of 1,100; the In brief 266 of 275.
-- Lanes: 880 minutes serial; 775 with the host (item 2) beside the logic (item 3).
-- `decisions.py --check` passes; the `records` tests, 3 passed in 10 s; `uv run just docs` passes, the site built
-  in 9 s.
+- `test_gui_frame.py`, 37 passed in 38 s on 4 workers (`--dist load`), the eight VER-102 (p) tests among them.
+- `test_gui_screens.py`, 153 passed in 152 s on 4 workers after item 3's move.
+- `test_gui_plugins.py`, 9 passed; item 3's other files, 50 passed in 15 s.
+- The `new-study` board of `frame.states.json`, rendered at 1440 and 2560, light and dark: no page error, no
+  contrast, non-text or target finding.
 
 **Decided**
 
-- The author took the recommendation on each question: RUL-8.10-1 to RUL-8.10-3.
-- Decided by the plan and close, for the review and the author's merge: *New study* is the frame's, a + at the head
-  of *Studies*, where WB-46 put it beside the study's select (D10); *Result* waits for WP8.12 (D9); REV-263's
-  finding 12 closes as built and the true minus goes to WP8.16 (D12); the shots of a result in REV-275's point 6
-  go to WP8.12, which narrows the phase plan's entry (D13).
-- Added after the draft, each in *Implementation details*: the host's commands `app:show-tool` and `app:ask`, so
-  that the graph, a plugin's own view, can show a tool and ask first; *waiting*, a fifth word of Runs' row (D2);
-  the sweep's plan kept until a file, the count of the queue's ended entries or the showing changes (D7), since
-  any study's run may fill the store.
-- *Grounding*'s D6 line is corrected: the pane's `set_variable` takes a unit, and each call passes an empty one.
+- `suites/study.py` holds `NAME`, `TOPIC` (`study:study`), `RUN_TOPIC` (`study:run`), `SCENE_TOPICS` and a
+  `StudySide` with `tools` and an empty `pane` alone; `web/plugins/study/index.ts` registers the four tools with
+  `served: {read: study/pane, write: study/set}` and no views. Item 5 fills both.
+- `runs.RUNS_TOOL = "study:runs"`; `frame.NEW_STUDY_TOOL = "study:overview"`; `FrameSide.new_study` answers
+  `{select, tool}` and *New study*'s dialog runs `app:show-tool` on it.
+- `commands.ts`: `showTool`, `takeEntry` and `onShownAgain`; a tool shown again for its item sends `shown` with
+  the entry at once. `Asking.cancel` tells `app:ask` a cancel; the dialogs' `close` calls it.
+- The study plugin's tools stand first under a study, so `test_gui_frame.py:_served` now shows the fixture's
+  tool by `app:show-tool`; the fixture's file tool gained an action `show`. The test hook's `state()` gained
+  `tool` and `dialog`.
+- `gui/web/study.py` holds the shared logic under public names (`text_of`, `sets`, `default_of`, `offered`,
+  `parsed`, `sweep_rows`, `axis_names`, `written_axes`, `models`, `listed`, `axes`, `axis_paths`,
+  `physics_rows`, `value_label`, `value_mark`, `value_hint`, `graph` with `GraphBox`/`Graph`,
+  `pair_charge_map`, `planned`/`forget`/`Planned`, `point_states`, `point_rows`, `study_entries`, `picked_run`,
+  `Listed`/`listed_runs`, `entry_record`, `replayed`, `record_quantities`); `study_tools.py` imports them under
+  its old private names. `UNITS` moved from `tools.py` to `fields.py`. A graph box's `question` is set only
+  where the pairing differs; a model box opens the kind's first tool of `screens.SUITES`.
+- The K3 walks of `physics`, `continuum` and `molecular.states.json` confirm *Stop exposing*'s question.
 
 **Open**
 
-Nothing for the author but the plan's merge.
+None for the author.
 
-Not verified: that no browser test of Physics, Continuum or Molecular presses *Stop exposing* and expects the
-write at once (none names it); that `store.askFirst` tells a cancel, which `app:ask` needs; how long VER-108 (i)'s
-run takes in CI; how 17 band labels read in `views:plot`. No browser ran and no front end was built.
+Not verified: that the three K3 walks above still pass (run them in item 7); `app:show-tool`'s `entry` through
+a real run's queue line (VER-108's test, item 6).
 
 **Next**
 
-The main session lands these commits and opens the plan's pull request from `np-pr-title` and `np-pr.md` in
-`$(git rev-parse --git-common-dir)`. Then `/np-plan wp 8.10 review`. After the plan's merge, the build's first
-helper reads `.claude/skills/np-implement/wp.md` and `docs/plans/phase-8/wp8.10-study-and-the-runs.md`, and starts
-at item 1, the seam.
+The next helper reads `.claude/skills/np-implement/wp.md` and `docs/plans/phase-8/wp8.10-study-and-the-runs.md`,
+then starts item 5: Study's side in `src/nanopnp/gui/workbench/suites/study.py` (its reads and writes per the
+plan's *The side*, over `gui/web/study.py`) and `web/plugins/study/index.ts` with the `study:graph` view kind;
+then `uv run just web` and `uv run pytest tests/tier1/test_gui_study_side.py tests/tier1/test_gui_plugins.py`
+(browser: `NANOPNP_CHROMIUM=/usr/bin/google-chrome NANOPNP_REQUIRE_BROWSER=1`). Screens: render with
+`NODE_PATH=/opt/node22/lib/node_modules`.
