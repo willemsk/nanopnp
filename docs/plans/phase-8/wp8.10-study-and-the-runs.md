@@ -266,7 +266,7 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
 - [x] 2. The host, `web/src/frame/` and `gui/workbench/frame.py`: `app:show-tool`, `app:ask`, *New study*;
   `docs/guide/plugins.md`, the example (D9 to D11); done when `tests/tier1/test_gui_frame.py`,
   `tests/tier1/test_gui_plugins.py` and `uv run just docs` pass. **Executor:** main
-- [ ] 3. The logic in `gui/web/study.py`, `study_tools.py` calling it; `gui/convergence.py`, `runs.py`,
+- [x] 3. The logic in `gui/web/study.py`, `study_tools.py` calling it; `gui/convergence.py`, `runs.py`,
   `glossary.py`; `suites/served.py`, `gui/web/tools.py`; `charge/kernel.py`, `plot/data.py` (D1, D7, D8, D12);
   done when `tests/tier1/test_study_runs.py`, `tests/tier1/test_gui_screens.py`,
   `tests/tier1/test_gui_physics_side.py`, `tests/tier1/test_charge_kernel.py`, `tests/tier1/test_meso.py` and
