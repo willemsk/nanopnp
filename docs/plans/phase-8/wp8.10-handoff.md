@@ -39,4 +39,3 @@ None.
 
 The main session lands, opens the PR from `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md`, then
 runs `/np-ship wp 8.10` on Sonnet 5.5 at medium effort (§8.2.56 BF1).
-
