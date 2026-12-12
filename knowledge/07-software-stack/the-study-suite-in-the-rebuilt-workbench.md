@@ -43,6 +43,12 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   another run (RUL-8.10-6).[^plan]
   [tested: test_study_side_lists_each_run_once_an_ended_entry_as_its_record]
   [tested: test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked]
+- **A queue line opens a row that is listed.** Every entry of a study, a sweep's point among them, opens Runs from
+  its queue line on `entry:<n>`, and `picked` falls back to the newest run where no row has that number; a point
+  left out of *Runs* therefore opened another run's convergence. `listed_points` lists each point the queue holds
+  as a row of its own, by its label and under a group header, uncounted, with its record, in the sweep's folder,
+  once it wrote one, so the line always finds its row (RUL-8.10-7).[^plan]
+  [tested: test_study_side_lists_a_sweeps_point_apart_and_its_queue_line_picks_its_row]
 - **A run's place is counted once, not stored.** No record holds a run's number. `listed_runs` counts the study's
   runs from the oldest, a run of the queue by when it was queued, whether it waits, ended without a record or wrote
   one, and a record no entry of the queue wrote by when it was written; a sweep's point, a rebuild and a build are
@@ -51,6 +57,12 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   of order; a place fixed in the entry's label at queueing parted from the recount in those cases. A record removed
   renumbers the runs after it (RUL-8.10-5, RUL-8.10-6).[^plan]
   [tested: test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs]
+- **The queue's places are counted again only where a study's runs moved.** The pump sends the queue up to every
+  0.25 s while a run logs, and a count reads and checks every `run.json` of the study. `QueuePlaces` keeps each
+  study's places with what they were counted from, each record folder's name and `run.json` time and each counted
+  entry's number and state, a scan and a stat with no record read, and counts again only where one of them
+  moved.[^plan]
+  [tested: test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved]
 - **The sweep's plan goes stale as the store fills.** The forecast reads the store, which any study's run fills, so
   a plan kept by the files alone goes stale. `planned` keeps the plan and its forecast while the texts of the
   sweep's, the study's and its three models' files, and the count of the queue's ended entries, stand, and drops

@@ -22,7 +22,7 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import Style, shown
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.study import queue_places
+from nanopnp.gui.web.study import QueuePlaces
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.served import refused
@@ -333,6 +333,7 @@ class FrameSide:
     def __init__(self, opened: Opened, stop: Callable[[], None]) -> None:
         self.opened = opened
         self.stop = stop
+        self.places = QueuePlaces()
 
     def project(self, context: Context) -> object:
         """Return the project open: its items by kind, the current item and the recent projects."""
@@ -405,7 +406,7 @@ class FrameSide:
         """
         held = self.opened.bench.queue
         project = self.opened.bench.project
-        places = {} if project is None else queue_places(project, held)
+        places = {} if project is None else self.places(project, held)
         entries = [
             EntryView(
                 number=entry.number,

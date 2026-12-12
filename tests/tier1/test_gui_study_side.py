@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import os
+import shutil
 import time
 from collections.abc import Iterator
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,10 +16,10 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
-from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import sweep_file, sweep_label
 from nanopnp.gui.web.states import boot
-from nanopnp.gui.web.study import StudyModel, listed_runs
+from nanopnp.gui.web.study import Listed, QueuePlaces, StudyModel, listed_runs
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
@@ -24,6 +27,7 @@ from nanopnp.gui.workbench.suites.study import (
     NEW_NAME,
     NEW_UNIT,
     NEW_VALUE,
+    POINTS_GROUP,
     POLL_S,
     RUN_TOPIC,
     StudySide,
@@ -65,11 +69,12 @@ class Bench:
     def model(self) -> StudyModel:
         return StudyModel(self.project, self.name, self.opened.bench.queue)
 
-    def entry(self, status: str = "waiting", *, counted: bool = True) -> Entry:
+    def entry(self, status: str = "waiting", *, counted: bool = True, point: bool = False) -> Entry:
         queue = self.opened.bench.queue
         entry = queue.add(f"{self.name} run", run=RunModel())
         entry.study = self.name
-        entry.counted = counted
+        entry.counted = counted and not point
+        entry.point = point
         if status != "waiting":
             queue.set(entry, status)  # type: ignore[arg-type]
         return entry
@@ -201,7 +206,7 @@ def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench
     model = bench.model()
     queue = bench.opened.bench.queue
     first = bench.entry()
-    point = bench.entry(counted=False)
+    point = bench.entry(point=True)
     point.label = sweep_label(bench.name, 0, 2)
     second = bench.entry()
     queue.set(first, "failed", "refused")
@@ -215,6 +220,87 @@ def test_study_side_names_a_run_by_one_place_in_its_queue_line_and_in_runs(bench
     assert labels[first.number] == f"{bench.name} run 2"
     assert labels[second.number] == f"{bench.name} run 3"
     assert labels[point.number] == point.label
+
+
+def test_study_side_lists_a_sweeps_point_apart_and_its_queue_line_picks_its_row(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # A point's line opens its own row, waiting, running or ended, never the newest run's.
+    model = bench.model()
+    queue = bench.opened.bench.queue
+    records = model.records()
+    run = bench.entry()
+    point = bench.entry(point=True)
+    point.label = sweep_label(bench.name, 2, 5)
+    rebuild = bench.entry(counted=False)
+    labels = bench.queue_labels()
+    assert labels[run.number] == f"{bench.name} run 2"
+    assert labels[point.number] == point.label
+    for status in ("waiting", "running"):
+        queue.set(point, status)  # type: ignore[arg-type]
+        bench.side.shown(bench.context(), bench.root, bench.item, "study:runs", entry=point.number)
+        table = bench.side.runs(bench.context(), bench.item)
+        assert isinstance(table, dict)
+        assert table["keys"] == [
+            f"entry:{run.number}",
+            f"record:{records[0].name}",
+            f"entry:{point.number}",
+        ]
+        assert table["groups"] == [None, None, POINTS_GROUP]
+        assert table["picked"] == [f"entry:{point.number}"]
+        assert table["rows"][2][:2] == [f"{bench.name} sweep, point 3 of 5", status]
+    assert f"entry:{rebuild.number}" not in table["keys"]
+    states = bench.side.states(bench.context(), bench.item)
+    assert isinstance(states, dict)
+    assert states["study:runs"] == {"state": "building", "word": "waiting"}
+    # Ended with its record, written in its sweep's folder, the point keeps its row and draws it.
+    written = tmp_path / records[0].name
+    shutil.copytree(records[0], written)
+    assert point.run is not None
+    point.run.directory = written
+    queue.set(point, "done")
+    picked = bench.side.picked(model)
+    assert picked is not None
+    assert (picked.key, picked.record, picked.place) == (f"entry:{point.number}", written, 0)
+    table = bench.side.runs(bench.context(), bench.item)
+    assert isinstance(table, dict)
+    assert table["rows"][2][1] == "solved"
+    assert table["tips"][2] == f"Identifier {written.name[:12]}"
+    assert [row.place for row in listed_runs(model, queue)] == [2, 1]
+
+
+def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_moved(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A queue read each pump tick must not read every record, nor keep a place gone stale.
+    queue = bench.opened.bench.queue
+    counted: list[str] = []
+    listing = study_logic.listed_runs
+
+    def counting(model: StudyModel, held: Queue) -> list[Listed]:
+        counted.append(model.name)
+        return listing(model, held)
+
+    monkeypatch.setattr(study_logic, "listed_runs", counting)
+    places = QueuePlaces()
+    first = bench.entry()
+    assert places(bench.project, queue) == {first.number: 2}
+    assert places(bench.project, queue) == {first.number: 2}
+    assert len(counted) == 1
+    queue.set(first, "running")
+    assert places(bench.project, queue) == {first.number: 2}
+    assert len(counted) == 2
+    second = bench.entry()
+    assert places(bench.project, queue) == {first.number: 2, second.number: 3}
+    assert len(counted) == 3
+    record = bench.model().records()[0] / RUN_RECORD_FILENAME
+    stamp = record.stat()
+    os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 1))
+    try:
+        assert places(bench.project, queue) == study_logic.queue_places(bench.project, queue)
+        assert len(counted) == 5
+    finally:
+        os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
 
 
 def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: Bench) -> None:

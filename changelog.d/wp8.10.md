@@ -1,5 +1,5 @@
 WP8.10: Study and the runs, the fifth suite in the rebuilt workbench (ADR-004's *Plugins*; IF-09; FR-33; QR-13,
-QR-16; VER-44, VER-60; VER-102 (p); VER-108; WB-98 to WB-102; RUL-8.10-1 to RUL-8.10-6; REV-261, REV-262, REV-263,
+QR-16; VER-44, VER-60; VER-102 (p); VER-108; WB-98 to WB-102; RUL-8.10-1 to RUL-8.10-7; REV-261, REV-262, REV-263,
 REV-275, REV-8.10-1). The [plan](../docs/plans/phase-8/wp8.10-study-and-the-runs.md) records the work, [the record of
 the measures](../docs/design/audit/wp8.10.json) each mark, and [the audit](../docs/design/audit/wp8.10-criteria.md)
 Study against WCAG 2.2.
@@ -15,7 +15,8 @@ Study against WCAG 2.2.
   Enter draws an older run (RUL-8.10-1). A run is named by its place in the study and when it ran, as "Run 2, 12 Dec
   14:03", and its line in the queue by the same place, "Run 2 of charged-tube", a sweep's points and a rebuild not
   counted (RUL-8.10-5, RUL-8.10-6). A run's line in the queue opens Runs on it; a run that ended with no record
-  stands there as its own row, failed with its cause or stopped (RUL-8.10-6). *Case* stands each value under a header of its
+  stands there as its own row, failed with its cause or stopped (RUL-8.10-6). A sweep's points stand in Runs under a
+  header of their own, each by its label, and a point's line in the queue opens its row (RUL-8.10-7). *Case* stands each value under a header of its
   top-level key. `nanopnp gui --classic` keeps
   today's Study.
 - **Added**: *New study*, a + at the head of *Studies* in the tree and a command, opens a dialog of a name and a

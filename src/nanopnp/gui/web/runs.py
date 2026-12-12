@@ -261,6 +261,7 @@ def queue_sweep(
         request = _request(project, plan_file, threads=threads, plan=plan_file, index=point.index)
         label = sweep_label(study, point.index, total)
         entry = _queued(queue, label, request, after=after, then=gather, study=study)
+        entry.point = True
         entries.append(entry)
         earlier.setdefault(point.wave, []).append(entry)
     queue.pump()
