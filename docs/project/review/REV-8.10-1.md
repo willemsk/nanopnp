@@ -3,8 +3,8 @@ id: REV-8.10-1
 title: More values and Values label a value by the words another tool's form gives it under its section
 area: interface
 severity: medium
-status: open
-ruling: 'found by K4''s walk of WP8.10''s Study (item 7); left to the author, since the fix changes D4''s "its field''s label" and VER-108 (c)'
+status: fixed
+ruling: 'found by K4''s walk of WP8.10''s Study (item 7); the author ruled it fixed here, the eleven paths labelled by what they are (RUL-8.10-4, WB-101)'
 ---
 
 # REV-8.10-1: More values and Values label a value by the words another tool's form gives it under its section

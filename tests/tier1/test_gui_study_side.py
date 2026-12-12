@@ -29,6 +29,7 @@ from nanopnp.gui.workbench.suites.study import (
 )
 
 BIAS = "boundary_conditions.bias_V"
+PROTEIN_SIZE = "numerics.mesh.sizes.protein_nm"
 LATER = 10.0 * POLL_S
 """A moment on :func:`time.monotonic`'s scale after which every call the side delayed is due."""
 
@@ -161,6 +162,27 @@ def test_study_side_a_variable_keeps_its_unit_and_an_unknown_unit_is_refused_at_
         if table["id"] == "variables"
     )
     assert [(row["label"], row["lines"]) for row in rows] == [("gap", ["12 angstrom"])]
+
+
+def test_study_side_a_mesh_size_set_alone_is_named_by_its_part_in_more_values_and_its_row(
+    bench: Bench,
+) -> None:
+    offered = {
+        each["value"]: each["label"] for each in _fields(bench.pane("setup"))["more"]["choices"]
+    }
+    assert offered[PROTEIN_SIZE] == "Mesh size at the protein"
+    assert offered["structure.symmetry.axis"] == "Symmetry axis"
+    bench.set("setup", field="more", value=PROTEIN_SIZE)
+    bench.set("setup", field="more-value", value=0.4)
+    assert bench.body()["numerics"]["mesh"]["sizes"]["protein_nm"] == 0.4
+    rows = next(
+        table["rows"]
+        for section in bench.pane("setup")["sections"]
+        for table in section["tables"]
+        if table["id"] == "values"
+    )
+    labels = {row["id"]: (row["label"], row["fields"][0]["label"]) for row in rows}
+    assert labels[PROTEIN_SIZE] == ("Mesh size at the protein", "Mesh size at the protein")
 
 
 def test_study_side_lists_each_run_once_an_ended_entry_as_its_record(bench: Bench) -> None:

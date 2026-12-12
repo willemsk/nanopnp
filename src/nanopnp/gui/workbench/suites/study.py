@@ -110,6 +110,7 @@ __all__ = [
     "StudySide",
     "run_held",
     "run_state",
+    "study_label",
 ]
 
 NAME = "study"
@@ -157,6 +158,21 @@ RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance", "Threads", "Rec
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
 DASH = "\N{EM DASH}"
+SAID_ALONE = {
+    "structure.symmetry.axis": "Symmetry axis",
+    "numerics.mesh.maxh_nm": "Global mesh size",
+    "numerics.mesh.sizes.protein_nm": "Mesh size at the protein",
+    "numerics.mesh.sizes.electrolyte_nm": "Mesh size in the electrolyte",
+    "numerics.mesh.sizes.arc_nm": "Mesh size at the outer boundary",
+    "numerics.mesh.sizes.axis_in_pore_nm": "Mesh size on the axis in the pore",
+    "numerics.mesh.wall_h_nm": "Mesh size at the wall",
+    "numerics.mesh.boundary_layer": "Mesh boundary layer",
+    "physics.model": "Equations solved",
+    "numerics.wall_distance.sources": "Wall distance measured from",
+    "numerics.wall_distance.max_distance_nm": "Cap on the wall distance",
+}
+"""The label of each path whose field's label leans on its form's section, said where it stands
+alone: in *More values* and as a row of *Values*."""
 RowState = Literal["empty", "building", "built", "blocked"]
 
 Key = tuple[str, str]
@@ -876,6 +892,11 @@ def _plain_value(look: Look, path: str, value: object) -> str:
     return text_of(value)
 
 
+def study_label(path: str) -> str:
+    """Return the label Study gives a case path: one that names its section, else its field's."""
+    return SAID_ALONE.get(path) or label_of(path)
+
+
 def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
     """Return the paths *More values* offers, each with its label, a shared one with its section."""
     shown = {value.path for value in listed(model)} | set(tool.fields)
@@ -884,7 +905,7 @@ def _more_offered(model: StudyModel, tool: Tool) -> dict[str, str]:
         for each in case_fields()
         if each.path not in shown and offered(each.path) and each.path not in MODEL_PATHS
     ]
-    labels = {path: label_of(path) for path in paths}
+    labels = {path: study_label(path) for path in paths}
     counted: dict[str, int] = {}
     for label in labels.values():
         counted[label] = counted.get(label, 0) + 1
@@ -1171,7 +1192,7 @@ class _Form:
         shown = [value for value in listed(self.model) if value.path not in self.tool.fields]
         rows = []
         for value in shown:
-            label = label_of(value.path)
+            label = study_label(value.path)
             own = "set by the study" if value.kind == "study" else f"from the {value.kind} model"
             name = "" if value.name == value.path else f"{value.name}, "
             rows.append(
