@@ -277,9 +277,25 @@ K3, K11 and C3 on each, K4 by the walk. At most 4 feel and 12 change cards, the 
   **Executor:** main
 - [x] 6. VER-108's test, with `tests/tier1/gui_study.py` (D13); done when `tests/tier1/test_gui_study.py` passes.
   **Executor:** main
-- [ ] 7. The measures over `.claude/scripts/gui/study.states.json`, each fault fixed, K4's walk, REV-261's and
+- [x] 7. The measures over `.claude/scripts/gui/study.states.json`, each fault fixed, K4's walk, REV-261's and
   REV-275's points checked (D12, D13); done when `docs/design/audit/wp8.10.json` holds each mark. **Executor:**
   main, the walk `np-reviewer`
+  > **Outcome — every mark met; twelve faults fixed, one by the author's ruling.** [The
+  > marks](../../design/audit/wp8.10.json), over the 13 states on `solved`: K1 0 of 26 runs failing, K2 0 of 52, K3
+  > 22 of 22 actions in each theme, the six regions in 23 presses of Tab and 25 of Shift+Tab, K11 met; C3 by VER-108
+  > (b), (c) and (h). Four faults of the screens fixed before the marks: a long choice's list spilled past its
+  > popover, Runs' cells wrapped, More values named 16 paths by their leaf, a study's value said nothing of who sets
+  > it. REV-261's six points and REV-275's points 1, 5 and 6 are met, point 6's shots of a result WP8.12's. [K4's
+  > walk](../../design/audit/wp8.10-criteria.md) at `4c8ddea` fixed seven faults (1.3.1, 1.4.4, 1.4.10, 3.3.1, 3.3.3)
+  > and left one AA fail, 2.4.6: eleven paths labelled in *More values* and *Values* by another form's section words,
+  > "Protein", "Model" ([REV-8.10-1](../../project/review/REV-8.10-1.md)). The author ruled it fixed here
+  > (RUL-8.10-4, WB-101; D4 and VER-108 (c) amended); `88adb69` labels the eleven by what they are, "Mesh size at the
+  > protein", and the walk again at `8eb80e6` reads it pass: 40 pass, 0 fail, 15 not applicable. A run of the solved
+  > study through the queue takes 7 s at 0.1 V. K1 to K3 were not measured again after the walk's fixes;
+  > `test_gui_study.py` and `test_gui_study_side.py` pass after the last, 26 in 69 s, the browser required. Seen and
+  > left for item 9 or WP8.16: Rungs announces its row count at each rung a followed run adds, 19 times in 7 s; the
+  > shared views log "there is no open view" as a console error when a tool's views close during a read; the log's
+  > run line names the study's absolute path; an unset value's hint reads "the continuum model gives unset".
 - [ ] 8. The records, and the digest published; done when the land's push gate passes. **Executor:** main
 - [ ] 9. The verdicts collected, a fault fixed, a wish a review item for WP8.16; done when each card has its
   verdict. **Executor:** main
