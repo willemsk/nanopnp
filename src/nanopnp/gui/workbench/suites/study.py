@@ -1151,7 +1151,7 @@ class _Form:
         rows = []
         for value in shown:
             label = label_of(value.path)
-            own = "the study's own" if value.kind == "study" else f"from the {value.kind} model"
+            own = "set by the study" if value.kind == "study" else f"from the {value.kind} model"
             name = "" if value.name == value.path else f"{value.name}, "
             rows.append(
                 TableRow(
