@@ -337,6 +337,8 @@
       ],
       "unexpose": [
         {"focus": "[data-region=\"properties\"] [data-action=\"unexpose:electrolyte.temperature_K\"]"},
+        {"press": "Enter"},
+        {"focus": "[role=\"alertdialog\"] button.np-Primary"},
         {"press": "Enter"}
       ],
       "equations-again": [

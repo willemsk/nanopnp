@@ -374,6 +374,16 @@ def _made_by(rungs: Sequence[NewtonRung], directory: Path) -> bool:
     return True
 
 
+# The least of 1, 2 and 5 times a power of ten that spans ``span`` in at most ``most`` steps.
+def _nice_step(span: float, most: int) -> int:
+    power = 1
+    while True:
+        for factor in (1, 2, 5):
+            if span / (factor * power) <= most:
+                return factor * power
+        power *= 10
+
+
 def convergence_chart(model: ConvergenceModel) -> Chart:
     """Return a run's convergence chart: a band per rung, the residual and the update on decades.
 
@@ -414,7 +424,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
                 x.append(at)
                 y.append(value)
         series.append(Series(kind, title, tuple(x), tuple(y), colour, dash, marks=True))
-    step = max(1, math.ceil((x_high - x_low) / 8))
+    step = _nice_step(x_high - x_low, 8)
     panel = Panel(
         ChartAxis(
             x_label,

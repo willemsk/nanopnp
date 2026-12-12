@@ -70,6 +70,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-04, WB-54, WB-63",
     ),
     Term(
+        "Continuation",
+        "How a solve reaches the problem asked for: rung by rung from an easy one, each rung "
+        "starting from the solution of the one before.",
+        "WB-23",
+    ),
+    Term(
         "Continuum model",
         "A library item built in the Meso and Continuum suites: the pore's outline and charge "
         "drawn from a molecular model, the region and the mesh.",
@@ -223,6 +229,12 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-02, WB-29, WB-34, WB-43",
     ),
     Term(
+        "Sweep",
+        "A study run over lists of values: each point sets one value or more of the study and "
+        "is a run of its own in the queue.",
+        "WB-46",
+    ),
+    Term(
         "Switch",
         "A setting away from its validated default, recorded in every result's manifest.",
         "FR-25",
@@ -241,10 +253,22 @@ GLOSSARY: tuple[Term, ...] = (
         "WB-54, WB-60",
     ),
     Term(
+        "Variable",
+        "A name a study defines with a value or an expression and its unit, which a value of the "
+        "case can be set to and a sweep can vary.",
+        "WB-46",
+    ),
+    Term(
         "Variant",
         "A model derived from a parent and shown as its difference from it, such as a residue's "
         "charge changed.",
         "WB-04",
+    ),
+    Term(
+        "Wave",
+        "The points of a sweep that start together. A point starts from the solution of a point "
+        "in the wave before it, so it waits for that wave.",
+        "WB-46",
     ),
 )
 """Each term, in alphabetical order; a term's id is unique."""

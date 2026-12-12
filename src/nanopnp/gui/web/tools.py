@@ -27,7 +27,7 @@ from nanopnp.gui.web.builds import (
     covering,
     tool_states,
 )
-from nanopnp.gui.web.fields import FIELDS, Field
+from nanopnp.gui.web.fields import FIELDS, UNITS, Field
 from nanopnp.gui.web.frame import Views, heading
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
@@ -141,24 +141,13 @@ def _default_of(path: str) -> Any:  # noqa: ANN401 - whatever the schema declare
     return default if has_default else None
 
 
-UNITS = {
-    "molar": "M",
-    "volt": "V",
-    "kelvin": "K",
-    "nanometre": "nm",
-    "nanometer": "nm",
-    "dimensionless": "",
-}
-"""The symbol the panes write for each unit an exposed value names in words; none for a ratio."""
-
-
 def _unit(unit: str | None) -> str:
     return UNITS.get(unit or "", unit or "")
 
 
 def _range(low: float | None, high: float | None) -> str:
     if low is None and high is None:
-        return "any"
+        return "no limit set"
     if high is None:
         return f"from {low:g}"
     return f"up to {high:g}" if low is None else f"{low:g} to {high:g}"
@@ -713,10 +702,10 @@ class _Pane[ModelT: BuiltModel]:
             name = ui.input(label="Name", value=entry.name).props(
                 f'dense outlined debounce=800 aria-label="Name of {label}"'
             )
-            low = ui.number(label="From", value=entry.low, placeholder="any").props(
+            low = ui.number(label="From", value=entry.low, placeholder="no limit set").props(
                 f'dense outlined debounce=800 aria-label="Lowest {label}"'
             )
-            high = ui.number(label="To", value=entry.high, placeholder="any").props(
+            high = ui.number(label="To", value=entry.high, placeholder="no limit set").props(
                 f'dense outlined debounce=800 aria-label="Highest {label}"'
             )
 

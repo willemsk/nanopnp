@@ -14,6 +14,7 @@ from nanopnp.density.radii import resolve_protonated_radii, resolve_radii
 from nanopnp.gui.geometry import ProfileEditor
 from nanopnp.gui.web.molview import Isosurfaces, first_frame_pdb, overlaid, scene, wedge_planes
 from nanopnp.io.case import Density
+from nanopnp.plot import data
 from nanopnp.plot.data import (
     REACH_WIDTHS,
     DensityAtoms,
@@ -112,6 +113,27 @@ def _resolved(shift_nm: float = 0.0, **density: object) -> SimpleNamespace:
 def _charges(table: ProtonationTable, structure: SimpleNamespace | None) -> ResidueCharges:
     copies = ResidueCopies.of(structure)  # type: ignore[arg-type]
     return ResidueCharges(table, _resolved(), copies)  # type: ignore[arg-type]
+
+
+def test_ver60_a_points_residues_take_one_call_of_the_kernel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A call an atom made the pick at a point wait on Python's loop; the values stand as before.
+    table = _table(("A", "B", "C"))
+    copies = ResidueCopies.of(_structure(["A", "B", "C"], 3))  # type: ignore[arg-type]
+    charges = ResidueCharges(table, _resolved(0.7), copies)  # type: ignore[arg-type]
+    before = charges.at(3.0, 0.3)
+    calls: list[int] = []
+
+    def counted(*args: object) -> np.ndarray:
+        calls.append(1)
+        return volume_density(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(data, "volume_density", counted)
+    after = charges.at(3.0, 0.3)
+    assert len(calls) == 1
+    assert after == before
+    assert before
 
 
 def test_ver60_a_point_names_a_cn_residue_once_its_value_the_copies_sum() -> None:
