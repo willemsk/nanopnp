@@ -55,6 +55,44 @@ function extent(values: (number | null)[]): [number, number] | null {
   return low <= high ? [low, high] : null;
 }
 
+/** A band label's width per character and the room kept between two labels, in CSS pixels. */
+const LABEL_CHAR_PX = 7;
+const LABEL_GAP_PX = 6;
+/** The width a key beside the plot takes, at most, in CSS pixels. */
+const KEY_PX = 140;
+
+/**
+ * Which bands' labels are drawn: from the left, each that stands clear of the last one drawn in its panel. Narrow
+ * bands side by side would print their labels over one another.
+ */
+function bandLabels(scene: PlotScene, width: number, keyed: boolean): boolean[] {
+  const room = Math.max(1, width - MARGIN.l - MARGIN.r - (keyed ? KEY_PX : 0));
+  const spans = scene.panels.map((panel, index) =>
+    extent(
+      [
+        ...scene.series.filter((each) => each.panel === index).flatMap((each) => each.x),
+        ...scene.bands.filter((band) => band.panel === index).flatMap((band) => band.x),
+      ].map((value) => placed(value, panel.x.scale)),
+    ),
+  );
+  const last = scene.panels.map(() => Number.NEGATIVE_INFINITY);
+  const lastHalf = scene.panels.map(() => 0);
+  return scene.bands.map((band) => {
+    const span = spans[band.panel];
+    const scale = scene.panels[band.panel].x.scale;
+    const x0 = placed(band.x[0], scale);
+    const x1 = placed(band.x[1], scale);
+    if (span === null || x0 === null || x1 === null) return false;
+    const perUnit = room / Math.max(span[1] - span[0], Number.MIN_VALUE);
+    const centre = ((x0 + x1) / 2 - span[0]) * perUnit;
+    const half = ((band.short || band.label || band.title).length * LABEL_CHAR_PX) / 2;
+    if (centre - half < last[band.panel] + lastHalf[band.panel] + LABEL_GAP_PX) return false;
+    last[band.panel] = centre;
+    lastHalf[band.panel] = half;
+    return true;
+  });
+}
+
 /** The colours of the plot from the theme's tokens. */
 function colours(): { background: string; ink: string; grid: string; font: string } {
   const style = getComputedStyle(document.documentElement);
@@ -185,7 +223,9 @@ function figure(
     };
   });
   const shapes: Record<string, unknown>[] = [];
-  for (const band of scene.bands) {
+  const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
+  const labelled = bandLabels(scene, width, keys);
+  for (const [at, band] of scene.bands.entries()) {
     const scale = panels[band.panel].x.scale;
     shapes.push({
       type: "rect",
@@ -198,7 +238,11 @@ function figure(
       y1: 1,
       fillcolor: band.shaded ? faded(ink, BAND_ALPHA) : "rgba(0, 0, 0, 0)",
       line: { width: band.shaded ? 0 : 1, color: ink, dash: "dot" },
-      label: { text: band.short || band.label || band.title, textposition: "top center", font: { color: ink } },
+      label: {
+        text: labelled[at] ? band.short || band.label || band.title : "",
+        textposition: "top center",
+        font: { color: ink },
+      },
     });
   }
   for (const rule of scene.rules) {
@@ -254,7 +298,7 @@ function figure(
     plot_bgcolor: background,
     font: { color: ink, family: font },
     // A plot of two series or more keys them in each of its panels, a panel of one series too (WB-85).
-    showlegend: keyed.reduce((count, each) => count + each.size, 0) > 1,
+    showlegend: keys,
     dragmode: false,
     hovermode: "closest",
     shapes,
