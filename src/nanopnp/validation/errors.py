@@ -97,6 +97,11 @@ _ONE_SHOT = (
     "which no case or caller value is refused for"
 )
 
+_RESULTS_HELPER = (
+    "a helper of the model validator of ResultsFile, where Pydantic turns a ValueError into its "
+    "ValidationError and lets any other class through"
+)
+
 BUILTIN_RAISES: dict[str, str] = {
     "io/case.py:value: ValueError": "a charge edit its validator admitted sets none of its three "
     "kinds, a state no case can reach, so a programmer's broken invariant",
@@ -170,6 +175,8 @@ BUILTIN_RAISES: dict[str, str] = {
     "gui/run_model.py:_apply: TypeError": "an event of a variant the run model has no branch for, "
     "a programmer's broken wiring when a variant joins the RunEvent union, which no case or "
     "caller value reaches",
+    "io/results.py:_unique: ValueError": _RESULTS_HELPER,
+    "io/results.py:_relative: ValueError": _RESULTS_HELPER,
     "gui/convergence.py:step: ValueError": "a Newton step reported before any rung, a "
     "programmer's wrong call order of the solve hook, which no case or caller value is refused "
     "for",

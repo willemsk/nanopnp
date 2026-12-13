@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import keyword
 import math
@@ -47,8 +48,10 @@ __all__ = [
     "DefinitionError",
     "Definitions",
     "check",
+    "check_written",
     "field_names",
     "for_fields",
+    "reads",
     "symbol",
 ]
 
@@ -516,6 +519,38 @@ def _reserved(name: str, taken: Mapping[str, str], site: _Site) -> None:
         raise site.problem(f"{name!r} is reserved. It cannot name a definition.")
     if name in taken:
         raise site.problem(f"{name!r} is already {taken[name]}. Choose another name.")
+
+
+def check_written(name: str, variable: Variable) -> None:
+    """Check one definition as it is written, with no run: its name, its unit and its grammar.
+
+    Raises
+    ------
+    DefinitionError
+        A name off the rule, reserved or taken by every run (``r``, ``z`` and ``F``), a unit the
+        units library does not know, or an expression off the grammar.
+    """
+    site = _Site(name, {})
+    # The names every run takes, whatever its fields.
+    _reserved(name, {"r": "the point's r", "z": "the point's z", "F": "the library's F"}, site)
+    _unit_text(variable.unit, site)
+    if variable.expression is not None:
+        parse(variable.expression, site)
+
+
+def reads(entries: Mapping[str, Variable]) -> dict[str, frozenset[str]]:
+    """Return the names among ``entries`` that each entry's expression reads directly.
+
+    A constant, and an expression off the grammar, read none.
+    """
+    found: dict[str, frozenset[str]] = {}
+    for name, variable in entries.items():
+        names: frozenset[str] = frozenset()
+        if variable.expression is not None:
+            with contextlib.suppress(DefinitionError):
+                names = parse(variable.expression, _Site(name, {})).names & frozenset(entries)
+        found[name] = names
+    return found
 
 
 def check(

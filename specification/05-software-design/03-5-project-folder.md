@@ -47,7 +47,7 @@ readable files: the project file, the items, `inputs/` with each input at its pa
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records. The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
-`store=True`. An input the project cannot find, and two inputs that take one path in the copy, are
+`store=True`, and keeps the original record's time, by which a study's newest run is found. An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
 Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`) holds `name`, `runs` (two run
@@ -69,7 +69,25 @@ order, and plot groups, each naming its data. A comparison file is read once int
 `comparisons/` folder goes, when the project's results are first read (`Project.results`), and not when the project
 is opened. Until WP8.13 removes today's workbench, that workbench reads and writes a comparison as the item above, and
 one it makes after a project's move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
-WB-58, WB-60, WB-61). `Project.runs.sweeps` lists a study's
+WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
+`study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are);
+`sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
+`definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
+value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`
+(record keys in the order shown) and `plot_groups` (a map group: its `data`, `quantity`, `view`, `colour_map`,
+`range` and `mesh`). An id matches the item names' pattern and is used once in its list; a folder is relative to the
+project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side` or `difference`) and on no
+other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
+`side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
+by another takes `<stem>-2`, then `-3`. `Project.results.read` reads the file, an empty one where the project holds
+none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
+nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
+raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar
+with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
+`Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
+sweep and each run entry naming a study the project does not index, and none for a run entry following a study not
+yet run, which reads no run until it is run. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
+on a definition over a solved run). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come

@@ -1,0 +1,307 @@
+"""A project's results file: its data, definitions, probes, cuts, quantities and plot groups."""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from pathlib import Path, PureWindowsPath
+from typing import Annotated, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError, model_validator
+
+from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.io.case import said
+from nanopnp.io.expressions import NAME
+from nanopnp.io.project import ITEM_NAME
+from nanopnp.io.store import atomic_write_bytes
+from nanopnp.io.variables import Variable
+
+__all__ = [
+    "RESULTS_FILENAME",
+    "RESULTS_SCHEMA",
+    "ComparisonNode",
+    "Cut",
+    "DataNode",
+    "FileDefinitions",
+    "MapGroup",
+    "MapView",
+    "Probe",
+    "ResultsFile",
+    "ResultsFormatError",
+    "RevolutionNode",
+    "RunNode",
+    "SweepNode",
+    "read_results",
+    "write_results",
+]
+
+RESULTS_SCHEMA = "nanopnp/results/v0.9"
+
+RESULTS_FILENAME = "results.yaml"
+"""The results file's name, beside the project file."""
+
+
+class ResultsFormatError(NanopnpError):
+    """A results file is not a results file of this release."""
+
+    exit_code = EXIT_CASE
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+_Id = Annotated[str, Field(pattern=ITEM_NAME)]
+
+
+class RunNode(_Strict):
+    """A run of a study: the one its folder names, or with ``run`` None its study's newest.
+
+    Parameters
+    ----------
+    run
+        The run's folder, relative to the project; None follows the study's newest run.
+    """
+
+    id: _Id
+    kind: Literal["run"] = "run"
+    label: str | None = None
+    study: _Id
+    run: str | None = None
+
+
+class SweepNode(_Strict):
+    """A sweep's runs, by the sweep's folder relative to the project."""
+
+    id: _Id
+    kind: Literal["sweep"] = "sweep"
+    label: str | None = None
+    sweep: str
+
+
+class ComparisonNode(_Strict):
+    """Two runs compared, first then second, each a folder relative to the project."""
+
+    id: _Id
+    kind: Literal["comparison"] = "comparison"
+    label: str | None = None
+    runs: tuple[str, str]
+
+
+class RevolutionNode(_Strict):
+    """A run entry's fields revolved about the axis; ``of`` is that entry's id."""
+
+    id: _Id
+    kind: Literal["revolution"] = "revolution"
+    label: str | None = None
+    of: _Id
+
+
+DataNode = Annotated[
+    RunNode | SweepNode | ComparisonNode | RevolutionNode, Field(discriminator="kind")
+]
+
+
+class FileDefinitions(_Strict):
+    """The library's names shown, and the user's own constants and expressions by name."""
+
+    shown: list[str] = Field(default_factory=list)
+    own: dict[str, Variable] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _names(self) -> FileDefinitions:
+        for name in self.own:
+            if NAME.match(name) is None:
+                raise ValueError(
+                    f"A definition's name starts with a letter and holds letters, digits and "
+                    f"'_'. {name} does not."
+                )
+        twice = [name for name, count in Counter(self.shown).items() if count > 1]
+        if twice:
+            raise ValueError(f"A name is shown once. {' and '.join(twice)} is shown twice.")
+        return self
+
+
+class Probe(_Strict):
+    """A point of the (r, z) plane, in nm."""
+
+    id: _Id
+    label: str | None = None
+    r_nm: FiniteFloat
+    z_nm: FiniteFloat
+
+
+class Cut(_Strict):
+    """A line of the (r, z) plane: ``axis`` = ``at_nm``."""
+
+    id: _Id
+    label: str | None = None
+    axis: Literal["r", "z"]
+    at_nm: FiniteFloat
+
+
+MapView = Literal["mirrored", "side_by_side", "difference"]
+
+
+class MapGroup(_Strict):
+    """A map of one quantity over a data entry, and how it is drawn.
+
+    Parameters
+    ----------
+    data
+        The id of the data entry drawn.
+    view
+        How two runs compared are drawn; None for any other entry.
+    colour_map
+        A colour map's name; None takes the default.
+    range
+        The colour scale's fixed ``(low, high)`` in SI; None spans the values drawn.
+    mesh
+        Whether the mesh is drawn over the map.
+    """
+
+    id: _Id
+    kind: Literal["map"] = "map"
+    label: str | None = None
+    data: _Id
+    quantity: str = "potential"
+    view: MapView | None = None
+    colour_map: str | None = None
+    range: tuple[FiniteFloat, FiniteFloat] | None = None
+    mesh: bool = False
+
+    @model_validator(mode="after")
+    def _ordered(self) -> MapGroup:
+        if self.range is not None and not self.range[0] < self.range[1]:
+            low, high = self.range
+            raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
+        return self
+
+
+class ResultsFile(_Strict):
+    """The results file: what the tree of results shows, and no physics."""
+
+    schema_: str = Field(default=RESULTS_SCHEMA, alias="schema")
+    data: list[DataNode] = Field(default_factory=list)
+    definitions: FileDefinitions = Field(default_factory=FileDefinitions)
+    probes: list[Probe] = Field(default_factory=list)
+    cuts: list[Cut] = Field(default_factory=list)
+    quantities: list[str] = Field(default_factory=list)
+    plot_groups: list[MapGroup] = Field(default_factory=list)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="after")
+    def _checked(self) -> ResultsFile:
+        if self.schema_ != RESULTS_SCHEMA:
+            raise ValueError(f"The schema must be {RESULTS_SCHEMA}. It is {self.schema_}.")
+        for branch, ids in (
+            ("data", [node.id for node in self.data]),
+            ("probes", [probe.id for probe in self.probes]),
+            ("cuts", [cut.id for cut in self.cuts]),
+            ("plot_groups", [group.id for group in self.plot_groups]),
+        ):
+            _unique(branch, ids)
+        nodes = {node.id: node for node in self.data}
+        for node in self.data:
+            for path in _paths(node):
+                _relative(path)
+            if isinstance(node, RevolutionNode) and not isinstance(nodes.get(node.of), RunNode):
+                raise ValueError(
+                    f"The revolution {node.id} turns {node.of}, which is no run entry."
+                )
+        for group in self.plot_groups:
+            drawn = nodes.get(group.data)
+            if drawn is None:
+                raise ValueError(
+                    f"The plot group {group.id} draws {group.data}, which is no entry."
+                )
+            compared = isinstance(drawn, ComparisonNode)
+            if compared and group.view is None:
+                raise ValueError(
+                    f"The plot group {group.id} draws two runs compared. Set its view: "
+                    "mirrored, side_by_side or difference."
+                )
+            if not compared and group.view is not None:
+                raise ValueError(
+                    f"The plot group {group.id} draws no comparison. Its view must be null."
+                )
+        return self
+
+
+def _unique(branch: str, ids: Iterable[str]) -> None:
+    twice = [name for name, count in Counter(ids).items() if count > 1]
+    if twice:
+        raise ValueError(f"An id is used once in {branch}. {' and '.join(twice)} is used twice.")
+
+
+def _paths(node: RunNode | SweepNode | ComparisonNode | RevolutionNode) -> tuple[str, ...]:
+    if isinstance(node, RunNode):
+        return () if node.run is None else (node.run,)
+    if isinstance(node, SweepNode):
+        return (node.sweep,)
+    if isinstance(node, ComparisonNode):
+        return node.runs
+    return ()
+
+
+def _relative(path: str) -> None:
+    # Read as a Windows path, which parts at either slash, so one file is checked alike on both.
+    windows = PureWindowsPath(path)
+    if windows.anchor or ".." in windows.parts:
+        raise ValueError(f"A folder is named relative to the project. {path} is not.")
+
+
+def _parsed(raw: object, path: Path) -> ResultsFile:
+    if not isinstance(raw, Mapping):
+        raise ResultsFormatError("A results file must be a YAML mapping.", file=str(path))
+    if raw.get("schema") != RESULTS_SCHEMA:
+        raise ResultsFormatError(
+            f"The schema must be {RESULTS_SCHEMA}. It is {raw.get('schema')}.", file=str(path)
+        )
+    try:
+        return ResultsFile.model_validate(raw)
+    except ValidationError as error:
+        first = error.errors()[0]
+        where = ".".join(str(part) for part in first["loc"])
+        message = said(first)
+        raise ResultsFormatError(
+            f"{where}: {message}" if where else message, file=str(path)
+        ) from None
+
+
+def read_results(folder: str | Path) -> ResultsFile | None:
+    """Read the results file of a project folder; None where it holds none.
+
+    Raises
+    ------
+    ResultsFormatError
+        If the file is no YAML mapping or is not a results file of this release.
+    """
+    path = Path(folder) / RESULTS_FILENAME
+    if not path.is_file():
+        return None
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as error:
+        raise ResultsFormatError(
+            f"The file cannot be read as YAML: {error}", file=str(path)
+        ) from None
+    return _parsed(raw, path)
+
+
+def write_results(folder: str | Path, results: ResultsFile) -> Path:
+    """Write the results file of a project folder atomically once it reads back; return its path.
+
+    Raises
+    ------
+    ResultsFormatError
+        If the text written does not read back as ``results``.
+    """
+    target = Path(folder) / RESULTS_FILENAME
+    text = yaml.safe_dump(results.model_dump(by_alias=True, mode="json"), sort_keys=False)
+    if _parsed(yaml.safe_load(text), target) != results:
+        raise ResultsFormatError("The file does not read back as written.", file=str(target))
+    target.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_bytes(target, text.encode("utf-8"))
+    return target

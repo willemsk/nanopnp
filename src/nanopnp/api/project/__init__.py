@@ -11,6 +11,7 @@ from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
 from nanopnp.api.project.problems import Problem
+from nanopnp.api.project.results import ProjectResults, ResultsProblem
 from nanopnp.api.project.runs import ProjectRuns, RunState
 from nanopnp.api.project.storage import ProjectStorage
 from nanopnp.api.project.studies import ProjectStudies, StudyValue
@@ -33,10 +34,12 @@ __all__ = [
     "ProjectError",
     "ProjectInputs",
     "ProjectModels",
+    "ProjectResults",
     "ProjectRuns",
     "ProjectStorage",
     "ProjectStudies",
     "ProjectWindow",
+    "ResultsProblem",
     "RunState",
     "StudyValue",
     "own_outline",
@@ -48,7 +51,8 @@ class Project:
 
     The folder is the truth. The project file indexes the items in it and holds the window's
     layout and no physics. Its parts are reached as attributes: :attr:`models`,
-    :attr:`studies`, :attr:`runs`, :attr:`inputs`, :attr:`storage` and :attr:`window`.
+    :attr:`studies`, :attr:`runs`, :attr:`results`, :attr:`inputs`, :attr:`storage` and
+    :attr:`window`.
     """
 
     def __init__(self, root: Path, document: ProjectFile) -> None:
@@ -59,6 +63,8 @@ class Project:
         """The studies, each pairing one model of each kind."""
         self.runs = ProjectRuns(self._folder)
         """The runs and sweeps the studies recorded, and the comparisons between runs."""
+        self.results = ProjectResults(self._folder, self.runs)
+        """The results file: the data the tree of results shows, its definitions and plots."""
         self.inputs = ProjectInputs(self._folder)
         """The input files the items read."""
         self.storage = ProjectStorage(self._folder, self.models)
@@ -91,7 +97,8 @@ class Project:
                 f"{root} is not empty. A project cannot be created in it. Use an empty folder."
             )
         root.mkdir(parents=True, exist_ok=True)
-        for sub in (*FOLDERS.values(), INPUTS_FOLDER):
+        # Comparisons are kept in the results file; a new project has no folder for them.
+        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
             (root / sub).mkdir(parents=True, exist_ok=True)
         document = ProjectFile(name=name if name is not None else root.name or "project")
         project = cls(root, document)

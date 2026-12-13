@@ -16,6 +16,13 @@ must name its executor** (§8.2.16 R6, R11)—either `main`, or a sub-agent type
   item completely so the sub-agent makes no choices.
 - Keep any work requiring judgement on normative text, physics, or numerics on `main`.
 
+**Amendments go with their behaviour** (REV-8.11-3). When an item builds behaviour that changes a
+clause of `SPECIFICATION.md` (its text, a NOTE, or a `VER-` row), list that clause's amendment in
+the same item, so that the commit building the behaviour also amends its specification, as
+`CLAUDE.md` requires. Never defer such an amendment to a later records item. A records item may
+still carry the changelog fragment, the user guide, and the hand-off, which describe the behaviour
+without specifying it.
+
 **Lanes** (RUL-p722-1 to RUL-p722-3). If the author selected "Lanes where they pay", read
 `.claude/workflow/lanes.md` and, once the work items are drafted, evaluate the split against *Can it
 be split* and *Does it pay*. In either outcome, add the `Lanes` row to `### Decisions`; if splitting

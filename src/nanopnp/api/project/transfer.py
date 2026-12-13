@@ -31,7 +31,8 @@ from nanopnp.io.project import (
     ItemKind,
     valid_name,
 )
-from nanopnp.io.runs import RunRecord, read_record, write_record
+from nanopnp.io.results import RESULTS_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
 from nanopnp.io.store import LOCKS, Store
 
 __all__ = ["export", "import_case"]
@@ -246,6 +247,8 @@ def _write_export(
     root = folder.root
     partial.mkdir(parents=True)
     shutil.copyfile(root / PROJECT_FILENAME, partial / PROJECT_FILENAME)
+    if (root / RESULTS_FILENAME).is_file():
+        shutil.copyfile(root / RESULTS_FILENAME, partial / RESULTS_FILENAME)
     for relative, body in plan.items.items():
         place = partial / relative
         place.parent.mkdir(parents=True, exist_ok=True)
@@ -354,7 +357,9 @@ def _export_runs(
                     "store": str(store) if store is not None else None,
                 }
             )
-            write_record(place, copied)
+            # A study's newest run is its record's time, so the copy keeps the original's.
+            written = (run / RUN_RECORD_FILENAME).stat()
+            os.utime(write_record(place, copied), ns=(written.st_atime_ns, written.st_mtime_ns))
 
 
 def _take(places: dict[str, Path], place: str, source: Path) -> None:
