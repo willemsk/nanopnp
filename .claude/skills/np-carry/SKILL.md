@@ -27,7 +27,7 @@ Find the package's PR and branch as `package.md` specifies. Determine the stage 
 | Every item is ticked and the package's PR is open | Ship |
 | The package's PR is merged | After the merge |
 
-If neither a PR nor a plan exists, the stage is plan: do not ask for a branch. If on `main`, switch to this session's development branch; if none exists, stop and ask. On resuming, first take each agent worktree left by an interrupted helper as *Take its commits* specifies, except for a lane worktree while a lane item is the first unticked item (which `lanes-build.md` *The fan-out* step 1 takes); leave untouched any worktree whose commits do not belong to this package, and inform the author about it.
+If neither a PR nor a plan exists, the stage is plan: do not ask for a branch. If on `main`, switch to this session's development branch; if none exists, stop and ask. On resuming, first take each agent worktree left by an interrupted helper as *Take its commits* specifies, except for a lane worktree while a lane item is the first unticked item (which `.claude/workflow/lanes-build.md`, *The fan-out*, step 1 takes); leave untouched any worktree whose commits do not belong to this package, and inform the author about it.
 
 **The task list** (RUL-p808-1) belongs to this session, managed via `TaskCreate`, `TaskUpdate`, and `TaskList` (loaded through `ToolSearch` when deferred). At the start, on resuming, and after each hand-back, align it with the stage and the plan's ticks: create one task each for the plan, its merge, each work item once the plan is on `main` (`Item <k>: <what it delivers>`, checkpoints included), the review, CI, and the merge. Mark finished tasks as `completed`, and delete any deferred item's task.
 
@@ -91,6 +91,6 @@ Handle each hand-back kind as follows:
 
 - Run only one helper at a time, except for the two concurrent workers of a `LANES` hand-back.
 - Always pass `run_in_background: false` to `Agent`, even though the cloud host may run it in the background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)); its worktree keeps this checkout clean either way.
-- A helper, worker, or reviewer may still be running when `Agent` returns: end the turn and wait for its hand-back or reply, because a launch notice is not a completion. Meanwhile, if a stop hook asks for a commit or a push, do neither and give a one-line reply explaining that an agent owns its worktree; commits collected from a reply without `land:` (such as the reviewer's) wait for the next land.
+- A helper, worker, or reviewer may still be running when `Agent` returns: end the turn and wait for its hand-back or reply, because a launch notice is not a completion. Meanwhile, if a stop hook asks for a commit or a push, do neither and give a one-line reply explaining that an agent running in this checkout owns it; commits collected from a reply without `land:` (such as the reviewer's) wait for the next land.
 - When reviewing a helper's work, read only its hand-backs, its hand-off note, and the plan's ticks.
 - Start no helper or agent while a land or a `RUN` runs.

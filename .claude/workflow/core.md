@@ -17,7 +17,7 @@ If you are on `main`, switch to this session's development branch. If no develop
 
 - `SPECIFICATION.md` is normative. A plan points into it and never restates it; wherever they disagree, the plan is wrong.
 - Any behaviour that `SPECIFICATION.md` does not permit is a **spec amendment**: decide it immediately and record it in the same commit, including the identifier, the NOTE, and any amended tolerance with its derivation.
-- Never diverge silently from the specification, and never slacken a tolerance to fit a computed number (see the steward's `failures.md`, *Tier 2 failures*).
+- Never diverge silently from the specification, and never slacken a tolerance to fit a computed number (see `.claude/skills/steward/failures.md`, *Tier 2 failures are physics evidence*).
 - State every specification rule in the present tense; history belongs in the log, `CHANGELOG.md`, the plans, and §8.2.
 
 ## Models and executors
@@ -40,12 +40,12 @@ If you are on `main`, switch to this session's development branch. If no develop
 | The WP's plan | The current Execution brief, short `> **Outcome — <what changed>.**` annotations linking evidence, and the numbers requested by the plan. |
 | `docs/project/review/` | One `REV-<unit>-<k>` file per open item that outlives the session (*Open items* below), and none for small findings. |
 
-- **Open items (§8.4.6):** An open item outlives the session that found it—a deferral to a later package, a doubt only the author can settle, or a finding requiring more than a small edit. Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`.
+- **Open items** (§8.4.6): An open item outlives the session that found it—a deferral to a later package, a doubt only the author can settle, or a finding requiring more than a small edit. Record each as `docs/project/review/REV-<unit>-<k>.md` (such as `REV-6.17-1`, or `REV-p641-1` for a chore) until the commit that resolves it sets its `status` to `fixed`.
 - **Small findings:** A small finding—including a doubt whose fix moves no ruling—receives no `REV` file; the session that finds it must fix it, and no review, ship, or chore is done until it does (§8.2.58 BH1). A PR body is never the sole record of an open item.
 
 ## Gate and push
 
-- **Main session lands; helpers commit (§8.2.56 BF11):** `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, or `/np-ship` session, runs `just land` and waits for it. Helpers of `/np-carry`, `np-reviewer`, and lane workers commit under the commit hook and never land; a helper hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`). Step 1 of `land.md`, and manual rewrites in step 7, are the committer's responsibility (`land.md`).
+- **Main session lands; helpers commit** (§8.2.56 BF11): `/np-carry`'s main session, or a standalone `/np-plan`, `/np-implement`, or `/np-ship` session, runs `just land` and waits for it. Helpers of `/np-carry`, `np-reviewer`, and lane workers commit under the commit hook and never land; a helper hands back `land: yes`, or `land: onto-main` if the branch is behind `main` (`helper.md`). Step 1 of `land.md`, and manual rewrites in step 7, are the committer's responsibility (`land.md`).
 - **Running `just land`:** `just land` executes steps 1 to 6 of `land.md` beside this file (and step 7's update first when given `--onto-main`), stopping at the first failure (§8.2.56; `.claude/scripts/land.sh`). Start `uv run just land <log>` with Bash `run_in_background`, then wait in the foreground in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done` (repeating the wait if the 10-minute limit ends it).
 - **Outcomes:** Its final lines are `land: pushed <sha>` or `land: failed at <step>`, followed by `exit <status>`. Fix any failure and land again—or under `/np-carry`, assign it to a fresh `np-builder`—and end the turn only on a push. Read step 7 of `land.md` whenever a branch is behind `main`, `main` absorbed its commits in another form, or a land stops on a conflict.
 
