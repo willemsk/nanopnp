@@ -1,24 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6 and 13 December; WP8.01 to WP8.11 delivered and merged; the
-amendment of 13 December folds in the workbench audit, ten packages added, its review next.** Navigation;
+audit folded in on 13 December; WP8.20 planned, its review next.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The audit of the rebuilt workbench is now part of Phase 8, as you asked. Every finding inside the
-program's planned scope is placed in a step, with plugins that can add suites, undo for every edit, and a Python
-console with notebooks. You ruled thirteen points: among them a slim bar of icons, a drawer for narrow windows, a
-Move mode on maps, one table of mesh parts, the smooth charge curve against pH and an opt-in structure fetch. The
-multiscale and inverse-design ideas wait for the project plan after Phase 8's close.
+**What changes.** The next step, the frame tightened and made robust, is planned. The suite bar becomes a slim column
+of icons carrying the folded tree's counts, the properties pane folds, Focus mode clears the screen, and each tool's
+main button and its checks' result stay in view. The tree makes, clones, renames and deletes models. As you ruled, a
+model in use is never deleted and a deletion always asks first; new molecular models wait for the guided route; the
+footer shows the checks' result. A lost connection recovers, and the bottom panel gains progress bars, Retry and a
+searchable log.
 
-**Cost.** This amendment took one session. Phase 8 grows by about 18 sessions, to about 40.
+**Cost.** This plan took one carried session. The step takes about three sessions and 18 to 28 agent hours.
 
-**What could go wrong.** The frame's step is large. The release moves back. The plan's fresh review may find a gap
-in the placements.
+**What could go wrong.** The step is large and may take a fourth session. Every screen's accessibility is measured
+again, since the frame changes all of them.
 
-**Your call.** None until the review's summary: the next step reviews this amendment in a fresh context.
+**Your call.** None until the review's summary: the next step reviews this plan in a fresh context.
 *Recommendation:* run it, then merge.
 
 ## Position
@@ -36,5 +37,9 @@ in the placements.
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **Next:** the merge of the amendment's pull request; then `/np-plan wp 8.20`.
-- **Waiting on the author:** the merge.
+- **Planned:** [WP8.20, the frame tightened and made robust](wp8.20-the-frame-tightened-and-made-robust.md)
+  ([RUL-8.20-1 to RUL-8.20-3](../../../specification/history/wp8.20-the-frame-tightened-and-made-robust.md)); it depends on
+  nothing unmerged.
+- **Next:** `/np-plan wp 8.20 review`, the plan's fresh review; then the merge of its pull request, then
+  `/np-carry wp 8.20`.
+- **Waiting on the author:** the review's summary and the merge.
