@@ -278,7 +278,7 @@ plan's entry, the stream's page and this plan's Outcome.
   `tests/tier1/test_definitions.py` and `tests/tier1/test_results.py` pass. **Executor:** main
 - [x] 5. The records of *Implementation details*, item 5; done when `uv run just docs`,
   `uv run .claude/scripts/decisions.py --check` and the land's push gate pass. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 
 ### Verification
 
