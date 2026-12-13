@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import ast
+import html
+import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
-from itertools import pairwise
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
@@ -34,12 +36,9 @@ MODULE_STRING = re.compile(r"^nanopnp(\.\w+)+(:[\w.]+)?$")
 
 VERSION_LITERAL = re.compile(r"(?<![\w/.-])v(\d+)\.(\d+)(?!\d)")
 
-REQUIREMENT_ROW = re.compile(r"^\| \*\*(FR-\d+)\*\* \|.*\| (v\d+\.\d+|post-1\.0) \|$", re.MULTILINE)
-FR_ID = re.compile(r"\bFR-\d+\b")
 # `findings.ITEM_ID`'s pattern, written out: the measurement imports nothing of the package it
 # measures, and a VER-61 test holds the two equal.
 REVIEW_ROW = re.compile(r"\bREV-(?:p\d+-\d+|\d+(?:\.\d+)?-\d+|\d+)\b")
-MILESTONE = re.compile(r"^## \[(\d+)\.(\d+)\.0\]", re.MULTILINE)
 
 BACKEND_PACKAGES: frozenset[str] = frozenset({"ngsolve", "netgen"})
 
@@ -85,9 +84,10 @@ OPTIONAL_MEMBERS: dict[str, str] = {
     "deviations": "(inputs)",
     "with_solve_hook": "(hook)",
     "forecast_parameters": "(inputs)",
+    "manifest_record": "(inputs)",
 }
-"""The optional members of a stage (`ContributesDeviations`, `SolveReporting`, `Forecastable`) and
-the parameters their protocols give them."""
+"""The optional members of a stage (`ContributesDeviations`, `SolveReporting`, `Forecastable`,
+`RecordsManifest`) and the parameters their protocols give them."""
 
 
 @dataclass(frozen=True)
@@ -496,12 +496,7 @@ def upward_edges(
     """
     rank = {node: position for position, node in enumerate(order)}
     relation = subpackage_relation(edges, kinds=kinds)
-    unplaced = sorted({node for pair in relation for node in pair} - set(rank))
-    if unplaced:
-        raise ValueError(
-            f"{', '.join(unplaced)} has no place in the layer order; add it to LAYER_ORDER "
-            "and to the header of modularity-layering.yaml"
-        )
+    _refuse_unplaced({node for pair in relation for node in pair}, rank)
     return {pair: found for pair, found in relation.items() if rank[pair[0]] < rank[pair[1]]}
 
 
@@ -548,11 +543,6 @@ class StageConformance:
         return self.key_signature is not None
 
     @property
-    def has_run(self) -> bool:
-        """Return whether the class defines ``run``, whatever its parameters."""
-        return self.run_signature is not None
-
-    @property
     def conforms(self) -> bool:
         """Return whether every member exists with the protocol's parameters."""
         return (
@@ -597,20 +587,33 @@ def _extract_constant_or_attr(node: ast.AST | None) -> str | None:
     return None
 
 
-def _registered_stages(stages: Module) -> list[tuple[str, str]]:
+def _stage_registrations(stages: Module) -> list[tuple[ast.Call, str]]:
+    # Each ``STAGES.register(name, StageEntry(StageDescription(...), "module:attr"))``.
     found = []
     for node in ast.walk(stages.tree):
         if not (isinstance(node, ast.Call) and _called(node) == "register" and len(node.args) >= 2):
             continue
-        description, target = node.args[0], node.args[1]
-        if not (isinstance(target, ast.Constant) and isinstance(target.value, str)):
+        entry = node.args[1]
+        if not (isinstance(entry, ast.Call) and _called(entry) == "StageEntry"):
             continue
-        if isinstance(description, ast.Call):
-            for keyword in description.keywords:
-                if keyword.arg == "name":
-                    name = _extract_constant_or_attr(keyword.value)
-                    if name is not None:
-                        found.append((name, target.value))
+        if len(entry.args) < 2:
+            continue
+        description, target = entry.args[0], entry.args[1]
+        if isinstance(description, ast.Call) and (
+            isinstance(target, ast.Constant) and isinstance(target.value, str)
+        ):
+            found.append((description, target.value))
+    return found
+
+
+def _registered_stages(stages: Module) -> list[tuple[str, str]]:
+    found = []
+    for description, target in _stage_registrations(stages):
+        for keyword in description.keywords:
+            if keyword.arg == "name":
+                name = _extract_constant_or_attr(keyword.value)
+                if name is not None:
+                    found.append((name, target))
     return found
 
 
@@ -742,14 +745,7 @@ def undeclared_reads(
 
 def _registered_inputs(stages: Module) -> list[tuple[str, str, frozenset[str]]]:
     found = []
-    for node in ast.walk(stages.tree):
-        if not (isinstance(node, ast.Call) and _called(node) == "register" and len(node.args) >= 2):
-            continue
-        description, target = node.args[0], node.args[1]
-        if not (isinstance(target, ast.Constant) and isinstance(target.value, str)):
-            continue
-        if not isinstance(description, ast.Call):
-            continue
+    for description, target in _stage_registrations(stages):
         facts = {keyword.arg: keyword.value for keyword in description.keywords}
         name_node, inputs = facts.get("name"), facts.get("inputs")
         name = _extract_constant_or_attr(name_node)
@@ -759,7 +755,7 @@ def _registered_inputs(stages: Module) -> list[tuple[str, str, frozenset[str]]]:
                 for raw_item in inputs.elts
                 if (item := _extract_constant_or_attr(raw_item)) is not None
             )
-            found.append((name, target.value, declared))
+            found.append((name, target, declared))
     return found
 
 
@@ -887,14 +883,14 @@ class _Point:
 EXTENSION_POINTS: tuple[_Point, ...] = (
     _Point("stages", "registry", "core/stages.py", "stages"),
     _Point("corrections", "registry", "materials/models.py", "files:corrections"),
-    _Point("physics models", "registry", "physics/registry.py", "call:register_model"),
+    _Point("physics models", "registry", "physics/registry.py", "call:register"),
     _Point("stabilisation", "registry", "physics/stabilisation.py", "call:register"),
-    _Point("charge forms", "registry", "charge/fields.py", "call:register_form"),
-    _Point("mesher", "registry", "mesh/meshers.py", "call:register_mesher"),
-    _Point("linear solver", "registry", "numerics/linear.py", "call:register_solver"),
-    _Point("outputs", "registry", "post/outputs.py", "call:register_output"),
-    _Point("steric models", "registry", "physics/steric.py", "call:register_steric_model"),
-    _Point("correction forms", "branch", "materials/forms.py", "assign:FORMS"),
+    _Point("charge forms", "registry", "charge/fields.py", "call:register"),
+    _Point("mesher", "registry", "mesh/meshers.py", "call:register"),
+    _Point("linear solver", "registry", "numerics/linear.py", "call:register"),
+    _Point("outputs", "registry", "post/outputs.py", "call:register"),
+    _Point("steric models", "registry", "physics/steric.py", "call:register"),
+    _Point("correction forms", "registry", "materials/forms.py", "call:register"),
 )
 
 
@@ -913,20 +909,6 @@ def _members(module: Module, how: str, data: Path) -> tuple[str, ...]:
                 and isinstance(node.value.args[0], ast.Constant)
             ):
                 found.append(str(node.value.args[0].value))
-    elif mode == "assign":
-        for statement in module.tree.body:
-            assigned = _assignment(statement)
-            if assigned is None or assigned[0] != name:
-                continue
-            value = assigned[1]
-            keys = value.keys if isinstance(value, ast.Dict) else [value]
-            found = [
-                str(c.value)
-                for key in keys
-                if key is not None
-                for c in ast.walk(key)
-                if isinstance(c, ast.Constant) and isinstance(c.value, str)
-            ]
     elif mode == "files":
         found = [path.stem for path in sorted((data / name).glob("*.yaml"))]
     elif mode == "literal":
@@ -1130,23 +1112,11 @@ class Surface:
     public: tuple[str, ...]
     mirror: tuple[str, ...]
     outside: tuple[str, ...]
-    public_modules: tuple[tuple[str, str], ...] = ()
-    mirror_modules: tuple[tuple[str, str], ...] = ()
 
     @property
     def mirror_differs(self) -> tuple[str, ...]:
         """Return the names in exactly one of ``PUBLIC`` and its mirror."""
         return tuple(sorted(set(self.public) ^ set(self.mirror)))
-
-    @property
-    def module_differs(self) -> tuple[tuple[str, str, str], ...]:
-        """Return ``(name, PUBLIC module, mirror module)`` for each name the two place apart."""
-        imported = dict(self.mirror_modules)
-        return tuple(
-            (name, module, imported[name])
-            for name, module in sorted(self.public_modules)
-            if name in imported and imported[name] != module
-        )
 
 
 def surface(root: Path | None = None, sources: Mapping[str, str] | None = None) -> Surface:
@@ -1154,36 +1124,25 @@ def surface(root: Path | None = None, sources: Mapping[str, str] | None = None) 
     modules = _module_map(parse_package(root, sources))
     init = modules[ROOT_NODE]
     home = modules.get("core/public.py")
-    public: list[tuple[str, str]] = []
-    mirror: list[tuple[str, str]] = []
+    public: list[str] = []
+    mirror: list[str] = []
     # ``core/public.py`` first, where ``PUBLIC``; the facade's own
     # body is read too, so that a package which assigns it there is measured.
     for node in [*(home.tree.body if home is not None else []), *init.tree.body]:
         assigned = _assignment(node)
         if assigned is not None and assigned[0] == "PUBLIC" and isinstance(assigned[1], ast.Dict):
-            public = [
-                (str(key.value), str(value.value) if isinstance(value, ast.Constant) else "")
-                for key, value in zip(assigned[1].keys, assigned[1].values, strict=True)
-                if isinstance(key, ast.Constant)
-            ]
+            public = [str(key.value) for key in assigned[1].keys if isinstance(key, ast.Constant)]
             break
     for node in init.tree.body:
         if isinstance(node, ast.If) and _is_type_checking(node.test):
             mirror = [
-                (alias.asname or alias.name, statement.module or "")
+                alias.asname or alias.name
                 for statement in node.body
                 if isinstance(statement, ast.ImportFrom)
                 for alias in statement.names
             ]
-    names = tuple(name for name, _ in public)
-    outside = tuple(name for name in ("with_section", "register") if name not in names)
-    return Surface(
-        names,
-        tuple(name for name, _ in mirror),
-        outside,
-        public_modules=tuple(public),
-        mirror_modules=tuple(mirror),
-    )
+    outside = tuple(name for name in ("with_section", "register") if name not in public)
+    return Surface(tuple(public), tuple(mirror), outside)
 
 
 @dataclass(frozen=True)
@@ -1230,102 +1189,6 @@ def version_literals(
     return tuple(sorted(found))
 
 
-def tagged_releases(changelog_text: str) -> tuple[str, ...]:
-    """Return the releases ``CHANGELOG.md`` records as tagged, oldest first.
-
-    Parameters
-    ----------
-    changelog_text
-        The text of ``CHANGELOG.md``.
-
-    Raises
-    ------
-    ValueError
-        If the text names no release, or a release is missing from the sequence.
-    """
-    found = sorted({(int(major), int(minor)) for major, minor in MILESTONE.findall(changelog_text)})
-    if not found:
-        raise ValueError("the changelog names no release: no '## [X.Y.0]' heading")
-    first_major, first_minor = found[0]
-    opening = 1 if first_major == 0 else 0  # there was never a v0.0
-    if first_minor != opening:
-        raise ValueError(
-            f"the changelog skips v{first_major}.{opening}: its oldest release is "
-            f"v{first_major}.{first_minor}, and nothing before it"
-        )
-    for (major, minor), (after_major, after_minor) in pairwise(found):
-        if after_major == major and after_minor != minor + 1:
-            raise ValueError(
-                f"the changelog skips v{major}.{minor + 1}: it records v{major}.{minor} "
-                f"and v{after_major}.{after_minor} but nothing between"
-            )
-        if after_major != major and after_minor != 0:
-            raise ValueError(
-                f"the changelog skips v{after_major}.0: it records v{major}.{minor} "
-                f"and v{after_major}.{after_minor} but nothing between"
-            )
-    return tuple(f"v{major}.{minor}" for major, minor in found)
-
-
-def stale_release_literals(
-    tagged: Collection[str], root: Path | None = None, sources: Mapping[str, str] | None = None
-) -> tuple[tuple[str, int, str, str], ...]:
-    """Return each non-docstring string naming a release already tagged.
-
-    Parameters
-    ----------
-    tagged
-        The tagged releases, as ``tagged_releases`` returns them.
-    """
-    released = set(tagged)
-    found = {
-        (module.path, line, release, text)
-        for module in parse_package(root, sources)
-        for text, line in _module_strings(module)
-        for release in {f"v{major}.{minor}" for major, minor in VERSION_LITERAL.findall(text)}
-        if release in released
-    }
-    return tuple(sorted(found))
-
-
-def requirement_releases(specification_text: str) -> dict[str, str]:
-    """Return each functional requirement's Release column from section 3.2.
-
-    Parameters
-    ----------
-    specification_text
-        The text of ``specification/03-requirements.md``.
-    """
-    return dict(REQUIREMENT_ROW.findall(specification_text))
-
-
-def release_pairing_mismatches(
-    requirements: Mapping[str, str],
-    root: Path | None = None,
-    sources: Mapping[str, str] | None = None,
-) -> tuple[tuple[str, int, str, str, str, str], ...]:
-    """Return each string pairing a requirement with a release its row does not give.
-
-    Parameters
-    ----------
-    requirements
-        The Release column, as ``requirement_releases`` returns it.
-    """
-    found = set()
-    for module in parse_package(root, sources):
-        for text, line in _module_strings(module):
-            named = set(FR_ID.findall(text))
-            releases = {f"v{major}.{minor}" for major, minor in VERSION_LITERAL.findall(text)}
-            if len(named) != 1 or len(releases) != 1 or REVIEW_ROW.search(text):
-                continue
-            (requirement,) = named
-            (release,) = releases
-            expected = requirements.get(requirement, "absent from section 3.2")
-            if release != ("v1.0" if expected == "post-1.0" else expected):
-                found.add((module.path, line, requirement, release, expected, text))
-    return tuple(sorted(found))
-
-
 def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: list[str]) -> str:
     counts = Counter(
         {pair: len({_place(edge) for edge in found}) for pair, found in relation.items()}
@@ -1340,11 +1203,86 @@ def _matrix(relation: Mapping[tuple[str, str], Collection[ImportEdge]], nodes: l
     return "\n".join(rows)
 
 
+def _refuse_unplaced(nodes: Iterable[str], order: Collection[str]) -> None:
+    unplaced = sorted(set(nodes) - set(order))
+    if unplaced:
+        raise ValueError(
+            f"{', '.join(unplaced)} has no place in the layer order; add it to LAYER_ORDER "
+            "and to the header of modularity-layering.yaml"
+        )
+
+
+class KindCount(TypedDict):
+    """The import statements or strings of one kind behind an edge, and where the first is."""
+
+    n: int
+    at: str
+
+
+class RelationPair(TypedDict):
+    """One subpackage edge of the figure: its source, its target and its counts by kind."""
+
+    s: str
+    t: str
+    k: dict[str, KindCount]
+
+
+class RelationData(TypedDict):
+    """The figure's data: the layer order, each node's modules and lines, and the edges."""
+
+    order: list[str]
+    size: dict[str, list[int]]
+    pairs: list[RelationPair]
+
+
+def relation_data(edges: Iterable[ImportEdge], modules: Iterable[Module]) -> RelationData:
+    """Return the subpackage relation of each kind in layer order, as the page's figure reads it.
+
+    ``edges`` and ``modules`` are read from one tree: ``import_edges`` and ``parse_package`` with
+    the same arguments.
+
+    Raises
+    ------
+    ValueError
+        If a node of ``modules`` or ``edges`` has no place in ``LAYER_ORDER``.
+    """
+    collected = tuple(edges)
+    parsed = tuple(modules)
+    _refuse_unplaced(
+        {node_of(m.name) for m in parsed} | {n for e in collected for n in e.nodes}, LAYER_ORDER
+    )
+    size = {node: [0, 0] for node in LAYER_ORDER}
+    for module in parsed:
+        counts = size[node_of(module.name)]
+        counts[0] += 1
+        counts[1] += module.lines
+    pairs: dict[tuple[str, str], dict[str, KindCount]] = defaultdict(dict)
+    for kind in KINDS:
+        for pair, found in subpackage_relation(collected, {kind}).items():
+            places = {_place(edge) for edge in found}
+            path, line = min(places)
+            pairs[pair][kind] = {"n": len(places), "at": f"{path}:{line}"}
+    return {
+        "order": list(LAYER_ORDER),
+        "size": size,
+        "pairs": [{"s": s, "t": t, "k": kinds} for (s, t), kinds in sorted(pairs.items())],
+    }
+
+
+def _figure(data: RelationData) -> str:
+    payload = html.escape(json.dumps(data, separators=(",", ":")), quote=True)
+    return (
+        f'<div class="np-import-graph" data-graph="{payload}"><p>The figure needs JavaScript; '
+        "the tables below hold the same relation.</p></div>"
+    )
+
+
 def render_measurements(root: Path | None = None) -> str:
     """Return the live measurements as a Markdown page."""
     edges = import_edges(root)
+    modules = parse_package(root)
     relations = measured_relations(edges)
-    nodes = sorted({node_of(m.name) for m in parse_package(root)})
+    nodes = sorted({node_of(m.name) for m in modules})
     out = [
         "# Modularity measurements",
         "",
@@ -1357,6 +1295,14 @@ def render_measurements(root: Path | None = None) -> str:
         f"{len(edges)} import edges between `nanopnp` modules, by kind: "
         + ", ".join(f"{kind} {sum(1 for e in edges if e.kind == kind)}" for kind in KINDS)
         + ". Measured by `import_edges` and `subpackage_relation`.",
+        "",
+        "The figure draws the relation in `LAYER_ORDER`, `core` at the bottom. Each subpackage",
+        "edge is an arc from the importing subpackage to the imported one, red where it points",
+        "up the order.",
+        "Choose the kinds to draw, and select a layer to list what it imports and what imports it,",
+        "each with the first statement that makes the edge.",
+        "",
+        _figure(relation_data(edges, modules)),
         "",
         "### Static relation (`top`, `deferred` and `typing`)",
         "",
@@ -1677,3 +1623,137 @@ def nan_permissive_gates(
         violations=tuple(violations),
         stale=stale,
     )
+
+
+RECORD_MODULE = "io/runs.py"
+"""The run record's one reader and writer, the only module that may open the record by name."""
+
+RECORD_NAME = "RUN_RECORD_FILENAME"
+
+RECORD_LITERAL = "run.json"
+
+RECORD_USE_EXEMPT: dict[str, str] = {
+    "cli/running.py:_inspect": "inspect lists the file a user names as it is written, a record "
+    "of another schema among them (IF-02's NOTE on reading), so it finds and parses the record by "
+    "its name and reads a run through the one reader only where that reader holds it",
+    "validation/modularity.py:<module>": "the guard names the file name it looks for, and "
+    "imports no reader's module, which would add an edge of its own to the measurement (VER-61)",
+}
+"""Each function that may use the run record's file name otherwise, with its reason."""
+
+_FILE_TESTS = frozenset({"is_file", "exists", "stat"})
+
+_FILE_LISTS = frozenset({"glob", "rglob"})
+
+_PATH_MAKERS = frozenset({"Path", "PurePath", "open"})
+
+
+@dataclass(frozen=True)
+class RecordUses:
+    """The uses of the run record's file name outside its reader, and the exemptions naming none."""
+
+    uses: tuple[str, ...]
+    stale: tuple[str, ...]
+
+
+def _names_record(node: ast.AST, docstrings: set[int]) -> bool:
+    if isinstance(node, ast.Name):
+        return node.id == RECORD_NAME and isinstance(node.ctx, ast.Load)
+    if isinstance(node, ast.Attribute):
+        return node.attr == RECORD_NAME and isinstance(node.ctx, ast.Load)
+    return (
+        isinstance(node, ast.Constant)
+        and node.value == RECORD_LITERAL
+        and id(node) not in docstrings
+    )
+
+
+def _file_names(node: ast.Tuple) -> bool:
+    return all(
+        isinstance(each, (ast.Name, ast.Attribute))
+        or (isinstance(each, ast.Constant) and isinstance(each.value, str))
+        for each in node.elts
+    )
+
+
+def _made_a_path(text: ast.AST | None, parents: Mapping[int, ast.AST]) -> bool:
+    above = parents.get(id(text)) if text is not None else None
+    if isinstance(above, ast.BinOp) and isinstance(above.op, ast.Div):
+        return True
+    if not isinstance(above, ast.Call) or text not in above.args:
+        return False
+    func = above.func
+    name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+    return name in _PATH_MAKERS
+
+
+def _record_use_allowed(node: ast.AST, parents: Mapping[int, ast.AST]) -> bool:
+    parent = parents.get(id(node))
+    if isinstance(parent, ast.FormattedValue):
+        return not _made_a_path(parents.get(id(parent)), parents)
+    if isinstance(parent, ast.Compare):
+        return True
+    if isinstance(parent, ast.Tuple):
+        return _file_names(parent)
+    if isinstance(parent, ast.Call):
+        func = parent.func
+        return isinstance(func, ast.Attribute) and func.attr in _FILE_LISTS and node in parent.args
+    if isinstance(parent, ast.BinOp) and isinstance(parent.op, ast.Div) and parent.right is node:
+        above = parents.get(id(parent))
+        if isinstance(above, ast.FormattedValue):
+            return not _made_a_path(parents.get(id(above)), parents)
+        called = parents.get(id(above)) if above is not None else None
+        return (
+            isinstance(above, ast.Attribute)
+            and above.attr in _FILE_TESTS
+            and isinstance(called, ast.Call)
+            and called.func is above
+        )
+    return False
+
+
+def _record_uses_of(module: Module) -> Iterator[str]:
+    docstrings = _docstrings(module.tree)
+    parents: dict[int, ast.AST] = {}
+    stack: list[tuple[ast.AST, str]] = [(module.tree, "<module>")]
+    while stack:
+        node, function = stack.pop()
+        if _names_record(node, docstrings) and not _record_use_allowed(node, parents):
+            yield f"{module.path}:{function}"
+        for child in ast.iter_child_nodes(node):
+            parents[id(child)] = node
+            inner = (
+                child.name
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef))
+                else function
+            )
+            stack.append((child, inner))
+
+
+def record_uses(
+    root: Path | None = None,
+    sources: Mapping[str, str] | None = None,
+    *,
+    listed: Mapping[str, str] | None = None,
+) -> RecordUses:
+    """Return each function that uses the run record's file name but to test, list, time or name it.
+
+    A use passes in ``io/runs.py``; as the right operand of ``/`` whose result receives
+    ``is_file``, ``exists`` or ``stat``; as an argument of ``glob`` or ``rglob``; as an operand of
+    a comparison or a member of a tuple of file names; as a part of an f-string that no ``/``,
+    ``Path`` or ``open`` makes a path; in an import or an ``__all__`` entry; or in a function that
+    is a row of ``listed`` (``RECORD_USE_EXEMPT`` where it is not given). The paths a listing
+    yields are not followed.
+    """
+    table = RECORD_USE_EXEMPT if listed is None else listed
+    found: set[str] = set()
+    matched: set[str] = set()
+    for module in parse_package(root, sources):
+        if module.path == RECORD_MODULE:
+            continue
+        for use in _record_uses_of(module):
+            if use in table:
+                matched.add(use)
+            else:
+                found.add(use)
+    return RecordUses(tuple(sorted(found)), tuple(sorted(set(table) - matched)))

@@ -87,6 +87,24 @@ SWITCHES: tuple[Switch, ...] = (
     Switch("variable_density", "physics.variable_density", True, ("Variable density",)),
     Switch("inertia", "physics.inertia", True, ("Inertia",)),
     Switch(
+        "density_continuity",
+        "physics.density_continuity",
+        False,
+        ("Density continuity",),
+        requires=(
+            Relation(
+                "flow",
+                # PHY-07
+                "density continuity is a term of the flow's continuity row, and a model with "
+                "no flow has no such row",
+            ),
+            Relation(
+                "variable_density",
+                "the term is u . grad(rho), and a constant density has no gradient",
+            ),
+        ),
+    ),
+    Switch(
         "dielectric_gradient_forces",
         "physics.dielectric_gradient_forces",
         False,
@@ -94,8 +112,9 @@ SWITCHES: tuple[Switch, ...] = (
         requires=(
             Relation(
                 "flow",
-                "PHY-23 adds the force on the fluid and the term in each ion's flux together, "
-                "and a model with no flow has no force term",
+                # PHY-23
+                "the force on the fluid and the term in each ion's flux come in together, and "
+                "a model with no flow has no force term",
             ),
         ),
     ),
@@ -106,8 +125,9 @@ SWITCHES: tuple[Switch, ...] = (
         excludes=(
             Relation(
                 "dielectric_gradient_forces",
-                "PHY-23's terms read the permittivity sensitivity d(eps~_r)/d(c~_i), which the "
-                "NUM-02 log branch would differentiate in w_i",
+                # PHY-23, NUM-02
+                "the dielectric-gradient terms read the permittivity sensitivity "
+                "d(eps~_r)/d(c~_i), which the log branch differentiates in w_i",
             ),
         ),
     ),
@@ -127,7 +147,7 @@ def switch(name: str) -> Switch:
         if record.name == name:
             return record
     known = ", ".join(record.name for record in SWITCHES)
-    raise UnknownNameError(f"no switch is called {name!r}; the switches are {known}")
+    raise UnknownNameError(f"No switch is called {name!r}. The switches are {known}.")
 
 
 def switch_at(path: str) -> Switch | None:

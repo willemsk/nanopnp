@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from typing import TYPE_CHECKING
 
 import pytest
@@ -10,6 +11,8 @@ import pytest
 from nanopnp import Case, Session
 from nanopnp.core.stages import walk_order
 from nanopnp.io.store import Store
+from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.validation.runs import ReopenedRun, reopen
 
 pytestmark = pytest.mark.nightly
 
@@ -28,7 +31,7 @@ structure:
 """
 
 SOLVE_CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: 2wcd-shell-solve
 {structure}{geometry}electrolyte:
   species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
@@ -53,6 +56,24 @@ numerics:
   mesh: {{size_scale: 4.0}}
 {charge}outputs: [current]
 """
+
+
+def _solid_gradient_force_pN(run: ReopenedRun) -> float:
+    # REV-257: the axial force of the blend's new part, chi grad(eps_p), on the run's state, over
+    # every material: zero in each solid, where grad(eps_p) is, and in the electrolyte, where chi
+    # is, so it is the exclusion layer's.
+    import ngsolve as ngs
+
+    solution = run.solution
+    model = solution.model
+    mesh = solution.space.mesh
+    solid = model.solid_blend(mesh, solution.solid_fraction, solution.solid_fraction_gradient)
+    assert solid is not None, "the walk's solve carries no solid fraction"
+    field = ngs.grad(solution.potential)
+    density = -0.5 * ngs.InnerProduct(field, field) * solid.chi * solid.solid_gradient[1]
+    order = int(run.resolved.model_options.get("order", AXISYMMETRIC.element_order))
+    work = AXISYMMETRIC.at_order(order).integrate(density, mesh, what="the chi grad(eps_p) force")
+    return 2.0 * math.pi * model.scales.force_N * work * 1e12
 
 
 @pytest.fixture(scope="module")
@@ -114,4 +135,8 @@ def test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report(  # typ
         {name: round(mean["mean"], 5) for name, mean in means.items()},
         result.quantities["currents_A"],
         {record.name: round(record.seconds, 2) for record in result.stages},
+    )
+    logger.info(
+        "REV-257 2WCD: the axial force of chi grad(eps_p) outside the solids is %+.6e pN",
+        _solid_gradient_force_pN(reopen(result.directory, store=store)),
     )

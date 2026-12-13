@@ -29,7 +29,10 @@ number.
 Comparing such a record against live values without decoding it does not report a *different*
 number — it reports a **missing** one, because a flatten-to-dotted-paths comparison yields
 `current_A.__f__` on one side and `current_A` on the other **[tested: tests/tier1/test_artefact_hashing.py::test_ver23_decode_floats_restores_the_numbers_a_canonical_file_holds]**. `decode_floats` is the
-inverse and belongs to any reader of these files.
+inverse and belongs to any reader of these files. The run record has one reader since WP7.03,
+`nanopnp.io.runs.read_record`, which decodes before it validates, so a NaN quantity written reads back NaN
+**[tested: tests/tier1/test_run_record.py::test_ver89_a_nan_quantity_survives_the_canonical_encoding]**; no
+other module opens `run.json` by name **[tested: tests/tier1/test_run_record.py::test_ver89_only_the_reader_opens_the_run_record_by_name]**.
 
 It is deliberately not a full inverse of `canonical`: an array encodes as dtype, shape and a
 *digest* of its bytes (`"__a__"`), which nothing can undo, and is left as it stands.

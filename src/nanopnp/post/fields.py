@@ -1,27 +1,42 @@
-"""A run's fields at points and on a grid, and two runs' difference over their fluids' overlap."""
+"""A run's solved fields, read at points and on a grid, and two runs' difference."""
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import math
 import threading
+import uuid
 import weakref
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.charge.deposit import locate_points
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.hashing import canonical, decode_floats
+from nanopnp.core.quantities import FIELDS
+from nanopnp.core.quantities import quantity as catalogue_quantity
+from nanopnp.mesh.locate import locate_points
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.post.export import SolutionFields
-
 __all__ = [
+    "FIELDS_FILENAME",
+    "FIELDS_FILE_SCHEMA",
     "FIELD_ALIASES",
     "GRID_CELLS",
     "LOCATE_BUCKETS",
     "FieldDifference",
+    "FieldEntry",
+    "FieldInfo",
     "FieldSplit",
+    "FieldsHeader",
+    "Located",
+    "SolutionFields",
+    "VectorFieldError",
     "field_at",
     "field_difference",
     "field_grid",
@@ -31,47 +46,201 @@ __all__ = [
     "joint_range",
     "joint_size_range",
     "quantity_name",
+    "read_solution_fields",
     "subdivided",
+    "write_solution_fields",
 ]
 
 GRID_CELLS = 1_000_000
 """The number of cells a grid over a field's box aims at."""
 
 FIELD_ALIASES: dict[str, tuple[str, int | None]] = {
-    "potential": ("phi_V", None),
-    "u_r": ("u_m_s", 0),
-    "u_z": ("u_m_s", 1),
+    field.alias: (field.key, field.component) for field in FIELDS if field.alias
 }
 """Quantity names a field panel takes beside the attribute keys, as ``(key, component)``."""
-
-_UNITS: tuple[tuple[str, str], ...] = (
-    ("_mol_m3", "mol/m³"),
-    ("_C_m3", "C/m³"),
-    ("_m_s", "m/s"),
-    ("_Pa", "Pa"),
-    ("_nm", "nm"),
-    ("_V", "V"),
-)
 
 _NM = 1e-9
 
 Window = tuple[float, float, float, float]
 """``(r_min, r_max, z_min, z_max)`` in nm."""
 
+ORDERS = (1, 2, 3)
+"""The element orders a solved field may have."""
+
+Domain = Literal["whole", "fluid"]
+"""A node set of a run's fields."""
+
+DOMAINS: tuple[Domain, ...] = ("whole", "fluid")
+
+CELL_NODES = (6, 10)
+"""The nodes a cell of a node set may hold: the quadratic triangle's and the cubic's."""
+
+
+@dataclass(frozen=True)
+class FieldInfo:
+    """How one solved field is read between its nodes.
+
+    Parameters
+    ----------
+    order
+        The element order the field was solved at.
+    logarithmic
+        Whether the solver's unknown is ``ln c``, the logarithmic branch's; the nodal values
+        hold ``c``.
+    """
+
+    order: int
+    logarithmic: bool = False
+
+    def __post_init__(self) -> None:
+        if self.order not in ORDERS:
+            raise InvalidValueError(
+                f"The field's order is {self.order!r}. A field's order is one of "
+                f"{', '.join(map(str, ORDERS))}."
+            )
+
+
+@dataclass(frozen=True)
+class SolutionFields:
+    """The solved fields in SI at the nodes of the whole domain and of the fluid.
+
+    Parameters
+    ----------
+    wall_extent_nm
+        The lumen's largest ``r`` and the boundary ``wall``'s largest ``|z|``, in nm, where the mesh
+        names one.
+    bulk_mol_m3
+        Each species' value on the cis boundary, and on trans where the reservoirs are equal,
+        in mol/m^3, by attribute name.
+    trans_bulk_mol_m3
+        Each species' value on the trans boundary where the reservoirs differ, in mol/m^3, by
+        attribute name; empty where they are equal.
+    whole, fluid
+        ``(points_m, cells, fields)``. A six-node cell holds its corners in columns 0 to 2 and the
+        midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a ten-node cell its corners,
+        then each of those edges' two third-points, the one nearer the edge's first corner first,
+        then its centroid. A vector field is ``(n, 2)`` in ``(r, z)``.
+    info
+        Each field's order and branch, by attribute name.
+    wall_current_A
+        Each species' current into the boundary ``wall``, ``2π ∫ |j_i · n| r ds``, zero in the
+        model; empty where the mesh names no wall, None for a model that solves no transport or
+        fields sampled before it was measured.
+
+    Raises
+    ------
+    InvalidValueError
+        A field without info, info without a field, a field in both sets, cells of neither six
+        nor ten nodes or naming a node the set lacks, a field without one value per node, a
+        field of order 3 on six-node cells, or a trans bulk for species other than the cis
+        bulk's.
+    """
+
+    model: str
+    whole: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
+    fluid: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
+    wall_extent_nm: tuple[float, float] | None = None
+    bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+    info: dict[str, FieldInfo] = dataclasses.field(default_factory=dict)
+    trans_bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+    wall_current_A: dict[str, float] | None = None
+
+    def bulk_at(self, key: str, z_m: np.ndarray | float) -> np.ndarray:
+        """Return ``key``'s bulk at each height: trans's below the membrane's mid-plane.
+
+        The reservoirs meet at ``z = 0``, cis above and trans below; a point on the plane takes
+        cis's. Where the reservoirs are equal, every point takes the one bulk.
+
+        Raises
+        ------
+        KeyError
+            The fields record no bulk for ``key``.
+        """
+        import numpy as np
+
+        cis = self.bulk_mol_m3[key]
+        trans = self.trans_bulk_mol_m3.get(key, cis)
+        return np.where(np.asarray(z_m, dtype=np.float64) < 0.0, trans, cis)
+
+    def __post_init__(self) -> None:
+        import numpy as np
+
+        if self.trans_bulk_mol_m3 and set(self.trans_bulk_mol_m3) != set(self.bulk_mol_m3):
+            raise InvalidValueError(
+                f"The trans bulk names {', '.join(sorted(self.trans_bulk_mol_m3))}, and the cis "
+                f"bulk names {', '.join(sorted(self.bulk_mol_m3)) or 'none'}. They must name the "
+                "same species."
+            )
+
+        held: set[str] = set()
+        for name, (points, cells, values) in (("whole", self.whole), ("fluid", self.fluid)):
+            shape = np.shape(cells)
+            columns = shape[1] if len(shape) == 2 else None
+            if columns not in CELL_NODES:
+                raise InvalidValueError(
+                    f"The {name} set's cells have the shape {shape}. A cell holds 6 nodes or 10."
+                )
+            nodes = len(points)
+            if np.size(cells) and not (np.min(cells) >= 0 and np.max(cells) < nodes):
+                raise InvalidValueError(
+                    f"The {name} set's cells name nodes outside its {nodes} points."
+                )
+            for key in values:
+                if key in held:
+                    raise InvalidValueError(f"The field {key!r} is held by both sets.")
+                if len(values[key]) != nodes:
+                    raise InvalidValueError(
+                        f"The {name} set's field {key!r} holds {len(values[key])} values for "
+                        f"{nodes} points."
+                    )
+                info = self.info.get(key)
+                if info is None:
+                    raise InvalidValueError(f"The {name} set's field {key!r} has no info.")
+                if info.order == 3 and columns == 6:
+                    raise InvalidValueError(
+                        f"The {name} set's field {key!r} is of order 3 on six-node cells. It "
+                        "needs ten."
+                    )
+            held.update(values)
+        unheld = sorted(set(self.info) - held)
+        if unheld:
+            raise InvalidValueError(
+                f"The info names fields that neither set holds: {', '.join(unheld)}."
+            )
+
+    def locate(self, r_nm: np.ndarray, z_nm: np.ndarray) -> Located:
+        """Locate the points ``(r_nm, z_nm)`` once, to read any quantity there."""
+        import numpy as np
+
+        shape = np.broadcast_shapes(np.shape(r_nm), np.shape(z_nm))
+        return Located(self, shape, _points(r_nm, z_nm))
+
+
+_SPLIT_6 = ((0, 3, 5), (3, 1, 4), (5, 4, 2), (3, 4, 5))
+_SPLIT_10 = (
+    (0, 3, 8),
+    (3, 4, 9),
+    (4, 1, 5),
+    (3, 9, 8),
+    (4, 5, 9),
+    (8, 9, 7),
+    (9, 5, 6),
+    (9, 6, 7),
+    (7, 6, 2),
+)
+
 
 def subdivided(cells: np.ndarray) -> np.ndarray:
-    """Split each Triangle_6 cell into its four linear triangles, ``(n, 6)`` to ``(4n, 3)``."""
+    """Split each cell into the linear triangles between its nodes.
+
+    A six-node cell gives four, ``(n, 6)`` to ``(4n, 3)``; a ten-node cell nine, ``(n, 10)`` to
+    ``(9n, 3)``. The triangles are grouped by their place in the cell, each group in the cells'
+    order.
+    """
     import numpy as np
 
-    a, b, c, ab, bc, ca = (cells[:, k] for k in range(6))
-    return np.concatenate(
-        [
-            np.stack([a, ab, ca], axis=1),
-            np.stack([ab, b, bc], axis=1),
-            np.stack([ca, bc, c], axis=1),
-            np.stack([ab, bc, ca], axis=1),
-        ]
-    )
+    split = _SPLIT_6 if cells.shape[1] == 6 else _SPLIT_10
+    return np.concatenate([cells[:, list(triangle)] for triangle in split])
 
 
 def field_values(
@@ -90,19 +259,43 @@ def field_values(
     UnknownNameError
         No field of that name, or a vector named without its component.
     """
+    domain, _, values = _held(fields, quantity)
+    points, cells, _ = getattr(fields, domain)
+    return points, cells, values
+
+
+class VectorFieldError(UnknownNameError):
+    """A vector field is named where a scalar is read, without its component."""
+
+
+def _held(
+    fields: SolutionFields, quantity: str, component: int | None = None
+) -> tuple[Domain, str, np.ndarray]:
     import numpy as np
 
-    key, component = FIELD_ALIASES.get(quantity, (quantity, None))
-    for points, cells, values in (fields.whole, fields.fluid):
+    if component is None:
+        key, component = FIELD_ALIASES.get(quantity, (quantity, None))
+    elif component in (0, 1):
+        key = quantity
+    else:
+        raise InvalidValueError(
+            f"The component is {component!r}. A vector's component is 0, r, or 1, z."
+        )
+    for domain in DOMAINS:
+        values = getattr(fields, domain)[2]
         if key not in values:
             continue
         found = np.asarray(values[key], dtype=np.float64)
         if component is not None:
-            return points, cells, found[:, component]
+            if found.ndim != 2:
+                raise UnknownNameError(f"{quantity!r} is no vector, so it has no component.")
+            return domain, key, found[:, component]
         if found.ndim != 1:
-            raise UnknownNameError(f"{quantity!r} is a vector; name a component, 'u_r' or 'u_z'")
-        return points, cells, found
-    raise UnknownNameError(f"no field {quantity!r}; the run holds {', '.join(_quantities(fields))}")
+            raise VectorFieldError(f"{quantity!r} is a vector. Name a component, 'u_r' or 'u_z'.")
+        return domain, key, found
+    raise UnknownNameError(
+        f"The run holds no field {quantity!r}. It holds {', '.join(_quantities(fields))}."
+    )
 
 
 def _quantities(fields: SolutionFields) -> list[str]:
@@ -111,45 +304,38 @@ def _quantities(fields: SolutionFields) -> list[str]:
 
 def field_unit(quantity: str) -> str:
     """Return the SI unit of a quantity from its attribute key's suffix; ``""`` for none."""
-    key = FIELD_ALIASES.get(quantity, (quantity, None))[0]
-    return next((unit for suffix, unit in _UNITS if key.endswith(suffix)), "")
-
-
-_NAMES: dict[tuple[str, int | None], str] = {
-    ("phi_V", None): "potential φ",
-    ("u_m_s", 0): "radial velocity u_r",
-    ("u_m_s", 1): "axial velocity u_z",
-    ("p_Pa", None): "pressure p",
-}
+    unit = catalogue_quantity(quantity).unit
+    return "" if unit is None else unit.symbol
 
 
 def quantity_name(quantity: str) -> str:
     """Return a quantity as a reader names it, ``potential φ`` for ``phi_V``; else the key."""
-    key, component = FIELD_ALIASES.get(quantity, (quantity, None))
-    if (key, component) in _NAMES:
-        return _NAMES[(key, component)]
-    if key.startswith("c_") and key.endswith("_mol_m3"):
-        return f"{key.removeprefix('c_').removesuffix('_mol_m3')} concentration"
-    return quantity
+    return catalogue_quantity(quantity).label
 
 
 @dataclass(frozen=True)
 class FieldSplit:
-    """The four linear triangles of each P2 cell, in nm, with the bucket size to locate in.
+    """A node set's cells in nm: the linear triangles they are drawn on, and their corners.
 
     Parameters
     ----------
-    cell_nm
-        The bucket size: the median edge of the triangles, or larger where that would give the
-        box more than :data:`LOCATE_BUCKETS` buckets.
+    triangles
+        The linear triangles the cells are drawn on, four of a six-node cell and nine of a
+        ten-node one.
     box_nm
         ``(r_min, r_max, z_min, z_max)`` of the vertices.
+    corners
+        ``(n, 3)``: each cell's corners, the triangle a point is located in.
+    corner_nm
+        The bucket size of ``corners``: their median edge, or larger where that would give the
+        box more than :data:`LOCATE_BUCKETS` buckets.
     """
 
     vertices_nm: np.ndarray
     triangles: np.ndarray
-    cell_nm: float
     box_nm: tuple[float, float, float, float]
+    corners: np.ndarray
+    corner_nm: float
 
 
 LOCATE_BUCKETS = 4_000_000
@@ -162,12 +348,19 @@ _SPLIT_LOCK = threading.Lock()
 _KEPT_SPLITS = 4
 
 
-def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
-    """Return the split of a P2 mesh in nm; the last few are kept.
+def _bucket_nm(vertices_nm: np.ndarray, triangles: np.ndarray, area_nm2: float) -> float:
+    import numpy as np
 
-    A value is exact at the P2 nodes only on this split. The arrays are matched by identity, so
-    a map and a cut that read the same fields build it once. An entry never keeps its arrays
-    alive: it is dropped when either is collected.
+    corners = vertices_nm[triangles]
+    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+    return max(float(np.median(edges)), math.sqrt(area_nm2 / LOCATE_BUCKETS))
+
+
+def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
+    """Return the split of a node set in nm; the last few are kept.
+
+    The arrays are matched by identity, so a map and a cut that read the same fields build it
+    once. An entry never keeps its arrays alive: it is dropped when either is collected.
     """
     import numpy as np
 
@@ -179,16 +372,17 @@ def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
             if held_points() is points_m and held_cells() is cells:
                 return held
     vertices = np.ascontiguousarray(points_m[:, :2], dtype=np.float64) / _NM
-    triangles = subdivided(np.asarray(cells, dtype=np.int64))
-    corners = vertices[triangles]
-    edges = np.linalg.norm(corners - np.roll(corners, 1, axis=1), axis=2)
+    connectivity = np.asarray(cells, dtype=np.int64)
+    triangles = subdivided(connectivity)
+    corners = np.ascontiguousarray(connectivity[:, :3])
     low, high = vertices.min(axis=0), vertices.max(axis=0)
     area = float(np.prod(np.maximum(high - low, np.finfo(np.float64).tiny)))
     built = FieldSplit(
         vertices,
         triangles,
-        max(float(np.median(edges)), math.sqrt(area / LOCATE_BUCKETS)),
         (float(low[0]), float(high[0]), float(low[1]), float(high[1])),
+        corners,
+        _bucket_nm(vertices, corners, area),
     )
     with _SPLIT_LOCK:
         _SPLITS.append((weakref.ref(points_m), weakref.ref(cells), built))
@@ -196,48 +390,66 @@ def field_split(points_m: np.ndarray, cells: np.ndarray) -> FieldSplit:
     return built
 
 
-def _weights(split: FieldSplit, points_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return each point's triangle (-1 outside) and its three barycentric weights."""
+def _parents(split: FieldSplit, points_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     import numpy as np
 
     # A point off the mesh's box, or not finite, is outside; the bucket table spans the points
     # located, so one far point would size it to the gap.
     r_low, r_high, z_low, z_high = split.box_nm
+    margin = split.corner_nm
     near = (
         np.isfinite(points_nm).all(axis=1)
-        & (points_nm[:, 0] >= r_low - split.cell_nm)
-        & (points_nm[:, 0] <= r_high + split.cell_nm)
-        & (points_nm[:, 1] >= z_low - split.cell_nm)
-        & (points_nm[:, 1] <= z_high + split.cell_nm)
+        & (points_nm[:, 0] >= r_low - margin)
+        & (points_nm[:, 0] <= r_high + margin)
+        & (points_nm[:, 1] >= z_low - margin)
+        & (points_nm[:, 1] <= z_high + margin)
     )
     owner = np.full(points_nm.shape[0], -1, dtype=np.int64)
     owner[near] = locate_points(
-        split.vertices_nm, split.triangles, points_nm[near], cell_nm=split.cell_nm
+        split.vertices_nm, split.corners, points_nm[near], cell_nm=split.corner_nm
     )
-    weights = np.full((points_nm.shape[0], 3), np.nan)
     found = owner >= 0
-    corners = split.vertices_nm[split.triangles[owner[found]]]
+    corners = split.vertices_nm[split.corners[owner[found]]]
     v0 = corners[:, 0]
     e1, e2 = corners[:, 1] - v0, corners[:, 2] - v0
     relative = points_nm[found] - v0
     determinant = e1[:, 0] * e2[:, 1] - e2[:, 0] * e1[:, 1]
     l1 = (relative[:, 0] * e2[:, 1] - relative[:, 1] * e2[:, 0]) / determinant
     l2 = (e1[:, 0] * relative[:, 1] - e1[:, 1] * relative[:, 0]) / determinant
-    weights[found] = np.column_stack([1.0 - l1 - l2, l1, l2])
-    return owner, weights
+    return owner, np.column_stack([1.0 - l1 - l2, l1, l2])
 
 
-def _interpolated(
-    split: FieldSplit, values: np.ndarray, located: tuple[np.ndarray, np.ndarray]
-) -> np.ndarray:
+def _basis(barycentric: np.ndarray, nodes: int) -> np.ndarray:
     import numpy as np
 
-    owner, weights = located
-    out = np.full(owner.shape[0], np.nan)
-    found = owner >= 0
-    nodes = split.triangles[owner[found]]
-    out[found] = np.einsum("nk,nk->n", weights[found], values[nodes])
-    return out
+    # The Lagrange basis of the cell's nodes, in its columns' order.
+
+    l0, l1, l2 = barycentric[:, 0], barycentric[:, 1], barycentric[:, 2]
+    if nodes == 6:
+        return np.column_stack(
+            [
+                l0 * (2.0 * l0 - 1.0),
+                l1 * (2.0 * l1 - 1.0),
+                l2 * (2.0 * l2 - 1.0),
+                4.0 * l0 * l1,
+                4.0 * l1 * l2,
+                4.0 * l2 * l0,
+            ]
+        )
+    return np.column_stack(
+        [
+            0.5 * l0 * (3.0 * l0 - 1.0) * (3.0 * l0 - 2.0),
+            0.5 * l1 * (3.0 * l1 - 1.0) * (3.0 * l1 - 2.0),
+            0.5 * l2 * (3.0 * l2 - 1.0) * (3.0 * l2 - 2.0),
+            4.5 * l0 * l1 * (3.0 * l0 - 1.0),
+            4.5 * l0 * l1 * (3.0 * l1 - 1.0),
+            4.5 * l1 * l2 * (3.0 * l1 - 1.0),
+            4.5 * l1 * l2 * (3.0 * l2 - 1.0),
+            4.5 * l2 * l0 * (3.0 * l2 - 1.0),
+            4.5 * l2 * l0 * (3.0 * l0 - 1.0),
+            27.0 * l0 * l1 * l2,
+        ]
+    )
 
 
 def _points(r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
@@ -249,21 +461,81 @@ def _points(r_nm: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
     return np.column_stack([r.ravel(), z.ravel()])
 
 
+@dataclass(frozen=True, eq=False)
+class Located:
+    """Points located once in a run's node sets; each quantity is read there by its cells' basis.
+
+    A value between nodes is the solved field's own: the quadratic or cubic of its cell, of
+    ``ln c`` on the logarithmic branch. It may leave the range of its cell's nodal values.
+
+    Parameters
+    ----------
+    shape
+        The shape of every array read.
+    points_nm
+        ``(n, 2)`` in ``(r, z)``.
+    """
+
+    fields: SolutionFields
+    shape: tuple[int, ...]
+    points_nm: np.ndarray
+    _table: dict[str, tuple[np.ndarray, np.ndarray]] = dataclasses.field(
+        default_factory=dict, init=False, repr=False
+    )
+
+    def _located(self, domain: Domain) -> tuple[np.ndarray, np.ndarray]:
+        held = self._table.get(domain)
+        if held is None:
+            points, cells, _ = getattr(self.fields, domain)
+            held = _parents(field_split(points, cells), self.points_nm)
+            self._table[domain] = held
+        return held
+
+    def inside(self, domain: Domain) -> np.ndarray:
+        """Return whether each point lies in the node set ``"whole"`` or ``"fluid"``."""
+        if domain not in DOMAINS:
+            raise InvalidValueError(f"The domain is {domain!r}. A domain is 'whole' or 'fluid'.")
+        return (self._located(domain)[0] >= 0).reshape(self.shape)
+
+    def read(self, quantity: str, component: int | None = None) -> np.ndarray:
+        """Return one quantity at the points, NaN outside the set that holds it.
+
+        Parameters
+        ----------
+        component
+            With a vector's key, the column read: 0 for ``r``, 1 for ``z``.
+
+        Raises
+        ------
+        UnknownNameError
+            No field of that name, a vector named without its component, or a component of a
+            field that is no vector.
+        """
+        import numpy as np
+
+        domain, key, values = _held(self.fields, quantity, component)
+        owner, barycentric = self._located(domain)
+        cells = np.asarray(getattr(self.fields, domain)[1])
+        basis = _basis(barycentric, int(cells.shape[1]))
+        found = owner >= 0
+        nodal = values[cells[owner[found]]]
+        out = np.full(owner.shape[0], np.nan)
+        if self.fields.info[key].logarithmic:
+            logarithm = np.log(np.maximum(nodal, np.finfo(np.float64).tiny))
+            out[found] = np.exp(np.einsum("nk,nk->n", basis, logarithm))
+        else:
+            out[found] = np.einsum("nk,nk->n", basis, nodal)
+        return out.reshape(self.shape)
+
+
 def field_at(
     fields: SolutionFields, quantity: str, r_nm: np.ndarray, z_nm: np.ndarray
 ) -> np.ndarray:
     """Return one field at the points ``(r_nm, z_nm)``, NaN outside the field's domain.
 
-    The value is linear on each of the four triangles of a P2 cell, so it is the field's at
-    every P2 node.
+    The value is the solved field's own, read by the basis of the cell that holds the point.
     """
-    import numpy as np
-
-    shape = np.broadcast_shapes(np.shape(r_nm), np.shape(z_nm))
-    points, cells, values = field_values(fields, quantity)
-    split = field_split(points, cells)
-    at = _points(r_nm, z_nm)
-    return _interpolated(split, values, _weights(split, at)).reshape(shape)
+    return fields.locate(r_nm, z_nm).read(quantity)
 
 
 def _box_nm(points_m: np.ndarray) -> Window:
@@ -290,11 +562,11 @@ def _grid(box: Window, cells: int) -> tuple[np.ndarray, np.ndarray]:
     width, height = r_high - r_low, z_high - z_low
     if not (width > 0.0 and height > 0.0):
         raise InvalidValueError(
-            f"the window r {r_low:g} to {r_high:g} nm, z {z_low:g} to {z_high:g} nm holds no "
-            "part of the fields' domain"
+            f"The window r {r_low:g} to {r_high:g} nm, z {z_low:g} to {z_high:g} nm holds no "
+            "part of the fields' domain."
         )
     if cells < 1:
-        raise InvalidValueError(f"a grid needs at least one cell; got {cells}")
+        raise InvalidValueError(f"A grid needs at least one cell. It has {cells}.")
     spacing = math.sqrt(width * height / cells)
     n_r = max(1, math.ceil(width / spacing))
     n_z = max(1, math.ceil(height / spacing))
@@ -349,19 +621,20 @@ def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> No
     for which, fields in (("first", first), ("second", second)):
         try:
             field_values(fields, quantity)
-        except UnknownNameError as error:
-            if "is a vector" in str(error):
-                raise
+        except VectorFieldError:
+            raise
+        except UnknownNameError:
             missing.append(which)
     if missing:
         lacking = (
-            "the first and the second run hold"
+            "The first and the second run hold"
             if len(missing) == 2
-            else f"the {missing[0]} run holds"
+            else f"The {missing[0]} run holds"
         )
         raise UnknownNameError(
-            f"{lacking} no field {quantity!r}; the first holds "
-            f"{', '.join(_quantities(first))}; the second holds {', '.join(_quantities(second))}"
+            f"{lacking} no field {quantity!r}. The first holds "
+            f"{', '.join(_quantities(first))}. The second holds "
+            f"{', '.join(_quantities(second))}."
         )
 
 
@@ -389,22 +662,13 @@ def field_difference(
     _carried(first, second, quantity)
     r, z = _grid(_intersected(_box_nm(first.fluid[0]), _box_nm(second.fluid[0]), window_nm), cells)
     grid_r, grid_z = np.meshgrid(r, z)
-    at = _points(grid_r, grid_z)
-    kept = np.ones(at.shape[0], dtype=bool)
+    kept = np.ones(grid_r.shape, dtype=bool)
     sampled = []
     for fields in (first, second):
-        fluid = field_split(fields.fluid[0], fields.fluid[1])
-        located = _weights(fluid, at)
-        kept &= located[0] >= 0
-        points, cells_, values = field_values(fields, quantity)
-        split = field_split(points, cells_)
-        if split is not fluid:
-            located = _weights(split, at)
-        sampled.append(_interpolated(split, values, located))
-    shape = grid_r.shape
-    first_values, second_values = (
-        np.where(kept, values, np.nan).reshape(shape) for values in sampled
-    )
+        located = fields.locate(grid_r, grid_z)
+        kept &= located.inside("fluid")
+        sampled.append(located.read(quantity))
+    first_values, second_values = (np.where(kept, values, np.nan) for values in sampled)
     return FieldDifference(
         quantity=quantity,
         unit=field_unit(quantity),
@@ -450,8 +714,176 @@ def joint_size_range(
         )
         if held is None:
             raise UnknownNameError(
-                f"the {which} run holds no {key!r}, the vector {quantity!r} is part of"
+                f"The {which} run holds no {key!r}, the vector that {quantity!r} is part of."
             )
         sizes.append(np.linalg.norm(np.asarray(held, dtype=np.float64), axis=1))
     found = np.concatenate(sizes)
     return float(np.nanmin(found)), float(np.nanmax(found))
+
+
+FIELDS_FILE_SCHEMA = "nanopnp/solved-fields/v0.8"
+"""The schema a fields file is written under."""
+
+FIELDS_FILENAME = "fields.npz"
+"""The file in a run's directory holding its solved fields at their nodes."""
+
+_HEADER = "header"
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+
+class FieldEntry(_Frozen):
+    """One field of a fields file: the node set holding it, its order and its branch."""
+
+    domain: Domain
+    order: Literal[1, 2, 3]
+    logarithmic: bool
+
+
+class FieldsHeader(_Frozen):
+    """The header of a fields file: what its arrays are and the solve that made them.
+
+    Parameters
+    ----------
+    solve
+        The hash of the solve artefact the fields were sampled from.
+    wall_extent_nm
+        As `SolutionFields`'s, or None where the mesh names no wall.
+    bulk_mol_m3, trans_bulk_mol_m3, fields
+        By attribute name; the trans bulk is empty where the reservoirs are equal.
+    wall_current_A
+        As `SolutionFields`'s, by species; None in a file written before it was measured.
+    """
+
+    schema_: str = Field(default=FIELDS_FILE_SCHEMA, alias="schema")
+    solve: str
+    model: str
+    wall_extent_nm: tuple[float, float] | None
+    bulk_mol_m3: dict[str, float]
+    trans_bulk_mol_m3: dict[str, float] = Field(default_factory=dict)
+    fields: dict[str, FieldEntry]
+    wall_current_A: dict[str, float] | None = None
+
+
+def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
+    """Write ``fields`` and the hash of the solve that made them to one ``.npz``; return it.
+
+    Written beside and renamed, so a write stopped part-way leaves no file a reader takes.
+    """
+    import numpy as np
+
+    entries: dict[str, FieldEntry] = {}
+    arrays: dict[str, Any] = {}
+    for name, (points, cells, values) in zip(DOMAINS, (fields.whole, fields.fluid), strict=True):
+        arrays[f"{name}_points_m"] = np.asarray(points, dtype=np.float64)
+        arrays[f"{name}_cells"] = np.asarray(cells, dtype=np.int64)
+        for attribute, held in values.items():
+            arrays[f"{name}:{attribute}"] = np.asarray(held, dtype=np.float64)
+            info = fields.info[attribute]
+            entries[attribute] = FieldEntry(
+                domain=name,
+                order=info.order,  # type: ignore[arg-type]  # FieldInfo checks it is 1, 2 or 3
+                logarithmic=info.logarithmic,
+            )
+    header = FieldsHeader(
+        solve=solve,
+        model=fields.model,
+        wall_extent_nm=fields.wall_extent_nm,
+        bulk_mol_m3=fields.bulk_mol_m3,
+        trans_bulk_mol_m3=fields.trans_bulk_mol_m3,
+        fields=entries,
+        wall_current_A=fields.wall_current_A,
+    )
+    arrays[_HEADER] = np.array(canonical(header.model_dump(by_alias=True)).decode("ascii"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # A name of its own, so two writers of one run do not move each other's partial file.
+    partial = path.with_name(f".{path.stem}.{uuid.uuid4().hex}.partial.npz")
+    try:
+        np.savez(partial, **arrays)
+        partial.replace(path)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+    return path
+
+
+def _header(held: dict[str, np.ndarray], path: Path) -> FieldsHeader:
+    def refused(found: str) -> InvalidValueError:
+        return InvalidValueError(
+            f"The file is not a fields file of {FIELDS_FILE_SCHEMA}, the schema this version "
+            f"reads. {found} Ask for the run's fields again to write it anew.",
+            file=str(path),
+        )
+
+    if _HEADER not in held:
+        raise refused("It holds no header.")
+    try:
+        document = decode_floats(json.loads(str(held.pop(_HEADER))))
+    except (ValueError, OverflowError) as error:
+        raise refused(f"Its header is not JSON in the canonical encoding ({error}).") from error
+    schema = document.get("schema") if isinstance(document, dict) else None
+    if schema != FIELDS_FILE_SCHEMA:
+        raise refused(f"It names {schema or 'no schema'}.")
+    try:
+        return FieldsHeader.model_validate(document)
+    except ValidationError as error:
+        raise refused(f"Its header is refused: {error}.") from error
+
+
+def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
+    """Return the fields of a fields file and the hash of the solve that made them.
+
+    Raises
+    ------
+    InvalidValueError
+        The file has no header, is of another schema, or its arrays are not those its header
+        names or do not fit together.
+    """
+    import numpy as np
+
+    with np.load(path, allow_pickle=False) as handle:
+        held = {key: handle[key] for key in handle.files}
+    header = _header(held, path)
+    named = {f"{entry.domain}:{attribute}" for attribute, entry in header.fields.items()}
+    expected = named | {f"{name}_{part}" for name in DOMAINS for part in ("points_m", "cells")}
+    if set(held) != expected:
+        missing = ", ".join(sorted(expected - set(held))) or "none"
+        unnamed = ", ".join(sorted(set(held) - expected)) or "none"
+        raise InvalidValueError(
+            f"The file holds arrays its header does not name ({unnamed}), or lacks arrays it "
+            f"names ({missing}).",
+            file=str(path),
+        )
+    sets = {
+        name: (
+            held[f"{name}_points_m"],
+            held[f"{name}_cells"],
+            {
+                attribute: held[f"{name}:{attribute}"]
+                for attribute, entry in header.fields.items()
+                if entry.domain == name
+            },
+        )
+        for name in DOMAINS
+    }
+    try:
+        fields = SolutionFields(
+            model=header.model,
+            whole=sets["whole"],
+            fluid=sets["fluid"],
+            wall_extent_nm=header.wall_extent_nm,
+            bulk_mol_m3=dict(header.bulk_mol_m3),
+            trans_bulk_mol_m3=dict(header.trans_bulk_mol_m3),
+            wall_current_A=(None if header.wall_current_A is None else dict(header.wall_current_A)),
+            info={
+                attribute: FieldInfo(entry.order, entry.logarithmic)
+                for attribute, entry in header.fields.items()
+            },
+        )
+    except InvalidValueError as error:
+        raise InvalidValueError(
+            f"The file holds arrays that are no run's fields: {error}", file=str(path)
+        ) from error
+    return fields, header.solve

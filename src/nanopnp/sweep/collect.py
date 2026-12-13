@@ -1,17 +1,20 @@
-"""Collection of the members' records into one dataset, and the rectification (FR-24, FR-23)."""
+"""Collection of the members' records into one dataset, the rectification and the crossing."""
 
 from __future__ import annotations
 
 import csv
+import itertools
 import json
 import logging
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.store import atomic_write_bytes
+from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MIN_GROWTH, estimate
+from nanopnp.post.outputs import ALWAYS_KEYS
 from nanopnp.sweep.plan import PLAN_FILENAME, SweepPlan, read_plan
 from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult, member_from_row
 
@@ -51,12 +54,15 @@ def read_members(directory: Path) -> tuple[MemberResult, ...]:
         try:
             raw = decode_floats(json.loads(path.read_text(encoding="utf-8")))
             if not isinstance(raw, dict):
-                raise InvalidValueError(f"holds a {type(raw).__name__}, not a member record")
+                raise InvalidValueError(
+                    f"The file holds a {type(raw).__name__}, not a member record."
+                )
             found.append(member_from_row(raw))
         except (InvalidValueError, OSError, ValueError, KeyError, TypeError) as error:
             raise SweepCollectionError(
-                f"{path} is not a readable member record: {error}. A member whose result cannot "
-                "be read is not a member that failed; re-run it rather than collecting around it"
+                f"{path} is not a readable member record: {str(error).rstrip('.')}. A member "
+                "whose result cannot be read has not failed. Run it again rather than collecting "
+                "around it."
             ) from None
     return tuple(sorted(found, key=lambda member: member.index))
 
@@ -91,9 +97,9 @@ def _rectification(
             plus_V, minus_V = minus_V, plus_V
         if plus_V is None or minus_V is None or plus_V <= 0.0 or plus_V + minus_V != 0.0:
             raise SweepCollectionError(
-                f"points {forward_index} and {reverse_index} were paired as opposite biases but "
-                f"the members recorded {plus_V} V and {minus_V} V; the ratio would compare "
-                "two unrelated operating points"
+                f"The points {forward_index} and {reverse_index} were paired as opposite "
+                f"biases, but the members recorded {plus_V} V and {minus_V} V. Their ratio "
+                "compares two unrelated operating points."
             )
         if minus == 0.0:
             notes.append(
@@ -112,6 +118,150 @@ def _rectification(
             }
         )
     return produced, notes
+
+
+def _crossings(
+    plan: SweepPlan, rows: Mapping[int, MemberResult]
+) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
+    produced: list[dict[str, Canonicalisable]] = []
+    notes: list[str] = []
+    for line in plan.lines:
+        read: list[tuple[int, float, float]] = []
+        missing: list[str] = []
+        for index in line:
+            member = rows.get(index)
+            current = _current(member)
+            bias = None if member is None else _bias(member)
+            if member is None or member.status != "ok" or current is None or bias is None:
+                missing.append(f"point {index} {_why(member)}")
+            else:
+                read.append((index, bias, current))
+        if missing:
+            notes.append(f"no crossing on the line of points {listed(line)}: " + listed(missing))
+            continue
+        found = False
+        for position, ((a, bias_a, current_a), (b, bias_b, current_b)) in enumerate(
+            itertools.pairwise(read)
+        ):
+            if not current_a * current_b <= 0.0:
+                continue
+            if current_a == current_b:
+                # Both zero: the line is flat there, and no one bias is its crossing.
+                notes.append(
+                    f"no crossing between points {a} and {b} on the line of points "
+                    f"{listed(line)}: both "
+                    "currents are exactly zero"
+                )
+                continue
+            if current_a == 0.0 and position > 0:
+                # The pair before ended on this zero and already gave its bias.
+                continue
+            found = True
+            bias = (
+                bias_a
+                if current_a == 0.0
+                else bias_a - current_a * (bias_b - bias_a) / (current_b - current_a)
+            )
+            produced.append({"line": list(line), "between": [a, b], "bias_V": bias})
+        if not found:
+            notes.append(
+                f"no crossing on the line of points {listed(line)}: the current keeps its sign "
+                "over its biases"
+            )
+    return produced, notes
+
+
+def _mesh_errors(
+    plan: SweepPlan, rows: Mapping[int, MemberResult]
+) -> tuple[list[dict[str, Canonicalisable]], list[str]]:
+    produced: list[dict[str, Canonicalisable]] = []
+    notes: list[str] = []
+    for ladder, rtol, order in zip(
+        plan.ladders, plan.ladder_rtols, plan.ladder_element_orders, strict=True
+    ):
+        where = f"no mesh error on the ladder of points {listed(ladder)}"
+        members = [rows.get(index) for index in ladder]
+        missing = [
+            f"point {index} {_why_uncounted(member)}"
+            for index, member in zip(ladder, members, strict=True)
+            if member is None
+            or member.status != "ok"
+            or member.elements is None
+            or member.quantities is None
+        ]
+        if missing:
+            notes.append(f"{where}: " + ", ".join(missing))
+            continue
+        counted = [member for member in members if member is not None]
+        elements = [int(member.elements or 0) for member in counted]
+        short = [
+            (coarse, fine)
+            for coarse, fine in itertools.pairwise(elements)
+            if fine < MIN_GROWTH * coarse
+        ]
+        if short:
+            coarse, fine = short[0]
+            notes.append(
+                f"{where}: its element count grows from {coarse} to {fine}, under {MIN_GROWTH} "
+                "times, too little a step to read an order from"
+            )
+            continue
+        floor = FLOOR_TIMES_RTOL * rtol
+        quantities = _ladder_quantities(counted)
+        if not quantities:
+            notes.append(
+                f"{where}: its members record no number to estimate; the case's outputs ask "
+                "for none"
+            )
+        for name, values in quantities:
+            try:
+                found = estimate(values, elements, floor=floor, element_order=order)
+            except InvalidValueError as error:
+                notes.append(f"{where} for {name}: {error}")
+                continue
+            produced.append({"line": list(ladder), "quantity": name, **found.record()})
+    return produced, notes
+
+
+def _ladder_quantities(members: Sequence[MemberResult]) -> list[tuple[str, list[float]]]:
+    # Each number in every member, and each species of the current; never a key every run
+    # writes, nor another nested record.
+    records = [dict(member.quantities or {}) for member in members]
+    found: list[tuple[str, list[float]]] = []
+    for name in sorted(records[0]):
+        if name in ALWAYS_KEYS:
+            continue
+        numbers = _numbers([record.get(name) for record in records])
+        if numbers is not None:
+            found.append((name, numbers))
+            continue
+        nested = [record.get(name) for record in records]
+        mappings = [dict(value) for value in nested if isinstance(value, Mapping)]
+        if name != "currents_A" or len(mappings) != len(nested):
+            continue
+        for species in sorted(mappings[0]):
+            currents = _numbers([mapping.get(species) for mapping in mappings])
+            if currents is not None:
+                found.append((f"{name}.{species}", currents))
+    return found
+
+
+def _numbers(values: Sequence[Canonicalisable]) -> list[float] | None:
+    found = [_number(value) for value in values]
+    numbers = [value for value in found if value is not None]
+    return numbers if len(numbers) == len(found) else None
+
+
+def _number(value: Canonicalisable) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def _why_uncounted(member: MemberResult | None) -> str:
+    if member is None or member.status != "ok":
+        return _why(member)
+    if member.quantities is None:
+        return "recorded no quantities"
+    return "recorded no element count"
 
 
 def _current(member: MemberResult | None) -> float | None:
@@ -154,8 +304,9 @@ def collect(
     unknown = sorted(set(by_index) - {point.index for point in plan.points})
     if unknown:
         raise SweepCollectionError(
-            f"{directory} holds records for points {unknown}, which this plan does not "
-            f"enumerate ({len(plan.points)} points); the directory belongs to another sweep"
+            f"{directory} holds records for the points {listed(unknown)}, which this plan of "
+            f"{len(plan.points)} points does not enumerate. The directory belongs to another "
+            "sweep."
         )
 
     rows = [
@@ -182,6 +333,11 @@ def collect(
         "rectification_notes": notes,
         "rows": rows,
     }
+    if plan.crossing:
+        # Only where asked, so a dataset of a sweep that asks none keeps its keys.
+        summary["reversal"], summary["reversal_notes"] = _crossings(plan, by_index)
+    if plan.mesh_error:
+        summary["mesh_error"], summary["mesh_error_notes"] = _mesh_errors(plan, by_index)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / DATASET_FILENAME
     atomic_write_bytes(path, canonical({"schema": SWEEP_SCHEMA, **summary}) + b"\n")
@@ -217,20 +373,21 @@ def read_dataset(directory: Path) -> SweepArtefact:
         if not needed.is_file():
             raise MissingFileError(
                 f"{source} is not a sweep directory as nanopnp sweep writes it: it holds no "
-                f"{needed.name}"
+                f"{needed.name}."
             )
     plan = read_plan(source / PLAN_FILENAME)
     parsed = decode_floats(json.loads(path.read_text(encoding="utf-8")))
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
         raise SweepCollectionError(
-            f"{path} declares schema {found!r}; this build reads {SWEEP_SCHEMA!r}"
+            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}."
         )
     summary = {key: value for key, value in parsed.items() if key != "schema"}
     if summary.get("plan") != plan.hash:
         raise SweepCollectionError(
-            f"{path} was collected from plan {str(summary.get('plan'))[:12]}, but the plan "
-            f"beside it is {plan.hash[:12]}: the dataset belongs to another sweep; collect it again"
+            f"{path} was collected from the plan {str(summary.get('plan'))[:12]}, but the plan "
+            f"beside it is {plan.hash[:12]}. The dataset belongs to another sweep. Collect it "
+            "again."
         )
     return SweepArtefact(
         plan_hash=plan.hash,

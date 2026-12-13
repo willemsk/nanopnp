@@ -6,7 +6,7 @@
 //
 // <address> is the line a served project prints, `nanopnp-gui ready <address>`, for a project whose
 // continuum model's charge is built (a 2WCD project): serve it with
-// `uv run python -m nanopnp.gui.web.server --no-browser --project <folder>`. The script loads that
+// `uv run python -m nanopnp.gui.web.server --no-browser --classic --project <folder>`. The script loads that
 // address first, which sets the token cookie, then `/meso/charge`. `--continuum` names the
 // continuum model whose charge map is picked on; it is the one the page itself draws when the
 // option is left out. It picks residues on the map by
@@ -343,7 +343,12 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error instanceof Failure ? `redraw: ${error.message}` : error);
-  process.exit(1);
-});
+// kit.cjs and frames.cjs (WP8.01) share the percentiles, the summary and the GPU string.
+module.exports = { percentile, summary, gpuOf, VIEWPORT };
+
+if (require.main === module) {
+  main().catch((error) => {
+    console.error(error instanceof Failure ? `redraw: ${error.message}` : error);
+    process.exit(1);
+  });
+}

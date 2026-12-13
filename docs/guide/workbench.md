@@ -1,127 +1,249 @@
 # The workbench
 
-The workbench is a local server that you open in the browser. It is the one graphical interface of
-nanopnp. It is a thin shell over the library: the library holds every number and every check, and the
-workbench shows them.
+The `nanopnp` workbench is a local web application that runs in your browser. It acts as a thin
+interactive interface over the `nanopnp` library—every calculation, gate, and provenance record is
+handled by the exact same Python engine used by the CLI and API.
 
-## Install
+## Installation and self-test
 
-Run `uv sync --all-extras`, or install the `gui` and `structure` extras: the workbench reads
-structures, and the self-test exercises the `structure` extra's parts. Then run the self-test:
+Install a release wheel with both the `gui` and `structure` extras (so the workbench can load
+protein structures and run its full self-test):
+
+```console
+$ uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
+```
+
+To try the rebuilt workbench currently under development for `v0.9`, install from a source checkout
+and build the front end with [Node.js](https://nodejs.org) 22.12 or later:
+
+```console
+$ git clone https://github.com/willemsk/nanopnp
+$ cd nanopnp
+$ uv sync --all-extras
+$ uv run just web
+```
+
+*(Installing directly from git with `pip` does not compile the rebuilt front end; in that case, use
+`nanopnp gui --classic`.)*
+
+Verify that all native dependencies work on your machine:
 
 ```console
 $ nanopnp gui --selftest
 ```
 
-The self-test exercises each compiled part once. NGSolve and Netgen mesh a square. A server child
-serves the shipped field renderer. MDAnalysis and gemmi read a structure. scikit-image and Shapely
-run. Gmsh runs where it is installed. PDB2PQR with PROPKA protonates a fragment. The test prints one
-line for each part, or names the part that failed.
+This runs a quick check of every compiled component—NGSolve/Netgen meshing, the field renderer,
+MDAnalysis and gemmi structure reading, scikit-image and Shapely contouring, PDB2PQR/PROPKA
+protonation, and Gmsh if installed—and reports pass or fail for each.
 
-An installation that runs a case is used under GPL-2+, because the default solver, UMFPACK, is GPL-2+.
-`nanopnp --env` states this and names `THIRD-PARTY-LICENSES.md`.
+*(Note: an installation that solves cases carries GPL-2+ obligations because the NGSolve wheel
+bundles SuiteSparse UMFPACK. Run `nanopnp --env` to see the licence notice and the path to
+`THIRD-PARTY-LICENSES.md`.)*
 
-## Start
-
-```console
-$ nanopnp gui [<project folder>]
-```
-
-The command starts the server and opens the browser. With no folder, it opens the last project. A
-missing or empty folder becomes a new project. Add `--no-browser` to print the address and open
-nothing.
-
-To work on an existing case file, turn it into a project:
+## Launching the workbench
 
 ```console
-$ nanopnp project import case.yaml <project folder>
+$ nanopnp gui [<project-folder>]
 ```
 
-## The window
+This starts the local server and opens your browser. If you omit `<project-folder>`, the workbench
+reopens your most recent project; a missing or empty directory is initialised as a new project. Pass
+`--no-browser` to print the URL without opening a browser tab.
 
-Six suites stand in the bar on the left. Molecular, Meso, Continuum and Physics build the models.
-Study and Analysis use them. Each suite has a list of tools. The selected tool shows its settings
-beside its live view.
+Closing the browser tab leaves the server and any queued runs active; use **File → Quit**,
+`Ctrl+C`, or close the terminal to stop the server. All open browser tabs share the server's active
+project—if another tab switches projects, stale tabs notify you to reload rather than writing to
+the wrong project.
+
+To convert an existing YAML case file into a workbench project:
+
+```console
+$ nanopnp project import case.yaml <project-folder>
+```
+
+### Rebuilt workbench vs classic workbench
+
+`nanopnp gui` launches the rebuilt workbench rolling out through `v0.9`—currently featuring the
+**Physics**, **Continuum**, **Molecular**, **Meso**, and **Study** suites. Until **Analysis**
+finishes migrating, its view displays a notice pointing to the classic six-suite workbench, which
+remains available at any time:
+
+```console
+$ nanopnp gui --classic
+```
+
+## Background mode and remote workstations
+
+Use `--detach` to start the workbench server in the background so it keeps running after you close
+your terminal. Calling `nanopnp gui` later reconnects to the running server, and `--stop` shuts it
+down:
+
+```console
+$ nanopnp gui --detach
+$ nanopnp gui
+$ nanopnp gui --stop
+```
+
+While running, connection metadata (URL, launch token, and PID) is stored in a user-only file in
+your configuration directory. If the process is unresponsive, `nanopnp gui` prints its address and
+suggests `nanopnp gui --stop` rather than launching a duplicate server.
+
+For security, the server listens **only on `127.0.0.1` (loopback)**. To run simulations on a remote
+workstation or cluster login node while viewing the workbench locally, bind a fixed port and
+forward it over SSH:
+
+```console
+remote$ nanopnp gui --detach --no-browser --port 8765
+local$ ssh -L 8765:localhost:8765 remote
+```
+
+Then open the printed URL (`http://127.0.0.1:8765/?token=…` or `http://localhost:8765/?token=…`) in
+your local browser. VS Code Remote sessions forward ports automatically, and WSL servers are
+directly reachable at `localhost` from Windows.
+
+## Workspace layout (rebuilt workbench)
+
+The top bar provides menus, the active project name, a counter of modified settings, and the
+command palette (`Ctrl+K`). Below it sit five coordinated regions:
+
+- **Suite bar (far left):** switches between model-building suites (**Molecular**, **Meso**,
+  **Continuum**, **Physics**) and execution/inspection suites (**Study**, **Analysis**).
+- **Project tree:** lists the project's models and studies along with each suite's tools (`Ctrl+B`
+  collapses or expands it).
+- **Properties pane:** displays settings, validation messages, and per-field reset buttons for the
+  selected tool or active view.
+- **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
+  tree.
+- **Bottom panel (`Ctrl+J`):** run queue, live log, problems list, and modified values.
+
+Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and Help with
+`F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
+in a single scrollable column.
+
+### Physics
+
+Under each physics model, five tools configure **Equations**, **Electrolyte**, **Conditions**,
+**Variable names**, and **Exposed values**. Views render KaTeX equations, bulk and wall correction
+curves with data tables, and interactive `(r, z)` boundary maps (select boundaries by clicking or
+with `[`, `]`, and `Enter`, and toggle *Show mesh*). Incompatible fields are marked in place, and
+clicking an item in Problems or Changed values jumps straight to the corresponding field.
+
+### Continuum
+
+**Region**, **Mesh**, and **Exposed values** display build status badges and progress bars. In
+**Region**, drag interactive handles—or step them via `[`, `]` and arrow keys (0.01 nm per step,
+0.1 nm with `Shift`)—to adjust membrane thickness, reservoir radius, or idealised pore radius, with
+automatic debounced rebuilds. **Mesh** colours elements by material, SICN, or gamma, provides
+element probes and per-part sizing controls, and plots element-quality histograms with interactive
+band highlighting.
+
+### Molecular
+
+**Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
+values** guide you from raw structure files (local browse or browser upload up to 64 MB) to
+protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
+(*Estimate*, *Flip*, and *Save prepared structure*). **Ensemble**, **Protonation**, **Charge
+edit**, and **View** share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge
+edit**, and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
+searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
+**Charge edit** stages per-residue overrides before saving a linked or independent variant.
+
+### Meso
+
+**Density**, **Outline**, and **Charge map** share a synchronised three-view layout: a cutaway 3D
+*Structure*, a full-height `(r, z)` *Map*, and a *Residues* table (collapsing into tabs below
+640 px). Clicking or probing the density map lists the five nearest residues in kernel widths.
+**Outline** lets you select, drag, insert, or delete contour vertices via mouse or keyboard, run
+*Measure* to check geometric gates and see which residues cross the pore wall, and save edits as a
+new continuum model. **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
+overlay over the structure, and a *One subunit* wedge toggle.
+
+### Study
+
+Under each study, the tree lists **Overview**, **Study setup**, **Sweep**, and **Runs** (with
+*Runs* showing the latest status: *no run*, *waiting*, *running*, *solved*, or *stopped*). Click
+`+` beside *Studies* (or run *New study* from the command palette) to pair a molecular, continuum,
+and physics model into a new study.
+
+- **Overview** summarises the three linked models (with *Open* links to each suite), effective
+  physics parameters with units and sources, rendered boundary-condition equations, and a *Case*
+  table (toggle *Show the whole case* to inspect defaults too).
+- **Study setup** selects the three models, outputs, and continuation strategy, lets you override
+  exposed parameters under *Values* or any other case field under *More values*, and adds
+  unit-checked expressions via *New variable*. Its interactive *Study* graph draws the models,
+  charge map, solve, and outputs as clickable nodes that jump straight to each component.
+- **Sweep** configures sweep axes with live point/wave counts and a *Points* status table.
+- **Runs** launches studies through the queue and displays three coordinated panels (stacked into
+  tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
+  a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
+  bottom queue jumps directly to that run's convergence history.
+
+## Classic workbench suites (`nanopnp gui --classic`)
+
+The classic workbench provides all six suites in one window—**Molecular**, **Meso**, **Continuum**,
+**Physics**, **Study**, and **Analysis**—alongside the project tree, bottom *Queue and log* panel,
+and `Ctrl+K` command palette.
 
 | Suite | Tools |
 |---|---|
 | Molecular | Prepare structure, Ensemble, Protonation, Charge edit, View, Exposed values |
 | Meso | Density, Outline, Charge map |
 | Continuum | Region, Mesh, Exposed values |
-| Physics | Equations, Electrolyte, Conditions, Exposed values |
+| Physics | Equations, Electrolyte, Conditions, Variable names, Exposed values |
 | Study | Overview, Study setup, Sweep, Runs |
 | Analysis | Results explorer, Comparison |
 
-The project tree stands beside the tool list. The status line at the bottom shows the run queue and the
-problem count. *Queue and log* opens the bottom panel. Its Problems tab lists each refusal, with the
-rule and the case path. *Settings* is in the File menu. The command palette opens with Ctrl+K.
+### Molecular
 
-## Molecular
-
-Molecular prepares the structure and its charge. Open a structure and set its axis in Prepare
-structure. Set the pH, the force field and the titration in Protonation, then build the molecular
-model. The picture shows Protonation on 2WCD: the net charge per frame, the number of titratable
-groups, and the molecule coloured by residue charge.
+Prepare a structure, align its pore axis, configure pH, force field, and titration, and inspect
+per-residue charges in 3D:
 
 ![Protonation on 2WCD: the molecule coloured by residue charge, beside the pH, force field and titration settings](img/workbench-molecular.png)
 
-## Meso
+### Meso
 
-Meso draws a continuum model from the molecular model beside the molecule. Density and Outline give the
-pore's density map and outline, and you can edit the outline. Charge map builds the charge over the
-molecular model. The picture shows the Charge map: the cut molecule, the areal charge density in (r, z)
-with a colour bar, and the charged residues in a list.
+Inspect 2D density sections, edit pore outlines, and build and verify axisymmetric fixed-charge
+maps alongside the cutaway 3D protein structure:
 
 ![The Charge map: the cut molecule beside a map of areal charge density in r and z, above a list of charged residues](img/workbench-meso.png)
 
-## Continuum
+### Continuum
 
-Continuum sets the region and the mesh. Region sets the membrane and the reservoir. In Mesh, choose the
-mesher and the size scale, then build the mesh. The quality gate reports its verdict first. The picture
-shows the Mesh tool: the mesh in (r, z) coloured by material, and the list of mesh parts with their sizes.
+Configure membrane and reservoir geometry, choose Netgen or Gmsh, tune per-part mesh sizes, and
+review quality-gate results on the finite-element mesh:
 
 ![The Mesh tool: a mesh in r and z coloured by material, with the quality gate passed and a list of mesh parts](img/workbench-continuum.png)
 
-## Physics
+### Physics
 
-Physics sets the equations, the electrolyte and the conditions of a physics model. Electrolyte holds the
-parameter set, the concentration, the temperature and a table of corrections. The picture shows two plots:
-each correction factor against the concentration and against the distance to the pore wall.
+Inspect governing equations, boundary conditions, and concentration- and wall-distance electrolyte
+correction curves:
 
 ![The Electrolyte tool: its settings and corrections table beside two plots of correction factors](img/workbench-physics.png)
 
-## Study
+### Study
 
-A study pairs one molecular, one continuum and one physics model. Set its overrides in Study setup, add
-a sweep, and run it in Runs. The picture shows the convergence of a finished run in Runs: the residual
-and the relative update at each Newton step, in one band for each continuation rung, with the rung table
-and the recorded runs.
+Combine a molecular, continuum, and physics model into a study, configure parameter sweeps, and
+monitor live Newton and continuation convergence:
 
 ![Study, Runs: the convergence plot of a run, the rung table and the recorded runs](img/workbench-study.png)
 
-## Analysis
+### Analysis
 
-Analysis reads the results of runs. The results explorer shows a field of a run as a map or on the mesh,
-with a quantity, a colour map and an axial cut. A graph shows current against bias. Comparison puts two
-runs side by side. The picture shows the results explorer on the potential of a run.
+Explore 2D spatial fields, cutlines, and I–V curves, and compare runs side by side:
 
 ![The results explorer: a map of potential in r and z beside its settings, and a graph of current against bias](img/workbench-analysis.png)
 
-## Known gaps
+## Known limitations of the classic workbench
 
-The workbench meets the keyboard requirement (QR-16) in part:
+Several UX and accessibility limitations of the classic workbench are being addressed in the `v0.9`
+rebuild:
 
-- An outline's vertex is picked only by a click.
-- Continuum's handles have no keyboard path.
-- A shortcut chord cannot be unbound.
-
-A vertex is moved by typing its r and z. It is not dragged.
-
-Five display details are carried to the next phase (REV-274). Each number is in the run's record and on
-the command line.
-
-- A stage's record in part: the alignment, the density's grid, the region's assembly and the mesh's wall sizes.
-- The place that *Measure* marks for a failed outline criterion.
-- The dielectric on the mesh in the deployed field.
-- The conservation view's solid share, charge per material and boundary ring.
-- Protonation's frames after the first.
+- **Keyboard and direct manipulation (fixed in rebuilt workbench):** the classic workbench lacks
+  keyboard vertex/handle controls, vertex dragging, and shortcut unbinding—all implemented in the
+  rebuilt **Meso**, **Continuum**, and **Settings** views.
+- **Additional inspection details (progressively moving into the rebuilt workbench):** detailed
+  stage alignment/grid/wall-size summaries, failed outline marker locations (*now shown in rebuilt
+  Meso*), deployed dielectric visualisation, extended conservation breakdowns (*now shown in
+  rebuilt Meso*), and multi-frame protonation views. Every underlying number is always available in
+  the run record and via the CLI.

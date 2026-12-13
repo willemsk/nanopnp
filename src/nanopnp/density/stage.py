@@ -15,6 +15,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
+from nanopnp.core.threads import thread_count
 from nanopnp.density.map import PAYLOAD_NAME, DensityMap
 from nanopnp.density.radii import (
     KERNEL_RADII,
@@ -37,6 +38,7 @@ from nanopnp.io.case import (
     Density,
     UnsupportedCaseSection,
 )
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -53,8 +55,8 @@ def _density(inputs: StageInputs) -> Density:
     resolved = inputs.resolved
     if resolved.density is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 2 has no "
-            "ensemble to deposit",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 2 has "
+            "no ensemble to deposit. Add a structure: section.",
             case_paths=("structure",),
         )
     return resolved.density
@@ -108,6 +110,17 @@ def _is_charge(edit: Canonicalisable) -> bool:
     return isinstance(edit, list) and len(edit) == 5 and edit[3] == "charge"
 
 
+_RECORDED: tuple[str, ...] = (
+    "grid",
+    "radius_set",
+    "sharpness",
+    "frames",
+    "atoms",
+    "hydrogens",
+    "payload_digest",
+)
+
+
 class DensityStage:
     """Stage 2: an aligned ensemble to its ensemble-mean union density on a canonical grid."""
 
@@ -120,6 +133,10 @@ class DensityStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the density's grid, radii and digest the manifest records."""
+        return ManifestRecord(density=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> DensityArtefact:
         """Return the artefact key from the block, the radius set and stage 1's hash."""
@@ -157,8 +174,8 @@ class DensityStage:
             table = ProtonationTable.read(Path(protonation.payload[PROTONATION_PAYLOAD]))
             if table.frames != ensemble.frames:
                 raise DensityInputError(
-                    f"the protonation table holds {table.frames} frames and the aligned "
-                    f"ensemble {ensemble.frames}, so stage 2 cannot pair them"
+                    f"The protonation table holds {table.frames} frames and the aligned "
+                    f"ensemble {ensemble.frames}, so stage 2 cannot pair them."
                 )
             radii = resolve_protonated_radii(KERNEL_RADII[spec.kernel], table)
             radii_nm = radii.radii_nm
@@ -196,7 +213,9 @@ class DensityStage:
         def scaled(fraction: float, message: str) -> None:
             report(progress, 0.05 + 0.9 * fraction, message)
 
-        values = deposit(positions, widths, grid, progress=scaled, cancel=cancel)
+        values = deposit(
+            positions, widths, grid, workers=thread_count(), progress=scaled, cancel=cancel
+        )
 
         # A PDB2PQR atom name carries its element first, as stage 1's element column does.
         symbols = (

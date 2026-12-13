@@ -6,7 +6,7 @@ import importlib
 import pickle
 
 import pytest
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, field_validator
 
 from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.core.errors import (
@@ -19,6 +19,7 @@ from nanopnp.core.errors import (
     MissingFileError,
     NanopnpError,
     Refusal,
+    RuledValueError,
     UnknownNameError,
     classify,
     refusal_of,
@@ -26,7 +27,7 @@ from nanopnp.core.errors import (
 from nanopnp.geometry.contour import ContourGateError
 from nanopnp.geometry.region import RegionGateError
 from nanopnp.gui.web.selftest import PayloadError
-from nanopnp.io.case import CaseValidationError
+from nanopnp.io.case import CaseValidationError, case_refusal
 from nanopnp.io.store import StoreBusy
 from nanopnp.mesh.generate import WallSizeGateError
 from nanopnp.mesh.quality import MeshQualityError
@@ -88,6 +89,64 @@ def test_ver32_a_refusal_carries_an_errors_fields_or_a_foreign_errors_words() ->
     assert str(own) == "case.yaml: too fine"
     foreign = refusal_of(ZeroDivisionError("division by zero"))
     assert foreign == Refusal("ZeroDivisionError", "division by zero", (), None, EXIT_UNEXPECTED)
+
+
+def test_ver32_a_refusals_clause_rides_in_its_rule_field_never_in_its_words() -> None:
+    error = InvalidValueError("Value > 0.", rule=("NUM-21",), **PLACE)
+    assert refusal_of(error).rule == ("NUM-21",)
+    assert "NUM-21" not in str(refusal_of(error))
+    assert pickle.loads(pickle.dumps(error)).rule == ("NUM-21",)
+    assert InvalidValueError("x").rule == ()
+
+
+class _Ruled(BaseModel):
+    ph: float
+    edits: int
+
+    @field_validator("ph", "edits")
+    @classmethod
+    def _positive(cls, value: float) -> float:
+        if value <= 0:
+            raise RuledValueError("Value > 0.", rule=("PHY-16", "NUM-21"))
+        return value
+
+
+def test_ver32_a_validators_clause_is_not_lost_on_the_way_to_the_case_refusal() -> None:
+    try:
+        _Ruled(ph=-1.0, edits=0)
+    except ValidationError as error:
+        refusal = case_refusal("case.yaml", error)
+    else:
+        raise AssertionError("the model accepted a negative value")
+    assert refusal.rule == refusal_of(refusal).rule == ("PHY-16", "NUM-21")
+    assert "PHY-16" not in str(refusal)
+    assert refusal.case_paths == ("ph", "edits")
+
+
+RULED = {"rule": ("NUM-17",), **PLACE}
+
+
+@pytest.mark.parametrize(
+    ("error", "own"),
+    [
+        (ChargeFieldError("charge-balance", "net charge", "membrane", **RULED), ()),
+        (ContourGateError("closure", "1 nm", "0.1 nm", "at the rim", **RULED), ("FR-08",)),
+        (RegionGateError("chord clearance", "0.1 nm", "0.2 nm", "at the rim", **RULED), ()),
+        (PayloadError("pdb2pqr", ImportError("absent"), **RULED), ()),
+        (WallSizeGateError("mean ratio", "2.0", "1.5", "on the wall", **RULED), ("FR-10",)),
+        (MeshQualityError("sicn", "0.1", "element 3", "inverted", **RULED), ()),
+        (GateViolationError("positivity", "c_Na", -1.0, **RULED), ()),
+        (GeometryToleranceError("rim", "radius", "0.3", "0.2", "at z = 1", **RULED), ("VAL-05",)),
+    ],
+    ids=lambda value: type(value).__name__ if isinstance(value, Exception) else "",
+)
+def test_ver32_a_class_with_its_own_constructor_passes_the_clause_on_to_rule(
+    error: NanopnpError, own: tuple[str, ...]
+) -> None:
+    # A rule given at the raise wins; the class's own, where it sets one, holds without it.
+    assert error.rule == refusal_of(error).rule == ("NUM-17",)
+    assert "NUM-17" not in str(error)
+    assert set(own) <= set(type(error).rule)
 
 
 @pytest.mark.parametrize(

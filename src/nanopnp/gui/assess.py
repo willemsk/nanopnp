@@ -10,7 +10,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, TypeAlias
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core import errors
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError
 from nanopnp.core.stages import MissingExtraError, create
 from nanopnp.io.artefact import StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
@@ -52,7 +53,13 @@ Record: TypeAlias = Any
 
 @dataclass(frozen=True)
 class Refusal:
-    """One criterion a loop fails, as data, with the location it names."""
+    """One criterion a loop fails, as data, with the location it names.
+
+    Parameters
+    ----------
+    numbers
+        What the criterion measured, by name, as :class:`ContourGateError` carries them.
+    """
 
     criterion: str
     measured: str
@@ -60,6 +67,19 @@ class Refusal:
     where: str
     message: str
     location_nm: tuple[float, float] | None
+    numbers: tuple[tuple[str, float], ...] = ()
+
+    def refusal(self) -> errors.Refusal:
+        """Return the failure as a refusal carries it: its words, check and numbers, no rule."""
+        return errors.Refusal(
+            "ContourGateError",
+            self.message,
+            ("geometry.contour.isolevel",),
+            None,
+            EXIT_GATE,
+            criterion=self.criterion,
+            numbers=self.numbers,
+        )
 
 
 @dataclass(frozen=True)
@@ -154,14 +174,16 @@ def _context(request: AssessRequest) -> _Context:
         raise UnsupportedCaseSection(
             f"case {document.name!r} carries no structure: section, so there is no stage-1 "
             "structure to measure the probe radius on and no stage-3 map to take the planes "
-            "from; the §5.2.1 criteria are measured against those"
+            "from; the outline gate's criteria are measured against those",
+            rule=("§5.2.1",),
         )
     if document.inputs.profile is not None:
         raise UnsupportedCaseSection(
             f"case {document.name!r} supplies inputs.profile, so stages 2 to 4 do not run beside "
-            "its structure and there is no stage-3 map to take the planes from; the §5.2.1 "
-            "criteria are measured against the map of a case that builds its own outline",
+            "its structure and there is no stage-3 map to take the planes from; the outline "
+            "gate's criteria are measured against the map of a case that builds its own outline",
             case_paths=("inputs.profile",),
+            rule=("§5.2.1",),
         )
     store = Store(Path(request.store)) if request.store is not None else Store()
     upstream = stored_upstream(document, store=store, feeding="contour")
@@ -181,6 +203,7 @@ def _refusal(error: ContourGateError) -> Refusal:
         where=error.where,
         message=str(error),
         location_nm=error.location_nm,
+        numbers=error.numbers,
     )
 
 

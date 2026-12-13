@@ -1,46 +1,55 @@
 # nanopnp
 
-**Continuum simulation of biological nanopores** with the extended Poisson–Nernst–Planck and
-Navier–Stokes (ePNP-NS) framework of Willems *et al.*, *Nanoscale* **12**, 16775–16795 (2020)
-([10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)). nanopnp is an open-source Python
-reimplementation of that model, which was built in COMSOL Multiphysics.
+**Open-source continuum simulation of biological nanopores in Python.**
 
-Given a pore geometry, an electrolyte and an applied bias, nanopnp solves the coupled electrostatics,
-ion transport and flow at steady state on a 2D-axisymmetric finite-element mesh. It returns the
-ionic current and conductance, the transport numbers, the current rectification and the
-electro-osmotic flow rate. It is built around three rules:
+`nanopnp` implements the extended Poisson–Nernst–Planck and Navier–Stokes (**ePNP-NS**) framework
+of Willems *et al.* (*Nanoscale* **12**, 16775–16795, 2020;
+[10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)). It replaces a manual COMSOL
+Multiphysics workflow with a reproducible, scriptable open-source pipeline.
 
-- **A result carries its provenance.** Every run writes a manifest recording its inputs by content
-  hash, the library versions, the mesh and its quality, the solver settings, the stabilisation mode,
-  and every switch set away from the validated model. A run whose manifest cannot reconstruct it
-  does not count as a result.
-- **Gates, not hope.** A mesh sliver, a negative concentration, a charge field that does not
-  conserve its declared charge, or two current-extraction routes that disagree each abort the run,
-  naming the quantity and where it failed. nanopnp does not return a plausible wrong answer.
-- **The model is data and configuration.** The fitted corrections live in data files, and
-  classical PNP-NS is ePNP-NS with its corrections switched off, not a second code path.
+Starting from a protein structure, an idealised pore geometry, or an external mesh, `nanopnp`
+solves the coupled electrostatics, ion transport, and fluid flow equations at steady state on a
+2D-axisymmetric finite-element mesh. Each run returns the ionic current and conductance, ion
+transport numbers, current rectification, electro-osmotic flow rate, and full 2D spatial fields.
 
-!!! warning "Pre-alpha"
-    The comparison against the paper's published results gates v0.13, the Phase 12 release. What
-    each version delivered is in the [release notes](_generated/project/changelog.md).
+The software is built around three core design principles:
+
+- **Full provenance for every result.** Every run records a manifest containing content hashes of
+  all inputs, library versions, mesh quality metrics, solver settings, stabilisation mode, and any
+  deviations from the validated model. Every reported result can be reconstructed and verified with
+  `nanopnp reproduce`.
+- **Fail loudly rather than silently.** Sliver elements, negative ion concentrations, non-conserved
+  fixed charge, or disagreements between the two independent current-extraction routes abort the
+  run immediately with a clear diagnostic instead of returning a plausible wrong number.
+- **Physics as data and configuration.** Fitted electrolyte parameters live in versioned YAML files
+  rather than code, and classical PNP-NS is simply ePNP-NS with its corrections switched off—not a
+  separate implementation.
+
+!!! warning "Pre-alpha software"
+    `nanopnp` is under active development. A preliminary comparison against the published ClyA-AS
+    results was recorded in `v0.8.0`, and full gated validation is scheduled for `v0.13`. See the
+    [release notes](_generated/project/changelog.md) for what each version delivers.
 
 ## Where to start
 
-| You want to… | Read |
+| If you want to… | Start here |
 |---|---|
-| Run your first case | [Getting started](getting-started.md), then [example 01](_generated/examples/01-quickstart.md) |
-| Understand what a run is made of | [Concepts](guide/concepts.md) |
-| Write a case file | [Case files](guide/case-files.md) and the [case-file reference](_generated/reference/case-file.md) |
-| Run a sweep on a cluster | [Sweeps and HPC](guide/sweeps.md) and [example 05](_generated/examples/05-clya-reference.md) |
-| Script it from Python | [The Python interface](guide/python.md), [example 04](_generated/examples/04-python-api.md) and the [API reference](_generated/reference/api.md) |
-| Use the browser workbench | [The workbench](guide/workbench.md) |
-| Know exactly what is solved | [The model](model/index.md): the specification and knowledge base, verbatim |
+| Install `nanopnp` and run your first simulation | [Getting started](getting-started.md), then [example 01](_generated/examples/01-quickstart.md) |
+| Understand cases, stages, stores, and provenance | [Concepts](guide/concepts.md) |
+| Write or customise a simulation case file | [Case files](guide/case-files.md) and the [case-file reference](_generated/reference/case-file.md) |
+| Run parameter sweeps on a workstation or HPC cluster | [Sweeps and HPC](guide/sweeps.md) and [example 05](_generated/examples/05-clya-reference.md) |
+| Drive `nanopnp` from Python scripts or notebooks | [The Python interface](guide/python.md), [example 04](_generated/examples/04-python-api.md), and the [API reference](_generated/reference/api.md) |
+| Build models and explore results interactively | [The workbench](guide/workbench.md) |
+| Inspect the exact equations and verification plan | [The model](model/index.md) (normative specification and knowledge base) |
 
-## Who it is for
+## Who nanopnp is built for
 
-The specification names three kinds of user (§2.4). **Method developers** script the API, change
-the physics, and need full introspection. **Collaborating computational scientists** drive
-reproducible, case-file runs and sweeps from the command line. **Experimental nanopore
-laboratories** want a graphical interface: choose a pore, set the salt and the voltage, and get a
-prediction. The first two are served today. The third is served by the browser workbench,
-`nanopnp gui`, described in [The workbench](guide/workbench.md).
+`nanopnp` is designed around three overlapping groups of researchers:
+
+- **Method developers**, who script the Python API, test new physics terms or numerical schemes,
+  and need complete introspection into every stage.
+- **Computational scientists**, who want reproducible, YAML-driven CLI runs and scalable parameter
+  sweeps with sensible defaults.
+- **Experimental nanopore laboratories**, who want an interactive browser workbench (`nanopnp gui`)
+  to load a pore structure, adjust salt concentration and bias, and visualise predicted currents and
+  fields without writing Python.

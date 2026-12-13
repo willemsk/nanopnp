@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import logging
 import math
-import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from zipfile import BadZipFile
 
+from threadpoolctl import threadpool_limits
+
 from nanopnp.charge.stage import (
-    FieldStage,
     ResolvedFields,
     case_fields,
     read_fields,
@@ -29,10 +30,11 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
+from nanopnp.core.threads import pinned_threads, thread_count
 from nanopnp.io.artefact import FIELD_NORMS, Artefact, SolutionArtefact, StageInputs
+from nanopnp.io.manifest import ManifestRecord, mapping_in
 from nanopnp.io.workspace import require_workspace, scratch_directory
-from nanopnp.materials.stage import MaterialsStage
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import declaration
@@ -92,8 +94,8 @@ def _field_norms(solution: ModelSolution, measures: Measures) -> dict[str, dict[
             )
             if not squared >= 0.0:
                 raise ComputedValueError(
-                    f"the squared {what} of {name} integrates to {squared:.3e} < 0: the r weight "
-                    "is negative somewhere, so the mesh crosses the axis"
+                    f"The squared {what} of {name} integrates to {squared:.3e} < 0. The r weight "
+                    "is negative somewhere, so the mesh crosses the axis."
                 )
             return math.sqrt(squared)
 
@@ -120,11 +122,18 @@ def _input_hashes(mesh: Artefact, materials: Artefact, fields: Artefact | None) 
     return hashes
 
 
-def _threads() -> int | None:
-    # The count the solve's linear algebra was pinned to; None where nothing pinned it and the
-    # libraries chose their own. It is a record, not a parameter: no key reads it.
-    found = os.environ.get("OPENBLAS_NUM_THREADS", "")
-    return int(found) if found.isdigit() else None
+@contextmanager
+def _task_manager() -> Iterator[int]:
+    # The assembly runs on the count the run was pinned to, and on every core where none was;
+    # a threaded assembly writes the serial one's values. The BLAS under the direct solver is
+    # held to one thread inside it: its threads oversubscribe the cores the task manager holds,
+    # which slows a small solve threefold, and buy nothing on a large one.
+    import ngsolve as ngs
+
+    count = thread_count()
+    ngs.SetNumThreads(count)
+    with threadpool_limits(1, user_api="blas"), ngs.TaskManager():
+        yield count
 
 
 def _field_summary(fields: ResolvedFields) -> dict[str, object]:
@@ -170,6 +179,21 @@ class SolveStage:
         """Return the registry's description of this stage."""
         return describe(self.name)
 
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return what the solve did: its ladder, warm start, wall distance and stabilisation."""
+        summary = inputs.require(self.name).summary
+        # ``wall_distance`` is absent when no wall correction read the field; a solve always
+        # records ``warm_start``, ``cold`` with its reason when it was offered no neighbour.
+        return ManifestRecord(
+            ladder=dict(summary),
+            stabilisation=str(summary["stabilisation"]) if "stabilisation" in summary else None,
+            stabilisation_parameters=mapping_in(summary, "stabilisation_parameters"),
+            stabilisation_provenance=mapping_in(summary, "stabilisation_provenance"),
+            peclet=mapping_in(summary, "peclet"),
+            warm_start=mapping_in(summary, "warm_start"),
+            wall_distance=mapping_in(summary, "wall_distance"),
+        )
+
     def key(self, inputs: StageInputs) -> SolutionArtefact:
         """Return the artefact key this case will produce, without solving it."""
         resolved, ingested, mesh, materials, fields, supplied = self._prepare(inputs, load=False)
@@ -190,24 +214,16 @@ class SolveStage:
         ResolvedFields | None,
     ]:
         resolved = inputs.resolved
-        mesh = inputs.upstream.get("mesh")
+        mesh = inputs.require("mesh")
         # A key needs the mesh artefact's hash, not the mesh it points at.
-        ingested = deployed_mesh(resolved, mesh) if load or mesh is None else None
-        if mesh is None:
-            assert ingested is not None
-            mesh = MeshStage().artefact(ingested)
-        materials = inputs.upstream.get("materials")
-        if materials is None:
-            materials = MaterialsStage().run(StageInputs(resolved=inputs.resolved))
-        fields = inputs.upstream.get("charge")
+        ingested = deployed_mesh(resolved, mesh) if load else None
+        materials = inputs.require("materials")
         # A deposited charge comes only from the stage-7 artefact handed down.
-        require_charge_artefact(resolved, fields)
+        require_charge_artefact(resolved, inputs.upstream.get("charge"))
+        reads_supplied = resolved.charge is not None or resolved.eps_r is not None
+        fields = inputs.require("charge") if reads_supplied else inputs.upstream.get("charge")
         # Read, not gated: the key must not need an integral over the mesh.
-        supplied: ResolvedFields | None = None
-        if (resolved.charge is not None or resolved.eps_r is not None) and (load or fields is None):
-            supplied = read_fields(resolved)
-        if fields is None and supplied is not None:
-            fields = FieldStage().artefact(supplied, mesh.hash, resolved=resolved)
+        supplied = read_fields(resolved) if reads_supplied and load else None
         return resolved, ingested, mesh, materials, fields, supplied
 
     def run(
@@ -269,12 +285,13 @@ class SolveStage:
         prepared, on_rung, on_solved = self._instrumented(
             resolved, rungs, history, progress=progress, cancel=cancel
         )
-        result = run_ladder(
-            prepared,
-            initial=None if warm is None else warm.solution,
-            on_rung=on_rung,
-            on_solved=on_solved,
-        )
+        with _task_manager():
+            result = run_ladder(
+                prepared,
+                initial=None if warm is None else warm.solution,
+                on_rung=on_rung,
+                on_solved=on_solved,
+            )
         report(progress, 1.0, f"converged in {result.iterations} Newton iterations")
 
         payload = self._write(
@@ -294,7 +311,8 @@ class SolveStage:
                 **_wall_distance_summary(wall_distance),
                 FIELD_NORMS: _field_norms(result.solution, measures),
                 "warm_start": cold_start(cold_reason) if warm is None else warm.summary(),
-                "threads": _threads(),
+                # A record, not a parameter: no key reads it.
+                "threads": pinned_threads(),
             },
         )
 
@@ -331,7 +349,7 @@ class SolveStage:
             BadZipFile,
         ) as error:
             logger.warning(
-                "warm start from %s refused, climbing the ladder cold: %s",
+                "The warm start from %s is refused, and the ladder climbs cold: %s",
                 self._warm_start.short_hash,
                 error,
             )

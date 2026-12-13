@@ -42,23 +42,23 @@ class NewtonSettings:
     def __post_init__(self) -> None:
         if not 0.0 < self.minimum_damping <= self.initial_damping <= 1.0:
             raise InvalidValueError(
-                "damping factors must satisfy 0 < minimum <= initial <= 1, got "
-                f"minimum {self.minimum_damping}, initial {self.initial_damping}"
+                f"The damping factors are minimum {self.minimum_damping} and initial "
+                f"{self.initial_damping}. They must satisfy 0 < minimum <= initial <= 1."
             )
         if not 0.0 < self.recovery_damping < 1.0:
             raise InvalidValueError(
-                f"recovery_damping must cut the step, so 0 < f < 1, got {self.recovery_damping}"
+                f"recovery_damping must cut the step, so 0 < f < 1, got {self.recovery_damping}."
             )
         if self.growth_factor < 1.0:
             raise InvalidValueError(
-                f"growth_factor must restore damping, so f >= 1, got {self.growth_factor}"
+                f"growth_factor must restore damping, so f >= 1, got {self.growth_factor}."
             )
         if self.max_iterations < 1:
-            raise InvalidValueError(f"max_iterations must be positive, got {self.max_iterations}")
+            raise InvalidValueError(f"max_iterations must be positive, got {self.max_iterations}.")
         # ``not 0 < x < inf`` rather than ``x <= 0``, so that NaN is refused too.
         if not 0.0 < self.field_floor_ratio < math.inf:
             raise InvalidValueError(
-                f"field_floor_ratio must be positive and finite, got {self.field_floor_ratio}"
+                f"field_floor_ratio must be positive and finite, got {self.field_floor_ratio}."
             )
 
 
@@ -181,8 +181,9 @@ def damped_newton(  # noqa: C901, PLR0913
 
     if increment_gates and increment is None:
         raise InvalidValueError(
-            "increment_gates were given without an increment; the gates would inspect a grid "
-            "function this loop never writes and the NUM-17 cap would pass unconditionally"
+            "increment_gates were given without an increment. The gates then inspect a grid "
+            "function this loop never writes, and the cap passes unconditionally.",
+            rule=("NUM-17",),
         )
     space = solution.space
     linear = build_solver(solver, space)
@@ -225,8 +226,9 @@ def damped_newton(  # noqa: C901, PLR0913
         linear.solve(residual_form.mat, residual, direction, freedofs)
         if not math.isfinite(float(ngs.Norm(direction))):
             raise NewtonDivergenceError(
-                f"damped Newton step {iteration}: the linear solve returned a non-finite "
-                f"direction; the state is unchanged at residual {current:.3e} (NUM-16)"
+                f"At damped Newton step {iteration}, the linear solve returned a non-finite "
+                f"direction. The state is unchanged at residual {current:.3e}.",
+                rule=("NUM-16",),
             )
         previous.data = solution.vec
 
@@ -272,10 +274,10 @@ def damped_newton(  # noqa: C901, PLR0913
                     finally:
                         solution.vec.data = previous
                     raise NewtonDivergenceError(
-                        f"damped Newton step {iteration} reached a non-finite trial residual "
-                        f"({trial_residual}) at the minimum damping {damping:.3g}; the state is "
-                        f"restored to the iterate the step started from, residual {current:.3e} "
-                        "(NUM-16)"
+                        f"Damped Newton step {iteration} reached a non-finite trial residual "
+                        f"({trial_residual}) at the minimum damping {damping:.3g}. The state is "
+                        f"restored to the iterate the step started from, residual {current:.3e}.",
+                        rule=("NUM-16",),
                     )
                 damping = cut(damping)
                 continue
@@ -286,12 +288,13 @@ def damped_newton(  # noqa: C901, PLR0913
 
         if forced:
             logger.warning(
-                "Newton step %d accepted at minimum damping %.3g without reducing the residual "
-                "(%.3e -> %.3e); NUM-16 prefers this to aborting",
+                "Newton step %d is accepted at minimum damping %.3g without reducing the "
+                "residual (%.3e -> %.3e). The damped Newton method prefers this to aborting.",
                 iteration,
                 damping,
                 current,
                 trial_residual,
+                extra={"rule": ("NUM-16",)},
             )
         try:
             check_all(state_gates)
@@ -335,10 +338,10 @@ def damped_newton(  # noqa: C901, PLR0913
         # Name both NUM-16 tests and what each measured, not the relative residual.
         last_update = result.history[-1].update if result.history else math.nan
         raise NewtonDivergenceError(
-            f"damped Newton did not converge in {settings.max_iterations} iterations: "
-            f"largest per-field relative update {last_update:.3e} on the undamped direction "
-            f"against {settings.relative_tolerance:.3e}, residual {result.residual:.3e} "
+            f"Damped Newton did not converge in {settings.max_iterations} iterations. The "
+            f"largest per-field relative update is {last_update:.3e} on the undamped direction, "
+            f"against {settings.relative_tolerance:.3e}. The residual is {result.residual:.3e}, "
             f"against the absolute floor {settings.absolute_tolerance:.3e} "
-            f"(initial {initial:.3e})"
+            f"(initial {initial:.3e})."
         )
     return result

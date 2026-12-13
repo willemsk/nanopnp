@@ -1,154 +1,153 @@
 # Structures and trajectories
 
-Stage 1, `structure`, is where a protein enters nanopnp. It reads a structure file and, optionally,
-a trajectory. It checks that the file holds the symmetric assembly the case says it does, finds
-the pore axis, and aligns everything so that the axis lies on z at r = 0. Everything downstream
-works in that frame. The contract is the §5.3.1 NOTE on `structure:` in the
-[specification](../_generated/model/specification/05-software-design/03-1-case-file.md#531-case-file); this page says what it means
-in practice.
+Stage 1 (`structure`) brings an atomic protein structure—and optionally a molecular dynamics
+trajectory—into `nanopnp`. It verifies that the file contains the expected symmetric oligomer,
+locates the pore symmetry axis, and aligns the assembly so that the pore axis lies along the z-axis
+at `r = 0`. Every downstream geometry and charge stage works in this aligned coordinate frame.
 
-A case with a `structure:` section walks the whole pipeline, from stage 1 to the mesh and on to
-the solve. See [From a structure to a mesh](geometry.md) for stages 2 to 6, and
-[example 06](../_generated/examples/06-pdb-to-mesh.md) for a PDB entry taken all the way to a mesh.
-Stages 1 to 4 need the `structure` extra, which installs MDAnalysis, gemmi and the other
-libraries they read and draw with.
+For the full technical contract, see the `structure:` notes in the
+[case-file specification](../_generated/model/specification/05-software-design/03-1-case-file.md#531-case-file).
+For downstream stages 2–6, see [From a structure to a mesh](geometry.md); for an end-to-end
+walkthrough on a real PDB file, see [example 06](../_generated/examples/06-pdb-to-mesh.md).
+
+Using the structure pipeline requires the `structure` extra (`MDAnalysis`, `gemmi`, `scikit-image`,
+`shapely`, and `pdb2pqr`).
 
 ```yaml
 structure:
   source:
     path: 2wcd-prepared.pdb
     chains: A,B,C,D,E,F,G,H,I,J,K,L    # or: all
-    selection: protein                 # an MDAnalysis selection
-  symmetry: {point_group: C12}         # axis: auto, the default
+    selection: protein                 # MDAnalysis selection syntax
+  symmetry: {point_group: C12}         # axis: auto (default)
 ```
 
-## The file
+## Supported structure files
 
-`structure.source.path` names a PDB or mmCIF file, optionally gzipped (`.pdb`, `.ent`, `.cif`,
-`.mmcif`). MDAnalysis reads PDB and gemmi reads mmCIF. A relative path is read beside the case
-file, like every path in a case.
+`structure.source.path` accepts PDB or mmCIF files, plain or gzipped (`.pdb`, `.ent`, `.cif`,
+`.mmcif`). `MDAnalysis` reads PDB files and `gemmi` reads mmCIF files. As with all case-file
+inputs, relative paths resolve beside the case file.
 
-`source.selection` is an MDAnalysis selection string, `protein` by default. The density map is
-built from exactly the atoms it selects, so it decides what counts as the pore: whether hydrogens
-are deposited, whether a bound ligand is part of the wall. A selection MDAnalysis cannot parse is
-refused, naming the key.
+`source.selection` uses standard MDAnalysis selection syntax (default: `protein`). Only selected
+atoms contribute to the density map, allowing you to control whether hydrogens or bound ligands are
+included in the pore body. Invalid selection strings are rejected during validation.
 
-Two things are refused rather than guessed:
+Two input defects are always rejected rather than guessed:
 
-- **An atom without an element.** Every selected atom must carry its element in the file, in the
-  PDB element columns or the mmCIF `type_symbol`. A guessed element is how a C-alpha becomes
-  calcium, and the radius the density map gives it would then be wrong.
-- **Alternate locations.** Choosing between them is structure preparation, so a selection that
-  carries any is refused, naming the first.
+- **Missing element symbols.** Every selected atom must declare its chemical element (PDB element
+  columns or mmCIF `type_symbol`). Guessing elements from atom names can misclassify an alpha
+  carbon (`CA`) as calcium and assign the wrong van der Waals radius.
+- **Alternate conformations (altlocs).** Choosing between alternate conformations is a biological
+  preparation decision; files containing altlocs in the selection are rejected, naming the first
+  offending atom.
 
-## Chains
+## Chains and symmetry checks
 
-A chain is its chain identifier, or its segment identifier where the chain column is blank.
-`source.chains` is `all`, or a comma-separated list such as `A,B,C`. The selected chains must
-number exactly the n of `symmetry.point_group`, which is written `C<n>`: ClyA is `C12`,
-α-hemolysin `C7`, MspA `C8`. A listed chain that is absent is named. Each chain must carry at least
-half the C-alpha atoms of the most complete one, and the chains must agree in residue name at
-every residue number they share, with the histidine protonation variants read as one name. A file
-that fails any of these is not the assembly the case describes, and it is refused naming the
-chain.
+Chains are identified by chain ID (falling back to segment ID when the chain column is blank). Set
+`source.chains` to `all` or a comma-separated list such as `A,B,C`.
 
-## Ensembles and frames
+The number of selected chains must exactly match `n` in `symmetry.point_group` (`C<n>`—for example,
+`C12` for ClyA, `C7` for α-hemolysin, or `C8` for MspA). `nanopnp` also checks that every listed
+chain exists, each chain has at least half as many C-alpha atoms as the most complete chain, and
+shared residue numbers have consistent residue names across chains (treating histidine protonation
+states as equivalent). Any mismatch halts the run with a clear message naming the offending chain.
 
-Without a trajectory, the ensemble is the models of the structure file: one frame for most
-crystal structures, several for an NMR entry. With one, it is the trajectory's frames:
+## Ensembles and MD trajectories
+
+Without a trajectory file, the ensemble consists of the models inside the structure file (one frame
+for most crystal structures, multiple models for NMR entries). To average over an MD trajectory,
+add an `ensemble:` block:
 
 ```yaml
 structure:
   source: {path: system.pdb, selection: protein}
   ensemble:
-    trajectory: production.dcd       # DCD, XTC, TRR or NetCDF
+    trajectory: production.dcd       # DCD, XTC, TRR, or NetCDF
     frames: {last_ns: 5, count: 50}
   symmetry: {point_group: C12}
 ```
 
-The trajectory must hold the structure's atoms, or it is refused naming the file. `frames.last_ns` keeps the frames
-within that many nanoseconds of the last, by the times the file records. `frames.count` then keeps
-that many frames at a uniform stride, ending on the last frame. Both are optional. Every selected
-frame is superposed on the C-alpha atoms of the earliest one, and the frame indices and times are
-recorded as they were read.
+The trajectory must match the structure's atom count. You can optionally filter frames with
+`frames.last_ns` (keep frames within the final `last_ns` nanoseconds based on recorded timestamps)
+and `frames.count` (uniformly subsample that many frames ending on the last frame). All selected
+frames are superposed onto the C-alpha atoms of the earliest selected frame, and the exact frame
+indices and timestamps are recorded in the artefact summary.
 
-!!! warning "A trajectory written without a timestep"
-    Some writers leave the timestep out, and the file then reads as 1 ps or 0 ps per frame.
-    `last_ns: 5` on such a file would quietly keep every frame, so a value longer than the recorded
-    span, plus one frame interval, is refused naming both. Check the times your trajectory
-    records before relying on `last_ns`, or select frames by `count` alone.
+!!! warning "Check trajectory timestamps before using `last_ns`"
+    Some MD tools omit timestep metadata, causing trajectories to report 0 ps or 1 ps per frame. To
+    prevent `last_ns` from silently keeping the entire trajectory, `nanopnp` rejects any `last_ns`
+    window longer than the recorded trajectory span (plus one frame interval). Verify your
+    trajectory timestamps first, or select frames using `count` alone.
 
-The Tier-3 test of the reference ensemble, in `tests/tier3/conftest.py` of the repository, is a
-worked case of an MD trajectory selected this way. Its data is not distributed with nanopnp.
+## Detecting and gating the pore axis
 
-## The axis
+By default (`symmetry.axis: auto`), `nanopnp` locates the pore axis differently depending on the
+point group:
 
-`symmetry.axis: auto`, the default, finds the pore axis by superposing the assembly on itself with
-each chain mapped onto its neighbour. The axis of that rotation is the pore axis. This is used
-rather than the principal axes of the atoms because it averages out the chains' uneven
-fluctuations, so it barely moves from frame to frame, where the principal axes drift.
+- **For `C2` and higher (`n ≥ 2`):** `nanopnp` finds the rigid-body rotation that superposes each
+  subunit chain (or chain group) onto its cyclic neighbour. Unlike principal axes of inertia—which
+  can wobble noticeably between trajectory frames—the cyclic-symmetry axis averages out asymmetric
+  chain fluctuations and stays steady across frames. The detected axis is gated automatically:
+  chains must be evenly spaced azimuthally within a quarter of `360° / n`, and the fitted rotation
+  angle must lie within `1°` of `360° / n`.
+- **For `C1`:** because there is no rotational symmetry, `axis: auto` falls back automatically to
+  **channel-cavity detection**—tracing the line through the widest enclosed space across axial
+  slices of the pore.
 
-The rotation is gated. It is refused, naming the measured quantity, when the chains' azimuths are
-not evenly spaced to within a quarter of 360°/n, or when its angle differs from 360°/n by more than
-1°. `C1` has no rotation to find, so it is refused with `axis: auto`. The thresholds are constants
-of the code, not case keys, and the specification's NOTE gives them with their derivation.
+You can also select `symmetry.axis: cavity` explicitly for *any* symmetry group to use
+channel-cavity detection without imposing cyclic chain-matching rules.
 
-**The axis has no direction of its own, so the file supplies one.** The axis is signed to agree
-with the file's +z, and the file's +z must point from the *trans* side of the membrane to the
-*cis* side. A detected axis more than 10° from the file's z is refused, naming the angle, because
-a frame that far off says nothing reliable about which end is which. A crystal structure in its
-deposited frame is often refused here. [Example 06](../_generated/examples/06-pdb-to-mesh.md)
-starts with exactly that refusal.
+**Orientation comes from your input file.** A detected axis is undirected, so `nanopnp` signs it to
+match the input file's `+z` direction, where **`+z` must point from *trans* to *cis***. If the
+detected axis tilts more than `10°` away from the file's z-axis, stage 1 aborts rather than risking
+an inverted pore. Raw crystal structures from the Protein Data Bank often fail this gate until
+oriented—[example 06](../_generated/examples/06-pdb-to-mesh.md) demonstrates this exact workflow.
 
-`symmetry.axis: z` takes the file's z axis through its origin as the pore axis, for a file that is
-already aligned. It is still checked: where n ≥ 2, stage 1 detects the axis as above, and refuses
-`z` if it strays from the detected axis by more than 0.01 nm anywhere along the C-alpha extent,
-naming the tilt, the offset and the displacement.
+If your structure is already aligned to the z-axis, set `symmetry.axis: z`. Stage 1 still
+cross-checks the file's z-axis against the applicable detected axis (cyclic symmetry for `n ≥ 2`,
+or the channel axis for `C1`) and aborts if they diverge past tolerance along the protein's C-alpha
+span.
 
-## The frame stage 1 produces
+## The aligned coordinate frame
 
-The aligned frame puts the axis on z at r = 0. It keeps the file's own axial coordinate, so a
-height read off your structure file is the same height in nanopnp. The first chain in file order
-lies on +x and the others follow counter-clockwise. This is the frame of stages 1 to 4, and of
-every profile document they produce.
+Stage 1 places the symmetry axis on `r = 0` while **preserving the input file's axial z-coordinate**,
+so heights in your structure file match heights in stages 1–4 and in exported pore profiles. The
+first chain in file order is rotated onto `+x`, with remaining chains ordered counter-clockwise.
 
-The membrane is not placed here. `geometry.membrane.centre_z_nm` is the bilayer's centre on that
-axial coordinate, and stage 5 subtracts it, so the model frame has the bilayer centred at z = 0.
-See [From a structure to a mesh](geometry.md#registering-the-membrane).
+Membrane placement happens later in stage 5 (`region`), which subtracts
+`geometry.membrane.centre_z_nm` so the bilayer sits centred at `z = 0` in the continuum model (see
+[Registering the membrane](geometry.md#registering-the-membrane)).
 
-## Preparing a structure is your job
+## Preparing a structure beforehand
 
-nanopnp never re-orients, completes or repairs a structure. Each of those is a decision about the
-biology, and a pipeline that made one silently would be making it for you. Before stage 1, a
-structure should:
+`nanopnp` intentionally refuses to guess missing atoms, choose alternate conformations, or flip
+orientations automatically—those are scientific choices about your biological system. Before
+feeding a structure to stage 1, ensure that it:
 
-- hold one assembly, with the chains you want and nothing else selected;
-- have its missing residues or loops completed where they line the pore, with a tool of your
-  choice such as PDBFixer or Modeller;
-- carry an element on every atom and no alternate locations;
-- have its pore axis within 10° of z, with +z pointing to *cis*.
+- contains a single pore assembly with the desired chains;
+- has missing pore-lining residues or loops modelled (using tools such as PDBFixer or Modeller);
+- includes explicit element symbols on every atom and no alternate conformations; and
+- has its pore axis within `10°` of `z`, with `+z` pointing toward the *cis* reservoir.
 
-`nanopnp.structure.orient_pore` does the last step outside the pipeline: it keeps the chains you
-name, takes the pore axis (the one you give with `axis=`, else the C-alpha covariance's, else the
-channel's where no covariance axis stands apart), points +z at the end you name *cis* (`"wider"` or
-`"narrower"`), and places a registration centroid on the axis where you put the membrane. It writes
-a record beside the file, `<out>.prepare.json`: the source's digest, your choices, the axis, its
-tilt from z and how it was found. `nanopnp prepare` does the same from the command line. Stage 1
-never re-orients a structure itself. `examples/06-pdb-to-mesh/prepare.py` calls it with ClyA's
-choices.
+To handle the final orientation step explicitly outside the solver pipeline, use `nanopnp prepare`
+on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects your chains,
+aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrower"`), optionally
+shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
+recording the input digest and every alignment decision. See `examples/06-pdb-to-mesh/prepare.py`
+for a worked example on ClyA (PDB `2WCD`).
 
-## Reading the result
+## Inspecting and exporting stage 1
 
-`nanopnp stage structure case.yaml` runs stage 1 and prints its artefact. The summary records the
-source and trajectory digests, the selection, the chains in cyclic order, the frames, the
-superposition RMSD, the axis in the file's frame and the rotation that took it to z, and every gate
-measurement beside its threshold.
+Run `nanopnp stage structure case.yaml` to inspect the stage 1 summary, including input digests,
+cyclic chain order, selected frames, superposition RMSD, axis tilt, and all gate checks.
+
+To visualise the aligned ensemble in a molecular viewer:
 
 ```console
 $ nanopnp stage structure case.yaml --store store --export aligned.pdb
 ```
 
-`--export aligned.pdb` also writes the aligned ensemble as a PDB of its first frame, with
-`aligned.dcd` beside it holding every frame, both in ångströms. Open them in a molecular viewer to
-see the frame nanopnp works in. A case that points at the exported PDB can use `axis: z`. The
-[workbench](workbench.md)'s Molecular suite, in Prepare structure, shows part of the same record.
+This exports the first aligned frame as `aligned.pdb` (alongside `aligned.dcd` containing all
+frames, in ångströms). Any downstream case pointing at `aligned.pdb` can use `symmetry.axis: z`.
+You can also review the preparation record interactively in the workbench's **Molecular** suite
+([The workbench](workbench.md)).

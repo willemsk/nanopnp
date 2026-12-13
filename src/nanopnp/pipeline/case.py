@@ -36,6 +36,7 @@ from nanopnp.io.case import (
     SuppliedArtefact,
 )
 from nanopnp.io.case_paths import value_at
+from nanopnp.io.keying import unkeyed
 from nanopnp.io.models import read_case, read_case_text
 from nanopnp.io.resolved import (
     ResolvedCase,
@@ -50,15 +51,28 @@ from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.registry import build_case_model, declaration
 from nanopnp.pipeline.checks import (
+    REGISTRIES,
     check_document,
     check_exclusion_offset,
+    check_names,
     check_operating_point,
     check_species,
     element_orders,
     require_runnable,
+    selected_values,
 )
 
 _POINT_GROUP = re.compile(r"C([1-9][0-9]*)")
+
+
+def solved_element_order(document: CaseDocument) -> int:
+    """Return the highest element order among the fields the case's model solves."""
+    order, velocity_order, _ = element_orders(document)
+    # The velocity's order counts only where a flow is solved, as element_orders reads it.
+    unread = declaration(document.physics.model).unread
+    if "numerics.elements.u" not in unread and document.physics.flow:
+        return max(order, velocity_order)
+    return order
 
 
 def load_case(path: str | Path) -> CaseDocument:
@@ -131,7 +145,7 @@ def _absolute(path: Path, base: Path) -> Path:
     return (base / path).resolve()
 
 
-def _rebased(supplied: SuppliedArtefact | None, base: Path) -> SuppliedArtefact | None:
+def _rebased[S: SuppliedArtefact](supplied: S | None, base: Path) -> S | None:
     if supplied is None or supplied.path is None:
         return supplied
     return supplied.model_copy(update={"path": _absolute(supplied.path, base)})
@@ -166,8 +180,9 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
         raise CaseValidationError(
             f"structure.symmetry.point_group {group!r} is not a cyclic point group. Use the form "
             "C<n> with n >= 1. For example, use C12 for ClyA, C7 for alpha-hemolysin or C8 for "
-            "MspA (section 5.3.1 NOTE on structure:).",
+            "MspA.",
             case_paths=("structure.symmetry.point_group",),
+            rule=("§5.3.1",),
         )
     n = int(match.group(1))
     # The ring's rules hold where the ring gives the axis; the channel's axis takes any chains.
@@ -204,23 +219,26 @@ def _resolve_structure(document: CaseDocument, base: Path) -> ResolvedStructure 
                 f"structure.source.chains {spec.source.chains!r} has groups of unequal size. "
                 f"{'+'.join(groups[0])} holds {len(groups[0])} chains. "
                 f"{'+'.join(odd)} holds {len(odd)}. "
-                "Each group must be one repeating unit of the ring (FR-03).",
+                "Each group must be one repeating unit of the ring.",
                 case_paths=("structure.source.chains",),
+                rule=("FR-03",),
             )
         if ring and grouped and len(groups) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(groups)} groups "
                 f"({', '.join('+'.join(group) for group in groups)}). "
-                f"structure.symmetry.point_group {group} has {n} units (FR-03). "
+                f"structure.symmetry.point_group {group} has {n} units. "
                 "Make the two counts equal.",
                 case_paths=("structure.source.chains", "structure.symmetry.point_group"),
+                rule=("FR-03",),
             )
         if ring and not grouped and len(chains) != n:
             raise CaseValidationError(
                 f"structure.source.chains lists {len(chains)} chains ({', '.join(chains)}). "
-                f"structure.symmetry.point_group {group} has {n} units (FR-03). "
+                f"structure.symmetry.point_group {group} has {n} units. "
                 "Make the two counts equal.",
                 case_paths=("structure.source.chains", "structure.symmetry.point_group"),
+                rule=("FR-03",),
             )
     frames = spec.ensemble.frames
     if frames.last_ns is not None and not frames.last_ns > 0.0:
@@ -254,17 +272,19 @@ def _resolve_density(document: CaseDocument) -> Density | None:
     low, high = GRID_SPACING_RANGE_NM
     if not low <= spec.grid_spacing_nm <= high:
         raise CaseValidationError(
-            f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. FR-04 requires "
-            f"{low}-{high} nm (0.25-0.5 A). The contour of the trans constriction moves with "
-            "the resolution (section 5.3.1 NOTE on geometry.density). Set a value in this range.",
+            f"geometry.density.grid_spacing_nm is {spec.grid_spacing_nm} nm. It must lie in "
+            f"{low}-{high} nm, 0.25-0.5 A. The contour of the trans constriction moves "
+            "with the resolution. Set a value in this "
+            "range.",
             case_paths=("geometry.density.grid_spacing_nm",),
+            rule=("FR-04", "§5.3.1"),
         )
     if not 0.0 < spec.sharpness < math.inf:
         raise CaseValidationError(
             f"geometry.density.sharpness is {spec.sharpness}. It scales the radius of each atom "
-            "to its Gaussian width. It must be a positive number (section 5.3.1 NOTE on "
-            "geometry.density).",
+            "to its Gaussian width. It must be a positive number.",
             case_paths=("geometry.density.sharpness",),
+            rule=("§5.3.1",),
         )
     forcefield = document.charge.forcefield if document.charge is not None else "CHARMM"
     if spec.atoms == "protonated" and document.inputs.pqr is None and forcefield != "CHARMM":
@@ -272,8 +292,9 @@ def _resolve_density(document: CaseDocument) -> Density | None:
             f"geometry.density.atoms is 'protonated' beside charge.forcefield {forcefield!r}. "
             "Stage 2 takes the radius of each protonated atom from the CHARMM set. That set does "
             "not hold the hydrogen names of this force field. Use charge.forcefield: CHARMM, or "
-            "set geometry.density.atoms: as_loaded (section 5.3.1 NOTE on geometry.density).",
+            "set geometry.density.atoms: as_loaded.",
             case_paths=("geometry.density.atoms", "charge.forcefield"),
+            rule=("§5.3.1",),
         )
     return spec
 
@@ -285,8 +306,9 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
     if not (math.isfinite(spec.isolevel) and 0.0 < spec.isolevel < 1.0):
         raise CaseValidationError(
             f"geometry.contour.isolevel is {spec.isolevel}. It is a level of a density in "
-            "[0, 1]. It must lie in (0, 1) (section 5.3.1 NOTE on geometry.contour).",
+            "[0, 1]. It must lie in (0, 1).",
             case_paths=("geometry.contour.isolevel",),
+            rule=("§5.3.1",),
         )
     h = density.grid_spacing_nm
     if not (math.isfinite(spec.simplify_tol_nm) and 0.0 < spec.simplify_tol_nm < h):
@@ -294,8 +316,9 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
             f"geometry.contour.simplify_tol_nm is {spec.simplify_tol_nm} nm. It must be positive "
             f"and below the density grid spacing h = {h} nm. A larger tolerance discards "
             "resolved geometry. It also breaks the feature-size margin of the closing of "
-            "radius 2h (section 5.3.1 NOTE on geometry.contour, section 5.2.1).",
+            "radius 2h.",
             case_paths=("geometry.contour.simplify_tol_nm",),
+            rule=("§5.3.1", "§5.2.1"),
         )
     return spec
 
@@ -319,17 +342,19 @@ def _model_options(
     document: CaseDocument, *, order: int, velocity_order: int, pressure_order: int
 ) -> dict[str, Any]:
     physics = document.physics
+    left_out = unkeyed(document)
     candidates: dict[str, Any] = {
         "solid_permittivities": dict(physics.solid_permittivities),
-        **{record.name: value_at(document, record.path) for record in SWITCHES},
+        **{
+            record.name: value_at(document, record.path)
+            for record in SWITCHES
+            if record.path not in left_out
+        },
         "order": order,
         "velocity_order": velocity_order,
         "pressure_order": pressure_order,
         "stabilisation": document.numerics.stabilisation,
     }
-    if not candidates["log_variables"]:
-        # Off, the key is left out, so a case that never sets it keeps its solve key.
-        del candidates["log_variables"]
     declared = declaration(physics.model).options
     return {key: value for key, value in candidates.items() if key in declared}
 
@@ -378,6 +403,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
             f"physics.model {physics.model!r} cannot be built for this case: {error}",
             case_paths=("physics.model",),
         ) from error
+    check_names(document, model)
     spacing = _outline_spacing(document, where)
     resolved = ResolvedCase(
         document=document,
@@ -422,6 +448,7 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
         dielectric_transition_nm=(document.charge or Charge()).dielectric_transition_nm,
         pore=geometry.pore if mesh is None else None,
         wall_charge_C_m2=document.boundary_conditions.wall_charge_C_m2,
+        trans_concentration_M=document.electrolyte.trans_concentration_M,
         correction_files=files,
         outline_spacing_nm=spacing,
         outline_h_c_nm=_outline_h_c(spacing),
@@ -434,22 +461,13 @@ def resolve(document: CaseDocument, *, base: Path | None = None) -> ResolvedCase
 
 def _extensions(document: CaseDocument) -> tuple[extensions.Registration, ...]:
     # Each registration of an installed extension the case selects, by its case key.
-    extensions.load()
-    corrections = document.electrolyte.corrections
-    selected = {
-        ("model", document.physics.model),
-        *(
-            ("correction_model", getattr(corrections, name).model)
-            for name in schema.CORRECTION_PROPERTIES
-        ),
-        ("steric_model", corrections.steric.model),
-        ("stabilisation", document.numerics.stabilisation),
-        ("solver", document.numerics.linear.solver),
-        ("mesher", document.numerics.mesh.backend),
-        *(("output", name) for name in document.outputs),
+    found = {
+        (registration.kind, registration.name): registration
+        for registry in REGISTRIES
+        for _, value in selected_values(document, registry)
+        if (registration := registry.used(value)) is not None
     }
-    found = (extensions.used(kind, name) for kind, name in sorted(selected))
-    return tuple(registration for registration in found if registration is not None)
+    return tuple(found[key] for key in sorted(found))
 
 
 def check_referenced_files(document: CaseDocument, *, base: Path | None = None) -> None:
@@ -464,7 +482,7 @@ def check_referenced_files(document: CaseDocument, *, base: Path | None = None) 
 
     def check(key: str, path: Path | None) -> None:
         if path is not None and not (where / path).is_file():
-            raise MissingFileError(f"{key} '{where / path}' does not exist", case_paths=(key,))
+            raise MissingFileError(f"{key} '{where / path}' does not exist.", case_paths=(key,))
 
     # Every ``inputs:`` key, read from the schema: a key added later is checked too.
     for leaf in type(document.inputs).model_fields:
@@ -513,12 +531,13 @@ def _check_structure_beside_profile(resolved: ResolvedCase) -> None:
         else f"physics.model {resolved.model!r} declares no fixed_charge"
     )
     raise CaseValidationError(
-        f"case {resolved.name!r} carries a structure: section beside inputs.profile, and "
+        f"The case {resolved.name!r} carries a structure: section beside inputs.profile, and "
         f"{reason}. No charge is deposited from the protonation of the structure. Stages 2 "
         "to 4 do not run beside a supplied profile. The structure is recorded as an "
-        "input to a run that never read it (section 5.3.1 NOTE on inputs.profile). Remove "
+        "input to a run that never read it. Remove "
         "structure: or inputs.profile.",
         case_paths=("structure.source.path", "inputs.profile.path"),
+        rule=("§5.3.1",),
     )
 
 

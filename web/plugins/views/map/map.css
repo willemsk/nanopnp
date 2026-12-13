@@ -1,0 +1,302 @@
+/* The map's own styles: its canvas, its axes, its colour bars and its marks (D7). */
+.np-views-map .np-views-body {
+  background: var(--canvas-plot);
+}
+.np-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--canvas-plot-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.np-map:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+.np-map-plot,
+.np-map-overlay,
+.np-map-labels,
+.np-map-frame {
+  position: absolute;
+}
+/* A gesture moves the last drawing by CSS: the plot's box clips it. */
+.np-map-plot {
+  overflow: hidden;
+}
+.np-map-overlay,
+.np-map-labels {
+  overflow: visible;
+  pointer-events: none;
+}
+.np-map-frame {
+  box-sizing: border-box;
+  border: 1px solid var(--canvas-plot-ink);
+  pointer-events: none;
+}
+.np-map-axes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.np-map-tick {
+  position: absolute;
+  background: var(--canvas-plot-ink);
+}
+.np-map-tick-r {
+  width: 1px;
+}
+.np-map-tick-z {
+  height: 1px;
+}
+.np-map-tick-text {
+  position: absolute;
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.np-map-tick-text-r {
+  transform: translateX(-50%);
+}
+.np-map-tick-text-z {
+  transform: translateY(-50%);
+}
+.np-map-axis-title {
+  position: absolute;
+  white-space: nowrap;
+  color: var(--canvas-plot-ink);
+}
+.np-map-axis-title-r {
+  transform: translateX(-50%);
+}
+.np-map-axis-title-z {
+  transform: translate(0, -50%) rotate(-90deg) translate(0, 50%);
+  transform-origin: 0 50%;
+  translate: 0.75em 0;
+}
+.np-map-point {
+  fill: none;
+}
+.np-map-label {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 0 0.25em;
+  transform: translate(0.5em, -50%);
+  background: var(--canvas-plot);
+}
+.np-map-label-left {
+  transform: translate(calc(-100% - 0.5em), -50%);
+}
+/* A name moved off a crowded place, and the thin line from its point to it. */
+.np-map-leader {
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1;
+}
+.np-map-anchor {
+  fill: var(--canvas-plot-ink);
+}
+
+/* The column of bars, legends and notes; below the map where it is narrow. */
+.np-map-column {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  overflow: hidden;
+  pointer-events: none;
+}
+/* A scene with no column hides the last one's bars, which the flex box would keep shown. */
+.np-map-column[hidden] {
+  display: none;
+}
+.np-map-bar {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+/* Below a narrow map the bar spans the plot's width, the notes under it. */
+.np-map-column-below .np-map-bar {
+  flex: none;
+}
+.np-map-bar-title {
+  margin-bottom: var(--gap);
+  overflow-wrap: anywhere;
+}
+.np-map-bar-body {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-height: 3rem;
+  /* The ends' texts stand beside the strip, never over it, each centred on its end by its first or last line; an
+     end too long for the column wraps down or up beside the strip, and the body grows to hold it. */
+  margin: 0.5lh 0;
+  padding-left: 20px;
+}
+.np-map-bar-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--colourbar-outline);
+}
+.np-map-bar-level {
+  position: absolute;
+  left: 0;
+  width: 4px;
+  height: 1px;
+  background: var(--colourbar-outline);
+}
+.np-map-bar-end {
+  min-width: 0;
+  font-family: var(--font-num);
+  overflow-wrap: anywhere;
+}
+/* A unit stays whole: an end breaks between its number and its unit, and within its number only where nothing else
+   fits. */
+.np-map-bar-unit {
+  white-space: nowrap;
+}
+.np-map-bar-high {
+  margin-top: -0.5lh;
+}
+.np-map-bar-low {
+  margin-bottom: -0.5lh;
+}
+/* Below a narrow map the strip runs across, the low end under its left and the high end under its right; where the
+   two do not fit side by side the high end stands under the low, each wrapping within the row. */
+.np-map-column-below .np-map-bar-body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  min-height: 0;
+  margin: 0 0.5em;
+  padding: 18px 0 0;
+}
+.np-map-column-below .np-map-bar-strip {
+  top: 0;
+  right: 0;
+  bottom: auto;
+  width: auto;
+  height: 14px;
+}
+.np-map-column-below .np-map-bar-level {
+  top: 0;
+  width: 1px;
+  height: 4px;
+}
+.np-map-column-below .np-map-bar-end {
+  flex: 0 1 auto;
+  margin: 0;
+}
+.np-map-column-below .np-map-bar-low {
+  order: -1;
+}
+.np-map-column-below .np-map-bar-high {
+  margin-left: auto;
+  text-align: right;
+}
+.np-map-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.np-map-legend-row {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.np-map-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--colourbar-outline);
+}
+/* A keyed line: a stroke of its colour and width, as the map draws it. */
+.np-map-key-line {
+  width: 16px;
+  height: 0;
+  border-top-style: solid;
+}
+.np-map-note {
+  margin: 0;
+  color: var(--muted);
+}
+/* A map with no layer says why in its body, where the drawing would stand: the plot's box, set by the view. */
+.np-map-empty {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--pad);
+  color: var(--muted);
+  font-size: var(--text-md);
+  text-align: center;
+}
+.np-map-empty[hidden] {
+  display: none;
+}
+
+/* The marks: probes, cuts, an outline's vertices, and one being placed or moved. */
+.np-map-mark {
+  fill: none;
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1.5;
+}
+.np-map-mark-halo {
+  fill: none;
+  stroke: var(--canvas-plot);
+  stroke-width: 4;
+}
+.np-map-mark-chosen {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.np-map-mark-pending {
+  stroke: var(--accent);
+  stroke-dasharray: 4 3;
+}
+.np-map-mark-text {
+  fill: var(--canvas-plot-ink);
+  stroke: var(--canvas-plot);
+  stroke-width: 3;
+  paint-order: stroke;
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+}
+.np-map-vertex {
+  fill: var(--canvas-plot);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+/* The chosen vertex is filled with the accent, as a chosen grip is: a wider edge alone did not tell it. */
+.np-map-vertex.np-map-mark-chosen {
+  fill: var(--accent);
+}
+/* A handle's grip: filled with the canvas, edged in ink, in the accent once chosen. */
+.np-map-grip {
+  fill: var(--canvas-plot);
+  stroke: var(--canvas-plot-ink);
+  stroke-width: 1.5;
+}
+.np-map-grip.np-map-mark-chosen {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+/* The outline drawn from the marks while a corner is dragged: the `edited` role's line, which it hides. */
+.np-map-outline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

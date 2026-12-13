@@ -1,305 +1,271 @@
 # Contributing to nanopnp
 
-Thank you for looking. `nanopnp` is pre-alpha and single-maintainer, and it is a *scientific*
-package: the thing it must not do is return a plausible wrong number. Most of what follows exists to
-make that failure mode hard, and it applies to a one-line fix as much as to a new solver stage.
+Thank you for your interest in contributing to `nanopnp`.
 
-By contributing you agree that your contribution is licensed under the BSD-3-Clause terms in
+`nanopnp` is a pre-alpha, single-maintainer scientific software package. Its core promise is simple:
+**never silently return a plausible wrong number**. Most of the conventions below exist to protect
+that promise, whether you are fixing a one-line bug or adding a new solver feature.
+
+By submitting a contribution, you agree that it is licensed under the BSD-3-Clause terms in
 [`LICENSE`](LICENSE).
 
-## Two doors
+## How contributions are handled
 
-Work reaches the repository through two doors (`SPECIFICATION.md` §8.4.4).
+To keep the project's planning records, specification, and release metadata consistent while
+welcoming outside contributions, the repository uses two contribution paths (**two doors**):
 
-- **The maintainer's own Claude Code sessions** run the project's workflow: the plans, the work
-  packages, the review register, the rulings and the releases. Its commands (`/np-plan`, `/np-carry`,
-  `/np-chore` and the rest) and [`CLAUDE.md`](CLAUDE.md)'s *Implementation workflow* are theirs.
-- **Everyone else**, a person or another tool's agent, sends a pull request of **code, its tests and
-  one note**, and nothing more. The maintainer's session adds every other record once the change is
-  taken.
+- **External pull requests (contributors and collaborators).** Keep your pull request focused on:
+  1. **Code and tests** meeting the quality and scientific standards below.
+  2. **One short changelog note** in `changelog.d/<short-name>.md` describing what changed for users
+     in one or two sentences (see [`changelog.d/README.md`](changelog.d/README.md)). Use any short
+     filename that does *not* start with `wp` (that prefix is reserved for internal work packages).
+  3. **A completed pull request template** explaining what changed, how you tested it, and the name
+     of your changelog note.
+  4. **No edits to internal records or protected paths.** Do not edit `CHANGELOG.md`,
+     `knowledge/log.md`, `docs/plans/`, `docs/project/`, or `docs/code_reviews/`, and do not invent
+     new requirement or review IDs (citing existing IDs is encouraged). Changes to protected paths
+     listed in [`SECURITY.md`](SECURITY.md)—such as `.github/`, `pyproject.toml`, `uv.lock`,
+     `data/corrections/`, `SPECIFICATION.md`, `specification/`, `CLAUDE.md`, or `.claude/`—will
+     fail the required `protected paths` check; open an issue instead if your fix needs one.
 
-A pull request through the outside door:
+  The maintainer reviews external pull requests directly and either merges them or integrates your
+  commits (preserving your git authorship) alongside any required specification or record updates.
+- **Maintainer sessions.** The maintainer's own development workflow manages work packages,
+  specification updates, review registers, and releases. Internal workflow commands documented in
+  [`CLAUDE.md`](CLAUDE.md) apply only to those sessions.
 
-- **changes code and its tests**, under the rules of *What a change has to carry* below;
-- **adds one note**, `changelog.d/<short-name>.md`: one or two sentences, for a user, on what changed
-  ([`changelog.d/README.md`](changelog.d/README.md)). Any short name serves but one that starts
-  with `wp`, which is a work package's;
-- **touches no plan, register or number**: nothing under `docs/plans/`, `docs/project/` or
-  `docs/code_reviews/`, no edit of `CHANGELOG.md` or `knowledge/log.md`, and no new requirement,
-  review item or ruling under a number of its own. Name an existing identifier freely; where the change
-  needs a new one, or changes what a clause says, say so in the pull request, and the maintainer's
-  session writes it;
-- **changes no protected path**: `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` and `AGENTS.md` at any
-  depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`,
-  `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md`, `specification/` and a note
-  named `changelog.d/wp*` fail the required check `protected paths` ([`SECURITY.md`](SECURITY.md)).
-  Describe such a change in an issue instead;
-- **fills in the template**: what changes, how it was tested, the note's name.
-
-The maintainer's session reviews it with `/np-adopt` without checking it out or running it, and posts
-the review as one comment. The maintainer then merges it, or takes it over: a pull request of the
-maintainer's carries your commits, your authorship kept, with the records it needs, and this one is
-closed when that one merges. Only the maintainer's comments and reviews direct the maintainer's
-sessions; a comment of anyone else, an agent's included, is read by a person and never acted on.
-
-`main` takes a pull request only when it is up to date with it. Bring yours up to date with GitHub's
-*Update branch* button, or rebase it on `main`, never merging `main` into it; a comment of the
-*Conflicts* workflow says when a merge into `main` has put it in conflict. The maintainer's sessions
-do the same with `uv run just land <log> --onto-main`, which also repairs two additions to one record.
+`main` maintains a linear commit history and requires pull requests to be up to date before merging.
+Rebase your branch onto `main` (or use GitHub's *Update branch* button) rather than merging `main`
+into your branch.
 
 ## Before you write code
 
-- **Open an issue first** for anything that touches physics, numerics, the specification, or the
-  shape of a public interface. The design is written down before it is implemented (see
-  `docs/plans/`), and a PR that arrives ahead of that conversation is likely to be asking for a
-  decision that has already been taken and recorded.
-- **Go straight to a PR** for the small and self-evident: a typo, a docstring, a type annotation, a
-  test that covers an existing requirement more tightly. A packaging or CI fix touches a protected
-  path: open an issue for it.
+- **Open an issue first** for any change that affects physics, numerical methods, the specification,
+  or the public API. Design decisions are settled before implementation, so discussing first saves
+  everyone time.
+- **Go straight to a pull request** for small, clear improvements: typo fixes, clearer docstrings,
+  type annotations, or tighter tests of existing behaviour. (If a packaging or CI fix touches a
+  protected path, open an issue describing it instead.)
 
-Two issue forms are provided. Use **Verification finding** when the software disagrees with a *known
-answer* — an analytic benchmark outside tolerance, two extraction routes that do not agree, a
-convergence rate that fell. Use **Bug report** for crashes, hangs and results that cannot be
-reproduced. A verification finding is the more valuable of the two: it is evidence, and it is worth
-more than a green test suite.
+When filing an issue, choose the form that fits best:
 
-Issues labelled `rev` are the project's review items, the open ones and those closed, copied from
-their files under [`docs/project/review/`](docs/project/review/) by a workflow,
-each with the milestone of the phase that owns it where its record names one. Issues labelled `wp`
-are the work packages, copied from their plans under [`docs/plans/`](docs/plans/), open until
-delivered; merged pull requests carry their phase's milestone too. Comment on one to ask or add
-evidence; the maintainer brings what it settles into the register or the plan, which is the record,
-and the next copy overwrites any edit to the issue itself.
+- **Verification finding:** Use this whenever `nanopnp` disagrees with a known answer—an analytic
+  benchmark outside tolerance, two current-extraction routes diverging, or an unexpected drop in
+  convergence order. Concrete verification evidence is more valuable than a green test suite.
+- **Bug report:** Use this for crashes, hangs, installation issues, or runs that fail to reproduce.
 
-## Setting up
+You may also see issues labelled `rev` (review items) or `wp` (planned work packages). These are
+mirrored from the project's planning and review files under [`docs/project/review/`](docs/project/review/)
+and [`docs/plans/`](docs/plans/). Feel free to comment on them with questions or findings—the
+maintainer records any settled outcome back in the source files.
 
-[`uv`](https://docs.astral.sh/uv/) owns the environment. There is no `pip`, no manual `activate`,
-and no bare `python`.
+## Development setup
+
+`nanopnp` uses [uv](https://docs.astral.sh/uv/) to manage its Python environment and lockfile.
+Always run commands through `uv run` rather than calling `pip`, `python`, or `pytest` directly:
 
 ```bash
 uv sync --all-extras     # create or refresh .venv from uv.lock
-uv run pytest            # tiers 1 and 2, without the `nightly` and `slow` tests: the default selection
-uv run pytest --nightly  # adds the nightly walks; `--slow` adds the slow tests, which no `-m` selects without it, as the nightly run does
+uv run pytest            # run the default test suite (Tiers 1 and 2, excluding slow/nightly)
+uv run pytest --nightly  # include end-to-end pipeline walks
+uv run pytest --slow     # include slow benchmarks
 ```
 
-`uv run just` lists the recipes of the [`justfile`](justfile), which gathers these commands, the
-documentation build, the record scripts and the gate (`uv run just docs`, `uv run just gate`). `uv sync`
-installs `just` with the other development tools.
+`uv sync` also installs `just`; run `uv run just` to list all helper recipes from the
+[`justfile`](justfile) (linting, documentation builds, record checks, and the local push gate).
 
-A VS Code Dev Container and a GitHub Codespace configuration are in [`.devcontainer/`](.devcontainer)
-if you would rather not install anything locally.
+To build the browser workbench front end in [`web/`](web) (output to
+`src/nanopnp/gui/workbench/static/`, which is gitignored and bundled into release wheels), you need
+[Node.js](https://nodejs.org) 22.12 or later on `PATH`:
 
-## The gate
+```bash
+uv run just web
+```
 
-Before a commit: `uv lock --check`, lint, format, the records' check
-(`uv run .claude/scripts/decisions.py --check`), types and Tier 1
-(`uv run pytest -m 'tier1 and not slow'`). Under Claude Code the commit hook runs these, so do not run
-them by hand.
+End users installing from a release wheel do not need Node.js.
 
-Before a push, run `.claude/hooks/gate.sh run`: lint, format, the records' check and types, then the per-push selection
-(`SPECIFICATION.md` §7.6). That selection is Tier 1, the Tier 2 tests that neither walk the pipeline
-nor carry `slow`, example 01 while it solves in under 60 seconds, and the charged ePNP-NS walk of example 02. The tests marked `nightly` walk the pipeline end
-to end (the executed worked examples and the vendored 2WCD entry) and the rest of Tiers 1 and 2; the nightly run
-executes them, and a failed nightly run opens an issue and blocks nothing (`SPECIFICATION.md` §7.6). Naming one's
-file, `uv run pytest tests/tier2/test_charge_2wcd.py`, runs it without the flag. No coverage is measured.
+If you prefer a preconfigured environment without installing anything locally, use the VS Code Dev
+Container or GitHub Codespaces configuration in [`.devcontainer/`](.devcontainer).
 
-Gmsh's tests fail rather than skip; on Debian or Ubuntu it needs `apt-get install libglu1-mesa libxft2
-libxinerama1 libxcursor1`.
+## Quality checks and CI
 
-A pull request runs lint and types, the per-push selection in two shards and the strict
-documentation build, on ubuntu with Python 3.14; `CI result` is the one required check, and the
-documentation build runs on every push, prose-only ones included. After a merge, macOS and
-Windows run the per-push selection; nightly and before a release the whole of Tiers 1 and 2 runs, and
-Python 3.12 and 3.13 run too (`SPECIFICATION.md` §7.6). `uv.lock` is committed and CI resolves nothing: if you edit
-`pyproject.toml`, run `uv lock` in the same commit.
+Before committing, make sure the lockfile, formatting, linting, strict typing, and record checks
+pass:
+
+```bash
+uv lock --check
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src/
+uv run .claude/scripts/decisions.py --check
+```
+
+Before pushing a branch, you can run the full local push gate (`.claude/hooks/gate.sh run`, or
+`uv run just gate`):
+
+```bash
+.claude/hooks/gate.sh run
+```
+
+This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
+per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). Longer Tier 2
+benchmarks and browser tests (marked `ci`) run automatically in GitHub Actions on every pull
+request, alongside linting, type checking, and the strict documentation build (`CI result` is the
+required status check).
+
+After merging to `main`, CI also runs the test suite on macOS and Windows; nightly and pre-release
+workflows run the full Tier 1 and Tier 2 suites (including `nightly` and `slow` tests) across
+Python 3.12, 3.13, and 3.14. You can always run a specific `nightly` test directly by naming its
+file, for example `uv run pytest tests/tier2/test_charge_2wcd.py`.
+
+Notes on local testing:
+- Tests that exercise the optional Gmsh backend fail rather than skip if system OpenGL/X11
+  libraries are missing. On Debian or Ubuntu, install them with
+  `sudo apt-get install libglu1-mesa libxft2 libxinerama1 libxcursor1` (or `uv run just gmsh-libs`).
+- `uv.lock` is committed and CI runs offline against it. If `pyproject.toml` changes, `uv lock`
+  must be updated in the same commit.
 
 ## Updating a dependency
 
-Each update is its own commit: `uv lock --upgrade-package <name>`, then the package's lower bound in
-`pyproject.toml`, where it declares one, raised to the version `uv.lock` now holds, `uv lock` again, which moves
-no version, and `uv sync --all-extras`. One that computes no number passes the gate and is taken. One that may
-move a stored number, a numeric library or the mesher, also runs the thirteen walks of the number-stability
-golden before and after, and is taken under VER-62's rule for a dependency update (`SPECIFICATION.md`;
-RUL-7.01-4): every walk holds its pin before it, each recorded quantity lies within 10⁻³ of its pin after it,
-and the analytic benchmarks pass unchanged.
+Locked dependency updates follow a dedicated procedure—including before-and-after numerical
+stability checks—documented step by step in
+[`docs/project/updating-a-dependency.md`](docs/project/updating-a-dependency.md).
 
-1. Build the update in a tree of its own, so that the checkout stays as it was:
+## Developing the browser workbench
 
-   ```bash
-   W="$(git rev-parse --absolute-git-dir)/update"; mkdir -p "$W"; git worktree add --detach "$W/tree" HEAD
-   (cd "$W/tree" && uv lock --upgrade-package <name> && uv sync --all-extras)
-   ```
-
-2. Run the eight walk files twice, one after the other: in the checkout to `$W/before.log`, then in `$W/tree`
-   with `NANOPNP_RECORD_STABILITY="$W/records"` to `$W/after.log`, on the reference environment:
-
-   ```bash
-   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-     NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"
-   WALKS=(tests/tier2/test_examples_01_quickstart.py tests/tier2/test_examples_02_classical.py
-     tests/tier2/test_examples_02_epnpns.py tests/tier2/test_examples_03_iv_sweep.py
-     tests/tier2/test_examples_07_pdb_to_charged_run.py tests/tier2/test_pipeline_2wcd.py
-     tests/tier2/test_exclusion_2wcd_walk.py tests/tier2/test_guard_numbers.py)
-   uv run pytest -q -rP --log-level=INFO -n auto --dist loadfile "${WALKS[@]}" > "$W/before.log" 2>&1
-   (cd "$W/tree" && NANOPNP_RECORD_STABILITY="$W/records" \
-     uv run pytest -q -rP --log-level=INFO -n auto --dist loadfile "${WALKS[@]}" > "$W/after.log" 2>&1)
-   ```
-
-3. `before.log` must pass; a walk that fails there was moved by an earlier change, which is traced first.
-4. Take the lock and fold the records:
-   `cp "$W/tree/uv.lock" uv.lock`, the package's lower bound in `pyproject.toml` raised to the version the lock
-   holds, `uv lock`, which moves no version, `uv sync --all-extras`, then
-   `uv run python tests/tier2/data/merge_number_stability.py --update "$W/records"`. The fold refuses a record
-   beyond 10⁻³ of its pin; the update is then held: `git checkout uv.lock pyproject.toml`, an upper bound in
-   `pyproject.toml` with a comment naming its review item, and the item with the evidence.
-5. Run `tests/tier1/test_stability_golden.py`, `tests/tier1/test_number_stability_file.py` and
-   `tests/tier1/test_idealised_pore.py`, commit the lock and `pyproject.toml` with
-   `tests/tier2/data/number_stability.json`, and push through the gate, which runs the analytic benchmarks.
-6. List in the pull request each walk's old and new mesh, their element counts, from the logs' `ingested
-   mesh.msh` lines, and its largest drift with its quantity, from the fold's lines. Then
-   `git worktree remove --force "$W/tree"`.
-
-A declared lower bound in `pyproject.toml` is the version `uv.lock` holds, and moves with it (`SPECIFICATION.md`
-§2.6).
-
-## The workbench's live loop
-
-The browser workbench needs the `gui` extra. `uv run nanopnp gui --dev --state charged-tube` serves it on
-`127.0.0.1` (`--port` fixes the port) and opens the browser; a change to a page, a style sheet or the bridge under
-`src/nanopnp/gui/web/` restarts the server, and the open page reconnects. `--state` takes `empty`,
-`charged-tube`, `uncharged` or `refused`; a case file takes its place (`nanopnp gui --dev my.case.yaml`). The server prints
-`nanopnp-gui ready <url>` and stops when its standard input closes or on Ctrl-C.
-
-To see what a change drew, run `/np-gui render shell`: it shoots every screen in every state, light and dark,
-and reports contrast, non-text contrast, target sizes and console errors. VER-78 loads every screen of every
-state in Chromium; it needs a browser, which `gate.sh run` and CI require (`NANOPNP_REQUIRE_BROWSER=1`;
-`NANOPNP_CHROMIUM` names the executable where Playwright's own download is not used, and
-`uv run playwright install chromium` fetches one).
-
-## The documentation
-
-The site is MkDocs with Material and mkdocstrings. Build it as CI does:
+With the `gui` extra installed, start the workbench in live-reload development mode:
 
 ```bash
-uv sync --all-extras --group docs   # exact: without --all-extras it uninstalls the extras
-uv run docs/scripts/generate.py     # the generated pages, and mkdocs.generated.yml's navigation
-uv run mkdocs build --strict -f mkdocs.generated.yml   # fails on any broken link or cross-reference
+uv run nanopnp gui --dev --state charged-tube
 ```
 
-`mkdocs.generated.yml` is `mkdocs.yml` with the navigation of the knowledge base and the
-specification read from each folder's files, and is not committed; a phase's close brings
-`mkdocs.yml` up to date. `uv run just listing <folder>` prints a folder's full listing, its
-`index.md`'s lines first, then each note it does not list yet.
+This serves the workbench on `127.0.0.1` (add `--port` to pick a fixed port) and opens your
+browser. Under `--dev`, edits to Python files in `src/nanopnp/gui/workbench/` restart the rebuilt
+server automatically (front-end edits under `web/` require re-running `uv run just web`); with
+`--classic --dev`, edits under `src/nanopnp/gui/web/` trigger a restart instead. `--state` accepts
+`empty`, `charged-tube`, `uncharged`, or `refused`. To open an existing project pass its folder to
+`nanopnp gui`, or launch directly from a case file with
+`uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
 
-`uv run just docs` runs the same three steps with CI's checks of the records and the links.
+Browser tests use Playwright with Chromium. To run them locally, install Chromium once with
+`uv run playwright install chromium` (or set `NANOPNP_CHROMIUM` to an existing browser executable)
+and set `NANOPNP_REQUIRE_BROWSER=1`.
 
-The case-file, command-line, exit-code and API references are rendered from the code, and the
-specification and the knowledge base are copied in verbatim. None of it is committed; do not edit
-it by hand. A worked example's tagged commands are executed by a test, word for word, and no number
-may appear in the documentation as a result unless an example asserts it (VER-46).
+## Building the documentation
 
-## What a change has to carry
+The documentation site uses MkDocs with Material for MkDocs and `mkdocstrings`. Build it with all
+CI checks enabled using:
 
-`SPECIFICATION.md` is normative. Requirements (`FR-`, `QR-`, `CON-`), physics (`PHY-`), numerics
-(`NUM-`) and verification (`VER-`, `VAL-`) are identified there, and:
+```bash
+uv run just docs
+```
 
-- **Name the identifier your change discharges** in the commit body and the PR, and in the test name
-  where it is physics, numerics or a core mechanism (`test_ver03_ion_wall_function_check_values`).
-  Other identifiers are verified at review (§7.1).
-- **Changing specified behaviour means changing the specification in the same commit**, with the
-  argument, not diverging from it quietly. Through the outside door, where `specification/` is
-  protected, the pull request names the clause and gives the argument, and the maintainer's session
-  writes the change with it.
-- **A tolerance is never slackened to accommodate a number.** Either the number is wrong, or the
-  specified reference was the wrong quantity — and if it is the latter, say so in those terms. §7.3's
-  Henry-versus-Smoluchowski amendment is the worked precedent, and it took a derivation.
-- **No test is skipped, `xfail`ed or deleted to make a PR pass.** A failing analytic benchmark
-  localises an error to a single term; that is the whole point of it.
-- **Deviations from the validated model go behind a flag, default off**, and are recorded in the
-  provenance manifest (FR-25). The published agreement with experiment was obtained with a specific
-  set of terms.
+Under the hood, this runs:
 
-Tests live in `tests/tier{1,2,3,4}/`; the directory decides the tier marker. The per-push selection of
-Tiers 1 and 2 gates every push; the rest runs nightly. Tests must not reach the network and must not need a COMSOL licence.
+```bash
+uv sync --all-extras --group docs --frozen           # keep --all-extras so extras are not uninstalled
+uv run .claude/scripts/decisions.py --check          # check decision and review records
+uv run docs/scripts/generate.py                      # build generated references and navigation
+uv run .claude/scripts/links.py                      # verify relative links across tracked Markdown
+uv run .claude/scripts/user_docs_lint.py             # enforce user-facing documentation style rules
+uv run mkdocs build --strict -f mkdocs.generated.yml # fail on any broken link or cross-reference
+```
 
-## Physics
+Key rules for documentation:
+- User-facing prose follows [`.claude/rules/user-docs.md`](.claude/rules/user-docs.md) (natural
+  scientific English, British spelling, no leaked internal IDs, and no raw `$...$` math on MkDocs
+  pages), checked automatically by `.claude/scripts/user_docs_lint.py`.
+- Reference pages (case file, field document, CLI, exit codes, Python API, and terms) are generated
+  directly from the codebase, and the specification and knowledge base are copied in verbatim.
+  Never edit files under `docs/_generated/` by hand.
+- Every command block tagged `<!-- example: run -->` in [`examples/`](examples/) is executed
+  verbatim by the test suite. Never transcribe computed numbers into prose unless a test verifies
+  them.
 
-Read [`knowledge/index.md`](knowledge/index.md) before changing anything physical. It is the
-normative reference for the model and documents five errata in the published sources, with the
-arithmetic.
+## Scientific and engineering standards
 
-**Do not source the model equations, the correction functions or their parameters from the web.**
-Several widely-copied summaries of this framework are wrong, and where the printed sources, author
-recollection and the COMSOL model report disagree, the model report governs.
+[`SPECIFICATION.md`](SPECIFICATION.md) is the normative reference for requirements, physics,
+numerical methods, and verification. When contributing code:
 
-Fitted parameters are data, not code: they live in `data/corrections/*.yaml`, and adding an
-electrolyte should never require touching solver code.
+- **Reference the relevant identifier** (such as `FR-`, `PHY-`, `NUM-`, `VER-`, or `VAL-`) in your
+  commit message body, pull request description, and test names for physics, numerics, or core
+  mechanisms (for example, `test_ver03_ion_wall_function_check_values`).
+- **Keep code and specification aligned.** Never change specified behaviour silently. If your
+  change alters specified behaviour, explain the clause and rationale in your pull request so the
+  specification can be updated alongside it.
+- **Never loosen a tolerance to make a test pass.** If a benchmark fails, either the code has a bug
+  or the reference target was wrong—and changing a target requires a documented derivation.
+- **Never skip, `xfail`, or delete a failing benchmark.** Analytic benchmarks are designed to
+  pinpoint errors in individual physics terms.
+- **Guard model deviations behind default-off flags.** Any behaviour that departs from the
+  validated ePNP-NS model must be opt-in and recorded in the run's provenance manifest.
 
-## Constraints a PR will be rejected for
+Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically). Tests must
+not access the network or require a COMSOL licence.
 
-- `gmsh` on the default import path (GPLv2+, optional backend only — CON-10), or any dependency on
-  Triangle, MeshPy or TetGen (CON-12).
-- PyQt anywhere, or a front-end dependency under a licence CON-09 does not allow (CON-09).
-- Anything on the end-user path that needs a C++ compiler, a source build or a JIT toolchain
-  (CON-07). This constraint is why NGSolve was chosen over DOLFINx.
-- Correction coefficients, `ε_protein`, or any fitted parameter hard-coded in Python.
-- COMSOL import or export, transient solves, 3D, or off-axis analytes — out of scope for v1 (§3.5),
-  though the architecture must not preclude them.
-- `import *`, `print()` outside the CLI's own output, or `os.path`.
+## Physics guidelines
 
-## Style
+Read [`knowledge/index.md`](knowledge/index.md) before modifying any physics code. It documents the
+model's verified derivations as well as known errata in the published literature.
 
-`from __future__ import annotations` at the top of every module; type hints on every signature
-(`mypy --strict` runs over `src/`); a docstring on every public function, class and method of `src/` and a one-line docstring on every module, nothing on tests or private code, and a comment only where the code cannot say why; SI internally with units in the name at
-the boundary (`radius_nm`, `bias_V`); British spelling in prose and identifiers, matching the
-specification; `pathlib`, f-strings, `logging`; pydantic models at every serialisation boundary. Cite
-the source of every physical constant and fit coefficient in a comment.
+**Do not copy model equations, correction functions, or parameters from web summaries.** Several
+circulating summaries of ePNP-NS contain sign or coefficient errors. Where published text and the
+original COMSOL model report differ, the model report governs.
 
-Commits are conventional — `feat:`, `fix:`, `test:`, `docs:`, `chore:` — with the requirement
-identifier in the body.
+All fitted electrolyte parameters belong in data files under `data/corrections/*.yaml`, never
+hard-coded in Python.
 
-[`CLAUDE.md`](CLAUDE.md) carries the same conventions in the form coding agents read, and is the
-faster orientation if you are about to make a substantial change. Its workflow commands are the
-maintainer's sessions'; an agent of the outside door follows its conventions and this page's
-*Two doors*.
+## Hard constraints
+
+Pull requests will be rejected if they introduce any of the following:
+
+- Importing `gmsh` on the default import path (it is GPL-2+ and must stay optional), or adding
+  dependencies on Triangle, MeshPy, or TetGen.
+- Using PyQt anywhere, or adding front-end dependencies with incompatible licences.
+- Requiring a C++ compiler, source build, or JIT toolchain on the end-user installation path.
+- Hard-coding fitted correction parameters or `ε_protein` in Python source code.
+- Adding features explicitly deferred past v1 (COMSOL import/export, transient solves, general 3D
+  production solves, or off-axis analytes), though the architecture should not preclude them.
+- Using `import *`, `os.path` (use `pathlib`), or `print()` outside CLI output (use `logging`).
+
+## Code style
+
+- Start every Python module with `from __future__ import annotations`.
+- Add full type annotations to every signature in `src/` (`mypy --strict` must pass).
+- Write NumPy-style docstrings for all public functions, classes, and methods in `src/` (including
+  dunders), plus a one-line module docstring. Omit docstrings on tests and private helpers, and
+  write comments only when the code cannot explain *why*.
+- Use SI units internally, and include explicit unit suffixes on boundary/API names (e.g.
+  `radius_nm`, `bias_V`, `temperature_K`).
+- Cite the source of every physical constant and fit coefficient in a comment.
+- Use British spelling in prose and identifiers (for example, `licence`, `idealised`,
+  `stabilisation`, `colour`, `modelling`).
+- Use `pathlib`, f-strings, `logging`, and Pydantic models at serialisation boundaries.
+- Write conventional commit messages (`feat:`, `fix:`, `test:`, `docs:`, `chore:`) with any
+  relevant specification identifier in the commit body.
+
+Coding agents contributing via the outside door should read [`CLAUDE.md`](CLAUDE.md) for codebase
+conventions while following the external contribution rules above.
 
 ## Versions and releases
 
-Versions are git tags (`SPECIFICATION.md` §2.7, the Versioning NOTE), and the package version is
-derived from them by hatch-vcs. Neither `pyproject.toml` nor the package names a version, so there
-is no version to bump.
+Package versions are derived automatically from git tags via `hatch-vcs`; version numbers are never
+hard-coded in `pyproject.toml` or source files.
 
-A version counts releases in the order they merge (`SPECIFICATION.md` §8.4.1). A release `vX.Y.0` is
-cut when a phase closes, and takes the next minor version, whichever phase it is; a phase is a planning
-label, and up to three are built side by side. Up to v0.7 one minor version is one phase: v0.1 is
-Phase 0, v0.2 Phase 1, v0.3 Phase 2, v0.4 Phase 3, v0.5 Phase 4 (polish and user testing), v0.6
-Phase 5 (the graphical interface) and v0.7 Phase 6 (the cleanup and the kernel). The phases after it
-and the stable v1.0 are planned in `SPECIFICATION.md` §2.7.
-
-- **A change writes its changelog entry as a note**, [`changelog.d/`](changelog.d/README.md)`<name>.md`:
-  `wp<n>.md` for a work package, any other short name for a chore or an outside change. It never edits
-  [`CHANGELOG.md`](CHANGELOG.md), and a knowledge-log line is a note of
-  [`knowledge/log.d/`](knowledge/log.d/README.md) in the same way.
-- **The repository tags a merge.** `.github/workflows/tag.yml` runs on each push to `main`, one at a
-  time, and tags the push's last commit by `.github/scripts/next_tag.sh`, counted from the last version
-  tag: the next alpha of the open series, `vX.Y.Z-alpha.N`, where the changes since that tag add a
-  package's note, `changelog.d/wp<n>.md`, and none where they add only another note. It then starts
-  `.github/workflows/release.yml` with the full matrix, which builds the tag and publishes it as a
-  pre-release whose notes are the notes added since the tag before it. Nobody tags a package by hand.
-- **To cut a release** `vX.Y.0`, a phase's close package runs
-  `uv run .github/scripts/fold_notes.py X.Y.0`, which folds each note into the section of the first
-  tag that holds it, `## [X.Y.Z-alpha.N]`, or of the release, and deletes the notes, and sets
-  `CITATION.cff`'s `version` and `date-released`. The push that merges it gets the release tag
-  `vX.Y.0` alone, with no alpha tag on the same commit, and a GitHub Release whose notes are that
-  version's section of [`CHANGELOG.md`](CHANGELOG.md). The workflow refuses a release that is not
-  the open series' and a milestone whose `CITATION.cff` names a different version.
-- **A repair by hand** dispatches `tag.yml` with the tag and the commit on `main`: it checks them, and a
-  release's changelog section, pushes the annotated tag and starts the release as a push would.
-
-A shallow clone (`--depth 1`, or a hosted session that clones shallow) has no tag in reach and
-installs under a meaningless development version. `git fetch --unshallow --tags` puts that right,
-and CI and Read the Docs both do it.
+- **Changelog notes.** Write a short note in [`changelog.d/`](changelog.d/README.md) rather than
+  editing [`CHANGELOG.md`](CHANGELOG.md) directly, so concurrent pull requests never conflict on
+  the changelog.
+- **Automated tagging.** Releases (`vX.Y.0`) mark the completion of a development phase, taking the
+  next minor version in merge order. Between releases, `.github/workflows/tag.yml` automatically
+  tags merged work packages as `vX.Y.Z-alpha.N` and publishes pre-releases via
+  `.github/workflows/release.yml`. Nobody tags work packages by hand.
+- **Cutting a release.** At the end of a phase, `uv run .github/scripts/fold_notes.py X.Y.0` folds
+  all pending notes from `changelog.d/` into `CHANGELOG.md` and updates `CITATION.cff`. Merging
+  that commit triggers the `vX.Y.0` tag and GitHub Release.
+- **Shallow clones.** Because `hatch-vcs` reads tags from git history, a shallow clone
+  (`--depth 1`) installs with a placeholder version. Run `git fetch --unshallow --tags` to restore
+  accurate version resolution.
 
 ## Conduct
 
-By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+All participants are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).

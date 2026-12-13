@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import pytest
 
 from nanopnp.core.constants import VACUUM_PERMITTIVITY, thermal_voltage
@@ -83,7 +85,9 @@ def _capacitor() -> object:
     return ngs.Mesh(occ.OCCGeometry(shape, dim=2).GenerateMesh(maxh=0.7))
 
 
-def test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off() -> None:
+def test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off(
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
     import ngsolve as ngs
 
     mesh = _capacitor()
@@ -110,6 +114,7 @@ def test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off() -> No
     computed = [solution.state(mesh(r, z)) for r, z in points]
     scale = max(abs(value) for value in exact)
     error = max(abs(c - e) for c, e in zip(computed, exact, strict=True))
+    ledger("VER-56", "phi", "error", error / scale, 1e-10)
     assert solution.state(mesh(1.5, 5.0)) == pytest.approx(-12.6454, abs=5e-5)
     assert error <= 1e-10 * scale, f"max |phi~_h - phi~| = {error:.3e} against {scale:.4f}"
 

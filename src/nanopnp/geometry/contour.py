@@ -16,7 +16,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 from skimage.measure import find_contours
 
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, numbered
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import (
     CancelToken,
@@ -49,6 +49,7 @@ from nanopnp.io.case import (
     Density,
     UnsupportedCaseSection,
 )
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
@@ -106,11 +107,16 @@ class ContourGateError(NanopnpError):
     ----------
     location_nm
         The ``(r, z)`` of the failure in nm, where there is one point to name; else ``None``.
+    numbers
+        What it measured, by name, in the unit the name ends with: ``_nm`` or ``_nm2``; a count
+        or a ratio has none. A place is ``r_nm`` and ``z_nm``.
     """
 
     exit_code = EXIT_GATE
 
-    def __init__(
+    rule = ("FR-08", "§5.2.1")
+
+    def __init__(  # noqa: PLR0913
         self,
         criterion: str,
         measured: str,
@@ -118,19 +124,23 @@ class ContourGateError(NanopnpError):
         where: str,
         *,
         location_nm: tuple[float, float] | None = None,
+        numbers: Mapping[str, float] | None = None,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.criterion = criterion
+        self.numbers = numbered(numbers)
         self.measured = measured
         self.threshold = threshold
         self.where = where
         self.location_nm = location_nm
         super().__init__(
-            f"stage 4 contour gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.2.1, FR-08)",
+            f"Stage 4 contour gate, {criterion}: {measured}, {where}. "
+            f"The gate asks for {threshold}.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 
@@ -181,11 +191,21 @@ def extract_loops(
                     f"z = {z0 + first * dz:.3f} to {z0 + last * dz:.3f} nm"
                     for first, last in closed
                 )
+                numbers = {"isolevel": isolevel, "closed_spans": len(closed)}
+                if closed:
+                    first, last = closed[0]
+                    numbers |= {
+                        "z_low_nm": z0 + first * dz,
+                        "z_high_nm": z0 + last * dz,
+                        "r_nm": 0.0,
+                        "z_nm": z0 + 0.5 * (first + last) * dz,
+                    }
                 raise ContourGateError(
-                    "loop topology",
-                    f"the contour at isolevel {isolevel} is open at the axis",
-                    "a closed loop clear of the axis",
-                    f"because the lumen is closed on the axis over {spans or 'no node'}",
+                    criterion="loop topology",
+                    measured=f"the isolevel {isolevel} contour is open at the axis",
+                    threshold="a closed loop clear of the axis",
+                    where=f"the lumen closed over {spans or 'no node'}",
+                    numbers=numbers,
                     case_paths=("geometry.contour.isolevel",),
                 )
             edges = {
@@ -195,11 +215,21 @@ def extract_loops(
             }
             named = ", ".join(name for name, hit in edges.items() if hit) or "the grid's edge"
             first = ends[0]
+            place = (r0 + first[1] * dr, z0 + first[0] * dz)
             raise ContourGateError(
-                "loop topology",
-                f"the contour at isolevel {isolevel} is open at {named}",
-                "a closed loop inside the grid",
-                _at(r0 + first[1] * dr, z0 + first[0] * dz),
+                criterion="loop topology",
+                measured=f"the isolevel {isolevel} contour is open at {named}",
+                threshold="a closed loop inside the grid",
+                where=_at(*place),
+                location_nm=place,
+                numbers={
+                    "isolevel": isolevel,
+                    "edge_r_nm": r0 + (columns - 1) * dr,
+                    "edge_low_z_nm": z0,
+                    "edge_high_z_nm": z0 + (rows - 1) * dz,
+                    "r_nm": place[0],
+                    "z_nm": place[1],
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         loop = np.column_stack((r0 + contour[:-1, 1] * dr, z0 + contour[:-1, 0] * dz))
@@ -245,23 +275,32 @@ def close_and_open(
     parts = _components(opened)
     if not parts:
         raise ContourGateError(
-            "loop topology",
-            "no region lies above the isolevel",
-            "one component",
-            f"after a closing and opening of radius {delta_nm:.4f} nm",
+            criterion="loop topology",
+            measured="no region lies above the isolevel",
+            threshold="one component",
+            where=f"after a closing and opening of radius {delta_nm:.4f} nm",
+            numbers={"closing_nm": delta_nm},
             case_paths=("geometry.contour.isolevel",),
         )
     if len(parts) > 1:
-        others = "; ".join(
+        others = " and ".join(
             f"centroid (r, z) = ({part.centroid.x:.4f}, {part.centroid.y:.4f}) nm, "
             f"area {part.area:.4g} nm^2"
             for part in parts[1:]
         )
         raise ContourGateError(
-            "loop topology",
-            f"{len(parts)} components remain",
-            "one component, no detached island",
-            f"beside the body of area {parts[0].area:.4g} nm^2: {others}",
+            criterion="loop topology",
+            measured=f"{len(parts)} components remain",
+            threshold="one component, no detached island",
+            where=f"beside the body of area {parts[0].area:.4g} nm^2: {others}",
+            location_nm=(parts[1].centroid.x, parts[1].centroid.y),
+            numbers={
+                "parts": len(parts),
+                "body_area_nm2": parts[0].area,
+                "part_area_nm2": parts[1].area,
+                "r_nm": parts[1].centroid.x,
+                "z_nm": parts[1].centroid.y,
+            },
             case_paths=("geometry.contour.isolevel",),
         )
     body = parts[0]
@@ -324,10 +363,11 @@ def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:
     simplified = Polygon(loop).simplify(tolerance_nm, preserve_topology=True)
     if not isinstance(simplified, Polygon) or simplified.is_empty:
         raise ContourGateError(
-            "validity",
-            f"simplification at {tolerance_nm} nm left {simplified.geom_type}",
-            "one polygon",
-            "over the whole loop",
+            criterion="validity",
+            measured=f"simplification at {tolerance_nm} nm left {simplified.geom_type}",
+            threshold="one polygon",
+            where="over the whole loop",
+            numbers={"tolerance_nm": tolerance_nm},
             case_paths=("geometry.contour.isolevel", "geometry.contour.simplify_tol_nm"),
         )
     return exterior(simplified)
@@ -432,10 +472,11 @@ def condition(
     loops = extract_loops(mean, r_nm, z_nm, isolevel)
     if not loops:
         raise ContourGateError(
-            "loop topology",
-            f"the map has no closed contour at isolevel {isolevel}",
-            "one closed loop",
-            f"over the whole grid, whose largest value is {float(np.max(mean)):.4g}",
+            criterion="loop topology",
+            measured=f"the map has no closed contour at isolevel {isolevel}",
+            threshold="one closed loop",
+            where=f"over the whole grid, whose largest value is {float(np.max(mean)):.4g}",
+            numbers={"isolevel": isolevel, "largest": float(np.max(mean))},
             case_paths=("geometry.contour.isolevel",),
         )
     steps: dict[str, Canonicalisable] = {}
@@ -512,11 +553,15 @@ def measure(
         where = _at(*location) if location is not None else "over the loop"
         failures.append(
             ContourGateError(
-                "validity and simplicity",
-                f"the loop is not simple ({reason})",
-                "a simple ring",
-                where,
+                criterion="validity and simplicity",
+                measured=f"the loop is not simple ({reason})",
+                threshold="a simple ring",
+                where=where,
                 location_nm=location,
+                numbers={
+                    "vertices": len(points),
+                    **({} if location is None else {"r_nm": location[0], "z_nm": location[1]}),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -534,11 +579,17 @@ def measure(
     if not axis_r >= h_c:
         failures.append(
             ContourGateError(
-                "loop topology",
-                f"the loop comes within {axis_r:.4g} nm of the axis",
-                f"a clearance of h_c = {h_c} nm",
-                _at(axis_r, float(points[nearest, 1])),
+                criterion="loop topology",
+                measured=f"the loop comes within {axis_r:.4g} nm of the axis",
+                threshold=f"a clearance of h_c = {h_c} nm",
+                where=_at(axis_r, float(points[nearest, 1])),
                 location_nm=(axis_r, float(points[nearest, 1])),
+                numbers={
+                    "clearance_nm": axis_r,
+                    "h_c_nm": h_c,
+                    "r_nm": axis_r,
+                    "z_nm": float(points[nearest, 1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -555,11 +606,17 @@ def measure(
     if not lengths[edge] >= h_c:
         failures.append(
             ContourGateError(
-                "minimum vertex spacing",
-                f"an edge is {float(lengths[edge]):.4g} nm long",
-                f">= h_c = {h_c} nm",
-                _at(float(middle[0]), float(middle[1])),
+                criterion="minimum vertex spacing",
+                measured=f"an edge is {float(lengths[edge]):.4g} nm long",
+                threshold=f"an edge of at least h_c = {h_c} nm",
+                where=_at(float(middle[0]), float(middle[1])),
                 location_nm=(float(middle[0]), float(middle[1])),
+                numbers={
+                    "length_nm": float(lengths[edge]),
+                    "h_c_nm": h_c,
+                    "r_nm": float(middle[0]),
+                    "z_nm": float(middle[1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -575,11 +632,21 @@ def measure(
     if not sizes[pinch] > FEATURE_FACTOR * h_c:
         failures.append(
             ContourGateError(
-                "minimum local feature size",
-                f"{float(sizes[pinch]):.4g} nm",
-                f"> {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm",
-                _at(float(points[pinch, 0]), float(points[pinch, 1])),
+                criterion="minimum local feature size",
+                measured=f"{float(sizes[pinch]):.4g} nm",
+                threshold=(
+                    f"a feature size above {FEATURE_FACTOR:g} h_c = {FEATURE_FACTOR * h_c:.4g} nm"
+                ),
+                where=_at(float(points[pinch, 0]), float(points[pinch, 1])),
                 location_nm=(float(points[pinch, 0]), float(points[pinch, 1])),
+                numbers={
+                    "size_nm": float(sizes[pinch]),
+                    "factor": FEATURE_FACTOR,
+                    "h_c_nm": h_c,
+                    "bound_nm": FEATURE_FACTOR * h_c,
+                    "r_nm": float(points[pinch, 0]),
+                    "z_nm": float(points[pinch, 1]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -597,10 +664,15 @@ def measure(
     if not np.any(measured):
         failures.append(
             ContourGateError(
-                "radius profile",
-                "no mid-plane between z nodes crosses the loop",
-                "at least one plane",
-                "over the loop's z extent",
+                criterion="radius profile",
+                measured="no mid-plane between z nodes crosses the loop",
+                threshold="at least one plane",
+                where="over the loop's z extent",
+                numbers={
+                    "planes": len(planes),
+                    "loop_low_z_nm": float(points[:, 1].min()),
+                    "loop_high_z_nm": float(points[:, 1].max()),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -623,24 +695,42 @@ def measure(
     if not margin[low] >= -h_c:
         failures.append(
             ContourGateError(
-                "radius profile",
-                f"the lumen radius {float(lumen[low]):.4f} nm lies {float(-margin[low]):.4g} nm "
-                f"inside the probe radius {float(probe[low]):.4f} nm",
-                f"r_c - R_p >= -h_c = {-h_c} nm",
-                _at(float(lumen[low]), float(planes[low])),
+                criterion="radius profile",
+                measured=(
+                    f"the lumen lies {float(-margin[low]):.4g} nm inside the probe radius "
+                    f"{float(probe[low]):.4f} nm"
+                ),
+                threshold=f"r_c - R_p >= -h_c = {-h_c} nm",
+                where=_at(float(lumen[low]), float(planes[low])),
                 location_nm=(float(lumen[low]), float(planes[low])),
+                numbers={
+                    "inside_nm": float(-margin[low]),
+                    "probe_nm": float(probe[low]),
+                    "h_c_nm": h_c,
+                    "r_nm": float(lumen[low]),
+                    "z_nm": float(planes[low]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
     if not margin[high] <= BAND_HIGH_NM:
         failures.append(
             ContourGateError(
-                "radius profile",
-                f"the lumen radius {float(lumen[high]):.4f} nm lies {float(margin[high]):.4g} nm "
-                f"outside the probe radius {float(probe[high]):.4f} nm",
-                f"r_c - R_p <= {BAND_HIGH_NM} nm",
-                _at(float(lumen[high]), float(planes[high])),
+                criterion="radius profile",
+                measured=(
+                    f"the lumen lies {float(margin[high]):.4g} nm outside the probe radius "
+                    f"{float(probe[high]):.4f} nm"
+                ),
+                threshold=f"r_c - R_p <= {BAND_HIGH_NM} nm",
+                where=_at(float(lumen[high]), float(planes[high])),
                 location_nm=(float(lumen[high]), float(planes[high])),
+                numbers={
+                    "outside_nm": float(margin[high]),
+                    "probe_nm": float(probe[high]),
+                    "bound_nm": BAND_HIGH_NM,
+                    "r_nm": float(lumen[high]),
+                    "z_nm": float(planes[high]),
+                },
                 case_paths=("geometry.contour.isolevel",),
             )
         )
@@ -744,8 +834,8 @@ def _specs(inputs: StageInputs) -> tuple[Contour, Density]:
     resolved = inputs.resolved
     if resolved.contour is None or resolved.density is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 4 has no map "
-            "to contour",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 4 has "
+            "no map to contour. Add a structure: section.",
             case_paths=("structure",),
         )
     return resolved.contour, resolved.density
@@ -786,6 +876,20 @@ def probe_radius_edits(resolved: ResolvedCase) -> tuple[RadiusEdit, ...]:
     )
 
 
+_RECORDED: tuple[str, ...] = (
+    "isolevel",
+    "smoothing",
+    "simplify_tol_nm",
+    "h_c_nm",
+    "vertex_count",
+    "min_vertex_spacing_nm",
+    "min_feature_size_nm",
+    "holes_filled",
+    "band",
+    "constriction",
+)
+
+
 class ContourStage:
     """Stage 4: stage 3's (r, z) mean to a conditioned, gated profile loop."""
 
@@ -798,6 +902,10 @@ class ContourStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the contour's level, smoothing and measures the manifest records."""
+        return ManifestRecord(contour=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> ProfileArtefact:
         """Return the artefact key from the block, h, the constants and stages 1 and 3."""

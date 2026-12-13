@@ -19,6 +19,7 @@ from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
 from nanopnp.io.artefact import ReducedArtefact
 from nanopnp.io.case import UnsupportedCaseSection
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.symmetry.reduce import DETREND, HARMONICS, PAYLOAD_NAME, reduce_map
 
@@ -33,8 +34,8 @@ def reduction_parameters(inputs: StageInputs) -> dict[str, Canonicalisable]:
     resolved = inputs.resolved
     if resolved.structure is None or resolved.density is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 3 has no point "
-            "group to reduce by",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 3 has "
+            "no point group to reduce by. Add a structure: section.",
             case_paths=("structure",),
         )
     return {
@@ -43,6 +44,15 @@ def reduction_parameters(inputs: StageInputs) -> dict[str, Canonicalisable]:
         "detrend": DETREND,
         "harmonics": HARMONICS,
     }
+
+
+_RECORDED: tuple[str, ...] = (
+    "n",
+    "bins",
+    "unresolved_radius_nm",
+    "maximum",
+    "payload_digest",
+)
 
 
 class SymmetryStage:
@@ -57,6 +67,10 @@ class SymmetryStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the reduction's order, bins and digest the manifest records."""
+        return ManifestRecord(reduction=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> ReducedArtefact:
         """Return the artefact key from n, the bin width, the methods and stage 2's hash."""

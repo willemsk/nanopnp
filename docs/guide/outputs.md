@@ -1,62 +1,157 @@
 # Outputs and quantities
 
-`outputs:` in the case selects what a run reports. The extraction is one calculation (NUM-27), so
-quantities reported together always come from the same solution by the same route.
+The `outputs:` list in your case file selects which quantities `nanopnp` extracts and reports. All
+scalar outputs are extracted in a single pass from the same converged solution so reported numbers
+are always mutually consistent.
 
-| `outputs:` entry | Reports | Where |
+| `outputs:` entry | What it reports | Where it is written |
 |---|---|---|
-| `current` | `current_A`, per-species `currents_A`, `conductance_S` | `run.json`, and printed |
-| `transport_numbers` | `transport_number`, the cation fraction of the current, and `currents_A` | as above |
-| `eof_rate` | `eof_m3_s`, the electro-osmotic volume flow rate | as above |
-| `rectification` | the ratio of the current magnitudes at opposite biases | a sweep's `dataset.json` (below) |
-| `analyte_force` | the axial force on an embedded analyte, by more than one route (§6.7) | as above |
-| `fields` | the solution fields as XDMF with HDF5 heavy data (IF-07) | the report artefact, listed under `file` |
+| `current` | `current_A`, per-species `currents_A`, and `conductance_S` | `run.json` and stdout |
+| `transport_numbers` | `transport_number` (cation fraction of total current) and `currents_A` | `run.json` and stdout |
+| `eof_rate` | `eof_m3_s` (electro-osmotic volume flow rate) | `run.json` and stdout |
+| `rectification` | Ratio of current magnitudes at opposite biases (`+V` vs `−V`); requires `current` | Sweep `dataset.json` |
+| `reversal_potential` | `reversal_potential_V` (zero-current bias found from the converged state), `electrode_offset_V`, and `reversal_search`; requires unequal reservoirs | `run.json` and stdout |
+| `reversal_crossing` | Zero-current bias linearly interpolated across sweep bias points; requires unequal reservoirs | Sweep `dataset.json` (`reversal`, `reversal_notes`) |
+| `mesh_error` | Convergence order, discretisation error bar, and verdict per quantity; invoked by `nanopnp mesh-error` | Sweep `dataset.json` (`mesh_error`, `mesh_error_notes`; see [Sweeps](sweeps.md#the-mesh-error)) |
+| `slope_conductance` | Differential conductance `slope_conductance_S` and step size `slope_step_V` | `run.json` and stdout |
+| `analyte_force` | Axial force on an embedded analyte computed by multiple routes | `run.json` and stdout |
+| `fields` | 2D spatial solution fields written during the report stage ([below](#exported-fields)) | Report artefact (`file`) |
 
-Every run also records the bias and the route agreement (below). It records how many times the
-concentration clamp of PHY-13 was active, and, where a stabilisation mode is on, that mode's own
-contribution to each current. These are the context that makes the quantities readable.
+Every run also records the applied bias, the dual-route current agreement (below), how many times
+concentration clamping was triggered, and (when stabilisation is active) the stabilisation
+contribution to each species' current.
 
 ## Sign convention
 
-The current is referenced to the grounded electrode: `boundary_conditions.ground`, `cis` by
-default, with the bias applied to the other one. With `ground: cis`, a positive bias drives a
-positive current, and the conductance `I / V` is positive at either sign of the bias (NUM-24).
+Current is referenced to the grounded electrode (`boundary_conditions.ground`, which defaults to
+`cis`), with the bias applied to the opposite electrode. Under `ground: cis`, a positive applied
+bias drives a positive ionic current, so conductance `I / V` is positive at both positive and
+negative biases.
 
-## Two routes to the current
+## Dual-route current verification
 
-The ionic current is extracted twice, by the domain-indicator form (NUM-24) and by the variational
-reaction flux (NUM-25), and the two must agree to a declared tolerance, species by species (NUM-26,
-QR-04). If they do not, one of them is wrong and there is no telling which from the numbers, so no
-current is reported and the run exits with code `4`. Each run records the pair and their relative
-difference under `route_agreement`. The agreement is relative, so a run at exactly zero bias, where
-the current is zero and both routes return round-off, fails it. Use a small nonzero bias instead.
+`nanopnp` extracts every species' ionic current through **two independent finite-element routes**:
+a domain-indicator functional and a variational reaction flux. Both routes must agree species by
+species within tolerance before a result is accepted. If they disagree, `nanopnp` aborts with exit
+code `4` rather than reporting an untrustworthy current. Both values and their relative discrepancy
+are stored under `route_agreement`.
 
-The current is never taken from a cross-section integral of the flux: on a continuous finite-element
-space that route converges more slowly and depends on where the cut is placed
-(`knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md`).
+Because this check is relative, an exactly zero bias on symmetric reservoirs (where true current is
+zero and both routes return floating-point noise) will fail—use a small nonzero bias instead. Under
+unequal reservoirs, a nonzero diffusion/electrode current flows even at zero bias, so `bias_V: 0`
+works cleanly there (see below).
+
+`nanopnp` intentionally avoids integrating flux across a 1D cross-section cut: on continuous
+finite-element spaces, cutline flux integrals converge slowly and depend sensitively on where the
+cut is placed (see the
+[flux trap note](../_generated/model/knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md)).
+
+## Unequal reservoirs
+
+When `electrolyte.trans_concentration_M` is set ([Case files](case-files.md#unequal-reservoirs)),
+four output details change to match asymmetric electrophysiology:
+
+- **Chord conductance is `null`.** Simple `I / V_bias` diverges at zero bias and flips sign across
+  the reversal potential. Request `slope_conductance` instead to compute the differential
+  conductance `G_d = (I(V + δ) − I(V − δ)) / (2δ)` with `δ = 1 mV` via two warm-started solves
+  (available for equal reservoirs too).
+- **Transport number works at zero bias** (where genuine junction/electrode current flows), and
+  returns `null` very close to the reversal potential (when total current drops below `10⁻³` of the
+  summed species currents, where the ratio would amplify solver noise).
+- **Dual-route agreement scales by the larger of `|I|` and the largest single-species current**, so
+  valid runs near the reversal potential (where opposing ion currents cancel) are checked cleanly.
+- **Electrode offset is included in the bias.** Applied bias represents the voltage between Ag/AgCl
+  electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` enters the solution potential
+  difference. The reported `reversal_potential_V` is the full electrode-to-electrode reversal bias
+  (junction potential plus electrode offset); subtract `electrode_offset_V` when comparing against
+  literature values that already removed the electrode offset. Because concentrations stand in for
+  activities, expect a few millivolts difference at molar concentrations (see
+  [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)).
+
+**Finding the reversal potential:**
+- `reversal_potential` runs a secant search from the converged run (typically 3–10 warm solves, up
+  to 20, capped at 25 mV per step, stopping within `rtol · V_T`). Start within ~0.4 V of the
+  expected reversal potential; iterates are saved in `reversal_search`, and a search where current
+  fails to increase with bias is refused, reporting its iterates.
+- `reversal_crossing` performs no extra solves—instead, it linearly interpolates zero crossings of
+  `current_A` across sweep bias points and records `reversal` and `reversal_notes` in
+  `dataset.json`.
 
 ## Exported fields
 
-With `fields` among the outputs, the report stage writes two XDMF files with HDF5 heavy data:
-`fields_omega` over the whole domain and `fields_omega_w` over the fluid alone. A concentration of
-zero inside a wall would look like a converged depletion, so fluid fields are never padded over a
-solid. Values are SI, at the P2 node set, with each unit in the attribute's name: `phi_V`,
-`c_<species>_mol_m3`, `u_m_s`, `p_Pa`, and `wall_distance_nm`. Coordinates are in nm. The
-azimuthal `2π` is not applied, because exported fields are pointwise (the IF-07 NOTE). ParaView and
-meshio read them; [example 04](../_generated/examples/04-python-api.md) does so from Python.
+Export any completed run's 2D spatial fields—along with an exact copy of its `case.yaml`—for
+inspection in ParaView, `meshio`, or Python:
+
+```console
+$ nanopnp run quickstart.case.yaml --store store --run-dir run
+$ nanopnp export run --store store
+```
+
+`nanopnp export <run>` writes into `<run>/export` (or `--out <dir>`), reading the solved state from
+`--store` (default store if omitted). It prints each written path (`export <path>`) and each
+species' wall-current diagnostic (`wall <species> <share>`); pass `--json` for machine-readable
+output. From Python, call `RunData.export()`
+([Export a run's fields](python.md#export-a-runs-fields)). Adding `fields` to `outputs:` in the
+case file writes the same files automatically during the `report` stage.
+
+Each export contains:
+
+- `fields_omega` (whole domain, including solid protein and membrane) and `fields_omega_w` (fluid
+  domain only—concentrations and velocities are never padded with misleading zeros inside solid
+  walls);
+- `case.yaml` (exact copy from the run directory).
+
+Included point and cell fields use SI units with explicit unit suffixes in their names (coordinates
+in nm): `phi_V`, `c_<species>_mol_m3`, `u_m_s`, `p_Pa`, `j_<species>_A_m2`, `rho_fixed_C_m3`,
+`wall_distance_nm`, plus cell-wise `material_id` and `eps_r`. Vector fields carry `(r, z, 0)`
+components for 3D viewers, and pointwise fields are not multiplied by `2π`. Export metadata
+(`schema: nanopnp/export/v0.8`) records the model, materials, nondimensionalisation scales, each
+field's polynomial order and `logarithmic` flag, and `wall_current_A`.
+
+### Interpolation and file formats
+
+- **Second-order elements (default):** Exported as XDMF + HDF5 using 6-node quadratic triangles
+  (vertices plus edge midpoints), which represent the solved P2 fields exactly. ParaView and
+  `meshio` load them natively.
+- **Third-order elements (`P3`):** Exported as VTK Unstructured Grid (`.vtu`) with 10-node cubic
+  triangles plus a canonical JSON sidecar (`<stem>.json`, readable via
+  `nanopnp.post.export.read_export_metadata`), because XDMF does not support 10-node triangles.
+  Exporting into a directory containing the other format removes the stale pair automatically.
+
+In ParaView/VTK, raise *Nonlinear Subdivision Level* to 1 or higher so curved/quadratic fields are
+sampled at edge midpoints rather than corners alone. For runs solved in log-concentration mode
+(`logarithmic: true`), values agree exactly at all nodes while viewers interpolate `c` rather than
+`ln c` between nodes. See
+[Exported fields in VTK and ParaView](../_generated/model/knowledge/07-software-stack/exported-fields-in-vtk-and-paraview.md)
+for viewer tips.
+
+### Wall-normal current diagnostic {#the-current-into-the-wall}
+
+The exported current density `j_<species>_A_m2` is useful for visualising streamlines, arrows, and
+cutlines, but remember that reported scalar currents never read it (see
+[Species current density](python.md#a-species-current-density)). Although the physical model
+enforces zero flux across the pore wall, discrete flux sampling right next to a highly charged wall
+retains a cancellation error between large drift and diffusion terms that shrinks as the wall mesh
+is refined.
+
+`nanopnp` quantifies this visual artefact by integrating `2π ∫ |j_i · n| r ds` along the `wall`
+boundary as `wall_current_A`, and reports its ratio to the species' total current via
+`nanopnp export` and `RunData.wall_current_shares()`. This diagnostic never alters or gates the
+reported scalar currents—it simply tells you how well your wall mesh resolves the local flux vector
+map. On example 02's charged pore, the Na⁺/Cl⁻ wall-current share drops from 9.5 % / 5.1 % at
+`wall_h_nm = 0.35 nm`, to 2.2 % / 1.7 % at `0.1 nm`, to 0.86 % / 0.72 % at `0.05 nm`.
 
 ## Figures
 
-`nanopnp plot` draws the figure of a stage to a PNG, SVG or PDF file; the suffix of `--out` names the
-format. It needs the `plot` extra.
+With the `plot` extra installed, `nanopnp plot` renders publication-ready figures directly from a
+run directory, case file, or sweep directory to PNG, SVG, or PDF (chosen by the `--out` extension):
 
 ```console
 $ nanopnp plot run solve --out solve.png
 $ nanopnp plot quickstart.case.yaml mesh --out mesh.svg --store store
 ```
 
-The first argument is a run directory, a case file or a sweep directory. A run draws its solve by
-default; a case file needs the stage named, and its upstream stages are served from the store or
-computed. A sweep directory draws its collected dataset and takes no stage. Every stage has a figure
-except `case` and `report`; `nanopnp stage --list` lists the stages. In Python the same figures are
-methods of the result ([The Python interface](python.md#draw-its-figures)).
+For a run directory, `solve` is plotted by default; for a case file, specify the stage name (any
+stage except `case` and `report`); for a sweep directory, omit the stage name to plot the collected
+dataset. In Python, the same plots are available directly as methods on `RunResult` and
+`SweepResult` ([Plotting figures](python.md#draw-its-figures)).

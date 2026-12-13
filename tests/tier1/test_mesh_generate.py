@@ -26,13 +26,14 @@ from nanopnp.io.artefact import StageInputs
 from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import read
 from nanopnp.mesh.generate import WallSizeGateError, generate
-from nanopnp.mesh.ingest import MeshStage, MeshVocabularyError, deployed_mesh
+from nanopnp.mesh.ingest import MeshVocabularyError, deployed_mesh
 from nanopnp.mesh.quality import QUALITY_FLOOR
 from nanopnp.mesh.sizing import case_debye_record
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: coarse
 inputs:
   profile: {{path: {path}}}
@@ -164,7 +165,7 @@ def test_ver53_a_shared_mesh_reports_each_run_its_own_debye_length(
 
 def test_ver53_a_consumer_without_the_stage_6_artefact_is_refused(workspace: Path) -> None:
     resolved = resolve(loads_case(_case_text(workspace)))
-    with pytest.raises(UnknownNameError, match=r"run the pipeline through 'mesh' first"):
+    with pytest.raises(UnknownNameError, match=r"Run the pipeline through 'mesh' first"):
         deployed_mesh(resolved, None)
 
 
@@ -174,7 +175,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())
@@ -232,8 +233,8 @@ def test_ver53_the_wall_gate_fires_when_the_wall_field_is_withheld(
     message = str(caught.value)
     assert "mean wall segment length" in message
     assert "x the 1.00000 nm target" in message
-    assert "midpoint (r, z) = (" in message
-    assert caught.value.where.startswith("the longest being wall segment")
+    assert "at (r, z) = (" in message
+    assert caught.value.where.startswith("longest segment")
 
 
 def test_ver53_a_generated_mesh_without_a_protein_permittivity_is_refused(

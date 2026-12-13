@@ -77,7 +77,7 @@ def test_ver46_06_the_deposited_entry_is_refused_by_the_orientation_gate(
     assert result.returncode == 4
     assert result.stdout == ""
     found = re.search(
-        r"orientation gate: the detected axis is ([\d.]+) degrees from the file's z against a "
+        r"Orientation gate: the detected axis is ([\d.]+) degrees from the file's z, against a "
         r"limit of ([\d.]+)",
         result.stderr,
     )

@@ -48,19 +48,20 @@ def test_singular_forms_are_integrated_at_order_three_or_better() -> None:
 # QR-12, VER-07
 def test_a_non_finite_integral_aborts_with_the_quantity_named(axis_mesh: ngs.Mesh) -> None:
     measures = Measures(symmetry="axisymmetric", element_order=2)
-    with pytest.raises(ComputedValueError, match=r"hoop-strain term.*NUM-07"):
+    with pytest.raises(ComputedValueError, match=r"hoop-strain term.*1/r factor") as raised:
         measures.integrate(
             ngs.CF(1.0) / (ngs.x - ngs.x),
             axis_mesh,
             singular=False,
             what="hoop-strain term",
         )
+    assert raised.value.rule == ("NUM-07",)
 
 
 # NUM-07
 def test_bonus_intorder_cannot_be_passed_behind_the_guarantee() -> None:
     measures = Measures()
-    with pytest.raises(InvalidValueError, match="pass extra_order"):
+    with pytest.raises(InvalidValueError, match="Pass extra_order"):
         measures.volume(ngs.CF(1.0), bonus_intorder=5)
 
 

@@ -3,14 +3,28 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from nanopnp.core.errors import worded
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.defaults import DEFAULT_PORE_RADIUS_NM
+from nanopnp.geometry.gate import RegionGateError
 from nanopnp.geometry.outlines import RegionOutlines
+from nanopnp.geometry.shapes import (
+    MOUTH,
+    PORE_SHAPES,
+    drawn_region,
+    edge_lines,
+    face_loop,
+    numbers_of,
+    outline_region,
+    reservoir_faces,
+    wall_of,
+)
 from nanopnp.geometry.tolerance import TOL_NM
 from nanopnp.io.artefact import REGION_SCHEMA
 from nanopnp.io.case import Pore
@@ -18,7 +32,10 @@ from nanopnp.io.case import Pore
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Shape
 
-MOUTH = "interface"
+__all__ = ["DRAWN_AREA_RTOL", "MOUTH", "CylinderPore", "IdealisedRegionRecord"]
+
+DRAWN_AREA_RTOL = 1e-9
+"""How far a drawing's face areas may move from its record's before it is refused."""
 
 
 @dataclass(frozen=True)
@@ -54,19 +71,8 @@ class CylinderPore:
             .Face()
         )
         membrane.name = "membrane"
-        reservoirs = []
-        for side, sign in (("cis", 1.0), ("trans", -1.0)):
-            centre_z = sign * half
-            disc = occ.WorkPlane().Circle(0.0, centre_z, radius).Face()
-            box = (
-                occ.MoveTo(0, centre_z).Rectangle(radius, radius).Face()
-                if sign > 0
-                else occ.MoveTo(0, centre_z - radius).Rectangle(radius, radius).Face()
-            )
-            half_disc = disc * box
-            half_disc.name = side
-            reservoirs.append(half_disc)
-        return lumen, membrane, reservoirs[0], reservoirs[1]
+        cis, trans = reservoir_faces(self.membrane_thickness_nm, self.reservoir_radius_nm)
+        return lumen, membrane, cis, trans
 
     def name_edges(self, shape: Shape) -> None:
         """Name every unnamed edge of ``shape`` by its centre of mass, in place."""
@@ -148,6 +154,13 @@ class CylinderPore:
         return glued
 
 
+def _lumen_line(loop: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    # The lumen as the outline writes it: from the trans end of the axis round to its cis end.
+    while len(loop) > 2 and abs(loop[-1][0]) < TOL_NM and abs(loop[-2][0]) < TOL_NM:
+        loop = loop[:-1]
+    return loop
+
+
 class IdealisedRegionRecord(BaseModel):
     """Stage 5's artefact for an idealised pore: its declaration and what its shape measured."""
 
@@ -159,14 +172,74 @@ class IdealisedRegionRecord(BaseModel):
     reservoir_radius_nm: float
     face_areas_nm2: dict[str, float] = Field(default_factory=dict)
     edge_counts: dict[str, int] = Field(default_factory=dict)
+    wall_nm: list[tuple[float, float]] | None = None
 
     def geometry(self) -> CylinderPore:
         """Return the cylinder the record declares."""
         return CylinderPore(
-            pore_radius_nm=self.pore.radius_nm,
+            pore_radius_nm=numbers_of(self.pore)["radius_nm"],
             membrane_thickness_nm=self.membrane_thickness_nm,
             reservoir_radius_nm=self.reservoir_radius_nm,
         )
+
+    def shape(self, *, name_mouths: bool = True) -> Shape:
+        """Return the region's glued, fully named shape, unmeshed.
+
+        An outline's record is drawn from its ``wall_nm`` alone, with no extension loaded; a
+        drawing's is drawn again through its registration.
+
+        Parameters
+        ----------
+        name_mouths
+            Name the two seams where the lumen meets a reservoir ``interface``; a drawing keeps
+            the names its package gave them.
+
+        Raises
+        ------
+        RegionGateError
+            If a drawing no longer measures as the record does.
+        """
+        if self.wall_nm is not None:
+            return outline_region(
+                self.wall_nm,
+                self.membrane_thickness_nm,
+                self.reservoir_radius_nm,
+                name_mouths=name_mouths,
+            )
+        entry = PORE_SHAPES.get(self.pore.shape)
+        if entry.draw is not None:
+            return self._drawn()
+        if entry.outline is not None:
+            wall = wall_of(self.pore, self.membrane_thickness_nm, self.reservoir_radius_nm)
+            return outline_region(
+                wall, self.membrane_thickness_nm, self.reservoir_radius_nm, name_mouths=name_mouths
+            )
+        return self.geometry().shape(name_mouths=name_mouths)
+
+    def _drawn(self) -> Shape:
+        shape = drawn_region(self.pore, self.membrane_thickness_nm, self.reservoir_radius_nm)
+        if not self.face_areas_nm2:
+            return shape
+        areas = {str(face.name): float(face.mass) for face in shape.faces}
+        counts = Counter(str(edge.name) for edge in set(shape.edges))
+        moved = sorted(
+            name
+            for name in {*areas, *self.face_areas_nm2}
+            if not math.isclose(
+                areas.get(name, 0.0), self.face_areas_nm2.get(name, 0.0), rel_tol=DRAWN_AREA_RTOL
+            )
+        )
+        if moved or dict(counts) != self.edge_counts:
+            raise RegionGateError(
+                criterion=f"pore shape {self.pore.shape!r} drawing",
+                measured=f"the areas of {', '.join(moved)}"
+                if moved
+                else f"the edge counts {worded(dict(counts))}",
+                threshold=f"the record's areas to {DRAWN_AREA_RTOL:g} relative and its edge counts",
+                where="in the whole region, whose drawing has changed since the record",
+                case_paths=("geometry.pore.shape",),
+            )
+        return shape
 
     @property
     def is_idealised(self) -> bool:
@@ -184,20 +257,37 @@ class IdealisedRegionRecord(BaseModel):
         return 0.0
 
     def outlines_nm(self) -> RegionOutlines:
-        """Return the lumen's and the membrane's rectangles in nm."""
+        """Return the lumen's and the membrane's outlines and the lumen's wall lines in nm."""
         import numpy as np
 
-        radius = self.pore.radius_nm
         half = 0.5 * self.membrane_thickness_nm
         outer = self.reservoir_radius_nm
+        if self.wall_nm is None and PORE_SHAPES.get(self.pore.shape).draw is not None:
+            shape = self.shape()
+            return RegionOutlines(
+                pore_nm=np.array(_lumen_line(face_loop(shape, "electrolyte"))),
+                membrane_nm=np.array(face_loop(shape, "membrane")),
+                exclusion_nm=None,
+                membrane_half_thickness_nm=half,
+                membrane_centre_z_nm=0.0,
+                reservoir_radius_nm=outer,
+                z_extent_nm=(-half, half),
+                wall_nm=tuple(np.array(line) for line in edge_lines(shape, "wall")),
+            )
+        if self.wall_nm is not None:
+            wall = [(float(r), float(z)) for r, z in self.wall_nm]
+        else:
+            radius = numbers_of(self.pore)["radius_nm"]
+            wall = [(radius, -half), (radius, half)]
         return RegionOutlines(
-            pore_nm=np.array([(0.0, -half), (radius, -half), (radius, half), (0.0, half)]),
-            membrane_nm=np.array([(radius, -half), (outer, -half), (outer, half), (radius, half)]),
+            pore_nm=np.array([(0.0, -half), *wall, (0.0, half)]),
+            membrane_nm=np.array([wall[0], (outer, -half), (outer, half), *reversed(wall[1:])]),
             exclusion_nm=None,
             membrane_half_thickness_nm=half,
             membrane_centre_z_nm=0.0,
             reservoir_radius_nm=outer,
             z_extent_nm=(-half, half),
+            wall_nm=(np.array(wall),),
         )
 
     def summary(self) -> dict[str, Canonicalisable]:
@@ -208,4 +298,7 @@ class IdealisedRegionRecord(BaseModel):
             "reservoir_radius_nm": self.reservoir_radius_nm,
             "face_areas_nm2": dict(sorted(self.face_areas_nm2.items())),
             "edge_counts": dict(sorted(self.edge_counts.items())),
+            **(
+                {} if self.wall_nm is None else {"wall_nm": [list(point) for point in self.wall_nm]}
+            ),
         }

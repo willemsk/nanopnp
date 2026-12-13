@@ -2,21 +2,24 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+from nanopnp import Case, Session
 from nanopnp.core import stages
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.stages import (
     StageDescription,
     create,
     describe,
-    register,
     walk_order,
 )
-from nanopnp.io.artefact import StageInputs
+from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.case import Density, Geometry
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, loads_case, resolve
 from nanopnp.pipeline.run import (
     UnknownStageError,
@@ -101,10 +104,13 @@ def _description(**facts: object) -> StageDescription:
 
 
 @pytest.fixture
-def scratch_registry(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
-    copy = dict(stages._REGISTRY)
-    monkeypatch.setattr(stages, "_REGISTRY", copy)
-    return copy  # type: ignore[return-value]
+def scratch_registry() -> Iterator[None]:
+    with stages.STAGES.scoped():
+        yield
+
+
+def register(description: StageDescription, target: str) -> None:
+    stages.STAGES.register(description.name, stages.StageEntry(description, target))
 
 
 # -- the protocol -------------------------------------------------------------
@@ -188,7 +194,7 @@ def test_ver64_each_optional_input_is_one_a_case_drops() -> None:
 
 
 def test_ver64_a_stage_whose_case_drops_a_required_input_is_not_walked(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(_description(inputs=("case", "contour")), "nanopnp.external:ExternalStage")
     profile = _shipped_cases()["profile"]
@@ -201,7 +207,7 @@ def test_ver64_a_stage_whose_case_drops_a_required_input_is_not_walked(
 
 
 def test_ver64_a_stage_walks_without_an_optional_input_its_case_drops(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(
         _description(inputs=("case", "contour"), optional_inputs=("contour",)),
@@ -215,11 +221,11 @@ def test_ver64_a_stage_walks_without_an_optional_input_its_case_drops(
 
 def test_ver64_the_walk_is_registration_order_with_the_case_first() -> None:
     assert walk_order() == WALK
-    assert walk_order() != tuple(d.name for d in stages.registered_stages())
+    assert walk_order() != tuple(d.name for d in stages.descriptions())
 
 
 def test_ver64_a_stage_registered_later_is_walked_after_the_rest(
-    scratch_registry: dict[str, object],
+    scratch_registry: None,
 ) -> None:
     register(_description(), "nanopnp.external:ExternalStage")
     assert walk_order() == (*WALK, "external")
@@ -282,18 +288,32 @@ def _with_supplied_mesh(case: str) -> str:
 
 
 def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature() -> None:
-    from nanopnp.core.stages import ContributesDeviations, Forecastable, SolveReporting
+    from nanopnp.core.stages import (
+        ContributesDeviations,
+        Forecastable,
+        RecordsManifest,
+        SolveReporting,
+    )
 
     found = {stage.name: dict(stage.optional) for stage in stage_conformance()}
+    recorded = {"manifest_record": "(inputs)"}
     assert {name: members for name, members in found.items() if members} == {
-        "charge": {"deviations": "(inputs)"},
-        "mesh": {"deviations": "(inputs)", "forecast_parameters": "(inputs)"},
-        "solve": {"with_solve_hook": "(hook)"},
+        "structure": recorded,
+        "density": recorded,
+        "symmetry": recorded,
+        "contour": recorded,
+        "region": recorded,
+        "protonation": recorded,
+        "charge": {"deviations": "(inputs)", **recorded},
+        "mesh": {"deviations": "(inputs)", "forecast_parameters": "(inputs)", **recorded},
+        "solve": {"with_solve_hook": "(hook)", **recorded},
+        "qoi": recorded,
     }
     protocols = {
         "deviations": ContributesDeviations,
         "with_solve_hook": SolveReporting,
         "forecast_parameters": Forecastable,
+        "manifest_record": RecordsManifest,
     }
     for name in walk_order():
         stage = create(name)
@@ -307,3 +327,75 @@ def test_ver64_each_optional_member_a_stage_defines_has_its_protocols_signature(
     broken = {stage.name: stage for stage in stage_conformance(sources=sources)}
     assert not broken["charge"].conforms
     assert broken["mesh"].conforms
+
+
+# -- what a stage is handed ---------------------------------------------------
+
+
+def _stand_in(name: str) -> Artefact:
+    return Artefact(schema=describe(name).artefact_schema, parameters={"stand_in": name})
+
+
+@pytest.mark.parametrize(
+    ("stage", "missing"),
+    [
+        ("solve", "mesh"),
+        ("solve", "materials"),
+        ("charge", "mesh"),
+        ("qoi", "solve"),
+        ("qoi", "case"),
+        ("report", "solve"),
+        ("report", "case"),
+    ],
+)
+def test_ver64_a_stage_handed_less_than_it_reads_refuses_naming_the_artefact(
+    cylindrical_pore_case: Path, stage: str, missing: str
+) -> None:
+    resolved = (
+        _shipped_cases()["supplied-charge"]
+        if stage == "charge"
+        else resolve(load_case(cylindrical_pore_case))
+    )
+    optional = describe(stage).optional_inputs
+    upstream = {
+        name: _stand_in(name)
+        for name in describe(stage).inputs
+        if name != missing and name not in optional
+    }
+    with pytest.raises(UnknownNameError, match=f"needs the {missing!r} artefact"):
+        create(stage).key(StageInputs(resolved=resolved, upstream=upstream))
+
+
+def _transport_free(case: Case) -> Case:
+    return case.with_(
+        **{
+            "physics.model": "pnp",
+            "physics.flow": False,
+            "physics.variable_density": False,
+            "physics.inertia": False,
+            "physics.dielectric_gradient_forces": False,
+            "numerics.continuation": "none",
+            "outputs": ["current"],
+            "electrolyte.corrections": {
+                name: {"model": "none"}
+                for name in ("diffusivity", "mobility", "viscosity", "permittivity", "density")
+            }
+            | {"steric": {"model": "none"}},
+        }
+    )
+
+
+@pytest.mark.parametrize("mesh", ["supplied", "generated"])
+def test_ver64_the_inputs_a_session_hands_key_the_stage_as_the_walk_builds_it(
+    cylindrical_pore_case: Path, tmp_path: Path, mesh: str
+) -> None:
+    case = _transport_free(
+        Case.load(cylindrical_pore_case)
+        if mesh == "supplied"
+        else Case.cylinder(concentration_M=0.1, bias_V=0.02, maxh_nm=4.0, wall_h_nm=1.0)
+    )
+    session = Session(Store(tmp_path / "store"))
+    key = create("solve").key(session.inputs(case, "solve"))
+    assert not (tmp_path / "store" / "runs").exists()
+    built = session.run(case, upto="solve").artefacts["solve"]
+    assert key.hash == built.hash

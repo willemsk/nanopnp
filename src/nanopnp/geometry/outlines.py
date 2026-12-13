@@ -28,6 +28,9 @@ class RegionOutlines:
         idealised pore.
     z_extent_nm
         The pore's z extent.
+    wall_nm
+        An idealised pore's lumen wall, its edges named ``wall`` as lines from their lower ends;
+        empty for a structure's pore, whose wall is ``pore_nm``.
     """
 
     pore_nm: np.ndarray
@@ -37,12 +40,7 @@ class RegionOutlines:
     membrane_centre_z_nm: float
     reservoir_radius_nm: float
     z_extent_nm: tuple[float, float]
-
-    @property
-    def chord_nm(self) -> tuple[tuple[float, float], tuple[float, float]]:
-        """Return the membrane's inner edge: its outline's first and last points."""
-        first, last = self.membrane_nm[0], self.membrane_nm[-1]
-        return (float(first[0]), float(first[1])), (float(last[0]), float(last[1]))
+    wall_nm: tuple[np.ndarray, ...] = ()
 
 
 class Stage5Region(Protocol):

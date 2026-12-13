@@ -1,0 +1,314 @@
+// The scenes the shared views draw, part of the plugin interface, version 0 until nanopnp's v1.0. A
+// read that a view's subject names by `source` returns one; `nanopnp.gui.workbench.scenes` builds each
+// on the Python side, whose Pydantic heads mirror these declarations.
+//
+// A map's scene is a binary read (`Arrays`): its head is a `MapHead`, and every string a layer or a
+// bar holds where an array is meant names one of the read's arrays. Points are float32 pairs (r, z) in
+// nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in the display unit, NaN drawn clear; a
+// colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's, the equations' and the table's scenes
+// are JSON.
+//
+// Every number a view shows as text is the server's, in the user's figures and number style: the
+// page computes positions and axis ticks alone.
+
+/**
+ * What a map's colour bar shows: its quantity, its ends and their texts, and its two tables. A
+ * `surface` layer's bar offers the user its colour map and range, which the map sends as its source
+ * read's parameters `palette`, `low` and `high`.
+ */
+export interface Bar {
+  quantity: string;
+  unit: string;
+  low: number;
+  high: number;
+  low_text: string;
+  high_text: string;
+  /** Values beyond an end take the end's colour. */
+  clipped: boolean;
+  /** The arrays of its light and its dark theme's colour table. */
+  light: string;
+  dark: string;
+}
+
+/** A field's contour lines: each level in the display unit, and its text. */
+export interface Contours {
+  levels: number[];
+  texts: string[];
+}
+
+/** One label at a point of the plane. */
+export interface Label {
+  text: string;
+  at_nm: [number, number];
+}
+
+/** One layer of a map; `shown` is whether it is drawn as the map opens. */
+export type Layer = { id: string; title: string; shown: boolean } & (
+  | {
+      /** A field's nodal values on linear triangles, interpolated before they are coloured. */
+      kind: "surface";
+      points: string;
+      triangles: string;
+      values: string;
+      bar: string;
+      contours: Contours;
+    }
+  | {
+      /** One value per triangle: by `bar`'s table, or by `palette`'s colours where it is a category. */
+      kind: "cells";
+      points: string;
+      triangles: string;
+      values: string;
+      bar?: string;
+      palette?: string[];
+      legend?: string[];
+      /** Triangles' indices, uint32: those it holds keep their colours, the rest recede in grey. */
+      focus?: string | null;
+      /** Triangles' indices, uint32: those it holds stand edged over the rest, washed by the canvas. */
+      outlined?: string | null;
+    }
+  | {
+      /** One value per quad: `r` and `z` the quads' edges, n + 1 each; `values` `[nz, nr]`, a row per z. */
+      kind: "grid";
+      r: string;
+      z: string;
+      values: string;
+      bar: string;
+    }
+  | {
+      /**
+       * A polyline, or with `segments` each pair of points a segment of its own, drawn in `colour`,
+       * `#rrggbb`, where given and in its role's colour otherwise; `keyed` names it by its title, in
+       * that colour, in the map's key. `pick` names it to a pick: a click within 6 px of it, or `[`,
+       * `]` and Enter by keys, write `Marks.writes.pick` with it.
+       */
+      kind: "lines";
+      points: string;
+      segments: boolean;
+      role: string;
+      colour?: string | null;
+      keyed?: boolean;
+      pick?: string | null;
+    }
+  | {
+      /**
+       * A region's rings, each an outline or a hole; `pick` names it to a pick. Where `fill`, `#rrggbb`,
+       * is given, the region is filled in it under its rings and named in the map's key: `points` and
+       * `triangles` are the triangles of its area, even-odd.
+       */
+      kind: "regions";
+      rings: string[];
+      role: string;
+      pick?: string | null;
+      fill?: string | null;
+      points?: string | null;
+      triangles?: string | null;
+    }
+  | { kind: "points"; points: string; role: string; colours?: string[] }
+  | { kind: "labels"; labels: Label[] }
+);
+
+/** The head of a map's scene. */
+export interface MapHead {
+  title: string;
+  axes: [string, string];
+  /** `[r_low, r_high, z_low, z_high]` the map opens on, in nm. */
+  window_nm: [number, number, number, number];
+  layers: Layer[];
+  bars: Record<string, Bar>;
+  /**
+   * The read, `<plugin>/<name>`, that lists the map's `Marks`, called with the view's own parameters;
+   * absent where the map has none.
+   */
+  marks?: string;
+  /** The topics whose writes make the view read its scene again. */
+  topics: string[];
+  notes: string[];
+}
+
+/** The probes, cuts, an outline's vertices and the handles of a map, and the writes that move them. */
+export interface Marks {
+  /** Each probe and the server's value there, null outside the field. */
+  probes: { r_nm: number; z_nm: number; value: number | null; text: string }[];
+  /** A cut is the line at `axis` = `at_nm`. */
+  cuts: { id: string; axis: "r" | "z"; at_nm: number; text: string }[];
+  /**
+   * An outline's vertices in their order along it; `closed` joins the last to the first. `layer` names
+   * the scene's layer that draws the outline: the map hides it while a vertex is dragged and draws the
+   * outline's edges from these points, following the pointer, until the scene is read again. `chosen` is the index
+   * of the vertex the server holds chosen, which the map draws chosen; the page's own choice where absent.
+   */
+  vertices?: { points: [number, number][]; closed?: boolean; layer?: string | null; chosen?: number | null };
+  /**
+   * A handle is the segment at `axis` = `at_nm` over `span_nm` of the other axis, which moves along its axis
+   * alone: dragged, stepped by the arrow keys once `[` or `]` chose it, or moved by a click. `text` says its
+   * label and position.
+   */
+  handles?: { id: string; label: string; axis: "r" | "z"; at_nm: number; span_nm: [number, number]; text: string }[];
+  /**
+   * The writes, `<plugin>/<name>`, that place a probe, move a cut, a vertex or a handle, pick and clear; and that
+   * choose a vertex, insert one on an edge and remove one, which the map's keys and its double click send.
+   */
+  writes: {
+    probe?: string;
+    cut?: string;
+    vertex?: string;
+    handle?: string;
+    pick?: string;
+    clear?: string;
+    choose?: string;
+    insert?: string;
+    remove?: string;
+  };
+  /** The topics whose writes make the view read its marks again. */
+  topics: string[];
+  /**
+   * Values the map sends back with each write, beside the write's own, such as `root`, the project's folder,
+   * and the model the map shows; none where absent.
+   */
+  context?: Record<string, string>;
+}
+
+/**
+ * The values each of `Marks.writes` takes. The server rounds a position to 0.01 nm and names a topic
+ * of `Marks.topics`; the view draws what it reads back, never what it sent.
+ */
+export interface MarkWrites {
+  probe: { r_nm: number; z_nm: number };
+  /** A cut moved, or with no `id` a new one placed. */
+  cut: { id?: string; axis: "r" | "z"; at_nm: number };
+  vertex: { index: number; r_nm: number; z_nm: number };
+  /** A handle moved to `at_nm` along its axis. */
+  handle: { id: string; at_nm: number };
+  /** A region picked by its `pick`, or null for none. */
+  pick: { id: string | null };
+  clear: Record<string, never>;
+  /** A vertex chosen by `[`, `]` or a click, or null for none. */
+  choose: { index: number | null };
+  /** A vertex inserted at the midpoint of the edge from vertex `edge` to the next. */
+  insert: { edge: number };
+  /** A vertex removed. */
+  remove: { index: number };
+}
+
+/** One axis of a plot's panel. */
+export interface PlotAxis {
+  label: string;
+  scale: "linear" | "log" | "sqrt";
+  range: [number, number] | null;
+  ticks: number[];
+}
+
+/** One cell of a plot's table: the value, and the server's text of it. */
+export interface Cell {
+  value: number | null;
+  text: string;
+}
+
+/** A plot's scene: `nanopnp.gui.workbench.scenes.Chart`'s JSON with its topics, its cut and its table. */
+export interface PlotScene {
+  panels: { x: PlotAxis; y: PlotAxis }[];
+  series: {
+    id: string;
+    label: string;
+    x: number[];
+    y: (number | null)[];
+    colour: string;
+    dash: number[];
+    marks: boolean;
+    panel: number;
+    /** Drawn flat from each x to the next: its last x closes the last interval, its y there null. */
+    steps?: boolean;
+  }[];
+  bands: {
+    id: string;
+    x: [number, number];
+    label: string;
+    short: string;
+    note: string;
+    title: string;
+    shaded: boolean;
+    panel: number;
+  }[];
+  rules: { id: string; x: number; title: string; panel: number }[];
+  notes: string[];
+  omitted: number;
+  label: string;
+  topics: string[];
+  /** The cut the plot draws along: while it moves, the view reads its source again with `parameter` set. */
+  follows: { cut: string; parameter: string } | null;
+  table: { columns: string[]; rows: Cell[][] };
+}
+
+/**
+ * A molecule's scene: a MolViewSpec document, the addresses of the files it names, its background, the residues
+ * drawn selected and the colour bar under it. The view loads the document again only where it or its files'
+ * names changed; a scene that changes its background or its picks alone is drawn with no file read again.
+ */
+export interface MoleculeScene {
+  document: Record<string, unknown>;
+  /** Each name the document holds, by the address, relative to the page, the view reads it from. */
+  files: Record<string, string>;
+  /** `#rrggbb`, or `theme`, the page's plot canvas, which follows the theme. */
+  background: string;
+  topics: string[];
+  /** The residues drawn selected, each `<chain>:<number><insertion code>`, as `A:57`. */
+  picked?: string[];
+  /** The bar under the canvas: its title, its ends' texts and its colours from low to high, each `#rrggbb`. */
+  bar?: { title: string; low: string; high: string; stops: string[] } | null;
+  /** Toggle buttons of the molecule's strip, each drawn pressed where `on`. */
+  switches?: { id: string; label: string; on: boolean }[] | null;
+  /** A key beside the bar: each text in its colour, `#rrggbb`. */
+  keys?: { text: string; colour: string }[] | null;
+  /** A residue clicked sends `{...context, key}` to `pick`; a switch pressed `{...context, id, on}` to `switch`. */
+  writes?: { pick?: string; switch?: string };
+  context?: Record<string, string>;
+}
+
+/** One equation: its LaTeX, the symbols it defines and the notes under it. */
+export interface EquationBlock {
+  id: string;
+  title: string;
+  latex: string;
+  defines: string[];
+  /** Sentences, each with its mathematics between `$` signs. */
+  notes: string[];
+}
+
+/** The equations' blocks, then their lists and tables, each cell a sentence with its mathematics between `$` signs. */
+export interface EquationsScene {
+  blocks: EquationBlock[];
+  topics: string[];
+  lists: { title: string; items: string[] }[];
+  tables: { id: string; title: string; columns: string[]; rows: string[][] }[];
+}
+
+/**
+ * A table alone, which `views:table` draws in a named, scrolling region: each cell a sentence with its
+ * mathematics between `$` signs, every number the server's text, a cell with no `$` drawn as text. A table with
+ * no row shows its first note.
+ */
+export interface TableScene {
+  title: string;
+  columns: string[];
+  rows: string[][];
+  notes: string[];
+  topics: string[];
+  /** Each row's key, null for a row that picks nothing: a keyed row picked by a click or Enter is written. */
+  keys?: (string | null)[];
+  /** The keys of the rows drawn picked; the first is scrolled into view. */
+  picked?: string[];
+  /** A box in the table's strip whose words keep the rows that hold each, with "n of N rows". */
+  filter?: boolean;
+  /** A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
+  writes?: { pick?: string };
+  context?: Record<string, string>;
+  /**
+   * Each row's group, null for a row in none: a header row stands over the first row of each run of a group, and
+   * a row's head that starts with its group and a dot shows the rest, its copy and tooltip the whole. The filter
+   * keeps a header while one of its rows holds the words.
+   */
+  groups?: (string | null)[] | null;
+  /** Each row's head's tooltip, null for none. */
+  tips?: (string | null)[] | null;
+}

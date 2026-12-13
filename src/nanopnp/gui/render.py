@@ -12,26 +12,29 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, TypeAlias
 
-from nanopnp.core.errors import MissingFileError, UnknownNameError
+from nanopnp.core.errors import MissingFileError
+from nanopnp.post.deployed import (
+    ChargeQuantity,
+    DeployedCoefficient,
+    deployed_coefficient,
+    element_means,
+)
+from nanopnp.post.scenes import drawable_fields, field_scene
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
     from multiprocessing.queues import Queue
 
-    from nanopnp.core.typing import Expression, Mesh
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.case import SuppliedArtefact
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.numerics.measures import Measures
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
-    "CHI_RANGE",
-    "FIELDS_FILENAME",
     "READY_FLAG",
     "RENDERER_DIRECTORY",
     "RENDERER_INTEGRITY",
@@ -40,29 +43,23 @@ __all__ = [
     "RENDERER_URL",
     "RENDERER_VERSION",
     "VIEWER_DIRNAME",
-    "ChargeQuantity",
     "ChargeRequest",
-    "DeployedCoefficient",
     "FieldsRequest",
     "RenderFailed",
     "RenderProcess",
     "RenderRequest",
     "Rendered",
-    "RenderedCharge",
     "RenderedElements",
     "RenderedFields",
-    "deployed_coefficient",
     "host_document",
     "host_page",
     "render",
-    "render_charge",
     "render_charge_elements",
     "render_fields",
     "scene_stem",
 ]
 
-# The webgui version netgen.webgui's template pins for the locked NGSolve; test_gui_render reads the
-# pin.
+# The webgui version netgen.webgui's template pins for the locked NGSolve.
 RENDERER_VERSION = "0.2.39"
 
 RENDERER_INTEGRITY = (
@@ -84,12 +81,6 @@ RENDERER_URL = f"{RENDERER_ROUTE}/webgui.js"
 
 # Never an artefact and never hashed: a picture of a converged state is a view of a result (§5.3.2).
 VIEWER_DIRNAME = "viewer"
-
-ChargeQuantity: TypeAlias = Literal["charge", "chi"]
-
-# Fixed: a solid fraction lies in [0, 1], and a scale following the data would make a constant 1
-# look varying.
-CHI_RANGE = (0.0, 1.0)
 
 READY_FLAG = "__nanopnp_viewer"
 
@@ -316,10 +307,6 @@ class RenderFailed:
     message: str
 
 
-FIELDS_FILENAME = "fields.npz"
-"""The file under a run's ``viewer/`` holding its solved fields at the P2 nodes."""
-
-
 @dataclass(frozen=True)
 class FieldsRequest:
     """What the analysis asks for: a run's solved fields, written for a server without NGSolve."""
@@ -329,11 +316,9 @@ class FieldsRequest:
 
 @dataclass(frozen=True)
 class RenderedFields:
-    """A run's fields were written; the file, the solve that made them and what they hold."""
+    """A run's fields were written to its fields file, the path."""
 
     path: str
-    solve: str
-    quantities: tuple[str, ...]
 
 
 CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
@@ -342,42 +327,18 @@ CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
 
 @dataclass(frozen=True)
 class ChargeRequest:
-    """What the charge view asks for: a run's deployed charge or ``chi``.
+    """What the charge map asks for: each element's mean of a run's deployed charge or ``chi``.
 
     Parameters
     ----------
-    elements
-        Write each element's mean to :data:`CHARGE_ELEMENTS_FILENAME`, for the (r, z) canvas,
-        in place of a ``webgui`` scene.
+    store
+        The project's store, read before the one the record names: a project moved or copied
+        keeps its store and its records' old folder.
     """
 
     run: str
     quantity: ChargeQuantity = "charge"
-    renderer: str = RENDERER_SOURCE
-    elements: bool = False
-
-
-@dataclass(frozen=True)
-class RenderedCharge:
-    """The deployed coefficient was drawn; the paths and the scale it was drawn on.
-
-    Parameters
-    ----------
-    colour_range
-        The fixed ``(min, max)`` of the colour map.
-    limit
-        The largest magnitude the scene samples, printed beside the picture.
-    """
-
-    document: str
-    scene: str
-    quantity: ChargeQuantity
-    name: str
-    units: str
-    colour_range: tuple[float, float]
-    limit: float
-    elements: int
-    materials: tuple[str, ...]
+    store: str | None = None
 
 
 @dataclass(frozen=True)
@@ -398,40 +359,32 @@ class RenderedElements:
     elements: int
 
 
-RenderEvent: TypeAlias = (
-    Rendered | RenderedCharge | RenderedElements | RenderedFields | RenderFailed
-)
+RenderEvent: TypeAlias = Rendered | RenderedElements | RenderedFields | RenderFailed
 
 
 def _state_path(run: Path) -> Path:
+    from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record
     from nanopnp.io.store import Store
-    from nanopnp.pipeline.run import RUN_RECORD_FILENAME
     from nanopnp.solve.state import STATE_KEY
 
-    record_path = run / RUN_RECORD_FILENAME
-    if not record_path.is_file():
-        raise MissingFileError(
-            f"{record_path} is not there, so this directory records no run to draw"
-        )
-    record = json.loads(record_path.read_text(encoding="utf-8"))
-    artefacts = record.get("artefacts", {})
-    solve = artefacts.get("solve")
+    record = read_record(run)
+    solve = record.artefacts.get("solve")
     if solve is None:
-        walked = ", ".join(sorted(artefacts)) or "nothing"
+        walked = ", ".join(sorted(record.artefacts)) or "nothing"
         raise MissingFileError(
-            f"{record_path} records no solve artefact; the run produced {walked}, so there is "
-            "no converged state to draw"
+            f"{run / RUN_RECORD_FILENAME} records no solve artefact; the run produced {walked}, "
+            "so there is no converged state to draw"
         )
-    root = record.get("store")
+    root = record.store
     if root is None:
         raise MissingFileError(
-            f"{record_path} names no artefact store, so the converged state it refers to cannot "
-            "be located"
+            f"{run / RUN_RECORD_FILENAME} names no artefact store, so the converged state it "
+            "refers to cannot be located"
         )
-    artefact = Store(Path(root)).get(str(solve["schema"]), str(solve["hash"]))
+    artefact = Store(Path(root)).get(solve.schema_, solve.hash)
     if artefact is None:
         raise MissingFileError(
-            f"{solve['schema']} {solve['hash'][:12]} is not in the store at {root}; the run "
+            f"{solve.schema_} {solve.hash[:12]} is not in the store at {root}; the run "
             "record refers to a converged state that has been removed"
         )
     payload = artefact.payload.get(STATE_KEY)
@@ -444,20 +397,30 @@ def _state_path(run: Path) -> Path:
     return Path(payload)
 
 
-def _recorded_artefact(run: Path, stage: str, *, needed: str | None) -> Artefact | None:
+def _recorded_artefact(
+    run: Path, stage: str, *, needed: str | None, store: str | None = None
+) -> Artefact | None:
+    from nanopnp.io.runs import read_record
     from nanopnp.io.store import Store
-    from nanopnp.pipeline.run import RUN_RECORD_FILENAME
 
-    record = json.loads((run / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    entry = record.get("artefacts", {}).get(stage)
-    root = record.get("store")
-    if entry is None or root is None:
+    record = read_record(run)
+    entry = record.artefacts.get(stage)
+    named = record.store
+    roots = [root for root in (store, named) if root is not None]
+    if entry is None or not roots:
         return None
-    artefact = Store(Path(root)).get(str(entry["schema"]), str(entry["hash"]))
+    artefact = next(
+        (
+            found
+            for root in roots
+            if (found := Store(Path(root)).get(entry.schema_, entry.hash)) is not None
+        ),
+        None,
+    )
     if artefact is None and needed is not None:
         raise MissingFileError(
-            f"{entry['schema']} {entry['hash'][:12]} is not in the store at {root}; the run "
-            f"record refers to {needed} that has been removed"
+            f"{entry.schema_} {entry.hash[:12]} is not in the store at "
+            f"{' or '.join(roots)}; the run record refers to {needed} that has been removed"
         )
     return artefact
 
@@ -487,33 +450,6 @@ def _stage7_need(resolved: ResolvedCase) -> str | None:
     return None
 
 
-def _write_scene(
-    run: Path, stem: str, scene: dict[str, object], *, renderer: str, title: str
-) -> tuple[Path, Path]:
-    directory = run / VIEWER_DIRNAME
-    directory.mkdir(parents=True, exist_ok=True)
-    scene_path = directory / f"{stem}.json"
-    document_path = directory / f"{stem}.html"
-    payload = json.dumps(scene)
-    _replace(scene_path, payload)
-    _replace(document_path, host_document(payload, renderer=renderer, title=title))
-    logger.info("%s scene written to %s (%d bytes)", title, document_path, len(payload))
-    return scene_path, document_path
-
-
-def _element_count(mesh: Mesh, domain: str | None) -> int:
-    import numpy as np
-
-    if domain is None:
-        return int(mesh.ne)
-    # The mask has one bit per material, so the elements' 1-based indices are looked up as an array,
-    # not by a loop over ~121k elements on every render.
-    keep = mesh.Materials(domain).Mask()
-    wanted = np.array([keep[index] for index in range(len(keep))], dtype=bool)
-    materials = np.asarray(mesh.ngmesh.Elements2D().NumPy()["index"], dtype=np.int64) - 1
-    return int(np.count_nonzero(wanted[materials]))
-
-
 def _fix_range(scene: dict[str, object], colour_range: tuple[float, float]) -> None:
     # webgui autoscales unless the scene's three keys and gui_settings' three all fix the range
     # (knowledge/07-software-stack/05-gui-and-packaging.md).
@@ -540,11 +476,6 @@ def render(request: RenderRequest) -> Rendered:
     Raises MissingFileError if the run records no converged state, and UnknownNameError if the field
     is not one this solution carries.
     """
-    from nanopnp.post.export import (
-        attribute_name,
-        field_scale,
-        logarithmic_fields,
-    )
     from nanopnp.solve.state import restore
 
     run = Path(request.run)
@@ -556,33 +487,8 @@ def render(request: RenderRequest) -> Rendered:
         mesh_artefact=_recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh)),
         charge_artefact=_recorded_artefact(run, "charge", needed=_stage7_need(resolved)),
     )
-    # Any model: each reports the NUM-09 scale set that turns its state into SI numbers (§5.4.3).
-    model = solution.model
-    # A 'number'-element field is a scalar unknown with no spatial extent: nothing to draw.
-    drawable = [declared for declared in model.fields if declared.element != "number"]
-    names = tuple(attribute_name(declared.name) for declared in drawable)
-    if not names:
-        raise UnknownNameError(f"{model.name!r} declares no field with a spatial extent to draw")
-    wanted = request.field or names[0]
-    if wanted not in names:
-        raise UnknownNameError(
-            f"no field {wanted!r} in this solution; it carries {', '.join(names)}"
-        )
-    declared = drawable[names.index(wanted)]
-
-    import ngsolve as ngs
-    from ngsolve.webgui import Draw
-
-    mesh = solution.space.mesh
-    # Restricted to the field's domain as the IF-07 export is: over the whole mesh a concentration
-    # would read zero in the membrane, like a depletion.
-    region = mesh if declared.domain is None else mesh.Materials(declared.domain)
-    drawn = solution.component(declared.name)
-    if declared.name in logarithmic_fields(model):
-        drawn = ngs.exp(drawn)
-    drawn = drawn * field_scale(declared.name, model.scales)
-    scene = Draw(drawn, region, show=False, order=declared.order).GetData()
-    elements = _element_count(mesh, declared.domain)
+    drawn = field_scene(solution, request.field)
+    wanted, scene = drawn.name, drawn.data
     if request.colour_range is not None:
         _fix_range(scene, request.colour_range)
 
@@ -626,203 +532,64 @@ def render(request: RenderRequest) -> Rendered:
         document=str(document_path) if request.document else "",
         scene=str(scene_path),
         field=wanted,
-        fields=names,
-        elements=elements,
+        fields=drawable_fields(solution.model),
+        elements=drawn.elements,
     )
 
 
-@dataclass(frozen=True)
-class DeployedCoefficient:
-    """A run's deployed charge or ``chi``, as the solve assembles it."""
-
-    mesh: Mesh
-    coefficient: Expression
-    measures: Measures
-    name: str
-    units: str
-    rule_order: int | None = None
-    """The quadrature order the solve assembles the coefficient with; None for its measures'."""
-
-    @property
-    def order(self) -> int:
-        """The quadrature order the coefficient is integrated at, as the solve does."""
-        if self.rule_order is not None:
-            return self.rule_order
-        return self.measures.integration_order()
-
-
-def deployed_coefficient(run: Path, quantity: ChargeQuantity) -> DeployedCoefficient:
-    """Return the coefficient a run's solve reads for ``quantity``, on its deployed mesh.
-
-    Raises MissingFileError if a needed stage artefact has left the store, and UnknownNameError if
-    the run carries no such coefficient.
-    """
-    from nanopnp.charge.dielectric import SOLID_FRACTION
-    from nanopnp.charge.fields import CANONICAL_UNITS
-    from nanopnp.charge.stage import case_fields, read_fields
-    from nanopnp.mesh.ingest import deployed_mesh
-    from nanopnp.numerics.measures import AXISYMMETRIC
-    from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
-
+def _deployed(run: Path, quantity: ChargeQuantity, store: str | None) -> DeployedCoefficient:
+    # The run's artefacts, found and refused here; the coefficient is the library's.
     resolved = _resolved_run(run)
-    mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh))
+    mesh_artefact = _recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh), store=store)
     if mesh_artefact is None and _mesh_need(resolved.mesh) is not None:
         raise MissingFileError(
             f"{run} records no stage-6 artefact, so there is no deployed mesh to draw on; run "
             "the build through 'charge' first"
         )
     stage7 = _stage7_need(resolved)
-    charge_artefact = _recorded_artefact(run, "charge", needed=stage7)
+    charge_artefact = _recorded_artefact(run, "charge", needed=stage7, store=store)
     if stage7 is not None and charge_artefact is None:
         raise MissingFileError(
             f"{run} records no stage-7 artefact, and case {resolved.name!r} reads {stage7} from "
             "one; run the build through 'charge' first"
         )
-    mesh = deployed_mesh(resolved, mesh_artefact).mesh
-    order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
-    measures = AXISYMMETRIC.at_order(order)
-    read = None
-    if resolved.charge is not None or resolved.eps_r is not None:
-        read = read_fields(resolved)
-    fields = case_fields(resolved, read, charge_artefact, mesh, measures=measures)
-    if quantity == "charge":
-        if fields.charge is None:
-            raise UnknownNameError(
-                f"case {resolved.name!r} carries no fixed charge: it neither deposits one in "
-                "stage 7 nor supplies one through inputs.charge, so there is nothing to draw",
-                case_paths=("inputs.charge",),
-            )
-        assembled = fields.charge.fixed_charge_C_m3()
-        return DeployedCoefficient(
-            mesh=mesh,
-            coefficient=assembled.density,
-            measures=measures,
-            name=FIXED_CHARGE_ATTRIBUTE,
-            units=CANONICAL_UNITS["volume_charge_density"],
-            rule_order=assembled.rule_order,
-        )
-    if fields.eps_r is None:
-        raise UnknownNameError(
-            f"case {resolved.name!r} has no solid fraction: its permittivity is sharp, one value "
-            "per material, so there is no chi to draw"
-        )
-    return DeployedCoefficient(
-        mesh=mesh,
-        coefficient=fields.eps_r.chi(),
-        measures=measures,
-        name=SOLID_FRACTION,
-        units=CANONICAL_UNITS[SOLID_FRACTION],
-    )
-
-
-def render_charge(request: ChargeRequest) -> RenderedCharge:
-    """Draw a run's deployed charge or ``chi`` into its ``viewer/``."""
-    run = Path(request.run)
-    deployed = deployed_coefficient(run, request.quantity)
-
-    from ngsolve.webgui import Draw
-
-    mesh = deployed.mesh
-    scene = Draw(
-        deployed.coefficient, mesh, show=False, order=deployed.measures.element_order
-    ).GetData()
-    # The sampled extremes are drawn and the range fixed, so autoscale cannot move zero off centre.
-    sampled = (float(scene["funcmin"]), float(scene["funcmax"]))
-    if request.quantity == "charge":
-        limit = max(abs(sampled[0]), abs(sampled[1]))
-        # An all-zero field still needs a range a colour map can divide by.
-        colour_range = (-limit, limit) if limit > 0.0 else (-1.0, 1.0)
-    else:
-        limit = sampled[1]
-        colour_range = CHI_RANGE
-    _fix_range(scene, colour_range)
-
-    scene_path, document_path = _write_scene(
-        run, request.quantity, scene, renderer=request.renderer, title=deployed.name
-    )
-    return RenderedCharge(
-        document=str(document_path),
-        scene=str(scene_path),
-        quantity=request.quantity,
-        name=deployed.name,
-        units=deployed.units,
-        colour_range=colour_range,
-        limit=limit,
-        elements=int(mesh.ne),
-        materials=tuple(str(name) for name in mesh.GetMaterials()),
-    )
+    return deployed_coefficient(resolved, mesh_artefact, charge_artefact, quantity)
 
 
 def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     """Write each element's mean of a run's deployed charge or ``chi`` into its ``viewer/``.
 
-    The mean is weighted by r, the integral of the coefficient times r over the element divided
-    by that of r, at the solve's quadrature order: each mean times its element's volume of
-    revolution then sums to the charge the solve assembles, Q_mesh.
+    The means are :func:`nanopnp.post.deployed.element_means`'.
     """
-    import ngsolve as ngs
-    import numpy as np
-
     run = Path(request.run)
-    deployed = deployed_coefficient(run, request.quantity)
-    mesh = deployed.mesh
-    order = deployed.order
-    # ``ngs.x`` is r: the measure's own weight, element by element.
-    weighted = ngs.Integrate(deployed.coefficient * ngs.x, mesh, order=order, element_wise=True)
-    measure = ngs.Integrate(ngs.x, mesh, order=order, element_wise=True)
-    means = np.asarray(weighted.NumPy(), dtype=np.float64) / np.asarray(
-        measure.NumPy(), dtype=np.float64
-    )
-    vertices = np.array([vertex.point for vertex in mesh.vertices], dtype=np.float64)
-    elements = list(mesh.Elements(ngs.VOL))
-    triangles = np.array([[v.nr for v in element.vertices] for element in elements], np.int64)
-    materials = tuple(str(name) for name in mesh.GetMaterials())
-    material = np.array([element.index for element in elements], dtype=np.int64)
+    means = element_means(_deployed(run, request.quantity, request.store))
     directory = run / VIEWER_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
-    path = directory / CHARGE_ELEMENTS_FILENAME
-    partial = path.with_suffix(".partial.npz")
-    np.savez(
-        partial,
-        vertices_nm=vertices,
-        triangles=triangles,
-        values=means,
-        material=material,
-        materials=np.array(materials),
-        name=np.array(deployed.name),
-        units=np.array(deployed.units),
-    )
-    partial.replace(path)
+    path = means.write(directory / CHARGE_ELEMENTS_FILENAME)
     return RenderedElements(
         path=str(path),
         quantity=request.quantity,
-        name=deployed.name,
-        units=deployed.units,
-        limit=float(np.abs(means).max()) if means.size else 0.0,
-        elements=len(elements),
+        name=means.name,
+        units=means.units,
+        limit=means.largest,
+        elements=len(means.values),
     )
 
 
 def render_fields(request: FieldsRequest) -> RenderedFields:
-    """Restore a finished run and write its solved fields into its ``viewer/``.
+    """Restore a finished run and write its fields file, removing the one ``viewer/`` held.
 
     Raises MissingFileError if the run records no converged state or the store lost it.
     """
-    from nanopnp.pipeline.run import open_run
-    from nanopnp.post.export import write_solution_fields
+    from nanopnp.api.results import RunData
+    from nanopnp.post.fields import FIELDS_FILENAME
 
     run = Path(request.run)
     # Its diagnostics name a run that never solved and a state the store lost.
     _state_path(run)
-    opened = open_run(run)
-    solve = opened.artefacts["solve"]
-    fields = opened.fields
-    path = write_solution_fields(fields, run / VIEWER_DIRNAME / FIELDS_FILENAME, solve=solve.hash)
-    return RenderedFields(
-        path=str(path),
-        solve=solve.hash,
-        quantities=tuple(sorted({*fields.whole[2], *fields.fluid[2]})),
-    )
+    path = RunData.open(run).write_fields()
+    (run / VIEWER_DIRNAME / FIELDS_FILENAME).unlink(missing_ok=True)
+    return RenderedFields(path=str(path))
 
 
 AnyRequest: TypeAlias = RenderRequest | ChargeRequest | FieldsRequest
@@ -832,10 +599,8 @@ def _worker(request: AnyRequest, events: Queue[RenderEvent]) -> None:
     try:
         if isinstance(request, FieldsRequest):
             events.put(render_fields(request))
-        elif isinstance(request, ChargeRequest) and request.elements:
-            events.put(render_charge_elements(request))
         elif isinstance(request, ChargeRequest):
-            events.put(render_charge(request))
+            events.put(render_charge_elements(request))
         else:
             events.put(render(request))
     except BaseException as error:

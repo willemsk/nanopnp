@@ -31,6 +31,7 @@ DEFAULT = {
     "flow": True,
     "variable_density_flow": True,
     "inertia": True,
+    "density_continuity": False,
     "dielectric_gradient_forces": False,
     "log_variables": False,
 }
@@ -129,3 +130,13 @@ def test_ver80_a_flow_without_inertia_holds_its_numbers(
     result = _run(store, tmp_path, {**SINGLE_RUNG, "physics.inertia": False})
     _check_model(result, {"inertia": False}, "none")
     number_stability("guard-no-inertia", _mesh_hash(result), result.quantities)
+
+
+def test_ver80_the_density_continuity_holds_its_numbers(
+    store: Store, tmp_path: Path, number_stability: NumberStability
+) -> None:
+    result = _run(store, tmp_path, {**SINGLE_RUNG, "physics.density_continuity": True})
+    _check_model(result, {"density_continuity": True}, "none")
+    paths = {deviation.path for deviation in result.manifest.deviations}
+    assert "physics.density_continuity" in paths
+    number_stability("guard-density-continuity", _mesh_hash(result), result.quantities)

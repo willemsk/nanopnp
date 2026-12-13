@@ -1,0 +1,1334 @@
+// The map of the (r, z) plane (D3 to D7): it reads its scene from its
+// subject's source, draws it on one WebGL canvas, and draws its axes, bars, points, labels and marks
+// over it. The canvas is made once and kept while the view is moved, hidden and shown again. The
+// marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
+// reads back. A dragged cut tells the plugin where it is as it moves (D6).
+
+import type { Marks, MarkWrites } from "../../../src/scenes";
+import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
+import { frame, readout, type StripTool, strip } from "../chrome";
+import { moving } from "../marks";
+import { Source, sourceOf } from "../source";
+import { inWords, reasonOf } from "../words";
+import { type Camera, type Colour, Drawing, type Look } from "./draw";
+import { type Chosen, Furniture, handleOf, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
+import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
+import { type MapScene, sceneOf } from "./scene";
+
+// A role's line: its token and its width in CSS pixels, as the Conditions view drew them.
+const ROLES: Record<string, [string, number]> = {
+  contour: ["--accent", 2],
+  pore: ["--canvas-plot-ink", 1.5],
+  membrane: ["--muted", 1.5],
+  exclusion: ["--changed", 1.5],
+  reservoir: ["--muted", 1],
+  probe: ["--warn", 1.5],
+  lumen: ["--ok", 1.5],
+  original: ["--muted", 1.5],
+  picked: ["--accent", 3],
+  domain: ["--canvas-plot-ink", 1],
+  boundary: ["--canvas-plot-ink", 2.5],
+  worst: ["--warn", 1.5],
+  plane: ["--muted", 1.5],
+  outline: ["--canvas-plot-ink", 1],
+  edited: ["--accent", 2],
+  mesh: ["--muted", 0.5],
+};
+
+/** The colour maps a field's bar offers, the server's choice first. */
+const PALETTES: { value: string; label: string }[] = [
+  { value: "", label: "The field's own" },
+  { value: "viridis", label: "Viridis" },
+  { value: "cividis", label: "Cividis" },
+  { value: "diverging", label: "Diverging" },
+  { value: "diverging_r", label: "Diverging, reversed" },
+  { value: "magma", label: "Magma" },
+];
+
+const HIT_CUT_PX = 6;
+const HIT_LINE_PX = 6;
+const HIT_VERTEX_PX = 8;
+const HIT_PROBE_PX = 8;
+// An arrow moves a mark by 0.01 nm, with Shift by 0.1 nm: the writes keep 0.01 nm.
+const FINE_NM = 0.01;
+const COARSE_NM = 0.1;
+// The margin, in CSS pixels, around what a handle brought into view is framed with.
+const BRING_MARGIN_PX = 24;
+const PAN_SHARE = 0.1;
+const SCALE_LIMITS = [1e-3, 1e7];
+// How long a pan or a zoom by the pointer rests, in ms, before a slow map is drawn again.
+const REST_MS = 150;
+/** The map's keys in words, those its marks' writes take alone. */
+function hintOf(writes: Marks["writes"]): string {
+  const placing =
+    writes.probe && writes.cut
+      ? "P places a probe, C a cut"
+      : writes.probe
+        ? "P places a probe"
+        : writes.cut
+          ? "C places a cut"
+          : "";
+  const moving = Boolean(writes.cut || writes.vertex || writes.handle);
+  const choosing =
+    moving && writes.pick
+      ? "[ and ] choose a mark to move or a line or region to pick"
+      : moving
+        ? "[ and ] choose a mark to move"
+        : writes.pick
+          ? "[ and ] choose a line or a region, Enter picks it"
+          : "";
+  const editing =
+    writes.insert && writes.remove
+      ? "Insert adds a vertex after the chosen one, Delete removes it"
+      : writes.insert
+        ? "Insert adds a vertex after the chosen one"
+        : writes.remove
+          ? "Delete removes the chosen vertex"
+          : "";
+  const marks = [placing, choosing, editing].filter(Boolean).join("; ");
+  return `Arrows pan, + and − zoom, 0 fits.${marks ? ` ${marks}.` : ""}`;
+}
+
+/** The keys the map takes, for `aria-keyshortcuts`, those its marks' writes take alone. */
+function keysOf(writes: Marks["writes"]): string {
+  const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "0"];
+  if (writes.probe) keys.push("P");
+  if (writes.cut) keys.push("C");
+  if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
+  keys.push("Escape");
+  if (writes.cut || writes.vertex || writes.handle || writes.pick) keys.push("[", "]");
+  if (writes.insert) keys.push("Insert");
+  if (writes.remove) keys.push("Delete");
+  return keys.join(" ");
+}
+// What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
+// pans and one on a mark moves it, and a click picks.
+const SAID: Record<Tool, string> = {
+  select: "A drag pans or moves a mark; a click picks.",
+  pan: "A drag moves the map; a click centres it there.",
+  probe: "A click places a probe.",
+  cut: "A click places a cut along z.",
+};
+
+/** The strip's mode: none pressed, the pan's, the probe's or the cut's. */
+type Tool = "select" | "pan" | "probe" | "cut";
+
+/** A position written to 0.01 nm, as the writes keep it. */
+const hundredths = (value: number): number => Math.round(value * 100) / 100;
+const nm = (value: number): string => `${hundredths(value).toFixed(2).replace("-", "−")} nm`;
+
+/** A CSS colour, `#rgb`, `#rrggbb` or `rgb()`, as channels in [0, 1]; black where it is none. */
+export function parseColour(text: string): Colour {
+  const value = text.trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+  if (hex) {
+    const digits = hex[1].length === 3 ? [...hex[1]].map((d) => d + d).join("") : hex[1];
+    return [0, 2, 4].map((k) => Number.parseInt(digits.slice(k, k + 2), 16) / 255) as Colour;
+  }
+  const rgb = /^rgba?\(([^)]+)\)$/i.exec(value);
+  if (rgb) {
+    const parts = rgb[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .slice(0, 3)
+      .map(Number);
+    if (parts.length === 3 && parts.every(Number.isFinite)) return parts.map((p) => p / 255) as Colour;
+  }
+  return [0, 0, 0];
+}
+
+/** The theme's look, read from the tokens on `element`. */
+export function lookOf(element: HTMLElement, theme: "light" | "dark"): Look {
+  const style = getComputedStyle(element);
+  const token = (name: string): Colour => parseColour(style.getPropertyValue(name) || "#000000");
+  const ink = token("--canvas-plot-ink");
+  return {
+    theme,
+    background: token("--canvas-plot"),
+    ink,
+    role(role) {
+      const [name, width] = ROLES[role] ?? ["--canvas-plot-ink", 1.5];
+      return { colour: token(name), width };
+    },
+    parse: parseColour,
+  };
+}
+
+/** Whether a point lies inside rings filled even-odd. */
+function within(rings: Float32Array[], r: number, z: number): boolean {
+  let inside = false;
+  for (const ring of rings) {
+    const n = ring.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+      const [ri, zi, rj, zj] = [ring[2 * i], ring[2 * i + 1], ring[2 * j], ring[2 * j + 1]];
+      if (zi > z !== zj > z && r < ((rj - ri) * (z - zi)) / (zj - zi) + ri) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** The distance in pixels from a point to a segment. */
+function toSegment(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const length = dx * dx + dy * dy;
+  const t = length > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / length)) : 0;
+  return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+}
+
+/** The map's kept settings in the tab: each layer's shown state, and a field's colour map and range. */
+interface Kept {
+  layers?: Record<string, boolean>;
+  read?: { palette?: string; low?: number; high?: number };
+}
+
+/** A map's source: its subject's read, with the colour map and range the user set over it. */
+class MapSource extends Source<"arrays"> {
+  constructor(
+    workbench: WorkbenchApi,
+    context: ViewContext,
+    draw: ConstructorParameters<typeof Source<"arrays">>[3],
+    private readonly over: () => Parameters,
+  ) {
+    super(workbench, context, "arrays", draw);
+  }
+
+  override read(extra: Parameters = {}): Promise<void> {
+    return super.read({ ...this.over(), ...extra });
+  }
+}
+
+export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
+  const { body, top, bottom } = frame(element, "map");
+  const line = readout();
+  bottom.append(line.element);
+  const root = document.createElement("div");
+  root.className = "np-map";
+  root.tabIndex = 0;
+  root.setAttribute("role", "application");
+  root.setAttribute("aria-roledescription", "map");
+  root.setAttribute("aria-label", "Map of the (r, z) plane");
+  root.setAttribute("aria-keyshortcuts", keysOf({}));
+  const plot = document.createElement("div");
+  plot.className = "np-map-plot";
+  root.append(plot);
+  body.append(root);
+  const drawing = new Drawing(plot);
+  // How many canvases this view made: one, kept while it is moved, hidden and shown again.
+  const canvasCreated = 1;
+  const furniture = new Furniture(root);
+  // A scene with no layer says why where the drawing would stand, and its tools are disabled.
+  const empty = document.createElement("p");
+  empty.className = "np-map-empty";
+  empty.hidden = true;
+  root.append(empty);
+  let blank = false;
+
+  const keptKey = `map:${context.id}`;
+  const kept: Kept = structuredClone((workbench.state.get(keptKey) as Kept | undefined) ?? {});
+  const keep = (): void => workbench.state.set(keptKey, kept);
+  const { parameters: own } = sourceOf(context.subject);
+
+  let scene: MapScene | null = null;
+  let look = lookOf(root, workbench.state.theme());
+  let camera: Camera | null = null;
+  // Whether the camera is still the window's fit, which a resize fits again.
+  let fitted = true;
+  let at: Layout = layout(0, 0, false);
+  let frameAsked = 0;
+  let disposed = false;
+
+  // The marks: the server's, and what the keys and the pointer are doing with them.
+  let marks: Marks | null = null;
+  let marksAsked = 0;
+  let marksListening: { key: string; stop: (() => void)[] } = { key: "", stop: [] };
+  let tool: Tool = "select";
+  let pending: MarksDrawn["pending"] = null;
+  let chosen: Chosen | null = null;
+  let dragged: MarksDrawn["dragged"] = null;
+  // A mark held under the pointer: each pixel keeps its point through a resize till the release, so that the
+  // readout growing as the press chooses the mark neither fits the map again nor moves the mark from under it.
+  let holding = false;
+  // The pointer is over the plot: the readout below it changes height as it reads out, and the map must
+  // not move under the pointer for that.
+  let hovering = false;
+  // While a vertex is dragged, and until the scene is read again after its write, the marks draw the
+  // outline's edges and the scene's layer that draws it is hidden.
+  let reshaping: { layer: string | null; settling: boolean } | null = null;
+  // How many scenes the map has drawn: a scene drawn after a corner's write began holds the corner.
+  let sceneDraws = 0;
+  // Where the arrows have moved the chosen mark to: each step is written from here.
+  let target: { chosen: Chosen; at: [number, number] } | null = null;
+  // A probe or a cut just written, said in the readout once the marks read back hold it.
+  let placed: { mark: "probe" | "cut"; at: [number, number] } | null = null;
+  // A pick just written, said in the readout once the scene read back draws it (WCAG 2.2 4.1.3).
+  let pickSaid = false;
+  let writing: Promise<unknown> = Promise.resolve();
+
+  const shown = (id: string): boolean =>
+    kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
+
+  const hasColumn = (found: MapScene): boolean =>
+    found.head.layers.some(
+      (layer) =>
+        ((layer.kind === "surface" || layer.kind === "grid") && Boolean(layer.bar)) ||
+        (layer.kind === "cells" && (Boolean(layer.bar) || Boolean(layer.legend?.length))) ||
+        (layer.kind === "lines" && Boolean(layer.keyed)) ||
+        (layer.kind === "regions" && Boolean(layer.fill)),
+    ) || found.head.notes.length > (found.head.layers.length === 0 ? 1 : 0);
+
+  const fit = (): void => {
+    if (scene === null || at.plot.width <= 0 || at.plot.height <= 0) return;
+    const [r0, r1, z0, z1] = scene.head.window_nm;
+    const scale = Math.min(at.plot.width / Math.max(r1 - r0, 1e-9), at.plot.height / Math.max(z1 - z0, 1e-9));
+    camera = { centre: [(r0 + r1) / 2, (z0 + z1) / 2], scale };
+    fitted = true;
+  };
+
+  const place = (): void => {
+    const { width, height } = root.getBoundingClientRect();
+    const before = at.plot;
+    at = layout(width, height, scene !== null && hasColumn(scene));
+    Furniture.place(plot, at.plot);
+    // The note of a scene with no layer stands in the plot's frame, clear of the axes and the column.
+    Furniture.place(empty, at.plot);
+    drawing.resize(at.plot.width, at.plot.height);
+    if ((holding || hovering) && camera !== null) {
+      // The plot keeps its top left corner as it resizes: each pixel keeps its point, so the held mark stays
+      // under the pointer rather than moving by half the readout's new line.
+      const { centre, scale } = camera;
+      camera = {
+        centre: [
+          centre[0] + (at.plot.width - before.width) / (2 * scale),
+          centre[1] + (before.height - at.plot.height) / (2 * scale),
+        ],
+        scale,
+      };
+    } else if (fitted || camera === null) fit();
+  };
+
+  const drawMarks = (): void => {
+    if (camera === null) return;
+    const outline = reshaping !== null && (reshaping.layer === null || shown(reshaping.layer));
+    furniture.drawMarks({ marks, pending, chosen, dragged, outline }, camera, at.plot);
+  };
+
+  // While a pointer pans or zooms a map whose drawing is slow, each frame moves the last drawing and
+  // the furniture follows; the map is drawn again once the gesture rests.
+  let gesturing = false;
+  let resting = 0;
+  const render = (): void => {
+    frameAsked = 0;
+    if (scene === null || camera === null) return;
+    if (gesturing && drawing.slow() && drawing.shift(camera)) {
+      furniture.draw(scene, look, at, camera, shown);
+      drawMarks();
+      return;
+    }
+    drawing.look(camera);
+    if (!drawing.render()) return;
+    furniture.draw(scene, look, at, camera, shown);
+    drawMarks();
+    workbench.drawn(context.id);
+  };
+
+  const schedule = (): void => {
+    if (frameAsked === 0) frameAsked = requestAnimationFrame(render);
+  };
+
+  const gestured = (): void => {
+    gesturing = true;
+    window.clearTimeout(resting);
+    resting = window.setTimeout(() => {
+      gesturing = false;
+      schedule();
+    }, REST_MS);
+  };
+
+  // The strip: the probe's and the cut's tools where the marks take them, and the fit.
+  let stripKey = "";
+  let tools: ReturnType<typeof strip> | null = null;
+  const setTool = (next: Tool): void => {
+    tool = tool === next ? "select" : next;
+    for (const each of ["pan", "probe", "cut"] as const) tools?.set(each, tool === each);
+    line.set(SAID[tool]);
+  };
+  const refreshStrip = (): void => {
+    const writes = marks?.writes ?? {};
+    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}`;
+    if (key === stripKey && tools !== null) return;
+    stripKey = key;
+    // The pan's mode moves the map by a click as well as a drag, and the zoom's buttons by single
+    // presses: a pointer that cannot drag or wheel still pans and zooms (WCAG 2.2 2.5.7).
+    const listed: StripTool[] = [
+      {
+        id: "pan",
+        icon: "pan",
+        label: "Pan",
+        hint: "a drag moves the map, a click centres it there",
+        pressed: tool === "pan",
+        run: () => setTool("pan"),
+      },
+    ];
+    if (writes.probe)
+      listed.push({
+        id: "probe",
+        icon: "probe",
+        label: "Probe",
+        keys: "P",
+        hint: "a click places one",
+        pressed: tool === "probe",
+        run: () => setTool("probe"),
+      });
+    if (writes.cut)
+      listed.push({
+        id: "cut",
+        icon: "cut",
+        label: "Cut",
+        keys: "C",
+        hint: "a click places one along z",
+        pressed: tool === "cut",
+        run: () => setTool("cut"),
+      });
+    const centre = (): [number, number] => [at.plot.width / 2, at.plot.height / 2];
+    listed.push(
+      { id: "zoom-in", icon: "zoom-in", label: "Zoom in", keys: "+", run: () => zoomAbout(ZOOM_STEP, ...centre()) },
+      {
+        id: "zoom-out",
+        icon: "zoom-out",
+        label: "Zoom out",
+        keys: "−",
+        run: () => zoomAbout(1 / ZOOM_STEP, ...centre()),
+      },
+      { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) },
+    );
+    tools = strip("Map tools", listed);
+    tools.enable(!blank);
+    top.replaceChildren(tools.element);
+  };
+
+  // Each write carries the marks' context, such as the project and the model the map shows.
+  const write = <K extends keyof MarkWrites>(kind: K, values: MarkWrites[K]): Promise<unknown> => {
+    const name = marks?.writes[kind];
+    if (!name) {
+      line.set(`This map takes no ${kind}.`);
+      return Promise.resolve(null);
+    }
+    const sent = { ...(marks?.context ?? {}), ...(values as Record<string, unknown>) };
+    writing = writing
+      .then(() => workbench.server.write(name, sent))
+      .catch((error: unknown) => {
+        line.set(`Refused: ${reasonOf(error)}`);
+        return null;
+      });
+    return writing;
+  };
+
+  // Listen on the marks' topics; returns whether any is newly listened on.
+  const listenMarks = (topics: string[]): boolean => {
+    const key = [...topics].sort().join("\n");
+    if (key === marksListening.key) return false;
+    for (const stop of marksListening.stop) stop();
+    marksListening = { key, stop: topics.map((topic) => workbench.server.on(topic, () => void readMarks())) };
+    return topics.length > 0;
+  };
+
+  async function readMarks(): Promise<void> {
+    const name = scene?.head.marks;
+    if (!name) {
+      marks = null;
+      root.setAttribute("aria-keyshortcuts", keysOf({}));
+      refreshStrip();
+      return;
+    }
+    marksAsked += 1;
+    const asked = marksAsked;
+    const heard = workbench.server.heard();
+    try {
+      const found = await workbench.server.read<Marks>(name, own);
+      if (disposed || asked !== marksAsked) return;
+      const before = marks?.vertices?.points.length ?? 0;
+      marks = found;
+      // Where the server holds the chosen vertex, the map draws its choice. A vertex the marks no longer
+      // choose, deleted, its edit dropped or its tool left, is said gone, not described from the old marks.
+      const count = found.vertices?.points.length ?? 0;
+      if (found.writes.choose && dragged === null) {
+        const index = found.vertices?.chosen;
+        if (typeof index === "number" && index < count) {
+          if (chosen?.kind !== "vertex" || chosen.index !== index) {
+            chosen = { kind: "vertex", index };
+            target = null;
+            line.set(describe(chosen));
+          }
+        }
+      }
+      if (
+        chosen?.kind === "vertex" &&
+        dragged === null &&
+        (chosen.index >= count || (found.writes.choose && found.vertices?.chosen !== chosen.index))
+      ) {
+        const gone = chosen.index;
+        chosen = null;
+        target = null;
+        // Said only where the vertex went; a choice the server has not yet heard keeps the readout's height.
+        if (!holding && (count < before || gone >= count)) {
+          line.set(
+            count > 0 && count < before
+              ? `Vertex ${gone + 1} deleted; no vertex is chosen. ${hintOf(found.writes)}`
+              : hintOf(found.writes),
+          );
+        }
+      }
+      root.setAttribute("aria-keyshortcuts", keysOf(found.writes));
+      const fresh = listenMarks(found.topics ?? []);
+      refreshStrip();
+      announce(found);
+      drawMarks();
+      workbench.views.changed(context.id);
+      workbench.drawn(context.id);
+      // A write heard before its topics were listened on may be newer than the marks read.
+      if (fresh && workbench.server.heard() !== heard) void readMarks();
+    } catch (error) {
+      if (!disposed) line.set(`The marks were refused: ${reasonOf(error)}`);
+    }
+  }
+
+  // Whether the scene draws the line or region `id` names as picked; the titles of those it draws so.
+  const isPicked = (id: string): boolean =>
+    scene?.head.layers.some((layer) => "pick" in layer && layer.pick === id && layer.role === "picked") ?? false;
+  const pickedTitles = (): string[] => [
+    ...new Set(
+      (scene?.head.layers ?? [])
+        .filter((layer) => "role" in layer && layer.role === "picked" && shown(layer.id))
+        .map((layer) => layer.title),
+    ),
+  ];
+  // The lines a pick names, then the regions, each once, in the scene's order: what `[` and `]` choose among.
+  const pickable = (): { id: string; title: string }[] => {
+    const found = new Map<string, string>();
+    for (const kind of ["lines", "regions"] as const) {
+      for (const layer of scene?.head.layers ?? []) {
+        if (layer.kind === kind && layer.pick && shown(layer.id) && !found.has(layer.pick))
+          found.set(layer.pick, layer.title);
+      }
+    }
+    return [...found].map(([id, title]) => ({ id, title }));
+  };
+  /** The pickable line within `HIT_LINE_PX` of a pixel, the nearest, or null. */
+  const lineAt = (x: number, y: number): string | null => {
+    if (camera === null || scene === null) return null;
+    let best: string | null = null;
+    let bestPx = HIT_LINE_PX;
+    for (const layer of scene.head.layers) {
+      if (layer.kind !== "lines" || !layer.pick || !shown(layer.id)) continue;
+      const points = scene.points(layer.points);
+      const step = layer.segments ? 4 : 2;
+      for (let k = 0; k + 3 < points.length; k += step) {
+        const [ax, ay] = toPixel(camera, at.plot, points[k], points[k + 1]);
+        const [bx, by] = toPixel(camera, at.plot, points[k + 2], points[k + 3]);
+        const distance = toSegment(x, y, ax, ay, bx, by);
+        if (distance <= bestPx) [best, bestPx] = [layer.pick, distance];
+      }
+    }
+    return best;
+  };
+  const choices = (): Chosen[] => [
+    ...(marks?.writes.cut ? (marks?.cuts ?? []).map((cut): Chosen => ({ kind: "cut", id: cut.id })) : []),
+    ...(marks?.writes.vertex
+      ? (marks?.vertices?.points ?? []).map((_, index): Chosen => ({ kind: "vertex", index }))
+      : []),
+    ...(marks?.writes.handle ? (marks?.handles ?? []).map((each): Chosen => ({ kind: "handle", id: each.id })) : []),
+    ...(marks?.writes.pick ? pickable().map(({ id }): Chosen => ({ kind: "pick", id })) : []),
+  ];
+  const same = (a: Chosen | null, b: Chosen | null): boolean =>
+    a !== null &&
+    b !== null &&
+    ((a.kind === "cut" && b.kind === "cut" && a.id === b.id) ||
+      (a.kind === "vertex" && b.kind === "vertex" && a.index === b.index) ||
+      (a.kind === "handle" && b.kind === "handle" && a.id === b.id) ||
+      (a.kind === "pick" && b.kind === "pick" && a.id === b.id));
+  const handleNamed = (id: string) => marks?.handles?.find((each) => each.id === id);
+  const positionOf = (mark: Chosen): [number, number] | null => {
+    if (mark.kind === "pick") return null;
+    if (mark.kind === "handle") {
+      const handle = handleNamed(mark.id);
+      return handle ? (handle.axis === "r" ? [handle.at_nm, 0] : [0, handle.at_nm]) : null;
+    }
+    if (mark.kind === "cut") {
+      const cut = marks?.cuts.find((each) => each.id === mark.id);
+      return cut ? (cut.axis === "r" ? [cut.at_nm, 0] : [0, cut.at_nm]) : null;
+    }
+    const point = marks?.vertices?.points[mark.index];
+    return point ? [point[0], point[1]] : null;
+  };
+  const describe = (mark: Chosen): string => {
+    if (mark.kind === "pick") {
+      const title = pickable().find((each) => each.id === mark.id)?.title ?? mark.id;
+      return isPicked(mark.id)
+        ? `${title}, picked: Enter unpicks it, Escape leaves.`
+        : `${title}: Enter picks it, Escape leaves.`;
+    }
+    if (mark.kind === "cut") {
+      const cut = marks?.cuts.find((each) => each.id === mark.id);
+      return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows or a click move it, Escape leaves.`;
+    }
+    if (mark.kind === "handle") {
+      const handle = handleNamed(mark.id);
+      // A grip is named by its label, as the cis face from the trans, then by the value it sets.
+      const said =
+        handle === undefined
+          ? mark.id
+          : handle.text.startsWith(handle.label)
+            ? handle.text
+            : `${handle.label}, ${handle.text.charAt(0).toLowerCase()}${handle.text.slice(1)}`;
+      return `${said}: arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape leaves.`;
+    }
+    const point = marks?.vertices?.points[mark.index];
+    return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows or a click move it, Escape leaves.`;
+  };
+  // The readout says where a moved mark now stands, and the value at a placed probe, which the
+  // map's marks show only in its picture (WCAG 2.2 4.1.3).
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  function announce(found: Marks): void {
+    if (chosen !== null) {
+      line.set(describe(chosen));
+      return;
+    }
+    if (placed === null) return;
+    const [r, z] = placed.at;
+    // A map that keeps no probe or cut, as one whose probe picks a residue, still says it was placed.
+    if (placed.mark === "probe") {
+      const probe = found.probes.find((each) => near(each.r_nm, r) && near(each.z_nm, z));
+      const where = `r = ${nm(r)}, z = ${nm(z)}`;
+      line.set(probe ? `Probe placed at ${where}: ${probe.text}.` : `Probe placed at ${where}.`);
+    } else {
+      const cut = found.cuts.find((each) => each.axis === "r" && near(each.at_nm, r));
+      line.set(cut ? `Cut ${cut.id} placed, ${cut.text}.` : `Cut placed at r = ${nm(r)}.`);
+    }
+    placed = null;
+  }
+
+  const panBy = (dr: number, dz: number): void => {
+    if (camera === null) return;
+    camera = { centre: [camera.centre[0] + dr, camera.centre[1] + dz], scale: camera.scale };
+    fitted = false;
+    schedule();
+  };
+  const panShare = (dr: number, dz: number): void => {
+    if (camera === null) return;
+    panBy((dr * PAN_SHARE * at.plot.width) / camera.scale, (dz * PAN_SHARE * at.plot.height) / camera.scale);
+  };
+  const zoomAbout = (factor: number, x: number, y: number): void => {
+    if (camera === null) return;
+    const [r, z] = toPlane(camera, at.plot, x, y);
+    const scale = Math.min(SCALE_LIMITS[1], Math.max(SCALE_LIMITS[0], camera.scale * factor));
+    const applied = scale / camera.scale;
+    camera = { centre: [r - (r - camera.centre[0]) / applied, z - (z - camera.centre[1]) / applied], scale };
+    fitted = false;
+    schedule();
+  };
+
+  // A handle chosen outside the view: the camera fits the scene's window and the handle's segment.
+  function bringIn(id: string): void {
+    const handle = handleNamed(id);
+    if (handle === undefined || camera === null || scene === null) return;
+    if (handleOf(handle, handle.at_nm, camera, at.plot).grip !== null) return;
+    const [r0, r1, z0, z1] = scene.head.window_nm;
+    const [low, high] = handle.span_nm;
+    const [rs, zs] = handle.axis === "r" ? [[handle.at_nm], [low, high]] : [[low, high], [handle.at_nm]];
+    const box = [Math.min(r0, ...rs), Math.max(r1, ...rs), Math.min(z0, ...zs), Math.max(z1, ...zs)];
+    // A margin keeps a grip on the box's edge whole inside the plot, within reach of the pointer.
+    const scale = Math.min(
+      Math.max(at.plot.width - 2 * BRING_MARGIN_PX, 1) / Math.max(box[1] - box[0], 1e-9),
+      Math.max(at.plot.height - 2 * BRING_MARGIN_PX, 1) / Math.max(box[3] - box[2], 1e-9),
+    );
+    camera = { centre: [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], scale };
+    fitted = false;
+    schedule();
+  }
+
+  function act(action: KeyAction): boolean {
+    if (camera === null) return false;
+    switch (action.kind) {
+      case "arrow": {
+        const step = action.fine ? FINE_NM : COARSE_NM;
+        if (pending !== null) {
+          const [r, z] = pending.at;
+          const dr = pending.mark === "cut" ? action.dr || action.dz : action.dr;
+          const dz = pending.mark === "cut" ? 0 : action.dz;
+          pending = { mark: pending.mark, at: [hundredths(r + dr * step), hundredths(z + dz * step)] };
+          line.set(
+            `${pending.mark === "probe" ? "Probe" : "Cut"} at r = ${nm(pending.at[0])}${pending.mark === "probe" ? `, z = ${nm(pending.at[1])}` : ""}: Enter places it.`,
+          );
+          drawMarks();
+          return true;
+        }
+        if (chosen !== null && chosen.kind !== "pick") {
+          const start = target !== null && same(target.chosen, chosen) ? target.at : positionOf(chosen);
+          if (start === null) return true;
+          if (chosen.kind === "handle") {
+            const handle = handleNamed(chosen.id);
+            if (!handle) return true;
+            const delta = handle.axis === "r" ? action.dr || action.dz : action.dz || action.dr;
+            const index = handle.axis === "r" ? 0 : 1;
+            const next: [number, number] = [...start];
+            next[index] = hundredths(start[index] + delta * step);
+            target = { chosen, at: next };
+            void write("handle", { id: handle.id, at_nm: next[index] });
+          } else if (chosen.kind === "cut") {
+            const id = chosen.id;
+            const cut = marks?.cuts.find((each) => each.id === id);
+            if (!cut) return true;
+            const delta = cut.axis === "r" ? action.dr || action.dz : action.dz || action.dr;
+            const index = cut.axis === "r" ? 0 : 1;
+            const next: [number, number] = [...start];
+            next[index] = hundredths(start[index] + delta * step);
+            target = { chosen, at: next };
+            void write("cut", { id, axis: cut.axis, at_nm: next[index] });
+          } else {
+            const next: [number, number] = [
+              hundredths(start[0] + action.dr * step),
+              hundredths(start[1] + action.dz * step),
+            ];
+            target = { chosen, at: next };
+            void write("vertex", { index: chosen.index, r_nm: next[0], z_nm: next[1] });
+          }
+          return true;
+        }
+        panShare(action.dr, action.dz);
+        return true;
+      }
+      case "zoom":
+        zoomAbout(action.factor, at.plot.width / 2, at.plot.height / 2);
+        return true;
+      case "fit":
+        fit();
+        schedule();
+        return true;
+      case "start": {
+        if (!marks?.writes[action.mark]) {
+          line.set(`This map takes no ${action.mark}.`);
+          return true;
+        }
+        chosen = null;
+        pending = { mark: action.mark, at: [hundredths(camera.centre[0]), hundredths(camera.centre[1])] };
+        line.set(
+          `${action.mark === "probe" ? "Probe" : "Cut"} at the centre: arrows move it, Enter places it, Escape leaves.`,
+        );
+        drawMarks();
+        return true;
+      }
+      case "place": {
+        if (pending === null && chosen?.kind === "pick") {
+          pickSaid = true;
+          void write("pick", { id: chosen.id });
+          return true;
+        }
+        if (pending === null) return false;
+        const [r, z] = pending.at;
+        placed = { mark: pending.mark, at: [r, z] };
+        if (pending.mark === "probe") void write("probe", { r_nm: r, z_nm: z });
+        else void write("cut", { axis: "r", at_nm: r });
+        pending = null;
+        drawMarks();
+        return true;
+      }
+      case "leave": {
+        if (pending === null && chosen === null) {
+          if (tool === "select") return false;
+          setTool(tool);
+          return true;
+        }
+        if (chosen?.kind === "vertex" && marks?.writes.choose) void write("choose", { index: null });
+        pending = null;
+        chosen = null;
+        target = null;
+        line.set(hintOf(marks?.writes ?? {}));
+        drawMarks();
+        return true;
+      }
+      case "choose": {
+        const listed = choices();
+        if (listed.length === 0) {
+          line.set("This map has no mark to move.");
+          return true;
+        }
+        pending = null;
+        const now = listed.findIndex((each) => same(each, chosen));
+        const next =
+          now < 0 ? (action.step > 0 ? 0 : listed.length - 1) : (now + action.step + listed.length) % listed.length;
+        chosen = listed[next];
+        target = null;
+        if (chosen.kind === "handle") bringIn(chosen.id);
+        if (chosen.kind === "vertex" && marks?.writes.choose) void write("choose", { index: chosen.index });
+        line.set(describe(chosen));
+        drawMarks();
+        return true;
+      }
+      case "insert": {
+        if (chosen?.kind !== "vertex" || !marks?.writes.insert) return false;
+        target = null;
+        void write("insert", { edge: chosen.index });
+        return true;
+      }
+      case "remove": {
+        if (chosen?.kind !== "vertex" || !marks?.writes.remove) return false;
+        target = null;
+        void write("remove", { index: chosen.index });
+        return true;
+      }
+    }
+  }
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.target !== root) return;
+    const action = keyAction(event);
+    if (action !== null && act(action)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+  root.addEventListener("keydown", onKey);
+  root.addEventListener("focus", () => {
+    if (pending === null && chosen === null) line.set(hintOf(marks?.writes ?? {}));
+  });
+
+  const nearestProbe = (x: number, y: number): Marks["probes"][number] | null => {
+    if (camera === null) return null;
+    let best: Marks["probes"][number] | null = null;
+    let bestPx = HIT_PROBE_PX;
+    for (const each of marks?.probes ?? []) {
+      const [px, py] = toPixel(camera, at.plot, each.r_nm, each.z_nm);
+      const distance = Math.hypot(px - x, py - y);
+      if (distance <= bestPx) [best, bestPx] = [each, distance];
+    }
+    return best;
+  };
+
+  const hitAt = (x: number, y: number): Hit => {
+    // In the pan's mode a drag moves the map wherever it starts; in the probe's and the cut's, a
+    // click on a mark places one there.
+    if (camera === null || tool !== "select") return { kind: "plane" };
+    if (marks?.writes.vertex) {
+      const points = marks.vertices?.points ?? [];
+      for (let index = points.length - 1; index >= 0; index -= 1) {
+        const [px, py] = toPixel(camera, at.plot, points[index][0], points[index][1]);
+        if (Math.hypot(px - x, py - y) <= HIT_VERTEX_PX) return { kind: "vertex", index };
+      }
+    }
+    if (marks?.writes.handle) {
+      for (const handle of marks.handles ?? []) {
+        const { ends } = handleOf(handle, handle.at_nm, camera, at.plot);
+        if (toSegment(x, y, ...ends) <= HIT_CUT_PX) return { kind: "handle", id: handle.id };
+      }
+    }
+    if (marks?.writes.cut) {
+      for (const cut of marks.cuts) {
+        const [px, py] = toPixel(camera, at.plot, cut.at_nm, cut.at_nm);
+        if (Math.abs(cut.axis === "r" ? px - x : py - y) <= HIT_CUT_PX) return { kind: "cut", id: cut.id };
+      }
+    }
+    return { kind: "plane" };
+  };
+
+  // The outline's edge within reach of a point of the plot: the index of the vertex it starts at.
+  function edgeAt(x: number, y: number): number | null {
+    const points = marks?.vertices?.points ?? [];
+    if (camera === null || points.length < 2) return null;
+    const closed = marks?.vertices?.closed !== false;
+    let best: number | null = null;
+    let bestPx = HIT_CUT_PX;
+    for (let index = 0; index < points.length - (closed ? 0 : 1); index += 1) {
+      const [ax, ay] = toPixel(camera, at.plot, points[index][0], points[index][1]);
+      const next = points[(index + 1) % points.length];
+      const [bx, by] = toPixel(camera, at.plot, next[0], next[1]);
+      const distance = toSegment(x, y, ax, ay, bx, by);
+      if (distance <= bestPx) [best, bestPx] = [index, distance];
+    }
+    return best;
+  }
+
+  // A double click on the outline's edge inserts a vertex at its middle.
+  const onDouble = (event: MouseEvent): void => {
+    if (!marks?.writes.insert || tool !== "select") return;
+    const box = plot.getBoundingClientRect();
+    const edge = edgeAt(event.clientX - box.left, event.clientY - box.top);
+    if (edge === null) return;
+    event.preventDefault();
+    target = null;
+    void write("insert", { edge });
+  };
+  root.addEventListener("dblclick", onDouble);
+
+  const stopGestures = gestures(root, {
+    plot: () => plot.getBoundingClientRect(),
+    hit: hitAt,
+    pan(dx, dy) {
+      if (camera === null) return;
+      gestured();
+      panBy(-dx / camera.scale, dy / camera.scale);
+    },
+    zoom(factor, x, y) {
+      gestured();
+      zoomAbout(factor, x, y);
+    },
+    click(x, y) {
+      if (camera === null || scene === null) return;
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      const [rh, zh] = [hundredths(r), hundredths(z)];
+      if (tool === "pan") {
+        camera = { centre: [r, z], scale: camera.scale };
+        fitted = false;
+        line.set(`Centred at r = ${nm(r)}, z = ${nm(z)}.`);
+        schedule();
+        return;
+      }
+      // With no mode pressed, a click moves the cut or vertex a click chose: a single-pointer way
+      // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
+      if (tool === "select" && chosen !== null && chosen.kind !== "pick") {
+        const mark = chosen;
+        // A click on the outline's edge is the first of a double click that inserts there.
+        if (mark.kind === "vertex" && marks?.writes.insert && edgeAt(x, y) !== null) return;
+        if (mark.kind === "cut") {
+          const cut = marks?.cuts.find((each) => each.id === mark.id);
+          if (cut) void write("cut", { id: cut.id, axis: cut.axis, at_nm: cut.axis === "r" ? rh : zh });
+        } else if (mark.kind === "handle") {
+          const handle = handleNamed(mark.id);
+          if (handle) void write("handle", { id: handle.id, at_nm: handle.axis === "r" ? rh : zh });
+        } else void write("vertex", { index: mark.index, r_nm: rh, z_nm: zh });
+        target = null;
+        return;
+      }
+      chosen = null;
+      pending = null;
+      if (tool === "probe" || tool === "cut") placed = { mark: tool, at: [rh, zh] };
+      if (tool === "probe") void write("probe", { r_nm: rh, z_nm: zh });
+      else if (tool === "cut") void write("cut", { axis: "r", at_nm: rh });
+      else if (marks?.writes.pick) {
+        // A line within reach is picked before the region under the pointer.
+        const near = lineAt(x, y);
+        let picked: string | null = near;
+        for (const layer of near === null ? scene.head.layers : []) {
+          if (layer.kind !== "regions" || !layer.pick || !shown(layer.id)) continue;
+          if (
+            within(
+              layer.rings.map((ring) => scene?.points(ring) ?? new Float32Array()),
+              r,
+              z,
+            )
+          )
+            picked = layer.pick;
+        }
+        pickSaid = true;
+        void write("pick", { id: picked });
+      }
+      drawMarks();
+    },
+    drag(hit, x, y, phase) {
+      if (camera === null || hit.kind === "plane") return;
+      // The point under the pointer by the camera it was held with; a map fitted before the press fits again
+      // once the mark is let go.
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      const released = holding && (phase === "end" || phase === "cancel");
+      holding = phase === "start" || phase === "move";
+      if (released && fitted) {
+        fit();
+        schedule();
+      }
+      if (hit.kind === "handle") {
+        const handle = handleNamed(hit.id);
+        if (!handle) return;
+        const position = hundredths(handle.axis === "r" ? r : z);
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          dragged = { kind: "handle", id: handle.id, at: handle.at_nm };
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "handle", id: handle.id, at: position };
+          line.set(`${handle.label}: ${handle.axis} = ${nm(position)}`);
+        } else if (phase === "end") {
+          chosen = null;
+          target = null;
+          dragged = { kind: "handle", id: handle.id, at: position };
+          void write("handle", { id: handle.id, at_nm: position })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              drawMarks();
+            });
+        } else {
+          dragged = null;
+        }
+      } else if (hit.kind === "cut") {
+        const cut = marks?.cuts.find((each) => each.id === hit.id);
+        if (!cut) return;
+        const position = hundredths(cut.axis === "r" ? r : z);
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          dragged = { kind: "cut", id: cut.id, at: cut.at_nm };
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "cut", id: cut.id, at: position };
+          moving(cut.id, position);
+          line.set(`Cut ${cut.id}: ${cut.axis} = ${nm(position)}`);
+        } else if (phase === "end") {
+          // A drag leaves no mark chosen: only a click chooses one for the next click to move.
+          chosen = null;
+          target = null;
+          dragged = { kind: "cut", id: cut.id, at: position };
+          void write("cut", { id: cut.id, axis: cut.axis, at_nm: position })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              moving(cut.id, null);
+              drawMarks();
+            });
+        } else {
+          dragged = null;
+          moving(cut.id, null);
+        }
+      } else {
+        const position: [number, number] = [hundredths(r), hundredths(z)];
+        if (phase === "start") {
+          chosen = hit;
+          target = null;
+          if (marks?.writes.choose) void write("choose", { index: hit.index });
+          line.set(describe(hit));
+        } else if (phase === "move") {
+          dragged = { kind: "vertex", index: hit.index, at: position };
+          if (reshaping === null) reshape();
+          line.set(`Vertex ${hit.index + 1}: r = ${nm(position[0])}, z = ${nm(position[1])}`);
+        } else if (phase === "end") {
+          chosen = null;
+          target = null;
+          dragged = { kind: "vertex", index: hit.index, at: position };
+          if (reshaping === null) reshape();
+          const asked = reshaping;
+          const drawnBefore = sceneDraws;
+          void write("vertex", { index: hit.index, r_nm: position[0], z_nm: position[1] })
+            .then(() => readMarks())
+            .finally(() => {
+              dragged = null;
+              // The scene's outline returns once the scene is read again with the corner written, at
+              // once where it was read meanwhile or the scene has no such layer.
+              if (reshaping !== null && reshaping === asked) {
+                const { layer } = reshaping;
+                if (layer === null || !hasLayer(layer) || sceneDraws > drawnBefore) reshaped();
+                else reshaping.settling = true;
+              }
+              drawMarks();
+            });
+        } else {
+          dragged = null;
+          reshaped();
+        }
+      }
+      drawMarks();
+    },
+    hover(x, y) {
+      if (camera === null) return;
+      hovering = true;
+      const hit = hitAt(x, y);
+      root.style.cursor =
+        tool === "pan"
+          ? "grab"
+          : hit.kind === "vertex"
+            ? "move"
+            : hit.kind === "handle"
+              ? handleNamed(hit.id)?.axis === "z"
+                ? "ns-resize"
+                : "ew-resize"
+              : hit.kind === "cut"
+                ? marks?.cuts.find((each) => each.id === hit.id)?.axis === "z"
+                  ? "ns-resize"
+                  : "ew-resize"
+                : "";
+      if (pending !== null || chosen !== null || dragged !== null) return;
+      const [r, z] = toPlane(camera, at.plot, x, y);
+      const probe = nearestProbe(x, y);
+      line.set(probe ? `${probe.text} at r = ${nm(probe.r_nm)}, z = ${nm(probe.z_nm)}` : `r = ${nm(r)}, z = ${nm(z)}`);
+    },
+    leave() {
+      root.style.cursor = "";
+      if (hovering) {
+        hovering = false;
+        if (fitted) {
+          fit();
+          schedule();
+        }
+      }
+    },
+  });
+  // The pointer's readout stays while the pointer moves onto it, and clears once it leaves the view
+  // (WCAG 2.2 1.4.13).
+  const leftView = (): void => {
+    if (pending === null && chosen === null && dragged === null) line.set("");
+  };
+  element.addEventListener("pointerleave", leftView);
+
+  // The vertices' outline drawn by the marks in place of the scene's layer, and given back.
+  const hasLayer = (id: string): boolean => scene?.head.layers.some((each) => each.id === id) ?? false;
+  function reshape(): void {
+    const layer = marks?.vertices?.layer ?? null;
+    reshaping = { layer: layer !== null && hasLayer(layer) ? layer : null, settling: false };
+    if (reshaping.layer !== null && shown(reshaping.layer)) {
+      drawing.show(reshaping.layer, false);
+      schedule();
+    }
+  }
+  function reshaped(): void {
+    if (reshaping === null) return;
+    const { layer } = reshaping;
+    reshaping = null;
+    if (layer !== null && hasLayer(layer)) {
+      drawing.show(layer, shown(layer));
+      schedule();
+    }
+    drawMarks();
+  }
+
+  // The properties: each layer's toggle, a field's colour map and range, and each cut's position.
+  const setShown = (id: string, value: boolean): void => {
+    kept.layers = { ...(kept.layers ?? {}), [id]: value };
+    keep();
+    drawing.show(id, value && reshaping?.layer !== id);
+    if (scene) {
+      place();
+      schedule();
+    }
+    workbench.views.changed(context.id);
+  };
+  const reread = (): void => {
+    keep();
+    workbench.views.changed(context.id);
+    void source.read();
+  };
+  const properties = (): Form => {
+    const sections: Form["sections"] = [];
+    if (scene === null) return { sections };
+    sections.push({
+      title: "Layers",
+      fields: scene.head.layers.map(
+        (layer): Field => ({
+          id: `layer:${layer.id}`,
+          label: layer.title,
+          kind: "toggle",
+          value: shown(layer.id),
+          default: layer.shown,
+          changed: shown(layer.id) !== layer.shown ? "value" : undefined,
+          set: (value) => setShown(layer.id, Boolean(value)),
+          reset: () => setShown(layer.id, layer.shown),
+        }),
+      ),
+    });
+    // A field's bar takes a colour map and a typed range: its read's `palette`, `low` and `high`.
+    for (const layer of scene.head.layers) {
+      if (layer.kind !== "surface") continue;
+      const bar = scene.head.bars[layer.bar];
+      if (bar === undefined) continue;
+      const read = kept.read ?? {};
+      const typed = read.low !== undefined && read.high !== undefined;
+      const setRange = (end: "low" | "high", value: number): void => {
+        kept.read = { ...read, low: read.low ?? bar.low, high: read.high ?? bar.high, [end]: value };
+        reread();
+      };
+      const resetRange = (): void => {
+        const { low: _low, high: _high, ...rest } = read;
+        kept.read = rest;
+        reread();
+      };
+      sections.push({
+        title: `Colours of ${bar.quantity}`,
+        fields: [
+          {
+            id: `bar:${layer.bar}:palette`,
+            label: "Colour map",
+            kind: "choice",
+            value: read.palette ?? "",
+            choices: PALETTES,
+            default: "",
+            changed: read.palette ? "value" : undefined,
+            set: (value) => {
+              kept.read = { ...read, palette: String(value) || undefined };
+              reread();
+            },
+            reset: () => {
+              kept.read = { ...read, palette: undefined };
+              reread();
+            },
+          },
+          ...(["low", "high"] as const).map(
+            (end): Field => ({
+              id: `bar:${layer.bar}:${end}`,
+              label: end === "low" ? "Colours from" : "Colours to",
+              kind: "number",
+              unit: bar.unit || undefined,
+              value: end === "low" ? bar.low : bar.high,
+              changed: typed ? "value" : undefined,
+              help: "Values beyond the range take its end's colour.",
+              set: (value) => setRange(end, Number(value)),
+              reset: resetRange,
+            }),
+          ),
+        ],
+      });
+    }
+    if (marks?.writes.cut && marks.cuts.length > 0) {
+      sections.push({
+        title: "Cuts",
+        fields: marks.cuts.map(
+          (cut): Field => ({
+            id: `cut:${cut.id}`,
+            label: `Cut ${cut.id} at ${cut.axis}`,
+            kind: "number",
+            unit: "nm",
+            step: FINE_NM,
+            digits: 2,
+            value: cut.at_nm,
+            set: (value) => void write("cut", { id: cut.id, axis: cut.axis, at_nm: hundredths(Number(value)) }),
+          }),
+        ),
+      });
+    }
+    if (marks?.writes.handle && (marks.handles ?? []).length > 0) {
+      sections.push({
+        title: "Handles",
+        fields: (marks.handles ?? []).map(
+          (handle): Field => ({
+            id: `handle:${handle.id}`,
+            label: `${handle.label} at ${handle.axis}`,
+            kind: "number",
+            unit: "nm",
+            step: FINE_NM,
+            digits: 2,
+            value: handle.at_nm,
+            set: (value) => void write("handle", { id: handle.id, at_nm: hundredths(Number(value)) }),
+          }),
+        ),
+      });
+    }
+    return { sections };
+  };
+
+  const over = (): Parameters => {
+    const read = kept.read ?? {};
+    const found: Parameters = {};
+    if (read.palette) found.palette = read.palette;
+    if (read.low !== undefined && read.high !== undefined) {
+      found.low = read.low;
+      found.high = read.high;
+    }
+    return found;
+  };
+
+  const source = new MapSource(
+    workbench,
+    context,
+    (read) => {
+      const found = sceneOf(read);
+      const first = scene === null;
+      const marksBefore = scene?.head.marks;
+      const windowBefore = scene?.head.window_nm;
+      scene = found;
+      root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
+      blank = found.head.layers.length === 0;
+      empty.hidden = !blank;
+      empty.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
+      tools?.enable(!blank);
+      // A scene read after a dragged corner's write draws the outline again; one read during the drag
+      // keeps it hidden.
+      sceneDraws += 1;
+      if (reshaping?.settling === true) reshaping = null;
+      const hidden = reshaping?.layer ?? null;
+      drawing.setScene(found, look, (id) => shown(id) && id !== hidden);
+      const moved = windowBefore?.some((each, k) => each !== found.head.window_nm[k]) === true;
+      place();
+      if (first || (fitted && moved)) fit();
+      schedule();
+      if (first || found.head.marks !== marksBefore || (marks === null && found.head.marks)) void readMarks();
+      if (pickSaid) {
+        pickSaid = false;
+        const titles = pickedTitles();
+        line.set(
+          chosen?.kind === "pick"
+            ? describe(chosen)
+            : titles.length > 0
+              ? `${inWords(titles)} picked.`
+              : "Nothing picked.",
+        );
+      }
+      workbench.views.changed(context.id);
+    },
+    over,
+  );
+
+  const stopTheme = workbench.state.on("theme", () => {
+    look = lookOf(root, workbench.state.theme());
+    drawing.restyle(look);
+    schedule();
+  });
+  const observer = new ResizeObserver(() => {
+    place();
+    schedule();
+  });
+  observer.observe(root);
+  refreshStrip();
+
+  await source.read();
+
+  return {
+    resize() {
+      place();
+      schedule();
+    },
+    properties,
+    probe() {
+      const box = plot.getBoundingClientRect();
+      return {
+        layers: scene?.head.layers.map((layer) => layer.id) ?? [],
+        shown: scene?.head.layers.filter((layer) => shown(layer.id)).map((layer) => layer.id) ?? [],
+        triangles: drawing.triangles(),
+        outlined: drawing.outlined(),
+        picked:
+          scene?.head.layers
+            .filter((layer) => (layer.kind === "lines" || layer.kind === "regions") && layer.role === "picked")
+            .map((layer) => layer.id) ?? [],
+        range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
+        probes: marks?.probes ?? [],
+        cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
+        scene: sceneDraws,
+        vertices: marks?.vertices?.points ?? null,
+        handles: marks?.handles?.map(({ id, axis, at_nm, span_nm }) => ({ id, axis, at_nm, span_nm })) ?? [],
+        chosen,
+        pending,
+        tool,
+        outline: reshaping !== null,
+        theme: look.theme,
+        camera,
+        plot: { left: box.left, top: box.top, width: box.width, height: box.height },
+        pixels: [drawing.canvas.width, drawing.canvas.height],
+        frames: drawing.frames,
+        shifted: drawing.shifted,
+        frameMs: Math.round(drawing.frameMs * 10) / 10,
+        canvasCreated,
+        contextLost: drawing.contextLost,
+      };
+    },
+    dispose() {
+      disposed = true;
+      window.clearTimeout(resting);
+      if (frameAsked) cancelAnimationFrame(frameAsked);
+      if (dragged?.kind === "cut") moving(dragged.id, null);
+      observer.disconnect();
+      stopGestures();
+      element.removeEventListener("pointerleave", leftView);
+      stopTheme();
+      for (const stop of marksListening.stop) stop();
+      root.removeEventListener("keydown", onKey);
+      root.removeEventListener("dblclick", onDouble);
+      source.dispose();
+      drawing.dispose();
+    },
+  };
+}

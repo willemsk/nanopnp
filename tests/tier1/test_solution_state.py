@@ -12,14 +12,16 @@ import pytest
 
 from nanopnp.charge.stage import ResolvedFields
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact, StageInputs
+from nanopnp.io.artefact import CASE_SCHEMA, SOLUTION_SCHEMA, Artefact
 from nanopnp.io.case import CaseDocument
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.store import Store
 from nanopnp.mesh.ingest import ingest
 from nanopnp.mesh.primitives import CoupledBoundaries, mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.run import stage_inputs
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import indicator_currents, reaction_flux_currents, total_current
 from nanopnp.solve.continuation import run_ladder
@@ -127,7 +129,7 @@ def solved(mesh_path: Path) -> Solved:
         CASE.format(mesh_path=mesh_path, concentration_M=CONCENTRATION_M, bias_V=BIAS_V)
     )
     stage = _KeepingStage(workspace=work / "fields")
-    artefact = stage.run(StageInputs(resolved=resolve(document)))
+    artefact = stage.run(stage_inputs(document, "solve", store=Store(work / "store")))
     assert stage.kept is not None
     return Solved(
         document=document,
@@ -351,7 +353,7 @@ def test_ver34_a_descriptor_missing_a_key_is_refused_rather_than_skipped(
     stored = _stored_descriptor(solved)
     del stored["ndof"]
     path = _with_descriptor(solved, tmp_path, stored)
-    with pytest.raises(StateMismatchError, match="missing \\['ndof'\\]"):
+    with pytest.raises(StateMismatchError, match="missing ndof, unexpected nothing\\."):
         restore(path, resolved=resolve(solved.document))
 
 
@@ -359,7 +361,7 @@ def test_ver34_a_descriptor_carrying_an_unknown_key_is_refused(
     solved: Solved, tmp_path: Path
 ) -> None:
     path = _with_descriptor(solved, tmp_path, {**_stored_descriptor(solved), "temperature": 310.0})
-    with pytest.raises(StateMismatchError, match="unexpected \\['temperature'\\]"):
+    with pytest.raises(StateMismatchError, match="missing nothing, unexpected temperature\\."):
         restore(path, resolved=resolve(solved.document))
 
 

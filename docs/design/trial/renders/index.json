@@ -1,0 +1,156 @@
+[
+  {
+    "id": "trial-a-refused-plugin-listed-light",
+    "file": "trial-a-refused-plugin-listed-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-a-refused-plugin-listed-dark",
+    "file": "trial-a-refused-plugin-listed-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-empty-light",
+    "file": "trial-empty-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-map-and-cut-in-two-groups-light",
+    "file": "trial-map-and-cut-in-two-groups-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-a-probe-and-the-table-light",
+    "file": "trial-a-probe-and-the-table-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-molecule-and-outline-with-a-vertex-selected-light",
+    "file": "trial-molecule-and-outline-with-a-vertex-selected-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-volume-light",
+    "file": "trial-volume-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-the-palette-open-light",
+    "file": "trial-the-palette-open-light.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "light",
+    "page_errors": []
+  },
+  {
+    "id": "trial-empty-dark",
+    "file": "trial-empty-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-map-and-cut-in-two-groups-dark",
+    "file": "trial-map-and-cut-in-two-groups-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-a-probe-and-the-table-dark",
+    "file": "trial-a-probe-and-the-table-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-molecule-and-outline-with-a-vertex-selected-dark",
+    "file": "trial-molecule-and-outline-with-a-vertex-selected-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-volume-dark",
+    "file": "trial-volume-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  },
+  {
+    "id": "trial-the-palette-open-dark",
+    "file": "trial-the-palette-open-dark.png",
+    "url": "http://127.0.0.1:8822/",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scheme": "dark",
+    "page_errors": []
+  }
+]

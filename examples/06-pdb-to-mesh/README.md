@@ -1,39 +1,35 @@
-# 06 · From a PDB entry to a mesh
+# 06 · From a PDB entry to a finite-element mesh
 
-**For:** anyone bringing their own pore structure: the method developer (P1) or the collaborating
-computational scientist (P2) who has a PDB entry and wants a mesh from it.
-**Runtime:** about a minute. **Needs:** nanopnp with the `structure` extra, as the
-getting-started page of the documentation installs it.
-**Exercises:** IF-02, IF-04, IF-05, FR-01 to FR-10, FR-27, QR-12.
+**Audience:** Anyone turning their own protein pore structure (PDB or mmCIF) into a simulation mesh.  
+**Runtime:** About a minute.  
+**Requirements:** `nanopnp` installed with the `structure` extra (see the *Getting started* guide).
 
-The cytolysin A pore (ClyA), as deposited in the Protein Data Bank (entry 2WCD), taken through
-the geometry pipeline: structure, density, symmetry, contour, region and mesh. The run stops at
-the mesh, so nothing is solved. Along the way you export what the stages store, in formats other
-tools read, and feed the pore profile back in as an input.
+This example takes the Cytolysin A (ClyA) crystal structure directly from the Protein Data Bank
+(entry `2WCD`) through geometry stages 1–6—structure alignment, protonated atomic density
+smearing, azimuthal symmetry averaging, contour extraction, membrane registration, and finite-element
+meshing—stopping before any PDE solve. Along the way, you will see why an unoriented PDB entry is
+rejected, export intermediate artefacts for molecular viewers, and feed an extracted pore profile
+back in as an input.
 
-Run every command from this directory. A relative path in a case file is read beside the
-case file. In a development checkout, put `uv run` in front of each
-command.
+Run all commands from this directory (prefix each command with `uv run` if running from a source
+checkout).
 
-## The deposited entry is refused
+## Why the raw PDB entry is rejected
 
 <!-- example: refused -->
 ```console
 $ nanopnp stage structure deposited.case.yaml --store store
 ```
 
-`deposited.case.yaml` points stage 1 at the entry exactly as deposited, chains A to L. Stage 1
-finds the pore axis itself, by superposing the twelve chains on one another. It then refuses the
-file: the axis is more than 10° from the file's z. The command exits `4`, the class of a gate that
-stopped the run, and names the gate, the angle and the limit.
+`deposited.case.yaml` feeds raw `2WCD` (chains A–L) straight into stage 1. `nanopnp` detects the
+12-fold symmetry axis automatically, discovers that it tilts more than `10°` away from the file's
+z-axis, and aborts with exit code `4`, reporting the measured angle and limit.
 
-The limit is there because stage 1 uses the file's +z to tell the two ends of the pore apart.
-It must point from the *trans* side to the *cis* side. A file tilted this far says nothing
-reliable about which end is which, so nanopnp does not guess. Stage 1 never re-orients a
-structure, because that would be a silent decision about the biology. Preparing the file is your
-job.
+Stage 1 uses the input file's `+z` direction to know which end faces *cis* and which faces *trans*.
+A severely tilted structure cannot indicate orientation reliably, and `nanopnp` never flips or
+re-orients a biological structure silently—explicit preparation comes first.
 
-## Prepare it, then walk the pipeline
+## Preparing the structure and walking stages 1–6
 
 <!-- example: run -->
 ```console
@@ -48,65 +44,50 @@ $ nanopnp run from-profile.case.yaml --store store --run-dir run-profile --upto 
 $ nanopnp inspect run-profile
 ```
 
-1. **`python prepare.py`** makes the choices for ClyA and hands them to the library's
-   `nanopnp.structure.orient_pore`. It keeps chains A to L, protein only. `orient_pore`
-   estimates the pore axis from the shape of the C-alpha cloud, points +z at the end named
-   *cis*, here the wide cap of ClyA, and turns the axis onto z. It then places the C-alpha
-   centroid of residues 8 to 292 at z = 5.655 nm. That puts the bilayer centre at z = 0, so the
-   case keeps `geometry.membrane.centre_z_nm` at its default. The script's docstring says why
-   each choice is made.
-2. **`nanopnp run … --upto mesh`** walks stages 1 to 6 and stops. Stage 1 finds the exact axis
-   and aligns the structure. Stage 7's protonation then runs PDB2PQR on it (about a minute),
-   because stage 2 smears the protonated atoms, hydrogens included, into a 3D density map.
-   `geometry.density.atoms: as_loaded` would smear the atoms as the file holds them, which have no
-   hydrogen here. Stage 3 averages
-   the map about the axis to an (r, z) map. Stage 4 draws the pore's outline from it. Stage 5
-   places the membrane and reservoirs around that outline, and stage 6 meshes the result. Every
-   stage is gated, every artefact goes into `store/`, and `run/manifest.json` records each one.
-3. **`stage structure … --export aligned.pdb`** writes stage 1's aligned structure as a PDB,
-   with `aligned.dcd` beside it holding every frame. The stage is served from the store, so
-   nothing is recomputed. Open the PDB in a molecular viewer to see the frame nanopnp works in.
-4. **`stage structure aligned.case.yaml`** reads that export back with `symmetry.axis: z`,
-   which takes the file's z axis as the pore axis instead of finding it. Stage 1 still checks the
-   claim against the axis it detects, and accepts it.
-5. **`stage density … --export density.mrc`** writes the density map as CCP4/MRC, in
-   ångströms, the unit viewers expect. Load it over `aligned.pdb` and the map sits on the
-   atoms. `.dx`, `.ccp4` and `.map` work too, and `.npz` gives nanopnp's own format.
-6. **`stage symmetry … --json`** prints stage 3's summary. It records where the 12-fold average
-   varies most around the axis, and where the part of that variation which is not 12-fold is
-   largest. A structure that is not the symmetric assembly it claims to be shows up here.
-7. **`stage contour … --export contour.profile.yaml`** copies stage 4's profile out of the store,
-   byte for byte. It is a `nanopnp/profile/v0.5` document, with `source: pipeline` in its
-   provenance.
-8. **`run from-profile.case.yaml`** supplies that document through `inputs.profile`. Stages 1
-   to 4 do not run, and stage 5 starts from the file. The mesh is the same mesh, with the same
-   content hash, but it is filed under a different key, because it came from a different input.
-9. **`inspect run-profile`** lists that run's stages: the case, the region and the mesh, and no
-   stage 1 to 4. `nanopnp inspect run-profile --section inputs` prints the manifest's `inputs`
-   group, whose `files` record the profile by its hash.
+1. **`python prepare.py`** calls `nanopnp.structure.orient_pore()` with ClyA-specific choices:
+   keeping protein chains A–L, aligning the pore axis onto `z` with the wide *cis* cap pointing
+   toward `+z`, and placing the C-alpha centroid of residues 8–292 at `z = 5.655 nm` so the lipid
+   bilayer midplane sits at `z = 0`.
+2. **`nanopnp run 2wcd.case.yaml --upto mesh`** executes stages 1–6 (including PDB2PQR protonation
+   before stage 2, because `geometry.density.atoms: protonated` includes added hydrogens in the
+   density map; set `as_loaded` to smear only input atoms). Every stage passes its geometric and
+   quality gates and caches its artefact in `store/`.
+3. **`nanopnp stage structure … --export aligned.pdb`** exports the cached stage-1 alignment as
+   `aligned.pdb` (plus `aligned.dcd`) in ångströms so you can inspect the exact coordinate frame in
+   a molecular viewer.
+4. **`nanopnp stage structure aligned.case.yaml`** reloads `aligned.pdb` with `symmetry.axis: z`;
+   stage 1 cross-checks the z-axis against the detected C₁₂ axis and accepts it.
+5. **`nanopnp stage density … --export density.mrc`** writes the 3D atomic density map in CCP4/MRC
+   format (ångströms), which aligns directly over `aligned.pdb` in VMD, ChimeraX, or PyMOL (`.dx`,
+   `.ccp4`, `.map`, and `.npz` are also supported).
+6. **`nanopnp stage symmetry … --json`** prints the azimuthal variance metrics quantifying how
+   closely the structure obeys 12-fold symmetry.
+7. **`nanopnp stage contour … --export contour.profile.yaml`** exports the extracted
+   `nanopnp/profile/v0.5` pore outline byte-for-byte.
+8. **`nanopnp run from-profile.case.yaml --upto mesh`** starts directly at stage 5 using
+   `inputs.profile`, skipping stages 1–4 while producing the exact same finite-element mesh content
+   hash.
+9. **`nanopnp inspect run-profile`** confirms that only `case`, `region`, and `mesh` ran (pass
+   `--section inputs` to inspect the profile's SHA-256 digest).
 
-The four case files differ only in `structure:` or `inputs.profile`, and in their names. They share
-one electrolyte on purpose: the automatic wall element size of the mesh reads the Debye length,
-so a different concentration can give a different mesh.
+*(All four cases share the same electrolyte concentration because automatic wall-mesh sizing scales
+with the Debye length.)*
 
-## What the test asserts
+## Automated verification
 
-`tests/tier2/test_examples_06_pdb_to_mesh.py` runs both blocks above, verbatim, from a copy of
-this directory. It checks properties rather than transcribed numbers (SPECIFICATION.md VER-46):
+`tests/tier2/test_examples_06_pdb_to_mesh.py` executes both command blocks above verbatim and
+verifies that:
 
-- the deposited entry is refused by the orientation gate, with an angle above its limit;
-- the prepared entry passes every gate of stages 1 to 6 and of the protonation that stage 2 reads, and the
-  manifest records exactly the case and those seven artefacts;
-- the aligned export passes stage 1 under `symmetry.axis: z`;
-- `density.mrc`, read in ångströms as a viewer reads it, contains every heavy atom of
-  `aligned.pdb`, and reads at least the smallest value one atom's Gaussian can give at the grid
-  node nearest its centre;
-- `contour.profile.yaml` is the stored document, byte for byte, and loads as a pipeline profile;
-- the profile run moves the region and mesh keys, keeps the mesh content hash, and records no
-  stage 1 to 4 artefact.
+- the raw PDB structure fails the orientation gate;
+- the prepared structure passes protonation and stages 1–6 cleanly;
+- `aligned.pdb` passes stage 1 under `symmetry.axis: z`;
+- `density.mrc` aligns with every heavy atom of `aligned.pdb` in ångströms;
+- `contour.profile.yaml` matches the stored artefact byte-for-byte; and
+- `from-profile.case.yaml` skips stages 1–4 while producing the identical mesh content hash.
 
-## Next
+## Next steps
 
-- *Structures and trajectories* and *From a structure to a mesh*, in the documentation's user
-  guide, cover every key these cases use, trajectories, and editing a profile by hand.
-- [01](../01-quickstart/README.md) solves a case on a mesh supplied as a file.
+- Continue to [Example 07](../07-pdb-to-charged-run/README.md) to deposit fixed charges and solve
+  ePNP-NS on `2WCD`.
+- Read *Structures and trajectories* and *From a structure to a mesh* in the user guide for MD
+  trajectories and manual contour editing.

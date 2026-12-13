@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.charge.stage import fixed_charge_density
 from nanopnp.core.errors import ComputedValueError
 from nanopnp.core.stages import (
     CancelToken,
@@ -17,15 +16,17 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
-from nanopnp.io.artefact import Artefact, CaseArtefact, QoIArtefact, ReportArtefact, StageInputs
+from nanopnp.io.artefact import Artefact, QoIArtefact, ReportArtefact, StageInputs
+from nanopnp.io.manifest import ManifestRecord, mapping_in
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.registry import declaration
 from nanopnp.post import qoi as qoi_post
-from nanopnp.post.export import export_fields, restored
+from nanopnp.post.export import EXPORT_SCHEMA, export_solution
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.outputs import (
+    ALWAYS_KEYS,
     EXTENSION_INNER,
     EXTENSION_OUTER,
     Extraction,
@@ -33,8 +34,9 @@ from nanopnp.post.outputs import (
     extension_shell,
     output,
 )
-from nanopnp.solve.stage import SolveStage
-from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
+from nanopnp.post.reversal import SOLVING_OUTPUTS, BiasSolver
+from nanopnp.solve.continuation import Rung, electrode_potential, run_ladder
+from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore_rung
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Mapping
@@ -42,6 +44,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.mesh.adapter import MeshData
+    from nanopnp.physics.interface import ModelSolution
 
 __all__ = [
     "BAND_FRACTION",
@@ -78,14 +81,15 @@ def membrane_band(
     import numpy as np
 
     if not 0.0 < fraction <= 1.0:
-        raise SelectionError(f"fraction must lie in (0, 1], got {fraction}")
+        raise SelectionError(f"The fraction is {fraction}. It must lie in (0, 1].")
     if material not in data.materials:
         known = ", ".join(data.materials) or "none"
         raise SelectionError(
-            f"the NUM-24 indicator band is taken from the {material!r} material's axial extent "
-            f"and this mesh carries no such material; it has {known}. Spanning the whole domain "
-            "instead would put grad(psi) on the reservoir caps, where NUM-24's identity with the "
-            "cap flux no longer holds"
+            f"The indicator band is taken from the {material!r} material's axial extent. This mesh "
+            f"carries no such material. It has {known}. A band across the "
+            "whole domain puts grad(psi) on the reservoir caps. There, the indicator's identity "
+            "with the cap flux no longer holds.",
+            rule=("NUM-24",),
         )
     index = data.materials.index(material)
     selected = data.triangles[data.triangle_material == index]
@@ -103,22 +107,10 @@ def _band(data: MeshData, options: Mapping[str, Canonicalisable]) -> tuple[float
     lower, upper = supplied
     if not lower < upper:
         raise SelectionError(
-            f"indicator_band_nm must be increasing in z, got ({lower}, {upper}); an inverted "
-            "band flips the sign of every current"
+            f"indicator_band_nm is ({lower}, {upper}). It must be increasing in z. An inverted "
+            "band flips the sign of every current."
         )
     return (float(lower), float(upper))
-
-
-def _solution(
-    inputs: StageInputs, *, solving: bool, workspace: Path | None = None, overwrite: bool = False
-) -> Artefact:
-    solution = inputs.upstream.get("solve")
-    if solution is not None:
-        return solution
-    stage = SolveStage(
-        workspace=None if workspace is None else workspace / "solve", overwrite_workspace=overwrite
-    )
-    return stage.run(inputs) if solving else stage.key(inputs)
 
 
 def _check_selection(outputs: tuple[str, ...]) -> None:
@@ -150,18 +142,6 @@ class _Prepared:
     parameters: Mapping[str, Canonicalisable]
 
 
-_ALWAYS = frozenset(
-    {
-        "bias_V",
-        "clamp_activations",
-        "route_agreement",
-        "routes_checked",
-        "stabilisation_currents_A",
-        "two_pi_included",
-    }
-)
-
-
 class QoIStage:
     """Stage 11: a converged solution to the scalar quantities of interest."""
 
@@ -171,9 +151,18 @@ class QoIStage:
         """Return the registry's description of this stage."""
         return describe(self.name)
 
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the clamp activations and stabilisation's contribution to the current."""
+        summary = inputs.require(self.name).summary
+        clamps = summary.get("clamp_activations")
+        return ManifestRecord(
+            clamp_activations=clamps if isinstance(clamps, int) else None,
+            stabilisation_currents_A=mapping_in(summary, "stabilisation_currents_A"),
+        )
+
     def key(self, inputs: StageInputs) -> QoIArtefact:
         """Return the artefact key this extraction will produce, without running it."""
-        prepared = self._prepare(inputs, solving=False)
+        prepared = self._prepare(inputs)
         return QoIArtefact(
             case_hash=prepared.case_hash,
             solution_hash=prepared.solution.hash,
@@ -182,7 +171,7 @@ class QoIStage:
             output_parameters=prepared.parameters,
         )
 
-    def _prepare(self, inputs: StageInputs, *, solving: bool) -> _Prepared:
+    def _prepare(self, inputs: StageInputs) -> _Prepared:
         resolved = inputs.resolved
         ingested = deployed_mesh(resolved, inputs.upstream.get("mesh"))
         outputs = tuple(resolved.outputs)
@@ -191,14 +180,11 @@ class QoIStage:
         # A model without transport has no current to take, and its mesh may carry no membrane.
         transport = declaration(resolved.model).transport
         band = _band(ingested.data, inputs.options) if transport else None
-        solution = _solution(inputs, solving=solving)
-        case = inputs.upstream.get("case")
-        case_hash = case.hash if case is not None else CaseArtefact(inputs.resolved.document).hash
         return _Prepared(
             resolved=resolved,
             data=ingested.data,
-            case_hash=case_hash,
-            solution=solution,
+            case_hash=inputs.require("case").hash,
+            solution=inputs.require("solve"),
             outputs=outputs,
             band=band,
             parameters=parameters,
@@ -222,7 +208,7 @@ class QoIStage:
         """
         check_cancelled(cancel, "the extraction")
         report(progress, 0.0, "resolving the case")
-        prepared = self._prepare(inputs, solving=True)
+        prepared = self._prepare(inputs)
         bias_V = qoi_post.cis_referenced_bias(prepared.resolved.bias_V, prepared.resolved.ground)
         band = prepared.band
         if band is None:
@@ -243,12 +229,13 @@ class QoIStage:
         if state_path is None:
             carried = ", ".join(sorted(prepared.solution.payload)) or "nothing"
             raise ComputedValueError(
-                f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
-                f"record); it carries {carried}. "
-                "Stage 11 restores the state to reassemble the NUM-25 residual and cannot extract "
-                "from a summary alone"
+                f"The solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
+                f"record). It carries {carried}. "
+                "Stage 11 restores the state to reassemble the residual and cannot extract "
+                "from a summary alone.",
+                rule=("NUM-25",),
             )
-        solution = restore(
+        solution, rung = restore_rung(
             Path(state_path),
             resolved=inputs.resolved,
             mesh_artefact=inputs.upstream.get("mesh"),
@@ -258,7 +245,7 @@ class QoIStage:
         measures = AXISYMMETRIC.at_order(order)
         mesh = solution.space.mesh
 
-        report(progress, 0.4, "building the NUM-24 indicator")
+        report(progress, 0.4, "building the domain indicator")  # NUM-24
         check_cancelled(cancel, "the indicator")
         lower, upper = band
         indicator = axial_indicator(mesh, lower_nm=lower, upper_nm=upper, order=order)
@@ -271,6 +258,7 @@ class QoIStage:
             indicator,
             # With trans grounded the bias sits on cis, and the +z current responds to its negative.
             bias_V=bias_V,
+            equal_reservoirs=prepared.resolved.reservoir_ratio is None,
         )
 
         extraction = Extraction(
@@ -281,23 +269,31 @@ class QoIStage:
             band_nm=band,
             quantities=quantities,
             parameters=prepared.parameters,
+            indicator=indicator,
+            solve_at=(
+                _bias_solver(prepared.resolved, rung, cancel)
+                if SOLVING_OUTPUTS & set(prepared.outputs)
+                else None
+            ),
         )
         record = quantities.summary()
         summary: dict[str, Canonicalisable] = {
             "indicator_band_nm": list(band),
-            **{key: value for key, value in record.items() if key in _ALWAYS},
+            **{key: value for key, value in record.items() if key in ALWAYS_KEYS},
         }
         for word in prepared.outputs:
-            extract = output(word).extract
-            if extract is not None:
+            selected = output(word)
+            if selected.extract is not None:
                 report(progress, 0.8, f"extracting {word}")
                 check_cancelled(cancel, f"the {word} extraction")
-                extracted = extract(extraction)
-                clash = sorted(set(extracted) & (_ALWAYS | {"indicator_band_nm"}))
-                if clash:
+                extracted = selected.extract(extraction)
+                # Resolution reserved only the stated keys from physics.names; another would be
+                # a number no formula over the run could read.
+                beyond = sorted(set(extracted) - selected.keys)
+                if beyond:
                     raise ComputedValueError(
-                        f"the output {word!r} would overwrite {', '.join(clash)} of the summary, "
-                        "which the stage always reports"
+                        f"The output {word!r} wrote {', '.join(beyond)}, beyond the keys it "
+                        f"states ({', '.join(sorted(selected.keys))})."
                     )
                 summary.update(extracted)
 
@@ -310,6 +306,42 @@ class QoIStage:
             output_parameters=prepared.parameters,
             summary=summary,
         )
+
+
+def _bias_solver(resolved: ResolvedCase, rung: Rung, cancel: CancelToken | None) -> BiasSolver:
+    thermal_V = rung.model.scales.potential_V
+
+    def solve(bias_V: float, initial: ModelSolution) -> ModelSolution:
+        at = replace(
+            rung,
+            name=f"{rung.name}-at-{bias_V * 1e3:+.4f}mV",
+            solve_kwargs={
+                **rung.solve_kwargs,
+                "potential_values": electrode_potential(
+                    rung.mesh,
+                    ground=resolved.ground,
+                    # The search runs on the cis-referenced bias; the case's is its negative under
+                    # trans.
+                    bias_V=qoi_post.cis_referenced_bias(bias_V, resolved.ground),
+                    ratio=resolved.reservoir_ratio,
+                    thermal_V=thermal_V,
+                ),
+                "settings": resolved.newton,
+                "solver": resolved.linear_solver,
+            },
+        )
+
+        def on_rung(index: int, each: Rung) -> None:
+            check_cancelled(cancel, f"the solve at {bias_V:+.6e} V")
+
+        return run_ladder((at,), initial=initial, on_rung=on_rung).solution
+
+    return BiasSolver(
+        solve=solve,
+        tolerance_V=resolved.newton.relative_tolerance * thermal_V,
+        thermal_V=thermal_V,
+        reservoir_ratio=resolved.reservoir_ratio,
+    )
 
 
 class ReportStage:
@@ -327,25 +359,20 @@ class ReportStage:
 
     def key(self, inputs: StageInputs) -> ReportArtefact:
         """Return the artefact key this report will produce, without writing it."""
-        case_hash, qoi, solution = self._hashes(inputs, solving=False)
+        case_hash, qoi, solution = self._hashes(inputs)
         return ReportArtefact(
             case_hash=case_hash,
             qoi_hash=qoi.hash,
             solution_hash=solution.hash,
             exports=self._exports(inputs),
+            export_schema=EXPORT_SCHEMA,
         )
 
     def _exports(self, inputs: StageInputs) -> tuple[str, ...]:
         return tuple(word for word in inputs.resolved.outputs if output(word).export)
 
-    def _hashes(self, inputs: StageInputs, *, solving: bool) -> tuple[str, Artefact, Artefact]:
-        qoi = inputs.require("qoi")
-        solution = _solution(
-            inputs, solving=solving, workspace=self._workspace, overwrite=self._overwrite
-        )
-        case = inputs.upstream.get("case")
-        case_hash = case.hash if case is not None else CaseArtefact(inputs.resolved.document).hash
-        return case_hash, qoi, solution
+    def _hashes(self, inputs: StageInputs) -> tuple[str, Artefact, Artefact]:
+        return inputs.require("case").hash, inputs.require("qoi"), inputs.require("solve")
 
     def run(
         self,
@@ -364,7 +391,7 @@ class ReportStage:
         check_cancelled(cancel, "the report")
         report(progress, 0.0, "collecting the run's artefacts")
         exports = self._exports(inputs)
-        case_hash, qoi, solution = self._hashes(inputs, solving=bool(exports))
+        case_hash, qoi, solution = self._hashes(inputs)
 
         payload: dict[str, Path] = {}
         summary: dict[str, Canonicalisable] = {"exports": list(exports)}
@@ -379,6 +406,7 @@ class ReportStage:
             qoi_hash=qoi.hash,
             solution_hash=solution.hash,
             exports=exports,
+            export_schema=EXPORT_SCHEMA,
             payload=payload,
             summary=summary,
         )
@@ -386,21 +414,7 @@ class ReportStage:
     def _export(
         self, inputs: StageInputs, solution: Artefact
     ) -> tuple[dict[str, Path], dict[str, Canonicalisable]]:
-        resolved = inputs.resolved
-        restored_state, supplied = restored(inputs, solution)
-        # Any model reports its scale set and the permittivity its solve used, or none.
-        model = restored_state.model
-        directory = self._directory()
-        export = export_fields(
-            restored_state,
-            directory,
-            scales=model.scales,
-            relative_permittivity=model.relative_permittivity(restored_state),
-            # Through stage 7's one loader: deposit, else supplied interpolant.
-            fixed_charge_C_m3=fixed_charge_density(
-                resolved, supplied, inputs.upstream.get("charge"), restored_state.space.mesh
-            ),
-        )
+        export = export_solution(inputs, solution, self._directory())
         payload = {path.name: path for path in export.paths()}
         record: dict[str, Canonicalisable] = {
             "paths": sorted(payload),

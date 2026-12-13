@@ -1,0 +1,441 @@
+"""VER-103 (f) to (h): the plot, the molecule and the equations draw the library's scenes."""
+
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urlencode
+
+import numpy as np
+import pytest
+from gui_views import Served, browser, drawn_points, execute, opened, read, served, still
+
+from nanopnp.api.results import RunData
+from nanopnp.gui.workbench.scenes import display_of
+from nanopnp.plot.data import axial_cutline
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, Page
+
+__all__ = ["browser", "served"]
+
+DRAWN_WAIT_MS = 60_000
+MINUS = "\N{MINUS SIGN}"
+BUILT_WAIT_MS = 120_000
+
+
+def _id(kind: str, **subject: str) -> str:
+    return f"{kind}?{urlencode(sorted(subject.items()))}"
+
+
+CUT = _id("views:plot", source="gallery/cut", quantity="potential", cut="c1")
+ELECTROLYTE = _id("views:plot", source="gallery/chart", which="electrolyte")
+MOLECULE = _id("views:molecule", source="gallery/molecule")
+EQUATIONS = _id("views:equations", source="gallery/equations")
+STEPS = _id("views:plot", source="gallery/steps")
+
+
+def _panel(view: str) -> str:
+    return f'[data-view-id="{view}"]'
+
+
+def _state(page: Page) -> dict[str, Any]:
+    found: dict[str, Any] = page.evaluate("() => window.__nanopnp.state()")
+    return found
+
+
+def _drawn(page: Page, view: str, at_least: int = 1, wait_ms: int = DRAWN_WAIT_MS) -> None:
+    page.wait_for_function(
+        "([id, n]) => (window.__nanopnp.state().revs[id] ?? 0) >= n",
+        arg=[view, at_least],
+        timeout=wait_ms,
+    )
+
+
+def _graph(page: Page, view: str) -> dict[str, Any]:
+    found: dict[str, Any] = page.evaluate(
+        """(id) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          const graph = panel.querySelector('.js-plotly-plot');
+          return {
+            data: graph.data.map((trace) => ({ x: trace.x, y: trace.y, shape: trace.line?.shape })),
+            layout: JSON.parse(JSON.stringify(graph.layout)),
+            ticks: Object.fromEntries(
+              [...graph.querySelectorAll(".cartesianlayer .subplot")].flatMap((subplot) => {
+                const [x, y] = [...subplot.classList].find((name) => name !== "subplot").split("y");
+                const texts = (axis) =>
+                  [...subplot.querySelectorAll(`.${axis}axislayer-above .${axis}tick text`)]
+                    .map((node) => node.textContent);
+                return [[x.replace("x", "xaxis"), texts("x")], [`yaxis${y}`, texts("y")]];
+              }),
+            ),
+          };
+        }""",
+        view,
+    )
+    return found
+
+
+@pytest.fixture(scope="module")
+def page(browser: Browser, served: Served) -> Page:
+    found, errors, _asked = opened(browser, served)
+    assert errors == []
+    return found
+
+
+def test_ver103_f_the_plot_along_the_cut_holds_the_librarys_cutline(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    run = Path(read(page, "gallery/run"))
+    fields = RunData.open(run).fields()
+    assert fields is not None
+    _unit, factor = display_of("potential")
+    z_nm, values = axial_cutline(fields, "potential", r_nm=0.0)
+    expected = np.where(np.isfinite(values), values * factor, np.nan)
+    trace = _graph(page, CUT)["data"][0]
+    shown = np.array([math.nan if y is None else y for y in trace["y"]], dtype=np.float64)
+    scale = float(np.nanmax(np.abs(expected)))
+    assert np.array_equal(np.isnan(shown), np.isnan(expected))
+    assert np.allclose(trace["x"], z_nm, rtol=0.0, atol=1e-12 * float(np.max(np.abs(z_nm))))
+    assert np.nanmax(np.abs(shown - expected)) <= 1e-12 * scale
+
+
+def test_ver103_f_the_cuts_table_holds_the_same_values_in_the_servers_text(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    page.locator(f"{_panel(CUT)} .np-views-strip button[data-tool='table']").click()
+    page.wait_for_selector(f"{_panel(CUT)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
+    cells = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((row) =>
+          [...row.querySelectorAll('td')].map((cell) => ({
+            value: cell.dataset.value === undefined ? null : Number(cell.dataset.value),
+            text: cell.textContent,
+          })))""",
+        f"{_panel(CUT)} .np-views-plot-table tbody tr",
+    )
+    scene = read(page, "gallery/cut", {"quantity": "potential", "cut": "c1"})
+    assert cells == scene["table"]["rows"]
+    trace = _graph(page, CUT)["data"][0]
+    assert [row[1]["value"] for row in cells] == trace["y"]
+    assert [row[0]["value"] for row in cells] == trace["x"]
+
+
+def test_ver103_f_a_square_root_axis_is_ticked_in_its_own_units(page: Page) -> None:
+    execute(page, "gallery:electrolyte")
+    _drawn(page, ELECTROLYTE)
+    scene = read(page, "gallery/chart", {"which": "electrolyte"})
+    graph = _graph(page, ELECTROLYTE)
+    found = [
+        (index, axis)
+        for index, panel in enumerate(scene["panels"])
+        for axis in ("x", "y")
+        if panel[axis]["scale"] == "sqrt"
+    ]
+    assert found
+    for index, axis in found:
+        name = f"{axis}axis{'' if index == 0 else index + 1}"
+        layout = graph["layout"][name]
+        values = [float(text.replace(MINUS, "-")) for text in layout["ticktext"]]
+        assert len(values) >= 2
+        assert layout["tickvals"] == pytest.approx(
+            [math.copysign(math.sqrt(abs(value)), value) for value in values], rel=1e-12
+        )
+        assert graph["ticks"][name]
+        assert set(graph["ticks"][name]) <= set(layout["ticktext"])
+
+
+def _probe(page: Page, view: str) -> dict[str, Any]:
+    found: dict[str, Any] = _state(page)["probes"][view]
+    return found
+
+
+def test_ver103_g_the_molecule_view_builds_its_viewer_once(page: Page) -> None:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    probe = _probe(page, MOLECULE)
+    assert probe["builds"] == 1
+    assert probe["canvases"] == 1
+    assert probe["draws"] >= 1
+
+
+def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) -> None:
+    execute(page, "gallery:equations")
+    _drawn(page, EQUATIONS)
+    scene = read(page, "gallery/equations")
+    shown = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((block) => ({
+          id: block.dataset.block,
+          mathml: block.querySelectorAll(":scope > .np-views-equation-math math").length,
+          errors: block.querySelectorAll(".katex-error, [data-error]").length,
+        }))""",
+        f"{_panel(EQUATIONS)} .np-views-equation",
+    )
+    assert scene["blocks"]
+    assert [each["id"] for each in shown] == [each["id"] for each in scene["blocks"]]
+    assert all(each["mathml"] == 1 and each["errors"] == 0 for each in shown)
+
+
+def test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas(
+    page: Page,
+) -> None:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    before = _probe(page, MOLECULE)
+    execute(page, "workspace:split-right")
+    execute(page, "workspace:move-to-next")
+    execute(page, "gallery:equations")
+    hidden = _state(page)
+    execute(page, "gallery:molecule")
+    page.wait_for_timeout(1000)
+    after = _state(page)
+    assert any(
+        MOLECULE in group["views"] and group["active"] != MOLECULE for group in hidden["groups"]
+    )
+    assert after["activeView"] == MOLECULE
+    assert after["mounts"][MOLECULE] == 1
+    probe = after["probes"][MOLECULE]
+    assert probe["canvasCreated"] == before["canvasCreated"]
+    assert probe["builds"] == 1 and probe["canvases"] == 1
+    assert probe["contextLost"] == 0
+
+
+def test_ver103_k_a_stepped_series_is_drawn_flat_over_each_interval(page: Page) -> None:
+    execute(page, "gallery:steps")
+    _drawn(page, STEPS)
+    scene = read(page, "gallery/steps")
+    (series,) = scene["series"]
+    trace = _graph(page, STEPS)["data"][0]
+    assert series["steps"] is True
+    assert series["y"][-1] is None
+    assert trace["shape"] == "hv"
+    assert trace["x"] == series["x"]
+    # Each value holds from its x to the next; the last interval's value stands at its closing x.
+    assert trace["y"] == [*series["y"][:-1], series["y"][-2]]
+
+
+def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> None:
+    execute(page, "gallery:steps")
+    _drawn(page, STEPS)
+    page.locator(f"{_panel(STEPS)} .np-views-strip button[data-tool='table']").click()
+    page.wait_for_selector(f"{_panel(STEPS)} .np-views-plot-table tbody tr", timeout=DRAWN_WAIT_MS)
+    cells = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((row) =>
+          [...row.querySelectorAll('td')].map((cell) =>
+            cell.dataset.value === undefined ? null : Number(cell.dataset.value)))""",
+        f"{_panel(STEPS)} .np-views-plot-table tbody tr",
+    )
+    (series,) = read(page, "gallery/steps")["series"]
+    assert len(cells) == len(series["x"]) - 1
+    assert [row[0] for row in cells] == series["x"][:-1]
+    assert [row[1] for row in cells] == series["y"][:-1]
+
+
+TABLE = _id("views:table", source="gallery/table")
+RESIDUES = {"A:1", "A:2", "A:3"}
+PICK_WAIT_MS = 30_000
+CLICK_SETTLE_POLLS = 5
+
+
+def _write(page: Page, name: str, values: dict[str, Any]) -> None:
+    page.evaluate(
+        """async ([name, values]) => {
+          const answer = await fetch(`api/write/${name}`, {method: 'POST',
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify(values)});
+          if (!answer.ok) throw new Error(await answer.text());
+        }""",
+        [name, values],
+    )
+
+
+def _molecule(page: Page) -> dict[str, Any]:
+    execute(page, "gallery:molecule")
+    _drawn(page, MOLECULE, wait_ms=BUILT_WAIT_MS)
+    return _probe(page, MOLECULE)
+
+
+def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page: Page) -> None:
+    _write(page, "gallery/clear", {})
+    _molecule(page)
+    # The tiny helix, a thin strip off the canvas's middle, is clicked where the fitted view draws
+    # it, once the view has stopped fitting. A hit is written after a round trip and a draw that a
+    # loaded runner stretches: each click is given time to be written before the next is made.
+    still(page, MOLECULE)
+    points = drawn_points(page, MOLECULE)
+    assert points
+    found: list[str] = []
+    for x, y in points:
+        page.mouse.click(x, y)
+        for _ in range(CLICK_SETTLE_POLLS):
+            page.wait_for_timeout(100)
+            found = read(page, "gallery/molecule")["picked"]
+            if found:
+                break
+        if found:
+            break
+    if not found:
+        page.wait_for_function(
+            "(id) => (window.__nanopnp.state().probes[id]?.picked ?? []).length > 0",
+            arg=MOLECULE,
+            timeout=PICK_WAIT_MS,
+        )
+        found = read(page, "gallery/molecule")["picked"]
+    assert len(found) == 1
+    assert found[0] in RESIDUES
+
+
+def test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_read_again(
+    page: Page,
+) -> None:
+    before = _molecule(page)
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    _write(page, "gallery/molecule-look", {"picked": "A:2"})
+    page.wait_for_function(
+        "(id) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) === '[\"A:2\"]'",
+        arg=MOLECULE,
+        timeout=PICK_WAIT_MS,
+    )
+    after = _probe(page, MOLECULE)
+    assert after["loads"] == before["loads"]
+    assert not any(url.endswith("structure.pdb") for url in asked)
+    assert after["builds"] == 1
+
+
+def test_ver103_l_the_molecules_bar_shows_the_scenes_texts(page: Page) -> None:
+    _molecule(page)
+    bar = page.locator(f"{_panel(MOLECULE)} [data-bar]")
+    bar.wait_for(timeout=PICK_WAIT_MS)
+    title = bar.locator(".np-views-molecule-bar-title").text_content()
+    low = bar.locator("[data-end='low']").text_content()
+    high = bar.locator("[data-end='high']").text_content()
+    assert title == "Charge"
+    assert low == f"{MINUS}1 e"
+    assert high == "+1 e"
+
+
+def _canvas_plot(page: Page) -> str:
+    colour: str = page.evaluate(
+        "() => getComputedStyle(document.documentElement).getPropertyValue('--canvas-plot').trim()"
+    )
+    return colour.lower()
+
+
+def test_ver103_l_a_theme_background_follows_the_theme(page: Page) -> None:
+    _molecule(page)
+    _write(page, "gallery/molecule-look", {"background": "theme"})
+    shown = {}
+    for theme in ("dark", "light"):
+        _write(page, "frame/setting", {"id": "theme", "value": theme})
+        page.wait_for_function(
+            "(theme) => document.documentElement.dataset.theme === theme", arg=theme
+        )
+        expected = _canvas_plot(page)
+        page.wait_for_function(
+            "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+            arg=[MOLECULE, expected],
+            timeout=PICK_WAIT_MS,
+        )
+        shown[theme] = _probe(page, MOLECULE)["background"]
+    _write(page, "frame/setting", {"id": "theme", "value": None})
+    _write(page, "gallery/molecule-look", {})
+    assert shown["dark"] != shown["light"]
+
+
+def _table(page: Page) -> None:
+    execute(page, "gallery:table")
+    _drawn(page, TABLE)
+    page.wait_for_selector(f"{_panel(TABLE)} tbody tr[data-key]", timeout=DRAWN_WAIT_MS)
+
+
+def _row_picked(page: Page, key: str) -> None:
+    page.wait_for_selector(
+        f"{_panel(TABLE)} tbody tr[data-key='{key}'][data-picked]", timeout=PICK_WAIT_MS
+    )
+
+
+def test_ver103_m_a_tables_row_clicked_is_written_with_its_key_and_drawn_picked(
+    page: Page,
+) -> None:
+    _write(page, "gallery/clear", {})
+    _table(page)
+    page.locator(f"{_panel(TABLE)} tbody tr[data-key='s1'] td").first.click()
+    _row_picked(page, "s1")
+    scene = read(page, "gallery/table")
+    marked = page.locator(f"{_panel(TABLE)} tbody tr[data-picked]").count()
+    assert scene["picked"] == ["s1"]
+    assert marked == 1
+
+
+def test_ver103_m_a_tables_row_reached_by_the_arrows_and_entered_is_written(page: Page) -> None:
+    _write(page, "gallery/clear", {})
+    _table(page)
+    page.locator(f"{_panel(TABLE)} .np-views-table-body").focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    _row_picked(page, "s1")
+    assert read(page, "gallery/table")["picked"] == ["s1"]
+
+
+def test_ver103_m_the_filter_leaves_the_rows_that_hold_each_typed_word(page: Page) -> None:
+    _table(page)
+    scene = read(page, "gallery/table")
+    word = scene["rows"][0][1].split()[0]
+    box = page.locator(f"{_panel(TABLE)} [data-filter]")
+    box.fill(word)
+    kept = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)]
+          .filter((row) => !row.hidden).map((row) => row.dataset.key)""",
+        f"{_panel(TABLE)} tbody tr",
+    )
+    count = page.locator(f"{_panel(TABLE)} [data-count]").text_content()
+    box.fill("")
+    expected = [
+        key
+        for key, row in zip(scene["keys"], scene["rows"], strict=True)
+        if word.lower() in " ".join(row).lower()
+    ]
+    assert kept == expected
+    assert 0 < len(kept) <= len(scene["rows"])
+    assert count == f"{len(kept)} of {len(scene['rows'])} rows"
+
+
+SWITCH = f"{_panel(MOLECULE)} [data-switches] button[data-tool='one']"
+
+
+def test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene_says(
+    page: Page,
+) -> None:
+    _write(page, "gallery/clear", {})
+    _molecule(page)
+    button = page.locator(SWITCH)
+    button.wait_for(timeout=PICK_WAIT_MS)
+    before = button.get_attribute("aria-pressed")
+    button.click()
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id].switches[0].on === true",
+        arg=MOLECULE,
+        timeout=PICK_WAIT_MS,
+    )
+    scene = read(page, "gallery/molecule")
+    after = button.get_attribute("aria-pressed")
+    _write(page, "gallery/clear", {})
+    assert before == "false"
+    assert scene["switches"] == [{"id": "one", "label": "One subunit", "on": True}]
+    assert after == "true"
+
+
+def test_ver103_o_the_molecules_keys_stand_under_its_canvas(page: Page) -> None:
+    _molecule(page)
+    keys = page.locator(f"{_panel(MOLECULE)} [data-keys]")
+    keys.wait_for(timeout=PICK_WAIT_MS)
+    texts = keys.locator(".np-views-molecule-key").all_text_contents()
+    canvas = page.locator(f"{_panel(MOLECULE)} canvas").first.bounding_box()
+    box = keys.bounding_box()
+    scene = read(page, "gallery/molecule")
+    assert texts == [each["text"] for each in scene["keys"]]
+    assert canvas is not None
+    assert box is not None
+    assert box["y"] >= canvas["y"] + canvas["height"] - 1

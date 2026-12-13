@@ -1,17 +1,21 @@
-"""IF-07 field export: XDMF with HDF5 heavy data at the P2 node set."""
+"""IF-07 field export: XDMF with HDF5 heavy data at the P2 nodes, VTK XML at the P3 nodes."""
 
 from __future__ import annotations
 
-import dataclasses
 import json
 import logging
+import math
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Literal
 
-from nanopnp.charge.stage import ResolvedFields, read_fields
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from nanopnp.charge.stage import ResolvedFields, fixed_charge_density, read_fields
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import Expression, FESpace, Mesh
 from nanopnp.io.vocabulary import (
@@ -22,12 +26,21 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.physics.interface import DIRICHLET_BULK, ModelSolution, PhysicsModel
-from nanopnp.physics.registry import transport_model
+from nanopnp.physics.registry import solves_transport, transport_model
+from nanopnp.post.fields import (
+    FIELDS_FILE_SCHEMA,
+    FieldInfo,
+    SolutionFields,
+    read_solution_fields,
+    write_solution_fields,
+)
+from nanopnp.post.qoi import current_densities
 from nanopnp.solve.state import STATE_FILENAME, STATE_KEY, restore
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.hashing import Canonicalisable
     from nanopnp.io.artefact import Artefact, StageInputs
 
 __all__ = [
@@ -36,28 +49,39 @@ __all__ = [
     "FIXED_CHARGE_ATTRIBUTE",
     "OMEGA_STEM",
     "OMEGA_W_STEM",
+    "WALL_CURRENT_ORDER",
+    "CellNodes",
+    "ExportMetadata",
+    "ExportedField",
     "FieldExport",
-    "P2Nodes",
+    "FieldInfo",
     "SampledFields",
     "SolutionFields",
     "attribute_name",
+    "current_density_name",
     "export_fields",
+    "export_solution",
+    "field_keys",
     "field_scale",
     "fields_of",
     "logarithmic_fields",
     "lumen_extent_nm",
     "p2_nodes",
+    "p3_nodes",
+    "read_export_metadata",
     "read_solution_fields",
     "restored",
     "sample_at",
     "sampled_fields",
     "solution_fields",
+    "wall_current_shares",
+    "wall_currents",
     "write_solution_fields",
 ]
 
 logger = logging.getLogger(__name__)
 
-EXPORT_SCHEMA = "nanopnp/export/v0.5"
+EXPORT_SCHEMA = "nanopnp/export/v0.8"
 
 OMEGA_STEM = "fields_omega"
 
@@ -69,17 +93,65 @@ MATERIAL_ID = "material_id"
 
 WALL_DISTANCE = "wall_distance_nm"
 
-_MIDSIDES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
+_EDGES: tuple[tuple[int, int], ...] = ((0, 1), (1, 2), (2, 0))
+
+WALL_CURRENT_ORDER = 6
+"""The least quadrature order of each species' current into the wall."""
+
+# The order NGSolve integrates a coefficient on the cells' edges at, at least, before a bonus.
+_ELEMENT_BOUNDARY_ORDER = 5
+
+
+class ExportedField(BaseModel):
+    """One sampled field of an export: its element order and NUM-02 branch."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    order: int = Field(ge=1, le=3)
+    logarithmic: bool
+
+
+class ExportMetadata(BaseModel):
+    """The attributes of one exported pair, held in its ``.h5`` root or its ``.json`` file.
+
+    Parameters
+    ----------
+    scales
+        The §6.3 scale set, as :meth:`~nanopnp.core.scaling.Scales.summary` gives it.
+    domain_materials
+        The materials of the pair's own domain, ``omega`` or ``omega_w``.
+    fields
+        Each sampled field's order and branch, by attribute name.
+    wall_current_A
+        Each species' current into the boundary ``wall``; None where the model solves no
+        transport.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", populate_by_name=True)
+
+    schema_: str = Field(default=EXPORT_SCHEMA, alias="schema")
+    coordinate_units: Literal["nm"] = "nm"
+    two_pi_applied: Literal[0] = 0
+    scales: dict[str, float]
+    materials: list[str]
+    model: str
+    domain: Literal["omega", "omega_w"]
+    domain_materials: list[str]
+    fields: dict[str, ExportedField]
+    wall_current_A: dict[str, float] | None = None
 
 
 @dataclass(frozen=True)
-class P2Nodes:
-    """The P2 node set of a mesh, or of a selection of its materials.
+class CellNodes:
+    """The nodes of a mesh's cells at order 2 or 3, or of a selection of its materials.
 
     Parameters
     ----------
     points_nm
-        ``(n, 2)`` node coordinates in nm, vertices before edge midpoints.
+        ``(n, 2)`` node coordinates in nm: vertices, then edge nodes, then centroids.
+    cells
+        ``(m, 6)`` or ``(m, 10)``, in the columns' order of
+        :class:`~nanopnp.post.fields.SolutionFields`.
     """
 
     points_nm: np.ndarray
@@ -90,7 +162,10 @@ class P2Nodes:
 
 @dataclass(frozen=True)
 class FieldExport:
-    """What one ``export_fields`` call wrote: the whole-domain and fluid-only pairs."""
+    """What one ``export_fields`` call wrote: the whole-domain and fluid-only pairs.
+
+    A pair is ``(.xdmf, .h5)`` for six-node cells and ``(.vtu, .json)`` for ten-node cells.
+    """
 
     omega: tuple[Path, Path]
     omega_w: tuple[Path, Path] | None
@@ -115,6 +190,23 @@ def attribute_name(field: str) -> str:
     return f"{field}_mol_m3"
 
 
+def current_density_name(species: str) -> str:
+    """Return the SI attribute name of one species' current density, ``j_<species>_A_m2``."""
+    return f"j_{species}_A_m2"
+
+
+def field_keys(model: PhysicsModel) -> dict[str, int]:
+    """Return each key a solved state's fields file stores, with its number of components."""
+    keys = {
+        attribute_name(field.name): 2 if field.element == "vector_h1" else 1
+        for field in model.fields
+        if field.element != "number"
+    }
+    if solves_transport(model):
+        keys.update({current_density_name(species): 2 for species in model.species})
+    return keys
+
+
 def field_scale(field: str, scales: Scales) -> float:
     """Return the scale that takes one field from nondimensional to SI."""
     if field == POTENTIAL:
@@ -133,43 +225,75 @@ def logarithmic_fields(model: PhysicsModel) -> frozenset[str]:
     return frozenset(concentration_field_name(species) for species in model.species)
 
 
-def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> P2Nodes:
-    """Return the P2 node set and Triangle_6 cells of ``mesh``."""
+def p2_nodes(mesh: Mesh, *, materials: str | None = None) -> CellNodes:
+    """Return the P2 node set and six-node cells of ``mesh``."""
+    return _cell_nodes(mesh, materials, 2)
+
+
+def p3_nodes(mesh: Mesh, *, materials: str | None = None) -> CellNodes:
+    """Return the P3 node set and ten-node cells of ``mesh``.
+
+    Each edge holds two nodes at its thirds, and each cell one at its centroid.
+    """
+    return _cell_nodes(mesh, materials, 3)
+
+
+def _cell_nodes(mesh: Mesh, materials: str | None, order: int) -> CellNodes:
     import ngsolve as ngs
     import numpy as np
 
+    # Before compression vertex v is node v; edge e holds order - 1 nodes from nv + (order - 1) e,
+    # from its lower-numbered vertex on; cell k holds nv + (order - 1) nedge + k at order 3.
+    per_edge = order - 1
     vertices = np.array([vertex.point for vertex in mesh.vertices], dtype=float)
-    midpoints = np.empty((mesh.nedge, vertices.shape[1]), dtype=float)
+    on_edges = np.empty((mesh.nedge * per_edge, vertices.shape[1]), dtype=float)
     pair_to_edge: dict[frozenset[int], int] = {}
     for edge in mesh.edges:
-        ends = [vertex.nr for vertex in edge.vertices]
-        pair_to_edge[frozenset(ends)] = edge.nr
-        midpoints[edge.nr] = 0.5 * (vertices[ends[0]] + vertices[ends[1]])
+        low, high = sorted(vertex.nr for vertex in edge.vertices)
+        pair_to_edge[frozenset((low, high))] = edge.nr
+        if order == 2:
+            on_edges[edge.nr] = 0.5 * (vertices[low] + vertices[high])
+        else:
+            on_edges[2 * edge.nr] = (2.0 * vertices[low] + vertices[high]) / 3.0
+            on_edges[2 * edge.nr + 1] = (vertices[low] + 2.0 * vertices[high]) / 3.0
+    first_centroid = mesh.nv + per_edge * mesh.nedge
 
     keep = None if materials is None else mesh.Materials(materials).Mask()
     rows: list[list[int]] = []
     elements: list[int] = []
+    centroids: list[np.ndarray] = []
     for element in mesh.Elements(ngs.VOL):
         if keep is not None and not keep[element.index]:
             continue
         ends = [vertex.nr for vertex in element.vertices]
-        rows.append(
-            ends + [mesh.nv + pair_to_edge[frozenset((ends[a], ends[b]))] for a, b in _MIDSIDES]
-        )
+        row = list(ends)
+        for a, b in _EDGES:
+            first = mesh.nv + per_edge * pair_to_edge[frozenset((ends[a], ends[b]))]
+            nodes = [first + step for step in range(per_edge)]
+            row.extend(nodes if ends[a] < ends[b] else nodes[::-1])
+        if order == 3:
+            row.append(first_centroid + element.nr)
+        rows.append(row)
         elements.append(element.nr)
+        centroids.append(vertices[ends].mean(axis=0))
     if not rows:
         raise InvalidValueError(
-            f"no element of the mesh carries a material matching {materials!r}; "
-            f"it has {', '.join(mesh.GetMaterials())}"
+            f"No element of the mesh carries a material matching {materials!r}. "
+            f"The mesh has {', '.join(mesh.GetMaterials())}."
         )
 
     names = mesh.GetMaterials()
     connectivity = np.array(rows, dtype=np.int64)
+    points = [vertices, on_edges]
+    if order == 3:
+        held = np.full((mesh.ne, vertices.shape[1]), np.nan)
+        held[elements] = centroids
+        points.append(held)
     used = np.unique(connectivity)
-    lookup = np.full(mesh.nv + mesh.nedge, -1, dtype=np.int64)
+    lookup = np.full(first_centroid + (mesh.ne if order == 3 else 0), -1, dtype=np.int64)
     lookup[used] = np.arange(used.size, dtype=np.int64)
-    return P2Nodes(
-        points_nm=np.vstack([vertices, midpoints])[used],
+    return CellNodes(
+        points_nm=np.vstack(points)[used],
         cells=lookup[connectivity].astype(np.int32),
         elements=tuple(elements),
         materials=tuple(name for index, name in enumerate(names) if keep is None or keep[index]),
@@ -216,7 +340,7 @@ def sample_at(
     return sampled.reshape(points_nm.shape[0], dimension)
 
 
-def _sample_cells(mesh: Mesh, expression: Expression, nodes: P2Nodes) -> np.ndarray:
+def _sample_cells(mesh: Mesh, expression: Expression, nodes: CellNodes) -> np.ndarray:
     import numpy as np
 
     corners = nodes.points_nm[nodes.cells[:, :3]]
@@ -224,7 +348,7 @@ def _sample_cells(mesh: Mesh, expression: Expression, nodes: P2Nodes) -> np.ndar
     return np.asarray(expression(mesh(centres[:, 0], centres[:, 1]))).reshape(-1)
 
 
-def _material_ids(mesh: Mesh, nodes: P2Nodes) -> np.ndarray:
+def _material_ids(mesh: Mesh, nodes: CellNodes) -> np.ndarray:
     import ngsolve as ngs
     import numpy as np
 
@@ -241,14 +365,38 @@ def _as_vector(values: np.ndarray) -> np.ndarray:
 
 def _write_pair(
     path: Path,
-    nodes: P2Nodes,
+    nodes: CellNodes,
     *,
     point_data: dict[str, np.ndarray],
     cell_data: dict[str, np.ndarray],
-    metadata: dict[str, object],
+    metadata: ExportMetadata,
 ) -> tuple[Path, Path]:
-    import h5py
     import meshio
+    import numpy as np
+
+    ten_node = nodes.cells.shape[1] == 10
+    # A folder exported into before keeps no pair of the other format under this stem, which a
+    # reader of the folder would take for this export's.
+    for suffix in (".xdmf", ".h5") if ten_node else (".vtu", ".json"):
+        path.with_suffix(suffix).unlink(missing_ok=True)
+    document = metadata.model_dump(by_alias=True, exclude_none=True)
+    if ten_node:
+        # XDMF names no ten-node triangle; VTK's cubic Lagrange triangle takes the cells' columns
+        # in its own node order. Its XML writer keeps no field data, so the metadata go beside it.
+        points = np.column_stack([nodes.points_nm, np.zeros(nodes.points_nm.shape[0])])
+        grid = meshio.Mesh(
+            points,
+            [("VTK_LAGRANGE_TRIANGLE", nodes.cells)],
+            point_data=point_data,
+            cell_data={name: [values] for name, values in cell_data.items()},
+        )
+        heavy = path.with_suffix(".vtu")
+        meshio.vtu.write(heavy, grid, binary=True, compression="zlib")
+        sidecar = path.with_suffix(".json")
+        sidecar.write_bytes(canonical(document))
+        return (heavy, sidecar)
+
+    import h5py
 
     grid = meshio.Mesh(
         nodes.points_nm,
@@ -256,14 +404,60 @@ def _write_pair(
         point_data=point_data,
         cell_data={name: [values] for name, values in cell_data.items()},
     )
+    xdmf = path.with_suffix(".xdmf")
     # Compression is explicit so a change of meshio's default cannot multiply a sweep's storage.
-    meshio.xdmf.write(path, grid, data_format="HDF", compression="gzip")
-    heavy = path.with_suffix(".h5")
+    meshio.xdmf.write(xdmf, grid, data_format="HDF", compression="gzip")
+    heavy = xdmf.with_suffix(".h5")
     # HDF5 root attributes: meshio cannot read a float set from an XDMF Information element.
     with h5py.File(heavy, "a") as handle:
-        for key, value in metadata.items():
-            handle.attrs[key] = value
-    return (path, heavy)
+        for key, value in document.items():
+            handle.attrs[key] = (
+                json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else value
+            )
+    return (xdmf, heavy)
+
+
+# The HDF5 root attributes held as JSON text.
+_JSON_ATTRIBUTES = frozenset(
+    {"scales", "materials", "domain_materials", "fields", "wall_current_A"}
+)
+
+
+def read_export_metadata(path: Path) -> ExportMetadata:
+    """Return the metadata of an exported pair, from its ``.h5`` or its ``.json`` file.
+
+    Raises
+    ------
+    InvalidValueError
+        The file holds no metadata of an export under this version's schema.
+    """
+    if path.suffix == ".json":
+        found: Canonicalisable = decode_floats(json.loads(path.read_text(encoding="utf-8")))
+    else:
+        import h5py
+
+        held: dict[str, Canonicalisable] = {}
+        with h5py.File(path, "r") as handle:
+            for key, value in handle.attrs.items():
+                text = value.decode("utf-8") if isinstance(value, bytes) else value
+                if key in _JSON_ATTRIBUTES:
+                    held[key] = json.loads(str(text))
+                else:
+                    held[key] = text.item() if hasattr(text, "item") else text
+        found = held
+    schema = found.get("schema") if isinstance(found, dict) else None
+    if schema != EXPORT_SCHEMA:
+        raise InvalidValueError(
+            f"The file is not an export of {EXPORT_SCHEMA}, the schema this version reads. It "
+            f"names {schema or 'no schema'}.",
+            file=str(path),
+        )
+    try:
+        return ExportMetadata.model_validate(found)
+    except ValidationError as error:
+        raise InvalidValueError(
+            f"The file holds export metadata that this version refuses: {error}", file=str(path)
+        ) from error
 
 
 def restored(
@@ -280,9 +474,9 @@ def restored(
     if state_path is None:
         carried = ", ".join(sorted(solution.payload)) or "nothing"
         raise UnknownNameError(
-            f"the solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
-            f"record); it carries {carried}, so there is no converged state to read the "
-            "fields from"
+            f"The solve artefact carries no {STATE_KEY!r} payload (the {STATE_FILENAME} "
+            f"record). It carries {carried}, so there is no converged state to read the "
+            "fields from."
         )
     resolved = inputs.resolved
     supplied = (
@@ -300,39 +494,62 @@ def restored(
 
 @dataclass(frozen=True)
 class SampledFields:
-    """Every solved field in SI at the P2 nodes of the whole domain or of the fluid.
+    """Every solved field in SI at the nodes of the whole domain or of the fluid.
 
     Parameters
     ----------
     whole, restricted
         Field arrays by attribute name; ``(n,)`` for a scalar and ``(n, 2)`` for the
         ``(r, z)`` velocity.
+    info
+        Each field's order and branch, by attribute name.
     carriers
         The carrier spaces built on the way, for the caller to reuse.
     """
 
-    omega: P2Nodes
-    omega_w: P2Nodes
+    omega: CellNodes
+    omega_w: CellNodes
     whole: dict[str, np.ndarray]
     restricted: dict[str, np.ndarray]
+    info: dict[str, FieldInfo]
     carriers: dict[tuple[int, int], FESpace]
 
 
 def sampled_fields(
-    solution: ModelSolution, scales: Scales, *, fluid: str = ELECTROLYTE_DOMAINS
+    solution: ModelSolution,
+    scales: Scales,
+    *,
+    fluid: str = ELECTROLYTE_DOMAINS,
+    own_nodes: bool = False,
 ) -> SampledFields:
-    """Sample every field of ``solution`` at the P2 nodes, exponentiated and scaled to SI."""
+    """Sample every field of ``solution`` at its set's nodes, exponentiated and scaled to SI.
+
+    Parameters
+    ----------
+    own_nodes
+        Lay out each set, the whole domain's and the fluid's, on the P3 nodes where a field of
+        the set is of order 3; otherwise every set is on the P2 nodes.
+    """
     import numpy as np
 
     mesh = solution.space.mesh
     model = solution.model
-    omega = p2_nodes(mesh)
-    omega_w = p2_nodes(mesh, materials=fluid)
+    spatial = [field for field in model.fields if field.element != "number"]
+
+    def nodes(materials: str | None) -> CellNodes:
+        cubic = own_nodes and any(
+            field.order == 3 for field in spatial if (field.domain is None) == (materials is None)
+        )
+        return (p3_nodes if cubic else p2_nodes)(mesh, materials=materials)
+
+    omega = nodes(None)
+    omega_w = nodes(fluid)
 
     # One set of carrier spaces for the whole export.
     carriers: dict[tuple[int, int], FESpace] = {}
     whole: dict[str, np.ndarray] = {}
     restricted: dict[str, np.ndarray] = {}
+    info: dict[str, FieldInfo] = {}
     # The logarithmic branch solves ln c. Its nodal values are exponentiated after sampling:
     # sampling exp(ln c) through a carrier projects it and does not reproduce c at the nodes.
     logarithmic = logarithmic_fields(model)
@@ -354,31 +571,8 @@ def sampled_fields(
         values = values * field_scale(field.name, scales)
         target = whole if field.domain is None else restricted
         target[name] = values if field.element == "vector_h1" else values[:, 0]
-    return SampledFields(omega, omega_w, whole, restricted, carriers)
-
-
-@dataclass(frozen=True)
-class SolutionFields:
-    """The solved fields in SI on the P2 nodes of the whole domain and of the fluid.
-
-    Parameters
-    ----------
-    wall_extent_nm
-        The lumen's largest ``r`` and the boundary ``wall``'s largest ``|z|``, in nm, where the mesh
-        names one.
-    bulk_mol_m3
-        Each species' value on the Dirichlet boundaries, in mol/m^3, by attribute name.
-    whole, fluid
-        ``(points_m, cells, fields)``: the Triangle_6 cells, corners in columns 0 to 2 and the
-        midsides of edges (0, 1), (1, 2), (2, 0) in columns 3 to 5; a vector field is
-        ``(n, 2)`` in ``(r, z)``.
-    """
-
-    model: str
-    whole: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
-    fluid: tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]
-    wall_extent_nm: tuple[float, float] | None = None
-    bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
+        info[name] = FieldInfo(field.order, field.name in logarithmic)
+    return SampledFields(omega, omega_w, whole, restricted, info, carriers)
 
 
 _RESTORED_FIELDS: dict[str, SolutionFields] = {}
@@ -429,7 +623,7 @@ def wall_extent_nm(mesh: Mesh) -> tuple[float, float] | None:
 
 
 def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
-    """Restore the converged state of a solve artefact and sample its fields at the P2 nodes.
+    """Restore the converged state of a solve artefact and sample its fields at their nodes.
 
     The last two restores are kept by the artefact's hash, so a figure and a run's ``fields``
     restore a solve once.
@@ -438,7 +632,7 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
     if kept is not None:
         return kept
     state, _ = restored(inputs, artefact)
-    fields = fields_of(state)
+    fields = fields_of(state, reservoir_ratio=inputs.resolved.reservoir_ratio)
     with _RESTORE_LOCK:
         while len(_RESTORED_FIELDS) >= _KEPT_RESTORES:
             del _RESTORED_FIELDS[next(iter(_RESTORED_FIELDS))]
@@ -446,99 +640,136 @@ def solution_fields(inputs: StageInputs, artefact: Artefact) -> SolutionFields:
     return fields
 
 
-def fields_of(state: ModelSolution) -> SolutionFields:
-    """Sample every field of a solved state at the P2 nodes, in SI."""
-    sampled = sampled_fields(state, state.model.scales)
+def fields_of(state: ModelSolution, *, reservoir_ratio: float | None = None) -> SolutionFields:
+    """Sample every field of a solved state at its own set's nodes, in SI.
+
+    Parameters
+    ----------
+    reservoir_ratio
+        ``c_trans / c_cis`` where the reservoirs differ, the case's; None where they are equal.
+        A model that solves no transport holds one bulk and ignores it.
+    """
+    sampled, wall = _sampled_with_densities(state, state.model.scales, fluid=ELECTROLYTE_DOMAINS)
+    bulk = {
+        attribute_name(concentration_field_name(species)): field_scale(
+            concentration_field_name(species), state.model.scales
+        )
+        * DIRICHLET_BULK
+        for species in state.model.species
+    }
     return SolutionFields(
         model=state.model.name,
         whole=(sampled.omega.points_nm * 1e-9, sampled.omega.cells, sampled.whole),
         fluid=(sampled.omega_w.points_nm * 1e-9, sampled.omega_w.cells, sampled.restricted),
         wall_extent_nm=wall_extent_nm(state.space.mesh),
-        bulk_mol_m3={
-            attribute_name(concentration_field_name(species)): field_scale(
-                concentration_field_name(species), state.model.scales
-            )
-            * DIRICHLET_BULK
-            for species in state.model.species
-        },
-    )
-
-
-FIELDS_FILE_SCHEMA = "nanopnp/fields/v0.6"
-"""The schema a fields file is written under."""
-
-
-def write_solution_fields(fields: SolutionFields, path: Path, *, solve: str) -> Path:
-    """Write ``fields`` and the hash of the solve that made them to one ``.npz``; return it.
-
-    Written beside and renamed, so a write stopped part-way leaves no file a reader takes.
-    """
-    import numpy as np
-
-    arrays: dict[str, Any] = {
-        "schema": np.array(FIELDS_FILE_SCHEMA),
-        "solve": np.array(solve),
-        "model": np.array(fields.model),
-        "wall_extent_nm": np.array(
-            [] if fields.wall_extent_nm is None else fields.wall_extent_nm, dtype=np.float64
+        bulk_mol_m3=bulk,
+        # The ratio reaches only a model that solves transport, as the solve's rungs give it.
+        trans_bulk_mol_m3=(
+            {}
+            if reservoir_ratio is None or not solves_transport(state.model)
+            else {key: value * reservoir_ratio for key, value in bulk.items()}
         ),
-    }
-    for name, (points, cells, values) in (("whole", fields.whole), ("fluid", fields.fluid)):
-        arrays[f"{name}_points_m"] = np.asarray(points, dtype=np.float64)
-        arrays[f"{name}_cells"] = np.asarray(cells)
-        for attribute, held in values.items():
-            arrays[f"{name}:{attribute}"] = np.asarray(held, dtype=np.float64)
-    for attribute, bulk in fields.bulk_mol_m3.items():
-        arrays[f"bulk:{attribute}"] = np.array(bulk, dtype=np.float64)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(f"{path.stem}.partial.npz")
-    np.savez(partial, **arrays)
-    partial.replace(path)
-    return path
-
-
-def read_solution_fields(path: Path) -> tuple[SolutionFields, str]:
-    """Return the fields of a fields file and the hash of the solve that made them.
-
-    Raises
-    ------
-    InvalidValueError
-        The file is not a fields file of this schema.
-    """
-    import numpy as np
-
-    with np.load(path, allow_pickle=False) as handle:
-        held = {key: handle[key] for key in handle.files}
-    schema = str(held.pop("schema", ""))
-    if schema != FIELDS_FILE_SCHEMA:
-        raise InvalidValueError(
-            f"is not a fields file of {FIELDS_FILE_SCHEMA}; it names {schema or 'no schema'}",
-            file=str(path),
-        )
-    extent = held.pop("wall_extent_nm")
-    sets: dict[str, tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]]] = {}
-    for name in ("whole", "fluid"):
-        sets[name] = (
-            held.pop(f"{name}_points_m"),
-            held.pop(f"{name}_cells"),
-            {
-                key.split(":", 1)[1]: value
-                for key, value in held.items()
-                if key.startswith(f"{name}:")
-            },
-        )
-    fields = SolutionFields(
-        model=str(held["model"]),
-        whole=sets["whole"],
-        fluid=sets["fluid"],
-        wall_extent_nm=None if extent.size == 0 else (float(extent[0]), float(extent[1])),
-        bulk_mol_m3={
-            key.split(":", 1)[1]: float(value)
-            for key, value in held.items()
-            if key.startswith("bulk:")
-        },
+        info=sampled.info,
+        wall_current_A=wall,
     )
-    return fields, str(held["solve"])
+
+
+def _sampled_with_densities(
+    state: ModelSolution, scales: Scales, *, fluid: str
+) -> tuple[SampledFields, dict[str, float] | None]:
+    # The one sampling of a run's fields: the fields file and the export hold these arrays.
+    sampled = sampled_fields(state, scales, fluid=fluid, own_nodes=True)
+    mesh = state.space.mesh
+    declared = {field.name: field for field in state.model.fields}
+    densities = current_densities(state)
+    for species, density in densities.items():
+        # A flux jumps between cells: its carrier of the concentration's order projects it.
+        concentration = declared[concentration_field_name(species)]
+        order = concentration.order
+        name = current_density_name(species)
+        sampled.restricted[name] = sample_at(
+            mesh,
+            density,
+            sampled.omega_w.points_nm,
+            order=order,
+            dimension=2,
+            materials=concentration.domain,
+            carriers=sampled.carriers,
+        )
+        sampled.info[name] = FieldInfo(order, False)
+    wall = wall_currents(state, densities) if solves_transport(state.model) else None
+    return sampled, wall
+
+
+def wall_currents(state: ModelSolution, densities: dict[str, Expression]) -> dict[str, float]:
+    """Return each species' current into the boundary ``wall``, ``2π ∫ |j_i · n| r ds``, in A.
+
+    The model holds it at zero; the sampled density's remainder there is the discretisation's.
+    Empty where the mesh names no ``wall``.
+
+    Parameters
+    ----------
+    densities
+        Each species' current density in A/m^2, as ``post.qoi.current_densities`` gives it.
+    """
+    import ngsolve as ngs
+
+    mesh = state.space.mesh
+    if "wall" not in mesh.GetBoundaries() or not densities:
+        return {}
+    # Each wall edge is read from the fluid's cell beside it: across an interface either cell
+    # may be taken for the boundary's, and the solid's holds no concentration.
+    marker = ngs.GridFunction(ngs.FacetFESpace(mesh, order=0))
+    marker.Set(ngs.CF(1.0), definedon=mesh.Boundaries("wall"))
+    concentrations = {field.name: field for field in state.model.fields}
+    normal = ngs.specialcf.normal(2)
+    found: dict[str, float] = {}
+    for species, density in densities.items():
+        domain = concentrations[concentration_field_name(species)].domain
+        edges = ngs.dx(
+            definedon=mesh.Materials(domain if domain is not None else ".*"),
+            element_boundary=True,
+            bonus_intorder=WALL_CURRENT_ORDER - _ELEMENT_BOUNDARY_ORDER,
+        )
+        # Coordinates in nm: the measure r ds is in nm^2.
+        integral = ngs.Integrate(marker * ngs.Norm(density * normal) * ngs.x * edges, mesh)
+        found[species] = 2.0 * math.pi * 1e-18 * float(integral)
+    return found
+
+
+def wall_current_shares(
+    wall_current_A: Mapping[str, float], currents_A: Mapping[str, object]
+) -> dict[str, float]:
+    """Return each species' current into the wall over the size of its recorded current.
+
+    A species whose recorded current is zero, or not a number, has none.
+    """
+    shares: dict[str, float] = {}
+    for species, wall in sorted(wall_current_A.items()):
+        recorded = currents_A.get(species)
+        if isinstance(recorded, bool) or not isinstance(recorded, int | float) or recorded == 0:
+            continue
+        shares[species] = wall / abs(float(recorded))
+    return shares
+
+
+def export_solution(inputs: StageInputs, solution: Artefact, directory: Path) -> FieldExport:
+    """Restore the converged state of a solve artefact and export its fields into ``directory``.
+
+    The fixed charge is the one the run carried, through stage 7's loader, and the permittivity
+    the one its forms used.
+    """
+    state, supplied = restored(inputs, solution)
+    model = state.model
+    return export_fields(
+        state,
+        directory,
+        scales=model.scales,
+        relative_permittivity=model.relative_permittivity(state),
+        fixed_charge_C_m3=fixed_charge_density(
+            inputs.resolved, supplied, inputs.upstream.get("charge"), state.space.mesh
+        ),
+    )
 
 
 def export_fields(
@@ -550,7 +781,10 @@ def export_fields(
     fixed_charge_C_m3: Expression | None = None,
     relative_permittivity: Expression | None = None,
 ) -> FieldExport:
-    """Write the solved fields as XDMF with HDF5 data in SI; return what was written.
+    """Write the solved fields in SI as the fields file samples them; return what was written.
+
+    A set on six-node cells is written as XDMF with HDF5 data, one on ten-node cells as VTK's
+    XML unstructured grid of cubic Lagrange triangles with its metadata in JSON beside it.
 
     Parameters
     ----------
@@ -563,7 +797,7 @@ def export_fields(
     mesh = solution.space.mesh
     model = solution.model
 
-    sampled = sampled_fields(solution, scales, fluid=fluid)
+    sampled, wall = _sampled_with_densities(solution, scales, fluid=fluid)
     omega, omega_w = sampled.omega, sampled.omega_w
     carriers = sampled.carriers
     whole = {
@@ -595,39 +829,40 @@ def export_fields(
     if relative_permittivity is not None:
         cells["eps_r"] = _sample_cells(mesh, relative_permittivity, omega)
 
-    common: dict[str, object] = {
-        "schema": EXPORT_SCHEMA,
-        "coordinate_units": "nm",
-        "two_pi_applied": 0,
-        "scales": json.dumps(scales.summary(), sort_keys=True),
-        "materials": json.dumps(list(mesh.GetMaterials())),
-        "model": model.name,
-    }
+    def metadata(
+        domain: Literal["omega", "omega_w"], nodes: CellNodes, held: dict[str, np.ndarray]
+    ) -> ExportMetadata:
+        return ExportMetadata(
+            scales=scales.summary(),
+            materials=list(mesh.GetMaterials()),
+            model=model.name,
+            domain=domain,
+            domain_materials=list(nodes.materials),
+            fields={
+                name: ExportedField(order=info.order, logarithmic=info.logarithmic)
+                for name, info in sorted(sampled.info.items())
+                if name in held
+            },
+            wall_current_A=None if wall is None else dict(wall),
+        )
+
     written_omega = _write_pair(
-        directory / f"{OMEGA_STEM}.xdmf",
+        directory / OMEGA_STEM,
         omega,
         point_data=whole,
         cell_data=cells,
-        metadata={
-            **common,
-            "domain": "omega",
-            "domain_materials": json.dumps(list(omega.materials)),
-        },
+        metadata=metadata("omega", omega, sampled.whole),
     )
     attributes = {OMEGA_STEM: tuple(sorted(whole)) + tuple(sorted(cells))}
 
     written_omega_w: tuple[Path, Path] | None = None
     if len(restricted) > 1:
         written_omega_w = _write_pair(
-            directory / f"{OMEGA_W_STEM}.xdmf",
+            directory / OMEGA_W_STEM,
             omega_w,
             point_data=restricted,
             cell_data={},
-            metadata={
-                **common,
-                "domain": "omega_w",
-                "domain_materials": json.dumps(list(omega_w.materials)),
-            },
+            metadata=metadata("omega_w", omega_w, sampled.restricted),
         )
         attributes[OMEGA_W_STEM] = tuple(sorted(restricted))
     logger.info(

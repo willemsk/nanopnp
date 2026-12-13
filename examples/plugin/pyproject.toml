@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "nanopnp-example-plugin"
+version = "0.1.0"
+description = "An example plugin of the nanopnp workbench"
+license = "BSD-3-Clause"
+requires-python = ">=3.12"
+dependencies = ["nanopnp"]
+
+[project.entry-points."nanopnp.extensions"]
+example = "nanopnp_example_plugin:register"
+
+[tool.hatch.build]
+# The built front end is ignored by git; the sdist and the wheel carry it all the same.
+artifacts = ["nanopnp_example_plugin/static/**"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["nanopnp_example_plugin"]

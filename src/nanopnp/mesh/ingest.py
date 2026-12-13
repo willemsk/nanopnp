@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
@@ -15,18 +15,9 @@ from nanopnp.core.errors import (
     MissingFileError,
     NanopnpError,
     UnknownNameError,
+    listed,
 )
-from nanopnp.core.hashing import Canonicalisable, file_hash
-from nanopnp.core.stages import (
-    CancelToken,
-    Progress,
-    StageDescription,
-    check_cancelled,
-    describe,
-    report,
-)
-from nanopnp.geometry.region import PAYLOAD_NAME, read_region
-from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA, MeshArtefact
+from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SuppliedArtefact
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.vocabulary import (
@@ -34,20 +25,17 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
     VELOCITY_AXIS,
 )
-from nanopnp.io.workspace import scratch_directory
-from nanopnp.mesh.adapter import MeshData, detect_format, read, write_msh41
+from nanopnp.mesh.adapter import MeshData, detect_format, read
 from nanopnp.mesh.primitives import (
     ELECTROLYTE_DOMAINS,
     PERMITTIVITY_EXEMPT,
 )
 from nanopnp.mesh.quality import QualityReport, check_quality, check_radii
-from nanopnp.mesh.sizing import case_sizes, resolve_wall_size
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.typing import Mesh
-    from nanopnp.io.artefact import Artefact, StageInputs
+    from nanopnp.io.artefact import Artefact
     from nanopnp.io.resolved import ResolvedCase
-    from nanopnp.io.store import Store
 
 logger = logging.getLogger(__name__)
 
@@ -183,8 +171,8 @@ def _options(pattern: str) -> tuple[str, ...]:
     parts = tuple(part.strip() for part in pattern.split("|"))
     if not parts or any(not part or set(part) & _METACHARACTERS for part in parts):
         raise MeshVocabularyError(
-            f"{pattern!r} is not a flat alternation of boundary or material names; the ingestion "
-            "gate can only say which names a run selects on when the pattern is one"
+            f"{pattern!r} is not a flat alternation of boundary or material names. The ingestion "
+            "gate can tell which names a run selects on only when the pattern is one."
         )
     return parts
 
@@ -192,9 +180,12 @@ def _options(pattern: str) -> tuple[str, ...]:
 # What the diagnostic says each essential set is for, keyed by field (the models' vocabulary),
 # not by model; a key missing here, such as a species' concentration, is described generically.
 _ESSENTIAL_PURPOSES: dict[str, str] = {
-    POTENTIAL: "the essential potential (PHY-09)",
-    VELOCITY: "no-slip (NUM-06)",
-    VELOCITY_AXIS: "the axis, carrying u_r = 0 and nothing else (NUM-06)",
+    # PHY-09
+    POTENTIAL: "the essential potential",
+    # NUM-06
+    VELOCITY: "no-slip",
+    # NUM-06
+    VELOCITY_AXIS: "the axis, carrying u_r = 0 and nothing else",
 }
 
 
@@ -202,7 +193,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     """Return every name selection ``resolved`` makes on its mesh."""
     materials = (
         Requirement(
-            purpose="the fluid domains Nernst-Planck and the flow are solved on (PHY-03)",
+            # PHY-03
+            purpose="the fluid domains Nernst-Planck and the flow are solved on",
             pattern=ELECTROLYTE_DOMAINS,
             options=_options(ELECTROLYTE_DOMAINS),
         ),
@@ -234,7 +226,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     for key, pattern in essential.items():
         boundaries.append(
             Requirement(
-                purpose=_ESSENTIAL_PURPOSES.get(key, f"the essential condition on {key} (PHY-09)"),
+                # PHY-09
+                purpose=_ESSENTIAL_PURPOSES.get(key, f"the essential condition on {key}"),
                 pattern=pattern,
                 options=_options(pattern),
             )
@@ -245,7 +238,8 @@ def required_names(resolved: ResolvedCase) -> RequiredNames:
     if resolved.declaration.wall_distance:
         boundaries.append(
             Requirement(
-                purpose="the PHY-02 wall-distance sources, numerics.wall_distance.sources",
+                # PHY-02
+                purpose="the wall-distance sources, numerics.wall_distance.sources",
                 pattern=resolved.wall_distance_sources,
                 options=_options(resolved.wall_distance_sources),
             )
@@ -296,10 +290,11 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
     """
     if _looks_reversed(groups):
         raise MeshVocabularyError(
-            "inputs.mesh.groups reads file group -> vocabulary name, and this mapping looks "
-            f"written the other way round: every key ({', '.join(sorted(groups))}) is a "
+            "inputs.mesh.groups maps a file group to a vocabulary name, and this mapping looks "
+            f"written the other way round. Every key ({', '.join(sorted(groups))}) is a "
             f"vocabulary name and no value ({', '.join(sorted(set(groups.values())))}) is. The "
-            "key is what the mesh file says; the value is what the solver selects on",
+            "key is what the mesh file says, and the value is what the solver selects on. Swap "
+            "each key and its value.",
             case_paths=("inputs.mesh.groups",),
         )
 
@@ -307,8 +302,8 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
     if stale:
         raise MeshVocabularyError(
             f"inputs.mesh.groups names {', '.join(repr(name) for name in stale)}, which no group "
-            f"in this mesh is called; it carries the domains {list(data.materials)} and the "
-            f"boundaries {list(data.boundaries)}",
+            f"in this mesh is called. The mesh carries the domains {listed(data.materials)} "
+            f"and the boundaries {listed(data.boundaries)}.",
             case_paths=("inputs.mesh.groups",),
         )
 
@@ -321,9 +316,9 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
     if wrong_m or wrong_b:
         raise MeshVocabularyError(
             "inputs.mesh.groups maps a group into the wrong namespace: "
-            + "; ".join(wrong_m + wrong_b)
-            + f". The domain names are {list(MATERIAL_VOCABULARY)} and the boundary names are "
-            f"{list(BOUNDARY_VOCABULARY)}",
+            + ". ".join(wrong_m + wrong_b)
+            + f". The domain names are {listed(MATERIAL_VOCABULARY)}. The boundary names are "
+            f"{listed(BOUNDARY_VOCABULARY)}.",
             case_paths=("inputs.mesh.groups",),
         )
     if unclaimed_m or unclaimed_b:
@@ -333,11 +328,13 @@ def apply_groups(data: MeshData, groups: dict[str, str]) -> tuple[MeshData, dict
         if unclaimed_b:
             parts.append(f"boundaries {', '.join(repr(name) for name in unclaimed_b)}")
         raise MeshVocabularyError(
-            f"this mesh carries {' and '.join(parts)} that inputs.mesh.groups does not claim and "
-            "that the solver does not speak; every group must map onto one of the vocabulary "
-            f"names {sorted(VOCABULARY)}, because a boundary nothing selects on carries the "
-            "natural condition and is silently free (NUM-06)",
+            f"This mesh carries {' and '.join(parts)} that inputs.mesh.groups does not claim and "
+            "the solver does not speak. Each group must map onto one of the vocabulary names "
+            f"{listed(sorted(VOCABULARY))}. A boundary that nothing selects on carries the "
+            "natural "
+            "condition and is silently free. Map each group in inputs.mesh.groups.",
             case_paths=("inputs.mesh.groups",),
+            rule=("NUM-06",),
         )
 
     applied = {**material_map, **boundary_map}
@@ -360,9 +357,11 @@ def check_names(data: MeshData, required: RequiredNames, *, where: str) -> None:
     )
     raise MeshVocabularyError(
         f"{where} supplies no group for {lines}. After mapping it carries the domains "
-        f"{list(data.materials)} and the boundaries {list(data.boundaries)}. A selection that "
+        f"{listed(data.materials)} and the boundaries {listed(data.boundaries)}. A selection "
+        "that "
         "matches nothing applies its condition to nothing, and under the r-weighted forms that is "
-        "silent (NUM-06, QR-12)"
+        "silent.",
+        rule=("NUM-06", "QR-12"),
     )
 
 
@@ -372,10 +371,11 @@ def fluid_permittivity_refusal(names: Iterable[str]) -> str | None:
     if not fluid:
         return None
     return (
+        # PHY-03, PHY-20
         f"physics.solid_permittivities names the fluid {'domains' if len(fluid) > 1 else 'domain'} "
         f"{', '.join(repr(name) for name in fluid)}. "
         "A constant there replaces the concentration-dependent eps_r,f in the electrolyte "
-        "with nothing to say so (PHY-03, PHY-20)"
+        "with nothing to say so"
     )
 
 
@@ -418,10 +418,11 @@ def check_solid_permittivities(
         if present:
             raise MeshVocabularyError(
                 f"{where} carries the solid {'domains' if len(present) > 1 else 'domain'} "
-                f"{', '.join(repr(name) for name in present)}, and physics.model {model!r} "
-                "cannot be posed on a mesh with a solid domain: it carries no solid materials, "
-                "and its screening term would treat the solid as electrolyte (PHY-21 NOTE)",
+                f"{', '.join(repr(name) for name in present)}. physics.model {model!r} cannot be "
+                "posed on a mesh with a solid domain. It carries no solid materials, and its "
+                "screening term treats the solid as electrolyte.",
                 case_paths=("physics.model", "physics.solid_permittivities"),
+                rule=("PHY-21",),
             )
         return
     missing = sorted(
@@ -436,10 +437,11 @@ def check_solid_permittivities(
     raise MeshVocabularyError(
         f"{where} carries the solid {'domains' if len(missing) > 1 else 'domain'} "
         f"{', '.join(repr(name) for name in missing)} with no physics.solid_permittivities entry. "
-        "Poisson is solved there too, so the electrolyte's eps_r would stand in at about 24 times "
-        "the right value with nothing to say so (PHY-03). PHY-20 gives eps_r = 3.2 for the "
-        "membrane and 20 for the protein and the analyte",
+        "Poisson is solved there too, so the electrolyte's eps_r stands in at about 24 times "
+        "the right value with nothing to say so. The membrane takes eps_r = 3.2, and "
+        "the protein and the analyte take 20. Add an entry for each.",
         case_paths=tuple(f"physics.solid_permittivities.{name}" for name in missing),
+        rule=("PHY-03", "PHY-20"),
     )
 
 
@@ -451,11 +453,11 @@ def exclusion_deviations(materials: Iterable[str]) -> tuple[ContributedDeviation
         ContributedDeviation(
             source="mesh material 'exclusion'",
             description=(
-                "an ion-exclusion shell, where ePNP-NS carries no explicit Stern layer "
-                "(section 5.3.1 NOTE). The no-slip surface then sits at the outer edge of "
-                "the shell, which is the conventional hydrodynamic shear plane, and the "
-                "PHY-02 distance is measured from there rather than from the dielectric "
-                "contour"
+                # PHY-02, §5.3.1
+                "an ion-exclusion shell, where ePNP-NS carries no explicit Stern layer. The "
+                "no-slip surface then sits at the outer edge of the shell, which is the "
+                "conventional hydrodynamic shear plane, and the wall distance is measured from "
+                "there rather than from the dielectric contour"
             ),
         ),
     )
@@ -505,14 +507,15 @@ class IngestedMesh:
 def _source_path(supplied: SuppliedArtefact) -> Path:
     if supplied.path is None:
         raise InvalidValueError(
-            "inputs.mesh names a stored artefact; ingest reads a file, and the mesh stage reads "
-            "a stored mesh from the store",
+            "inputs.mesh names a stored artefact. Ingest reads a file, and the mesh stage reads "
+            "a stored mesh from the store.",
             case_paths=("inputs.mesh.artefact",),
         )
     if not supplied.path.is_file():
         # Quoted rather than ``!r``, which doubles a Windows path's separators.
         raise MissingFileError(
-            f"inputs.mesh.path '{supplied.path}' does not exist", case_paths=("inputs.mesh.path",)
+            f"inputs.mesh.path '{supplied.path}' does not exist.",
+            case_paths=("inputs.mesh.path",),
         )
     return supplied.path
 
@@ -582,206 +585,8 @@ def deployed_mesh(resolved: ResolvedCase, generated: Artefact | None) -> Ingeste
         return ingest(resolved.mesh, resolved)
     if generated is None or MESH_PAYLOAD not in generated.payload:
         raise UnknownNameError(
-            f"case {resolved.name!r} generates or names its mesh, and this stage was handed no "
-            "stage-6 mesh artefact to read it from; run the pipeline through 'mesh' first. A "
-            "consumer reads the stage-6 mesh and never regenerates it"
+            f"The case {resolved.name!r} generates or names its mesh, and this stage has no "
+            "stage-6 mesh artefact to read it from. A consumer reads the stage-6 mesh and never "
+            "regenerates it. Run the pipeline through 'mesh' first."
         )
     return ingest(SuppliedArtefact(path=generated.payload[MESH_PAYLOAD], format="msh41"), resolved)
-
-
-class MeshStage:
-    """Stage 6: a supplied mesh file, or stage 5's region, to a tagged, gated mesh."""
-
-    name = "mesh"
-
-    def __init__(
-        self,
-        *,
-        workspace: Path | None = None,
-        overwrite_workspace: bool = False,
-        store: Store | None = None,
-    ) -> None:
-        self._workspace = Path(workspace) if workspace is not None else None
-        self._overwrite = overwrite_workspace
-        self._store = store
-
-    def describe(self) -> StageDescription:
-        """Return the registry's description of this stage."""
-        return describe(self.name)
-
-    def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
-        """Return the departures a supplied mesh contributes, from its artefact's materials."""
-        materials = inputs.require(self.name).parameters["materials"]
-        assert isinstance(materials, list)  # MeshArtefact writes it as one
-        return exclusion_deviations(str(name) for name in materials)
-
-    def key(self, inputs: StageInputs) -> Artefact:
-        """Return the artefact key this mesh will produce, without writing it."""
-        resolved = inputs.resolved
-        if resolved.generates_mesh:
-            return self._recipe(inputs, resolved)
-        if resolved.mesh is not None and resolved.mesh.artefact is not None:
-            return self._stored(resolved.mesh.artefact)
-        return self.artefact(self._ingest(inputs))
-
-    def _stored(self, digest: str) -> Artefact:
-        if self._store is None:
-            raise InvalidValueError(
-                f"inputs.mesh.artefact names the stored mesh {digest[:12]}, and this stage was "
-                "built without a store to read it from",
-                case_paths=("inputs.mesh.artefact",),
-            )
-        found = self._store.get(MESH_ARTEFACT_SCHEMA, digest)
-        if found is None:
-            raise MissingFileError(
-                f"inputs.mesh.artefact {digest} is not in the store at {self._store.root}; run "
-                "the case that generated this mesh through 'mesh' there, or supply "
-                "inputs.mesh.path: instead",
-                case_paths=("inputs.mesh.artefact", "inputs.mesh.path"),
-            )
-        return found
-
-    def _recipe(
-        self,
-        inputs: StageInputs,
-        resolved: ResolvedCase,
-        *,
-        payload: dict[str, Path] | None = None,
-        summary: dict[str, object] | None = None,
-    ) -> MeshArtefact:
-        region = inputs.require("region")
-        record = read_region(region.payload[PAYLOAD_NAME])
-        sizing = self._sizing(
-            resolved, idealised=record.is_idealised, exclusion=record.has_exclusion
-        )
-        return MeshArtefact(
-            region=region.hash,
-            materials=tuple(sorted(record.face_areas_nm2)),
-            boundaries=tuple(sorted(record.edge_counts)),
-            groups={},
-            sizing=sizing,
-            payload=payload,
-            summary=summary,
-        )
-
-    def _sizing(
-        self, resolved: ResolvedCase, *, idealised: bool, exclusion: bool
-    ) -> dict[str, Canonicalisable]:
-        from nanopnp.mesh.generate import idealised_recipe, sizing_parameters
-
-        if idealised:
-            return idealised_recipe(resolved)[2]
-        wall = resolve_wall_size(
-            resolved.document, permittivity_0=resolved.electrolyte.permittivity_0
-        )
-        return sizing_parameters(
-            wall,
-            case_sizes(resolved.document).scaled(wall.size_scale),
-            resolved.document.numerics.mesh.backend,
-            exclusion=exclusion,
-        )
-
-    def forecast_parameters(self, inputs: StageInputs) -> Mapping[str, Canonicalisable]:
-        """Return what a generated mesh keys by: its region's hash and its sizing.
-
-        The region's names follow from its hash, so the key reads nothing else of it.
-        """
-        resolved = inputs.resolved
-        if not resolved.generates_mesh:
-            return {}
-        return {
-            "region": inputs.require("region").hash,
-            "sizing": self._sizing(
-                resolved,
-                idealised=resolved.pore is not None,
-                exclusion=resolved.exclusion_offset_nm > 0.0,
-            ),
-        }
-
-    def run(
-        self,
-        inputs: StageInputs,
-        *,
-        progress: Progress | None = None,
-        cancel: CancelToken | None = None,
-    ) -> Artefact:
-        """Ingest the mesh, write the archival copy and emit the stage-6 artefact.
-
-        Raises
-        ------
-        Cancelled
-            If ``cancel`` turns true; no artefact is written.
-        """
-        resolved = inputs.resolved
-        if resolved.generates_mesh:
-            return self._generate(inputs, resolved, progress=progress, cancel=cancel)
-        if resolved.mesh is not None and resolved.mesh.artefact is not None:
-            return self._stored(resolved.mesh.artefact)
-        check_cancelled(cancel, "reading the mesh")
-        report(progress, 0.0, "reading and gating the mesh")
-        ingested = self._ingest(inputs)
-
-        check_cancelled(cancel, "writing the archival mesh")
-        report(progress, 0.6, "writing the archival MSH 4.1 copy")
-        payload = self._write(ingested)
-        report(progress, 1.0, f"{ingested.data.element_count} elements, gates passed")
-        return self.artefact(ingested, payload=payload)
-
-    def _generate(
-        self,
-        inputs: StageInputs,
-        resolved: ResolvedCase,
-        *,
-        progress: Progress | None,
-        cancel: CancelToken | None,
-    ) -> MeshArtefact:
-        from nanopnp.mesh.generate import generate
-
-        check_cancelled(cancel, "meshing the region")
-        report(progress, 0.0, "meshing the region")
-        record = read_region(inputs.require("region").payload[PAYLOAD_NAME])
-        generated = generate(record, resolved, self._directory())
-        found = (set(generated.ingested.data.materials), set(generated.ingested.data.boundaries))
-        wanted = (set(record.face_areas_nm2), set(record.edge_counts))
-        if found != wanted:
-            raise MeshVocabularyError(
-                f"the generated mesh carries the domains {sorted(found[0])} and the boundaries "
-                f"{sorted(found[1])}, and its region named {sorted(wanted[0])} and "
-                f"{sorted(wanted[1])}; the mesher lost or invented a name (VER-27)"
-            )
-        report(
-            progress,
-            1.0,
-            f"{generated.ingested.data.element_count} elements generated, gates passed",
-        )
-        return self._recipe(
-            inputs,
-            resolved,
-            payload={MESH_PAYLOAD: generated.ingested.source},
-            summary=generated.summary(),
-        )
-
-    def _ingest(self, inputs: StageInputs) -> IngestedMesh:
-        resolved = inputs.resolved
-        assert resolved.mesh is not None  # only reached for a supplied mesh
-        return ingest(resolved.mesh, resolved)
-
-    def artefact(
-        self, ingested: IngestedMesh, *, payload: dict[str, Path] | None = None
-    ) -> MeshArtefact:
-        """Return the artefact for an already-gated mesh, with or without its payload."""
-        return MeshArtefact(
-            content_hash=ingested.content_hash,
-            materials=ingested.data.materials,
-            boundaries=ingested.data.boundaries,
-            groups=ingested.applied,
-            payload=payload or {},
-            summary=ingested.summary(),
-        )
-
-    def _write(self, ingested: IngestedMesh) -> dict[str, Path]:
-        directory = self._directory()
-        return {MESH_PAYLOAD: write_msh41(ingested.data, directory / "mesh.msh")}
-
-    def _directory(self) -> Path:
-        return scratch_directory(self._workspace, "mesh", overwrite=self._overwrite)

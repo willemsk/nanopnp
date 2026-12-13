@@ -1,0 +1,403 @@
+// The dock: Lumino's DockPanel with its accessibility repaired through its own renderers, and its layout
+// read and written as the project file's tree of view ids. Nothing of Lumino is patched.
+//   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
+//   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
+//   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
+//   - Tab follows the areas as the layout nests them, each tab before its panel and the separator between two
+//     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
+
+import { ConflatableMessage, MessageLoop } from "@lumino/messaging";
+import { type DockLayout, DockPanel, TabBar, type Title, type Widget } from "@lumino/widgets";
+
+/** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
+export interface SavedTabs {
+  tabs: string[];
+  current: number;
+}
+
+/** A split of the saved tree: its areas side by side (`horizontal`) or stacked, and each one's share. */
+export interface SavedSplit {
+  split: "horizontal" | "vertical";
+  children: SavedArea[];
+  sizes: number[];
+}
+
+export type SavedArea = SavedTabs | SavedSplit;
+
+/** How far an arrow moves a separator, in pixels; with Shift, four times as far. */
+const STEP = 16;
+
+class TabRenderer extends TabBar.Renderer {
+  createTabARIA(data: TabBar.IRenderData<Widget>) {
+    return {
+      ...super.createTabARIA(data),
+      "aria-controls": data.title.owner.id,
+      ...(data.title.closable ? { "aria-keyshortcuts": "Delete" } : {}),
+    };
+  }
+
+  renderCloseIcon(data: TabBar.IRenderData<Widget>) {
+    const icon = super.renderCloseIcon(data);
+    return { ...icon, attrs: { ...icon.attrs, "aria-hidden": "true" } } as typeof icon;
+  }
+}
+
+const tabRenderer = new TabRenderer();
+
+const currentIndex = Object.getOwnPropertyDescriptor(TabBar.prototype, "currentIndex") as PropertyDescriptor;
+
+/**
+ * Lumino 2.11.0 makes a pressed tab current on `pointerdown`. This bar holds the change the press asks for and
+ * makes it on a release over the pressed tab, wherever a drag within the bar moved it; a release elsewhere, or
+ * Escape, leaves the current tab as it was. Keys and code set the current tab at once.
+ */
+class PressedTabBar extends TabBar<Widget> {
+  private pressing = false;
+  private held: { title: Title<Widget>; tab: Element } | null = null;
+
+  get currentIndex(): number {
+    return currentIndex.get?.call(this);
+  }
+
+  set currentIndex(value: number) {
+    if (this.pressing) {
+      const tab = this.contentNode.children[value];
+      this.held = value !== this.currentIndex && tab ? { title: this.titles[value], tab } : null;
+    } else currentIndex.set?.call(this, value);
+  }
+
+  handleEvent(event: Event): void {
+    if (event.type === "pointerdown") {
+      this.held = null;
+      this.pressing = true;
+      try {
+        super.handleEvent(event);
+      } finally {
+        this.pressing = false;
+      }
+      return;
+    }
+    const held = this.held;
+    if (held && event.type === "pointerup") {
+      this.held = null;
+      const { clientX: x, clientY: y } = event as PointerEvent;
+      const at = held.tab.getBoundingClientRect();
+      const over = x >= at.left && x < at.right && y >= at.top && y < at.bottom;
+      super.handleEvent(event);
+      if (over && this.titles.includes(held.title)) {
+        this.currentTitle = held.title;
+        held.title.owner.activate();
+      }
+      return;
+    }
+    super.handleEvent(event);
+    if (held && event.type === "keydown" && !(this as unknown as { _dragData: unknown })._dragData) this.held = null;
+  }
+}
+
+const FOCUSABLE =
+  "a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), " +
+  "textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+/**
+ * The elements Tab stops at under `root`, in document order: rendered, visible, not in an inert subtree
+ * and not taken out of the order by a negative `tabindex`, as a toolbar's other buttons are.
+ */
+const tabbables = (root: ParentNode): HTMLElement[] =>
+  [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) =>
+      element.tabIndex >= 0 && element.checkVisibility({ visibilityProperty: true }) && !element.closest("[inert]"),
+  );
+
+type Box = { left: number; right: number; top: number; bottom: number };
+
+const union = (boxes: Box[]): Box | null =>
+  boxes.length
+    ? {
+        left: Math.min(...boxes.map((box) => box.left)),
+        right: Math.max(...boxes.map((box) => box.right)),
+        top: Math.min(...boxes.map((box) => box.top)),
+        bottom: Math.max(...boxes.map((box) => box.bottom)),
+      }
+    : null;
+
+/** The separator of a split of `orientation` that lies between the boxes of two neighbouring areas. */
+function parting(handles: HTMLElement[], orientation: string, a: Box, b: Box): HTMLElement | undefined {
+  return handles.find((handle) => {
+    if (handle.dataset.orientation !== orientation) return false;
+    const at = handle.getBoundingClientRect();
+    return orientation === "horizontal"
+      ? at.left >= a.right - 2 &&
+          at.right <= b.left + 2 &&
+          at.bottom > Math.min(a.top, b.top) &&
+          at.top < Math.max(a.bottom, b.bottom)
+      : at.top >= a.bottom - 2 &&
+          at.bottom <= b.top + 2 &&
+          at.right > Math.min(a.left, b.left) &&
+          at.left < Math.max(a.right, b.right);
+  });
+}
+
+class Renderer extends DockPanel.Renderer {
+  dock: Dock | null = null;
+
+  createTabBar(document?: Document | ShadowRoot): TabBar<Widget> {
+    const bar = new PressedTabBar({ document, renderer: tabRenderer });
+    bar.addClass("lm-DockPanel-tabBar");
+    bar.contentNode.setAttribute("aria-label", "Views in this area");
+    return bar;
+  }
+
+  createHandle(): HTMLDivElement {
+    const handle = super.createHandle();
+    handle.setAttribute("role", "separator");
+    handle.setAttribute("tabindex", "0");
+    handle.setAttribute("aria-label", "Resize the areas");
+    handle.setAttribute("aria-valuemin", "0");
+    handle.setAttribute("aria-valuemax", "100");
+    handle.addEventListener("keydown", (event) => {
+      const across = handle.dataset.orientation === "horizontal";
+      const step = event.shiftKey ? STEP * 4 : STEP;
+      const moves: Record<string, number> = across
+        ? { ArrowLeft: -step, ArrowRight: step }
+        : { ArrowUp: -step, ArrowDown: step };
+      const delta = moves[event.key];
+      if (delta === undefined || this.dock === null) return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.dock.moveHandle(handle, delta);
+    });
+    return handle;
+  }
+}
+
+/** The dock, its renderers carrying the repairs. */
+export class Dock extends DockPanel {
+  constructor() {
+    const renderer = new Renderer();
+    super({ renderer, tabsMovable: true });
+    renderer.dock = this;
+    this.node.addEventListener("keydown", (event) => this.closeOnDelete(event));
+    // On the document, in capture: Tab into the dock from outside is followed too.
+    document.addEventListener("keydown", (event) => this.followOrder(event), true);
+  }
+
+  /**
+   * The dock's keyboard order: the areas as Lumino's layout tree nests them, each area its tab bar's stop and then
+   * its current panel's, and between two neighbours the separator that parts them.
+   */
+  focusOrder(): HTMLElement[] {
+    const bars = [...this.tabBars()];
+    const handles = tabbables(this.node).filter((element) => element.classList.contains("lm-DockPanel-handle"));
+    const walk = (area: DockLayout.AreaConfig): { box: Box | null; items: HTMLElement[] } => {
+      if (area.type === "tab-area") {
+        const bar = bars.find((each) => area.widgets.some((widget) => each.titles.includes(widget.title)));
+        if (!bar) return { box: null, items: [] };
+        const panel = bar.currentTitle?.owner.node;
+        return {
+          box: union([bar.node, ...(panel ? [panel] : [])].map((element) => element.getBoundingClientRect())),
+          items: [...tabbables(bar.node), ...(panel ? tabbables(panel) : [])],
+        };
+      }
+      const items: HTMLElement[] = [];
+      const boxes: Box[] = [];
+      let before: Box | null = null;
+      for (const part of area.children.map(walk)) {
+        const handle = before && part.box ? parting(handles, area.orientation, before, part.box) : undefined;
+        if (handle) items.push(handle);
+        items.push(...part.items);
+        if (part.box) {
+          boxes.push(part.box);
+          before = part.box;
+        }
+      }
+      return { box: union(boxes), items };
+    };
+    const main = this.saveLayout().main;
+    return main ? walk(main).items : [];
+  }
+
+  /**
+   * Tab and Shift+Tab follow `focusOrder` in the dock and leave it for the stops before and after it in the
+   * document; Tab from outside enters it at its first stop, Shift+Tab at its last. A focused element that is no
+   * stop of the order, such as a canvas a view focused, is left to the browser, and so is a dock a dialog hides.
+   */
+  private followOrder(event: KeyboardEvent): void {
+    if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !this.isAttached || this.node.closest("[aria-hidden='true'], [inert]")) return;
+    if (active.closest("[aria-modal='true']")) return;
+    const back = event.shiftKey;
+    const order = this.focusOrder();
+    // The stops to try, nearest first: one that refuses the focus is passed over, never looped on.
+    let ahead: HTMLElement[] = [];
+    if (this.node.contains(active)) {
+      const at = order.indexOf(active);
+      if (at < 0) return;
+      const outside = tabbables(document).filter((element) => !this.node.contains(element));
+      const side = back ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+      const beside = outside.filter((element) => this.node.compareDocumentPosition(element) & side);
+      const exit = back ? [...beside.reverse(), ...outside.reverse()] : [...beside, ...outside];
+      ahead = [...(back ? order.slice(0, at).reverse() : order.slice(at + 1)), ...exit];
+    } else {
+      const all = tabbables(document);
+      const at = all.indexOf(active);
+      const native = at < 0 ? undefined : all[back ? at - 1 : at + 1];
+      if (native && this.node.contains(native)) ahead = back ? [...order].reverse() : order;
+    }
+    if (!ahead.length) return;
+    event.preventDefault();
+    for (const next of ahead) {
+      next.focus();
+      if (document.activeElement === next) return;
+    }
+  }
+
+  /**
+   * Move a separator by `delta` pixels along its split, and report the layout modified, as Lumino's own drag does on
+   * release and its layout's `moveHandle` does not: the workspace is saved on that report.
+   */
+  moveHandle(handle: HTMLDivElement, delta: number): void {
+    (this.layout as DockLayout).moveHandle(handle, handle.offsetLeft + delta, handle.offsetTop + delta);
+    this.syncHandles();
+    MessageLoop.postMessage(this, new ConflatableMessage("layout-modified"));
+  }
+
+  /**
+   * Grow the area that shows `widget` by `delta` pixels, or shrink it by a negative one, through its separator on
+   * the right or below, else on the left or above: a drag's single-pointer path. False where it has none.
+   */
+  growArea(widget: Widget, delta: number): boolean {
+    const bar = [...this.tabBars()].find((each) => each.titles.includes(widget.title));
+    if (!bar) return false;
+    const head = bar.node.getBoundingClientRect();
+    const area = {
+      left: head.left,
+      right: head.right,
+      top: head.top,
+      bottom: widget.node.getBoundingClientRect().bottom,
+    };
+    const near = (a: number, b: number): boolean => Math.abs(a - b) <= 8;
+    const sides = [
+      ["right", 1],
+      ["bottom", 1],
+      ["left", -1],
+      ["top", -1],
+    ] as const;
+    for (const [side, sign] of sides) {
+      const handle = this.separators().find((each) => {
+        const at = each.getBoundingClientRect();
+        if (side === "right" || side === "left") {
+          const edge = side === "right" ? at.left : at.right;
+          return (
+            each.dataset.orientation === "horizontal" &&
+            at.top < area.bottom &&
+            at.bottom > area.top &&
+            near(edge, area[side])
+          );
+        }
+        const edge = side === "bottom" ? at.top : at.bottom;
+        return (
+          each.dataset.orientation === "vertical" &&
+          at.left < area.right &&
+          at.right > area.left &&
+          near(edge, area[side])
+        );
+      });
+      if (handle) {
+        this.moveHandle(handle, sign * delta);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The separators, each with its orientation and position read back into ARIA. */
+  separators(): HTMLDivElement[] {
+    return [...this.handles()].filter((handle) => !handle.classList.contains("lm-mod-hidden"));
+  }
+
+  syncHandles(): void {
+    const { clientWidth: width, clientHeight: height } = this.node;
+    for (const handle of this.separators()) {
+      const across = handle.dataset.orientation === "horizontal";
+      handle.setAttribute("aria-orientation", across ? "vertical" : "horizontal");
+      const at = across ? handle.offsetLeft / (width || 1) : handle.offsetTop / (height || 1);
+      handle.setAttribute("aria-valuenow", String(Math.round(at * 100)));
+    }
+  }
+
+  processMessage(message: Parameters<DockPanel["processMessage"]>[0]): void {
+    super.processMessage(message);
+    if (["resize", "update-request", "fit-request", "layout-modified"].includes(message.type)) this.syncHandles();
+  }
+
+  private closeOnDelete(event: KeyboardEvent): void {
+    if (event.key !== "Delete") return;
+    const tab = (event.target as HTMLElement).closest?.(".lm-TabBar-tab");
+    if (!tab) return;
+    for (const bar of this.tabBars()) {
+      const index = [...bar.contentNode.children].indexOf(tab);
+      if (index < 0 || !bar.titles[index].closable) continue;
+      event.preventDefault();
+      bar.titles[index].owner.close();
+      const next = this.node.querySelector<HTMLElement>(".lm-TabBar-tab.lm-mod-current");
+      next?.focus();
+      return;
+    }
+  }
+}
+
+/** Write the dock's layout as the saved tree, each widget named by `idOf`; null where it holds none. */
+export function saveTree(dock: DockPanel, idOf: (widget: Widget) => string | null): SavedArea | null {
+  const walk = (area: DockLayout.AreaConfig): SavedArea | null => {
+    if (area.type === "tab-area") {
+      const tabs = area.widgets.map(idOf);
+      const kept = tabs.filter((id): id is string => id !== null);
+      if (kept.length === 0) return null;
+      const shown = tabs[area.currentIndex];
+      return { tabs: kept, current: Math.max(0, shown ? kept.indexOf(shown) : 0) };
+    }
+    const children: SavedArea[] = [];
+    const sizes: number[] = [];
+    area.children.forEach((child, index) => {
+      const saved = walk(child);
+      if (saved === null) return;
+      children.push(saved);
+      sizes.push(area.sizes[index]);
+    });
+    if (children.length === 0) return null;
+    if (children.length === 1) return children[0];
+    return { split: area.orientation, children, sizes };
+  };
+  const main = dock.saveLayout().main;
+  return main ? walk(main) : null;
+}
+
+/**
+ * Read the saved tree back into the dock in place of what it shows, each id made a widget by `widgetOf`; an
+ * id it cannot make is left out, and an area left empty with it.
+ */
+export function restoreTree(dock: DockPanel, tree: SavedArea, widgetOf: (id: string) => Widget | null): void {
+  const walk = (area: SavedArea): DockLayout.AreaConfig | null => {
+    if ("tabs" in area) {
+      const widgets = area.tabs.map(widgetOf).filter((widget): widget is Widget => widget !== null);
+      if (widgets.length === 0) return null;
+      const shown = widgetOf(area.tabs[area.current] ?? "");
+      const currentIndex = Math.max(0, shown ? widgets.indexOf(shown) : 0);
+      return { type: "tab-area", widgets, currentIndex };
+    }
+    const children: DockLayout.AreaConfig[] = [];
+    const sizes: number[] = [];
+    area.children.forEach((child, index) => {
+      const made = walk(child);
+      if (made === null) return;
+      children.push(made);
+      sizes.push(area.sizes[index] ?? 1);
+    });
+    if (children.length === 0) return null;
+    if (children.length === 1) return children[0];
+    return { type: "split-area", orientation: area.split, children, sizes };
+  };
+  dock.restoreLayout({ main: walk(tree) });
+}

@@ -1,13 +1,14 @@
 # Case files
 
-A case file is YAML with `schema: nanopnp/case/v0.6` and a `name`. Every field is listed, with its
-type, default, accepted values and validated default, in the generated [case-file
-reference](../_generated/reference/case-file.md). This page explains how the document fits together.
+A case file is a YAML document starting with `schema: nanopnp/case/v0.8` and a `name`. Every
+available field—along with its type, schema default, valid values, and validated ePNP-NS default—is
+documented in the auto-generated [case-file reference](../_generated/reference/case-file.md). This
+page explains how the sections fit together in practice.
 
-## A minimal case
+## A minimal example
 
 ```yaml
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: my-pore
 
 geometry:
@@ -28,64 +29,151 @@ physics:
 outputs: [current, transport_numbers]
 ```
 
-That is a complete case, but it does **not** solve the validated model. Each correction's schema
-default, the value a case gets when it names nothing, is `none`; the validated run names
-`willems2020_nacl` for each, as the [case-file reference](../_generated/reference/case-file.md)'s *Validated default* column shows. So a case that names no correction solves classical PNP-NS. Its manifest says so
-by listing every correction as a deviation. To solve ePNP-NS, name the corrections, as [example
-01](../_generated/examples/01-quickstart.md) does.
+This minimal case is valid and runnable, but note that it solves **classical PNP-NS** rather than
+the validated ePNP-NS model. Each correction's schema default is `none`, whereas the validated model
+selects `willems2020_nacl` for each property and `borukhov` for steric exclusion (see the
+*Validated default* column in the [case-file reference](../_generated/reference/case-file.md)).
+Because the corrections are omitted here, the run manifest will explicitly list them as deviations.
+To run the full validated ePNP-NS model, include the `electrolyte.corrections` block as shown in
+[example 01](../_generated/examples/01-quickstart.md).
 
-## The sections
+## Top-level sections
 
-| Section | Holds |
+| Section | Purpose |
 |---|---|
-| `inputs` | Stage outputs supplied from outside, each by `path` and `format` (the §5.3.1 `inputs:` NOTE): a `mesh`, or a pore `profile` that stages 5 and 6 assemble and mesh, and optionally `charge` and `eps_r`, or a `pqr` of the structure's charges and radii, which replaces PDB2PQR and PROPKA (see [From a structure to a charge](charge.md#supplying-a-pqr)) |
-| `electrolyte` | Species and valences, concentration, temperature, the correction parameter file, and each correction's model and parts |
-| `boundary_conditions` | The bias, which electrode is grounded, and the wall conditions |
-| `physics` | The model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), the flow switches, and the solid permittivities, which are set here and nowhere else |
-| `numerics` | Element orders, the nonlinear and linear solvers, the continuation ladder, stabilisation, the wall-distance field, and the sizes of a generated mesh (`numerics.mesh`) |
-| `outputs` | Which quantities to report: `current`, `transport_numbers`, `eof_rate`, `rectification`, `analyte_force`, `fields` |
-| `structure`, `geometry` | The geometry pipeline: the structure file and its symmetry, the density map, the contour, the membrane and the reservoir, or `geometry.pore`, an idealised pore that stage 6 meshes. A `structure:` case walks every stage. See [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md) |
-| `charge` | Stage 7 on a structure: the pH, force field and titration of the protonation, a residue's pinned state (`edits`), the smearing of the deposit, and the two FR-15 switches, the ion-exclusion shell and the derived dielectric. See [From a structure to a charge](charge.md) |
-| `models` | The molecular, continuum and physics model files a study is merged over. See the [case-file reference](../_generated/reference/case-file.md#models) |
-| `variables` | Named values and expressions that a leaf of the case may name. See [§5.3.1's `variables:` NOTE](../_generated/model/specification/05-software-design/03-1-case-file.md) |
+| `inputs` | External inputs supplied by `path` and `format`: a `mesh`, a pore `profile` (meshed by stages 5–6), an optional `charge` field (from a file or an analytic `form`), a dielectric field `eps_r`, or a pre-computed `pqr` file replacing PDB2PQR/PROPKA (see [Supplying a PQR](charge.md#supplying-a-pqr)) |
+| `electrolyte` | Ion species and valences, bulk concentration, temperature, parameter file, and individual correction switches |
+| `boundary_conditions` | Applied bias, grounded electrode (`cis` or `trans`), and wall boundary conditions |
+| `physics` | Governing model (`epnp-ns`, `pnp-ns`, `pnp`, `pb`, `pb-linear`, `poisson`), flow switches (such as opt-in `density_continuity`, which is off by default and unsupported by the continuation ladder), solid permittivities, and optional custom field `names` |
+| `numerics` | Finite-element orders, nonlinear and linear solver settings, continuation ladder, stabilisation mode, wall-distance options, and generated mesh sizes (`numerics.mesh`) |
+| `outputs` | Requested outputs: `current`, `transport_numbers`, `eof_rate`, `rectification`, `reversal_potential`, `reversal_crossing`, `slope_conductance`, `mesh_error`, `analyte_force`, and `fields` |
+| `structure`, `geometry` | Protein structure/trajectory inputs and symmetry, density smearing, contour extraction, membrane and reservoir dimensions, or an idealised `geometry.pore` shape (see [Structures and trajectories](structures.md) and [From a structure to a mesh](geometry.md)) |
+| `charge` | Protonation pH, force field, titration method, per-residue protonation overrides (`edits`), charge smearing, and optional ion-exclusion shell / derived dielectric switches (see [From a structure to a charge](charge.md)) |
+| `models` | Separate molecular, continuum, and physics model files merged into a study (see the [case-file reference](../_generated/reference/case-file.md#models)) |
+| `variables` | Named constants and expressions that can be referenced across case fields (see the [case-file specification](../_generated/model/specification/05-software-design/03-1-case-file.md)) |
+
+### Customising solved field names {#the-names-of-the-solved-fields}
+
+Use `physics.names` to give solved fields custom names in user-defined expressions and formulas.
+Keys are the library's default field names (`phi`, `u`, `p`, `c_Na`, `j_Na`), and values are your
+chosen names:
+
+```yaml
+physics:
+  model: epnp-ns
+  names: {phi: V, c_Na: sodium}
+```
+
+Formulas evaluated on runs of this model then reference `V` and `sodium` instead of `phi` and
+`c_Na`. Vector fields inherit `_r` and `_z` suffixes (for example, `names: {u: w}` exposes `w_r`
+and `w_z`), while a current-density name refers to its magnitude.
+
+Field names must start with a letter and contain only letters, digits, and underscores. Duplicate
+mappings, collisions with reserved symbols (`r`, `z`, `F`, `speed`, `space_charge`), or collisions
+with scalar output names (such as `bias` or `current`) are rejected before solving. Unused keys are
+ignored and reported via `Definitions.unused`.
+
+Renaming fields does not change any cache key—a renamed case reuses cached stages from its
+unrenamed counterpart—and plot/map labels continue to display the standard library names. If a
+study defines its own `physics.names`, it replaces the underlying physics model's mapping entirely.
+
+### Idealised pore shapes
+
+Set `geometry.pore.shape` to a registered shape (`cylinder`, or any custom shape provided by an
+extension package) and place its geometric parameters beside it in `geometry.pore`. For example,
+`cylinder` requires `radius_nm`; extension shapes declare their own parameters (see
+[Extensions](extensions.md#a-pore-shape-a-charge-form-and-a-stage)).
+
+Missing or unrecognised shape keys are rejected when the case is validated. All shape parameters
+are numeric, so they can be driven by `variables` expressions or varied in a parameter sweep.
+
+### Unequal reservoirs
+
+Set `electrolyte.trans_concentration_M` to simulate an asymmetric salt gradient where the *trans*
+reservoir has a different bulk concentration from the *cis* reservoir (`concentration_M`):
+
+```yaml
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 1.0
+  trans_concentration_M: 3.0
+```
+
+When `trans_concentration_M` is set, the applied bias represents the potential between two Ag/AgCl
+electrodes (including the Nernst electrode offset `V_T ln(c_trans / c_cis)` with concentrations
+standing in for activities), producing equivalent physics regardless of whether `cis` or `trans` is
+grounded.
+
+Because asymmetric reservoirs go beyond the symmetric reference model, setting
+`trans_concentration_M` is recorded as a deviation in the manifest and enters the case hash. It
+must be finite, positive, and distinct from `concentration_M`, and it requires a transport model
+with `Cl-` present (it is rejected for `pb`, `pb-linear`, and `poisson`). The continuation ladder
+handles both reservoir concentrations automatically. See
+[Outputs and quantities](outputs.md#unequal-reservoirs) for the additional quantities reported
+under salt gradients.
+
+### Analytic fixed-charge forms
+
+Instead of pointing `inputs.charge` at a file, you can define an analytic fixed-charge distribution
+directly in the case file using a registered `form` (`uniform`, `gaussian_ring`, `slab`, or a
+custom extension form) evaluated on a specified `(r, z)` grid:
+
+```yaml
+inputs:
+  charge:
+    form:
+      name: gaussian_ring
+      quantity: areal_charge_density
+      parameters: {centre_r_nm: 6, centre_z_nm: 0, width_nm: 1, charge_e: -2}
+      origin_nm: [0, -6]
+      spacing_nm: [0.1, 0.1]
+      shape: [121, 121]
+      q_net_e: -2
+```
+
+Here `origin_nm` and `spacing_nm` are `(r, z)` pairs and `shape` is `(n_r, n_z)`. When `q_net_e` is
+provided, `nanopnp` verifies that the integrated grid charge matches it. Form parameters enter
+stage 7's cache key and can be swept like any other case field. `form` cannot be combined with
+`path`, `artefact`, or `format`.
 
 ## Validation
 
-A case is validated before anything is solved. An unknown key is refused with a diagnostic naming
-the key and suggesting the nearest accepted one (IF-03). A value of the wrong type is refused naming
-its dotted path. So is a correction model no installed parameter file provides, or an output this
-run cannot produce, such as `rectification` at one operating point. So is a physics model, a
-stabilisation mode or a linear solver this install does not register, and a velocity-pressure
-element pair that is not inf-sup stable in the case's stabilisation mode. Every refusal exits with
-code `3`.
+Every case file is validated before meshing or solving begins. Unknown keys are rejected with a
+suggestion for the closest valid name, and type mismatches report their exact dotted path.
+Validation also catches unavailable correction models, unsupported outputs (such as `rectification`
+on a single-bias run), unregistered physics models or solvers, and unstable velocity–pressure
+element pairs. Any validation failure exits with code `3`.
 
-`nanopnp validate case case.yaml` makes every check a run makes before it meshes anything, the
-parameter file's included, and prints the stages the case walks. It reads no file the case supplies
-and solves nothing.
+To check a case file without loading external data or running any stage:
 
-## Dotted paths
+```bash
+nanopnp validate case case.yaml
+```
 
-Every field has a dotted path: `electrolyte.concentration_M`, `boundary_conditions.bias_V`,
-`electrolyte.corrections.diffusivity.wall`. A list element is reached by index:
-`electrolyte.species.0.name`. Sweeps vary a case by these paths. The workbench's fields come
-from the same walk over the schema, so the reference, the workbench and a sweep can never disagree
-about what a field is called.
+This validates the schema and parameter file references and prints the stages the case will run.
 
-## A case's paths are read beside the case file
+## Dotted field paths
 
-A relative path in a case is read beside the case file, not in the directory the command runs from.
-That covers `inputs.*.path`, `structure.source.path`, `structure.ensemble.trajectory` and a
-correction file named by path. A case reads the same files from any working directory, and so do
-its edited copies, the members of a sweep over it and a reproduction of it.
+Every case field can be addressed by its dotted path—such as `electrolyte.concentration_M`,
+`boundary_conditions.bias_V`, or `electrolyte.corrections.diffusivity.wall`—with list items indexed
+from zero (e.g. `electrolyte.species.0.name`). Sweeps, Python edits, and the browser workbench all
+use the exact same schema-derived paths, ensuring consistent naming everywhere.
 
-`Case.load` keeps the directory of the file it read. An edit with `Case.with_` makes each relative
-path absolute against that directory, a path the edit sets included, so a path the edit names is
-read where every other path of that case is read. The manifest records the absolute paths. Only a
-case that never had a file, one built by `Case.cylinder` or `Case.loads`, reads a relative path
-against the working directory (§5.3.1).
+## How relative file paths resolve
 
-## Correction parameter files
+Relative paths inside a case file (`inputs.*.path`, `structure.source.path`,
+`structure.ensemble.trajectory`, and custom correction files) always resolve **relative to the
+directory containing the case file**, regardless of your current working directory. This guarantees
+that a case file, its sweep points, and `nanopnp reproduce` always load the same input files from
+any directory.
 
-`electrolyte.parameters` names a correction parameter file: fitted coefficients, one file per
-electrolyte, shipped with the package. Corrections are data, not code. See [correction data
-files](../reference/corrections.md).
+In Python, `Case.load()` remembers the case file's directory, and `Case.with_()` resolves any new
+relative paths against that same directory so the manifest always records unambiguous absolute
+paths. Only in-memory cases without a backing file (created via `Case.cylinder()` or
+`Case.loads()`) resolve relative paths against the current working directory.
+
+## Electrolyte parameter files
+
+`electrolyte.parameters` selects the versioned YAML parameter file containing fitted electrolyte
+properties and correction coefficients. See [Correction data files](../reference/corrections.md)
+for details on shipped and custom parameter sets.

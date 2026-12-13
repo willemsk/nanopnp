@@ -1,0 +1,269 @@
+// The settings: a window over the tool (WB-39), the sections listed on the left with the search above them
+// and the one in view marked, the settings on the right, each title and description beside its control
+// (WB-37). The keys are a list of the commands, each with its chord, *Change*, *Unbind* and *Reset*.
+
+import { CommandRegistry } from "@lumino/commands";
+import { useEffect, useRef, useState } from "react";
+import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
+import { commands } from "../platform/commands";
+import { keys } from "../platform/keys";
+import type { Field } from "../workbench-api";
+import { chordOf, shownChord } from "./commands";
+import { FieldRow, IconButton } from "./Form";
+import { type SettingView, store, useFrame } from "./store";
+
+function asField(setting: SettingView): Field {
+  const write = (value: unknown) =>
+    store.write("setting", { id: setting.id, value, scope: setting.source === "project" ? "project" : "user" });
+  const kind: Field["kind"] = setting.choices
+    ? "choice"
+    : typeof setting.default === "boolean"
+      ? "toggle"
+      : typeof setting.default === "number"
+        ? "number"
+        : "text";
+  return {
+    id: setting.id,
+    label: setting.title,
+    kind,
+    value: setting.value as Field["value"],
+    default: setting.default as Field["default"],
+    choices: setting.choices ? Object.entries(setting.choices).map(([value, label]) => ({ value, label })) : undefined,
+    changed: setting.source === "default" ? undefined : "value",
+    help: `${setting.description}${setting.source === "project" ? " Set by the project." : ""}`,
+    terms: setting.terms,
+    async set(value) {
+      await write(value);
+    },
+    async reset() {
+      await write(null);
+    },
+  };
+}
+
+// The modifier Lumino reads `Accel` as here: Cmd on a Mac, Ctrl elsewhere.
+const ACCEL = CommandRegistry.normalizeKeystroke("Accel");
+const ORDER = ["Accel", "Ctrl", "Cmd", "Alt", "Shift"];
+
+// A key press as a chord in Lumino's notation, read as Lumino reads the press that runs it: the key by its code,
+// so Shift+1 is `Shift 1`, not `!`, and `Accel` for the modifier it means here, Ctrl on a Mac kept apart. Null for
+// a modifier alone; for a key that types text, with Shift or without, which a chord of the frame's may not take
+// (`commands.register`); and for the comma, which separates a sequence's chords.
+function chordOfEvent(event: KeyboardEvent): string | null {
+  const parts = CommandRegistry.keystrokeForKeydownEvent(event)
+    .split(/\s+/)
+    .filter((part) => part !== "");
+  const key = parts.pop();
+  if (key === undefined || ORDER.includes(key) || key === ",") return null;
+  const modifiers = parts.map((part) => (part === ACCEL ? "Accel" : part));
+  if (modifiers.every((part) => part === "Shift") && !/^F([1-9]|1[0-9]|2[0-4])$/.test(key)) return null;
+  modifiers.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  return [...modifiers, key].join(" ");
+}
+
+function writeKeys(next: Record<string, string>): void {
+  void store.write("setting", { id: "keys", value: next, scope: "user" }).catch(() => undefined);
+}
+
+/** The keys: each command with its chord now, and the means to change, unbind or reset it. */
+function KeyList({ words }: { words: string[] }) {
+  const [listening, setListening] = useState<string | null>(null);
+  const chosen = keys.chosen();
+  const listed = commands
+    .list()
+    .filter((each) => words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  useEffect(() => {
+    if (listening === null) return;
+    const take = (event: KeyboardEvent): void => {
+      // Tab leaves the listening and moves on, so that no key press can keep the focus where it is.
+      if (event.key === "Tab" && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        setListening(null);
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        setListening(null);
+        return;
+      }
+      const chord = chordOfEvent(event);
+      if (chord === null) return;
+      setListening(null);
+      writeKeys({ ...keys.chosen(), [listening]: chord });
+    };
+    window.addEventListener("keydown", take, { capture: true });
+    return () => window.removeEventListener("keydown", take, { capture: true });
+  }, [listening]);
+  if (listed.length === 0) return null;
+  return (
+    <table className="np-Table np-KeyTable">
+      <thead>
+        <tr>
+          <th scope="col">Command</th>
+          <th scope="col">Keys</th>
+          <th scope="col">
+            <span className="sr-only">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {listed.map((each) => {
+          const chord = chordOf(each.id);
+          const own = each.id in chosen;
+          return (
+            <tr key={each.id} data-command={each.id}>
+              <td>
+                {each.label}
+                {own && (
+                  <span className="np-Mark" title="Changed from its default">
+                    <span aria-hidden="true"> ◆</span>
+                    <span className="sr-only">, changed</span>
+                  </span>
+                )}
+              </td>
+              <td aria-live="polite">
+                {listening === each.id ? (
+                  <span className="np-Muted">Press the keys with Ctrl or Alt, or Escape</span>
+                ) : chord ? (
+                  <kbd>{chord}</kbd>
+                ) : (
+                  <span className="np-Muted">None</span>
+                )}
+              </td>
+              <td className="np-KeyActions">
+                <IconButton
+                  icon="keys"
+                  name={`Change the keys of ${each.label}`}
+                  onPress={() => setListening(each.id)}
+                />
+                {chord ? (
+                  <IconButton
+                    icon="unbind"
+                    name={`Unbind ${each.label}`}
+                    onPress={() => writeKeys({ ...chosen, [each.id]: "" })}
+                  />
+                ) : (
+                  <span className="np-ResetSlot" aria-hidden="true" />
+                )}
+                {own ? (
+                  <IconButton
+                    icon="reset"
+                    name={`Reset the keys of ${each.label}`}
+                    onPress={() => {
+                      const { [each.id]: _, ...rest } = chosen;
+                      writeKeys(rest);
+                    }}
+                  />
+                ) : (
+                  <span className="np-ResetSlot" aria-hidden="true" />
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+export function Settings() {
+  const { dialog, settings, opening } = useFrame();
+  const [text, setText] = useState(opening);
+  const [inView, setInView] = useState<string | null>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const open = dialog === "settings";
+  // Each opening starts from its own text: a search left from the last time is not kept.
+  useEffect(() => {
+    if (open) setText(opening);
+  }, [open, opening]);
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = settings.filter(
+    (each) =>
+      each.id !== "keys" &&
+      words.every((word) => `${each.title} ${each.description} ${each.id}`.toLowerCase().includes(word)),
+  );
+  const keysSetting = settings.find((each) => each.id === "keys");
+  const sections = [...new Set(found.map((each) => each.section))];
+  const keysSection = keysSetting?.section ?? "keys";
+  const showKeys =
+    keysSetting !== undefined &&
+    commands.list().some((each) => words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)));
+  if (showKeys && !sections.includes(keysSection)) sections.push(keysSection);
+  const titleOf = (section: string): string =>
+    settings.find((each) => each.section === section)?.section_title ?? section;
+  const current = inView && sections.includes(inView) ? inView : (sections[0] ?? null);
+  const close = (): void => store.set({ dialog: null, opening: "" });
+  const go = (section: string): void => {
+    document.getElementById(`np-section-${section}`)?.scrollIntoView({ block: "start" });
+    setInView(section);
+  };
+  const scrolled = (): void => {
+    const top = body.current?.getBoundingClientRect().top ?? 0;
+    const passed = sections.filter(
+      (section) => (document.getElementById(`np-section-${section}`)?.getBoundingClientRect().top ?? 0) - top < 40,
+    );
+    setInView(passed[passed.length - 1] ?? sections[0] ?? null);
+  };
+  return (
+    <ModalOverlay className="np-Overlay" isOpen={open} isDismissable onOpenChange={(isOpen) => !isOpen && close()}>
+      <Modal className="np-Sheet np-SettingsSheet">
+        <Dialog className="np-Dialog np-SettingsDialog" aria-labelledby="np-settings-title">
+          <div className="np-DialogHead">
+            <Heading slot="title" id="np-settings-title" className="np-DialogTitle">
+              Settings
+            </Heading>
+            <Button className="np-Button" onPress={close}>
+              Close
+            </Button>
+          </div>
+          <div className="np-SettingsBody">
+            <nav className="np-SettingsNav" aria-label="Settings sections">
+              <SearchField aria-label="Search the settings" value={text} onChange={setText} autoFocus>
+                <Input className="np-Input" placeholder="Search the settings" />
+              </SearchField>
+              <ul>
+                {sections.map((section) => (
+                  <li key={section}>
+                    <Button
+                      className="np-NavItem"
+                      aria-current={section === current ? "location" : undefined}
+                      onPress={() => go(section)}
+                    >
+                      {titleOf(section)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="np-SheetBody" ref={body} onScroll={scrolled}>
+              {sections.length === 0 && <p className="np-Empty">No setting matches.</p>}
+              {sections.map((section) => (
+                <section key={section} aria-labelledby={`np-section-${section}`} className="np-SettingsSection">
+                  <h3 className="np-SectionHead" id={`np-section-${section}`}>
+                    {titleOf(section)}
+                  </h3>
+                  {found
+                    .filter((each) => each.section === section)
+                    .map((each) => (
+                      <FieldRow key={each.id} field={asField(each)} inline />
+                    ))}
+                  {showKeys && section === keysSection && (
+                    <>
+                      <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
+                      <p className="np-Help">
+                        {keysSetting?.description} The keyboard button takes the next keys pressed with Ctrl or Alt, or
+                        a function key; Tab leaves it. {shownChord("Accel")} stands for Ctrl, or ⌘ on a Mac.
+                      </p>
+                      <KeyList words={words} />
+                    </>
+                  )}
+                </section>
+              ))}
+            </div>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+}

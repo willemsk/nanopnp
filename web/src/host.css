@@ -1,0 +1,106 @@
+/* The dock's look: its tabs, its separators and the views' panels, from docs/design/tokens.css; the frame
+   around it is frame/frame.css. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-md);
+}
+
+#workspace {
+  position: absolute;
+  inset: var(--gap);
+}
+
+.lm-DockPanel-widget {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: none;
+}
+
+.lm-DockPanel-tabBar {
+  min-height: var(--row);
+}
+
+.lm-TabBar-tab {
+  align-items: center;
+  gap: var(--gap);
+  min-height: var(--row);
+  padding: 0 var(--pad);
+  margin-right: 2px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--muted);
+}
+
+/* The current tab's marker is its top edge, in the accent, which reaches 3:1 against the bar. */
+.lm-TabBar-tab.lm-mod-current {
+  background: var(--panel);
+  color: var(--ink);
+  border-top: 2px solid var(--accent);
+}
+
+.lm-TabBar-tab:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.lm-TabBar-tabCloseIcon {
+  width: 1em;
+  height: 1em;
+}
+
+.lm-TabBar-tab.lm-mod-closable > .lm-TabBar-tabCloseIcon::before {
+  content: "\00d7";
+}
+
+/* In a narrow area the tabs shrink and their labels end in an ellipsis, the whole title in the tab's own
+   `title`, rather than running past the area's edge (WCAG 2.2 1.4.10; WB-73). */
+.lm-DockPanel-tabBar > .lm-TabBar-content {
+  min-width: 0;
+}
+
+.lm-DockPanel-tabBar .lm-TabBar-tab {
+  min-width: 4em;
+}
+
+.lm-DockPanel-tabBar .lm-TabBar-tabLabel {
+  text-overflow: ellipsis;
+}
+
+.lm-DockPanel-overlay {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border: 1px dashed var(--accent);
+}
+
+.np-View {
+  display: flex;
+  flex-direction: column;
+}
+
+.np-ViewContent {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--pad);
+}
+
+.np-ViewRefusal {
+  margin: 0;
+  padding: var(--gap) var(--pad);
+  border-left: 3px solid var(--err);
+  color: var(--err);
+}
+
+.np-ViewRefusal::before {
+  content: "\2715\00a0";
+}

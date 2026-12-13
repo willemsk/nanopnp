@@ -1,0 +1,334 @@
+{
+ "title": "WP8.05 the shared views",
+ "lede": "The four views every suite will open: the map of the pore's radial plane, a plot, the molecule and the equations. No suite uses them yet, so they are opened here by a test plugin over a solved test pore, and the panes beside them are stand-ins. Six stills show each view; four moving pictures, each one scripted gesture on the 2WCD map, show what they do. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the shared views",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [],
+  "why": "",
+  "members": []
+ },
+ "picks": [
+  {
+   "id": "clip-cut",
+   "kind": "feel",
+   "shot": "clip-cut-dragged-light",
+   "title": "A cut dragged",
+   "question": "As the cut's line is dragged towards the axis, the plot beside it redraws: does it follow closely enough to read?",
+   "hint": "A moving picture of about five seconds; it loops.",
+   "stands_for": [
+    "clip-cut-dragged-light"
+   ],
+   "record": "D6; RUL-8.05-1; WB-74; REV-267 (the cut's line).",
+   "file": "shots/clip-cut-dragged-light.png",
+   "size": [
+    836,
+    825
+   ],
+   "members": [
+    "clip-cut-dragged-light"
+   ]
+  },
+  {
+   "id": "clip-vertex",
+   "kind": "feel",
+   "shot": "clip-vertex-dragged-light",
+   "title": "An outline's corner dragged",
+   "question": "The outline's corner follows the pointer and is saved on release: does it feel direct?",
+   "hint": "A moving picture; it loops.",
+   "stands_for": [
+    "clip-vertex-dragged-light"
+   ],
+   "record": "D5; the design's live link 3.",
+   "file": "shots/clip-vertex-dragged-light.png",
+   "size": [
+    836,
+    825
+   ],
+   "members": [
+    "clip-vertex-dragged-light"
+   ]
+  },
+  {
+   "id": "clip-pan",
+   "kind": "feel",
+   "shot": "clip-map-panned-light",
+   "title": "Pan and zoom",
+   "question": "On a map of about 440,000 triangles the drawing slides with the pointer and sharpens once it rests: is that acceptable?",
+   "hint": "Drawn without a graphics card, as the slowest computer would.",
+   "stands_for": [
+    "clip-map-panned-light"
+   ],
+   "record": "D4, D7; C2 (median 29.4 ms after the pan by the last frame).",
+   "file": "shots/clip-map-panned-light.png",
+   "size": [
+    836,
+    825
+   ],
+   "members": [
+    "clip-map-panned-light"
+   ]
+  },
+  {
+   "id": "clip-moved",
+   "kind": "feel",
+   "shot": "clip-view-moved-light",
+   "title": "A view moved to its own pane",
+   "question": "The plot's tab dragged to the right makes a pane of its own, and the map beside it keeps its drawing: is the move clear?",
+   "hint": "A moving picture; it loops.",
+   "stands_for": [
+    "clip-view-moved-light"
+   ],
+   "record": "D11; VER-103 (a map keeps its canvas through a move).",
+   "file": "shots/clip-view-moved-light.png",
+   "size": [
+    836,
+    825
+   ],
+   "members": [
+    "clip-view-moved-light"
+   ]
+  },
+  {
+   "id": "map",
+   "kind": "detail",
+   "shot": "frame-map-marks-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The map with its marks",
+   "question": "The field, its contours, the outline, a probe and two cuts, the axes and the colour bar: does the map read clearly?",
+   "hint": "Ignore the tabs left of Map: stand-ins of the suite not yet moved.",
+   "stands_for": [
+    "frame-map-light",
+    "frame-map-marks-light",
+    "frame-map-sodium-light",
+    "frame-outline-light",
+    "frame-plane-light",
+    "clip-probe-placed-light"
+   ],
+   "record": "D3, D4, D5, D7; REV-275 point 4 (the bar outlined, nothing over its ends); WB-26.",
+   "file": "shots/frame-map-marks-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/map-after.png",
+   "where": "cards/map-where.png",
+   "members": [
+    "clip-probe-placed-light",
+    "frame-map-light",
+    "frame-map-marks-light",
+    "frame-map-sodium-light",
+    "frame-outline-light",
+    "frame-plane-light"
+   ]
+  },
+  {
+   "id": "plot",
+   "kind": "detail",
+   "shot": "frame-map-and-cut-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The plot along a cut",
+   "question": "The potential along the cut, beside the map it is cut from: is the plot plain enough, with its toolbar and hover label gone?",
+   "hint": "Its Table button shows the same values as rows.",
+   "stands_for": [
+    "frame-map-and-cut-light",
+    "frame-cut-table-light",
+    "frame-electrolyte-light",
+    "frame-iv-light"
+   ],
+   "record": "D6, D8; WB-57.",
+   "file": "shots/frame-map-and-cut-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/plot-after.png",
+   "where": "cards/plot-where.png",
+   "members": [
+    "frame-cut-table-light",
+    "frame-electrolyte-light",
+    "frame-iv-light",
+    "frame-map-and-cut-light"
+   ]
+  },
+  {
+   "id": "mesh",
+   "kind": "detail",
+   "shot": "frame-mesh-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The mesh's materials named",
+   "question": "Each material's name is written inside it, a layer you can hide: is that the right way to tell them apart?",
+   "hint": "The names' toggle is in the properties pane, Material names.",
+   "stands_for": [
+    "frame-mesh-{light,dark}"
+   ],
+   "record": "REV-8.05-1, ruled by the author: names inside the materials, a layer that hides.",
+   "file": "shots/frame-mesh-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/mesh-after.png",
+   "where": "cards/mesh-where.png",
+   "members": [
+    "frame-mesh-dark",
+    "frame-mesh-light"
+   ]
+  },
+  {
+   "id": "molecule",
+   "kind": "detail",
+   "shot": "frame-molecule-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The molecule",
+   "question": "The molecule drawn with its turn and zoom buttons above it: is this view clean enough?",
+   "hint": "The test pore is a plain tube, not a protein; judge the view around it.",
+   "stands_for": [
+    "frame-molecule-light"
+   ],
+   "record": "D8; WB-44.",
+   "file": "shots/frame-molecule-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/molecule-after.png",
+   "where": "cards/molecule-where.png",
+   "members": [
+    "frame-molecule-light"
+   ]
+  },
+  {
+   "id": "equations",
+   "kind": "detail",
+   "shot": "frame-equations-light",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The equations",
+   "question": "The model's equations, one block each with its name: are they easy to read?",
+   "stands_for": [
+    "frame-equations-light"
+   ],
+   "record": "D8.",
+   "file": "shots/frame-equations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/equations-after.png",
+   "where": "cards/equations-where.png",
+   "members": [
+    "frame-equations-light"
+   ]
+  },
+  {
+   "id": "dark",
+   "kind": "detail",
+   "shot": "frame-map-dark",
+   "region": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "pad": 0,
+   "title": "The map in the dark theme",
+   "question": "The map, its colour bar and its marks on the dark theme: do they read as well as in the light?",
+   "stands_for": [
+    "frame-*-dark"
+   ],
+   "record": "D4, D7; the dark pair of each colour map.",
+   "file": "shots/frame-map-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    604,
+    44,
+    836,
+    825
+   ],
+   "after": "cards/dark-after.png",
+   "where": "cards/dark-where.png",
+   "members": [
+    "frame-cut-table-dark",
+    "frame-electrolyte-dark",
+    "frame-equations-dark",
+    "frame-iv-dark",
+    "frame-map-and-cut-dark",
+    "frame-map-dark",
+    "frame-map-marks-dark",
+    "frame-map-sodium-dark",
+    "frame-molecule-dark",
+    "frame-outline-dark",
+    "frame-plane-dark"
+   ]
+  }
+ ],
+ "total": 29
+}

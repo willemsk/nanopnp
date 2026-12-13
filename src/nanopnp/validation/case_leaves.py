@@ -57,6 +57,9 @@ LEAVES: dict[str, Leaf] = {
         "solve", "solve", "switches concentration-dependent fluid density on or off"
     ),
     "physics.inertia": Leaf("solve", "solve", "switches fluid inertial convection on or off"),
+    "physics.density_continuity": Leaf(
+        "solve", "solve", "switches the density's transport term in the flow's continuity on or off"
+    ),
     "physics.dielectric_gradient_forces": Leaf(
         "solve", "solve", "switches dielectric gradient body force on or off"
     ),
@@ -64,6 +67,9 @@ LEAVES: dict[str, Leaf] = {
         "solve",
         "solve",
         "relative permittivities of solid domains in the electrostatic operator",
+    ),
+    "physics.names": Leaf(
+        "provenance", "", "the names a formula reads the solved fields by; no stage reads it"
     ),
     "numerics.elements.phi": Leaf(
         "solve", "solve", "finite-element polynomial degree for electrostatic potential"
@@ -81,7 +87,10 @@ LEAVES: dict[str, Leaf] = {
         "solve", "solve", "stabilisation method for advection-dominated transport"
     ),
     "numerics.log_variables": Leaf(
-        "solve", "solve", "solves for the logarithm of each ion concentration (NUM-02)"
+        # NUM-02
+        "solve",
+        "solve",
+        "solves for the logarithm of each ion concentration",
     ),
     "numerics.wall_distance.sources": Leaf(
         "solve", "solve", "boundary tags used as sources for the wall distance field"
@@ -91,6 +100,9 @@ LEAVES: dict[str, Leaf] = {
     ),
     "electrolyte.concentration_M": Leaf(
         "solve", "solve", "reservoir bulk electrolyte concentration"
+    ),
+    "electrolyte.trans_concentration_M": Leaf(
+        "solve", "solve", "trans reservoir bulk electrolyte concentration, when it differs"
     ),
     "electrolyte.driver": Leaf(
         "solve", "solve", "governing concentration metric driving electrolyte property fits"
@@ -380,6 +392,30 @@ LEAVES: dict[str, Leaf] = {
     ),
     "inputs.charge.groups": Leaf(
         "stage", "charge", "domain group mapping for supplied charge field in stage 7"
+    ),
+    "inputs.charge.form.name": Leaf(
+        "stage", "charge", "registered analytic form of the fixed-charge field evaluated by stage 7"
+    ),
+    "inputs.charge.form.quantity": Leaf(
+        "stage", "charge", "areal or volume density the charge form holds in stage 7"
+    ),
+    "inputs.charge.form.parameters": Leaf(
+        "stage", "charge", "numeric parameters the charge form reads in stage 7"
+    ),
+    "inputs.charge.form.origin_nm": Leaf(
+        "stage", "charge", "first sample of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.spacing_nm": Leaf(
+        "stage", "charge", "sample spacing of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.shape": Leaf(
+        "stage", "charge", "sample counts of the grid the charge form is evaluated on in stage 7"
+    ),
+    "inputs.charge.form.q_net_e": Leaf(
+        "stage", "charge", "declared net charge the charge form is conserved against in stage 7"
+    ),
+    "inputs.charge.form.axis_cutoff_nm": Leaf(
+        "stage", "charge", "axis guard radius of the areal charge form in stage 7"
     ),
     "inputs.eps_r.path": Leaf(
         "stage", "charge", "supplied relative permittivity field file read by stage 7"

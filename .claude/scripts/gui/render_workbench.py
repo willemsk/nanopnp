@@ -1,0 +1,563 @@
+"""Render the rebuilt workbench's frame for the design round: its layouts and secondary screens.
+
+    uv run python .claude/scripts/gui/render_workbench.py [--only <group> ...] [--try <dir>] <out>
+    uv run python .claude/scripts/gui/render_workbench.py --kit <out> [<kit.cjs's options>]
+
+Groups, each shot light and dark at 1440 x 900 and at 2560 x 1440 (``-2560`` after the board's
+name), the author's two sizes:
+
+- ``layouts``: the frame in its one layout, ``a`` (WB-65), on the charged tube with the boards'
+  map and cut open side by side, the map active and Analysis shown
+  (``workbench-layout-a[-2560]-<scheme>``);
+- ``boards``: the settings and their keys, the palette and a typed query, the changed values as a
+  list and a table, the bottom panel's queue, log and problems, each dialog, the help page, the
+  folded rail, the start with no project with and without recent projects, and a suite not yet
+  moved (``workbench-<board>[-2560]-<scheme>``), each on Analysis with the boards open.
+
+Each shot first runs ``workspace:reset-layout``, so that no shot finds the views another left. The
+servers' home is ``<out>/home``, with two project folders, which the configuration lists as recent,
+and a case file, so that the dialogs and the start list something.
+
+The ``boards`` plugin (``boards/index.js``) is installed as a fixture distribution into
+``<out>/site`` with two pictures cropped from the trial's map renders, beside the gallery
+(``gallery/gallery.py``), whose commands open the shared views, and put on the servers'
+``PYTHONPATH``: it lists Analysis's two tools and opens two stand-in views, each a picture with a
+form. One server runs per state, each with a configuration folder of its own, all at once;
+``manifest.json`` is written and `shoot.cjs` run over it, and the servers are stopped by closing
+their standard input.
+
+With ``--try <dir>``, the page to try is written there as well: the built page and the plugins'
+files, the answers of every read the page made while a browser walked the frame on the charged
+tube, each renamed within ``[A-Za-z0-9._-]`` and ending ``.json``, and ``boards/try.js``, which
+answers the page's reads from them and each write with nothing, since the page has no server
+(REV-8.01-1).
+
+With ``--kit <out>``, every server of ``frame.states.json`` starts, the states file is written
+to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
+K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
+``--shots``). ``--states <file>`` after ``<out>`` names another states file, as the shared views'
+``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A server
+marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
+``{"project": "pore"}`` in place of a state opens a fresh copy of its own of the pore's whole
+project (``pore.py``), built once into ``<git dir>/wp8.08/pore``. With ``--frames
+<out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
+file's ``measures``. Exits with the script's status, or 1 if a server did not start.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit
+
+from PIL import Image
+from playwright.sync_api import Response, sync_playwright
+
+from nanopnp.gui.web import server
+from nanopnp.gui.workbench.app import STATIC
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+SHOOT = HERE / "shoot.cjs"
+BOARDS = HERE / "boards"
+MAP_RENDERS = ROOT / "docs" / "design" / "trial" / "map-renders"
+VIEWPORT = [1440, 900]
+SIZES = {"": VIEWPORT, "-2560": [2560, 1440]}
+READY = 'body[data-ready="true"]'
+SCHEMES = ("light", "dark")
+LAYOUTS = ("a",)
+GROUPS = ("layouts", "boards")
+STOP_WITHIN_S = 30
+
+# The frame's parts a digest card crops by name, beside its `data-region`s and the open dialog,
+# menu or list box, which `shoot.cjs` boxes on every shot.
+BOXES = {
+    "menus": ".np-Menus",
+    "changed": ".np-Changed",
+    "commands": ".np-PaletteButton",
+    "tree": ".np-Tree",
+    "folded": ".np-FoldedRail",
+    "status": ".np-StatusLine",
+    "palette": ".np-Palette",
+    "start": ".np-StartPage",
+    "banner": ".np-Banner",
+    "settings": ".np-Sheet",
+}
+
+# The views' inner boxes in the trial's 1440 x 900 shot of its map and cut, each cropped to a
+# picture without the area's edge.
+CROPS = {"map": (592, 236, 1008, 848), "cut": (1016, 136, 1433, 863)}
+TRIAL_SHOT = "canvas-map-and-cut-in-two-groups-{scheme}.png"
+
+PACKAGE = "nanopnp-fixture-boards"
+MODULE = PACKAGE.replace("-", "_")
+SOURCE = """from pathlib import Path
+
+
+def register(registrar):
+    registrar.written_for(0)
+    registrar.workbench_plugin("boards", Path(__file__).parent / "boards_front", api=0)
+"""
+
+# The states and their servers, the boards' among them, are `frame.states.json`'s, which `kit.cjs`
+# measures too. Each board's steps open the boards' two views, put the cut in an area of its own
+# beside the map, and open one item of the tree, so that the open item's mark shows beside the
+# active view's form.
+STATES_FILE = HERE / "frame.states.json"
+SPEC: dict[str, Any] = json.loads(STATES_FILE.read_text(encoding="utf-8"))
+
+
+def expand(steps: list[Any]) -> list[str | dict[str, Any]]:
+    """Return ``steps`` with each ``@<macro>`` replaced by its steps, themselves expanded."""
+    out: list[str | dict[str, Any]] = []
+    for step in steps:
+        if isinstance(step, str) and step.startswith("@"):
+            out += expand(SPEC["macros"][step[1:]])
+        else:
+            out.append(step)
+    return out
+
+
+OPEN_SPLIT = expand(["@open-split"])
+SERVERS: dict[str, tuple[str, bool]] = {
+    name: (server["state"], server["recent"]) for name, server in SPEC["servers"].items()
+}
+BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
+    (state["id"], state["server"], expand(state["steps"]))
+    for state in SPEC["states"]
+    if not state["id"].startswith("layout-")
+]
+KIT = HERE / "kit.cjs"
+
+HOME_PROJECTS = ("pore-a", "pore-b")
+TRIAL_CASE = HERE / "trial.case.yaml"
+
+
+def install_boards(site: Path) -> None:
+    """Write the boards' fixture distribution into ``site``, with its pictures."""
+    if site.exists():
+        shutil.rmtree(site)
+    site.mkdir(parents=True)
+    (site / f"{MODULE}.py").write_text(SOURCE, encoding="utf-8")
+    info = site / f"{MODULE}-1.0.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {PACKAGE}\nVersion: 1.0\n", encoding="utf-8"
+    )
+    (info / "entry_points.txt").write_text(
+        f"[nanopnp.extensions]\n{MODULE} = {MODULE}:register\n", encoding="utf-8"
+    )
+    front = site / "boards_front"
+    front.mkdir()
+    shutil.copy(BOARDS / "index.js", front / "index.js")
+    for scheme in SCHEMES:
+        with Image.open(MAP_RENDERS / TRIAL_SHOT.format(scheme=scheme)) as shot:
+            for noun, box in CROPS.items():
+                shot.crop(box).save(front / f"{noun}-{scheme}.png")
+    install_gallery(site)
+
+
+def install_gallery(site: Path) -> None:
+    """Write the gallery's fixture distribution into ``site``, beside the boards'."""
+    spec = importlib.util.spec_from_file_location(
+        "gallery_fixture", HERE / "gallery" / "gallery.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.install(site)
+
+
+def make_home(out: Path) -> Path:
+    """Write the servers' home: two project folders under ``Projects`` and a case file."""
+    home = out / "home"
+    if home.exists():
+        shutil.rmtree(home)
+    for name in HOME_PROJECTS:
+        (home / "Projects" / name).mkdir(parents=True)
+    shutil.copy(TRIAL_CASE, home / "charged-tube.case.yaml")
+    return home
+
+
+FIXTURE_VARIABLE = "NANOPNP_GALLERY_FIXTURE"
+
+
+def fixture_folder() -> Path:
+    """Return the trial's fixture folder, which ``fixture.sh`` fills."""
+    common = subprocess.run(
+        ["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    return Path(common) / "wp8.01" / "fixture"
+
+
+PROJECTS = ("pore",)
+"""The projects a states file's server may open, each a kept script's of this folder."""
+
+
+BUILDING = threading.Lock()
+"""Held while a project is built into the cache, which the servers' threads start at once."""
+
+
+def project_folder(name: str, out: Path, server: str) -> Path:
+    """Return a fresh copy for ``server`` under ``out`` of the project ``name``, built once."""
+    if name not in PROJECTS:
+        raise SystemExit(f"no project {name}: the projects are {', '.join(PROJECTS)}")
+    cache = fixture_folder().parent.parent / "wp8.08" / name
+    with BUILDING:
+        if not (cache / "nanopnp-project.yaml").is_file():
+            build_project(name, cache)
+    # Each server writes its own copy: servers that open one project share no folder.
+    copy = out / "projects" / server / name
+    shutil.rmtree(copy, ignore_errors=True)
+    shutil.copytree(cache, copy)
+    return copy
+
+
+def build_project(name: str, cache: Path) -> None:
+    """Build the project ``name`` by its kept script into ``cache``."""
+    spec = importlib.util.spec_from_file_location(f"{name}_fixture", HERE / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    staged = cache.with_name(f".{name}.{os.getpid()}")
+    shutil.rmtree(staged, ignore_errors=True)
+    module.build(staged)
+    shutil.rmtree(cache, ignore_errors=True)
+    staged.rename(cache)
+
+
+def start(
+    name: str, out: Path, site: Path, servers: dict[str, Any] | None = None
+) -> tuple[subprocess.Popen[str], str]:
+    """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
+    listed = SPEC["servers"] if servers is None else servers
+    state, recent = listed[name].get("state"), listed[name]["recent"]
+    project = listed[name].get("project")
+    opened = (
+        ["--state", state]
+        if project is None
+        else ["--project", str(project_folder(project, out, name))]
+    )
+    extra: dict[str, str] = {}
+    if listed[name].get("fixture"):
+        folder = fixture_folder()
+        if not (folder / "run" / "fields.npz").is_file():
+            raise SystemExit(f"no fixture run at {folder}: run .claude/scripts/gui/fixture.sh")
+        extra[FIXTURE_VARIABLE] = str(folder)
+    config = out / "config" / name
+    if config.exists():
+        shutil.rmtree(config)
+    config.mkdir(parents=True)
+    home = out / "home"
+    if recent:
+        listed = [home / "Projects" / project for project in HOME_PROJECTS]
+        (config / "recent-projects").write_text("".join(f"{p}\n" for p in listed), "utf-8")
+    paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
+    environment = {
+        **os.environ,
+        "HOME": str(home),
+        "NANOPNP_CONFIG": str(config),
+        "PYTHONPATH": os.pathsep.join(paths),
+        **extra,
+    }
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "nanopnp.gui.web.server",
+            "--no-browser",
+            *opened,
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        env=environment,
+    )
+    assert process.stdout is not None
+    found = server.READY.match(process.stdout.readline().strip())
+    if found is None:
+        process.kill()
+        raise SystemExit(f"the server {name} printed no ready line")
+    return process, found.group(1)
+
+
+def with_layout(address: str, layout: str) -> str:
+    """Return the address with the page's ``layout`` parameter set."""
+    parts = urlsplit(address)
+    query = [*parse_qsl(parts.query), ("layout", layout)]
+    return parts._replace(query=urlencode(query)).geturl()
+
+
+def entry(
+    identifier: str,
+    address: str,
+    layout: str,
+    scheme: str,
+    click: list[str | dict[str, Any]],
+    size: str = "",
+) -> dict[str, Any]:
+    """One manifest entry: the frame in ``layout``, ``scheme`` and ``size``, after ``click``."""
+    shot: dict[str, Any] = {
+        "id": f"workbench-{identifier}{size}-{scheme}",
+        "url": with_layout(address, layout),
+        "ready": READY,
+        "viewport": SIZES[size],
+        "scheme": scheme,
+        "wait_ms": 500,
+        "boxes": BOXES,
+    }
+    if click:
+        shot["click"] = click
+    return shot
+
+
+def layout_entries(address: str) -> list[dict[str, Any]]:
+    """Return the layout's shots, each opening and splitting the views itself."""
+    entries: list[dict[str, Any]] = []
+    for size in SIZES:
+        for layout in LAYOUTS:
+            for scheme in SCHEMES:
+                entries.append(entry(f"layout-{layout}", address, layout, scheme, OPEN_SPLIT, size))
+    return entries
+
+
+def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
+    """Return the secondary screens' shots."""
+    return [
+        entry(name, addresses[server_name], "a", scheme, click, size)
+        for size in SIZES
+        for name, server_name, click in BOARDS_SHOTS
+        for scheme in SCHEMES
+    ]
+
+
+# What a frozen answer is named: its path under `api/` and its query, every other character `_`.
+def frozen_name(address: str) -> str:
+    parts = urlsplit(address)
+    tail = parts.path.split("/api/", 1)[1]
+    query = urlencode([(key, value) for key, value in parse_qsl(parts.query) if key != "token"])
+    return re.sub(r"[^A-Za-z0-9._-]", "_", tail + ("_" + query if query else "")) + ".json"
+
+
+TRY_SCRIPT = BOARDS / "try.js"
+
+# The walk whose reads the page to try answers: each layout, the boards open, each dialog and tab.
+TRY_WALK = [
+    "app:suite-analysis",
+    "boards:open",
+    "workspace:split-right",
+    "app:settings",
+    "app:palette",
+    "app:help",
+    "app:open-project",
+    "app:new-project",
+    "app:import-case",
+    "app:new-study",
+    "app:export",
+    "app:show-queue",
+    "app:show-log",
+    "app:show-problems",
+    "app:show-changes",
+]
+SERVED = {".html", ".js", ".css", ".json", ".txt", ".png"}
+
+
+def write_try(address: str, folder: Path, site: Path) -> None:
+    """Write the page to try into ``folder``, its reads frozen from a walk of ``address``."""
+    frozen: dict[str, bytes] = {}
+    with sync_playwright() as handle:
+        browser = handle.chromium.launch(executable_path=os.environ.get("NANOPNP_CHROMIUM") or None)
+        page = browser.new_page(viewport={"width": VIEWPORT[0], "height": VIEWPORT[1]})
+
+        def keep(response: Response) -> None:
+            url = response.url
+            if (
+                "/api/" in url
+                and response.request.method == "GET"
+                and "/api/events" not in url
+                and response.ok
+            ):
+                frozen[frozen_name(url)] = response.body()
+
+        page.on("response", keep)
+        for layout in LAYOUTS:
+            page.goto(with_layout(address, layout))
+            page.wait_for_selector(READY, timeout=90_000)
+            for command in TRY_WALK:
+                page.evaluate(
+                    "(id) => window.__nanopnp.execute(id).catch(() => undefined)", command
+                )
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(200)
+        browser.close()
+    if folder.exists():
+        shutil.rmtree(folder)
+    shutil.copytree(
+        STATIC,
+        folder,
+        ignore=lambda _, names: [
+            n for n in names if Path(n).suffix and Path(n).suffix not in SERVED
+        ],
+    )
+    shutil.copytree(site / "boards_front", folder / "plugins" / "boards")
+    (folder / "frozen").mkdir()
+    for name, body in frozen.items():
+        (folder / "frozen" / name).write_bytes(body)
+    shutil.copy(TRY_SCRIPT, folder / "try.js")
+    page_file = folder / "index.html"
+    text = page_file.read_text(encoding="utf-8")
+    page_file.write_text(
+        text.replace("<head>", '<head>\n    <script src="./try.js"></script>', 1), encoding="utf-8"
+    )
+
+
+def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return the states file with each state's address and its macros expanded, for ``kit.cjs``."""
+    spec = SPEC if spec is None else spec
+
+    def expanded(steps: list[Any]) -> list[Any]:
+        out: list[Any] = []
+        for step in steps:
+            if isinstance(step, str) and step.startswith("@"):
+                out += expanded(spec["macros"][step[1:]])
+            else:
+                out.append(step)
+        return out
+
+    def placed(entry: dict[str, Any]) -> dict[str, Any]:
+        return {
+            **entry,
+            "url": with_layout(addresses[entry["server"]], LAYOUTS[0]),
+            "steps": expanded(entry["steps"]),
+        }
+
+    resolved: dict[str, Any] = {
+        "states": [placed(state) for state in spec["states"]],
+        "dock": placed(spec["dock"]),
+        "keys": {**placed(spec["keys"]), "walk": expanded(spec["keys"].get("walk", []))},
+    }
+    if "views" in spec:
+        resolved["views"] = spec["views"]
+    if "measures" in spec:
+        resolved["measures"] = placed(spec["measures"])
+        resolved["fixture"] = str(fixture_folder())
+    return resolved
+
+
+def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
+    """Run ``kit.cjs --phase frame``, or ``frames.cjs``, over a states file; return its status."""
+    spec = SPEC
+    if script_args[:1] == ["--states"] and len(script_args) > 1:
+        spec = json.loads(Path(script_args[1]).read_text(encoding="utf-8"))
+        script_args = script_args[2:]
+    out.mkdir(parents=True, exist_ok=True)
+    site = out / "site"
+    install_boards(site)
+    make_home(out)
+    used = {state["server"] for state in spec["states"]} | {
+        spec[part]["server"] for part in ("dock", "keys", "measures") if part in spec
+    }
+    if frames:
+        used = {spec["measures"]["server"]}
+    names = [name for name in spec["servers"] if name in used]
+    servers: list[subprocess.Popen[str]] = []
+    try:
+        with ThreadPoolExecutor(len(names)) as pool:
+            started = list(pool.map(lambda name: start(name, out, site, spec["servers"]), names))
+        servers = [process for process, _ in started]
+        addresses = {name: address for name, (_, address) in zip(names, started, strict=True)}
+        if frames:
+            # Only the measures' server runs: the states, the dock and the keys are not measured.
+            spec = {
+                **spec,
+                "states": [],
+                "dock": {**spec["dock"], "server": names[0]},
+                "keys": {**spec["keys"], "server": names[0]},
+            }
+        resolved = out / "states.json"
+        resolved.write_text(json.dumps(resolve(addresses, spec), indent=2) + "\n", encoding="utf-8")
+        command = (
+            ["node", str(HERE / "frames.cjs"), "--states", str(resolved)]
+            if frames
+            else ["node", str(KIT), "--phase", "frame", "--states", str(resolved)]
+        )
+        return subprocess.run([*command, *script_args]).returncode
+    finally:
+        stop(servers)
+
+
+def stop(servers: list[subprocess.Popen[str]]) -> None:
+    """Stop each server by closing its input, killing one that outlives the wait."""
+    for process in servers:
+        if process.stdin is not None:
+            process.stdin.close()
+    for process in servers:
+        try:
+            process.wait(STOP_WITHIN_S)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def main(argv: list[str]) -> int:
+    """Shoot the frame into the directory named last in ``argv``, or measure it with ``--kit``."""
+    if argv[:1] == ["--kit"] and len(argv) > 1:
+        return measure(Path(argv[1]), argv[2:])
+    if argv[:1] == ["--frames"] and len(argv) > 1:
+        return measure(Path(argv[1]), argv[2:], frames=True)
+    groups = list(GROUPS)
+    try_folder: Path | None = None
+    if argv[:1] == ["--only"]:
+        groups = []
+        argv = argv[1:]
+        while argv and argv[0] in GROUPS:
+            groups.append(argv.pop(0))
+    if argv[:1] == ["--try"] and len(argv) > 1:
+        try_folder = Path(argv[1])
+        argv = argv[2:]
+    if len(argv) != 1 or not groups:
+        print(__doc__)
+        return 64
+    out = Path(argv[0])
+    out.mkdir(parents=True, exist_ok=True)
+    site = out / "site"
+    install_boards(site)
+    make_home(out)
+    states = ["charged-tube"] + (
+        [name for name in SERVERS if name != "charged-tube"] if "boards" in groups else []
+    )
+    servers: list[subprocess.Popen[str]] = []
+    try:
+        with ThreadPoolExecutor(len(states)) as pool:
+            started = list(pool.map(lambda state: start(state, out, site), states))
+        servers = [process for process, _ in started]
+        addresses = {state: address for state, (_, address) in zip(states, started, strict=True)}
+        manifest: list[dict[str, Any]] = []
+        if "layouts" in groups:
+            manifest += layout_entries(addresses["charged-tube"])
+        if "boards" in groups:
+            manifest += board_entries(addresses)
+        (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        status = subprocess.run(
+            ["node", str(SHOOT), str(out / "manifest.json"), str(out)]
+        ).returncode
+        if try_folder is not None:
+            write_try(addresses["charged-tube"], try_folder, site)
+        return status
+    finally:
+        stop(servers)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

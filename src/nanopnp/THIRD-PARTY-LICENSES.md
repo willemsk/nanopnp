@@ -11,7 +11,7 @@ change. Gmsh, the optional mesher backend (`SPECIFICATION.md` §8.2.2 B8), is GP
 changes nothing about that. `nanopnp --env` states the obligation and this file's path.
 
 nanopnp installs its dependencies from their own wheels and redistributes none of them, apart from
-the four front-end libraries and the radius table named below. Each wheel carries its own licence
+the front-end libraries and the radius table named below. Each wheel carries its own licence
 text in its `*.dist-info/` directory.
 
 | Component | Licence | What it is here |
@@ -22,6 +22,7 @@ text in its `*.dist-info/` directory.
 | OpenBLAS (`ngsolve-openblas`) | BSD-3-Clause | NGSolve's dense linear algebra, dynamically linked. On Linux it links `libgfortran`, under GPL-3 with the GCC Runtime Library Exception |
 | SuiteSparse UMFPACK | **GPL-2+** | The default direct linear solver, built into the NGSolve wheel |
 | NumPy, SciPy, pydantic, PyYAML, meshio, h5py, SymPy, Pint | BSD-3-Clause / MIT / Apache-2.0 | Numerics, configuration and file formats |
+| threadpoolctl | BSD-3-Clause | Holds the BLAS under the direct solver to one thread while the assembly uses every core |
 | MDAnalysis, with GridDataFormats | LGPL-3.0-or-later | Stage 1's structure and trajectory reader, and the OpenDX grid reader, dynamically loaded (the `structure` extra) |
 | gemmi | MPL-2.0 | Stage 1's mmCIF and PDB reader, unmodified |
 | scikit-image | BSD-3-Clause | Stage 4's contour extraction (`find_contours`) |
@@ -38,6 +39,10 @@ text in its `*.dist-info/` directory.
 | Mol* (`molstar` 5.13.1, npm) | MIT | The molecule viewer, redistributed unmodified in `nanopnp/gui/web/assets/molstar/` with its licence and `NOTICE.md` |
 | uPlot 1.6.32 (npm) | MIT | The workbench's charts, redistributed unmodified in `nanopnp/gui/web/assets/uplot/` with its licence and `NOTICE.md` |
 | KaTeX 0.19.1 (npm) | MIT | The Physics suite's equations, redistributed unmodified in `nanopnp/gui/web/assets/katex/` with its licence and `NOTICE.md` |
+| Lumino: `@lumino/widgets` 2.11.0 and `@lumino/commands` 2.3.4 (npm), with the eleven `@lumino/*` packages they pull in | BSD-3-Clause | The rebuilt workbench's dock and commands, bundled into `nanopnp/gui/workbench/static/` beside their licence text, `licences/lumino.txt`, and `licences/packages.json`, which names each package and version |
+| React and React DOM 19.3.1 (npm), with `scheduler`, `use-sync-external-store` and `client-only` | MIT | The rebuilt workbench's frame, bundled into `nanopnp/gui/workbench/static/` beside `licences/react.txt`; `client-only` ships no licence file, and its text is its repository's, React's |
+| React Aria Components 1.23.0 (npm), with `react-aria`, `react-stately`, `@react-types/*` and `@internationalized/*` | Apache-2.0 | The frame's accessible controls, bundled beside `licences/react-spectrum.txt` |
+| `@swc/helpers`, `tslib`, `clsx`, `aria-hidden`, `csstype` and `@types/react` (npm), pulled in by the two above | Apache-2.0; 0BSD; MIT | Bundled beside their own texts in `licences/`; `licences/packages.json` names each package and version |
 
 ## Your rights under the LGPL components
 

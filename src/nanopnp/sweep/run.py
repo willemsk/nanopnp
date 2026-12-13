@@ -67,10 +67,11 @@ class MemberResult:
     warm_start: Mapping[str, Canonicalisable] | None = None
     wall_distance: Mapping[str, Canonicalisable] | None = None
     route_agreement: float | None = None
+    elements: int | None = None
 
     def row(self) -> dict[str, Canonicalisable]:
         """Return this member's dataset row."""
-        return {
+        row: dict[str, Canonicalisable] = {
             "index": self.index,
             "id": self.point_id,
             "assignments": dict(self.assignments),
@@ -89,6 +90,10 @@ class MemberResult:
             "wall_distance": None if self.wall_distance is None else dict(self.wall_distance),
             "route_agreement": self.route_agreement,
         }
+        if self.elements is not None:
+            # Only where counted, so a sweep that asks no mesh error keeps its rows' keys.
+            row["elements"] = self.elements
+        return row
 
     def write(self, directory: Path) -> Path:
         """Write this member's record into the sweep's members/ directory, atomically."""
@@ -118,4 +123,5 @@ def member_from_row(row: Mapping[str, Canonicalisable]) -> MemberResult:
         warm_start=None if row["warm_start"] is None else dict(row["warm_start"]),
         wall_distance=None if row["wall_distance"] is None else dict(row["wall_distance"]),
         route_agreement=(None if row["route_agreement"] is None else float(row["route_agreement"])),
+        elements=None if row.get("elements") is None else int(row["elements"]),
     )

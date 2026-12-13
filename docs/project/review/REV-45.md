@@ -3,8 +3,8 @@ id: REV-45
 title: The derived χ field has no export
 area: interface
 severity: low
-status: deferred
-ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7''s tolerances and exports package'
+status: fixed
+ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Phase 7''s tolerances and exports package; fixed by WP7.11''s item 4'
 ---
 
 # REV-45 — The derived χ field has no export
@@ -24,3 +24,5 @@ ruling: '§8.2.18 T3; §8.2.46 AV5; §8.2.49 AY6; §8.2.50 AZ4; §8.2.53 BC7: Ph
 **Placed** (§8.2.50 AZ4, 22 November 2026): Phase 6's tolerances and exports package.
 
 **Placed** (§8.2.53 BC7, 24 November 2026): Phase 7's tolerances and exports package.
+
+**Fixed** at WP7.11's item 4, `feat: export a stage's region and stage 7's solid fraction`: `nanopnp stage charge CASE --export x.{yaml,dx,mrc,ccp4} --field solid_fraction` writes stage 7's χ (`charge/stage.py:export_solid_fraction`), as a `solid_fraction` field document beside its `.npz` for `.yaml`; a derived χ's provenance notes give `transition_nm` and `held_at_one`. Checked by `tests/tier1/test_cli.py::test_stage_export_writes_the_region_and_the_derived_solid_fraction`.

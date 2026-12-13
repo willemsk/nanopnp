@@ -1,0 +1,923 @@
+"""The gallery: a fixture plugin that opens each shared view over a read of its own (WP8.05).
+
+    from gallery import install; install(site)   # then put ``site`` on the server's PYTHONPATH
+
+``install`` writes a fixture distribution into ``site``: this file as its module, its front end
+(``index.js`` beside this file, and a small structure the molecule draws) in ``gallery_front/``.
+The front end's commands open each view; this module's reads build each scene with
+``nanopnp.gui.workbench.scenes`` over the open project's newest run, or, where
+``NANOPNP_GALLERY_FIXTURE`` names the trial's fixture folder (``fixture.sh``), over its ``run``.
+
+Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's marks; ``cut``, the
+plot along a cut; ``plane``, the Conditions view's drawing, and ``plane-marks``, its pick;
+``outline``, an outline whose vertices move; ``chart``, ``electrolyte`` or ``iv``; ``molecule``;
+``equations``; ``table``, a table alone. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
+``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``widen-outline``, the outline's window
+grown; ``switch``, a molecule's switch; ``clear``; ``pick``, a boundary of the plane. The writes
+keep the marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import shutil
+import threading
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from nanopnp import Registrar
+    from nanopnp.gui.workbench.interface import Arrays, Context
+    from nanopnp.post.fields import SolutionFields
+
+HERE = Path(__file__).resolve().parent
+PACKAGE = "nanopnp-fixture-gallery"
+MODULE = PACKAGE.replace("-", "_")
+FRONT = "gallery_front"
+NAME = "gallery"
+TOPIC = "gallery:marks"
+FIXTURE = "NANOPNP_GALLERY_FIXTURE"
+"""The environment variable naming the trial's fixture folder, whose ``run`` the gallery reads."""
+
+ROUND = 2
+"""A mark's coordinates are written to 0.01 nm."""
+
+STRUCTURE = "structure.pdb"
+STRUCTURE_ADDRESS = f"plugins/{NAME}/{STRUCTURE}"
+"""Where the page reads the molecule's structure: a file of the gallery's front end."""
+
+# Three residues of a helix, enough for the viewer to build a cartoon.
+TINY_PDB = """\
+ATOM      1  N   ALA A   1       0.000   0.000   0.000  1.00  0.00           N
+ATOM      2  CA  ALA A   1       1.458   0.000   0.000  1.00  0.00           C
+ATOM      3  C   ALA A   1       2.009   1.420   0.000  1.00  0.00           C
+ATOM      4  O   ALA A   1       1.251   2.390   0.000  1.00  0.00           O
+ATOM      5  CB  ALA A   1       1.988  -0.773  -1.199  1.00  0.00           C
+ATOM      6  N   ALA A   2       3.332   1.536   0.000  1.00  0.00           N
+ATOM      7  CA  ALA A   2       3.970   2.846   0.000  1.00  0.00           C
+ATOM      8  C   ALA A   2       5.486   2.665   0.000  1.00  0.00           C
+ATOM      9  O   ALA A   2       6.009   1.548   0.000  1.00  0.00           O
+ATOM     10  CB  ALA A   2       3.497   3.630   1.222  1.00  0.00           C
+ATOM     11  N   ALA A   3       6.193   3.794   0.000  1.00  0.00           N
+ATOM     12  CA  ALA A   3       7.650   3.817   0.000  1.00  0.00           C
+ATOM     13  C   ALA A   3       8.168   5.250   0.000  1.00  0.00           C
+ATOM     14  O   ALA A   3       7.392   6.207   0.000  1.00  0.00           O
+ATOM     15  CB  ALA A   3       8.177   3.040  -1.200  1.00  0.00           C
+TER      16      ALA A   3
+END
+"""
+
+SOURCE_LINES = f"""\
+[nanopnp.extensions]
+{MODULE} = {MODULE}:register
+"""
+
+
+HANDLES = {
+    "face": ("Face", "z", 2.0, (0.0, 6.0)),
+    "edge": ("Edge", "r", 6.0, (-2.0, 2.0)),
+}
+"""The handles' map's handles at the start: each label, axis, position and span, in nm."""
+
+REGIONS = (
+    ("left", "Left", [0.0, -2.0, 3.0, -2.0, 3.0, 2.0, 0.0, 2.0], "#9ecae1"),
+    ("right", "Right", [3.0, -2.0, 6.0, -2.0, 6.0, 2.0, 3.0, 2.0], "#fdd0a2"),
+)
+"""The handles' map's regions: each pick, title, ring and fill."""
+
+BAR = {
+    "title": "Charge",
+    "low": "\N{MINUS SIGN}1 e",
+    "high": "+1 e",
+    "stops": ["#2166ac", "#f7f7f7", "#b2182b"],
+}
+"""The molecule's bar: a charge from blue to red."""
+
+STEP_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
+STEP_COUNTS = (1.0, 4.0, 9.0, 6.0, 2.0, None)
+"""A histogram's edges and counts, the last edge closing the last bin."""
+
+
+def install(site: Path) -> Path:
+    """Write the gallery's fixture distribution into ``site`` and return it."""
+    site.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Path(__file__), site / f"{MODULE}.py")
+    info = site / f"{MODULE}-1.0.dist-info"
+    if info.exists():
+        shutil.rmtree(info)
+    info.mkdir()
+    (info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {PACKAGE}\nVersion: 1.0\n", encoding="utf-8"
+    )
+    (info / "entry_points.txt").write_text(SOURCE_LINES, encoding="utf-8")
+    front = site / FRONT
+    front.mkdir(exist_ok=True)
+    shutil.copy(HERE / "index.js", front / "index.js")
+    (front / STRUCTURE).write_text(TINY_PDB, encoding="utf-8")
+    return site
+
+
+class Gallery:
+    """The gallery's reads and writes over the project open; its marks are held in memory."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.probes: list[tuple[float, float]] = []
+        self.cuts: dict[str, tuple[str, float]] = {"c1": ("r", 0.0)}
+        self.vertices: list[tuple[float, float]] | None = None
+        self.chosen: int | None = None
+        self.wide = False
+        self.switches: dict[str, bool] = {"one": False}
+        self.held: dict[Path, SolutionFields] = {}
+        self.picked: str | None = None
+        self.handles: dict[str, tuple[str, str, float, tuple[float, float]]] = dict(HANDLES)
+        self.region: str | None = None
+        self.residues: list[str] = []
+        self.row: str | None = None
+        self.background = "#ffffff"
+
+    # The run and its fields.
+
+    def run_folder(self, context: Context) -> Path:
+        """Return the run the gallery reads: the fixture's, else the project's newest."""
+        from nanopnp.core.errors import InvalidValueError
+        from nanopnp.gui.web.analysis import AnalysisModel
+
+        fixture = os.environ.get(FIXTURE)
+        if fixture:
+            return Path(fixture) / "run"
+        project = context.project
+        if project is None:
+            raise InvalidValueError("The gallery reads a run of the open project: open one.")
+        model = AnalysisModel(project)
+        for study in model.studies():
+            for choice in model.choices(study):
+                if not choice.sweep:
+                    return choice.directory
+        raise InvalidValueError("The open project holds no run.")
+
+    def fields(self, context: Context) -> SolutionFields:
+        """Return the run's fields, read once."""
+        from nanopnp.api.results import RunData
+        from nanopnp.core.errors import InvalidValueError
+
+        folder = self.run_folder(context)
+        with self.lock:
+            found = self.held.get(folder)
+        if found is None:
+            read = RunData.open(folder).fields(write=True)
+            if read is None:
+                raise InvalidValueError(f"The run {folder} holds no fields.")
+            found = read
+            with self.lock:
+                self.held[folder] = found
+        return found
+
+    def run(self, context: Context) -> object:
+        """Return the run's folder."""
+        return str(self.run_folder(context))
+
+    # The map.
+
+    def field(
+        self,
+        context: Context,
+        quantity: str = "potential",
+        palette: str = "",
+        low: str = "",
+        high: str = "",
+    ) -> Arrays:
+        """Return a field's map, its marks the gallery's."""
+        from nanopnp.gui.workbench import scenes
+
+        typed = (float(low), float(high)) if low and high else None
+        return scenes.field(
+            self.fields(context),
+            quantity,
+            look=context.look,
+            typed=typed,
+            palette=palette or None,
+            marks=f"{NAME}/marks",
+        )
+
+    def marks(self, context: Context, quantity: str = "potential", **_view: str) -> object:
+        """Return the probes with the field's value at each, the cuts and the outline's vertices.
+
+        A map reads its marks with its own parameters; those but ``quantity`` are not the marks'.
+        """
+        import numpy as np
+
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.gui.workbench.scenes import display_of
+        from nanopnp.post.fields import field_at
+
+        unit, factor = display_of(quantity)
+        fields = self.fields(context)
+        with self.lock:
+            probes = list(self.probes)
+            cuts = dict(self.cuts)
+            vertices = None if self.vertices is None else list(self.vertices)
+            chosen = self.chosen
+        listed = []
+        for r_nm, z_nm in probes:
+            value = (
+                float(field_at(fields, quantity, np.array([r_nm]), np.array([z_nm]))[0]) * factor
+            )
+            shown = math.isfinite(value)
+            listed.append(
+                {
+                    "r_nm": r_nm,
+                    "z_nm": z_nm,
+                    "value": value if shown else None,
+                    "text": context.look.text(value, unit) if shown else "outside the field",
+                }
+            )
+        return scenes.marks(
+            probes=listed,
+            cuts=[
+                {
+                    "id": key,
+                    "axis": axis,
+                    "at_nm": at,
+                    "text": f"{axis} = {context.look.text(at, 'nm')}",
+                }
+                for key, (axis, at) in cuts.items()
+            ],
+            vertices=vertices,
+            outline="edited",
+            chosen=chosen,
+            writes={
+                "probe": f"{NAME}/place",
+                "cut": f"{NAME}/move-cut",
+                "vertex": f"{NAME}/move-vertex",
+                "choose": f"{NAME}/choose-vertex",
+                "insert": f"{NAME}/insert-vertex",
+                "remove": f"{NAME}/remove-vertex",
+                "clear": f"{NAME}/clear",
+            },
+            topics=[TOPIC],
+        )
+
+    def cut(
+        self, context: Context, quantity: str = "potential", cut: str = "c1", r_nm: str = ""
+    ) -> object:
+        """Return the plot along a cut at ``r_nm``, else where the cut stands, in display units."""
+        from nanopnp.core.quantities import quantity as catalogue_quantity
+        from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
+        from nanopnp.gui.web.plane import SERIES
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.gui.workbench.scenes import display_of
+        from nanopnp.plot.data import axial_cutline
+
+        with self.lock:
+            stood = self.cuts.get(cut, ("r", 0.0))[1]
+        at = float(r_nm) if r_nm else stood
+        unit, factor = display_of(quantity)
+        z_nm, values = axial_cutline(self.fields(context), quantity, r_nm=at)
+        name = catalogue_quantity(quantity).label
+        chart = Chart(
+            (Panel(Axis("z (nm)"), Axis(f"{name} ({unit})" if unit else name)),),
+            (
+                Series(
+                    "cut",
+                    f"r = {context.look.text(at, 'nm')}",
+                    tuple(float(z) for z in z_nm),
+                    tuple(float(v) * factor if math.isfinite(v) else None for v in values),
+                    SERIES[0],
+                ),
+            ),
+            label=f"{name} along z at r = {context.look.text(at, 'nm')}",
+        )
+        return scenes.plot(chart, look=context.look, topics=[TOPIC], follows=(cut, "r_nm"))
+
+    def plane(self, context: Context, mesh: str = "") -> Arrays:
+        """Return the Conditions view's drawing as a map: the fixture's run, else the first study.
+
+        Under the trial's fixture it draws the run's ``case.yaml`` over the fixture's store, the
+        trial's 110,000 triangles; else the open project's first study over its store.
+        """
+        from nanopnp.api.case import Case
+        from nanopnp.core.errors import InvalidValueError
+        from nanopnp.gui.web.plane import physics_plane, stored_stages
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.io.store import Store
+        from nanopnp.pipeline.case import resolve
+
+        fixture = os.environ.get(FIXTURE)
+        if fixture:
+            # The run's record names its structure as the case beside it did: the fixture's own.
+            case, store, title = (
+                Case.load(Path(fixture) / "run" / "case.yaml"),
+                Store(Path(fixture) / "store"),
+                "Conditions of the trial",
+            )
+            base = Path(fixture)
+        else:
+            project = context.project
+            if project is None:
+                raise InvalidValueError("The gallery's plane is the open project's: open one.")
+            study = project.items("study")[0]
+            case, store = project.studies.case(study), project.session().store
+            title = f"Conditions of {study}"
+            base = case.source.base
+        resolved = resolve(case, base=base)
+        with self.lock:
+            picked = self.picked
+        drawn = physics_plane(
+            resolved, stored_stages(resolved, store), pick=picked, mesh=mesh in ("1", "true")
+        )
+        return scenes.from_plane(
+            drawn, look=context.look, title=title, marks=f"{NAME}/plane-marks", topics=[TOPIC]
+        )
+
+    def outline(self, context: Context) -> Arrays:
+        """Return an outline whose vertices the marks move, over the fluid's boundary."""
+        from nanopnp.gui.web.analysis import pore_window
+        from nanopnp.gui.web.plane import Plane
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.plot.data import fluid_outline_nm
+
+        fields = self.fields(context)
+        window = pore_window(fields)
+        with self.lock:
+            if self.vertices is None:
+                r0, r1, z0, z1 = window
+                width, height = r1 - r0, z1 - z0
+                self.vertices = [
+                    (round(r0 + fr * width, ROUND), round(z0 + fz * height, ROUND))
+                    for fr, fz in ((0.2, 0.3), (0.6, 0.3), (0.6, 0.7), (0.2, 0.7))
+                ]
+            vertices = list(self.vertices)
+            wide = self.wide
+        if wide:
+            r0, r1, z0, z1 = window
+            grown = (r1 - r0) / 2.0, (z1 - z0) / 2.0
+            window = (r0 - grown[0], r1 + grown[0], z0 - grown[1], z1 + grown[1])
+        layers = (
+            {
+                "id": "fluid",
+                "kind": "line",
+                "role": "outline",
+                "segments": True,
+                "points_nm": fluid_outline_nm(fields).ravel().tolist(),
+                "title": "Fluid's boundary",
+            },
+            {
+                "id": "edited",
+                "kind": "polygon",
+                "role": "edited",
+                "points_nm": [value for point in vertices for value in point],
+                "title": "Outline",
+            },
+        )
+        plane = Plane("model", scenes.AXES, window, layers)
+        return scenes.from_plane(
+            plane, look=context.look, title="Outline", marks=f"{NAME}/marks", topics=[TOPIC]
+        )
+
+    # The handles' map: two regions, a handle along each axis.
+
+    def regions(self, context: Context) -> Arrays:
+        """Return two filled regions, each picked by a click or by keys, and the handles' marks."""
+        from nanopnp.gui.web.plane import Plane
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            region = self.region
+        layers = tuple(
+            {
+                "id": f"region-{name}",
+                "kind": "domain",
+                "role": "domain",
+                "title": title,
+                "rings": [ring],
+                "domain": name,
+                "picked": region == name,
+                "fill": fill,
+                "filled": True,
+            }
+            for name, title, ring, fill in REGIONS
+        )
+        plane = Plane("model", scenes.AXES, (0.0, 8.0, -4.0, 4.0), layers)
+        return scenes.from_plane(
+            plane,
+            look=context.look,
+            title="Handles",
+            marks=f"{NAME}/handle-marks",
+            topics=[TOPIC],
+        )
+
+    def handle_marks(self, context: Context, **_view: str) -> object:
+        """Return the handles, each with its label and position, and the writes that move them."""
+        from nanopnp.gui.workbench import scenes
+
+        with self.lock:
+            handles = dict(self.handles)
+        return scenes.marks(
+            handles=[
+                {
+                    "id": key,
+                    "label": label,
+                    "axis": axis,
+                    "at_nm": at,
+                    "span_nm": span,
+                    "text": f"{label}, {axis} = {context.look.text(at, 'nm')}",
+                }
+                for key, (label, axis, at, span) in handles.items()
+            ],
+            writes={"handle": f"{NAME}/move-handle", "pick": f"{NAME}/pick-region"},
+            topics=[TOPIC],
+            context={"source": NAME},
+        )
+
+    def move_handle(self, context: Context, id: str, at_nm: float, source: str = "") -> object:
+        """Move the handle ``id`` along its axis to ``at_nm``, rounded to 0.01 nm."""
+        from nanopnp.core.errors import InvalidValueError
+
+        at = round(float(at_nm), ROUND)
+        with self.lock:
+            if id not in self.handles:
+                raise InvalidValueError(f"The gallery has no handle {id!r}.")
+            label, axis, _, span = self.handles[id]
+            self.handles[id] = (label, axis, at, span)
+        context.changed(TOPIC)
+        return at
+
+    def pick_region(self, context: Context, id: str | None = None, source: str = "") -> object:
+        """Pick a region of the handles' map, or none."""
+        with self.lock:
+            self.region = id or None
+        context.changed(TOPIC)
+        return self.region
+
+    def steps(self, context: Context) -> object:
+        """Return a histogram as a stepped series, its last edge closing its last bin."""
+        from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
+        from nanopnp.gui.workbench import scenes
+
+        chart = Chart(
+            (Panel(Axis("quality"), Axis("elements")),),
+            (Series("counts", "Elements", STEP_EDGES, STEP_COUNTS, "#2a78d6", steps=True),),
+            rules=(Rule("floor", 0.3, "Floor"),),
+            label="Elements by quality",
+        )
+        return scenes.plot(chart, look=context.look)
+
+    # The others.
+
+    def chart(self, context: Context, which: str = "electrolyte") -> object:
+        """Return Electrolyte's chart of the project's first study, or the I-V of its runs."""
+        from nanopnp.core.errors import InvalidValueError
+        from nanopnp.gui.web.analysis import AnalysisModel, iv_chart
+        from nanopnp.gui.web.plane import electrolyte_chart
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.pipeline.case import resolve
+
+        project = context.project
+        if project is None:
+            raise InvalidValueError("The gallery's charts are the open project's: open one.")
+        study = project.items("study")[0]
+        if which == "iv":
+            chart = iv_chart(AnalysisModel(project).choices(study))
+        elif which == "electrolyte":
+            case = project.studies.case(study)
+            resolved = resolve(case, base=case.source.base)
+            chart = electrolyte_chart(resolved.electrolyte, resolved.concentration_M)
+        else:
+            raise InvalidValueError(f"The gallery's charts are electrolyte and iv, not {which!r}.")
+        return scenes.plot(chart, look=context.look)
+
+    def molecule(self, context: Context) -> object:
+        """Return the molecule's scene: the gallery's small structure, as a cartoon."""
+        from nanopnp.gui.web.molview import scene
+        from nanopnp.gui.workbench import scenes
+
+        document = scene(None, structure_url=STRUCTURE, annotation_url=None)
+        with self.lock:
+            picked, background = list(self.residues), self.background
+            on = self.switches["one"]
+        return scenes.molecule(
+            document,
+            {f"{STRUCTURE}?frame=0": STRUCTURE_ADDRESS},
+            background=background,
+            topics=[TOPIC],
+            picked=picked,
+            bar=BAR,
+            pick=f"{NAME}/pick-residue",
+            context={"source": NAME},
+            switches=[{"id": "one", "label": "One subunit", "on": on}],
+            keys=[
+                {"text": "Positive", "colour": "#2166ac"},
+                {"text": "Negative", "colour": "#b2182b"},
+            ],
+            switch=f"{NAME}/switch",
+        )
+
+    def equations(self, context: Context) -> object:
+        """Return the equations of the project's first study's model, every term in force."""
+        from nanopnp.core.errors import InvalidValueError
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.physics.registry import declaration
+        from nanopnp.physics.terms import written
+        from nanopnp.pipeline.case import resolve
+
+        project = context.project
+        if project is None:
+            raise InvalidValueError("The gallery's equations are the open project's: open one.")
+        case = project.studies.case(project.items("study")[0])
+        resolved = resolve(case, base=case.source.base)
+        declared = declaration(resolved.model)
+        shown = written(declared.terms, lambda _term: True)
+        texts = [each.equation for each in shown]
+        return scenes.equations(
+            shown,
+            lists=[("Terms", [each.term.name for each in shown])],
+            tables=[("symbols", "Symbols", ("Symbol", "Meaning", "Unit"), self.symbols(texts))],
+        )
+
+    @staticmethod
+    def symbols(texts: list[str]) -> list[tuple[str, str, str]]:
+        """Return the rows of the symbols ``texts`` use: each symbol's LaTeX, meaning and unit."""
+        from nanopnp.physics.terms import symbols_in
+
+        return [(f"${each.tex}$", each.meaning, each.unit) for each in symbols_in(texts)]
+
+    def table(self, context: Context) -> object:
+        """Return a table alone: the symbols of the project's first study's equations."""
+        from nanopnp.gui.workbench import scenes
+
+        blocks = self.equations(context)
+        assert isinstance(blocks, dict)
+        texts = [each["latex"] for each in blocks["blocks"]]
+        rows = self.symbols(texts)
+        with self.lock:
+            row = self.row
+        return scenes.table(
+            "Symbols",
+            ("Symbol", "Meaning", "Unit"),
+            rows,
+            notes=["Each symbol the equations use."],
+            topics=[TOPIC],
+            keys=[f"s{k}" for k in range(len(rows))],
+            picked=[] if row is None else [row],
+            filter=True,
+            pick=f"{NAME}/pick-row",
+            context={"source": NAME},
+        )
+
+    def plane_marks(self, context: Context, **_view: str) -> object:
+        """Return the Conditions map's marks: the boundary picked, and the write that picks."""
+        from nanopnp.gui.workbench import scenes
+
+        return scenes.marks(
+            writes={"pick": f"{NAME}/pick"}, topics=[TOPIC], context={"source": NAME}
+        )
+
+    # The writes.
+
+    def pick(self, context: Context, id: str | None = None, source: str = "") -> object:
+        """Pick a boundary of the Conditions map, or none; ``source`` is the marks' context."""
+        from nanopnp.core.errors import InvalidValueError
+
+        if source != NAME:
+            raise InvalidValueError("A pick names the gallery's map in its context.")
+        with self.lock:
+            self.picked = id or None
+        context.changed(TOPIC)
+        return self.picked
+
+    def place(self, context: Context, r_nm: float, z_nm: float) -> object:
+        """Place a probe at ``(r_nm, z_nm)``, rounded to 0.01 nm."""
+        point = (round(float(r_nm), ROUND), round(float(z_nm), ROUND))
+        with self.lock:
+            self.probes.append(point)
+        context.changed(TOPIC)
+        return list(point)
+
+    def move_cut(self, context: Context, at_nm: float, axis: str = "r", id: str = "") -> object:
+        """Move the cut ``id`` to ``at_nm``, rounded to 0.01 nm; a new cut where ``id`` is empty."""
+        from nanopnp.core.errors import InvalidValueError
+
+        if axis not in ("r", "z"):
+            raise InvalidValueError(f"A cut's axis is r or z, not {axis!r}.")
+        at = round(float(at_nm), ROUND)
+        with self.lock:
+            key = id or f"c{len(self.cuts) + 1}"
+            self.cuts[key] = (axis, at)
+        context.changed(TOPIC)
+        return {"id": key, "at_nm": at}
+
+    def move_vertex(self, context: Context, index: int, r_nm: float, z_nm: float) -> object:
+        """Move the outline's vertex ``index`` to ``(r_nm, z_nm)``, rounded to 0.01 nm."""
+        from nanopnp.core.errors import InvalidValueError
+
+        point = (round(float(r_nm), ROUND), round(float(z_nm), ROUND))
+        with self.lock:
+            if self.vertices is None or not 0 <= int(index) < len(self.vertices):
+                raise InvalidValueError(f"The outline has no vertex {index}.")
+            self.vertices[int(index)] = point
+        context.changed(TOPIC)
+        return list(point)
+
+    def choose_vertex(self, context: Context, index: int | None = None) -> object:
+        """Choose the outline's vertex ``index``, or none."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            count = 0 if self.vertices is None else len(self.vertices)
+            if index is not None and not 0 <= int(index) < count:
+                raise InvalidValueError(f"The outline has no vertex {index}.")
+            self.chosen = None if index is None else int(index)
+        context.changed(TOPIC)
+        return self.chosen
+
+    def insert_vertex(self, context: Context, edge: int) -> object:
+        """Insert a vertex at the middle of the edge from vertex ``edge`` to the next; choose it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            if self.vertices is None or not 0 <= int(edge) < len(self.vertices):
+                raise InvalidValueError(f"The outline has no edge {edge}.")
+            at = int(edge)
+            (r0, z0), (r1, z1) = self.vertices[at], self.vertices[(at + 1) % len(self.vertices)]
+            middle = (round((r0 + r1) / 2.0, ROUND), round((z0 + z1) / 2.0, ROUND))
+            self.vertices.insert(at + 1, middle)
+            self.chosen = at + 1
+        context.changed(TOPIC)
+        return list(middle)
+
+    def remove_vertex(self, context: Context, index: int) -> object:
+        """Remove the outline's vertex ``index``; an outline keeps three."""
+        from nanopnp.core.errors import InvalidValueError
+
+        with self.lock:
+            if self.vertices is None or not 0 <= int(index) < len(self.vertices):
+                raise InvalidValueError(f"The outline has no vertex {index}.")
+            if len(self.vertices) <= 3:
+                raise InvalidValueError("An outline keeps three vertices at least.")
+            del self.vertices[int(index)]
+            self.chosen = None
+        context.changed(TOPIC)
+        return None
+
+    def widen_outline(self, context: Context, wide: bool = True) -> object:
+        """Grow the outline's window to twice its size, or take it back."""
+        with self.lock:
+            self.wide = bool(wide)
+        context.changed(TOPIC)
+        return None
+
+    def switch(self, context: Context, id: str, on: bool, source: str = "") -> object:
+        """Set the molecule's switch ``id``, as its strip's button writes it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        self._ours(source)
+        with self.lock:
+            if id not in self.switches:
+                raise InvalidValueError(f"The molecule has no switch {id}.")
+            self.switches[id] = bool(on)
+        context.changed(TOPIC)
+        return None
+
+    def pick_residue(self, context: Context, key: str, source: str = "") -> object:
+        """Pick the molecule's residue ``key``, as a click in the molecule writes it."""
+        self._ours(source)
+        with self.lock:
+            self.residues = [key]
+        context.changed(TOPIC)
+        return key
+
+    def pick_row(self, context: Context, key: str, source: str = "") -> object:
+        """Pick the table's row ``key``, as a click or Enter on the row writes it."""
+        self._ours(source)
+        with self.lock:
+            self.row = key
+        context.changed(TOPIC)
+        return key
+
+    def molecule_look(
+        self, context: Context, background: str = "#ffffff", picked: str = ""
+    ) -> object:
+        """Set the molecule's background and the residues it draws picked, comma separated."""
+        with self.lock:
+            self.background = background
+            self.residues = [each for each in picked.split(",") if each]
+        context.changed(TOPIC)
+        return None
+
+    @staticmethod
+    def _ours(source: str) -> None:
+        from nanopnp.core.errors import InvalidValueError
+
+        if source != NAME:
+            raise InvalidValueError("A pick names the gallery in its context.")
+
+    def clear(self, context: Context) -> object:
+        """Remove the probes and the picks, and take the cuts and the handles back."""
+        with self.lock:
+            self.residues = []
+            self.row = None
+            self.background = "#ffffff"
+            self.probes.clear()
+            self.cuts = {"c1": ("r", 0.0)}
+            self.picked = None
+            self.handles = dict(HANDLES)
+            self.region = None
+            self.chosen = None
+            self.wide = False
+            self.switches = {"one": False}
+        context.changed(TOPIC)
+        return None
+
+
+HELD = Gallery()
+"""The gallery's one state: a registered handler is a function, which keys what it reads."""
+
+
+def run(context: Context) -> object:
+    """Return the run's folder."""
+    return HELD.run(context)
+
+
+def field(context: Context, **parameters: str) -> Arrays:
+    """Return a field's map."""
+    return HELD.field(context, **parameters)
+
+
+def marks(context: Context, **parameters: str) -> object:
+    """Return the map's marks."""
+    return HELD.marks(context, **parameters)
+
+
+def cut(context: Context, **parameters: str) -> object:
+    """Return the plot along a cut."""
+    return HELD.cut(context, **parameters)
+
+
+def plane(context: Context, **parameters: str) -> Arrays:
+    """Return the Conditions view's drawing."""
+    return HELD.plane(context, **parameters)
+
+
+def outline(context: Context) -> Arrays:
+    """Return the outline's map."""
+    return HELD.outline(context)
+
+
+def chart(context: Context, **parameters: str) -> object:
+    """Return a chart."""
+    return HELD.chart(context, **parameters)
+
+
+def molecule(context: Context) -> object:
+    """Return the molecule's scene."""
+    return HELD.molecule(context)
+
+
+def equations(context: Context) -> object:
+    """Return the equations' scene."""
+    return HELD.equations(context)
+
+
+def table(context: Context) -> object:
+    """Return a table alone."""
+    return HELD.table(context)
+
+
+def plane_marks(context: Context, **parameters: str) -> object:
+    """Return the Conditions map's marks."""
+    return HELD.plane_marks(context, **parameters)
+
+
+def pick(context: Context, id: str | None = None, source: str = "") -> object:
+    """Pick a boundary of the Conditions map."""
+    return HELD.pick(context, id, source)
+
+
+def place(context: Context, r_nm: float, z_nm: float) -> object:
+    """Place a probe."""
+    return HELD.place(context, r_nm, z_nm)
+
+
+def move_cut(context: Context, at_nm: float, axis: str = "r", id: str = "") -> object:
+    """Move or place a cut."""
+    return HELD.move_cut(context, at_nm, axis, id)
+
+
+def move_vertex(context: Context, index: int, r_nm: float, z_nm: float) -> object:
+    """Move an outline's vertex."""
+    return HELD.move_vertex(context, index, r_nm, z_nm)
+
+
+def choose_vertex(context: Context, index: int | None = None) -> object:
+    """Choose an outline's vertex."""
+    return HELD.choose_vertex(context, index)
+
+
+def insert_vertex(context: Context, edge: int) -> object:
+    """Insert an outline's vertex on an edge."""
+    return HELD.insert_vertex(context, edge)
+
+
+def remove_vertex(context: Context, index: int) -> object:
+    """Remove an outline's vertex."""
+    return HELD.remove_vertex(context, index)
+
+
+def widen_outline(context: Context, wide: bool = True) -> object:
+    """Grow the outline's window."""
+    return HELD.widen_outline(context, wide)
+
+
+def switch(context: Context, id: str, on: bool, source: str = "") -> object:
+    """Set a molecule's switch."""
+    return HELD.switch(context, id, on, source)
+
+
+def clear(context: Context) -> object:
+    """Clear the marks."""
+    return HELD.clear(context)
+
+
+def regions(context: Context) -> Arrays:
+    """Return the handles' map."""
+    return HELD.regions(context)
+
+
+def handle_marks(context: Context, **parameters: str) -> object:
+    """Return the handles' marks."""
+    return HELD.handle_marks(context, **parameters)
+
+
+def move_handle(context: Context, id: str, at_nm: float, source: str = "") -> object:
+    """Move a handle."""
+    return HELD.move_handle(context, id, at_nm, source)
+
+
+def pick_region(context: Context, id: str | None = None, source: str = "") -> object:
+    """Pick a region of the handles' map."""
+    return HELD.pick_region(context, id, source)
+
+
+def steps(context: Context) -> object:
+    """Return the stepped series' chart."""
+    return HELD.steps(context)
+
+
+def pick_residue(context: Context, key: str, source: str = "") -> object:
+    """Pick a residue of the molecule."""
+    return HELD.pick_residue(context, key, source)
+
+
+def pick_row(context: Context, key: str, source: str = "") -> object:
+    """Pick a row of the table."""
+    return HELD.pick_row(context, key, source)
+
+
+def molecule_look(context: Context, background: str = "#ffffff", picked: str = "") -> object:
+    """Set the molecule's background and picks."""
+    return HELD.molecule_look(context, background, picked)
+
+
+def register(registrar: Registrar) -> None:
+    """Register the gallery through the workbench plugins' door."""
+    registrar.written_for(0)
+    registrar.workbench_plugin(
+        NAME,
+        Path(__file__).resolve().parent / FRONT,
+        api=0,
+        reads={
+            "run": run,
+            "field": field,
+            "marks": marks,
+            "cut": cut,
+            "plane": plane,
+            "outline": outline,
+            "chart": chart,
+            "molecule": molecule,
+            "equations": equations,
+            "table": table,
+            "plane-marks": plane_marks,
+            "regions": regions,
+            "handle-marks": handle_marks,
+            "steps": steps,
+        },
+        writes={
+            "place": place,
+            "move-cut": move_cut,
+            "move-vertex": move_vertex,
+            "choose-vertex": choose_vertex,
+            "insert-vertex": insert_vertex,
+            "remove-vertex": remove_vertex,
+            "widen-outline": widen_outline,
+            "switch": switch,
+            "clear": clear,
+            "pick": pick,
+            "move-handle": move_handle,
+            "pick-region": pick_region,
+            "pick-residue": pick_residue,
+            "pick-row": pick_row,
+            "molecule-look": molecule_look,
+        },
+    )

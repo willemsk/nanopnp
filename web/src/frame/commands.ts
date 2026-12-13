@@ -1,0 +1,425 @@
+// The host's own commands, owned by `app` and `workspace`: the dialogs, the panels, the suites and the
+// dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
+
+import { commands } from "../platform/commands";
+import { state } from "../platform/state";
+import { toolbox } from "../platform/tools";
+import { viewId, workspace } from "../platform/workspace";
+import type { Command, Tool, ViewRef } from "../workbench-api";
+import { setChangedOnly } from "./ChangedOnly";
+import { LIMITS } from "./PaneHead";
+import { type Dialog, FRAME_DEFAULTS, store } from "./store";
+import { openGlossary } from "./Term";
+
+export const SUITES = [
+  { id: "molecular", title: "Molecular", group: "Build" },
+  { id: "meso", title: "Meso", group: "Build" },
+  { id: "continuum", title: "Continuum", group: "Build" },
+  { id: "physics", title: "Physics", group: "Build" },
+  { id: "study", title: "Study", group: "Use" },
+  { id: "analysis", title: "Analysis", group: "Use" },
+] as const;
+
+/** The kind of item each suite's tools edit: Meso's a continuum model; Analysis edits none. */
+export const SUITE_KINDS: Record<string, string> = {
+  molecular: "molecular",
+  meso: "continuum",
+  continuum: "continuum",
+  physics: "physics",
+  study: "study",
+};
+
+/** The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's. */
+export function suiteFor(item: string): string {
+  const [kind] = item.split("/");
+  const suite = store.get().suite;
+  return SUITE_KINDS[suite] === kind ? suite : kind;
+}
+
+/** The tool an item's form shows: the one selected in the tree where it is among the item's, else the first. */
+export function shownTool(item: string): Tool | undefined {
+  const tools = toolbox.of(suiteFor(item));
+  const chosen = store.get().tool;
+  return tools.find((tool) => tool.id === chosen) ?? tools[0];
+}
+
+/** The view area's least width, in CSS pixels, at which a tool's views named `beside` open in areas of their own. */
+export const BESIDE_MIN_PX = 640;
+
+/**
+ * Open each view a tool names for an item that is not open, then bring its first forward; false where it names none.
+ * Where the dock held one area or none and the view area is `BESIDE_MIN_PX` wide or more, each view after the first
+ * named `beside` and newly opened stands in an area of its own, split from the first view's: the second to the right
+ * over the full height, a third under the first. In a narrower view area each opens as a tab of the one area.
+ */
+export function openViews(tool: Tool, item: string | null): boolean {
+  const views = tool.views?.(item) ?? [];
+  if (views.length === 0) return false;
+  const open = new Set(workspace.groups().flatMap((group) => group.views));
+  // Views beside one another need room: in a narrow view area each opens as a tab of the one area.
+  const single = workspace.groups().length <= 1 && workspace.width() >= BESIDE_MIN_PX;
+  const fresh = views.filter((each) => !open.has(viewId(each.kind, each.subject)));
+  const [first] = views;
+  const opened = (view: ViewRef, run: () => void): void => {
+    try {
+      run();
+    } catch (error) {
+      console.warn(`the view ${view.kind} of ${tool.id} did not open`, error);
+    }
+  };
+  opened(first, () => workspace.open(first.kind, first.subject));
+  for (const view of fresh.filter((each) => each !== first)) {
+    opened(view, () => {
+      const beside = view.beside;
+      if (beside === undefined || !single) {
+        workspace.open(view.kind, view.subject);
+        return;
+      }
+      workspace.open(first.kind, first.subject);
+      workspace.open(view.kind, view.subject);
+      workspace.split(beside, viewId(first.kind, first.subject));
+    });
+  }
+  opened(first, () => workspace.open(first.kind, first.subject));
+  return true;
+}
+
+/**
+ * Select an item, and the tool `tool` under it, or its first where null (WB-75): its form shows that tool's, and
+ * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views.
+ */
+export function selectItem(item: string, tool: string | null = null): void {
+  const before = state.selection();
+  if (opening !== null && (opening.item !== item || opening.tool !== tool)) opening = null;
+  store.set({ tool });
+  state.select(item);
+  if (before !== item) void store.write("open-item", { item }).catch(() => undefined);
+  const [kind] = item.split("/");
+  const shown = SUITE_KINDS[store.get().suite] === kind ? shownTool(item) : undefined;
+  if (shown === undefined || !openViews(shown, item)) workspace.showItem(item);
+}
+
+// How long a link waits for the field's form to be read before it gives up focusing it.
+const FIELD_WAIT_MS = 10_000;
+
+/** Focus the field of a case path in the properties pane once its form is drawn; false where it never is. */
+async function focusField(path: string): Promise<boolean> {
+  const selector = `[data-region="properties"] [data-field="${CSS.escape(path)}"]`;
+  const until = performance.now() + FIELD_WAIT_MS;
+  while (performance.now() < until) {
+    const field = document.querySelector<HTMLElement>(selector);
+    // A field in a folded table unfolds it first, and is focused once the table shows it.
+    const fold = field?.closest("[data-folded]")?.querySelector<HTMLElement>("[data-fold]");
+    if (fold) {
+      fold.click();
+      await new Promise((done) => requestAnimationFrame(done));
+      continue;
+    }
+    const control = field?.querySelector<HTMLElement>("input:not([disabled]), button:not([disabled]), [tabindex='0']");
+    if (field) {
+      field.scrollIntoView({ block: "nearest" });
+      (control ?? field).focus();
+      return true;
+    }
+    await new Promise((done) => requestAnimationFrame(done));
+  }
+  return false;
+}
+
+/**
+ * Show a case path's field (D7): its item's suite, the row of the tool whose paths hold it, and the field focused;
+ * the item alone where no tool holds the path.
+ */
+export function showField(item: string, path: string): void {
+  const [kind] = item.split("/");
+  const suite = SUITE_KINDS[store.get().suite] === kind ? store.get().suite : kind;
+  if (SUITES.some((each) => each.id === suite) && store.get().suite !== suite) store.set({ suite });
+  const holds = (tool: Tool): boolean =>
+    (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
+  const tool = toolbox.of(suite).find(holds);
+  selectItem(item, tool?.id ?? null);
+  if (tool !== undefined) void focusField(path);
+}
+
+// The queue's entry whose line asked for a tool, held until that tool's next `shown` write carries it.
+let opening: { item: string; tool: string; entry: number } | null = null;
+
+/** The entry `app:show-tool` was given for this item and tool, once: the tool's next `shown` carries it. */
+export function takeEntry(item: string, tool: string): number | undefined {
+  if (opening === null || opening.item !== item || opening.tool !== tool) return undefined;
+  const { entry } = opening;
+  opening = null;
+  return entry;
+}
+
+/**
+ * Show a tool under an item (D11): its suite, as `showField` shows a field's, and the tool's row selected. Given the
+ * number of the queue's entry whose line asked for it, the tool's next `shown` write carries it.
+ */
+export function showTool(item: string, id: string, entry?: number): void {
+  const tool = toolbox.get(id);
+  if (tool === undefined) throw new Error(`no tool ${id} is registered`);
+  if (SUITES.some((each) => each.id === tool.suite) && store.get().suite !== tool.suite)
+    store.set({ suite: tool.suite });
+  opening = entry === undefined ? null : { item, tool: id, entry };
+  const again = state.selection() === item && shownTool(item)?.id === id;
+  selectItem(item, id);
+  // The tool shown already sends no `shown` of its own: the entry goes now.
+  if (again && entry !== undefined) shownAgain(tool, item);
+}
+
+const shownListeners = new Set<(tool: Tool, item: string) => void>();
+
+/** Listen for a tool shown again for an item it already showed; returns the function that stops listening. */
+export function onShownAgain(listener: (tool: Tool, item: string) => void): () => void {
+  shownListeners.add(listener);
+  return () => void shownListeners.delete(listener);
+}
+
+function shownAgain(tool: Tool, item: string): void {
+  for (const listener of [...shownListeners]) listener(tool, item);
+}
+
+/**
+ * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
+ * for its first item; for a suite that edits no kind, those each tool opens for none, in the tools' order. A kind
+ * no plugin registered is skipped. With no project open the view area shows the start instead.
+ */
+export function layOutDefault(suite: string): void {
+  const project = store.get().project;
+  if (project?.name == null) return;
+  const kind = SUITE_KINDS[suite];
+  if (kind !== undefined) {
+    const [first] = toolbox.of(suite);
+    const current = project.current?.startsWith(`${kind}/`) ? project.current : null;
+    const firstItem = project.items[kind]?.[0];
+    const item = current ?? (firstItem ? `${kind}/${firstItem.name}` : null);
+    if (first !== undefined && item !== null) openViews(first, item);
+    return;
+  }
+  for (const tool of toolbox.of(suite)) {
+    for (const view of tool.views?.(null) ?? []) {
+      try {
+        workspace.open(view.kind, Object.keys(view.subject).length > 0 ? view.subject : undefined);
+      } catch (error) {
+        console.warn(`the default view ${view.kind} of ${tool.id} did not open`, error);
+      }
+    }
+  }
+}
+
+/** How far a command moves a panel's or an area's separator, in pixels: as far as a side pane's *Wider*. */
+const SIZE_STEP = 64;
+
+const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
+const hasProject = (): boolean => store.get().project?.name != null;
+const frame = (patch: Partial<ReturnType<typeof store.get>["frame"]>): void =>
+  store.set({ frame: { ...store.get().frame, ...patch } });
+
+function refuse(done: boolean, why: string): void {
+  if (!done) throw new Error(why);
+}
+
+const APP: Command[] = [
+  { id: "app:palette", label: "Command palette", group: "app", keys: ["Accel K"], run: () => open("palette") },
+  { id: "app:settings", label: "Settings", group: "app", keys: ["Accel Alt S"], run: () => open("settings") },
+  { id: "app:help", label: "Help", group: "app", keys: ["F1"], run: () => open("help") },
+  {
+    id: "app:glossary",
+    label: "Glossary",
+    group: "app",
+    run: (args) => openGlossary(typeof args?.term === "string" ? args.term : ""),
+  },
+  {
+    id: "app:show-field",
+    label: "Show a field in its form",
+    group: "app",
+    run: (args) => {
+      const item = typeof args?.item === "string" ? args.item : "";
+      const path = typeof args?.path === "string" ? args.path : "";
+      if (!item.includes("/") || path === "") throw new Error("app:show-field takes an item and a case path");
+      showField(item, path);
+    },
+  },
+  {
+    id: "app:show-tool",
+    label: "Show a tool under an item",
+    group: "app",
+    run: (args) => {
+      const item = typeof args?.item === "string" ? args.item : "";
+      const tool = typeof args?.tool === "string" ? args.tool : "";
+      const entry = typeof args?.entry === "number" ? args.entry : undefined;
+      if (!item.includes("/") || tool === "") throw new Error("app:show-tool takes an item and a tool");
+      showTool(item, tool, entry);
+    },
+  },
+  {
+    id: "app:ask",
+    label: "Ask a question first",
+    group: "app",
+    run: (args) => {
+      const question = typeof args?.question === "string" ? args.question : "";
+      const label = typeof args?.label === "string" && args.label !== "" ? args.label : "Continue";
+      if (question === "") throw new Error("app:ask takes a question");
+      return new Promise<boolean>((answer) =>
+        store.askFirst({
+          title: `${label}?`,
+          text: question,
+          action: label,
+          run: () => answer(true),
+          cancel: () => answer(false),
+        }),
+      );
+    },
+  },
+  { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
+  { id: "app:new-study", label: "New study…", group: "app", enabled: hasProject, run: () => open("new-study") },
+  { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },
+  {
+    id: "app:import-case",
+    label: "Import case…",
+    group: "app",
+    run: () => open("import-case"),
+  },
+  { id: "app:export", label: "Export project…", group: "app", enabled: hasProject, run: () => open("export") },
+  { id: "app:reload", label: "Reload this tab", group: "app", run: () => window.location.reload() },
+  {
+    id: "app:quit",
+    label: "Quit",
+    group: "app",
+    run: () => (store.setting("confirm") === false ? void store.write("quit").catch(() => undefined) : open("quit")),
+  },
+  {
+    id: "app:toggle-rail",
+    label: "Show or hide the project tree",
+    group: "app",
+    keys: ["Accel B"],
+    run: () => frame({ rail_folded: !store.get().frame.rail_folded }),
+  },
+  {
+    id: "app:toggle-bottom",
+    label: "Show or hide the bottom panel",
+    group: "app",
+    keys: ["Accel J"],
+    run: () => frame({ bottom_folded: !store.get().frame.bottom_folded }),
+  },
+  // A drag's single-pointer path (WCAG 2.2 2.5.7), as the side panes' size menus are.
+  ...(
+    [
+      ["taller", 1],
+      ["shorter", -1],
+    ] as const
+  ).map(
+    ([word, sign]): Command => ({
+      id: `app:bottom-${word}`,
+      label: `Make the bottom panel ${word}`,
+      group: "app",
+      run: () => {
+        const [low, high] = LIMITS.bottom_px;
+        const to = store.get().frame.bottom_px + sign * SIZE_STEP;
+        frame({ bottom_folded: false, bottom_px: Math.min(high, Math.max(low, to)) });
+      },
+    }),
+  ),
+  ...(["queue", "log", "problems", "changes"] as const).map(
+    (tab): Command => ({
+      id: `app:show-${tab}`,
+      label: `Show the ${tab === "changes" ? "changed values" : tab}`,
+      group: "app",
+      keys: tab === "problems" ? ["Alt Shift P"] : undefined,
+      run: () => frame({ bottom_folded: false, bottom_tab: tab }),
+    }),
+  ),
+  {
+    id: "app:changed-only",
+    label: "Show only the changed values in the tree and the form",
+    group: "app",
+    run: () => setChangedOnly(),
+  },
+  ...SUITES.map(
+    ({ id, title }, index): Command => ({
+      id: `app:suite-${id}`,
+      label: `Go to ${title}`,
+      group: "app",
+      keys: [`Accel Alt ${index + 1}`],
+      run: () => store.set({ suite: id }),
+    }),
+  ),
+];
+
+const WORKSPACE: Command[] = [
+  {
+    id: "workspace:split-right",
+    label: "Split the view to the right",
+    group: "workspace",
+    keys: ["Accel \\"],
+    run: () => refuse(workspace.split("right"), "the active view is alone in its area"),
+  },
+  {
+    id: "workspace:split-down",
+    label: "Split the view down",
+    group: "workspace",
+    run: () => refuse(workspace.split("down"), "the active view is alone in its area"),
+  },
+  {
+    id: "workspace:move-to-next",
+    label: "Move the view to the next area",
+    group: "workspace",
+    run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
+  },
+  ...(
+    [
+      ["grow", 1],
+      ["shrink", -1],
+    ] as const
+  ).map(
+    ([word, sign]): Command => ({
+      id: `workspace:${word}-area`,
+      label: `${word === "grow" ? "Grow" : "Shrink"} the active view's area`,
+      group: "workspace",
+      run: () => refuse(workspace.growActive(sign * SIZE_STEP), "the active view's area fills the view area"),
+    }),
+  ),
+  {
+    id: "workspace:reset-layout",
+    label: "Reset the layout",
+    group: "workspace",
+    // `asked`: the caller has asked already, as a script that lays out a state does.
+    run: (args) =>
+      store.askFirst({
+        asked: args?.asked === true,
+        title: "Reset the layout?",
+        text: "Every view of this suite closes, its default views open, and the panes go back to their sizes.",
+        action: "Reset the layout",
+        run: () => {
+          workspace.closeAll();
+          store.set({ frame: { ...FRAME_DEFAULTS } });
+          layOutDefault(store.get().suite);
+        },
+      }),
+  },
+  {
+    id: "workspace:show-plugins",
+    label: "Show the plugins",
+    group: "workspace",
+    enabled: () => commands.has("about:open"),
+    run: () => commands.execute("about:open"),
+  },
+];
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+
+/** A chord as the keyboard shows it: `Accel` the platform's Ctrl or ⌘. */
+export const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g, MAC ? "⌘" : "Ctrl");
+
+/** The chord a command runs on now, as shown; null where it has none. */
+export function chordOf(id: string): string | null {
+  const bound = commands.list().find((each) => each.id === id)?.keys[0];
+  return bound ? shownChord(bound) : null;
+}
+
+/** Register the host's commands, under their owners `app` and `workspace`. */
+export function registerHostCommands(): void {
+  for (const command of APP) commands.register(command, "app");
+  for (const command of WORKSPACE) commands.register(command, "workspace");
+}

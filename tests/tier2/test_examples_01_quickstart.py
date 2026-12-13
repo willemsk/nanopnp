@@ -23,6 +23,7 @@ from nanopnp.post.export import (
     restored,
     solution_fields,
 )
+from nanopnp.post.fields import field_at
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.validation.examples import CommandResult, copy_example, run_tagged
 
@@ -159,6 +160,38 @@ def test_field_on_a_grid_matches_sample_at(
             assert values[name][index] == pytest.approx(expected, rel=1e-12, abs=1e-30)
             checked += 1
     assert checked >= 25 * 3
+
+
+def test_ver91_a_field_read_between_its_nodes_is_the_solvers_own_value(
+    ran: tuple[Path, list[CommandResult]], cached_run: Callable[..., RunResult]
+) -> None:
+    # A read by the wrong basis, or a lost exp of ln c, matches the nodes and misses the solved
+    # field at a cell's centroid, where no node lies.
+    result = cached_run(ran[0], "quickstart.case.yaml")
+    inputs = StageInputs(resolved=result.resolved, upstream=offered("solve", result.artefacts))
+    solution = result.artefacts["solve"]
+    fields = solution_fields(inputs, solution)
+    state, _ = restored(inputs, solution)
+    mesh = state.space.mesh
+    logarithmic = logarithmic_fields(state.model)
+    checked = 0
+    for field in state.model.fields:
+        if field.element != "h1":
+            continue
+        points, cells, values = fields.whole if field.domain is None else fields.fluid
+        name = attribute_name(field.name)
+        chosen = np.random.default_rng(checked).choice(cells.shape[0], 25, replace=False)
+        centroids_nm = points[cells[chosen, :3]].mean(axis=1) * 1e9
+        found = field_at(fields, name, centroids_nm[:, 0], centroids_nm[:, 1])
+        direct = np.array([float(state.component(field.name)(mesh(r, z))) for r, z in centroids_nm])
+        if field.name in logarithmic:
+            direct = np.exp(direct)
+        expected = direct * field_scale(field.name, state.model.scales)
+        np.testing.assert_allclose(
+            found, expected, rtol=0.0, atol=1e-10 * np.abs(values[name]).max(), err_msg=name
+        )
+        checked += 1
+    assert checked >= 4
 
 
 def test_cutline_matches_the_p2_nodes_on_the_axis(

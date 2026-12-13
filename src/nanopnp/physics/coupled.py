@@ -26,15 +26,24 @@ from nanopnp.physics.stabilisation import (
     flow_contribution,
     transport_contribution,
 )
-from nanopnp.physics.terms import CLASSICAL, EPNP_NS_TERMS, WITHOUT_FLOW, Term
+from nanopnp.physics.terms import (
+    CLASSICAL,
+    EPNP_NS_TERMS,
+    PORE_CHARGE_FORCE_RECORD,
+    WITHOUT_FLOW,
+    Term,
+)
 
 __all__ = [
     "BODY_FORCE",
     "COUPLED_TERMS",
+    "DENSITY_CONTINUITY",
     "DIELECTRIC_FORCE",
     "EPNP_NS",
+    "MAXWELL_FORCES",
     "PNP",
     "PNP_NS",
+    "PORE_CHARGE_FORCE",
     "PRESSURE_CONSTRAINT",
     "SOURCES",
     "STABILISATION",
@@ -50,6 +59,8 @@ PRESSURE_CONSTRAINT = "Pressure constraint"
 STABILISATION = "Stabilisation"
 SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
+DENSITY_CONTINUITY = "Density continuity"
+PORE_CHARGE_FORCE = "Pore-charge force"
 
 
 def _dot_test(total: Expression, context: Context) -> Expression:
@@ -172,7 +183,7 @@ def _display(name: str) -> Term:
     for term in EPNP_NS_TERMS:
         if term.name == name:
             return term
-    raise UnknownNameError(f"no display term {name!r} in EPNP_NS_TERMS")
+    raise UnknownNameError(f"EPNP_NS_TERMS holds no display term {name!r}.")
 
 
 _NERNST_PLANCK = "Nernst\N{EN DASH}Planck"
@@ -221,6 +232,7 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         _display("Dielectric decrement"),
         drift=nernst_planck.decrement_drift,
         drift_text="D_i grad(mu~_ex,i)",
+        verified_by="VER-98",
     ),
     KernelTerm(
         "Momentum",
@@ -243,7 +255,14 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         (Contribution("continuity", flow.continuity),),
         verified_by="VER-18",
     ),
-    KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY)),
+    KernelTerm(VARIABLE_DENSITY, "NUM-04", _display(VARIABLE_DENSITY), verified_by="VER-18"),
+    KernelTerm(
+        DENSITY_CONTINUITY,
+        "PHY-07",
+        _display(DENSITY_CONTINUITY),
+        (Contribution("continuity", flow.density_continuity),),
+        verified_by="VER-18",
+    ),
     KernelTerm(
         BODY_FORCE, "PHY-08", _display(BODY_FORCE), force=flow.ionic_force, verified_by="VER-18"
     ),
@@ -252,8 +271,9 @@ COUPLED_TERMS: tuple[KernelTerm, ...] = (
         "PHY-23",
         _display(DIELECTRIC_FORCE),
         force=flow.dielectric_force,
+        verified_by="VER-98",
     ),
-    KernelTerm("Corrections", "PHY-10", _display("Corrections"), verified_by="VER-03"),
+    KernelTerm("Corrections", "PHY-10", _display("Corrections"), verified_by="VER-99"),
     KernelTerm(
         PRESSURE_CONSTRAINT,
         "NUM-04",
@@ -285,7 +305,7 @@ def term(name: str) -> KernelTerm:
         if each.name == name:
             return each
     known = ", ".join(each.name for each in COUPLED_TERMS)
-    raise UnknownNameError(f"no coupled term {name!r}; the terms are {known}")
+    raise UnknownNameError(f"There is no coupled term {name!r}. The terms are {known}.")
 
 
 def variant(
@@ -304,7 +324,7 @@ def variant(
     verified = dict(cases or {})
     unknown = (set(without) | set(shown) | set(verified)) - {each.name for each in terms}
     if unknown:
-        raise UnknownNameError(f"no term {', '.join(sorted(unknown))} in the list to vary")
+        raise UnknownNameError(f"The list to vary holds no term {', '.join(sorted(unknown))}.")
     return tuple(
         _rebuilt(each, shown.get(each.name), verified.get(each.name))
         for each in terms
@@ -320,12 +340,35 @@ def _rebuilt(each: KernelTerm, record: Term | None, case: str | None) -> KernelT
     return each
 
 
+MAXWELL_FORCES: tuple[KernelTerm, ...] = (
+    term(BODY_FORCE),
+    term(DIELECTRIC_FORCE),
+    KernelTerm(
+        PORE_CHARGE_FORCE,
+        "NUM-28",
+        PORE_CHARGE_FORCE_RECORD,
+        force=flow.pore_charge_force,
+        verified_by="VER-22",
+    ),
+)
+"""The force densities in the Maxwell stress's divergence, which the force split subtracts.
+
+The pore charge's is in no model's list of terms: the momentum does not carry it.
+"""
+
+
 EPNP_NS: tuple[KernelTerm, ...] = COUPLED_TERMS
 """``epnp-ns``'s terms: every coupled term."""
 
 PNP_NS: tuple[KernelTerm, ...] = variant(
     COUPLED_TERMS,
-    without=("Steric flux", "Dielectric decrement", VARIABLE_DENSITY, DIELECTRIC_FORCE),
+    without=(
+        "Steric flux",
+        "Dielectric decrement",
+        VARIABLE_DENSITY,
+        DENSITY_CONTINUITY,
+        DIELECTRIC_FORCE,
+    ),
     displays=CLASSICAL,
     cases={"Corrections": "VER-17"},
 )

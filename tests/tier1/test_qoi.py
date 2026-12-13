@@ -14,6 +14,7 @@ from nanopnp.physics.registry import create
 from nanopnp.post.indicator import axial_indicator, lumen_band
 from nanopnp.post.qoi import (
     ROUTE_AGREEMENT_TOLERANCE,
+    TRANSPORT_NUMBER_FLOOR,
     QuantitiesOfInterest,
     RouteAgreement,
     RouteDisagreementError,
@@ -24,7 +25,7 @@ from nanopnp.post.qoi import (
     reaction_flux_currents,
     rectification,
     rectification_ratio,
-    summarise,
+    resolved_transport_number,
     total_current,
     transport_number,
 )
@@ -50,6 +51,26 @@ def test_num27_transport_number_names_a_species_it_has_no_current_for() -> None:
 def test_num27_transport_number_is_undefined_at_zero_current() -> None:
     with pytest.raises(ComputedValueError, match="undefined at zero total current"):
         transport_number({"Na": 1.0e-9, "Cl": -1.0e-9}, ["Na"])
+
+
+def test_num27_transport_number_near_the_reversal_potential_is_null_not_huge() -> None:
+    # Unequal reservoirs at E_rev: species currents of 2.4e-10 A cancel to a 5e-26 A total on
+    # the reversal search's pore, and t+ would read about 5e15, a ratio over round-off.
+    species = 2.416e-10
+    assert resolved_transport_number({"Na": species, "Cl": -species + 5.0e-26}, ["Na"]) is None
+    assert resolved_transport_number({"Na": species, "Cl": -species}, ["Na"]) is None
+    assert TRANSPORT_NUMBER_FLOOR == ROUTE_AGREEMENT_TOLERANCE
+    # Just above the floor the ratio is reported, as at zero bias, where the total is the
+    # species currents' order and t+ lies outside [0, 1].
+    total = 2.0 * TRANSPORT_NUMBER_FLOOR * species * 1.01
+    near = {"Na": species, "Cl": -species + total}
+    assert resolved_transport_number(near, ["Na"]) == pytest.approx(species / total, rel=1e-12)
+    # Just below it the floor is of the summed species currents, not of the largest one.
+    below = 2.0 * TRANSPORT_NUMBER_FLOOR * species * 0.99
+    assert resolved_transport_number({"Na": species, "Cl": -species + below}, ["Na"]) is None
+    zero_bias = {"Na": 3.0e-10, "Cl": -1.0e-10}
+    assert resolved_transport_number(zero_bias, ["Na"]) == pytest.approx(1.5, rel=1e-15)
+    assert resolved_transport_number(CURRENTS, ["Na"]) == transport_number(CURRENTS, ["Na"])
 
 
 def test_num27_rectification_ratio_is_the_ratio_of_magnitudes() -> None:
@@ -126,7 +147,8 @@ def test_num26_disagreeing_routes_name_both_currents_and_the_difference() -> Non
     message = str(raised.value)
     assert "1.000000e-09" in message
     assert "1.010000e-09" in message
-    assert "NUM-23" in message
+    assert "rectification signal" in message
+    assert raised.value.rule == ("NUM-24", "NUM-25", "NUM-23", "RSK-03")
 
 
 # QR-04
@@ -167,6 +189,38 @@ def test_num26_round_off_currents_at_zero_bias_fail_the_relative_check() -> None
         agreement.check()
 
 
+# NUM-26, FR-48
+def test_num26_unequal_reservoirs_check_the_routes_against_the_species_current() -> None:
+    # Near E_rev the total vanishes while each species carries a current: relative to the total,
+    # right routes fail; relative to the species current, a wrong one must still fail.
+    species = 2.416e-10
+    scale = max(5e-26, species)
+    near = {"Na+": species, "Cl-": -species + 5e-26}
+    close = {"Na+": species * (1.0 + 1e-6), "Cl-": -species * (1.0 - 1e-6)}
+    apart = {"Na+": species * (1.0 + 1e-2), "Cl-": -species}
+    for reaction, passes in ((close, True), (apart, False)):
+        total = RouteAgreement(
+            indicator_A=total_current(near), reaction_A=total_current(reaction), scale_A=scale
+        )
+        assert (total.relative_difference <= ROUTE_AGREEMENT_TOLERANCE) is passes
+        assert total.summary()["scale_A"] == scale
+        if passes:
+            total.check()
+            _check_species_routes(
+                near, reaction, tolerance=ROUTE_AGREEMENT_TOLERANCE, scale_A=scale
+            )
+            unscaled = RouteAgreement(total_current(near), total_current(reaction))
+            assert unscaled.relative_difference > ROUTE_AGREEMENT_TOLERANCE
+        else:
+            with pytest.raises(RouteDisagreementError):
+                total.check()
+            with pytest.raises(RouteDisagreementError, match="'Na\\+'"):
+                _check_species_routes(
+                    near, reaction, tolerance=ROUTE_AGREEMENT_TOLERANCE, scale_A=scale
+                )
+    assert "scale_A" not in RouteAgreement(1.0e-9, 1.0e-9).summary()
+
+
 def test_fr25_the_summary_states_the_two_pi_convention() -> None:
     point = _point(0.05, 4.0e-9)
     summary = point.summary()
@@ -180,11 +234,6 @@ def test_fr25_the_summary_states_the_two_pi_convention() -> None:
         **{**checked.__dict__, "agreement": RouteAgreement(4.0e-9, 4.0e-9)}
     )
     assert checked.summary()["route_agreement"]["relative_difference"] == 0.0
-
-
-def test_summarise_returns_one_record_per_operating_point() -> None:
-    records = summarise([_point(0.05, 4.0e-9), _point(-0.05, -2.0e-9)])
-    assert [record["bias_V"] for record in records] == [0.05, -0.05]
 
 
 def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
@@ -202,5 +251,5 @@ def test_num27_a_3d_flow_rate_and_current_carry_no_two_pi() -> None:
     through_the_lumen = model.scales.volumetric_flow_m3_s * math.pi * pore.pore_radius_nm**2
     assert flow == pytest.approx(through_the_lumen, rel=5e-3)
 
-    with pytest.raises(InvalidValueError, match=r"this mesh is 3D"):
+    with pytest.raises(InvalidValueError, match=r"This mesh is 3D"):
         reaction_flux_currents(solution, measures=AXISYMMETRIC)

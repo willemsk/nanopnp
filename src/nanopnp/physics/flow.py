@@ -17,11 +17,13 @@ if TYPE_CHECKING:
 
 __all__ = [
     "continuity",
+    "density_continuity",
     "dielectric_force",
     "hoop_stress",
     "inertia_force",
     "ionic_force",
     "permittivity_gradient",
+    "pore_charge_force",
     "pressure",
     "pressure_constraint",
     "viscous_stress",
@@ -53,6 +55,24 @@ def continuity(context: Context) -> Expression:
     return rate if trial.density is None else trial.density * rate
 
 
+def density_continuity(context: Context) -> Expression | None:
+    """Return the density's transport ``u~ . grad(rho~)``; None for a constant density."""
+    trial = context.trial
+    density = trial.density
+    # A density that no fit moves is a number: its gradient is zero.
+    if density is None or isinstance(density, int | float):
+        return None
+    coefficients = trial.coefficients
+    gradient = state_gradient(
+        context.ops,
+        density,
+        coefficients,
+        trial.variables,
+        reads_wall=coefficients.density_reads_wall,
+    )
+    return context.ops.dot(trial.functions[VELOCITY], gradient)
+
+
 def inertia_force(context: Context, side: Side) -> Expression:
     """Return the inertia as a force density, ``-Re rho~ (grad u~) u~``."""
     velocity = side.functions[VELOCITY]
@@ -66,6 +86,14 @@ def ionic_force(context: Context, side: Side) -> Expression:
     coefficients = side.coefficients
     field = context.ops.grad(side.functions[POTENTIAL])
     return -(coefficients.screening * coefficients.ionic_charge_density()) * field
+
+
+def pore_charge_force(context: Context, side: Side) -> Expression | None:
+    """Return the force density on the fixed charge ``-rho~_pore grad(phi~)``; None without one."""
+    charge = context.inputs.fixed_charge
+    if charge is None:
+        return None
+    return -charge.density * context.ops.grad(side.functions[POTENTIAL])
 
 
 def dielectric_force(context: Context, side: Side) -> Expression | None:
@@ -111,8 +139,9 @@ def permittivity_gradient(
         total = None
     elif variables.logarithmic:
         raise UnsupportedCaseSection(
-            "the dielectric-gradient body force is not implemented for the NUM-02 log branch: "
-            "d(eps~_r)/d(c~_i) would come back as the derivative in w_i"
+            "The dielectric-gradient body force is not implemented for the log branch. "
+            "There, d(eps~_r)/d(c~_i) comes back as the derivative in w_i.",
+            rule=("NUM-02",),
         )
     else:
         total = state_gradient(ops, fluid, coefficients, variables)

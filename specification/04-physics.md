@@ -38,6 +38,8 @@ DPhPC bilayer of thickness 2.8 nm.
 | `φ` | electric potential | V |
 | `V_bias` | applied bias on `Γ_w,t` | V |
 | `c_i`, `c_bulk` | concentration of ion *i*; reservoir value | mol m⁻³ |
+| `c_i,cis`, `c_i,trans` | each reservoir's value of `c_i`, both `c_bulk` unless they differ (PHY-09's NOTE) | mol m⁻³ |
+| `E_rev` | reversal potential, the `V_bias` at which the current vanishes (NUM-27) | V |
 | `u`, `p`, `σ` | fluid velocity; pressure; stress tensor | m s⁻¹; Pa; Pa |
 | `J_i`, `β_i` | molar flux of ion *i*; its steric flux vector | mol m⁻² s⁻¹; m⁻¹ |
 | `Φ` | packing fraction `Σ_j N_A a_j³ c_j` | 1 |
@@ -137,6 +139,13 @@ u·∇ϱ = 0                                             (density continuity)
 In the reference model the density-continuity contribution is supplied as the hand-added weak term
 `(u*d(rho,r) + w*d(rho,z))*test(p)`.
 
+NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1): the reference's own continuity row, against which
+that term is added, is not held by the knowledge base, so which continuity the model states is not settled
+before Phase 12. The validated default assembles velocity continuity alone, `ϱ ∇·u = 0` (NUM-04).
+`physics.density_continuity: true` adds the kernel term `Density continuity`, `u·∇ϱ` in the same row, so the row
+reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, and on it is a deviation that the
+FR-25 manifest records. Its effect is measured as NUM-04's NOTE says.
+
 **PHY-08.** The body force SHALL be the electrostatic force on the mobile ionic charge only:
 
 ```
@@ -154,8 +163,8 @@ including one without the other is thermodynamically inconsistent.
 
 | Boundary | φ | c_i | u, p |
 |---|---|---|---|
-| `Γ_w,c` (cis) | `φ = 0` | `c_i = c_bulk` | `σ·n = 0` (no normal stress) |
-| `Γ_w,t` (trans) | `φ = V_bias` | `c_i = c_bulk` | `σ·n = 0` |
+| `Γ_w,c` (cis) | `φ = 0` | `c_i = c_i,cis` | `σ·n = 0` (no normal stress) |
+| `Γ_w,t` (trans) | `φ = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)` | `c_i = c_i,trans` | `σ·n = 0` |
 | `Γ_p+m` (fluid to protein, fluid to membrane) | continuity of `n·D`, `D = ε_0 ε_r ∇φ`; on the wall of an idealised pore where `σ_s` is set, `n·(D_s − D_f) = σ_s`, `n` from solid to electrolyte (NOTE below) | `n·J_i = 0` | `u = 0` (no-slip) |
 | `Γ_m` (exterior membrane boundary) | `n·D = 0` (zero charge) | not solved | not solved |
 | Analyte surface (when present) | dielectric interface, optional `σ_s` | `n·J_i = 0` | `u = 0` |
@@ -174,6 +183,24 @@ the volume terms (`2π r ds` against `2π r dr dz`; where the `2π` is dropped i
 added once to the one expression of the forms. It is an input, not a correction (PHY-22): it is recorded with the case's
 inputs and is no deviation, and `0`, its default, adds no term, so a case without it solves exactly
 as before. The concentrations and the flow see it only through `φ`. VER-77 checks it.
+
+NOTE (unequal reservoirs, PHY-09, FR-48, NUM-24; RUL-7.10-1): each reservoir's boundary holds the bulk of its own
+salt, `c_i,cis` from `electrolyte.concentration_M` and `c_i,trans` from `electrolyte.trans_concentration_M`
+(§5.3.1); without the latter both are `c_bulk`, the logarithm vanishes and the table is the validated model's. The
+bias is applied between two Ag/AgCl electrodes, each in its reservoir's bulk and reversible to chloride:
+`AgCl + e⁻ ⇌ Ag + Cl⁻` holds the metal at `φ_M − φ_S = E° − V_T ln c_Cl` against its solution. With the metals at
+`0` and `V_bias`, the cis-referenced bias, the solutions differ by `φ_S,trans − φ_S,cis = V_bias + V_T
+ln(c_Cl,trans/c_Cl,cis)`, the table's trans row; `E°` cancels and the gauge is free, so under
+`boundary_conditions.ground: trans` (NUM-24's NOTE) the term enters on cis, with the opposite sign, and the
+difference is the same. The current vanishes where that difference equals the junction's zero-current potential
+`E_j`, so `E_rev = E_j − V_T ln(c_Cl,trans/c_Cl,cis)`. For an uncharged pore and a 1:1 salt whose double layer is
+thin, Planck's junction gives `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
+t) V_T ln(c_trans/c_cis)` (VER-95); for NaCl at 1 and 3 M, −22.37 mV, of which the junction's is +5.85 mV.
+Concentrations stand for activities: at molar salt the electrodes' term is then off
+by a few millivolts, and a measured reversal potential from which the electrodes' term was subtracted differs
+from `E_rev` by that whole term. An electrolyte with no species `Cl-` has no such electrode, and SHALL be refused
+beside `trans_concentration_M`. The flow's rows are unchanged: no osmotic or pressure difference between the
+reservoirs is modelled.
 
 ### 4.3 Empirical corrections
 
@@ -420,8 +447,10 @@ there in the model, so `ε_r,f(⟨c⟩)` SHALL be evaluated only in the fluid ma
 of the blend inside a solid material, and in the ion-exclusion shell, is ion-free water, `ε_r,f⁰`.
 `ε_p` is the element's own solid permittivity inside a solid material and, where the 1–2 Å
 transition reaches past the mesh boundary into the fluid or the shell, the permittivity of the
-nearest solid material, whose solid fraction `χ` there is. A single `ε_p` for the whole field would
-blend the fluid beside the membrane towards the protein. With `χ` the sharp material indicator every
+nearest solid material, whose solid fraction `χ` there is. Outside the solids `ε_p` SHALL be continuous:
+a piecewise-linear field holding at each vertex the permittivity of the solid element nearest to it, so that
+where the nearest solid changes the blend has no jump and `∇ε_p` is defined (REV-257; WP7.09). A single `ε_p`
+for the whole field would blend the fluid beside the membrane towards the protein. With `χ` the sharp material indicator every
 one of these choices drops out, and PHY-20's piecewise assignment is recovered exactly.
 
 NOTE (the derived solid fraction, FR-15, PHY-20; WP30): a non-zero
@@ -475,7 +504,7 @@ permitted for it.
 NOTE (PHY-21, the electrostatic models as case-file models, PHY-20, PHY-24, FR-19, FR-20; WP26): `poisson` solves `∇·(ε_0 ε_r ∇φ) = −ρ_pore` over all of Ω, with the fixed
 charge, `physics.solid_permittivities` and the §4.4 `χ` taken as the coupled models take them. It
 carries no mobile ions, so the fluid is ion-free water at `ε_r,f⁰` whatever the permittivity
-correction (author ruling 13, `knowledge/00-orientation/05-author-rulings-2026-08-these-override.md`), and `ρ_ion` is none: the case schema (`nanopnp/case/v0.6`) has no key that prescribes one.
+correction (author ruling 13, `knowledge/00-orientation/05-author-rulings-2026-08-these-override.md`), and `ρ_ion` is none: the case schema (`nanopnp/case/v0.8`) has no key that prescribes one.
 This is the configuration VAL-06 compares with APBS. `pb` and `pb-linear` take `λ_D` from the case,
 at `ε_r,f⁰`, the case temperature and `c_0` with unit valence (NUM-09), and SHALL be refused for any
 electrolyte other than a symmetric monovalent salt, for which that `λ_D` and the `sinh` form are
@@ -497,6 +526,7 @@ the correction registry, with "off" a named model rather than a code branch.
 | `electrolyte.corrections.steric.model` | on | `β_i = 0` |
 | `physics.variable_density` | on | constant-density Stokes/NS |
 | `physics.inertia` | on | Stokes flow (reference model retained inertia; Re ≈ 6 × 10⁻⁴) |
+| `physics.density_continuity` | off | the continuity row is `ϱ ∇·u = 0`, without `u·∇ϱ` (PHY-07's NOTE) |
 | `physics.dielectric_gradient_forces` | off | no Korteweg–Helmholtz body force, no dielectric-decrement term in the NP flux |
 
 "On" is the validated default of `io/defaults.py`: `willems2020_nacl` for each property and `borukhov`
@@ -528,12 +558,13 @@ refused. Where a solid fraction `χ` reaches into the electrolyte (PHY-20's NOTE
 terms is the blend, so the momentum term is
 
 ```
-−½ ε_0 |∇φ|² [ (1 − χ) ∇ε_r,f  +  (ε_p − ε_r,f) ∇χ ]
+−½ ε_0 |∇φ|² [ (1 − χ) ∇ε_r,f  +  (ε_p − ε_r,f) ∇χ  +  χ ∇ε_p ]
 ```
 
-and the Nernst–Planck term takes `∂ε_r/∂c_i = (1 − χ) ∂ε_r,f/∂c_i`. `ε_p` is piecewise constant,
-so its own gradient is zero almost everywhere. Where the nearest solid changes inside the blend, its
-jump carries no term (REV-257). `∇χ` SHALL be the derivative of the interpolant that evaluates `χ`,
+and the Nernst–Planck term takes `∂ε_r/∂c_i = (1 − χ) ∂ε_r,f/∂c_i`. `ε_p` is constant in each solid
+and continuous outside them (PHY-20's NOTE on the blend's branches), so `∇ε_p` is the gradient of its
+piecewise-linear field in the fluid and zero in a solid; where the nearest solid changes inside the
+blend, `χ ∇ε_p` carries its change (REV-257; WP7.09). `∇χ` SHALL be the derivative of the interpolant that evaluates `χ`,
 cell by cell: the derivative of the coefficient itself comes back zero for a gridded `χ`, with no
 error. The indicator current takes the same Nernst–Planck term as the solve (FR-23). NUM-28's split
 takes the same blended `ε_r` in the Maxwell stress of its domain route and the same gradient in
@@ -547,6 +578,14 @@ corrections are evaluated with, and the gradient of `∂ε_r/∂c_i` in the Nern
 takes its `d` part in the same way. NUM-28's `f_KH` takes the same gradient, so the split sums to the
 Maxwell stress with a wall fit as without one. `willems2020_nacl` has no such fit.
 
+NOTE (PHY-23, the decrement's order; RUL-7.12-2): the Nernst–Planck term's drift, `D_i ∇μ̃_ex,i` with
+`μ̃_ex,i = −|∇φ̃|² (∂ε̃_r/∂c̃_i)/(2S)`, takes the potential's second derivatives, which a discrete potential
+holds less accurately than its values or its gradient. Under P2 elements the concentrations whose flux carries
+the drift therefore converge in L² at second order, where VER-18 gives them the third, while the potential and
+the flow keep the third: measured at WP7.12's plan, 2.09 and 1.93 for the two ions between 0.2 and 0.1 nm, and
+2.04 and 2.00 between 0.1 and 0.05 nm. VER-98 holds the concentrations to that order. The order is the term's
+construction, not a fault.
+
 **PHY-24.** Poisson–Boltzmann SHALL be implemented as a distinct model, not as the PNP solver
 evaluated at zero bias (see PHY-14 and ADR-005).
 
@@ -558,7 +597,7 @@ The errata concept holds each row's arithmetic, computed, not asserted, under th
 | # | Source statement | Correct form | Evidence |
 |---|---|---|---|
 | 1 | Thesis eq. 5.23 prints the D/μ wall function as `1 − exp(−P₁(d̄ − P₂))` | offset is `(d̄ + P₂)`, as in Table 5.1 | [E1](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
-| 2 | ESI writes the wall coefficient as `0.62e1`, read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹` (Table 5.2, Simakov 2010) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
+| 2 | The wall coefficient, which the COMSOL report writes `0.62e1`, is read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹`, as the ESI, the report and the thesis give it (Table 5.2, Simakov 2010; REV-227) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 3 | Table 5.1 lists `μ_Na⁰ = 5.192 × 10⁻⁴ m² V⁻¹ s⁻¹` | exponent is 10⁻⁸, per Table 5.2 note (b) | [E3](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 4 | Text states `η(c > 5.3 M) = 1.75 × 10⁻⁴ Pa s` | cap is 1.75 × 10⁻³ Pa s | [E4](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic); the caps at 5.3 M: η = 1.752 × 10⁻³ Pa s, ϱ = 1194 kg m⁻³, `D_Na` = 8.11 × 10⁻¹⁰ m² s⁻¹, `D_Cl` = 1.071 × 10⁻⁹ m² s⁻¹ |
 | 5 | Table 5.2 lists viscosity `P₀ = 0.8904` under a 10⁻⁴ scaling note, implying 8.904 × 10⁻⁵ Pa s | `η⁰ = 8.904 × 10⁻⁴ Pa s`; the scaling is 10⁻³ | [E5](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |

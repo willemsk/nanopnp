@@ -18,8 +18,8 @@ import pytest
 from test_mms import BOUNDARIES, LENGTH_NM, MESH_SIZES_NM, RADIUS_NM, _model
 
 from nanopnp import Case, Session
-from nanopnp.cli import main
 from nanopnp.core.constants import AVOGADRO
+from nanopnp.core.scaling import Scales
 from nanopnp.geometry.contour import innermost_crossings
 from nanopnp.geometry.profile import load_profile
 from nanopnp.io.store import Store
@@ -28,7 +28,11 @@ from nanopnp.io.vocabulary import (
     PRESSURE,
     VELOCITY,
 )
+from nanopnp.mesh.idealised import write_gated_msh
+from nanopnp.mesh.meshers import mesh_shape
 from nanopnp.mesh.primitives import CylinderGeometry
+from nanopnp.mesh.reference import WALL_MAXH_NM, ReferenceGeometry
+from nanopnp.mesh.sizing import SIZES
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
@@ -45,6 +49,12 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 CASE_NAME = "clya-0.5M-plus50mV.case.yaml"
 
 ORDERS = (0, 1)
+
+# Every size of the reference mesh, the wall's included, times this: a third of its elements, so
+# the two solves are expected to fit the per-test timeout on macOS, where the reference mesh ran
+# 51 to over 120 minutes. The wall's 0.1 nm is coarser than NUM-30's lambda_D/5 at 0.5 M, so the
+# logged quantities are not example 05's; the quadrature error the test separates grows with h.
+MESH_SCALE = 2.0
 
 # Pore axial extent: knowledge/04-clya-geometry-and-charge/02-model-geometry-and-conventions.md;
 # knowledge/09-comsol-reference-settings/04-physics-settings.md
@@ -146,10 +156,7 @@ def _pore_indicator(mesh: ngs.Mesh) -> ngs.GridFunction:
 
 
 # VAL-17
-def _in_pore(directory: Path, store: Store) -> dict[str, float]:
-    run = reopen(directory, store=store)
-    solution = run.solution
-    scales = run.scales
+def _in_pore(solution: ModelSolution, scales: Scales) -> dict[str, float]:
     mesh = solution.space.mesh
     inside = _pore_indicator(mesh)
     weight = inside * ngs.x
@@ -190,6 +197,13 @@ def _numbers(quantities: Mapping[str, object], prefix: str = "") -> dict[str, fl
     return flat
 
 
+def _coarse_reference_mesh(out: Path) -> Path:
+    sizes = SIZES.scaled(MESH_SCALE)
+    shape = ReferenceGeometry.from_fixture().shape(wall_h_nm=MESH_SCALE * WALL_MAXH_NM, sizes=sizes)
+    write_gated_msh(mesh_shape(shape, sizes), out)
+    return out
+
+
 def _solve_example_05(root: Path, mesh: Path) -> tuple[dict[str, float], dict[str, float], Path]:
     example = copy_example(
         REPOSITORY / "examples" / "05-clya-reference", root, repository=REPOSITORY
@@ -198,7 +212,8 @@ def _solve_example_05(root: Path, mesh: Path) -> tuple[dict[str, float], dict[st
     store = Store(example / "store")
     with contextlib.chdir(example):
         result = Session(store).run(Case.load(Path(CASE_NAME)))
-        return _numbers(result.quantities), _in_pore(result.directory, store), example
+        run = reopen(result.directory, store=store)
+        return _numbers(result.quantities), _in_pore(run.solution, run.scales), example
 
 
 def _restored(example: Path, extra: int) -> ModelSolution:
@@ -238,17 +253,7 @@ def _cross_residuals(examples: Mapping[int, Path]) -> dict[tuple[int, int], floa
 
 
 def test_num07_weight_order_on_example_05(tmp_path: Path, request: pytest.FixtureRequest) -> None:
-    mesh = tmp_path / "clya-reference.msh"
-    root_logger = logging.getLogger()
-    handlers, level = list(root_logger.handlers), root_logger.level
-    try:
-        assert main(["mesh", "reference", "--out", str(mesh)]) == 0
-    finally:
-        for handler in list(root_logger.handlers):
-            root_logger.removeHandler(handler)
-        for handler in handlers:
-            root_logger.addHandler(handler)
-        root_logger.setLevel(level)
+    mesh = _coarse_reference_mesh(tmp_path / "clya-reference.msh")
     results: dict[int, tuple[dict[str, float], dict[str, float]]] = {}
     examples: dict[int, Path] = {}
     for extra in ORDERS:

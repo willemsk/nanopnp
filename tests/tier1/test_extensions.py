@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import functools
+import importlib
 import inspect
 import os
 import subprocess
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from importlib.metadata import EntryPoint
 from pathlib import Path
@@ -15,26 +18,45 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
+import nanopnp
 from nanopnp import Case, Session
-from nanopnp.core import extensions
+from nanopnp.api import reproduce as reproduce_module
+from nanopnp.api.reproduce import EnvironmentDrift, ReproductionError, check_extensions
+from nanopnp.charge import fields
+from nanopnp.core import extensions, plugins
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, classify
 from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
+from nanopnp.core.paths import available_corrections
+from nanopnp.io.artefact import Artefact
+from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
+from nanopnp.io.case_paths import field_at
+from nanopnp.io.store import Store
 from nanopnp.materials import models as corrections
+from nanopnp.materials.electrolyte import NO_STERIC_MODEL
 from nanopnp.mesh import meshers
 from nanopnp.numerics import linear
 from nanopnp.physics import nernst_planck, registry, stabilisation, steric
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.terms import Term
+from nanopnp.pipeline import case as case_module
+from nanopnp.pipeline import extension
+from nanopnp.pipeline import run as run_module
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.checks import REGISTRIES
 from nanopnp.pipeline.registrar import Registrar, handed_digest
+from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
+from nanopnp.sweep import forecast as forecast_module
+from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
 QUICKSTART = (
     Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
 )
+LEDGER = Path(__file__).resolve().parents[1] / "data" / "ledger.json"
 
 
 @dataclass
@@ -78,7 +100,8 @@ def _no_code(registrar: Registrar) -> None:
 
 
 def _later_version(registrar: Registrar) -> None:
-    registrar.written_for(Registrar.API_VERSION + 1)
+    # Before v1.0 the interface is 0, so an extension still declaring the old 1 is refused.
+    registrar.written_for(1)
 
 
 def _door_first(registrar: Registrar) -> None:
@@ -96,12 +119,11 @@ REFUSALS: dict[str, tuple[Callable[[Registrar], object] | None, str]] = {
     "no code": (_no_code, "has no code to key a result by"),
     "version": (
         _later_version,
-        f"written for extension interface {Registrar.API_VERSION + 1}; this nanopnp provides "
-        f"{Registrar.API_VERSION}",
+        "written for extension interface 1, and this nanopnp provides 0",
     ),
     "door first": (
         _door_first,
-        f"solver called before registrar.written_for({Registrar.API_VERSION})",
+        "solver called before registrar.written_for(0)",
     ),
     "undeclared": (_undeclared, "declared no interface version"),
 }
@@ -119,25 +141,25 @@ def test_qr14_a_failed_extension_is_refused_by_name_on_every_load(case: str) -> 
         assert cause in message
     assert state.failure() is caught.value
     assert classify(caught.value) == EXIT_CASE
-    assert "partial-umfpack" not in linear.registered_solvers()
-    assert "early" not in linear.registered_solvers()
+    assert "partial-umfpack" not in linear.SOLVERS.names()
+    assert "early" not in linear.SOLVERS.names()
 
 
 READS: dict[str, Callable[[], object]] = {
-    "physics registered_models": registry.registered_models,
+    "physics names": registry.MODELS.names,
     "physics _registration": lambda: registry.declaration("pnp"),
     "physics solves_transport": lambda: registry.solves_transport(SimpleNamespace(name="pnp")),  # type: ignore[arg-type]
-    "materials registered_models": corrections.registered_models,
+    "materials names": corrections.CORRECTION_MODELS.names,
     "materials _resolve": lambda: corrections.create("none", "density"),
-    "steric registered": steric.registered_steric_models,
+    "steric names": steric.STERIC_MODELS.names,
     "steric form": lambda: steric.steric_form("borukhov"),
-    "stabilisation registered": stabilisation.registered_stabilisations,
+    "stabilisation names": stabilisation.STABILISATIONS.names,
     "stabilisation create": lambda: stabilisation.create("none"),
-    "linear registered": linear.registered_solvers,
+    "linear names": linear.SOLVERS.names,
     "linear create": lambda: linear.create_solver("umfpack"),
-    "meshers registered": meshers.registered_meshers,
+    "meshers names": meshers.MESHERS.names,
     "meshers create": lambda: meshers.create_mesher("netgen"),
-    "outputs registered": outputs.registered_outputs,
+    "outputs names": outputs.OUTPUTS.names,
     "outputs output": lambda: outputs.output("current"),
     "outputs provided": lambda: outputs.provided(registry.declaration("pnp")),
 }
@@ -165,7 +187,7 @@ def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
 
     def reads(registrar: Registrar) -> None:
         registrar.written_for(Registrar.API_VERSION)
-        seen.append(linear.registered_solvers())
+        seen.append(linear.SOLVERS.names())
 
     calls: list[int] = []
     entries = [_Entry("reader", "nanopnp_test_ext:reads", reads)]
@@ -176,10 +198,10 @@ def test_qr14_the_group_is_read_once_and_a_registrar_may_read_a_registry(
 
     state = ExtensionState(listed)
     monkeypatch.setattr(extensions, "_STATE", state)
-    linear.registered_solvers()
-    registry.registered_models()
+    linear.SOLVERS.names()
+    registry.MODELS.names()
     assert calls == [1]
-    assert seen == [linear.registered_solvers()]
+    assert seen == [linear.SOLVERS.names()]
     assert state.failure() is None
 
 
@@ -189,14 +211,15 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
         "Nernst\N{EN DASH}Planck": "VER-16",
         "Steric flux": "VER-18",
         "Advection": "VER-18",
-        "Dielectric decrement": "",
+        "Dielectric decrement": "VER-98",
         "Momentum": "VER-18",
         "Inertia": "VER-18",
         "Velocity continuity": "VER-18",
-        "Variable density": "",
+        "Variable density": "VER-18",
+        "Density continuity": "VER-18",
         "Body force": "VER-18",
-        "Dielectric-gradient force": "",
-        "Corrections": "VER-03",
+        "Dielectric-gradient force": "VER-98",
+        "Corrections": "VER-99",
         "Pressure constraint": "VER-18",
         "Stabilisation": "VER-42",
         "Sources": "VER-18",
@@ -218,7 +241,7 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
         "Poisson": "VER-18",
         "Nernst\N{EN DASH}Planck": "VER-16",
         "Steric flux": "VER-18",
-        "Corrections": "VER-03",
+        "Corrections": "VER-99",
         "Stabilisation": "VER-42",
         "Sources": "VER-18",
     },
@@ -231,9 +254,47 @@ VERIFIED_BY: dict[str, dict[str, str]] = {
 def test_fr45_every_shipped_term_states_its_analytic_case() -> None:
     found = {
         name: {term.name: term.verified_by for term in registry.declaration(name).kernel_terms}
-        for name in registry.registered_models()
+        for name in registry.MODELS.names()
     }
     assert found == VERIFIED_BY
+
+
+def test_fr45_no_shipped_term_reads_unverified() -> None:
+    unverified = [
+        (name, term.name)
+        for name in registry.MODELS.names()
+        for term in registry.declaration(name).kernel_terms
+        if not term.verified_by
+    ]
+    assert not unverified
+
+
+def test_fr45_each_shipped_correction_and_steric_form_states_its_cases() -> None:
+    assert set(CORRECTION_CASES) == set(available_corrections())
+    for name, by_property in CORRECTION_CASES.items():
+        assert set(by_property) == set(CORRECTION_PROPERTIES), name
+        assert all(by_property.values()), name
+    assert set(STERIC_CASES) == set(steric.STERIC_MODELS.names()) - {NO_STERIC_MODEL}
+    assert all(STERIC_CASES.values())
+
+
+def test_fr45_the_ledger_measures_every_stated_case_and_no_other() -> None:
+    stated = {
+        term.verified_by
+        for name in registry.MODELS.names()
+        for term in registry.declaration(name).kernel_terms
+    }
+    stated |= {
+        case
+        for by_property in CORRECTION_CASES.values()
+        for cases in by_property.values()
+        for case in cases
+    }
+    stated |= {case for cases in STERIC_CASES.values() for case in cases}
+    stated |= set(ESTIMATE_CASES)
+    measured = {each.case for each in read_ledger(LEDGER).measurements}
+    assert not stated - measured, f"stated but not measured: {sorted(stated - measured)}"
+    assert not measured - stated, f"measured but stated by nothing: {sorted(measured - stated)}"
 
 
 def _added(name: str, case: str = "a test of my own") -> KernelTerm:
@@ -248,18 +309,41 @@ def _added(name: str, case: str = "a test of my own") -> KernelTerm:
 
 
 @pytest.fixture
-def isolated(monkeypatch: pytest.MonkeyPatch) -> ExtensionState:
+def isolated(monkeypatch: pytest.MonkeyPatch) -> Iterator[ExtensionState]:
     state = ExtensionState(list)
     monkeypatch.setattr(extensions, "_STATE", state)
-    monkeypatch.setattr(registry, "_REGISTRY", dict(registry._REGISTRY))
     monkeypatch.setattr(registry, "_COUPLED_ARGUMENTS", dict(registry._COUPLED_ARGUMENTS))
-    return state
+    with registry.MODELS.scoped():
+        yield state
 
 
 def _declared() -> Registrar:
     registrar = Registrar(PACKAGE, VERSION, "e = nanopnp_test_ext:register")
     registrar.written_for(Registrar.API_VERSION)
     return registrar
+
+
+def _summary(context: object) -> object:
+    return {"studies": []}
+
+
+def _rename(context: object, name: str) -> object:
+    return name
+
+
+def test_fr40_a_workbench_plugin_is_recorded_keyed_by_its_handlers(
+    isolated: ExtensionState, tmp_path: Path
+) -> None:
+    with plugins.WORKBENCH_PLUGINS.scoped():
+        _declared().workbench_plugin(
+            "probe", tmp_path, api=0, reads={"summary": _summary}, writes={"rename": _rename}
+        )
+        (plugin,) = plugins.WORKBENCH_PLUGINS.items()
+    assert plugin[1].package == PACKAGE and plugin[1].folder == tmp_path
+    assert set(plugin[1].reads) == {"summary"} and set(plugin[1].writes) == {"rename"}
+    (made,) = isolated.registrations()
+    assert (made.kind, made.name) == ("workbench_plugin", "probe")
+    assert made.digest == handed_digest(_summary, _rename)
 
 
 def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: ExtensionState) -> None:
@@ -278,7 +362,7 @@ def test_fr40_a_variant_appends_its_terms_to_a_coupled_model(isolated: Extension
 
 
 PNP_CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: interface
 inputs:
   mesh: {path: absent.msh, format: msh41}
@@ -403,9 +487,11 @@ def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path
     in_force = {
         name: case or "unverified"
         for name, case in VERIFIED_BY["epnp-ns"].items()
-        # PHY-23's two terms are off by default; the case is unstabilised and pins no pressure.
+        # PHY-23's two terms and PHY-07's density continuity are off by default; the case is
+        # unstabilised and pins no pressure.
         if name
         not in {
+            "Density continuity",
             "Dielectric decrement",
             "Dielectric-gradient force",
             "Pressure constraint",
@@ -413,4 +499,215 @@ def test_fr45_the_manifest_lists_each_term_in_force_with_its_case(tmp_path: Path
         }
     }
     assert terms == in_force
-    assert terms["Variable density"] == "unverified"
+    assert "unverified" not in terms.values()
+
+
+def _built_with_a_door() -> list[tuple[str, str]]:
+    # Every registry a module of the package builds at module scope with a door, by AST.
+    root = Path(nanopnp.__file__).resolve().parent
+    found: list[tuple[str, str]] = []
+    for path in sorted(root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in tree.body:
+            value = node.value if isinstance(node, ast.Assign | ast.AnnAssign) else None
+            if not (
+                isinstance(value, ast.Call)
+                and isinstance(value.func, ast.Name)
+                and value.func.id == "Registry"
+                and any(keyword.arg == "door" for keyword in value.keywords)
+            ):
+                continue
+            target = node.targets[0] if isinstance(node, ast.Assign) else node.target
+            assert isinstance(target, ast.Name)
+            module = ".".join(("nanopnp", *path.relative_to(root).with_suffix("").parts))
+            found.append((module, target.id))
+    return found
+
+
+def _recorded_kinds() -> set[str]:
+    source = Path(inspect.getfile(Registrar)).read_text(encoding="utf-8")
+    return {
+        node.args[0].value
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "_record"
+        and node.args
+        and isinstance(node.args[0], ast.Constant)
+    }
+
+
+def test_fr25_every_registry_with_a_door_is_read_by_the_case_check_and_the_record() -> None:
+    built = _built_with_a_door()
+    recorded = (*REGISTRIES, *WALK_RECORDED)
+    assert len(built) == len(recorded)
+    for module, name in built:
+        assert getattr(importlib.import_module(module), name) in recorded, (module, name)
+    kinds = _recorded_kinds()
+    for each in recorded:
+        assert each.door in kinds, each.noun
+        for path in each.case_paths:
+            field_at(path)
+
+
+def _selecting(document: BaseModel, path: str, value: str) -> BaseModel:
+    head, _, rest = path.partition(".")
+    child = getattr(document, head)
+    new = _selecting(child, rest, value) if rest else [value] if isinstance(child, list) else value
+    return document.model_copy(update={head: new})
+
+
+def _register_through(registrar: Registrar, door: str, name: str) -> None:
+    pnp = registry.declaration("pnp")
+    doors: dict[str, Callable[[], None]] = {
+        "model": lambda: registrar.model(
+            name, registry.coupled_builder(name, pnp.kernel_terms, flow=False), pnp
+        ),
+        "correction_model": lambda: registrar.correction_model(
+            name, corrections.CORRECTION_MODELS.get("none")
+        ),
+        "steric_model": lambda: registrar.steric_model(name, steric.steric_form("borukhov")),
+        "stabilisation": lambda: registrar.stabilisation(name, stabilisation.NoStabilisation),
+        "solver": lambda: registrar.solver(name, linear.UmfpackSolver),
+        "mesher": lambda: registrar.mesher(name, meshers.NetgenMesher),
+        "output": lambda: registrar.output(name, needs={"transport"}),
+        "pore_shape": lambda: registrar.pore_shape(
+            name, lambda parameters, thickness_nm: [], parameters=("radius_nm",)
+        ),
+        "charge_form": lambda: registrar.charge_form(
+            name, fields.CHARGE_FORMS.get("uniform").builder
+        ),
+    }
+    doors[door]()
+
+
+@pytest.mark.parametrize("door", [each.door for each in REGISTRIES])
+def test_fr25_an_extension_selected_at_each_registry_path_is_in_the_case_record(
+    monkeypatch: pytest.MonkeyPatch, door: str
+) -> None:
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    (chosen,) = [each for each in REGISTRIES if each.door == door]
+    name = f"probe-{door.replace('_', '-')}"
+    document = loads_case(QUICKSTART.read_text(encoding="utf-8"))
+    if door == "charge_form":
+        # The quick-start case supplies no charge, so a form of the library's stands in first.
+        form = ChargeForm(
+            name="gaussian_ring",
+            quantity="areal_charge_density",
+            origin_nm=(0.0, 0.0),
+            spacing_nm=(0.1, 0.1),
+            shape=(2, 2),
+        )
+        inputs = document.inputs.model_copy(update={"charge": SuppliedCharge(form=form)})
+        document = document.model_copy(update={"inputs": inputs})
+    with contextlib.ExitStack() as stack:
+        for each in REGISTRIES:
+            stack.enter_context(each.scoped())
+        _register_through(_declared(), door, name)
+        selected = _selecting(document, chosen.case_paths[0], name)
+        found = {(each.kind, each.name) for each in case_module._extensions(selected)}
+    assert (door, name) in found
+
+
+def _elements(mesh: Artefact) -> dict[str, object]:
+    return {"keys": sorted(mesh.summary)}
+
+
+@pytest.fixture
+def installed_stage(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    monkeypatch.setattr(extensions, "_STATE", ExtensionState(list))
+    with extension.INSTALLED_STAGES.scoped():
+        _declared().stage(_elements, name="elements")
+        yield "elements"
+
+
+def test_fr27_an_installed_stage_is_in_every_walk_and_the_forecasts_order(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    case = Case.load(QUICKSTART)
+    document = loads_case(QUICKSTART.read_text(encoding="utf-8"))
+    resolved = resolve(document, base=QUICKSTART.parent)
+    store = Store(tmp_path / "store")
+    assert installed_stage in run_module.selected_stages(resolved, None)
+    assert installed_stage in run_module._keying_walk(resolved, store, None).own
+    assert installed_stage in Session(store.root, write=False).run(case, upto="elements").artefacts
+    assert "mesh" in run_module.stage_inputs(document, installed_stage, store=store).upstream
+    assert forecast_module._order([{"mesh": None, installed_stage: None}], None) == [
+        "mesh",
+        installed_stage,
+    ]
+
+
+def test_fr25_an_installed_stage_a_run_walks_is_named_in_its_manifest_and_keys_no_solve(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    run = Session(tmp_path / "store", write=False).run(Case.load(QUICKSTART), upto="elements")
+    named = [(each["kind"], each["name"]) for each in run.manifest.inputs["extensions"]]
+    assert named == [("stage", installed_stage)]
+    assert resolve(loads_case(QUICKSTART.read_text(encoding="utf-8"))).extensions == ()
+
+
+def test_fr27_an_installed_stage_walks_before_a_sessions_own_which_reads_it(
+    installed_stage: str, tmp_path: Path
+) -> None:
+    def tally(elements: Artefact) -> dict[str, object]:
+        return {"count": len(elements.summary["keys"])}
+
+    session = Session(tmp_path / "store", write=False)
+    session.register_stage(tally)
+    names = [info.name for info in session.stages]
+    assert names[-2:] == [installed_stage, "tally"]
+    assert session.own_stages["tally"].number == 1 + next(
+        info.number for info in session.stages if info.name == installed_stage
+    )
+    with pytest.raises(InvalidValueError, match="installed package"):
+        session.register_stage(_elements, name=installed_stage)
+
+
+def test_fr27_the_stage_door_refuses_a_pipeline_stages_name(isolated: ExtensionState) -> None:
+    # An installed stage under a pipeline stage's name would stand in for it in every walk.
+    with (
+        extension.INSTALLED_STAGES.scoped(),
+        pytest.raises(InvalidValueError, match="stage of the pipeline"),
+    ):
+        _declared().stage(_elements, name="mesh")
+
+
+def test_qr08_a_reproduction_reports_an_extension_that_moved_and_refuses_one_absent(
+    isolated: ExtensionState,
+) -> None:
+    with linear.SOLVERS.scoped():
+        _declared().solver("probe-solver", linear.UmfpackSolver)
+        loaded = extensions.used("solver", "probe-solver")
+        assert loaded is not None
+        same = loaded.summary()
+
+        def manifest(**moved: str) -> dict[str, object]:
+            return {"inputs": {"extensions": [{**same, **moved}]}}
+
+        assert check_extensions(manifest()) == ()
+        (version,) = check_extensions(manifest(version="9.9.9"))
+        assert version.key == "extensions.solver.probe-solver"
+        (digest,) = check_extensions(manifest(digest="0" * 64))
+        assert digest.current == {
+            "package": PACKAGE,
+            "version": VERSION,
+            "digest": loaded.digest,
+        }
+        with pytest.raises(ReproductionError, match=f"'absent' of {PACKAGE} {VERSION}"):
+            check_extensions(manifest(name="absent"))
+
+
+def test_qr08_a_moved_extension_excuses_only_the_hashes_its_record_keys(
+    installed_stage: str,
+) -> None:
+    # Excusing every stage would hide a region or a mesh that drifted for another reason.
+    def moved(kind: str, name: str) -> EnvironmentDrift:
+        return EnvironmentDrift(key=f"extensions.{kind}.{name}", recorded={}, current={})
+
+    solver = reproduce_module._keyed_by([moved("solver", "probe-solver")])
+    assert {"solve", "qoi", "report"} <= solver
+    assert solver.isdisjoint({"case", "region", "mesh", "charge", "materials", installed_stage})
+    shape = reproduce_module._keyed_by([moved("pore_shape", "cone")])
+    assert {"region", "mesh", "solve", installed_stage} <= shape
+    assert reproduce_module._keyed_by([moved("stage", installed_stage)]) == {installed_stage}

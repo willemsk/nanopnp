@@ -19,7 +19,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics import kernel
 from nanopnp.physics.coupled import COUPLED_TERMS
 from nanopnp.physics.coupled_model import CoupledModel
-from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.physics.terms import EPNP_NS_TERMS
 from nanopnp.pipeline.case import resolve
 
@@ -36,6 +36,7 @@ UNDER: dict[str, tuple[str, ...]] = {
     "Inertia": ("flow", "inertia"),
     "Velocity continuity": ("flow",),
     "Variable density": ("flow", "variable_density"),
+    "Density continuity": ("flow", "variable_density", "density_continuity"),
     "Body force": ("flow",),
     "Dielectric-gradient force": ("flow", "dielectric_gradient_forces"),
     "Corrections": (),
@@ -118,6 +119,9 @@ def test_ver82_phy23_the_model_assembles_both_terms_with_the_switch_and_neither_
         CoupledModel(electrolyte=electrolyte, flow=False, dielectric_gradient_forces=True)
     with pytest.raises(InvalidValueError, match="log branch"):
         CoupledModel(electrolyte=electrolyte, dielectric_gradient_forces=True, log_variables=True)
+    for partner in ("flow", "variable_density"):
+        with pytest.raises(InvalidValueError, match=partner):
+            CoupledModel(electrolyte=electrolyte, density_continuity=True, **{partner: False})  # type: ignore[arg-type]
 
 
 def _assigned(document: CaseDocument, path: str, value: object) -> CaseDocument:
@@ -163,23 +167,25 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
         for relation in (*record.requires, *record.excludes):
             assert relation.switch in names, (record.name, relation)
     assert deviations(VALIDATED_DEFAULT_CASE) == ()
-    for model in registered_models():
+    for model in MODELS.names():
         assert sorted(declaration(model).switches) == sorted(names), model
 
 
 # Recorded on the tree before the key existed (WP6.11's plan, item 2).
-DEFAULT_CASE_HASH = "fddada5f03d5e951e54a95804e19f2006f056412c4b4a7d9ae86d08d9fed071c"
+DEFAULT_CASE_HASH = "d3fff55de5382704bbadd3ee4938711297cb328438dc2506ce696f48fd8d926f"
 
 
-def test_ver82_an_unset_log_key_moves_no_case_hash_and_no_model_option() -> None:
+@pytest.mark.parametrize("path", ["numerics.log_variables", "physics.density_continuity"])
+def test_ver82_an_unset_key_moves_no_case_hash_and_no_model_option(path: str) -> None:
     assert CaseArtefact(VALIDATED_DEFAULT_CASE).hash == DEFAULT_CASE_HASH
     single = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
     single = _assigned(single, "numerics.continuation", "none")
+    block, name = path.split(".")
     for value in (False, True):
-        document = _assigned(single, "numerics.log_variables", value)
+        document = _assigned(single, path, value)
         parameters = CaseArtefact(document).parameters
-        assert ("log_variables" in parameters["numerics"]) is value
+        assert (name in parameters[block]) is value
         options = resolve(document).model_options
-        assert ("log_variables" in options) is value
+        assert (name in options) is value
         if value:
-            assert options["log_variables"] is True
+            assert options[name] is True

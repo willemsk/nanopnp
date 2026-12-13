@@ -8,8 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, InvalidValueError, NanopnpError, listed, numbered
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.region import RegionRecord
@@ -17,7 +16,7 @@ from nanopnp.io.case import SuppliedArtefact
 from nanopnp.mesh.adapter import write_msh41
 from nanopnp.mesh.idealised import idealised_parameters, mesh_idealised
 from nanopnp.mesh.ingest import IngestedMesh, ingest
-from nanopnp.mesh.meshers import create_mesher
+from nanopnp.mesh.meshers import MESHERS, create_mesher
 from nanopnp.mesh.sizing import (
     EXCLUSION_SIZE,
     GATE_CONSTANTS,
@@ -52,6 +51,8 @@ class WallSizeGateError(NanopnpError):
 
     exit_code = EXIT_GATE
 
+    rule = ("FR-10", "§5.3.1")
+
     def __init__(
         self,
         criterion: str,
@@ -61,16 +62,20 @@ class WallSizeGateError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
+        numbers: Mapping[str, float] | None = None,
     ) -> None:
         self.criterion = criterion
+        self.numbers = numbered(numbers)
         self.measured = measured
         self.threshold = threshold
         self.where = where
         super().__init__(
-            f"stage 6 wall-size gate, {criterion}: {measured}, against {threshold}, {where} "
-            "(section 5.3.1 NOTE on numerics.mesh, FR-10)",
+            f"Stage 6 wall-size gate, {criterion}: {measured}, {where}. The gate asks for "
+            f"{threshold}. The wall segments must keep within their size bounds.",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 
@@ -105,10 +110,10 @@ def wall_statistics(data: MeshData, target_nm: float) -> WallStatistics:
     # MeshData refuses a group no edge uses, so a mesh without wall segments has no wall group.
     if "wall" not in data.boundaries:
         raise WallSizeGateError(
-            "wall segments",
-            "none",
-            "at least one",
-            f"the mesh has no wall group; its groups are {list(data.boundaries)}",
+            criterion="wall segments",
+            measured="none",
+            threshold="at least one",
+            where=f"as the mesh has no wall group among its groups {listed(data.boundaries)}",
         )
     segments = data.edges_of("wall")
     ends = data.vertices[segments]
@@ -131,22 +136,42 @@ def check_wall_size(statistics: WallStatistics) -> None:
     target = statistics.target_nm
     r_mid, z_mid = statistics.longest_midpoint_nm
     where = (
-        f"the longest being wall segment {statistics.longest} of {statistics.count}, midpoint "
+        f"longest segment {statistics.longest} of {statistics.count} at "
         f"(r, z) = ({r_mid:.4f}, {z_mid:.4f}) nm"
     )
     if not statistics.mean_ratio <= WALL_MEAN_BOUND:
         raise WallSizeGateError(
-            "mean wall segment length",
-            f"{statistics.mean_ratio * target:.5f} nm, {statistics.mean_ratio:.3f} x the target",
-            f"{WALL_MEAN_BOUND} x the {target:.5f} nm target",
-            where,
+            criterion="mean wall segment length",
+            measured=(
+                f"{statistics.mean_ratio * target:.5f} nm, {statistics.mean_ratio:.3f} x target"
+            ),
+            threshold=f"at most {WALL_MEAN_BOUND} x the {target:.5f} nm target",
+            where=where,
+            numbers={
+                "length_nm": statistics.mean_ratio * target,
+                "target_nm": target,
+                "ratio": statistics.mean_ratio,
+                "bound": WALL_MEAN_BOUND,
+                "r_nm": r_mid,
+                "z_nm": z_mid,
+            },
         )
     if not statistics.max_ratio <= WALL_MAX_BOUND:
         raise WallSizeGateError(
-            "longest wall segment",
-            f"{statistics.max_ratio * target:.5f} nm, {statistics.max_ratio:.3f} x the target",
-            f"{WALL_MAX_BOUND} x the {target:.5f} nm target",
-            where,
+            criterion="longest wall segment",
+            measured=(
+                f"{statistics.max_ratio * target:.5f} nm, {statistics.max_ratio:.3f} x target"
+            ),
+            threshold=f"at most {WALL_MAX_BOUND} x the {target:.5f} nm target",
+            where=where,
+            numbers={
+                "length_nm": statistics.max_ratio * target,
+                "target_nm": target,
+                "ratio": statistics.max_ratio,
+                "bound": WALL_MAX_BOUND,
+                "r_nm": r_mid,
+                "z_nm": z_mid,
+            },
         )
 
 
@@ -158,8 +183,8 @@ def sizing_parameters(
     clash = sorted(set(settings) & COMMON_RECIPE_KEYS)
     if clash:
         raise InvalidValueError(
-            f"mesher {backend!r} returns settings {', '.join(clash)}, which the common stage-6 "
-            "recipe already keys; a mesher's settings carry only its own entries"
+            f"The mesher {backend!r} returns the settings {', '.join(clash)}, which the common "
+            "stage-6 recipe already keys. A mesher's settings carry only its own entries."
         )
     recipe: dict[str, Canonicalisable] = {
         "backend": backend,
@@ -171,7 +196,7 @@ def sizing_parameters(
     }
     if exclusion:
         recipe["exclusion"] = EXCLUSION_SIZE
-    registration = extensions.used("mesher", backend)
+    registration = MESHERS.used(backend)
     if registration is not None:
         # An installed mesher's code and version key its meshes, as they key the solve; the
         # library's own keys none of its code.
@@ -247,10 +272,12 @@ def idealised_recipe(resolved: ResolvedCase) -> tuple[WallSize, float, dict[str,
 def _warn_if_coarse(wall: WallSize) -> None:
     if wall.coarser_than_num30:
         logger.warning(
-            "the wall size %.4f nm is coarser than NUM-30's lambda_D/5 = %.4f nm; recorded, "
-            "not refused (section 5.3.1 NOTE on numerics.mesh)",
+            # §5.3.1
+            "The wall size %.4f nm is coarser than lambda_D/5 = %.4f nm. The run "
+            "records it and goes on.",
             wall.wall_h_nm,
             wall.debye_target_nm,
+            extra={"rule": ("NUM-30",)},
         )
 
 

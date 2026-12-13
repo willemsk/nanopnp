@@ -20,10 +20,11 @@ from nanopnp.gui.web.chart import Axis as ChartAxis
 from nanopnp.gui.web.chart import Band as ChartBand
 from nanopnp.gui.web.chart import Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES
-from nanopnp.gui.web.queue import Entry, Queue
+from nanopnp.gui.web.queue import Cause, Entry, Queue, cause_of
 from nanopnp.io.artefact import SWEEP_SCHEMA
-from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import FOLDERS, RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER, ItemKind
+from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.plot.data import NewtonRung, newton_history
 from nanopnp.sweep.collect import collect
@@ -33,6 +34,7 @@ from nanopnp.sweep.plan import build_plan, read_plan, write_plan
 __all__ = [
     "OTHER_SOLVE_NOTE",
     "RUNG_COLUMNS",
+    "RUNS_TOOL",
     "SERVED_NOTE",
     "convergence_chart",
     "queue_rebuild",
@@ -59,9 +61,12 @@ RUNG_COLUMNS: list[dict[str, str]] = [
 ]
 """The columns of a run's rung table."""
 
+RUNS_TOOL = "study:runs"
+"""The tool a run's line in the queue opens under its study: Study's Runs."""
+
 _CLOSED = {"residual": "residual test", "update": "update test", "": "—"}
 
-_AXES = ("Newton step", "residual and relative update")
+_AXES = ("Newton step", "Residual, update")
 
 
 def _request(
@@ -96,9 +101,15 @@ def _queued(
     process = SolverProcess(request)
     control = RunControl(process=process)
     entry = queue.add(
-        label, start=process.start, cancel=process.cancel, run=control.model, after=after
+        label,
+        start=process.start,
+        cancel=process.cancel,
+        run=control.model,
+        after=after,
     )
     entry.study = study
+    entry.item = f"study/{study}"
+    entry.tool = RUNS_TOOL
     # Called by the queue as the entry ends, so a member dropped unstarted counts as one ended.
     entry.then = then
 
@@ -109,7 +120,7 @@ def _queued(
         nonlocal copied, shown
         model = control.poll()
         for line in model.log[copied:]:
-            queue.say(f"{label}: {line}")
+            queue.say(f"{label}: {line}", entry)
         copied = len(model.log)
         progress = model.progress_line()
         if progress != shown:
@@ -117,7 +128,11 @@ def _queued(
             queue.moved += 1
         if not model.settled or entry.ended:
             return
-        queue.set(entry, "done" if model.state == "finished" else "failed")
+        if model.state == "finished":
+            queue.set(entry, "done")
+        else:
+            cause: Cause = "dropped" if model.state == "cancelled" else cause_of(model.exit_code)
+            queue.set(entry, "failed", cause)
 
     entry.poll = poll
     return entry
@@ -128,12 +143,14 @@ def queue_run(
 ) -> Entry:
     """Queue a study's walk, which writes its record into ``runs/<study>/``.
 
-    It starts when the queue has a slot, its solve pinned to ``threads``.
+    It starts when the queue has a slot, its solve pinned to ``threads``. A whole walk is one of
+    the study's runs, which Study's *Runs* counts and the queue's line names by its place there.
     """
     request = _request(project, project.path("study", study), threads=threads, upto=upto)
     entry = _queued(
         queue, f"{study} run" if upto is None else f"{study} to {upto}", request, study=study
     )
+    entry.counted = upto is None
     queue.pump()
     return entry
 
@@ -244,6 +261,7 @@ def queue_sweep(
         request = _request(project, plan_file, threads=threads, plan=plan_file, index=point.index)
         label = sweep_label(study, point.index, total)
         entry = _queued(queue, label, request, after=after, then=gather, study=study)
+        entry.point = True
         entries.append(entry)
         earlier.setdefault(point.wave, []).append(entry)
     queue.pump()
@@ -278,14 +296,13 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
         The project's store, read before the one the record names: a project moved or copied
         keeps its store and its records' old folder.
     """
-    record = json.loads((directory / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    artefacts = record.get("artefacts")
-    solve = artefacts.get("solve") if isinstance(artefacts, dict) else None
-    root = record.get("store")
-    if not isinstance(solve, dict):
+    record = read_record(directory)
+    solve = record.artefacts.get("solve")
+    root = record.store
+    if solve is None:
         return None
-    stores = [*([store] if store is not None else []), *([Store(Path(str(root)))] if root else [])]
-    schema, digest = str(solve["schema"]), str(solve["hash"])
+    stores = [*([store] if store is not None else []), *([Store(Path(root))] if root else [])]
+    schema, digest = solve.schema_, solve.hash
     artefact = next(
         (found for each in stores if (found := each.get(schema, digest, mark=False)) is not None),
         None,
@@ -322,13 +339,9 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
             )
     model.settle(finished=True)
     model.count_omitted()
-    stages = record.get("stages")
     if not _made_by(rungs, directory):
         model.note = OTHER_SOLVE_NOTE
-    elif isinstance(stages, list) and any(
-        isinstance(entry, dict) and entry.get("stage") == "solve" and entry.get("cached")
-        for entry in stages
-    ):
+    elif any(stage.name == "solve" and stage.cached for stage in record.stages):
         model.note = SERVED_NOTE
     return model
 
@@ -362,6 +375,16 @@ def _made_by(rungs: Sequence[NewtonRung], directory: Path) -> bool:
         if entry.get("rung") != rung.name or steps != len(rung.iteration):
             return False
     return True
+
+
+# The least of 1, 2 and 5 times a power of ten that spans ``span`` in at most ``most`` steps.
+def _nice_step(span: float, most: int) -> int:
+    power = 1
+    while True:
+        for factor in (1, 2, 5):
+            if span / (factor * power) <= most:
+                return factor * power
+        power *= 10
 
 
 def convergence_chart(model: ConvergenceModel) -> Chart:
@@ -404,7 +427,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
                 x.append(at)
                 y.append(value)
         series.append(Series(kind, title, tuple(x), tuple(y), colour, dash, marks=True))
-    step = max(1, math.ceil((x_high - x_low) / 8))
+    step = _nice_step(x_high - x_low, 8)
     panel = Panel(
         ChartAxis(
             x_label,

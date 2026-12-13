@@ -466,9 +466,9 @@ def test_fr39_a_model_built_alone_keys_as_its_study_walk(protonated_2wcd, tmp_pa
         found = keyed_walk(resolve(case, base=case.source.base), store=store, planned=set())
         return {name: found[name].hash for name in ("structure", "protonation")}
 
-    alone = project.build_case("molecular", model)
+    alone = project.models.build_case("molecular", model)
     assert BUILD_UPTO["molecular"] == "protonation"
-    walked = project.study(study)
+    walked = project.studies.case(study)
     assert alone.boundary_conditions.bias_V != walked.boundary_conditions.bias_V, (
         "the build layer differs from the study, so equal keys are not equal cases"
     )
@@ -478,4 +478,4 @@ def test_fr39_a_model_built_alone_keys_as_its_study_walk(protonated_2wcd, tmp_pa
         "protonation": protonated_2wcd.protonation,
     }
     # The clean-up keeps a model's built stages though no run record names them.
-    assert set(identities(alone).values()) <= project.kept_artefacts()
+    assert set(identities(alone).values()) <= project.storage.kept()

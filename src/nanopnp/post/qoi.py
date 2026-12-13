@@ -7,27 +7,30 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from nanopnp.core.constants import FARADAY
 from nanopnp.core.errors import EXIT_GATE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.typing import AssembledForm, Expression, GridFunction, Option
 from nanopnp.io.vocabulary import concentration_field_name
 from nanopnp.numerics.gates import FieldSampler
-from nanopnp.numerics.measures import TWO_PI, Measures
+from nanopnp.numerics.measures import AXISYMMETRIC, TWO_PI, Measures
 from nanopnp.physics import kernel
 from nanopnp.physics.coefficients import species_concentrations_SI
 from nanopnp.physics.coupled import coupled_slots
 from nanopnp.physics.interface import ModelSolution, TransportModel
-from nanopnp.physics.registry import transport_model
+from nanopnp.physics.registry import solves_transport, transport_model
 from nanopnp.physics.stabilisation import TRANSPORT_SLOTS
 from nanopnp.post.reaction_flux import boundary_reaction_flux
 
 __all__ = [
     "ROUTE_AGREEMENT_TOLERANCE",
+    "TRANSPORT_NUMBER_FLOOR",
     "TWO_PI",
     "QuantitiesOfInterest",
     "RouteAgreement",
     "RouteDisagreementError",
     "cis_referenced_bias",
     "conductance",
+    "current_densities",
     "extract",
     "indicator_currents",
     "indicator_eof",
@@ -35,7 +38,7 @@ __all__ = [
     "rectification",
     "rectification_ratio",
     "report_clamp_activations",
-    "summarise",
+    "resolved_transport_number",
     "total_current",
     "transport_number",
 ]
@@ -44,6 +47,10 @@ logger = logging.getLogger(__name__)
 
 # NUM-26's declared tolerance, relative: below the |RR - 1| of order 0.1 it protects.
 ROUTE_AGREEMENT_TOLERANCE = 1.0e-3
+
+# NUM-27's NOTE on unequal reservoirs: the route check holds the total to this fraction of the
+# species currents, so a total below it is not resolved and t+ = I+/I has no value there.
+TRANSPORT_NUMBER_FLOOR = ROUTE_AGREEMENT_TOLERANCE
 
 
 class RouteDisagreementError(NanopnpError):
@@ -61,21 +68,85 @@ def _check_indicator_matches(
 ) -> None:
     if indicator.space.mesh is not solution.space.mesh:
         raise InvalidValueError(
-            "the indicator was built on a different mesh from the solution; grad(psi) would "
-            "then be evaluated outside its own domain, which returns a plausible number "
-            "rather than raising"
+            "The indicator was built on a different mesh from the solution. grad(psi) is then "
+            "evaluated outside its own domain, which returns a plausible number rather than "
+            "raising."
         )
     order = int(indicator.space.globalorder)
     if order != model.order:
         raise InvalidValueError(
-            f"the indicator is order {order} but {model.name!r} solves at order {model.order}; "
-            "grad(psi) would be represented in a coarser space than the flux it is integrated "
-            "against, and the two routes of NUM-26 would no longer test the same discretisation"
+            f"The indicator is order {order}, but {model.name!r} solves at order {model.order}. "
+            "grad(psi) is then represented in a coarser space than the flux it is integrated "
+            "against. The two current routes then no longer test the same discretisation.",
+            rule=("NUM-26",),
         )
 
 
 def _functions(solution: ModelSolution) -> dict[str, Expression]:
     return {field.name: solution.component(field.name) for field in solution.model.fields}
+
+
+def _context(
+    solution: ModelSolution,
+    model: TransportModel,
+    measures: Measures,
+    functions: Mapping[str, Expression],
+    distance: Expression,
+    *,
+    tests: Mapping[str, Expression] | None = None,
+) -> kernel.Context:
+    return model.context(
+        solution.space.mesh,
+        measures,
+        trial=functions,
+        tests=tests,
+        wall_distance_nm=distance,
+        solid_fraction=solution.solid_fraction,
+        solid_fraction_gradient=solution.solid_fraction_gradient,
+    )
+
+
+def _slots(
+    model: TransportModel, functions: Mapping[str, Expression]
+) -> dict[tuple[str, str | None], kernel.Slot]:
+    return {
+        (slot.family, slot.species): slot
+        for slot in coupled_slots(model.species, functions, None, ())
+    }
+
+
+def current_densities(solution: ModelSolution) -> dict[str, Expression]:
+    """Return each species' current density in A/m^2, by the flux bracket the residual assembles.
+
+    Each is ``z_i F`` times the species' flux, the negated sum of its flux slot's contributions
+    with every term in force and no stabilisation, zero where no term adds to the slot; empty for
+    a model that solves no transport.
+    """
+    import ngsolve as ngs
+
+    if not solves_transport(solution.model) or not solution.model.species:
+        return {}
+    model = _coupled(solution)
+    functions = _functions(solution)
+    context = _context(
+        solution,
+        model,
+        AXISYMMETRIC.at_order(model.order),
+        functions,
+        solution.wall_distance_nm,
+    )
+    slots = _slots(model, functions)
+    densities: dict[str, Expression] = {}
+    for name in model.species:
+        flux = kernel.contributions(context.terms, slots[(kernel.FLUX, name)], context)
+        if flux is None:
+            # The residual assembles no flux for the species; a field per species keeps the
+            # fields file's rule that each concentration has its density.
+            densities[name] = ngs.CoefficientFunction((0.0, 0.0))
+            continue
+        valence = float(model.electrolyte.ion(name).valence)
+        densities[name] = -(valence * FARADAY * model.scales.flux_mol_m2_s) * flux
+    return densities
 
 
 def _indicator_integrals(
@@ -88,19 +159,15 @@ def _indicator_integrals(
     model = _coupled(solution)
     mesh = solution.space.mesh
     functions = _functions(solution)
-    context = model.context(
-        mesh,
+    context = _context(
+        solution,
+        model,
         measures,
-        trial=functions,
+        functions,
+        distance,
         tests={concentration_field_name(name): indicator for name in model.species},
-        wall_distance_nm=distance,
-        solid_fraction=solution.solid_fraction,
-        solid_fraction_gradient=solution.solid_fraction_gradient,
     )
-    slots = {
-        (slot.family, slot.species): slot
-        for slot in coupled_slots(model.species, functions, None, ())
-    }
+    slots = _slots(model, functions)
     scale = measures.azimuthal_factor * model.scales.current_A
     currents: dict[str, float] = {}
     for name in model.species:
@@ -185,8 +252,8 @@ def indicator_eof(solution: ModelSolution, measures: Measures, indicator: GridFu
     model = _coupled(solution)
     if not model.flow:
         raise InvalidValueError(
-            f"{model.name!r} solves no flow block, so it has no Q_EOF to report; enable the "
-            "flow or read the current only",
+            f"{model.name!r} solves no flow block, so it has no Q_EOF to report. Enable the "
+            "flow, or read the current only.",
             case_paths=("physics.model",),
         )
     _check_indicator_matches(solution, model, indicator)
@@ -225,8 +292,9 @@ def reaction_flux_currents(
     model = _coupled(solution)
     if solution.residual is None:
         raise InvalidValueError(
-            "this solution carries no residual form, so the NUM-25 reaction flux cannot be "
-            "taken from it; solve through the model's own solve, which records it"
+            "This solution carries no residual form, so the reaction flux cannot be taken "
+            "from it. Solve through the model's own solve, which records it.",
+            rule=("NUM-25",),
         )
     names = [field.name for field in model.fields]
     scale = measures.azimuthal_factor * model.scales.current_A
@@ -261,22 +329,51 @@ def transport_number(currents: Mapping[str, float], cations: Iterable[str]) -> f
     ComputedValueError
         If the total current vanishes.
     """
-    unknown = sorted(set(cations) - set(currents))
-    if unknown:
-        raise InvalidValueError(
-            f"no current for {', '.join(unknown)}; the currents are for "
-            f"{', '.join(sorted(currents))}"
-        )
+    cation_A = _cation_current(currents, cations)
     total = total_current(currents)
     if total == 0.0:
-        raise ComputedValueError("the transport number is undefined at zero total current")
-    return math.fsum(currents[name] for name in cations) / total
+        raise ComputedValueError("The transport number is undefined at zero total current.")
+    return cation_A / total
+
+
+def _cation_current(currents: Mapping[str, float], cations: Iterable[str]) -> float:
+    named = list(cations)
+    unknown = sorted(set(named) - set(currents))
+    if unknown:
+        raise InvalidValueError(
+            f"There is no current for {', '.join(unknown)}. The currents are for "
+            f"{', '.join(sorted(currents))}."
+        )
+    return math.fsum(currents[name] for name in named)
+
+
+def resolved_transport_number(
+    currents: Mapping[str, float],
+    cations: Iterable[str],
+    *,
+    floor: float = TRANSPORT_NUMBER_FLOOR,
+) -> float | None:
+    """Return ``t+``, or None where the total is below ``floor`` of the summed species currents.
+
+    For differing reservoirs, where the total vanishes at the reversal potential while each
+    species still carries a current: there ``t+`` is a ratio over the solve's error in the total.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``cations`` names an unknown species.
+    """
+    cation_A = _cation_current(currents, cations)
+    total = total_current(currents)
+    if abs(total) <= floor * math.fsum(abs(value) for value in currents.values()):
+        return None
+    return cation_A / total
 
 
 def rectification_ratio(current_plus_A: float, current_minus_A: float) -> float:
     """Return the rectification ratio ``RR = |I(+V)| / |I(-V)|``."""
     if current_minus_A == 0.0:
-        raise ComputedValueError("the rectification ratio is undefined at zero reverse current")
+        raise ComputedValueError("The rectification ratio is undefined at zero reverse current.")
     return abs(current_plus_A) / abs(current_minus_A)
 
 
@@ -287,7 +384,7 @@ def cis_referenced_bias(bias_V: float, ground: str) -> float:
     if ground == "trans":
         return -bias_V
     raise InvalidValueError(
-        f"ground={ground!r} must be 'cis' or 'trans'",
+        f"ground={ground!r} must be 'cis' or 'trans'.",
         case_paths=("boundary_conditions.ground",),
     )
 
@@ -295,7 +392,7 @@ def cis_referenced_bias(bias_V: float, ground: str) -> float:
 def conductance(current_A: float, bias_V: float) -> float:
     """Return the chord conductance ``G = I / V_bias`` in siemens; refuse a zero bias."""
     if bias_V == 0.0:
-        raise InvalidValueError("the conductance is undefined at zero bias")
+        raise InvalidValueError("The conductance is undefined at zero bias.")
     return current_A / bias_V
 
 
@@ -305,13 +402,19 @@ class RouteAgreement:
 
     indicator_A: float
     reaction_A: float
+    scale_A: float | None = None
+    """The current the difference is relative to; None takes the larger of the two."""
 
     @property
     def relative_difference(self) -> float:
-        """Return ``|I_psi - I_reaction|`` over the larger magnitude, or 0 if both vanish."""
+        """Return ``|I_psi - I_reaction|`` over the scale, or 0 if it vanishes."""
         if not (math.isfinite(self.indicator_A) and math.isfinite(self.reaction_A)):
             return math.inf
-        scale = max(abs(self.indicator_A), abs(self.reaction_A))
+        scale = (
+            max(abs(self.indicator_A), abs(self.reaction_A))
+            if self.scale_A is None
+            else self.scale_A
+        )
         if scale == 0.0:
             return 0.0
         return abs(self.indicator_A - self.reaction_A) / scale
@@ -323,34 +426,43 @@ class RouteAgreement:
         if not difference <= tolerance:
             # Referencing the reaction flux to trans negates it exactly.
             opposite = (
-                "\nThe two are opposite in sign and close in magnitude, which is what "
-                "referencing the NUM-25 route to the *other* electrode looks like: psi is 1 on "
-                "cis, so the reaction flux has to be taken on cis too."
+                # NUM-25
+                " They are opposite in sign and close in magnitude. That is what a reaction "
+                "flux referenced to the *other* electrode looks like. psi is 1 on cis, "
+                "so take the reaction flux on cis too."
                 if self.indicator_A * self.reaction_A < 0.0
                 else ""
             )
             raise RouteDisagreementError(
-                f"the NUM-24 indicator current is {self.indicator_A:.6e} A and the NUM-25 "
-                f"reaction flux is {self.reaction_A:.6e} A, a relative difference of "
-                f"{difference:.3e} against a declared tolerance of {tolerance:.3e}. One of "
-                "the two is wrong; a difference of this size can manufacture or erase the "
-                f"rectification signal (NUM-23, RSK-03){opposite}"
+                f"The indicator current is {self.indicator_A:.6e} A, and the reaction flux is "
+                f"{self.reaction_A:.6e} A. Their relative difference is "
+                f"{difference:.3e}, against a declared tolerance of {tolerance:.3e}. One of the "
+                f"two is wrong.{opposite} A difference of this size can manufacture or erase the "
+                "rectification signal.",
+                rule=("NUM-24", "NUM-25", "NUM-23", "RSK-03"),
             )
         logger.debug("current routes agree to %.3e", difference)
 
     def summary(self) -> dict[str, float]:
         """Return the pair and their difference, for the manifest."""
-        return {
+        record = {
             "indicator_A": self.indicator_A,
             "reaction_A": self.reaction_A,
             "relative_difference": self.relative_difference,
         }
+        if self.scale_A is not None:
+            record["scale_A"] = self.scale_A
+        return record
 
 
 def _check_species_routes(
-    indicator: Mapping[str, float], reaction: Mapping[str, float], *, tolerance: float
+    indicator: Mapping[str, float],
+    reaction: Mapping[str, float],
+    *,
+    tolerance: float,
+    scale_A: float | None = None,
 ) -> None:
-    scale = abs(math.fsum(indicator.values()))
+    scale = abs(math.fsum(indicator.values())) if scale_A is None else scale_A
     if scale == 0.0:
         return
     for species, value in indicator.items():
@@ -359,11 +471,13 @@ def _check_species_routes(
         # ``not <=`` so that a NaN route fails.
         if not difference <= tolerance:
             raise RouteDisagreementError(
-                f"the two current routes disagree on {species!r}: the NUM-24 indicator gives "
-                f"{value:.6e} A and the NUM-25 reaction flux {other:.6e} A, a difference of "
-                f"{difference:.3e} of the total current against a declared tolerance of "
-                f"{tolerance:.3e}. The totals may still agree — two per-species errors that "
-                "cancel leave the current right and the NUM-27 transport number wrong"
+                f"The two current routes disagree on {species!r}. The indicator gives "
+                f"{value:.6e} A and the reaction flux {other:.6e} A. The "
+                f"difference is {difference:.3e} of "
+                f"{'the total' if scale_A is None else 'the scale'} current, against a declared "
+                f"tolerance of {tolerance:.3e}. The totals can still agree. Two per-species "
+                "errors that cancel leave the current right and the transport number wrong.",
+                rule=("NUM-24", "NUM-25", "NUM-27"),
             )
 
 
@@ -417,6 +531,7 @@ def extract(  # noqa: PLR0913
     load_form: AssembledForm | None = None,
     tolerance: float = ROUTE_AGREEMENT_TOLERANCE,
     check_routes: bool = True,
+    equal_reservoirs: bool = True,
 ) -> QuantitiesOfInterest:
     """Return every quantity of one converged solution, in SI units.
 
@@ -426,6 +541,11 @@ def extract(  # noqa: PLR0913
         Bias phi_trans - phi_cis, in volts; at zero bias the conductance and t+ are None.
     check_routes
         Whether to check the second route; False skips it, a recorded deviation.
+    equal_reservoirs
+        False where the reservoirs differ: the current at zero bias is then no round-off, the
+        routes are checked relative to the largest species current too, ``G`` is None, and t+
+        is None where the total is at most :data:`TRANSPORT_NUMBER_FLOOR` of the summed
+        species currents.
 
     Raises
     ------
@@ -447,32 +567,49 @@ def extract(  # noqa: PLR0913
     current = total_current(currents)
 
     # At zero bias both routes are round-off, so their relative difference is of order one.
-    equilibrium = bias_V == 0.0
+    equilibrium = bias_V == 0.0 and equal_reservoirs
+    # Unequal reservoirs: the total vanishes at E_rev while each species carries a current.
+    scale_A = (
+        None
+        if equal_reservoirs
+        else max(abs(current), *(abs(value) for value in currents.values()))
+    )
     agreement: RouteAgreement | None = None
     if check_routes and equilibrium:
+        # NUM-26 for the route check, NUM-24 for the indicator
         logger.info(
-            "zero bias: the NUM-26 route check is not applied, both currents being round-off "
-            "(%.3e A by the NUM-24 indicator)",
+            "Zero bias: the route check is not applied, both currents being round-off "
+            "(%.3e A by the domain indicator).",
             current,
         )
     elif check_routes:
         reaction = reaction_flux_currents(
             solution, boundary, measures=measures, load_form=load_form
         )
-        agreement = RouteAgreement(indicator_A=current, reaction_A=total_current(reaction))
+        agreement = RouteAgreement(
+            indicator_A=current, reaction_A=total_current(reaction), scale_A=scale_A
+        )
         agreement.check(tolerance)
         # Two errors that cancel in the sum would pass the total and invert the transport number.
-        _check_species_routes(currents, reaction, tolerance=tolerance)
+        _check_species_routes(currents, reaction, tolerance=tolerance, scale_A=scale_A)
 
     clamped = report_clamp_activations(solution, measures)
 
     cations = [ion.name for ion in model.electrolyte.species if ion.valence > 0]
+    if equilibrium:
+        transport: float | None = None
+    elif equal_reservoirs:
+        transport = transport_number(currents, cations)
+    else:
+        transport = resolved_transport_number(currents, cations)
     return QuantitiesOfInterest(
         bias_V=bias_V,
         currents_A=currents,
         current_A=current,
-        transport_number=None if equilibrium else transport_number(currents, cations),
-        conductance_S=None if equilibrium else conductance(current, bias_V),
+        transport_number=transport,
+        conductance_S=(
+            None if equilibrium or not equal_reservoirs else conductance(current, bias_V)
+        ),
         eof_m3_s=indicator_eof(solution, measures, indicator) if model.flow else None,
         agreement=agreement,
         stabilisation_currents_A=stabilisation,
@@ -503,18 +640,14 @@ def rectification(forward: QuantitiesOfInterest, reverse: QuantitiesOfInterest) 
     """Return the rectification ratio of a matched pair of opposite biases."""
     if not forward.bias_V > 0.0:
         raise InvalidValueError(
-            f"'forward' must be the positive bias: RR is |I(+V)|/|I(-V)|, so a swapped pair "
-            f"returns the reciprocal and inverts the rectification direction with no other "
-            f"symptom. Got forward={forward.bias_V} V and reverse={reverse.bias_V} V"
+            f"The biases are forward={forward.bias_V} V and reverse={reverse.bias_V} V. "
+            "'forward' must be the positive bias. RR is |I(+V)|/|I(-V)|, so a swapped pair "
+            "returns the reciprocal and inverts the rectification direction with no other "
+            "symptom."
         )
     if not forward.bias_V * reverse.bias_V < 0.0:
         raise InvalidValueError(
-            f"a rectification ratio compares opposite biases, got {forward.bias_V} V and "
-            f"{reverse.bias_V} V"
+            f"The biases are {forward.bias_V} V and {reverse.bias_V} V. A rectification ratio "
+            "compares opposite biases."
         )
     return rectification_ratio(forward.current_A, reverse.current_A)
-
-
-def summarise(quantities: Sequence[QuantitiesOfInterest]) -> list[dict[str, Option]]:
-    """Return the summaries of several operating points, for a sweep's manifest."""
-    return [point.summary() for point in quantities]

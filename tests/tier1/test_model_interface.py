@@ -25,6 +25,7 @@ from nanopnp.core.hashing import content_hash
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.io.artefact import SOLUTION_SCHEMA
 from nanopnp.io.case import CaseValidationError
+from nanopnp.io.resolved import SOLVE_ALGORITHM_REVISION
 from nanopnp.io.store import Store
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -71,24 +72,25 @@ every deviation is measured against (FR-25). Exempt from the literal rule only;
 neither may compare with a model name or name a model class."""
 
 SOLVE_HASHES = {
-    "epnp-ns": "06ca76fe4d784fee0b8807fe38463c48ef352cb56cd55f85cb8c588da458b49f",
-    "pnp-ns": "8ddd174fa485c4a12ea62298a97f1d0dcc0f1a3553f94638c45a52e289c636bf",
-    "pnp": "a64f5e0bfff5e8bab4e1a38eac38658a0c6fe06e911d94de032c0e2c7769a7c8",
-    "pb": "87fc20a545d188b213399952244ef2202d2e51eeba9e3debf051d20a9a5401dc",
-    "pb-linear": "45bbe8e49914417576c3d2fa45b06652f48e8bd0d3fff16e04722df81e417497",
+    "epnp-ns": "3fc35c2fae71943e80bac8ed4df69cd5b7870fa88b51902fdd7685b7271dc830",
+    "pnp-ns": "5f994cbbd5ac8d21241454606bd8ebad78e9753f3fc5a47eccc9a94686032c1c",
+    "pnp": "d420cb917dc066e067458e7429716ca9a88f12ef8474f20a9b2f43feddd5cd56",
+    "pb": "431d7cf162b1662082e905d8162015b12b995e509711a629fa02db37d47da9f1",
+    "pb-linear": "1f0713ebb62d717b6645a336e2c3d6b284124293d2dba36263fec2a377b47227",
 }
 """``content_hash(SOLUTION_SCHEMA, solve_provenance)`` of the quick-start variants,
-re-recorded in WP42, and again when the key gained
-``field_floor_ratio`` and ``algorithm_revision`` (REV-71).
+re-recorded in WP42, again when the key gained
+``field_floor_ratio`` and ``algorithm_revision`` (REV-71), and at revision 2 (WP7.09),
+each digest at revision 1 being the one before.
 
 The stage-10 key itself. Its inputs are the case's own values -- no float in it is
 computed -- so the digest is the same on every platform."""
 
 _PB = "e3e283c19d22981885507c78f84d525e032b48b4da15203f26dc3c19ce713137"
 _PB_SINH = "9b707ed86894cf206ce882d1f6dc10077c6ee97e908fae648f0078112f5a53e5"
-_EQUILIBRIUM = "d99735b23fcb2acc60cec4dffff20ec44248868ef923d97a67286796f8f554d7"
-_FLOW = "83e3acf8ea0d12adf072e82b6776c0b83fbcd8b00b9f53f92b53886c368d72de"
-_STERIC = "341fc8f45a8f56c990cc03dc385973956a705b387a0a3e7ed67464028d464638"
+_EQUILIBRIUM = "5f3455da1cd93c17bcf1d11a4b29d1718e50aa8da7445eb922cd7b86d7612238"
+_FLOW = "ed74409b5117fd2e9234be2e0b3add2f6b28fe6b7dff49614cf1b18cacbe44ed"
+_STERIC = "c1aa119908f02ff2b27a9f8480ac35106d7a346c000739ec5555d57d98857c0f"
 _BIAS = tuple((f"5-ramp-bias-+{mV}mV", _EQUILIBRIUM) for mV in (10, 20, 30, 40, 50))
 _SALT = ("9-salt-0.05946M", "9-salt-0.07071M", "9-salt-0.08409M", "9-salt-0.1M")
 RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -98,7 +100,7 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
         ("3-equilibrium-pnp", _EQUILIBRIUM),
         *_BIAS,
         ("6-flow", _FLOW),
-        ("7-corrections", "f8e0bceb65d611b2997a5fe1d576cab039870b38e5f655f5110670719f8b1031"),
+        ("7-corrections", "f291692e02823eecfe713332918f58ab5ffc98c08450ac7fb3f74b56c6675ab6"),
         ("8-steric", _STERIC),
         *((name, _STERIC) for name in _SALT),
     ),
@@ -116,11 +118,12 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
 ``scales`` is left out because it carries computed floats (``lambda_D``, ``Pe``,
 ``Re``) whose last bit is the platform's ``libm``; its concentration is asserted
 separately. Recorded from a worktree of ``e58b2bf`` and confirmed equal on this
-branch (WP26 Outcomes)."""
+branch (WP26 Outcomes); re-recorded when the provenance's switches gained
+``density_continuity``, each equal to the old digest with that key removed (WP7.09)."""
 
 
 def _registered_names() -> frozenset[str]:
-    return frozenset(registry.registered_models())
+    return frozenset(registry.MODELS.names())
 
 
 def _lines_of(tree: ast.Module, relative: str, scopes: tuple[tuple[str, str], ...]) -> set[int]:
@@ -244,7 +247,7 @@ def case_text(
 ) -> str:
     mapping = f", groups: {groups}" if groups else ""
     return f"""
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: {name}
 inputs:
   mesh: {{path: {mesh}, format: msh41{mapping}}}{inputs}
@@ -272,7 +275,7 @@ def test_ver56_every_registered_model_states_its_terms() -> None:
         text = (REPOSITORY / "specification" / chapter).read_text(encoding="utf-8")
         defined |= set(re.findall(r"^\*\*((?:PHY|NUM)-\d+)\.\*\*", text, flags=re.MULTILINE))
     assert {"PHY-03", "PHY-04", "PHY-21", "NUM-04"} <= defined
-    for name in registry.registered_models():
+    for name in registry.MODELS.names():
         declared = registry.declaration(name)
         assert declared.terms, name
         for term in declared.terms:
@@ -297,6 +300,7 @@ DECLARED_TERMS = {
         ("Inertia", "NUM-04"),
         ("Velocity continuity", "NUM-04"),
         ("Variable density", "NUM-04"),
+        ("Density continuity", "PHY-07"),
         ("Body force", "PHY-08"),
         ("Dielectric-gradient force", "PHY-23"),
         ("Corrections", "PHY-10"),
@@ -326,7 +330,7 @@ DECLARED_TERMS = {
 
 # FR-40, section 5.4.4
 def test_ver56_the_declared_terms_are_the_ones_the_built_model_assembles() -> None:
-    assert sorted(registry.registered_models()) == sorted(DECLARED_TERMS)
+    assert sorted(registry.MODELS.names()) == sorted(DECLARED_TERMS)
     for name, table in DECLARED_TERMS.items():
         declared = registry.declaration(name)
         built = registry.create(name, concentration_M=0.1)
@@ -341,14 +345,16 @@ def test_ver56_a_model_whose_list_is_not_its_declaration_is_refused() -> None:
     others = registry.declaration("epnp-ns").kernel_terms
     with (
         registered("mislisted", registry.coupled_builder("mislisted", others), declared),
-        pytest.raises(InvalidValueError, match="its declaration lists"),
+        pytest.raises(InvalidValueError, match="Its declaration lists"),
     ):
         registry.create("mislisted")
     twice = (*declared.kernel_terms, declared.kernel_terms[0])
     builder = registry.coupled_builder("twice", twice)
     with pytest.raises(InvalidValueError, match="more than once"):
-        registry.register_model("twice", builder, replace(declared, kernel_terms=twice))
-    assert "twice" not in registry.registered_models()
+        registry.MODELS.register(
+            "twice", registry.Model(builder, replace(declared, kernel_terms=twice))
+        )
+    assert "twice" not in registry.MODELS.names()
 
 
 def test_ver56_a_term_left_out_of_the_list_is_not_assembled_whatever_its_switch() -> None:
@@ -500,51 +506,70 @@ def test_ver56_the_stage_ten_key_moves_with_the_algorithm_revision(
 ) -> None:
     resolved = resolve(loads_case(_quickstart_variants()["epnp-ns"]))
     before = content_hash(SOLUTION_SCHEMA, resolved.solve_provenance)
-    monkeypatch.setattr("nanopnp.io.resolved.SOLVE_ALGORITHM_REVISION", 2)
+    revision = SOLVE_ALGORITHM_REVISION + 1
+    monkeypatch.setattr("nanopnp.io.resolved.SOLVE_ALGORITHM_REVISION", revision)
     assert content_hash(SOLUTION_SCHEMA, resolved.solve_provenance) != before
-    assert resolved.provenance["algorithm_revision"] == 2
+    assert resolved.provenance["algorithm_revision"] == revision
 
 
 def test_ver56_a_registered_steric_model_moves_the_solve_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(steric, "_REGISTRY", dict(steric._REGISTRY))
-    steric.register_steric_model("borukhov-copy", steric.steric_form("borukhov"))
-    text = _quickstart_variants()["epnp-ns"]
-    base = resolve(loads_case(text)).solve_provenance
-    copy = resolve(
-        loads_case(
-            text.replace("steric:       {model: borukhov", "steric:       {model: borukhov-copy")
-        )
-    ).solve_provenance
-    assert copy["electrolyte"]["steric_model"] == "borukhov-copy"
-    assert {**copy, "electrolyte": {**copy["electrolyte"], "steric_model": None}} == {
-        **base,
-        "electrolyte": {**base["electrolyte"], "steric_model": None},
-    }
-    assert content_hash(SOLUTION_SCHEMA, copy) != content_hash(SOLUTION_SCHEMA, base)
+    with steric.STERIC_MODELS.scoped():
+        steric.STERIC_MODELS.register("borukhov-copy", steric.steric_form("borukhov"))
+        text = _quickstart_variants()["epnp-ns"]
+        base = resolve(loads_case(text)).solve_provenance
+        copy = resolve(
+            loads_case(
+                text.replace(
+                    "steric:       {model: borukhov", "steric:       {model: borukhov-copy"
+                )
+            )
+        ).solve_provenance
+        assert copy["electrolyte"]["steric_model"] == "borukhov-copy"
+        assert {**copy, "electrolyte": {**copy["electrolyte"], "steric_model": None}} == {
+            **base,
+            "electrolyte": {**base["electrolyte"], "steric_model": None},
+        }
+        assert content_hash(SOLUTION_SCHEMA, copy) != content_hash(SOLUTION_SCHEMA, base)
 
 
 def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    six = ["analyte_force", "current", "eof_rate", "fields", "rectification", "transport_numbers"]
+    transported = [
+        "reversal_crossing",
+        "reversal_potential",
+        "slope_conductance",
+        "transport_numbers",
+    ]
+    six = [
+        "analyte_force",
+        "current",
+        "eof_rate",
+        "fields",
+        "mesh_error",
+        "rectification",
+        *transported,
+    ]
     offered = {name: list(outputs.provided(registry.declaration(name))) for name in SOLVE_HASHES}
     assert offered == {
         "epnp-ns": six,
         "pnp-ns": six,
-        "pnp": ["current", "fields", "rectification", "transport_numbers"],
-        "pb": ["fields"],
-        "pb-linear": ["fields"],
+        "pnp": ["current", "fields", "mesh_error", "rectification", *transported],
+        "pb": ["fields", "mesh_error"],
+        "pb-linear": ["fields", "mesh_error"],
     }
-    assert list(outputs.provided(registry.declaration("poisson"))) == ["fields"]
-    monkeypatch.setattr(outputs, "_REGISTRY", dict(outputs._REGISTRY))
-    outputs.register_output("probe", needs={"transport"})
-    assert "probe" in outputs.provided(registry.declaration("pnp"))
-    assert "probe" not in outputs.provided(registry.declaration("pb"))
-    refusal = _refusal(case_text(physics=ELECTROSTATIC_PHYSICS % "pb", outputs="[probe]"))
-    assert "probe" in refusal
-    assert "'pb'" in refusal
+    assert list(outputs.provided(registry.declaration("poisson"))) == ["fields", "mesh_error"]
+    with outputs.OUTPUTS.scoped():
+        outputs.OUTPUTS.register(
+            "probe", outputs.Output(name="probe", needs=frozenset({"transport"}))
+        )
+        assert "probe" in outputs.provided(registry.declaration("pnp"))
+        assert "probe" not in outputs.provided(registry.declaration("pb"))
+        refusal = _refusal(case_text(physics=ELECTROSTATIC_PHYSICS % "pb", outputs="[probe]"))
+        assert "probe" in refusal
+        assert "'pb'" in refusal
 
 
 # NUM-16
@@ -583,11 +608,9 @@ LISTED = "listed-pnp"
 
 @contextmanager
 def registered(name: str, builder: ModelBuilder, declared: ModelDeclaration) -> Iterator[str]:
-    registry.register_model(name, builder, declared)
-    try:
+    with registry.MODELS.scoped():
+        registry.MODELS.register(name, registry.Model(builder, declared))
         yield name
-    finally:
-        del registry._REGISTRY[name]
 
 
 @pytest.fixture

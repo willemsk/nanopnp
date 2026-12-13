@@ -1,15 +1,20 @@
 # Extensions
 
-An installed Python package can add to nanopnp without editing it: a physics model, a term of the
-equations, a correction model, a steric form, a stabilisation mode, a linear solver, a mesher or an
-output. The command line, the workbench and the Python interface find the same additions, and a run
-that uses one names the package and its version in its manifest. A script registers nothing: its
-door is a stage of its own, `Session.register_stage` ([The Python interface](python.md)).
+Any installed Python package can extend `nanopnp` without modifying its source code. Using standard
+Python entry points, an extension can register custom physics models, individual equation terms,
+electrolyte corrections, steric forms, stabilisation modes, linear solvers, meshers, outputs,
+idealised pore shapes, analytic fixed-charge forms, pipeline stages, or workbench plugins.
 
-## A package of two files
+Registered extensions are discovered automatically by the CLI, the Python API, and the browser
+workbench, and every run records the packages and versions it used in its provenance manifest.
+*(For ad-hoc post-processing inside a single script without creating a package, use
+`Session.register_stage()` instead—see [The Python interface](python.md).)*
 
-The package below adds the model `pnp-half`: `pnp` with half the migration drift added again to each
-ion's flux. Make a folder `my-terms` that holds these two files.
+## A minimal two-file extension
+
+The example below packages a new physics model, `pnp-half`, which starts from `pnp` and adds an
+extra half-strength migration drift term to each ion's flux. Create a directory `my-terms/`
+containing two files:
 
 `pyproject.toml`:
 
@@ -58,78 +63,146 @@ HALF = KernelTerm(
 
 
 def register(registrar):
-    registrar.written_for(1)
+    registrar.written_for(0)
     registrar.variant("pnp-half", of="pnp", add=(HALF,))
 ```
 
-Install it in editable mode into the environment that runs nanopnp, `pip install -e my-terms`, or
-`uv pip install -e my-terms` in a uv environment. A case then selects the model by
-`physics.model: pnp-half`, and `nanopnp env` lists the registration. An edit of `my_terms.py` takes
-effect at the next start of a process, with no install again.
+Install it in editable mode (`pip install -e my-terms` or `uv pip install -e my-terms`). Cases can
+now select `physics.model: pnp-half`, and `nanopnp env` will list the registered extension. Changes
+to `my_terms.py` take effect on the next process launch without reinstalling.
 
-## The registrar
+## The `Registrar` interface
 
-The entry point's function receives one `nanopnp.Registrar` and registers through its doors. Each
-door takes a name, which the case key beside it selects:
+Your entry point receives a `nanopnp.Registrar` object exposing one registration method per
+extension point:
 
-| Door | Registers | Selected by |
+| Method | What it registers | Case-file selector |
 |---|---|---|
-| `model(name, builder, declaration)` | A physics model | `physics.model` |
-| `variant(name, of, add)` | A coupled model (`pnp`, `pnp-ns`, `epnp-ns` or another variant) with the terms `add` appended | `physics.model` |
-| `correction_model(name, builder)` | A correction model | `electrolyte.corrections.<property>.model` |
-| `steric_model(name, form)` | A steric form | `electrolyte.corrections.steric.model` |
-| `stabilisation(name, builder)` | A stabilisation mode | `numerics.stabilisation` |
-| `solver(name, builder)` | A linear solver | `numerics.linear.solver` |
-| `mesher(name, builder)` | A mesher | `numerics.mesh.backend` |
-| `output(name, *, needs, extract, parameters, export, refusal)` | An output | an entry of `outputs` |
+| `model(name, builder, declaration)` | Complete physics model | `physics.model` |
+| `variant(name, of, add)` | Coupled model (`pnp`, `pnp-ns`, `epnp-ns`, or another variant) with extra terms appended | `physics.model` |
+| `correction_model(name, builder)` | Electrolyte property correction | `electrolyte.corrections.<property>.model` |
+| `steric_model(name, form)` | Steric exclusion flux model | `electrolyte.corrections.steric.model` |
+| `stabilisation(name, builder)` | Stabilisation scheme | `numerics.stabilisation` |
+| `solver(name, builder)` | Linear solver backend | `numerics.linear.solver` |
+| `mesher(name, builder)` | Mesh generator backend | `numerics.mesh.backend` |
+| `output(name, *, needs, extract, parameters, export, refusal, keys)` | Custom scalar or file output (declaring written record keys in `keys`) | `outputs` list entry |
+| `pore_shape(name, outline, *, parameters)` | Idealised pore wall profile (membrane and reservoirs added automatically) | `geometry.pore.shape` |
+| `pore_drawing(name, draw, *, parameters)` | Custom pore supplying the entire `netgen.occ` region | `geometry.pore.shape` |
+| `charge_form(name, builder, *, charge_parameter=None)` | Analytic fixed-charge distribution | `inputs.charge.form.name` |
+| `stage(function, *, name=None, manifest_group=None)` | Global post-pipeline stage run on every session walk | Always runs |
+| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None)` | Rebuilt workbench front-end + Python plugin ([Plugins](plugins.md)) | Loaded by workbench |
 
-A name already registered is refused. A term added by `variant` needs a display record, its `Term`,
-so that the workbench can write it into the equations. A variant runs without the continuation ladder,
-so its case sets `numerics.continuation: none`.
+Duplicate names are rejected. Every `KernelTerm` added via `variant()` includes a `Term` display
+record so the workbench can render it in the equations view. Cases using a custom variant must set
+`numerics.continuation: none`—otherwise validation rejects the case (the built-in continuation
+ladder applies only to the standard models).
 
-Every term states the analytic case that verifies it in `verified_by`: a test of your own against a
-closed form, a manufactured solution or a published value, which fails if the term is left out. A
-term that states none runs, and is marked `unverified` in the run's manifest and beside the
-workbench's equations. The [reference of terms](../_generated/reference/terms.md) lists the cases of
-the library's own terms.
+Set `verified_by` on each `KernelTerm` to point to an analytic test (closed form, manufactured
+solution, or published benchmark) that fails if the term is omitted. Terms without `verified_by`
+still run, but are flagged as `unverified` in the manifest and beside the workbench equations. See
+the [terms and verification ledger](../_generated/reference/terms.md) for how built-in terms are
+verified.
 
-## The interface's version
+## Pore shapes, charge forms, and stages {#a-pore-shape-a-charge-form-and-a-stage}
 
-`Registrar.API_VERSION` is the version of the extension interface: its doors, the records a door
-takes, such as `KernelTerm` and `Term`, and the arguments the library passes to a function handed
-through one, such as `_half`'s. It is 1. It rises by one with a change that an extension written for
-it would not survive, any of these removed, renamed or changed in meaning; an addition raises
-nothing. Your function declares the version it was written for, `registrar.written_for(1)`, before
-any door. A package that needs a door added later states the `nanopnp` it needs in its own
-`dependencies`.
+### Idealised pore shapes
 
-## The refusal
+A registered pore shape declares its numeric parameter names in `parameters`; users specify those
+keys beside `shape` in `geometry.pore` (unknown or missing parameters are rejected during
+validation):
 
-The library reads the group `nanopnp.extensions` at the first use of any registry, once a process.
-An extension that fails to import, that raises, that registers a taken name, that declares another
-version or none, or that calls a door before it declares, is refused and never skipped: a run that
-silently lacked a term would be a plausible wrong answer. The refusal names the package, its
-version, the entry point and the cause:
-
-```text
-extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: written for extension interface 2; this nanopnp provides 1
+```yaml
+geometry:
+  pore: {shape: my-cone, trans_radius_nm: 2.0, cis_radius_nm: 3.0}
+  membrane: {thickness_nm: 13.0}
+  reservoir: {radius_nm: 50.0}
 ```
 
-Every command then exits `3` ([Running and exit codes](running.md)), and `nanopnp env` prints the
-environment before it does, until the package is removed or updated.
+- **`pore_shape` (wall outline):** `outline(parameters=..., thickness_nm=...)` returns `(r, z)` wall
+  coordinates in nm running from the *trans* mouth (`z = -h/2`) to the *cis* mouth (`z = +h/2`).
+  `nanopnp` closes the lumen against `r = 0`, builds the membrane and reservoirs, and tags all
+  boundaries. Degenerate, non-finite, out-of-bounds, or self-intersecting outlines are rejected.
+- **`pore_drawing` (full CAD region):** `draw(parameters=..., thickness_nm=..., reservoir_radius_nm=...)`
+  returns a single glued `netgen.occ` shape (import `netgen.occ` lazily inside the function) with
+  faces named `electrolyte`, `membrane`, `cis`, and `trans`, and every edge named consistently with
+  the faces it bounds:
 
-## The record
+| Edge separates / bounds | Required edge name |
+|---|---|
+| Symmetry axis (`r = 0`) | `axis` |
+| Membrane and a fluid face | `wall` or `membrane` (at least one edge must be `wall`) |
+| Two fluid faces (pore mouth) | `interface` |
+| Membrane exterior | `membrane_outer` |
+| `cis` or `trans` exterior | `cis` or `trans` |
 
-Each registration is recorded with its package, its version and a digest of the code handed over.
-A run's manifest names every registration the run used under `inputs.extensions`, and lists each
-term in force with its case under `solver.terms`. A result's key holds the same record, so a stored
-result is never served to a run whose extension differs in version or in its code.
+The extension is responsible for distinguishing `wall` from `membrane` edges—`nanopnp` validates
+that names match adjacent faces, but cannot detect a pore wall mislabelled as `membrane`.
 
-The digest covers, for each function handed over, its bytecode, its constants, the names it uses,
-the code nested in it and its defaults, keyword-only ones included. For a class it covers each
-method, each property's accessors and each data attribute of the class and of its bases in the same
-package; a data attribute is keyed where it is plain data, numbers, text, lists and mappings of them.
-It does not cover what a function reads besides its arguments: a global, a closure, or the body of a
-function it calls, such as `nernst_planck.migration_drift` above. After an edit there, raise the
-package's version, or the store may serve a result computed before it: the version keys the solve,
-the generated mesh and the run's directory as the digest does.
+### Analytic charge forms
+
+`charge_form` registers `builder(r_nm, z_nm, parameters)` returning an SI charge-density array
+indexed `[i_z, i_r]`, selected via `inputs.charge.form` ([Case files](case-files.md)). Passing
+`charge_parameter` names the parameter carrying total charge in elementary charges (checked for
+sign consistency with `q_net_e`). Extension charge forms must be declared directly inside a case
+file; a standalone field document naming an installed extension form is rejected.
+
+### Global pipeline stages
+
+`registrar.stage()` registers a Python function whose parameter names match upstream stage names
+and which returns a JSON-serialisable dictionary as its artefact summary:
+
+```python
+def resistance(qoi):
+    return {"resistance_ohm": 1.0 / qoi.summary["conductance_S"]}
+
+
+def register(registrar):
+    registrar.written_for(0)
+    registrar.stage(resistance)
+```
+
+Extension stages run automatically on every session walk after built-in stages and before
+session-local stages. Passing `manifest_group` (`geometry_and_mesh`, `charge`, `materials`,
+`solver`, or `stabilisation`) records the stage summary inside `manifest.json` under
+`<group>.stages.<name>` without overwriting built-in pipeline fields:
+
+```json
+"solver": {"...": "...", "stages": {"resistance": {"resistance_ohm": 8.3e8}}}
+```
+
+## Interface versioning
+
+`Registrar.API_VERSION` tracks the extension interface version (currently `0`). It stays at `0`
+prior to `nanopnp` `v1.0`; any breaking pre-1.0 changes are documented in the release notes with
+migration instructions, so pin the compatible `nanopnp` version in your package's `dependencies`.
+Starting from `v1.0`, `API_VERSION` increments on breaking changes and remains unchanged for
+additive updates. Always call `registrar.written_for(0)` before calling any other registrar method.
+
+## Strict loading and refusals
+
+Extensions in the `nanopnp.extensions` entry-point group are loaded once per process on first
+registry access. If an extension fails to import, raises an exception, collides with an existing
+name, or targets the wrong API version, `nanopnp` refuses to run (exit code `3`) rather than
+silently skipping it—ensuring a simulation never runs with a missing physics term:
+
+```text
+The extension my-terms 0.1.0 (my_terms = my_terms:register) was refused: InvalidValueError: The extension is written for extension interface 1, and this nanopnp provides 0.
+```
+
+`nanopnp env` still prints diagnostic environment details before exiting so you can identify and
+fix or uninstall the broken extension.
+
+## Provenance and cache keys
+
+Every registered extension is tracked by package name, package version, and a bytecode/data digest
+of its registered callables and classes. Runs record all active extensions under
+`inputs.extensions` and active physics terms under `solver.terms`, and include extension digests in
+cache keys so cached artefacts are never reused across modified extension code.
+
+Because bytecode digests do not inspect external helper functions or module globals called by your
+callable, **bump your extension's package version** whenever you modify shared helper code so
+cached solves and meshes invalidate cleanly.
+
+During `nanopnp reproduce`, missing extensions cause an immediate refusal; version or digest
+differences are flagged alongside environment differences (and treated as failures under
+`--strict-environment`), while the reproduced numerical outputs decide agreement.

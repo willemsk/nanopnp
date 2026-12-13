@@ -90,10 +90,16 @@ Under `physics.inertia` the left side gains `+ ∫ ϱ (u·∇)u·v r dr dz` (`ϱ
 `physics.variable_density` off), and under `physics.variable_density` the continuity row reads
 `−∫ q ϱ d̂iv u r dr dz`; constant-density Stokes is both off.
 
-NOTE (NUM-04, PHY-07; §8.2.37 AM2): PHY-07's density continuity, the reference's hand-added
-`∫ (u·∇ϱ) q r dr dz`, is not assembled, so the assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where
-`u·∇ϱ = 0`. REV-223: Phase 7's equations package, measured against the published results in Phase 12
-(§8.2.49 AY6; §8.2.51 BA5; §8.2.53 BC7).
+NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3): PHY-07's density continuity, the reference's
+hand-added `∫ (u·∇ϱ) q r dr dz`, is assembled only under `physics.density_continuity`, off by default, as the
+term `Density continuity`, where the continuity row reads `−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; by default the
+assembled `ϱ (u·∇)u` is PHY-07's `(u·∇)(ϱu)` only where `u·∇ϱ = 0`. WP7.09 measured the term's effect on each
+quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on example 02's charged
+pore, against a bound of 10⁻³ relative: the largest change is the electro-osmotic flow rate's, 2.25 × 10⁻⁴ on
+example 02 (1.15 × 10⁻⁴ on the ClyA cases, at 0.05 M and −200 mV); the currents, the transport number and the
+in-pore averages change by 4.13 × 10⁻⁶ or less. No compared quantity moves, so REV-223 is closed; Phase 12's
+comparison with the reference report settles which continuity the model states. The default stays off
+(§8.2.51 BA3, BA5; §8.2.53 BC7).
 
 **NUM-05.** The cylindrical hoop-strain term `2η u_r v_r / r²` SHALL be assembled. After
 multiplication by the `r` weight it appears as `2η u_r v_r / r`, which is integrable because
@@ -120,7 +126,16 @@ NaN, while orders 3 and 4 return the correct value. Any term left at order 2 (a 
 coarse continuation mesh, an unset `bonus_intorder`) silently yields NaN in the hoop-strain term.
 
 **NUM-08.** A unit test SHALL integrate a known `1/r`-weighted quantity on an axis-touching mesh
-and SHALL fail on NaN or on deviation from the analytic value.
+and SHALL fail on NaN or on a deviation from the analytic value of more than 10⁻¹² relative.
+
+NOTE (NUM-08, its tolerance; REV-225; WP7.11): the test integrates the square of the P2 interpolant of `r` over
+`r²`, with the `r` weight, on a cylinder of unit radius and length meshed into 34 elements that touch the axis;
+the analytic value is `∫ r dr dz = 0.5`. The interpolant of `r` is exact, so the integrand is `r` at every
+quadrature point off the axis and any rule of order 3 or above integrates it exactly; the test's runs at order 8.
+What remains is the round-off of the quadrature's sums in double precision, of the order of the machine epsilon,
+2.2 × 10⁻¹⁶, times the number of terms: measured, 1.4 × 10⁻¹⁴. 10⁻¹² is about seventy times that, so the test
+fails on a wrong weight, a wrong measure or a dropped element, each an error of a percent or more, and not on the
+order in which the terms are added; a rule that samples the axis returns NaN (NUM-07).
 
 NOTE (NUM-08): the reference assembled its flow momentum, continuity, stabilisation and density-continuity
 terms at integration order 2. NUM-07 governs here irrespective of that setting.
@@ -172,8 +187,10 @@ orders of magnitude.
 
 Electromigration is the advective operator in the Nernst–Planck equation, with velocity
 `b_i = z_i D_i ∇φ̃ / L₀` and cell Péclet number `Pe_h = ½ |z_i| |∇φ̃| h̃`. Inside the double layer
-`|∇φ̃| ≈ |ζ̃|/λ̃_D`, so resolving it with five elements (`h̃ = λ̃_D/5`, NUM-30) gives
-`Pe_h = |z_i| |ζ̃| / 10`, below 1 for a monovalent electrolyte whenever |ζ| ≲ 257 mV.
+`|∇φ̃| ≈ |ζ̃|/λ̃_D`, so resolving it with five elements (`h̃ = λ̃_D/5`) gives
+`Pe_h = |z_i| |ζ̃| / 10`, below 1 for a monovalent electrolyte whenever |ζ| ≲ 257 mV. `λ̃_D/5` is the
+coarser of NUM-30's two first-layer targets, `min(0.05 nm, λ_D/5)`: a mesh that meets NUM-30 is at least
+this fine at the wall, and its `Pe_h` at most this.
 
 `Pe_h < 1` is a heuristic sufficient condition derived for one-dimensional linear
 constant-coefficient advection–diffusion on a uniform mesh. It is stated here as a mesh design rule,
@@ -315,6 +332,25 @@ residual, the iteration and the damping. Either way the solve restores the itera
 direction that is itself non-finite raises a divergence naming the linear solve, before any trial, with the state
 unchanged.
 
+NOTE (NUM-16, the absolute residual floor; REV-225; WP7.11): the floor is the Euclidean norm of the residual over
+the free degrees of freedom, in NUM-09's scaled variables, where a converged state's entries are of order one. It
+accepts a state whose residual is at its round-off, and spares the one step a warm start onto a converged state
+would take to show the update test that nothing moves. Measured on the push gate's two VER-62 walks, examples 01
+and 02: converged residuals of 0 to 3.4 × 10⁻¹³ and 0 to 2.5 × 10⁻¹³, and `3-equilibrium-pnp` accepted at entry at
+1.0 × 10⁻¹³. With the floor at zero the same walks take 71 iterations against 64 and 111 against 110, with no
+forced step, and `current_A` moves by one unit in the last place. The floor therefore decides when a solve stops
+and not where: `tests/tier2/test_ladder.py` runs a ladder twice, the second with the floor at zero, and holds that
+the second converges with no forced step and that every field is within the relative tolerance's update measure of
+the first's (measured, 10⁻¹⁵ relative). A floor much above the round-off would accept a state the update test
+rejects; one below it is never reached, and the update test alone stops the solve.
+
+NOTE (NUM-16, NUM-17, the increment cap; REV-225; WP7.11): in NUM-09's scaling `φ̃ = φ/V_T`, so the cap
+`‖δφ‖_∞ ≤ V_T` is `‖δφ̃‖_∞ ≤ 1`, the increment over which a monovalent ion's Boltzmann factor `exp(∓φ̃)`, which the
+concentrations follow in the double layer, changes e-fold. Newton's linearisation of that factor is trusted over
+no larger step; a step beyond it is cut as a rejected trial, not taken. Measured on the same two walks: example 01,
+64 checks, the largest increment 0.148, none cut; example 02, 118 checks, 8 cut, the largest cut 1.49 and the
+largest passed 0.929. The cap is a damping rule and sets no mark: no converged number depends on it.
+
 **NUM-17.** The following SHALL be asserted at every Newton step, and a violation SHALL abort the
 solve with a diagnostic naming the field and the spatial location:
 
@@ -326,10 +362,6 @@ solve with a diagnostic naming the field and the spatial location:
 Rationale: a silently negative concentration produces a plausible but wrong current. The potential
 increment cap is NUM-16's damping cut.
 
-NOTE (NUM-08, NUM-16, NUM-17; §8.2.37 AM2): three tolerances have no written derivation: the absolute
-residual floor 10⁻¹², the increment cap `V_T`, and NUM-08's deviation from the analytic value, which
-names no tolerance. REV-225, Phase 7.
-
 **NUM-18.** The solve SHALL proceed along the continuation ladder below, each rung warm-started
 from the converged state of the previous one.
 
@@ -337,7 +369,8 @@ from the converged state of the previous one.
 2. Nonlinear Poisson–Boltzmann.
 3. Equilibrium PNP at `V_bias` = 0, `u` = 0.
 4. Ramp `σ_s` and `ρ_pore` from 0 to target.
-5. Ramp `V_bias` from 0 to ±200 mV, in steps of ≈ 10 mV near onset.
+5. Ramp `V_bias` from 0 to ±200 mV, in steps of ≈ 10 mV near onset; where the reservoirs differ, then ramp trans's
+   concentration from cis's to its own (NOTE below).
 6. Enable the Stokes / Navier–Stokes coupling.
 7. Enable the `⟨c⟩`- and `d`-dependent `D`, `μ`, `ε`, `ϱ` corrections.
 8. Enable the steric flux `β_i`.
@@ -347,9 +380,9 @@ Rationale: enabling the corrections last isolates their contribution to any conv
 
 NOTE (NUM-18): the ladder above is a fixed path, not a configuration. Flow is enabled at rung 6 and the
 corrections at rung 7, so a run with a switch record (§5.4.4) off its validated default, `physics.flow`,
-`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces on or NUM-02's log branch
-(`numerics.log_variables`) on, is not a rung of this ladder but a different run. An implementation SHALL
-NOT read the switch records from the case when `numerics.continuation` selects the ladder, and SHALL
+`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces, PHY-07's density continuity
+(`physics.density_continuity`) or NUM-02's log branch (`numerics.log_variables`) on, is not a rung of this
+ladder but a different run. An implementation SHALL NOT read the switch records from the case when `numerics.continuation` selects the ladder, and SHALL
 refuse a case that sets one off its default rather than solve it, naming its path and
 `numerics.continuation: none`: the FR-25 manifest would otherwise record a deviation the solve never
 carried, which §5.3.3 exists to make impossible. The same applies to `physics.model: pnp`, whose
@@ -357,13 +390,24 @@ flow-free transport no rung above 6 carries. Single-rung runs (`numerics.continu
 switch as given; that is how an ablation asks for a configuration the ladder cannot express
 (§8.2.63 BM2).
 
-NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; REV-283): Phase 7's trial package tries a path that
-ramps the salt in the classical model and switches the corrections on at the target concentration, at the
-corners of FR-17's envelope. Its plan registers the pass marks before any run: every corner converges, and no
-quantity of VER-62's walks moves beyond Newton's stopping tolerance. On a full pass the package amends this
-clause and re-pins VER-62; on any miss the ladder above stands. It is the largest jump of the coefficients,
-and a classical state at high salt may pass the packing limit near a charged wall, where the steric rung is
-refused (PHY-05, PHY-06).
+NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; RUL-7.15-1, RUL-7.15-2; REV-283): the ladder
+above stands, because the path that ramps the salt in the classical model and switches the corrections on at the
+target concentration misses WP7.15's first pass mark. The mark, registered before any run at the corners of FR-17's
+envelope, 0.005 and 5 M at −200 and +200 mV, every correction on, is that the path converges at each of the eight
+corners of an idealised tube of 2 nm radius through a 13 nm membrane at wall charges of −0.02 and −0.05 C/m², and on
+worked example 07's protein pore at each corner where the ladder above converges. The path is refused at the tube's
+two 5 M corners at −0.05 C/m², where the ladder above converges: its last classical salt rung passes the packing
+limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). At every
+other corner where both return quantities, the path's lie within 2.0 × 10⁻¹² relative of the ladder's. The
+second mark, VER-62's seven walks within 10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
+
+NOTE (NUM-18, unequal reservoirs; FR-48, PHY-09; RUL-7.10-1): where `electrolyte.trans_concentration_M` is set,
+stage 5 ends with rungs of the classical model at the ladder's build salt that hold trans at `r^f` times cis's,
+`r = c_trans/c_cis` and `f` the fractions of a linear ramp in as many steps as stage 9's sweep, up to 1, PHY-09's
+electrodes' term at the same `r^f`. Every later rung holds `r`, so stage 9's sweep scales both reservoirs together
+and ends at the case's two. The reservoirs are boundary data, not a switch record: the ladder carries them rather
+than refusing them. A single rung (`numerics.continuation: none`), a member warm-started from a neighbour and the
+rung a stored state is restored on each hold the case's two.
 
 NOTE (NUM-18, FR-24, a member warm-started from a neighbour): a sweep member that starts from the converged
 state of a neighbouring operating point SHALL solve the target rung alone rather than re-climbing the
@@ -412,8 +456,13 @@ measurement RSK-10 asked for. CON-11 and ADR-003 carry the consequence.
 NOTE (NUM-21): the reference used PARDISO with pivoting perturbation 1 × 10⁻¹³ and sparsity-pattern reuse.
 PARDISO is likewise absent from the NGSolve wheel, so the reference linear solver cannot be
 reproduced on the default path. The converged solution does not depend on this choice; timings do.
-The engine's code loads PARDISO from pip's `mkl` on Windows and Linux x86-64, read and not run; MKL is
-closed, so it is at most a solver a user registers (CON-08; REV-281; §8.2.53 BC12).
+The engine loads PARDISO from pip's `mkl` on Windows and Linux x86-64; MKL is closed, so it is at most a solver
+a user registers (CON-08; REV-281; §8.2.53 BC12). Measured by WP7.16 on QR-07's whole solve, 1,000,560 unknowns
+at the last stage, on QR-07's container under `uv run --with mkl` (`mkl` 2026.2.2): PARDISO takes 834 s in the
+solve stage against UMFPACK's 1,535 s and peaks at 11,212 MiB against 8,872 MiB, its first factorisation
+29 s against 37 s and a later one 14.7 s against 34.6 s, the medians; the quantities agree to 2.9 × 10⁻¹³ relative
+(`docs/project/speed-up.json`, `pardiso`; RUL-7.16-4). PARDISO ran on four threads, UMFPACK's BLAS on one: NGSolve's
+wrapper sets MKL's count to the task manager's at each call, past the BLAS limit of QR-07's NOTE on threads.
 
 NOTE (NUM-21, the direct solve in 3D): on the pore's 3D mesh at VER-17's sizes, 212,466 unknowns of three
 fields, one Newton step under UMFPACK on one thread peaks at 6.00 GiB and takes 51.5 s, the factor 89 % of it
@@ -526,6 +575,14 @@ about 8 × 10⁻³ of `ψ` onto an electrode where it must vanish. `ψ` SHALL th
 fluid domain alone. Over the whole mesh the route agreement degrades by a factor of about 170, which
 would pass this tolerance while being a real error (`knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md` §7).
 
+NOTE (NUM-26, unequal reservoirs; FR-48; RUL-7.10-3): where the reservoirs differ, the total current vanishes at
+`E_rev` while each species still carries a current of the bias's order, so the two routes' relative difference to
+the total is of order one on a right solution: measured at `E_rev` on VER-95's pore at 1 and 3 M, the species
+currents ±2.416 × 10⁻¹⁰ A, the totals 5 × 10⁻²⁶ A and 6 × 10⁻²¹ A, 2 × 10⁻¹¹ of the species current apart. There the
+check of the total and of each species SHALL be relative to the larger of `|I|` and the largest species current
+`max_i |I_i|`, the summary naming that scale, and SHALL be applied at zero bias too. With equal reservoirs it is
+unchanged.
+
 NOTE (NUM-26): the reference computed `F*(z_cpos*tds.ntflux_cpos + z_cneg*tds.ntflux_cneg)` at integration
 order 4, `ntflux` being the variational reaction flux from the assembled weak residual, so the
 published currents are unaffected by NUM-23.
@@ -536,7 +593,9 @@ published currents are unaffected by NUM-23.
 |---|---|
 | Transport number | `t₊ = I₊ / (I₊ + I₋)` |
 | Rectification ratio | `RR = |I(+V)| / |I(−V)|` |
-| Conductance | `G = I / V_bias` |
+| Conductance | `G = I / V_bias`, with equal reservoirs |
+| Slope conductance | `G_d = (I(V_bias + δ) − I(V_bias − δ)) / (2δ)`, `δ` = 1 mV |
+| Reversal potential | `E_rev`, the `V_bias` at which `I = 0`, with unequal reservoirs |
 | Electro-osmotic flow rate | `Q_EOF` as defined in NUM-24 |
 
 NOTE (NUM-27): any pore-averaged quantity reported as a regression target SHALL state whether the `2πr`
@@ -561,6 +620,35 @@ because a relative difference between two round-offs is of order one whatever th
 The summary records `routes_checked: false`. The currents and `Q_EOF` are still reported, and a
 case asking only for `eof_rate` at zero bias SHALL run.
 
+NOTE (NUM-27, unequal reservoirs; FR-48, PHY-09; RUL-7.10-3): where the reservoirs differ, the current at
+`V_bias = 0` is the junction's and the electrodes', not round-off, so the zero-bias NOTE above does not apply
+there: the transport number is reported, and the routes are checked under NUM-26's NOTE on unequal reservoirs. Near
+`E_rev` the total vanishes while each species still carries a current, so `t₊ = I₊ / (I₊ + I₋)` is a ratio over the
+solve's error in the total, about 5 × 10¹⁵ at the searched zero on VER-95's pore: `t₊` SHALL be reported as `null`
+where `|I| ≤ 10⁻³ Σ_i |I_i|`, the summed species currents. The floor is NUM-26's tolerance, because the route check
+holds the total no closer than that fraction of the species currents, so below it the total, and the sign and size
+of `t₊`, are not resolved; above it `|t₊|` is below 10³. The currents and `E_rev` are still
+reported. The chord conductance `I/V_bias`, which diverges at zero bias and
+changes sign at `E_rev`, SHALL be reported as undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
+reservoirs too: two further solves of the run's last rung, each warm from its converged state, at the
+cis-referenced bias `V_bias ± δ` (NUM-24's NOTE), so `G_d` is the same under either ground. `δ` = 1 mV: the central
+difference's truncation is `δ² I‴/6`, about `(δ/V_T)²/6` = 2.5 × 10⁻⁴ of `G_d` where the current bends on the
+thermal voltage's scale, and smaller where it is ohmic; each current's Newton remainder, measured at
+2 × 10⁻¹¹ of the species current (NUM-26's NOTE), is divided by `2δ`, below 10⁻⁹ of `G_d` on VER-95's pore, whose
+`G_d δ` VER-17's closed form at 2 M puts at about a tenth of the species current. The record holds `G_d` and `δ`.
+
+NOTE (NUM-27, the reversal potential; FR-48; RUL-7.10-2): `E_rev` is found two ways, each refused beside equal
+reservoirs. On one run, `outputs: [reversal_potential]`: from the converged state, a secant search over the
+cis-referenced bias, its steps capped at 25 mV and by regula falsi once a sign change brackets the zero, each
+iterate a warm solve of the run's last rung at the case's Newton settings, stops when a step is within
+`rtol · V_T`, NUM-16's resolution of the potential; a search that needs more than 20 solves, or whose current does
+not rise with the bias, SHALL be refused naming its iterates. The record holds `E_rev`, PHY-09's electrodes' term
+`V_T ln(c_Cl,trans/c_Cl,cis)` and the iterates. On a sweep, `outputs: [reversal_crossing]`: on each line of members
+equal but in the bias, each sign change of the current between adjacent recorded biases is interpolated linearly,
+with no further solve; on evenly spaced biases its error is at most `|I₁ − 2I₂ + I₃| / (8|I′|)`, the curvature of
+three neighbours over eight times the slope. As `rectification`, it is refused on one run and on a sweep with no
+line of two biases.
+
 **NUM-28.** The force on an embedded analyte SHALL be evaluated in domain form,
 
 ```
@@ -583,11 +671,12 @@ and PHY-08, `∇·T_H = −f + Re ϱ(u·∇)u` with `f` the body force the momen
 carries. Each contribution SHALL therefore carry its own consistency term,
 
 ```
-F^em = −∫ T_M : ∇w − ∫ f_ion·w − ∫ f_KH·w
+F^em = −∫ T_M : ∇w − ∫ f_ion·w − ∫ f_KH·w − ∫ f_pore·w
 F^hd = −∫ T_H : ∇w + ∫ f·w − Re ∫ ϱ (u·∇)u·w
 ```
 
-with `f_ion = ρ_ion E` (PHY-08) and `f_KH = −½|E|²∇ε` the Korteweg–Helmholtz force. Written this
+with `f_ion = ρ_ion E` (PHY-08), `f_KH = −½|E|²∇ε` the Korteweg–Helmholtz force and `f_pore = ρ_pore E` the
+force on the fixed charge PHY-16 deposits in the fluid, which the momentum equation does not carry (PHY-08). Written this
 way each contribution equals the traction of its own tensor over the body's surface, so the domain
 and surface routes agree contribution by contribution. Omitting the consistency terms leaves the
 *split* a function of where the transition shell of `w` was placed — `∫ f_ion·w` is the electrical
@@ -595,8 +684,10 @@ force on all the fluid inside that shell, a quantity of the same order as the co
 themselves — while leaving the total almost unaffected, which is exactly the plausible wrong answer
 RSK-04 describes.
 
-NOTE (NUM-28; §8.2.37 AM2): where PHY-16 deposits charge in the fluid, `∇·T_M` also carries `ρ_pore E`,
-which the consistency terms omit. REV-224, Phase 7.
+NOTE (NUM-28; §8.2.37 AM2; REV-224): where PHY-16 deposits charge in the fluid, `∇·T_M` also carries
+`ρ_pore E`. `f_pore` is the kernel's term `Pore-charge force`, stated once and read by the split alone, in no
+model's list of terms, so no solve assembles it; the run's fixed charge travels with its solution, so a split
+read from a stored state takes the charge the solve took (WP7.09).
 
 NOTE (NUM-28): the two consistency terms cancel in the sum only when the momentum equation carries every
 force the Maxwell tensor implies, that is when `f = f_ion + f_KH`. The validated model omits `f_KH`
@@ -675,6 +766,26 @@ NOTE (NUM-32; §8.2.53 BC9): an estimate of a quantity's mesh error comes before
 FR-46: a ladder of finer meshes, the observed order and an error bar. The ladder has four meshes or a
 safety factor, takes its ratio from the element counts, since Netgen's meshes are not nested, and
 reads only differences above Newton's stopping floor. The bar is the mesh error on the given contour.
+
+NOTE (NUM-32, the estimate; FR-46; RUL-7.13-1): the estimate is taken on a *ladder*, three or more meshes of
+one case that differ only in `numerics.mesh.size_scale`, and is of the coarsest, whose value is reported
+untouched. With `h_k = N_k^(−1/2)`, `N_k` the element count, each three neighbouring meshes, coarse to fine, give
+an observed order `p` from `(f₂ − f₁)/(f₃ − f₂) = r₃₂^p (r₂₁^p − 1)/(r₃₂^p − 1)`, `r₂₁ = h₁/h₂` and
+`r₃₂ = h₂/h₃`, where the two differences share a sign. A difference under `10 × numerics.nonlinear.rtol` of the
+finest value SHALL NOT be read: NUM-16 bounds a field's last update by `rtol`, and the two current routes differ
+by up to 9.0 × 10⁻⁶ on the shipped examples (NUM-26). The finest three meshes whose two differences are read give
+the reported order and Richardson's limit `F = f₃ + (f₃ − f₂)/(r₃₂^p − 1)`, with `p` capped at twice the element
+order, the highest of the fields the model solves, the rate of a functional. The estimate `δ` is the larger of `|f₁ − F|` and the largest `|f₁ − f_k|`, and
+the latter alone where those three give no order or one under 0.5. The bar is `1.25 δ` where the ladder is
+asymptotic: two triples or more, each with an order in [0.5, twice the element order + 0.5], their spread at most
+0.5. Otherwise it is `3 δ`, on a ladder of three meshes among them; these are the two factors of Roache's grid
+convergence index. No bar is under the floor. The record holds the orders, the limit, the estimate, the factor,
+the floor, the bar and a verdict: `asymptotic`, `not-asymptotic`, `no-order`, or `floor` where no difference is
+read. A ladder with a member that failed, or whose element count grows by under 1.21 between neighbours, a tenth
+in `h`, SHALL get no estimate and a note. `size_scale` does not scale the mesher's grading: on VER-17's pore a
+grading of 0.1 for 0.2 moves the current by 4.2 × 10⁻⁴ at a wall of 0.5 nm, a sixth of that mesh's error, and by
+5.0 × 10⁻⁶ at 0.0148 nm, so the bar is the error of the sizes at the grading the mesh was built with. Four meshes
+at a ratio of 1.5 cost 7.5 to 12 times the case's run, three 4 to 5. VER-100 proves the estimate.
 
 **NUM-33.** Where the loop of NUM-32 is provided, the error estimator SHOULD be built from the
 linear Poisson–Boltzmann surrogate rather than the full coupled adjoint.

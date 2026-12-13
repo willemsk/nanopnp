@@ -17,7 +17,7 @@ from nanopnp.io.case_paths import schema_default
 from nanopnp.io.models import leaves, owner_of
 from nanopnp.io.store import Store
 from nanopnp.io.switches import SWITCHES
-from nanopnp.physics.registry import declaration, registered_models
+from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -37,8 +37,9 @@ EDITS: tuple[tuple[str, FieldValue], ...] = (
     ("boundary_conditions.ground", "trans"),
     ("boundary_conditions.wall_charge_C_m2", -0.01),
     ("physics.solid_permittivities", {"membrane": 4.0}),
+    ("physics.names", {"phi": "V"}),
 )
-"""One value of each kind of field of the four tools, each valid alone on the quick-start model."""
+"""One value of each kind of field of the tools, each valid alone on the quick-start model."""
 
 SHOWN = tuple(
     path
@@ -47,7 +48,7 @@ SHOWN = tuple(
     for tool in suite.tools
     for path in (*tool.fields, *tool.parts, *tool.conditional)
 )
-"""Every value the four tools show."""
+"""Every value the tools show."""
 
 
 @pytest.fixture
@@ -82,9 +83,9 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
 ) -> None:
     store = Store(tmp_path / "store")
     for study in ("quickstart", "charged-tube"):
-        own = paired.physics_case(study, study)
-        assert own.dumps() == paired.study(study).dumps(), study
-        assert _identities(own, store) == _identities(paired.study(study), store), study
+        own = paired.models.physics_case(study, study)
+        assert own.dumps() == paired.studies.case(study).dumps(), study
+        assert _identities(own, store) == _identities(paired.studies.case(study), store), study
         shown = PhysicsModel(paired, study, shown_in=study)
         resolved = shown.resolved()
         assert resolved is not None, study
@@ -95,8 +96,8 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
     written = yaml.safe_load(location.read_text(encoding="utf-8"))
     written["boundary_conditions"] = {"bias_V": 0.2}
     location.write_text(yaml.safe_dump(written, sort_keys=False), encoding="utf-8")
-    assert paired.study("quickstart")["boundary_conditions.bias_V"] == 0.2
-    other = paired.physics_case("charged-tube", "quickstart")
+    assert paired.studies.case("quickstart")["boundary_conditions.bias_V"] == 0.2
+    other = paired.models.physics_case("charged-tube", "quickstart")
     for path, value in leaves(_body(paired, "charged-tube")):
         if owner_of(path) == "physics":
             assert _dumped(other, path) == value, path
@@ -108,15 +109,15 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
     assert within.study_values() == {"boundary_conditions.bias_V": 0.2}
 
     for path, value in EDITS:
-        paired.set_value("physics", "quickstart", path, value)
-    edited = paired.physics_case("quickstart", "quickstart")
+        paired.models.set_value("physics", "quickstart", path, value)
+    edited = paired.models.physics_case("quickstart", "quickstart")
     for path, value in EDITS:
         assert _dumped(edited, path) == value, path
     model = PhysicsModel(paired, "quickstart")
     for path in SHOWN:
         assert model.shown(path) == _dumped(edited, path), path
-    paired.choose_physics("quickstart", "pnp")
-    shown = paired.physics_case("quickstart", "quickstart")
+    paired.models.choose_physics("quickstart", "pnp")
+    shown = paired.models.physics_case("quickstart", "quickstart")
     assert shown["physics.model"] == "pnp"
     assert shown["physics.flow"] is False
 
@@ -124,8 +125,8 @@ def test_fr39_a_physics_model_edited_in_the_suite_resolves_to_the_case_it_shows(
 def test_ver56_choosing_a_model_leaves_no_value_its_declaration_refuses(paired: Project) -> None:
     for start in ("quickstart", "charged-tube"):
         before = _body(paired, start)
-        for model in registered_models():
-            earlier = paired.choose_physics(start, model)
+        for model in MODELS.names():
+            earlier = paired.models.choose_physics(start, model)
             declared = declaration(model)
             own = dict(leaves(_body(paired, start)))
             assert own["physics.model"] == model
@@ -142,7 +143,7 @@ def test_ver56_choosing_a_model_leaves_no_value_its_declaration_refuses(paired: 
             if "surface_charge" not in declared.coefficients:
                 assert "boundary_conditions.wall_charge_C_m2" not in own, (start, model)
             if model in ("epnp-ns", "pnp-ns"):
-                resolve(paired.physics_case(start, start))
+                resolve(paired.models.physics_case(start, start))
             for path, value in earlier.items():
-                paired.set_value("physics", start, path, value)
+                paired.models.set_value("physics", start, path, value)
             assert _body(paired, start) == before, (start, model)

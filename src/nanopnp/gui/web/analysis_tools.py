@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from nicegui import events, run, ui
 
 from nanopnp.api.project import ProjectError
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.geometry import colour_maps
 from nanopnp.gui.render import (
     FieldsRequest,
@@ -399,7 +399,7 @@ class _AnalysisPage:
         if self.model is None:
             return
         names = self.model.comparisons()
-        current = self.model.project.current or ""
+        current = self.model.project.window.current or ""
         opened = current.removeprefix("comparison/")
         # The comparison the rail opened last, else the first.
         self.compared = opened if opened in names else names[0] if names else None
@@ -447,7 +447,13 @@ class _AnalysisPage:
         if choice is None:
             return
         self.shell.result_shown = str(choice.directory)
-        state = self.model.state(choice.directory)
+        try:
+            state = self.model.state(choice.directory)
+        except NanopnpError as error:
+            # A sweep's member stays listed whatever its run's record, which may not read.
+            self.say(str(error))
+            self.empty_tiles("Run it again to see its result here.")
+            return
         fields = self.model.fields(choice.directory) if state == "solved" else None
         self.explain(choice, state, fields is not None)
         with self.pane:
@@ -883,7 +889,12 @@ class _AnalysisPage:
         for lead, path, fields in zip(("first", "second"), runs, held, strict=True):
             if fields is not None:
                 continue
-            state, key = self.model.state(path), (path, "fields")
+            key = (path, "fields")
+            try:
+                state = self.model.state(path)
+            except NanopnpError as error:
+                lacking.append(f"The {lead} run does not read: {error}")
+                continue
             if state == "removed":
                 removed.append(lead)
             elif state == "unsolved":
@@ -938,7 +949,7 @@ class _AnalysisPage:
                     ui.notify("A comparison takes a name and two runs.")
                     return
                 try:
-                    self.model.project.new_comparison(name.value, first.value, second.value)
+                    self.model.project.runs.new_comparison(name.value, first.value, second.value)
                 except ProjectError as error:
                     ui.notify(str(error))
                     return
@@ -1159,7 +1170,7 @@ class _AnalysisPage:
     async def set_compared(self, **values: Any) -> None:  # noqa: ANN401 - the file's values
         assert self.model is not None and self.compared is not None
         try:
-            self.model.project.set_comparison(self.compared, **values)
+            self.model.project.runs.set_comparison(self.compared, **values)
         except ProjectError as error:
             ui.notify(str(error))
             return

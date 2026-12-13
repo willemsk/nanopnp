@@ -28,6 +28,8 @@ _SYMBOL: dict[str, str] = {
 }
 _GAP = "\u202f"
 """The narrow no-break space between a number and its unit."""
+_CLOSE = frozenset({"°", "\u2032", "\u2033"})
+"""The units written against the number, with no space: the degree, minute and second of arc."""
 _PREFIXES = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G", 12: "T"}
 _PLAIN = (1e-3, 1e6)
 """A number without a unit is written out between these magnitudes, else with a power of ten."""
@@ -90,4 +92,6 @@ def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str
         text = _power(float(value), figures)
     else:
         text = _figures(float(value), figures)
-    return f"{text}{_GAP}{symbol}" if symbol else text
+    if not symbol or symbol in _CLOSE:
+        return f"{text}{symbol}"
+    return f"{text}{_GAP}{symbol}"

@@ -1,19 +1,17 @@
 # Current work
 
-Updated 1 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
+Updated 6 December 2026. Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped.
 
 ## Streams
 
-Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its In brief and its
-Position on its own page; only its packages edit it.
+Up to three streams are open, one phase each, built one package at a time (§8.4.4). Each keeps its own page.
 
-- Phases 1 to 6 **closed**, `v0.2.0` to `v0.7.0` ([Phase 6's report](phase-6/phase-6-library-foundations.md#end-of-phase-report)).
-- **Phase 7, the library's foundations**, the `v0.8` series: in progress
-  ([its page](phase-7/current.md)). **Next:** `/np-ship wp 7.01`.
+- Phases 1 to 7 **closed**, `v0.2.0` to `v0.8.0` ([Phase 7's report](phase-7/phase-7-library-foundations.md#end-of-phase-report); its merge takes the tag).
+- **Phase 8, the workbench rebuilt**, the `v0.9` series: [its page](phase-8/current.md).
 
 ## Not to be re-decided
 
-- **Process rules** are §8.4: the reading limit is 10,000 words (RUL-P7.1-6); the author picks the
+- **Process rules** are §8.4: the reading limit is 10,000 words, logged and not policed (RUL-P7.1-6; RUL-p771-1); the author picks the
   planning model at each plan (BF1, BF9). **A gate asks three platforms at a phase's close, its pull request a draft
   until they pass; a pull request tests Linux** (AY4; AZ8; RUL-P7.1-5). **No touches target** (BL10).
 - **The repository enforces a rule where it can** (BQ1). **Two doors: the author's sessions run the workflow, any
@@ -31,11 +29,12 @@ Position on its own page; only its packages edit it.
   RUL-P6.19-3); **the pore coarse per push** (BP1).
 - **The schema and `nanopnp.PUBLIC` may change until v1.0** (F4); **from v1.0 the case file and the run record are
   converted** (BC20).
-- **The front end is NiceGUI, tried on its hardest view before the rebuild** (AF4; BC13); **the workbench's layout
-  is its design document's** (BC16).
+- **The rebuilt front end is the project's own thin platform, of plugins loaded at run time, its maps drawn by
+  vtk.js** (RUL-P8.2-10; RUL-8.02-3); **it is the default from its frame, built into a release's package, its
+  plugin interface documented** (RUL-P8.3-1, RUL-P8.3-3, RUL-P8.3-6); **the workbench's layout is its design
+  document's** (BC16).
 - **The phases are kernel, library, workbench with the composer's tool, mutator, sketcher, analyte forces,
-  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's; an
-  installed package adds a shape, a charge form and a stage in Phase 7** (RUL-P7.1-1, RUL-P7.1-2). **N1 says what
+  validation** (BC1, BC6, BC7; BA1, BA5). **One comparison with the paper at Phase 7's close gates nothing** (BC8). **The results file is Phase 8's** (RUL-P7.1-1). **N1 says what
   the project ships and validates** (RUL-P7.1-4).
 - **The channel axis's two limits stay** (BE1). **Six guard numbers are held on Linux alone** (BI1, BI2).
 - **An orchestrator carries a package; the three commands stay** (BC10; BD2). **The continuation trial adopts its
@@ -43,8 +42,8 @@ Position on its own page; only its packages edit it.
 
 ## Somebody else's
 
-- **The boundary conditions of unequal reservoirs** (BC21); **the paper's figure data**, by Phase 7's close (D6; BC8);
-  **verdicts at each design round and on the kit's trial** (AJ8; BC13); **whether shapes replace the sketcher**, at
+- **The paper's figure data**, by Phase 7's close (D6; BC8); **verdicts at each design round and on each moved
+  suite's comparison** (AJ8; RUL-P8.3-5); **whether shapes replace the sketcher**, at
   Phase 10's round (BC14).
 - E1's ensemble legs; Read the Docs; `$NANOPNP_REFERENCE_DATA` on the nightly runner; the redraw's GPU run
   (REV-258); rulings on a cycle (H6) or drift (I4).
@@ -62,5 +61,5 @@ Position on its own page; only its packages edit it.
 
 A stream's page, `phase-<n>/current.md`, holds its In brief and its Position: planning or finishing one of its
 packages replaces both, and only that stream's packages edit it. At most 500 words; an In brief of at most 250 (no
-backticks or identifiers) ending in **Your call**. This page holds one line per open stream, which a phase plan adds
-and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.
+backticks or identifiers) ending in **Your call**. This page holds one line per open stream, its phase, series and page
+alone, which a phase plan adds and its close removes, and the sections that rarely change, at most 700 words. Measurements stay in their records.

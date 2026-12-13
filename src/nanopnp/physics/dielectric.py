@@ -7,7 +7,12 @@ from collections.abc import Mapping
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.typing import Expression, Mesh
-from nanopnp.materials.fields import SolidBlend, blend, nearest_solid_permittivity
+from nanopnp.materials.fields import (
+    SolidBlend,
+    blend,
+    nearest_solid_gradient,
+    nearest_solid_permittivity,
+)
 from nanopnp.mesh.primitives import PERMITTIVITY_EXEMPT
 
 __all__ = [
@@ -53,9 +58,10 @@ def relative_permittivity_field(
     if unassigned:
         logger.warning(
             "%r has no solid_permittivities entry for %s, so Poisson carries the "
-            "ion-free water permittivity eps_r,f^0 there (PHY-03)",
+            "ion-free water permittivity eps_r,f^0 there.",
             model_name,
             ", ".join(unassigned),
+            extra={"rule": ("PHY-03",)},
         )
     named = {material: value / permittivity_0 for material, value in solid_permittivities.items()}
     # Every off-fluid material that is not a named solid is ion-free water.
@@ -76,8 +82,11 @@ def solid_branch(
     mesh: Mesh, solid_permittivities: Mapping[str, float], permittivity_0: float
 ) -> Expression:
     """Return the ``eps~_p`` a solid fraction blends towards, over ``eps_r,f^0``."""
-    named = {material: value / permittivity_0 for material, value in solid_permittivities.items()}
-    return nearest_solid_permittivity(mesh, named)
+    return nearest_solid_permittivity(mesh, _named(solid_permittivities, permittivity_0))
+
+
+def _named(solid_permittivities: Mapping[str, float], permittivity_0: float) -> dict[str, float]:
+    return {material: value / permittivity_0 for material, value in solid_permittivities.items()}
 
 
 def solid_blend(
@@ -99,13 +108,15 @@ def solid_blend(
         return None
     if gradient is None:
         raise InvalidValueError(
-            "a solid fraction was supplied without its gradient. The dielectric-gradient terms "
-            "(PHY-23) and NUM-28's force split differentiate the blend chi eps_p + (1 - chi) "
-            "eps_r,f, and NGSolve differentiates a gridded chi to zero without an error. Pass "
-            "solid_fraction_gradient beside solid_fraction"
+            "A solid fraction was supplied without its gradient. The dielectric-gradient terms "
+            "and the force split differentiate the blend chi eps_p + (1 - chi) eps_r,f. NGSolve "
+            "differentiates a gridded chi to zero without an error. "
+            "Pass solid_fraction_gradient beside solid_fraction.",
+            rule=("PHY-23", "NUM-28"),
         )
     return SolidBlend(
         chi=solid_fraction,
         gradient=gradient,
         solid_permittivity=solid_branch(mesh, solid_permittivities, permittivity_0),
+        solid_gradient=nearest_solid_gradient(mesh, _named(solid_permittivities, permittivity_0)),
     )

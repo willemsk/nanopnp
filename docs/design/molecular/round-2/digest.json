@@ -1,0 +1,543 @@
+{
+ "title": "WP8.08 Molecular",
+ "lede": "Molecular is the third suite in the rebuilt workbench. Each card shows a new screen of the whole 2WCD pore, and some show today's screen beside it. Write a note first if you have one, then mark each card.",
+ "round": 2,
+ "label": "Round 2, Molecular",
+ "earlier": {
+  "render": ".git/wp8.08/classic/index.json",
+  "label": "Today's workbench, nanopnp gui --classic"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast and targets.",
+  "members": [
+   "frame-edit-staged-dark",
+   "frame-ensemble-dark",
+   "frame-exposed-dark",
+   "frame-file-dialog-dark",
+   "frame-pqr-dark",
+   "frame-prepare-blocked-dark",
+   "frame-prepare-dark",
+   "frame-prepare-estimated-dark",
+   "frame-protonation-2560-dark",
+   "frame-protonation-dark",
+   "frame-protonation-picked-dark",
+   "frame-view-clipped-dark",
+   "frame-view-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "molecular",
+   "kind": "feel",
+   "shot": "frame-protonation-picked-light",
+   "title": "Molecular in the rebuilt workbench",
+   "question": "The tree with Molecular's tools, Protonation's form, the molecule and the groups' table beside it: does the layout read well?",
+   "hint": "Here GLU 129 of chain A is picked, and the table is filtered to GLU.",
+   "stands_for": [
+    "frame-protonation-light",
+    "frame-protonation-picked-light"
+   ],
+   "record": "D2 to D5; the Phase 8 plan's criterion 3.",
+   "file": "shots/frame-protonation-picked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-protonation-light",
+    "frame-protonation-picked-light"
+   ]
+  },
+  {
+   "id": "molecular-2560",
+   "kind": "feel",
+   "shot": "frame-protonation-2560-light",
+   "title": "Molecular on a large screen",
+   "question": "At 2560 by 1440, does Protonation use the room well?",
+   "hint": "The form keeps its width; the molecule and the table take the rest.",
+   "stands_for": [
+    "frame-protonation-2560-light"
+   ],
+   "record": "D13; the plan's one state at 2560.",
+   "file": "shots/frame-protonation-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "frame-protonation-2560-light"
+   ]
+  },
+  {
+   "id": "prepare",
+   "kind": "feel",
+   "shot": "frame-prepare-light",
+   "title": "Prepare structure",
+   "question": "Prepare's form beside the structure as the file holds it: is the screen clear?",
+   "hint": "The view does not yet turn with a typed tilt; that comes in a later package.",
+   "stands_for": [
+    "frame-prepare-light"
+   ],
+   "record": "D3, D7; REV-243 is WP8.14's.",
+   "file": "shots/frame-prepare-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-prepare-light"
+   ]
+  },
+  {
+   "id": "tool-rows",
+   "kind": "detail",
+   "shot": "frame-prepare-blocked-light",
+   "region": [
+    80,
+    105,
+    236,
+    420
+   ],
+   "title": "A tool's state in the tree",
+   "question": "Each tool's row says by a mark whether its part is built, not built or blocked, and a dash where it builds nothing: is that clear?",
+   "hint": "Here the deposited file has stopped Prepare and Ensemble of the model pore.",
+   "stands_for": [
+    "frame-ensemble-light",
+    "frame-exposed-light"
+   ],
+   "record": "D2; WB-39 to WB-41; REV-241's tree points.",
+   "file": "shots/frame-prepare-blocked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    68,
+    93,
+    260,
+    444
+   ],
+   "after": "cards/tool-rows-after.png",
+   "where": "cards/tool-rows-where.png",
+   "members": [
+    "frame-ensemble-light",
+    "frame-exposed-light",
+    "frame-prepare-blocked-light"
+   ]
+  },
+  {
+   "id": "blocked",
+   "kind": "detail",
+   "shot": "frame-prepare-blocked-light",
+   "region": [
+    330,
+    140,
+    260,
+    225
+   ],
+   "title": "A build stopped by the tilt",
+   "question": "When a tilted file stops a build, does the message say clearly what is wrong and what to do?",
+   "hint": "The library's own message is folded under Details; the link goes to the structure file's field.",
+   "stands_for": [
+    "frame-prepare-blocked-light"
+   ],
+   "record": "D10; RUL-8.08-2; WB-89, WB-91.",
+   "file": "shots/frame-prepare-blocked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    128,
+    284,
+    249
+   ],
+   "after": "cards/blocked-after.png",
+   "where": "cards/blocked-where.png",
+   "members": [
+    "frame-prepare-blocked-light"
+   ]
+  },
+  {
+   "id": "file-field",
+   "kind": "detail",
+   "shot": "frame-file-dialog-light",
+   "region": [
+    460,
+    72,
+    520,
+    236
+   ],
+   "title": "Choosing a structure file",
+   "question": "Browse… opens this dialog on the workbench's computer, in the project's inputs, listing structure files alone: is it clear?",
+   "hint": "From this computer…, beside Browse… in the form, opens your browser's own picker instead.",
+   "stands_for": [
+    "frame-file-dialog-light"
+   ],
+   "record": "D6; ADR-004's five routes.",
+   "file": "shots/frame-file-dialog-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    448,
+    60,
+    544,
+    260
+   ],
+   "after": "cards/file-field-after.png",
+   "where": "cards/file-field-where.png",
+   "members": [
+    "frame-file-dialog-light"
+   ]
+  },
+  {
+   "id": "orientation",
+   "kind": "detail",
+   "shot": "frame-prepare-estimated-light",
+   "region": [
+    330,
+    490,
+    260,
+    290
+   ],
+   "before": {
+    "shot": "classic-m-prepare-light",
+    "region": [
+     494,
+     345,
+     330,
+     180
+    ],
+    "crop": [
+     482,
+     333,
+     354,
+     204
+    ],
+    "file": "cards/orientation-before.png"
+   },
+   "title": "The orientation after Estimate",
+   "question": "After Estimate the tilt and the azimuth stand with their degrees, the notes above them: is this as clear as today's?",
+   "stands_for": [
+    "frame-prepare-estimated-light"
+   ],
+   "record": "D7; the step fix of item 7; WB-21's degree.",
+   "file": "shots/frame-prepare-estimated-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    318,
+    478,
+    284,
+    314
+   ],
+   "after": "cards/orientation-after.png",
+   "where": "cards/orientation-where.png",
+   "members": [
+    "frame-prepare-estimated-light"
+   ]
+  },
+  {
+   "id": "groups-table",
+   "kind": "detail",
+   "shot": "frame-protonation-picked-light",
+   "region": [
+    1025,
+    45,
+    412,
+    815
+   ],
+   "title": "The titratable groups beside the molecule",
+   "question": "The groups stand in a table beside the molecule, with a filter, where today a window opens over it: is it better?",
+   "hint": "A row clicked or chosen by Enter picks its residue in the molecule.",
+   "record": "D5; RUL-8.08-1; WB-90.",
+   "file": "shots/frame-protonation-picked-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1013,
+    33,
+    427,
+    839
+   ],
+   "after": "cards/groups-table-after.png",
+   "where": "cards/groups-table-where.png",
+   "members": [
+    "frame-protonation-picked-light"
+   ]
+  },
+  {
+   "id": "picked",
+   "kind": "detail",
+   "shot": "frame-edit-staged-light",
+   "region": [
+    612,
+    115,
+    410,
+    735
+   ],
+   "title": "A residue picked in the molecule",
+   "question": "Residue 129 is picked on all twelve chains and named under the molecule: can you see which residues are picked?",
+   "hint": "The pick is drawn as Mol*'s selection; the words under the molecule say it.",
+   "record": "D4; WB-24; the walk's 4.1.3 fix.",
+   "file": "shots/frame-edit-staged-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    600,
+    103,
+    434,
+    759
+   ],
+   "after": "cards/picked-after.png",
+   "where": "cards/picked-where.png",
+   "members": [
+    "frame-edit-staged-light"
+   ]
+  },
+  {
+   "id": "charge-edit",
+   "kind": "detail",
+   "shot": "frame-edit-staged-light",
+   "region": [
+    325,
+    115,
+    270,
+    750
+   ],
+   "before": {
+    "shot": "classic-m-edit-light",
+    "region": [
+     490,
+     40,
+     340,
+     400
+    ],
+    "crop": [
+     478,
+     28,
+     364,
+     424
+    ],
+    "file": "cards/charge-edit-before.png"
+   },
+   "title": "Charge edit",
+   "question": "A staged edit, its list and Save as variant in one form: is the order clear?",
+   "hint": "Today's screen is of a model not yet built.",
+   "stands_for": [
+    "frame-edit-staged-light"
+   ],
+   "record": "D8; §8.2.19 U6; §8.2.31 AG9 to AG11.",
+   "file": "shots/frame-edit-staged-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    313,
+    103,
+    294,
+    774
+   ],
+   "after": "cards/charge-edit-after.png",
+   "where": "cards/charge-edit-where.png",
+   "members": [
+    "frame-edit-staged-light"
+   ]
+  },
+  {
+   "id": "view-colours",
+   "kind": "detail",
+   "shot": "frame-view-light",
+   "region": [
+    325,
+    115,
+    270,
+    350
+   ],
+   "before": {
+    "shot": "classic-m-view-settings-light",
+    "region": [
+     176,
+     63,
+     1088,
+     774
+    ],
+    "crop": [
+     164,
+     51,
+     1112,
+     798
+    ],
+    "file": "cards/view-colours-before.png"
+   },
+   "title": "The background and charge colours",
+   "question": "View now sets the background and the charge colours for this model, each first as in the settings, where today the settings window covers the view: is this better?",
+   "stands_for": [
+    "frame-view-light"
+   ],
+   "record": "D9; RUL-8.08-3; WB-30, WB-92; REV-241's settings point.",
+   "file": "shots/frame-view-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    313,
+    103,
+    294,
+    374
+   ],
+   "after": "cards/view-colours-after.png",
+   "where": "cards/view-colours-where.png",
+   "members": [
+    "frame-view-light"
+   ]
+  },
+  {
+   "id": "cut-away",
+   "kind": "detail",
+   "shot": "frame-view-clipped-light",
+   "region": [
+    612,
+    115,
+    410,
+    735
+   ],
+   "title": "The front half cut away",
+   "question": "Cut away the front half shows the pore side on, its axis in yellow: is this view useful as it is?",
+   "stands_for": [
+    "frame-view-clipped-light"
+   ],
+   "record": "D9; the View row of the design document.",
+   "file": "shots/frame-view-clipped-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    600,
+    103,
+    434,
+    759
+   ],
+   "after": "cards/cut-away-after.png",
+   "where": "cards/cut-away-where.png",
+   "members": [
+    "frame-view-clipped-light"
+   ]
+  },
+  {
+   "id": "narrow-table",
+   "kind": "detail",
+   "shot": "frame-view-light",
+   "region": [
+    1025,
+    115,
+    412,
+    330
+   ],
+   "title": "The groups' table when narrow",
+   "question": "In View the table's State column is cut at the right edge: should the column wrap, the table scroll, or a column go?",
+   "record": "Describer defect confirmed by eye; WB-84.",
+   "file": "shots/frame-view-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1013,
+    103,
+    427,
+    354
+   ],
+   "after": "cards/narrow-table-after.png",
+   "where": "cards/narrow-table-where.png",
+   "members": [
+    "frame-view-light"
+   ]
+  },
+  {
+   "id": "view-tabs",
+   "kind": "detail",
+   "shot": "frame-edit-staged-light",
+   "region": [
+    608,
+    42,
+    420,
+    40
+   ],
+   "title": "The views' tabs",
+   "question": "Each model's views stay open as tabs, here two Orientation tabs cut short: should a model's views close when you leave it?",
+   "record": "Describer defect confirmed by eye; D3.",
+   "file": "shots/frame-edit-staged-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    596,
+    30,
+    444,
+    64
+   ],
+   "after": "cards/view-tabs-after.png",
+   "where": "cards/view-tabs-where.png",
+   "members": [
+    "frame-edit-staged-light"
+   ]
+  },
+  {
+   "id": "pqr",
+   "kind": "detail",
+   "shot": "frame-pqr-light",
+   "region": [
+    80,
+    45,
+    520,
+    610
+   ],
+   "title": "A model read from a PQR file",
+   "question": "A model that reads its atoms and charges from a PQR file builds nothing: do its dashes and notes say so clearly?",
+   "hint": "Opening such a model on Prepare is already put to a later package.",
+   "stands_for": [
+    "frame-pqr-light"
+   ],
+   "record": "D2; REV-8.08-1 (WP8.17).",
+   "file": "shots/frame-pqr-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    68,
+    33,
+    544,
+    634
+   ],
+   "after": "cards/pqr-after.png",
+   "where": "cards/pqr-where.png",
+   "members": [
+    "frame-pqr-light"
+   ]
+  }
+ ],
+ "total": 26
+}

@@ -139,7 +139,9 @@ class Case(CaseDocument):
             return dumps_case(self, set_only=set_only)
         record = self.models_record
         if record is None:
-            raise InvalidValueError(f"case {self.name!r} names no model, so it has no study form")
+            raise InvalidValueError(
+                f"The case {self.name!r} names no model, so it has no study form."
+            )
         layer = study_layer(self, record)
         variables = self.variables_record
         if variables is not None:
@@ -188,7 +190,7 @@ class Case(CaseDocument):
         given = {**(edits or {}), **named}
         if len(given) != len(edits or {}) + len(named):
             repeated = ", ".join(sorted(set(edits or {}) & set(named)))
-            raise InvalidValueError(f"{repeated} is given both in the mapping and by keyword")
+            raise InvalidValueError(f"{repeated} is given both in the mapping and by keyword.")
         assignments: dict[str, FieldValue] = {}
         for name, value in given.items():
             self._assign(field_path(name), value, assignments)
@@ -325,8 +327,8 @@ class Case(CaseDocument):
         unknown = sorted(set(orient or {}) - set(_ORIENT_KEYS))
         if unknown:
             raise InvalidValueError(
-                f"orient names {', '.join(unknown)}, which orient_pore does not take; "
-                f"it takes {', '.join(_ORIENT_KEYS)}"
+                f"The keywords of orient name {', '.join(unknown)}, which orient_pore does not "
+                f"take. It takes {', '.join(_ORIENT_KEYS)}."
             )
         origin = Path(source)
         path = (origin if origin.is_file() else structure_file(str(source))).resolve()

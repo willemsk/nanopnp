@@ -72,7 +72,7 @@ def main(folder: Path, out: Path) -> None:
     project = Project.open(folder)
     model = AnalysisModel(project)
     studies = model.studies()
-    swept = next(study for study in studies if project.sweeps(study))
+    swept = next(study for study in studies if project.runs.sweeps(study))
     variant = next(study for study in studies if study != swept)
     choices = model.choices(swept)
     first = _own_run(choices)

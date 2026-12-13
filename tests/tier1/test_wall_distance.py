@@ -96,7 +96,7 @@ def test_missing_source_boundary_fails_loudly(cylinder) -> None:
 
 
 INGESTED_CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: ingested-distance
 inputs:
   mesh: {{path: {path}, format: gmsh, groups: {{default: interface}}}}
@@ -231,7 +231,7 @@ def test_num34_threshold_is_one_named_constant_between_the_root_and_the_residual
     assert WallDistanceGate.minimum_nm == MINIMUM_WALL_DISTANCE_NM
 
 
-REMEDY = "refine the mesh at the wall (numerics.mesh.wall_h_nm)"
+REMEDY = "Refine the mesh at the wall (numerics.mesh.wall_h_nm)."
 
 
 def _measure(wall_h_nm: float) -> WallDistanceGate:
@@ -278,7 +278,7 @@ def test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured() -> Non
 
 
 GATED_CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: gated
 inputs:
   mesh: {{path: {path}, format: vol, groups: {{default: interface}}}}

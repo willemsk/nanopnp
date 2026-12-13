@@ -23,7 +23,7 @@ from nanopnp.sweep.plan import plan_from_document, write_plan
 from nanopnp.sweep.run import MemberResult
 
 BASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: generated-sweep
 inputs:
   profile: {{path: {path}}}

@@ -44,7 +44,7 @@ def chain_characters(chains: Iterable[str]) -> dict[str, str]:
     if len(ordered) > len(CHAIN_CHARACTERS):
         raise EnsembleFormatError(
             f"{len(ordered)} chains do not fit the {len(CHAIN_CHARACTERS)} single-character chain "
-            "identifiers of a PDB or PQR file, and their keys are longer than one character"
+            "identifiers of a PDB or PQR file, and their keys are longer than one character."
         )
     return {chain: CHAIN_CHARACTERS[index] for index, chain in enumerate(ordered)}
 
@@ -114,20 +114,21 @@ class AlignedEnsemble:
             ]
             if missing:
                 raise EnsembleFormatError(
-                    f"{path.name!r} is not an aligned ensemble: it lacks {', '.join(missing)}"
+                    f"{path.name!r} is not an aligned ensemble: it lacks {', '.join(missing)}."
                 )
             positions = np.asarray(data["positions_nm"], dtype=np.float32)
             fields = {field: np.asarray(data[field]) for field in ATOM_FIELDS}
             header = json.loads(str(data["header"]))
         if positions.ndim != 3 or positions.shape[2] != 3:
             raise EnsembleFormatError(
-                f"{path.name!r}: positions_nm has shape {positions.shape}, not (frames, atoms, 3)"
+                f"In {path.name!r}, positions_nm has the shape {positions.shape}, not "
+                "(frames, atoms, 3)."
             )
         for field, values in fields.items():
             if len(values) != positions.shape[1]:
                 raise EnsembleFormatError(
-                    f"{path.name!r}: {field} has {len(values)} entries for {positions.shape[1]} "
-                    "atoms"
+                    f"In {path.name!r}, {field} has {len(values)} entries for "
+                    f"{positions.shape[1]} atoms."
                 )
         return cls(positions_nm=positions, header=header, **fields)
 

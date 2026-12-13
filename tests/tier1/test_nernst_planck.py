@@ -316,7 +316,12 @@ def test_phy23_the_dielectric_terms_differentiate_the_blend_not_the_fluid_alone(
             wall_distance_nm=distance,
         )
     chi = 0.2 + 0.3 * ngs.x + 0.1 * ngs.y
-    solid = SolidBlend(chi=chi, gradient=ngs.CF((0.3, 0.1)), solid_permittivity=ngs.CF(0.256))
+    solid = SolidBlend(
+        chi=chi,
+        gradient=ngs.CF((0.3, 0.1)),
+        solid_permittivity=ngs.CF(0.256),
+        solid_gradient=ngs.CF((0.0, 0.0)),
+    )
     potential = ngs.GridFunction(ngs.H1(mesh, order=2))
     potential.Set(ngs.x * ngs.x + ngs.y)
     fluid = coefficients.relative_permittivity()
@@ -371,23 +376,23 @@ def test_phy05_a_registered_steric_form_is_added_once_to_the_bracket(
     ) -> ngs.CoefficientFunction:
         return 2.0 * borukhov(variables, coefficients, species)
 
-    monkeypatch.setattr(steric, "_REGISTRY", dict(steric._REGISTRY))
-    steric.register_steric_model("doubled", doubled)
+    with steric.STERIC_MODELS.scoped():
+        steric.STERIC_MODELS.register("doubled", doubled)
 
-    def flux(form: steric.StericForm | None) -> tuple[float, ...]:
-        expression = _species_flux(
-            "Na+",
-            coefficients=coefficients,
-            variables=variables,
-            potential=potential,
-            steric=form,
-        )
-        return tuple(expression(point))
+        def flux(form: steric.StericForm | None) -> tuple[float, ...]:
+            expression = _species_flux(
+                "Na+",
+                coefficients=coefficients,
+                variables=variables,
+                potential=potential,
+                steric=form,
+            )
+            return tuple(expression(point))
 
-    plain, single, double = flux(None), flux(borukhov), flux(steric_form("doubled"))
-    for added_twice, added_once in zip(
-        (d - s for d, s in zip(double, single, strict=True)),
-        (s - p for s, p in zip(single, plain, strict=True)),
-        strict=True,
-    ):
-        assert added_twice == pytest.approx(added_once, rel=1e-12)
+        plain, single, double = flux(None), flux(borukhov), flux(steric_form("doubled"))
+        for added_twice, added_once in zip(
+            (d - s for d, s in zip(double, single, strict=True)),
+            (s - p for s, p in zip(single, plain, strict=True)),
+            strict=True,
+        ):
+            assert added_twice == pytest.approx(added_once, rel=1e-12)

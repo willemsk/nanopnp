@@ -18,11 +18,12 @@ from nicegui.elements.mixins.text_element import TextElement
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
-from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.paths import recent_projects, remember_project
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import commands, theme
 from nanopnp.gui.web.builds import refusals
+from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
 from nanopnp.gui.web.chart import Chart
 from nanopnp.gui.web.chart_view import ChartView
 from nanopnp.gui.web.glossary import GLOSSARY
@@ -34,21 +35,18 @@ from nanopnp.gui.web.screens import Suite as SuiteScreen
 from nanopnp.gui.web.settings_page import SettingsPage
 from nanopnp.gui.web.shell import Shell
 from nanopnp.gui.web.states import Workbench, cap_store
-from nanopnp.io.case_paths import SEQUENCE_INDEX
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import owner_of
 from nanopnp.io.project import (
     BOTTOM_PX_LIMITS,
     ITEM_SUITES,
     RAIL_PX_LIMITS,
-    ItemKind,
     Suite,
     SuiteLayout,
     split_reference,
 )
-from nanopnp.io.variables import field_unit
 
-__all__ = ["Route", "Views", "current_suite", "frame", "heading", "listed_changes"]
+__all__ = ["Route", "Views", "current_suite", "frame", "heading"]
 
 
 @dataclass(frozen=True)
@@ -69,13 +67,6 @@ class Route:
     view: Literal["molecule", "plane", "pair", "chart"] | None = None
 
 
-KINDS: tuple[tuple[ItemKind, str], ...] = (
-    ("molecular", "Molecular models"),
-    ("continuum", "Continuum models"),
-    ("physics", "Physics models"),
-    ("study", "Studies"),
-    ("comparison", "Comparisons"),
-)
 PANELS = ("queue", "log", "changes", "problems")
 DIALOGS = ("glossary", "about")
 """The dialogs ``?dialog=`` opens, by command."""
@@ -85,43 +76,6 @@ FOLDED_BAR_PX = 48
 """The drawer's width folded: the suites' icons alone."""
 RAIL_PX = RAIL_PX_LIMITS
 BOTTOM_PX = BOTTOM_PX_LIMITS
-
-
-def listed_changes(
-    project: Project, refused: frozenset[str] = frozenset()
-) -> list[tuple[str, tuple[Change, ...] | None]]:
-    """Return each item's changed values: a study's overrides and own keys, not its models'.
-
-    An item that does not load, or one of ``refused`` (``<kind>/<name>``, the items the problems
-    list holds), is listed with None: its values are not counted.
-    """
-    listed: list[tuple[str, tuple[Change, ...] | None]] = []
-    for kind, _ in KINDS:
-        for name in project.items(kind):
-            if f"{kind}/{name}" in refused:
-                listed.append((f"{kind}/{name}", None))
-                continue
-            try:
-                found = project.changes(kind, name)
-                if kind == "study" and project.study(name).models_record is not None:
-                    # Its models' values are listed under each model; its own keys here, as
-                    # Study setup marks them.
-                    found = tuple(c for c in found if c.kind == "override" or c.owner == "study")
-            except Exception:  # an item that does not load is listed as a problem
-                listed.append((f"{kind}/{name}", None))
-                continue
-            if found:
-                listed.append((f"{kind}/{name}", found))
-    return listed
-
-
-def _unit(path: str) -> str | None:
-    # The unit table names a sequence's fields at its first index.
-    generic = ".".join(SEQUENCE_INDEX if part.isdigit() else part for part in path.split("."))
-    try:
-        return field_unit(generic)
-    except UnknownNameError:  # a leaf that takes no number
-        return None
 
 
 CHANGE_COLUMNS = [
@@ -340,7 +294,7 @@ class _Frame:
 
     def suite_layout(self, suite: Suite) -> SuiteLayout:
         project = self.shell.bench.project
-        return project.layout.get(suite, SuiteLayout()) if project else SuiteLayout()
+        return project.window.layout.get(suite, SuiteLayout()) if project else SuiteLayout()
 
     def on_path(self, path: str) -> None:
         # A key capture begun on the settings page ends with it, or the next chord would be bound.
@@ -583,7 +537,7 @@ class _Frame:
         if project is None:
             raise InvalidValueError("open or create a project first")
         name = project.import_case(Case.load(path))
-        self.shell.queue.log.append(f"imported {path.name} as study {name}")
+        self.shell.queue.say(f"imported {path.name} as study {name}")
         self.reload_to("/study")
 
     def export(self, destination: Path) -> None:
@@ -591,7 +545,7 @@ class _Frame:
         if project is None:
             raise InvalidValueError("open or create a project first")
         written = project.export(destination)
-        self.shell.queue.log.append(f"exported the project to {written}")
+        self.shell.queue.say(f"exported the project to {written}")
         ui.notify(f"Exported to {written}")
 
     # -- the layout ---------------------------------------------------------
@@ -599,7 +553,7 @@ class _Frame:
     def save_layout(self) -> None:
         project = self.shell.bench.project
         if project is not None:
-            project.save_layout(self.suite, self.layout)
+            project.window.save_layout(self.suite, self.layout)
 
     def drawer_width(self) -> int:
         return BAR_PX + self.layout.rail_px
@@ -665,7 +619,7 @@ class _Frame:
         if project is not None:
             # The suite shown keeps its panel open or folded, as the window shows it.
             for suite in SUITES:
-                project.save_layout(
+                project.window.save_layout(
                     suite.id, self.layout if suite.id == self.suite else SuiteLayout()
                 )
 
@@ -796,8 +750,8 @@ class _Frame:
                 .classes("rail-tree w-full")
             )
             self.tree.expand()
-            if project.current:
-                self.tree.select(project.current)
+            if project.window.current:
+                self.tree.select(project.window.current)
 
     def no_project(self) -> None:
         heading("No project open", 2).classes("rail-heading")
@@ -834,8 +788,8 @@ class _Frame:
 
     def open_item(self, item: str, suite: str) -> None:
         project = self.shell.bench.project
-        if project is not None and project.current != item:
-            project.open_item(item)
+        if project is not None and project.window.current != item:
+            project.window.open_item(item)
             self.rail_box.clear()
             with self.rail_box:
                 self.rail_items()
@@ -996,7 +950,7 @@ class _Frame:
                 rows.append({"key": f"{item}#broken", "broken": True, "item": item, "text": text})
                 continue
             for change in found:
-                unit = _unit(change.path)
+                unit = unit_of(change.path)
                 was = change.model if change.kind == "override" else change.default
                 rows.append(
                     {
@@ -1095,8 +1049,8 @@ class _Frame:
     def open_field(self, item: str, field: str) -> None:
         kind, _ = split_reference(item)
         project = self.shell.bench.project
-        if project is not None and project.current != item:
-            project.open_item(item)
+        if project is not None and project.window.current != item:
+            project.window.open_item(item)
             self.rail_box.clear()
             with self.rail_box:
                 self.rail_items()
@@ -1122,7 +1076,7 @@ class _Frame:
         except (NanopnpError, ValueError) as error:
             ui.notify(str(error), type="negative")
             return
-        self.shell.queue.log.append(f"reset {path} of {kind}/{name}")
+        self.shell.queue.say(f"reset {path} of {kind}/{name}")
         self.changes_moved()
 
     def problems_list(self) -> None:
@@ -1190,9 +1144,9 @@ class _Frame:
         ):
             heading("Glossary", 2)
             with ui.element("dl").classes("glossary-list").props('tabindex=0 aria-label="Terms"'):
-                for term, meaning in GLOSSARY:
-                    TextElement(tag="dt", text=term).classes("glossary-term")
-                    TextElement(tag="dd", text=meaning).classes("glossary-meaning")
+                for term in GLOSSARY:
+                    TextElement(tag="dt", text=term.name).classes("glossary-term")
+                    TextElement(tag="dd", text=term.meaning).classes("glossary-meaning")
             ui.button("Close", on_click=self.glossary_dialog.close).props("flat no-caps").classes(
                 "self-end"
             )
@@ -1247,7 +1201,7 @@ def frame(
     router = context.client.sub_pages_router
     project = shell.bench.project
     # The project's values over the user's, as the project file holds them now.
-    shell.settings = shell.settings.with_project(project.settings if project else {})
+    shell.settings = shell.settings.with_project(project.window.settings if project else {})
     built = _Frame(shell, routes, router.current_path, panel)
     ui.add_head_html(
         '<script src="/frame.js"></script><link rel="stylesheet" href="/frame.css">'
@@ -1319,7 +1273,7 @@ def _placed(problem: Problem) -> Problem:
 
 def current_suite(shell: Shell) -> Suite:
     """Return the suite of the project's current item, Molecular where none is open."""
-    current = shell.bench.project.current if shell.bench.project else None
+    current = shell.bench.project.window.current if shell.bench.project else None
     try:
         kind, _ = split_reference(current or "")
     except InvalidValueError:

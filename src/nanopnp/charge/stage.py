@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -41,6 +42,7 @@ from nanopnp.charge.fields import (
     ConservationReport,
     FieldDocument,
     FieldDocumentError,
+    case_field,
     check_conservation,
     check_deposit_conservation,
     conservation,
@@ -64,6 +66,7 @@ from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import (
     ComputedValueError,
+    InvalidValueError,
     MissingFileError,
     UnknownNameError,
 )
@@ -94,9 +97,10 @@ from nanopnp.io.artefact import (
 )
 from nanopnp.io.case import UnsupportedCaseSection, stored_artefact_refused
 from nanopnp.io.defaults import ContributedDeviation
+from nanopnp.io.manifest import ManifestRecord
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.workspace import scratch_directory
-from nanopnp.mesh.ingest import IngestedMesh, MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -147,8 +151,9 @@ def smoothed_dielectric_deviations(*, smoothed: bool) -> tuple[ContributedDeviat
         ContributedDeviation(
             source="inputs.eps_r",
             description=(
-                "a smoothed dielectric field, where PHY-20's validated model assigns "
-                "eps_r per domain as a constant (section 4.4 NOTE). No case-file switch "
+                # PHY-20, §4.4
+                "a smoothed dielectric field, where the validated model assigns "
+                "eps_r per domain as a constant. No case-file switch "
                 "selects it: a switch that could disagree with the presence of the input "
                 "would be a second source of truth"
             ),
@@ -200,10 +205,16 @@ class ResolvedFields:
         if isinstance(self.charge, DepositedCharge):
             record["charge"] = {"source": "deposited", **self.charge.deposit.summary()}
         elif self.charge is not None:
+            source = self.charge.source
+            # A form written in the case has no document; the case records it.
+            document: dict[str, Canonicalisable] = (
+                {}
+                if source is None
+                else {"document": source.name, "document_sha256": file_hash(source)}
+            )
             record["charge"] = {
                 **self.charge.document.summary(),
-                "document": self.charge.source.name,
-                "document_sha256": file_hash(self.charge.source),
+                **document,
                 "grid": self.charge.grid.descriptor(),
                 "grid_digest": self.charge.grid.digest(),
                 "conservation": (
@@ -236,7 +247,7 @@ def _field_path(supplied: object, *, key: str) -> Path:
     if not Path(path).is_file():
         # Quoted rather than ``!r``, which doubles a Windows path's separators.
         raise MissingFileError(
-            f"inputs.{key}.path '{path}' does not exist", case_paths=(f"inputs.{key}.path",)
+            f"inputs.{key}.path '{path}' does not exist.", case_paths=(f"inputs.{key}.path",)
         )
     return Path(path)
 
@@ -255,8 +266,13 @@ def gate_parameters(resolved: ResolvedCase, fields: ResolvedFields) -> dict[str,
 
 def read_fields(resolved: ResolvedCase) -> ResolvedFields:
     """Read the fields a case supplies, without gating them on the mesh."""
+    supplied = resolved.charge
     charge = (
-        None if resolved.charge is None else load_field(_field_path(resolved.charge, key="charge"))
+        None
+        if supplied is None
+        else case_field(supplied.form)
+        if supplied.form is not None
+        else load_field(_field_path(supplied, key="charge"))
     )
     eps_r = (
         None
@@ -270,7 +286,7 @@ def read_fields(resolved: ResolvedCase) -> ResolvedFields:
             resolved.membrane.centre_z_nm,
             frame="geometry.membrane.centre_z_nm is",
             mesh="the mesh stage 5 generates",
-            remedy="export the field from this case, or correct the declaration",
+            remedy="Export the field from this case, or correct the declaration.",
         )
     return fields
 
@@ -292,11 +308,12 @@ def _check_frames(
         if declared != centre:
             offset = centre - declared
             raise FieldDocumentError(
-                f"inputs.{key} declares model_frame_centre_z_nm {declared:g} nm and {frame} "
-                f"{centre:g} nm: the field was written in another model frame than {mesh}, so "
-                f"every feature would sit {offset:+g} nm along z from where it was written "
-                f"(section 5.3.1 NOTE on inputs.charge, inputs.eps_r); {remedy}",
+                f"inputs.{key} declares model_frame_centre_z_nm {declared:g} nm, and {frame} "
+                f"{centre:g} nm. The field was written in another model frame than {mesh}. "
+                f"Every feature then sits {offset:+g} nm along z from where it was written. "
+                f"{remedy}",
                 case_paths=(f"inputs.{key}",),
+                rule=("§5.3.1",),
             )
 
 
@@ -322,9 +339,9 @@ def check_stored_frame(
         where = f"the store at {store.root}" if store is not None else "no store"
         raise MissingFileError(
             f"inputs.mesh.artefact {resolved.mesh.artefact[:12]} was generated from the region "
-            f"{region_hash[:12]}, which {where} holds, so the model frame a supplied field "
-            "declares cannot be checked against it; run the generating case through 'region' "
-            "against this store, or drop model_frame_centre_z_nm from the field",
+            f"{region_hash[:12]}, which {where} holds. The model frame a supplied field declares "
+            "cannot be checked against it. Run the generating case through 'region' against "
+            "this store, or drop model_frame_centre_z_nm from the field.",
             case_paths=("inputs.mesh.artefact",),
         )
     record = read_region(Path(found.payload[REGION_PAYLOAD]))
@@ -333,7 +350,9 @@ def check_stored_frame(
         record.membrane_centre_z_nm,
         frame=f"the stored mesh {resolved.mesh.artefact[:12]} was generated centred at",
         mesh="that mesh's",
-        remedy="export the field from the case that generated the mesh, or correct the declaration",
+        remedy=(
+            "Export the field from the case that generated the mesh, or correct the declaration."
+        ),
     )
 
 
@@ -428,8 +447,9 @@ def _missing_derived(resolved: ResolvedCase) -> UnknownNameError:
         f"case {resolved.name!r} derives its solid fraction in stage 7 ('charge') from "
         "charge.dielectric_transition_nm, and this stage was handed no stage-7 artefact holding "
         "it; run the pipeline through 'charge' first. A consumer reads the derived chi and never "
-        "solves with a sharp permittivity in its place (WP30 D5)",
+        "solves with a sharp permittivity in its place",
         case_paths=("charge.dielectric_transition_nm",),
+        rule=("WP30 D5",),
     )
 
 
@@ -456,9 +476,12 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
     found = float(np.hypot(*(segments[:, 1] - segments[:, 0]).T).sum()) if segments.size else 0.0
     if not abs(found - expected) <= 1e-9 * max(1.0, expected):
         raise ChargeFieldError(
-            "the water-facing profile is not the region's protein-to-water boundary",
-            f"W is {found:.9g} nm long and the region's protein-to-water edges {expected:.9g} nm "
-            "(section 4.4 NOTE on the derived solid fraction)",
+            gate="the water-facing profile is not the region's protein-to-water boundary",
+            quantity=f"W is {found:.9g} nm long, and the region's protein-to-water edges "
+            f"{expected:.9g} nm.",
+            criterion="water-facing boundary",
+            numbers={"length_nm": found, "edges_nm": expected},
+            rule=("§4.4",),
         )
     if not segments.size:
         return
@@ -467,10 +490,19 @@ def check_water_facing(record: RegionRecord, segments: np.ndarray) -> None:
     worst = int(np.argmax(off))
     if not off[worst] <= 1e-9:
         raise ChargeFieldError(
-            "the water-facing profile is not the region's protein-to-water boundary",
-            f"a piece of W has its midpoint {float(off[worst]):.3e} nm off every protein edge "
-            "facing the electrolyte or the shell (section 4.4 NOTE on the derived solid fraction)",
-            f"(r, z) = ({float(midpoints[worst, 0]):.4f}, {float(midpoints[worst, 1]):.4f}) nm",
+            gate="the water-facing profile is not the region's protein-to-water boundary",
+            quantity=f"A piece of W has its midpoint {float(off[worst]):.3e} nm off every protein "
+            "edge facing the electrolyte or the shell. W must lie on those edges.",
+            location=(
+                f"(r, z) = ({float(midpoints[worst, 0]):.4f}, {float(midpoints[worst, 1]):.4f}) nm"
+            ),
+            criterion="water-facing boundary",
+            numbers={
+                "off_nm": float(off[worst]),
+                "r_nm": float(midpoints[worst, 0]),
+                "z_nm": float(midpoints[worst, 1]),
+            },
+            rule=("§4.4",),
         )
 
 
@@ -561,7 +593,8 @@ def _missing_stage(resolved: ResolvedCase) -> UnknownNameError:
         f"case {resolved.name!r} deposits its fixed charge in stage 7 ('charge'), and this stage "
         "was handed no stage-7 artefact to read it from; run the pipeline through 'charge' "
         "first. A consumer reads the deposited charge and never solves a producer case "
-        "uncharged (WP28 D9)"
+        "uncharged",
+        rule=("WP28 D9",),
     )
 
 
@@ -686,30 +719,24 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
     """Write stage 7's charge to path in the format its suffix names; return the files."""
     if CHARGE_PAYLOAD not in artefact.payload:
         raise UnknownNameError(
-            "stage 7's artefact carries no charge lattice: the run supplied inputs.eps_r or "
-            "derived its solid fraction from charge.dielectric_transition_nm, and has no charge",
+            "Stage 7's artefact carries no charge lattice. The run supplied inputs.eps_r or "
+            "derived its solid fraction from charge.dielectric_transition_nm, and has no "
+            "charge.",
             case_paths=("inputs.eps_r", "charge.dielectric_transition_nm"),
         )
     source = Path(artefact.payload[CHARGE_PAYLOAD])
     if path.suffix.lower() != ".yaml":
-        grid = read_grid(source, format="npz")
-        partial = path.with_name(f".{path.stem}.partial{path.suffix}")
-        try:
-            write_grid(grid, partial)
-            partial.replace(path)
-        finally:
-            partial.unlink(missing_ok=True)
-        return (path,)
+        return (_export_lattice(source, path),)
     if CHARGE_DOCUMENT_PAYLOAD not in artefact.payload:
         raise UnknownNameError(
-            "stage 7's artefact carries no field document: its charge was supplied through "
-            "inputs.charge, whose own document is the one to keep",
+            "Stage 7's artefact carries no field document. Its charge was supplied through "
+            "inputs.charge, whose own document is the one to keep.",
             case_paths=("inputs.charge",),
         )
     data = path.with_suffix(".npz")
     stored = load_document(Path(artefact.payload[CHARGE_DOCUMENT_PAYLOAD]))
     if stored.data is None:  # the stage writes ``data:``, never ``form:``
-        raise ComputedValueError("stage 7's field document names no data file to export beside it")
+        raise ComputedValueError("Stage 7's field document names no data file to export beside it.")
     document = stored.model_copy(
         update={"data": stored.data.model_copy(update={"path": Path(data.name)})}
     )
@@ -718,6 +745,136 @@ def export_charge(artefact: Artefact, path: Path) -> tuple[Path, ...]:
     atomic_write_bytes(data, source.read_bytes())
     atomic_write_bytes(path, _document_text(document).encode("utf-8"))
     return (data, path)
+
+
+def _export_lattice(source: Path, path: Path) -> Path:
+    grid = read_grid(source, format="npz")
+    partial = path.with_name(f".{path.stem}.partial{path.suffix}")
+    try:
+        write_grid(grid, partial)
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
+    return path
+
+
+SOLID_FRACTION_PROVENANCE = "nanopnp stage 7: the solid fraction the solve read"
+"""``provenance.source`` of an exported solid fraction's field document."""
+
+
+def export_solid_fraction(artefact: Artefact, path: Path) -> tuple[Path, ...]:
+    """Write stage 7's solid fraction to path in the format its suffix names; return the files.
+
+    A ``.yaml`` path writes a ``solid_fraction`` field document and its ``.npz`` beside it; a
+    derived fraction's document names its transition and the solids it holds at 1.
+
+    Raises
+    ------
+    UnknownNameError
+        The artefact carries no solid fraction.
+    """
+    if EPS_R_PAYLOAD not in artefact.payload:
+        raise UnknownNameError(
+            "Stage 7's artefact carries no solid fraction. The case neither supplies "
+            "inputs.eps_r nor derives it from charge.dielectric_transition_nm.",
+            case_paths=("inputs.eps_r", "charge.dielectric_transition_nm"),
+        )
+    source = Path(artefact.payload[EPS_R_PAYLOAD])
+    if path.suffix.lower() != ".yaml":
+        return (_export_lattice(source, path),)
+    data = path.with_suffix(".npz")
+    atomic_write_bytes(data, source.read_bytes())
+    document = _solid_fraction_document(artefact, read_grid(source, format="npz"), data)
+    atomic_write_bytes(path, _document_text(document).encode("utf-8"))
+    return (data, path)
+
+
+def _solid_fraction_document(artefact: Artefact, grid: RadialGrid, data: Path) -> FieldDocument:
+    fields = artefact.parameters.get("fields")
+    entry = fields.get("eps_r") if isinstance(fields, Mapping) else None
+    recorded = artefact.summary.get("eps_r")
+    if isinstance(entry, Mapping) and entry.get("source") == DERIVED_SOURCE:
+        held = entry.get("held_at_one")
+        solids = ", ".join(str(name) for name in held) if isinstance(held, list) else ""
+        notes = (
+            f"derived from the region, transition_nm {entry.get('transition_nm')}, "
+            f"held_at_one: {solids or 'none'}; outside its lattice every solid but those reads 0"
+        )
+    elif isinstance(recorded, Mapping) and recorded.get("document") is not None:
+        notes = f"supplied through inputs.eps_r, {recorded['document']}"
+    else:
+        notes = "supplied through inputs.eps_r"
+    return FieldDocument.model_validate(
+        {
+            "schema": FIELD_SCHEMA,
+            "name": "solid fraction",
+            "quantity": "solid_fraction",
+            "units": "1",
+            "provenance": {"source": SOLID_FRACTION_PROVENANCE, "notes": notes},
+            "data": {"path": data.name, "format": "npz", "sha256": file_hash(data)},
+            "grid": {
+                "origin_nm": list(grid.origin_nm),
+                "spacing_nm": list(grid.spacing_nm),
+                "shape": list(grid.shape),
+            },
+        }
+    )
+
+
+@dataclass(frozen=True)
+class BlockMeans:
+    """A stored lattice's weighted mean over each block of ``block x block`` nodes.
+
+    Parameters
+    ----------
+    means
+        Each block's mean, (rows, columns) as the lattice's values; a block of zero weight, as
+        the axis column of a volume density, holds its plain mean.
+    areas
+        Each block's weight, ``A_p``, in m^2 (m^3 for a volume density).
+    integral_C
+        ``sum_p mean_p A_p``, in coulombs for a charge density.
+    r_nm, z_nm
+        The blocks' centres.
+    """
+
+    means: np.ndarray
+    areas: np.ndarray
+    integral_C: float
+    r_nm: np.ndarray
+    z_nm: np.ndarray
+    block: int
+
+
+def _block_starts(values: np.ndarray, block: int) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
+    return np.arange(0, values.shape[0], block), np.arange(0, values.shape[1], block)
+
+
+def _block_sums(
+    values: np.ndarray, weights_z: np.ndarray, weights_r: np.ndarray, block: int
+) -> tuple[np.ndarray, np.ndarray]:
+    import numpy as np
+
+    starts_z, starts_r = _block_starts(values, block)
+    weighted = values * weights_z[:, None] * weights_r[None, :]
+    sums = np.add.reduceat(np.add.reduceat(weighted, starts_z, axis=0), starts_r, axis=1)
+    areas = np.outer(np.add.reduceat(weights_z, starts_z), np.add.reduceat(weights_r, starts_r))
+    return sums, areas
+
+
+def _plain_means(values: np.ndarray, block: int) -> np.ndarray:
+    import numpy as np
+
+    starts_z, starts_r = _block_starts(values, block)
+    counts = np.outer(
+        np.diff(np.append(starts_z, values.shape[0])), np.diff(np.append(starts_r, values.shape[1]))
+    )
+    plain: np.ndarray = (
+        np.add.reduceat(np.add.reduceat(values, starts_z, axis=0), starts_r, axis=1) / counts
+    )
+    return plain
 
 
 @dataclass(frozen=True)
@@ -738,6 +895,37 @@ class StoredLattice:
             weights_r = weights_r * (2.0 * np.pi * self.grid.r_nm * 1e-9)
         return weights_z, weights_r
 
+    def block_means(self, block: int) -> BlockMeans:
+        """Return the lattice's weighted mean over each block of ``block x block`` nodes.
+
+        A last block along an axis holds the nodes left over. Raises InvalidValueError for a
+        block under one node.
+        """
+        import numpy as np
+
+        if block < 1:
+            raise InvalidValueError(f"The block is {block}. A block is at least one node wide.")
+        values = self.grid.values
+        weights_z, weights_r = self.weights_m()
+        sums, areas = _block_sums(values, weights_z, weights_r, block)
+        carried = areas > 0.0
+        means = np.divide(sums, areas, out=np.zeros_like(sums), where=carried)
+        if not carried.all():
+            # A zero-weight block carries no charge and is drawn at its plain mean; only then is
+            # the lattice summed a second time.
+            means = np.where(carried, means, _plain_means(values, block))
+        step_r, step_z = self.grid.spacing_nm
+        origin_r, origin_z = self.grid.origin_nm
+        rows, columns = means.shape
+        return BlockMeans(
+            means=means,
+            areas=areas,
+            integral_C=float(np.sum(sums)),
+            r_nm=origin_r + 0.5 * (block - 1) * step_r + block * step_r * np.arange(columns),
+            z_nm=origin_z + 0.5 * (block - 1) * step_z + block * step_z * np.arange(rows),
+            block=block,
+        )
+
 
 def stored_lattice(artefact: Artefact) -> StoredLattice | None:
     """Return the charge lattice a stage-7 artefact carries, or None."""
@@ -750,7 +938,7 @@ def stored_lattice(artefact: Artefact) -> StoredLattice | None:
         record = artefact.summary.get("charge")
         if not isinstance(record, dict) or not isinstance(record.get("quantity"), str):
             raise ComputedValueError(
-                "stage 7's artefact carries a charge lattice but records no quantity"
+                "Stage 7's artefact carries a charge lattice but records no quantity."
             )
         quantity = str(record["quantity"])
     return StoredLattice(grid=grid, quantity=quantity, units=CANONICAL_UNITS[quantity])
@@ -787,6 +975,10 @@ class FieldStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the fields' summary, which the manifest records whole."""
+        return ManifestRecord(charge=dict(inputs.require(self.name).summary))
 
     def deviations(self, inputs: StageInputs) -> tuple[ContributedDeviation, ...]:
         """Return the departures the supplied fields contribute."""
@@ -1074,19 +1266,15 @@ class FieldStage:
             and not resolved.derives_eps_r
         ):
             raise UnsupportedCaseSection(
-                f"case {resolved.name!r} supplies neither inputs.charge nor inputs.eps_r, "
-                "deposits no charge and derives no solid fraction: it carries no structure: "
-                "section and no inputs.pqr, and charge.dielectric_transition_nm is 0, so "
-                "stage 7 has nothing to read (FR-12 to FR-15)",
+                f"The case {resolved.name!r} supplies neither inputs.charge nor inputs.eps_r, "
+                "deposits no charge and derives no solid fraction. It carries no structure: "
+                "section and no inputs.pqr, and charge.dielectric_transition_nm is 0. Stage 7 "
+                "has nothing to read.",
                 case_paths=("inputs.charge", "inputs.eps_r", "charge.dielectric_transition_nm"),
+                rule=("FR-12", "FR-13", "FR-14", "FR-15"),
             )
-        mesh = inputs.upstream.get("mesh")
-        ingested: IngestedMesh | None = None
-        if ingest_mesh or mesh is None:
-            ingested = deployed_mesh(resolved, mesh)
-        if mesh is None:
-            assert ingested is not None  # ingested above precisely for this
-            mesh = MeshStage().artefact(ingested)
+        mesh = inputs.require("mesh")
+        ingested = deployed_mesh(resolved, mesh) if ingest_mesh else None
         return resolved, ingested, mesh
 
     def _directory(self) -> Path:

@@ -1,55 +1,113 @@
-"""A study in the workbench: its walk to the charge and its run records."""
+"""A study in the workbench: its walk to the charge, its run records, and what its tools show.
+
+What Study's tools decide without drawing lives here, so that the two shells, today's pages and
+the rebuilt workbench's side, show one study alike: its models and values, its graph, its sweep's
+plan and points, and its runs.
+"""
 
 from __future__ import annotations
 
-import json
-from dataclasses import dataclass
+import re
+import threading
+from collections.abc import Hashable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
 
-from nanopnp.core.errors import Refusal, refusal_of
+from nanopnp.core.errors import InvalidValueError, NanopnpError, Refusal, refusal_of
+from nanopnp.core.quantities import unit_of
 from nanopnp.core.stages import walk_order
 from nanopnp.gui.solver import RunRequest
-from nanopnp.gui.web.builds import REFUSED, BuiltModel, relative
+from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
+from nanopnp.gui.web.fields import FIELDS, UNITS, output_label
+from nanopnp.gui.web.runs import recorded_convergence, sweep_file, sweep_label
+from nanopnp.gui.web.screens import SUITES
+from nanopnp.io.case_paths import UnknownCasePathError, schema_default, value_at
+from nanopnp.io.models import METADATA_KEYS, MODEL_KINDS
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
-from nanopnp.pipeline.case import resolve
-from nanopnp.pipeline.run import RUN_RECORD_FILENAME
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.sweep.document import Axis, load_sweep
+from nanopnp.sweep.forecast import Forecast, forecast
+from nanopnp.sweep.plan import SweepPlan, build_plan
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.case import Case
+    from nanopnp.api.project import Project, StudyValue
+    from nanopnp.gui.convergence import ConvergenceModel
+    from nanopnp.gui.web.queue import Entry, Queue
     from nanopnp.io.resolved import ResolvedCase
 
-__all__ = ["STAGES", "StudyModel", "charge_record", "reached"]
+__all__ = [
+    "KIND_TITLES",
+    "MODEL_PATHS",
+    "PHYSICS_SHOWN",
+    "RECORD_KINDS",
+    "RUNS_LISTED",
+    "STAGES",
+    "STAGE_WORDS",
+    "STEPS",
+    "SWEEP_MODES",
+    "Graph",
+    "GraphBox",
+    "Listed",
+    "Planned",
+    "QueuePlaces",
+    "StudyModel",
+    "SweepMode",
+    "axes",
+    "axis_names",
+    "axis_paths",
+    "case_rows",
+    "charge_record",
+    "default_of",
+    "forget",
+    "graph",
+    "listed",
+    "listed_points",
+    "listed_runs",
+    "models",
+    "offered",
+    "owner_of",
+    "pair_charge_map",
+    "parsed",
+    "physics_rows",
+    "picked_run",
+    "planned",
+    "point_rows",
+    "point_states",
+    "queue_places",
+    "reached",
+    "record_quantities",
+    "replayed",
+    "sets",
+    "study_entries",
+    "sweep_rows",
+    "text_of",
+    "value_hint",
+    "value_label",
+    "value_mark",
+    "written_axes",
+]
 
 _ORDER = walk_order()
 STAGES: tuple[str, ...] = _ORDER[_ORDER.index("structure") : _ORDER.index("charge") + 1]
 """The stages a study's build walks, stages 1 to 7, in the order the walk runs them."""
 
 
-def _record(directory: Path) -> dict[str, Any]:
-    try:
-        found = json.loads((directory / RUN_RECORD_FILENAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return found if isinstance(found, dict) else {}
-
-
 def reached(directory: Path) -> tuple[str, ...]:
     """Return the stages a run record lists, in walk order."""
-    stages = _record(directory).get("stages")
-    if not isinstance(stages, list):
-        return ()
-    return tuple(str(entry.get("stage")) for entry in stages if isinstance(entry, dict))
+    record = held_record(directory)
+    return () if record is None else tuple(stage.name for stage in record.stages)
 
 
 def charge_record(directory: Path) -> str | None:
     """Return the hash of the charge a run record names, or None where it reached no charge."""
-    artefacts = _record(directory).get("artefacts")
-    charge = artefacts.get("charge") if isinstance(artefacts, dict) else None
-    found = charge.get("hash") if isinstance(charge, dict) else None
-    return str(found) if found else None
+    record = held_record(directory)
+    charge = None if record is None else record.artefacts.get("charge")
+    return charge.hash if charge is not None and charge.hash else None
 
 
 @dataclass
@@ -77,7 +135,7 @@ class StudyModel(BuiltModel):
 
     def _built_case(self) -> Case | Refusal:
         try:
-            return self.project.study(self.name)
+            return self.project.studies.case(self.name)
         except REFUSED as error:
             return relative(refusal_of(error), self.project.root)
 
@@ -92,24 +150,774 @@ class StudyModel(BuiltModel):
 
     def resolved(self) -> ResolvedCase | None:
         """Return the study resolved, or None where it does not resolve."""
-        return self._once("resolved", self._resolved)
-
-    def _resolved(self) -> ResolvedCase | None:
-        case = self.case()
-        if case is None:
-            return None
-        try:
-            return resolve(case, base=case.source.base)
-        except REFUSED:
-            return None
+        return self._resolved()
 
     # -- the run records ------------------------------------------------------------------
 
     def records(self) -> tuple[Path, ...]:
         """Return the study's run directories, the newest first."""
-        found = self.project.runs(self.name)
+        found = self.project.runs.of(self.name)
         return tuple(sorted(found, key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime)[::-1])
 
     def runs(self) -> tuple[Path, ...]:
         """Return the records of the runs that reached their quantities, the newest first."""
         return tuple(d for d in self.records() if "qoi" in reached(d))
+
+
+# -- what the tools show, without drawing ------------------------------------------------------
+
+MODEL_PATHS = tuple(f"models.{kind}" for kind in MODEL_KINDS)
+"""The paths of a study's three models, ``models.<kind>``."""
+
+KIND_TITLES = {"molecular": "Molecular", "continuum": "Continuum", "physics": "Physics"}
+"""Each kind of model's title."""
+
+RECORD_KINDS = frozenset({"potential", "current", "conductance"})
+"""The kinds of quantity Runs lists as scalars: the bias, the current and the conductance."""
+
+RUNS_LISTED = 12
+"""How many of a study's run records today's Runs lists, the newest first."""
+
+PHYSICS_SHOWN: tuple[tuple[str, str], ...] = (
+    ("physics.model", "Model"),
+    ("physics.flow", "Flow"),
+    ("electrolyte.parameters", "Parameter set"),
+    ("electrolyte.concentration_M", "Concentration, M"),
+    ("electrolyte.temperature_K", "Temperature, K"),
+    ("boundary_conditions.bias_V", "Bias, V"),
+    ("boundary_conditions.ground", "Grounded side"),
+    ("numerics.stabilisation", "Stabilisation"),
+)
+"""The physics a study's Overview lists, by case path, each with its name."""
+
+STAGE_WORDS = {
+    **{stage: title[0].lower() + title[1:] for stage, title in STAGE_TITLES.items()},
+    "case": "case",
+    "materials": "materials",
+    "solve": "solve",
+    "qoi": "quantities",
+    "report": "report",
+}
+"""Each stage's name in words, as a sweep's table of points lists what a point builds."""
+
+SweepMode = Literal["every", "stepped"]
+SWEEP_MODES: dict[SweepMode, str] = {"every": "Every combination", "stepped": "Stepped list"}
+"""The two ways a sweep's rows make its points, with the title each shows."""
+
+STEPS = "steps"
+"""The name of a stepped list's one axis."""
+
+# A number with an exponent and no point, which YAML 1.1 reads as text.
+_EXPONENT = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+")
+
+
+def text_of(value: object) -> str:
+    """Return a value as a tool writes it in words: unset, on or off, a number, a list."""
+    if value is None:
+        return "unset"
+    if isinstance(value, bool):
+        return "on" if value else "off"
+    if isinstance(value, float):
+        return f"{value:.6g}"
+    if isinstance(value, list | tuple):
+        return ", ".join(text_of(entry) for entry in value) or "none"
+    return str(value)
+
+
+def sets(body: Mapping[str, Any], path: str) -> bool:
+    """Return whether a file's ``body`` sets the dotted ``path``."""
+    node: Any = body
+    for part in path.split("."):
+        if not isinstance(node, Mapping) or part not in node:
+            return False
+        node = node[part]
+    return True
+
+
+def default_of(path: str) -> object:
+    """Return the schema's default of a case path, or None where it has none."""
+    try:
+        has_default, default = schema_default(path)
+    except UnknownCasePathError:
+        return None
+    return default if has_default else None
+
+
+def offered(path: str) -> bool:
+    """Return whether a study may set a case path by itself, as *More values* offers it."""
+    # A header key, an input, a variable and a list's member are not a study's to set by path.
+    parts = path.split(".")
+    if parts[0] in METADATA_KEYS or parts[0] in ("inputs", "variables"):
+        return False
+    return not any(part.isdigit() for part in parts)
+
+
+def parsed(text: str) -> object:
+    """Return a typed value as YAML reads it, a number, a word or a list; 1e-3 is a number."""
+    try:
+        found = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return text
+    if isinstance(found, str) and _EXPONENT.fullmatch(found.strip()):
+        return float(found)
+    return found
+
+
+def sweep_rows(axes: Sequence[Axis]) -> tuple[SweepMode, list[tuple[str, list[Any]]]] | None:
+    """Return a sweep's axes as rows, a path and its values each, with their mode; None for none.
+
+    One axis of assignments is a stepped list; axes of one path each are crossed. A file written
+    by hand in another form has no rows.
+    """
+    if len(axes) == 1 and axes[0].assignments is not None:
+        steps = axes[0].points()
+        paths = list(dict.fromkeys(path for step in steps for path in step))
+        if any(set(step) != set(paths) for step in steps):
+            return None
+        rows: list[tuple[str, list[Any]]] = []
+        for path in paths:
+            values = [step[path] for step in steps]
+            rows.append((path, values[:1] if all(v == values[0] for v in values) else values))
+        return "stepped", rows
+    if all(axis.path is not None and axis.values is not None for axis in axes):
+        return "every", [(str(axis.path), list(axis.values or ())) for axis in axes]
+    return None
+
+
+def axis_names(rows: Sequence[tuple[str, Sequence[Any]]], kept: Sequence[Axis]) -> list[str]:
+    """Return each row's axis name: its file's, else its path's last part, else its whole path."""
+    named = {axis.path: axis.name for axis in kept if axis.path is not None}
+    names: list[str] = []
+    for path, _ in rows:
+        name = named.get(path) or path.rpartition(".")[2]
+        names.append(path if name in names else name)
+    return names
+
+
+def written_axes(
+    mode: SweepMode,
+    rows: Sequence[tuple[str, Sequence[Any]]],
+    labels: Mapping[str, str],
+    kept: Sequence[Axis] = (),
+) -> list[Axis]:
+    """Return the axes the rows write in ``mode``, each keeping its origin while it can.
+
+    Raises
+    ------
+    InvalidValueError
+        If a row of a stepped list holds neither one value nor as many as the longest row.
+    """
+    # The origin roots the sweep's warm starts, so an axis keeps its file's while its values
+    # still reach it.
+    origins = {axis.path: axis.origin for axis in kept if axis.path is not None}
+    if mode == "every":
+        crossed: list[Axis] = []
+        for name, (path, values) in zip(axis_names(rows, kept), rows, strict=True):
+            origin = origins.get(path, 0)
+            crossed.append(
+                Axis(
+                    name=name,
+                    path=path,
+                    values=cast("Any", list(values)),
+                    origin=origin if origin < len(values) else 0,
+                )
+            )
+        return crossed
+    longest = max(len(values) for _, values in rows)
+    for path, values in rows:
+        if len(values) not in (1, longest):
+            raise InvalidValueError(
+                f"Give each row of a stepped list 1 value or {longest} values. "
+                f"{labels.get(path, path)} has {len(values)}.",
+                case_paths=(path,),
+            )
+    steps = [
+        {path: values[0] if len(values) == 1 else values[step] for path, values in rows}
+        for step in range(longest)
+    ]
+    stepped = next((axis.origin for axis in kept if axis.assignments is not None), 0)
+    origin = stepped if stepped < longest else 0
+    return [Axis(name=STEPS, assignments=cast("Any", steps), origin=origin)]
+
+
+def models(model: StudyModel) -> dict[str, str]:
+    """Return the model of each kind the study names, by kind."""
+    named = model.body().get("models")
+    if not isinstance(named, dict):
+        return {}
+    return {kind: Path(str(path)).stem for kind, path in named.items() if kind in MODEL_KINDS}
+
+
+def listed(model: StudyModel) -> tuple[StudyValue, ...]:
+    """Return every value the study shows, its models' exposed ones and its own; none if refused."""
+    try:
+        return model.project.studies.values(model.name)
+    except REFUSED:
+        return ()
+
+
+def axes(model: StudyModel) -> tuple[Axis, ...]:
+    """Return the axes of the study's sweep, or none where it has no sweep or it does not load."""
+    source = sweep_file(model.project, model.name)
+    if not source.is_file():
+        return ()
+    try:
+        return tuple(load_sweep(source).axes)
+    except (*REFUSED, TypeError):
+        return ()
+
+
+def axis_paths(model: StudyModel) -> dict[str, str]:
+    """Return what an axis can vary, each with its name: a listed value, a variable, a model."""
+    found = {f"models.{kind}": f"{KIND_TITLES[kind]} model" for kind in MODEL_KINDS}
+    for value in listed(model):
+        unit = "" if value.unit in ("", "dimensionless") else UNITS.get(value.unit, value.unit)
+        found[value.path] = f"{value.name}, {unit}" if unit else value.name
+    case = model.case()
+    for name in () if case is None else case.variables:
+        found[f"variables.{name}"] = f"Variable {name}"
+    return found
+
+
+def physics_rows(model: StudyModel) -> list[tuple[str, str, object, str]] | None:
+    """Return the physics a run uses: each path, its name, its value and who sets it in words.
+
+    None where the study forms no case. A study's override is said with the outlined diamond.
+    """
+    case = model.case()
+    if case is None:
+        return None
+    rows: list[tuple[str, str, object, str]] = []
+    for path, label in PHYSICS_SHOWN:
+        try:
+            value = value_at(case, path)
+        except UnknownCasePathError:
+            continue
+        rows.append((path, label, value, owner_of(model, case, path)))
+    return rows
+
+
+def owner_of(model: StudyModel, case: Case, path: str) -> str:
+    """Return who sets a case path in words: the study, a model by kind and name, or the default.
+
+    A study's override is said with the outlined diamond. A list's member is set by whoever sets
+    its list.
+    """
+    kept = path.split(".")
+    while kept and any(part.isdigit() for part in kept):
+        kept.pop()
+    owned = ".".join(kept)
+    if owned in case.overrides:
+        return "\u25c7 the study"
+    if sets(model.body(), owned):
+        return "the study"
+    record = case.models_record
+    files = () if record is None else record.files
+    return next((f"{file.kind} {file.name}" for file in files if sets(file.body, owned)), "default")
+
+
+def case_rows(model: StudyModel, case: Case, *, whole: bool) -> list[tuple[str, object, str]]:
+    """Return each leaf of the case the study runs: its path, its value and who sets it.
+
+    The values the files set, or with ``whole`` every value, each default among them; a list's
+    members are leaves of their own, by their index.
+    """
+    loaded = yaml.safe_load(case.dumps(set_only=not whole))
+    rows: list[tuple[str, object, str]] = []
+
+    def walk(node: object, at: str) -> None:
+        if isinstance(node, Mapping) and node:
+            for key, each in node.items():
+                walk(each, f"{at}.{key}" if at else str(key))
+        elif isinstance(node, list) and node and any(isinstance(each, Mapping) for each in node):
+            for index, each in enumerate(node):
+                walk(each, f"{at}.{index}")
+        elif at.split(".", 1)[0] not in METADATA_KEYS:
+            rows.append((at, node, owner_of(model, case, at)))
+
+    walk(loaded if isinstance(loaded, Mapping) else {}, "")
+    return rows
+
+
+def value_label(value: StudyValue) -> str:
+    """Return the label a study's value is listed under: its exposed name, its field's, its leaf."""
+    if value.name != value.path:
+        return value.name
+    if value.path in FIELDS:
+        return FIELDS[value.path].label
+    return value.path.rpartition(".")[2].replace("_", " ")
+
+
+def value_mark(value: StudyValue) -> Literal["value", "override"] | None:
+    """Return a value's changed mark: an override of a model's, a value away from its default."""
+    default = default_of(value.path)
+    if value.study is not None:
+        return "value" if value.kind == "study" else "override"
+    if value.model is not None and default is not None and value.model != default:
+        return "value"
+    return None
+
+
+def value_hint(value: StudyValue) -> str:
+    """Return the sentence under a study's value: who sets it and what the other gives."""
+    default = default_of(value.path)
+    if value.study is not None and value.kind != "study":
+        return f"Set by the study; the {value.kind} model gives {text_of(value.model)}."
+    if value_mark(value) is not None and value.kind != "study":
+        # The field's own default is the model's value: the case's default is said apart from it.
+        return f"The {value.kind} model sets it; unset, it is {text_of(default)}."
+    if value.kind == "study" and default is not None:
+        return f"Set by the study; unset, it is {text_of(default)}."
+    return ""
+
+
+# -- the graph ------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class GraphBox:
+    """One box of a study's graph: what it is, what it holds and what a press opens.
+
+    Parameters
+    ----------
+    id
+        ``molecular``, ``continuum``, ``physics``, ``charge``, ``solve`` or ``output:<word>``.
+    column
+        Its column, from 0, the models', to 3, the outputs'.
+    item
+        The project item a press shows, ``<kind>/<name>``; empty where it shows a study's field.
+    tool
+        The tool a press shows under ``item``; empty where it shows ``field``.
+    field
+        The study's case path a press shows; empty where it shows a tool.
+    question
+        What a press asks first, where it changes the project; empty where it asks nothing.
+    """
+
+    id: str
+    column: int
+    label: str
+    holds: str
+    item: str = ""
+    tool: str = ""
+    field: str = ""
+    question: str = ""
+
+
+@dataclass(frozen=True)
+class Graph:
+    """A study as a graph: its boxes, in their columns, and the lines from box to box."""
+
+    boxes: tuple[GraphBox, ...]
+    lines: tuple[tuple[str, str], ...]
+
+
+def _first_tool(suite: str) -> str:
+    # The first tool of a suite, as the tree's row of an item stands for it.
+    return f"{suite}:{next(each for each in SUITES if each.id == suite).tools[0].id}"
+
+
+def _pairing(model: StudyModel) -> tuple[str | None, str | None, bool]:
+    named = models(model)
+    continuum, molecular = named.get("continuum"), named.get("molecular")
+    if continuum is None or molecular is None:
+        return continuum, molecular, False
+    try:
+        differs = model.project.models.molecular_for(continuum) != molecular
+    except (NanopnpError, ValueError):
+        differs = False
+    return continuum, molecular, differs
+
+
+def graph(model: StudyModel) -> Graph:
+    """Return the study as a graph: models feed the charge map or the solve, then its outputs."""
+    named = models(model)
+    case = model.case()
+    outputs = list(case.outputs) if case is not None else []
+    boxes = [
+        GraphBox(
+            id=kind,
+            column=0,
+            label=f"{KIND_TITLES[kind]} model",
+            holds=named.get(kind, "none"),
+            item=f"{kind}/{named[kind]}" if kind in named else "",
+            tool=_first_tool(kind) if kind in named else "",
+            field="" if kind in named else f"models.{kind}",
+        )
+        for kind in MODEL_KINDS
+    ]
+    continuum, molecular, differs = _pairing(model)
+    boxes.append(
+        GraphBox(
+            id="charge",
+            column=1,
+            label="Charge map",
+            holds="the protein's fixed charge" if continuum is None else f"on {continuum}",
+            item="" if continuum is None else f"continuum/{continuum}",
+            tool="" if continuum is None else "meso:charge",
+            field="models.continuum" if continuum is None else "",
+            question=(
+                f"The continuum model {continuum} is built over another molecular model. Its "
+                f"charge map is shown over {molecular}, the study's, and the model keeps that "
+                "pairing."
+                if differs
+                else ""
+            ),
+        )
+    )
+    boxes.append(
+        GraphBox(
+            id="solve", column=2, label="Solve", holds="continuation", field="numerics.continuation"
+        )
+    )
+    boxes += [
+        GraphBox(
+            id=f"output:{output}",
+            column=3,
+            label=output_label(output),
+            holds="output",
+            field="outputs",
+        )
+        for output in outputs
+    ]
+    lines = [
+        ("molecular", "charge"),
+        ("continuum", "charge"),
+        ("charge", "solve"),
+        ("physics", "solve"),
+        *(("solve", f"output:{output}") for output in outputs),
+    ]
+    return Graph(tuple(boxes), tuple(lines))
+
+
+def pair_charge_map(model: StudyModel, *, pair: bool = True) -> str | None:
+    """Pair the study's continuum model with its molecular model, as its charge map is shown over.
+
+    Return the continuum model, or None where the study names none. With ``pair`` false the
+    pairing is read and nothing is written.
+
+    Raises
+    ------
+    NanopnpError, ValueError
+        If the continuum model's pairing cannot be read or written.
+    """
+    named = models(model)
+    continuum, molecular = named.get("continuum"), named.get("molecular")
+    if continuum is None or molecular is None:
+        return continuum
+    # The graph's question is drawn quietly; the box pressed says why the pairing is not read.
+    if model.project.models.molecular_for(continuum) != molecular and pair:
+        model.project.models.set_built_with(continuum, molecular)
+    return continuum
+
+
+# -- the sweep's plan, kept ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Planned:
+    """A sweep's plan, its forecast, and why it does not plan; each None where it does not apply."""
+
+    plan: SweepPlan | None
+    forecast: Forecast | None
+    refusal: str | None
+
+
+@dataclass
+class _Plans:
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    kept: dict[tuple[str, str], tuple[tuple[str, ...], Planned]] = field(default_factory=dict)
+
+
+_PLANS = _Plans()
+
+
+def _texts(model: StudyModel) -> tuple[str, ...]:
+    # What a plan reads: the sweep's file, the study's and its three models'.
+    paths = [sweep_file(model.project, model.name), model.project.path("study", model.name)]
+    paths += [
+        model.project.path(cast("ItemKind", kind), name) for kind, name in models(model).items()
+    ]
+    texts = []
+    for path in paths:
+        try:
+            texts.append(path.read_text(encoding="utf-8"))
+        except OSError:
+            texts.append("")
+    return tuple(texts)
+
+
+def planned(model: StudyModel, ended: int = 0) -> Planned:
+    """Return the study's sweep planned, with its forecast, built once while nothing it reads moves.
+
+    The plan is kept by project and study while the texts of the sweep's file, the study's and
+    its three models' stand, and ``ended``, the count of the queue's ended entries, which may have
+    filled the store the forecast reads.
+    """
+    key = (str(model.project.root), model.name)
+    signature = (*_texts(model), str(ended))
+    with _PLANS.lock:
+        found = _PLANS.kept.get(key)
+    if found is not None and found[0] == signature:
+        return found[1]
+    made = _plan(model)
+    with _PLANS.lock:
+        _PLANS.kept[key] = (signature, made)
+    return made
+
+
+def forget(model: StudyModel) -> None:
+    """Drop the study's kept plan, so that the next :func:`planned` builds it again."""
+    with _PLANS.lock:
+        _PLANS.kept.pop((str(model.project.root), model.name), None)
+
+
+def _plan(model: StudyModel) -> Planned:
+    if not axes(model):
+        return Planned(None, None, None)
+    source = sweep_file(model.project, model.name)
+    try:
+        plan = build_plan(load_sweep(source), source=source, check_meshes=False)
+        return Planned(plan, forecast(plan, store=model.project.session().store), None)
+    except (*REFUSED, TypeError) as error:
+        return Planned(None, None, str(error).replace(f"{model.project.root}/", ""))
+
+
+def point_states(model: StudyModel, queue: Queue, total: int) -> list[str]:
+    """Return each point's state: the last queue entry that ran it, else not queued."""
+    latest = {entry.label: entry for entry in queue.entries if entry.study == model.name}
+    return [
+        latest[label].state() if label in latest else "\u25cb not queued"
+        for label in (sweep_label(model.name, index, total) for index in range(total))
+    ]
+
+
+def point_rows(
+    found: Planned, states: Sequence[str], labels: Mapping[str, str]
+) -> tuple[tuple[str, ...], list[tuple[str, ...]]]:
+    """Return the table of a sweep's points: its heads, and a row a point, its values in words."""
+    plan = found.plan
+    if plan is None:
+        return (), []
+    names = list(plan.points[0].assignments) if plan.points else []
+    built = found.forecast.points if found.forecast is not None else ()
+    head = (
+        "Point",
+        *(labels.get(name, name) for name in names),
+        "Wave",
+        "Stages it builds",
+        "State",
+    )
+    rows = [
+        (
+            str(point.index + 1),
+            *(text_of(point.assignments.get(name)) for name in names),
+            str(point.wave + 1),
+            ", ".join(STAGE_WORDS.get(stage, stage) for stage in built[point.index])
+            if point.index < len(built)
+            else "",
+            states[point.index],
+        )
+        for point in plan.points
+    ]
+    return head, rows
+
+
+# -- the runs -------------------------------------------------------------------------------
+
+
+def study_entries(model: StudyModel, queue: Queue, *, every: bool = False) -> list[Entry]:
+    """Return the queue's runs of the study: the last :data:`RUNS_LISTED`, or with ``every`` all."""
+    found = [
+        entry for entry in queue.entries if entry.run is not None and entry.study == model.name
+    ]
+    return found if every else found[-RUNS_LISTED:]
+
+
+def picked_run(model: StudyModel, queue: Queue, shown: int | None) -> Entry | None:
+    """Return the queued run shown: the one numbered ``shown``, else the study's last."""
+    entries = study_entries(model, queue, every=True)
+    for entry in entries:
+        if entry.number == shown:
+            return entry
+    return entries[-1] if entries else None
+
+
+@dataclass(frozen=True)
+class Listed:
+    """One run of a study, listed once: a queue's entry, a run record, or a sweep's point.
+
+    An entry is listed while it has not ended, and after it ends where its run wrote no record the
+    study holds: refused, broken off or stopped first. ``place`` counts the study's runs from its
+    oldest, 1, and is 0 for a sweep's point, which is not counted; ``at`` is when the record was
+    written or the entry queued, in seconds since the epoch; ``number`` is the queue's entry the
+    run came from, None for a record no entry of the queue wrote. A point is listed by its entry,
+    with the record its run wrote once it wrote one.
+    """
+
+    entry: Entry | None = None
+    record: Path | None = None
+    place: int = 0
+    at: float | None = None
+    number: int | None = None
+
+    @property
+    def key(self) -> str:
+        """The run's key, ``entry:<number>`` or ``record:<folder>``."""
+        if self.entry is not None:
+            return f"entry:{self.entry.number}"
+        return f"record:{'' if self.record is None else self.record.name}"
+
+    @property
+    def identifier(self) -> str:
+        """The record's folder as its first 12 characters; empty where no record is listed."""
+        return "" if self.record is None else self.record.name[:12]
+
+    @property
+    def point(self) -> bool:
+        """Whether the run is a sweep's point."""
+        return self.entry is not None and self.entry.point
+
+    @property
+    def name(self) -> str:
+        """The run's name: its place and when it ran, ``Run 2, 12 Dec 14:03``; a point's label."""
+        if self.entry is not None and self.entry.point:
+            return self.entry.label
+        if self.at is None:
+            return f"Run {self.place}"
+        when = datetime.fromtimestamp(self.at)
+        return f"Run {self.place}, {when.day} {when:%b %H:%M}"
+
+
+def listed_runs(model: StudyModel, queue: Queue) -> list[Listed]:
+    """Return each run of the study once, the newest first.
+
+    A run is a record, or an entry of the queue that is the study's own run: one not ended, or
+    ended with no record the study holds. An ended entry whose run wrote a record is listed as that
+    record. A run's place counts from the oldest, by when it was queued, a record no entry of the
+    queue wrote by when it was written; a sweep's point (:func:`listed_points`) and a rebuild are
+    not counted. The queue's line names a run by the same place (:func:`queue_places`).
+    """
+    folders = model.project.runs.of(model.name)
+    written = {folder.name: (folder / RUN_RECORD_FILENAME).stat().st_mtime for folder in folders}
+    by_name = {folder.name: folder for folder in folders}
+    # Each run with the time it is ordered by and the entry's number, which breaks a tie.
+    ordered: list[tuple[float, int, Listed]] = []
+    for entry in queue.entries:
+        if not entry.counted or entry.study != model.name:
+            continue
+        directory = None if entry.run is None else entry.run.directory
+        folder = by_name.pop(Path(directory).name, None) if entry.ended and directory else None
+        found = (
+            Listed(entry=entry, at=entry.queued, number=entry.number)
+            if folder is None
+            else Listed(record=folder, at=written[folder.name], number=entry.number)
+        )
+        ordered.append((entry.queued, entry.number, found))
+    for name, folder in by_name.items():
+        ordered.append((written[name], 0, Listed(record=folder, at=written[name])))
+    ordered.sort(key=lambda each: each[:2])
+    placed = [replace(found, place=place) for place, (_, _, found) in enumerate(ordered, start=1)]
+    return placed[::-1]
+
+
+def listed_points(model: StudyModel, queue: Queue) -> list[Listed]:
+    """Return the study's sweep points in the queue, the newest first, each by its entry.
+
+    An ended point whose run wrote its record is listed with it; a point is not counted.
+    """
+    found = [
+        Listed(entry=entry, record=_point_record(entry), at=entry.queued, number=entry.number)
+        for entry in queue.entries
+        if entry.point and entry.study == model.name
+    ]
+    return found[::-1]
+
+
+# The record an ended point's run wrote, in its sweep's folder; None before it wrote one.
+def _point_record(entry: Entry) -> Path | None:
+    directory = None if entry.run is None else entry.run.directory
+    if not entry.ended or directory is None:
+        return None
+    folder = Path(directory)
+    return folder if (folder / RUN_RECORD_FILENAME).is_file() else None
+
+
+def queue_places(project: Project, queue: Queue) -> dict[int, int]:
+    """Return the place in its study of each run of the queue that *Runs* lists, by entry number."""
+    places: dict[int, int] = {}
+    for study in dict.fromkeys(entry.study for entry in queue.entries if entry.counted):
+        places.update(_study_places(project, study, queue))
+    return places
+
+
+def _study_places(project: Project, study: str, queue: Queue) -> dict[int, int]:
+    rows = listed_runs(StudyModel(project, study, queue), queue)
+    return {row.number: row.place for row in rows if row.number is not None}
+
+
+class QueuePlaces:
+    """:func:`queue_places` kept per study, counted again only where the study's runs moved.
+
+    A study's runs move where a record folder comes or goes, a ``run.json`` is written, or one of
+    its counted entries is queued or changes state.
+    """
+
+    def __init__(self) -> None:
+        self._kept: dict[tuple[Path, str], tuple[Hashable, dict[int, int]]] = {}
+
+    def __call__(self, project: Project, queue: Queue) -> dict[int, int]:
+        """Return the place in its study of each run of the queue that *Runs* lists."""
+        kept: dict[tuple[Path, str], tuple[Hashable, dict[int, int]]] = {}
+        places: dict[int, int] = {}
+        for study in dict.fromkeys(entry.study for entry in queue.entries if entry.counted):
+            key = (project.root, study)
+            seen = _runs_seen(project, study, queue)
+            found = self._kept.get(key)
+            if found is None or found[0] != seen:
+                found = (seen, _study_places(project, study, queue))
+            kept[key] = found
+            places.update(found[1])
+        self._kept = kept
+        return places
+
+
+# What a study's places are counted from: each record folder's name and run.json time, and
+# each counted entry's number and state. A scan and a stat each, no record read.
+def _runs_seen(project: Project, study: str, queue: Queue) -> Hashable:
+    base = project.root / RUNS_FOLDER / study
+    written: list[tuple[str, int | None]] = []
+    for folder in sorted(base.iterdir()) if base.is_dir() else ():
+        try:
+            written.append((folder.name, (folder / RUN_RECORD_FILENAME).stat().st_mtime_ns))
+        except OSError:
+            written.append((folder.name, None))
+    entries = tuple(
+        (entry.number, entry.status)
+        for entry in queue.entries
+        if entry.counted and entry.study == study
+    )
+    return tuple(written), entries
+
+
+def replayed(model: StudyModel, directory: Path) -> ConvergenceModel | None:
+    """Return a recorded run's convergence, read from the project's store first."""
+    return recorded_convergence(directory, model.project.session().store)
+
+
+def record_quantities(directory: Path) -> list[tuple[str, float, str]]:
+    """Return a record's scalar quantities, each its name, value and unit, as Runs lists them."""
+    record = held_record(directory)
+    quantities = None if record is None else record.quantities
+    found: list[tuple[str, float, str]] = []
+    for name, value in quantities.items() if quantities is not None else ():
+        unit = unit_of(name)
+        if (
+            unit is None
+            or unit.kind not in RECORD_KINDS
+            or not isinstance(value, int | float)
+            or isinstance(value, bool)
+        ):
+            continue
+        found.append((name, float(value), unit.pint))
+    return found

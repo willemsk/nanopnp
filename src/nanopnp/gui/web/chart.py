@@ -83,6 +83,9 @@ class Series:
         One value per ``x``; None is a gap the curve is not drawn across.
     marks
         Whether each sample is drawn as a point as well as joined.
+    steps
+        Whether the series is drawn flat from each x to the next, as a histogram's counts: its
+        last x closes the last interval, and its y there is None.
     """
 
     id: str
@@ -93,6 +96,7 @@ class Series:
     dash: tuple[float, ...] = ()
     marks: bool = False
     panel: int = 0
+    steps: bool = False
 
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):
@@ -114,6 +118,7 @@ class Series:
             "dash": list(self.dash),
             "marks": self.marks,
             "panel": self.panel,
+            "steps": self.steps,
         }
 
 

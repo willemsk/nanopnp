@@ -316,7 +316,7 @@ def test_cli_deferred_imports_and_hashing_duck_typing() -> None:
         for alias in node.names
     ] + [node.module or "" for node in hashing_tree.body if isinstance(node, ast.ImportFrom)]
     assert not any(name.startswith("numpy") for name in imported)
-    for entry in stages._REGISTRY.values():
+    for _, entry in stages.STAGES.items():
         assert ":" in entry.target
     assert all(key.count(":") == 1 for key in errors.FOREIGN_EXIT_CODES)
 

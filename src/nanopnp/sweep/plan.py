@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
 from itertools import product
 from pathlib import Path
 from typing import cast
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, worded
 from nanopnp.core.hashing import (
     Canonicalisable,
     canonical,
@@ -36,15 +36,17 @@ from nanopnp.io.resolved import ResolvedCase
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.sizing import resolve_wall_size
-from nanopnp.pipeline.case import load_case, resolve
+from nanopnp.pipeline.case import load_case, resolve, solved_element_order
 from nanopnp.pipeline.run import input_files
 from nanopnp.sweep.document import Axis, SweepDocument, load_sweep, merged
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "MESH_ERROR",
     "PLAN_FILENAME",
     "POINT_SCHEMA",
+    "SIZE_SCALE",
     "WARM_START_BARRIERS",
     "Point",
     "SweepPlan",
@@ -62,6 +64,17 @@ POINT_SCHEMA = "nanopnp/sweep/point/v0.5"
 ID_LENGTH = 12
 
 RECTIFICATION = "rectification"
+
+REVERSAL_CROSSING = "reversal_crossing"
+
+MESH_ERROR = "mesh_error"
+
+SIZE_SCALE = "numerics.mesh.size_scale"
+
+BIAS = "boundary_conditions.bias_V"
+
+SWEEP_ONLY_OUTPUTS = (RECTIFICATION, REVERSAL_CROSSING, MESH_ERROR)
+"""The outputs a sweep takes over its members, which no member is asked for."""
 
 WARM_START_BARRIERS: tuple[str, ...] = (
     # A model file may move anything a barrier below names, so a point on a model axis is its
@@ -149,6 +162,14 @@ class SweepPlan:
     ----------
     base_hash
         Content hash of the validated base case document.
+    lines
+        The members that differ only in ``bias_V``, each line in increasing bias.
+    ladders
+        The members that differ only in ``numerics.mesh.size_scale``, three or more to a
+        ladder, each from its coarsest mesh to its finest.
+    ladder_rtols, ladder_element_orders
+        Each ladder's ``numerics.nonlinear.rtol`` and the highest element order its model
+        solves, read when planned so that collection needs no base case.
     workers
         The default worker count for a local dispatch; outside the plan hash.
     """
@@ -160,6 +181,12 @@ class SweepPlan:
     points: tuple[Point, ...]
     rectification: bool = False
     pairs: tuple[tuple[int, int], ...] = ()
+    crossing: bool = False
+    lines: tuple[tuple[int, ...], ...] = ()
+    mesh_error: bool = False
+    ladders: tuple[tuple[int, ...], ...] = ()
+    ladder_rtols: tuple[float, ...] = ()
+    ladder_element_orders: tuple[int, ...] = ()
     warnings: tuple[str, ...] = ()
     wall_distance: Mapping[str, Canonicalisable] = field(default_factory=dict)
     files: Mapping[str, str] = field(default_factory=dict)
@@ -201,8 +228,8 @@ class SweepPlan:
         """Return one point by index; refuse an index this plan does not enumerate."""
         if not 0 <= index < len(self.points):
             raise SweepPlanError(
-                f"this plan enumerates {len(self.points)} points, 0 to {len(self.points) - 1}; "
-                f"there is no point {index}"
+                f"This plan enumerates {len(self.points)} points, 0 to "
+                f"{len(self.points) - 1}. There is no point {index}."
             )
         return self.points[index]
 
@@ -212,28 +239,30 @@ class SweepPlan:
             base = load_case(self.base_path)
         except FileNotFoundError as error:
             raise SweepPlanError(
-                f"this plan's base case {self.base_path} is not there: {error}. A member is "
-                "rebuilt from the base case on disk, so the plan and the case have to travel "
-                "together"
+                f"This plan's base case {self.base_path} is not there: "
+                f"{str(error).rstrip('.')}. A member is rebuilt from the base case on disk, so "
+                "the plan and the case travel together."
             ) from None
         found = CaseArtefact(base).hash
         if found != self.base_hash:
             raise SweepPlanError(
-                f"this plan was built against a different {self.base_path}:\n"
+                f"This plan was built against a different {self.base_path}:\n"
                 f"  planned against: {self.base_hash}\n"
                 f"  on disk now:     {found}\n"
-                "Every member would solve a case this plan never enumerated and report it under "
-                "the plan's own point identities; re-plan the sweep"
+                "The case was edited, or a release that keys a case otherwise made the plan. "
+                "Every member then solves a case this plan never enumerated and reports it "
+                "under the plan's own point identities. Re-plan the sweep."
             )
         written = _variables_as_written(base)
         if written != dict(self.variables):
             raise SweepPlanError(
-                f"this plan was built against other variables than {self.base_path} writes now:\n"
+                f"This plan was built against other variables than {self.base_path} writes "
+                "now:\n"
                 f"  planned against: {_shown(self.variables)}\n"
                 f"  on disk now:     {_shown(written)}\n"
                 "Its barriers, warm-start parents and variable axes were read from the variables "
-                "as written, and the resolved numbers alone do not show that they moved; "
-                "re-plan the sweep"
+                "as written. The resolved numbers alone do not show that they moved. Re-plan "
+                "the sweep."
             )
         self._check_files()
         return base
@@ -264,18 +293,18 @@ class SweepPlan:
                 found = _digest_of_file(Path(path))
             except FileNotFoundError:
                 raise SweepPlanError(
-                    f"this plan was built against {path}, which is not there now (working "
+                    f"This plan was built against {path}, which is not there now (working "
                     f"directory {Path.cwd()}). A member reads its input files from the "
-                    "dispatching process's working directory; dispatch from where the plan "
-                    "was built, or re-plan the sweep"
+                    "dispatching process's working directory. Dispatch from where the plan "
+                    "was built, or re-plan the sweep."
                 ) from None
             if found != planned:
                 raise SweepPlanError(
-                    f"this plan was built against a different {path}:\n"
+                    f"This plan was built against a different {path}:\n"
                     f"  planned against: {planned}\n"
                     f"  on disk now:     {found}\n"
-                    "Every member would solve a file this plan never enumerated and report it "
-                    "under the plan's own point identities; re-plan the sweep"
+                    "Every member then solves a file this plan never enumerated and reports it "
+                    "under the plan's own point identities. Re-plan the sweep."
                 )
 
     def case(self, index: int, *, base: CaseDocument | None = None) -> CaseDocument:
@@ -291,7 +320,7 @@ class SweepPlan:
 
     def document_record(self) -> dict[str, Canonicalisable]:
         """Return the plan as it is written to disk."""
-        return {
+        record: dict[str, Canonicalisable] = {
             "schema": SWEEP_SCHEMA,
             "name": self.name,
             "hash": self.hash,
@@ -307,6 +336,17 @@ class SweepPlan:
             "waves": [list(span) for span in self.waves()],
             "points": [point.summary() for point in self.points],
         }
+        if self.crossing:
+            # Only where asked, so a plan written before the crossing reads as it was written.
+            record["crossing"] = True
+            record["lines"] = [list(line) for line in self.lines]
+        if self.mesh_error:
+            # Only where asked, as the crossing's.
+            record["mesh_error"] = True
+            record["ladders"] = [list(ladder) for ladder in self.ladders]
+            record["ladder_rtols"] = list(self.ladder_rtols)
+            record["ladder_element_orders"] = list(self.ladder_element_orders)
+        return record
 
 
 @lru_cache(maxsize=256)
@@ -341,7 +381,7 @@ def _variables_as_written(base: CaseDocument) -> dict[str, Canonicalisable]:
 def _member(base: CaseDocument, point: Point) -> CaseDocument:
     assignments = dict(point.assignments)
     assignments["name"] = point.name
-    outputs = [word for word in base.outputs if word != RECTIFICATION]
+    outputs = [word for word in base.outputs if word not in SWEEP_ONLY_OUTPUTS]
     if outputs != list(base.outputs):
         assignments["outputs"] = outputs
     return substitute(base, assignments)
@@ -359,12 +399,12 @@ def _identify(
     if previous is not None:
         if dict(previous) == dict(assignments):
             raise SweepPlanError(
-                f"two points of this sweep carry identical assignments {_shown(assignments)}; "
-                "an axis declares the same value twice, and the two members would key one "
-                "dataset row"
+                f"Two points of this sweep carry the identical assignments "
+                f"{_shown(assignments)}. An axis declares the same value twice, and the two "
+                "members key one dataset row. Declare each value once."
             )
         raise SweepPlanError(  # pragma: no cover - a 48-bit collision
-            f"two different points share the identity {digest!r}; widen ID_LENGTH"
+            f"Two different points share the identity {digest!r}. Widen ID_LENGTH."
         )
     seen[digest] = dict(assignments)
     return digest
@@ -398,6 +438,7 @@ def _barriers(document: SweepDocument, base: CaseDocument) -> tuple[bool, ...]:
 
 WALL_SIZE_PATHS: tuple[str, ...] = (
     "electrolyte.concentration_M",
+    "electrolyte.trans_concentration_M",
     "electrolyte.temperature_K",
     "electrolyte.parameters",
     "electrolyte.species",
@@ -443,8 +484,9 @@ def _wall_size_barriers(
             ).wall_h_nm
         except (InvalidValueError, ValueError, FileNotFoundError) as error:
             raise SweepPlanError(
-                f"the point {dict(assignments)} generates its mesh with wall_h_nm: auto, and its "
-                f"wall size cannot be resolved: {error}"
+                f"The point {worded(dict(assignments))} generates its mesh with wall_h_nm: auto, "
+                "and "
+                f"its wall size cannot be resolved: {error}"
             ) from None
     flags = list(barriers)
     for index in candidates:
@@ -489,8 +531,8 @@ def _check_model_files(document: SweepDocument, beside: Path) -> None:
             for path, value in assignment.items():
                 if path.startswith("models.") and not (beside / str(value)).is_file():
                     raise SweepPlanError(
-                        f"axis {axis.name!r}, value {position}: {path} names {value!r}, which "
-                        f"is not a file beside {beside}",
+                        f"The value {position} of the axis {axis.name!r} sets {path} to "
+                        f"{value!r}, which is not a file beside {beside}.",
                         case_paths=(path,),
                     )
 
@@ -505,7 +547,8 @@ def _check_axes(document: SweepDocument) -> None:
                     field_at(path).validate(value)
                 except (UnknownCasePathError, CaseValidationError) as error:
                     raise SweepPlanError(
-                        f"axis {axis.name!r}, value {position}: {error}", case_paths=(path,)
+                        f"The value {position} of the axis {axis.name!r} is refused: {error}",
+                        case_paths=(path,),
                     ) from None
 
 
@@ -519,7 +562,8 @@ def _check_variable_axes(document: SweepDocument, base: CaseDocument) -> None:
                     substitute(base, {path: value})
                 except (UnknownCasePathError, CaseValidationError) as error:
                     raise SweepPlanError(
-                        f"axis {axis.name!r}, value {position}: {error}", case_paths=(path,)
+                        f"The value {position} of the axis {axis.name!r} is refused: {error}",
+                        case_paths=(path,),
                     ) from None
 
 
@@ -537,12 +581,13 @@ def _warnings(
             if path == entry or path.startswith(f"{entry}.")
         )
         found.append(
-            f"axis {axis.name!r} varies {', '.join(repr(path) for path in crossed)}, which a warm "
-            "start cannot cross (section 5.3.2): a coefficient vector is a function only relative "
+            # §5.3.2; NUM-18 for the ladder
+            f"axis {axis.name!r} varies {', '.join(crossed)}, which a warm "
+            "start cannot cross: a coefficient vector is a function only relative "
             "to its space and its operator, and reading one onto another either raises on a "
             "length mismatch or silently seeds Newton with a meaningless state. Each value of "
             f"this axis is therefore its own warm-start component, rooted and cold, so "
-            f"{len(axis.points())} members of this sweep climb the full NUM-18 ladder"
+            f"{len(axis.points())} members of this sweep climb the full continuation ladder"
         )
     record = base.variables_record
     for axis in document.axes:
@@ -561,23 +606,120 @@ def _warnings(
     return tuple(found)
 
 
-def _pairs(
-    points: Sequence[Point], resolved: Sequence[ResolvedCase]
-) -> tuple[tuple[int, int], ...]:
-    # Keyed by the case each point resolves to, so a bias set through a variable pairs as one
-    # set directly does; a variable that also moves another field keys its points apart.
+def _without(dump: dict[str, Canonicalisable], path: str) -> None:
+    *parents, leaf = path.split(".")
+    found: Canonicalisable = dump
+    for name in parents:
+        found = found.get(name) if isinstance(found, dict) else None
+    if isinstance(found, dict):
+        found.pop(leaf, None)
+
+
+def _lines_by_rest(
+    points: Sequence[Point],
+    resolved: Sequence[ResolvedCase],
+    path: str,
+    key: Callable[[ResolvedCase], float],
+) -> tuple[dict[float, int], ...]:
+    # Keyed by the case each point resolves to, so a value set through a variable lines up as
+    # one set directly does; a variable that also moves another field keys its points apart.
     by_rest: dict[str, dict[float, int]] = {}
     for point, case in zip(points, resolved, strict=True):
         rest = case.document.model_dump(by_alias=True, mode="json", exclude={"name", "variables"})
-        rest.get("boundary_conditions", {}).pop("bias_V", None)
-        key = canonical(rest).decode("utf-8")
-        by_rest.setdefault(key, {})[float(case.bias_V)] = point.index
+        _without(rest, path)
+        by_rest.setdefault(canonical(rest).decode("utf-8"), {})[float(key(case))] = point.index
+    return tuple(by_rest.values())
+
+
+def _bias(case: ResolvedCase) -> float:
+    return float(case.bias_V)
+
+
+def _size_scale(case: ResolvedCase) -> float:
+    return float(case.document.numerics.mesh.size_scale)
+
+
+def _pairs(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, int], ...]:
     found: list[tuple[int, int]] = []
-    for biases in by_rest.values():
+    for biases in _lines_by_rest(points, resolved, BIAS, _bias):
         for value, index in sorted(biases.items()):
             if value > 0.0 and -value in biases:
                 found.append((index, biases[-value]))
     return tuple(sorted(found))
+
+
+def _lines(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, ...], ...]:
+    found = [
+        tuple(index for _, index in sorted(biases.items()))
+        for biases in _lines_by_rest(points, resolved, BIAS, _bias)
+        if len(biases) >= 2
+    ]
+    return tuple(sorted(found))
+
+
+def _ladders(
+    points: Sequence[Point], resolved: Sequence[ResolvedCase]
+) -> tuple[tuple[int, ...], ...]:
+    found = [
+        tuple(index for _, index in sorted(scales.items(), reverse=True))
+        for scales in _lines_by_rest(points, resolved, SIZE_SCALE, _size_scale)
+        if len(scales) >= 3
+    ]
+    return tuple(sorted(found))
+
+
+def _check_current(output: str, reads: str, resolved: Sequence[ResolvedCase]) -> None:
+    if any("current" not in case.document.outputs for case in resolved):
+        raise SweepPlanError(
+            f"The base case asks for {output!r}, which {reads} each member's current_A, but "
+            "not for 'current', so no member records one. Add 'current' to outputs.",
+            case_paths=("outputs",),
+        )
+
+
+def _check_lines(
+    document: SweepDocument,
+    resolved: Sequence[ResolvedCase],
+    lines: tuple[tuple[int, ...], ...],
+) -> tuple[tuple[int, ...], ...]:
+    equal = [case.name for case in resolved if case.reservoir_ratio is None]
+    if equal:
+        raise SweepPlanError(
+            f"The base case asks for {REVERSAL_CROSSING!r}, the bias at which the current "
+            f"vanishes. {len(equal)} member(s), {equal[0]!r} first, hold equal reservoirs, "
+            "where it is zero by symmetry. Set electrolyte.trans_concentration_M.",
+            case_paths=("electrolyte.trans_concentration_M",),
+        )
+    _check_current(REVERSAL_CROSSING, "interpolates", resolved)
+    if not lines:
+        named = ", ".join(repr(axis.name) for axis in document.axes)
+        raise SweepPlanError(
+            f"The base case asks for {REVERSAL_CROSSING!r}, which interpolates the current "
+            "between members that differ only in 'boundary_conditions.bias_V'. No two points "
+            f"of the axes {named} do. Give the sweep a bias axis of two or more values, or drop "
+            "the output.",
+            case_paths=("boundary_conditions.bias_V",),
+        )
+    return lines
+
+
+def _check_ladders(
+    document: SweepDocument, ladders: tuple[tuple[int, ...], ...]
+) -> tuple[tuple[int, ...], ...]:
+    if not ladders:
+        named = ", ".join(repr(axis.name) for axis in document.axes)
+        raise SweepPlanError(
+            f"The base case asks for {MESH_ERROR!r}, which reads an order from three or more "
+            f"members that differ only in {SIZE_SCALE!r}. No three points of the axes {named} "
+            "do. Run nanopnp mesh-error on the case, give the sweep a "
+            f"{SIZE_SCALE!r} axis of three or more values, or drop the output.",
+            case_paths=(SIZE_SCALE,),
+        )
+    return ladders
 
 
 def build_plan(
@@ -604,7 +746,7 @@ def build_plan(
             base = load_case(base_path)
         except FileNotFoundError as error:
             raise SweepPlanError(
-                f"the sweep names base case {base_path}, which is not there: {error}"
+                f"The sweep names the base case {base_path}, which is not there: {error}"
             ) from None
         beside = base_path.parent
     else:
@@ -667,6 +809,8 @@ def build_plan(
         document=document.summary(),
         points=tuple(points),
         rectification=RECTIFICATION in base.outputs,
+        crossing=REVERSAL_CROSSING in base.outputs,
+        mesh_error=MESH_ERROR in base.outputs,
         warnings=_warnings(document, barriers, base),
         workers=document.workers,
         variables=_variables_as_written(base),
@@ -678,12 +822,25 @@ def build_plan(
     if plan.rectification and not plan.pairs:
         named = ", ".join(repr(axis.name) for axis in document.axes)
         raise SweepPlanError(
-            f"the base case asks for {RECTIFICATION!r}, which is the two-point ratio "
-            "I(+V)/I(-V) and can only come from a matched pair of members, but no two points "
-            f"of the axes {named} resolve to cases that differ only in "
-            "'boundary_conditions.bias_V' at exactly opposite values. Give the bias axis a "
-            "symmetric set of values, or drop the output",
+            f"The base case asks for {RECTIFICATION!r}, the two-point ratio I(+V)/I(-V), "
+            "which only a matched pair of members gives. No two points of the axes "
+            f"{named} resolve to cases that differ only in 'boundary_conditions.bias_V' at "
+            "exactly opposite values. Give the bias axis a symmetric set of values, or drop "
+            "the output.",
             case_paths=("boundary_conditions.bias_V",),
+        )
+    if plan.rectification:
+        _check_current(RECTIFICATION, "divides", resolved)
+    if plan.crossing:
+        plan = replace(plan, lines=_check_lines(document, resolved, _lines(plan.points, resolved)))
+    if plan.mesh_error:
+        ladders = _check_ladders(document, _ladders(plan.points, resolved))
+        coarsest = [resolved[ladder[0]].document for ladder in ladders]
+        plan = replace(
+            plan,
+            ladders=ladders,
+            ladder_rtols=tuple(case.numerics.nonlinear.rtol for case in coarsest),
+            ladder_element_orders=tuple(solved_element_order(case) for case in coarsest),
         )
     plan = replace(
         plan,
@@ -707,7 +864,7 @@ def _resolve_every_point(
             cases.append(resolve(_member(base, point), base=beside))
         except (CaseValidationError, UnknownCasePathError, UnsupportedCaseSection) as error:
             raise SweepPlanError(
-                f"point {point.index} ({point.point_id}) is not a case this build can run.\n"
+                f"The point {point.index} ({point.point_id}) is not a case this build can run.\n"
                 f"  assignments: {_shown(point.assignments)}\n"
                 f"  {error}",
                 case_paths=error.case_paths,
@@ -766,10 +923,11 @@ def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
         )
         if found is not None:
             logger.info(
-                "NUM-34: mesh %s reads d with min %.3g nm (point %d)",
+                "Mesh %s reads the wall distance d with a minimum of %.3g nm at point %d.",
                 short(ingested.content_hash),
                 found.minimum_nm,
                 point.index,
+                extra={"rule": ("NUM-34",)},
             )
             measured[ingested.content_hash] = found.summary()
     return replace(plan, wall_distance=measured)
@@ -788,7 +946,9 @@ def read_plan(path: Path) -> SweepPlan:
     parsed = decode_floats(json.loads(Path(path).read_text(encoding="utf-8")))
     if not isinstance(parsed, dict) or parsed.get("schema") != SWEEP_SCHEMA:
         found = parsed.get("schema") if isinstance(parsed, dict) else type(parsed).__name__
-        raise SweepPlanError(f"{path} declares schema {found!r}; this build reads {SWEEP_SCHEMA!r}")
+        raise SweepPlanError(
+            f"{path} declares the schema {found!r}. This build reads {SWEEP_SCHEMA!r}."
+        )
     # ``cast`` and not a check: the file was written by ``write_plan`` through
     # ``canonical``, and one that was not is refused by the schema line above.
     raw = cast("dict[str, Canonicalisable]", parsed)
@@ -796,8 +956,8 @@ def read_plan(path: Path) -> SweepPlan:
     if not isinstance(recorded, dict):
         raise SweepPlanError(
             f"{path} records no input file digests, as a plan written before they were "
-            "recorded does not; re-plan the sweep so that its members are bound to the "
-            "files it was built against"
+            "recorded does not. Re-plan the sweep, so that its members are bound to the "
+            "files it was built against."
         )
     base = raw["base"]
     points = tuple(
@@ -820,6 +980,12 @@ def read_plan(path: Path) -> SweepPlan:
         points=points,
         rectification=bool(raw["rectification"]),
         pairs=tuple((int(a), int(b)) for a, b in raw["pairs"]),
+        crossing=bool(raw.get("crossing", False)),
+        lines=tuple(tuple(int(index) for index in line) for line in raw.get("lines", [])),
+        mesh_error=bool(raw.get("mesh_error", False)),
+        ladders=tuple(tuple(int(index) for index in ladder) for ladder in raw.get("ladders", [])),
+        ladder_rtols=tuple(float(rtol) for rtol in raw.get("ladder_rtols", [])),
+        ladder_element_orders=tuple(int(order) for order in raw.get("ladder_element_orders", [])),
         warnings=tuple(str(line) for line in raw["warnings"]),
         wall_distance=dict(raw["wall_distance"]),
         files={str(name): str(digest) for name, digest in recorded.items()},
@@ -831,14 +997,14 @@ def read_plan(path: Path) -> SweepPlan:
     for point in plan.points:
         if short(content_hash(POINT_SCHEMA, dict(point.assignments)), ID_LENGTH) != point.point_id:
             raise SweepPlanError(
-                f"point {point.index} is recorded as {point.point_id!r} but its "
-                "assignments hash to another identity; the plan was edited, re-plan it",
+                f"The point {point.index} is recorded as {point.point_id!r}, but its "
+                "assignments hash to another identity. The plan was edited. Re-plan it.",
                 file=str(path),
             )
     if plan.hash != raw["hash"]:
         raise SweepPlanError(
-            f"records hash {raw['hash']} but its contents hash to {plan.hash}; "
-            "the plan was edited, re-plan it",
+            f"The plan records the hash {raw['hash']}, but its contents hash to "
+            f"{plan.hash}. The plan was edited. Re-plan it.",
             file=str(path),
         )
     return plan

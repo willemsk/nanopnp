@@ -33,10 +33,10 @@ from nanopnp.geometry.region import (
 from nanopnp.io.artefact import StageInputs
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.generate import generate
-from nanopnp.mesh.ingest import MeshStage
 from nanopnp.mesh.meshers import _gmsh_backend
 from nanopnp.mesh.quality import QUALITY_FLOOR, inverted_elements
 from nanopnp.mesh.sizing import SIZES
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -54,7 +54,7 @@ ARC_DOMAINS = {"cis": "electrolyte", "trans": "electrolyte", "membrane_outer": "
 
 
 CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: coarse
 inputs:
   profile: {{path: {path}}}
@@ -209,7 +209,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())
@@ -324,7 +324,7 @@ def test_ver54_a_gmsh_failure_is_named_with_its_log_and_leaves_no_session(
     with pytest.raises(backend.GmshMeshingError) as caught:
         generate(read_region(region.payload["region"]), resolved, workspace / "refused")
     message = str(caught.value)
-    assert f"gmsh {backend.version()} failed to mesh the region" in message
+    assert f"Gmsh {backend.version()} failed to mesh the region" in message
     assert "meshing in dimension 2 refused by the test" in message
     assert "Its log ends:" in message
     assert classify(caught.value) == EXIT_GATE
@@ -494,7 +494,7 @@ from pathlib import Path
 from nanopnp.geometry.region import RegionStage
 from nanopnp.io.artefact import StageInputs
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.mesh.ingest import MeshStage
+from nanopnp.mesh.stage import MeshStage
 
 root = Path(sys.argv[1])
 case = loads_case(Path(sys.argv[2]).read_text())

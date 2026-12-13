@@ -165,8 +165,9 @@ class RunControl:
         """Drain the child's events into the model and return it."""
         if self.process is not None:
             # Liveness before the queue, so that a child which posts its last event and
-            # exits between the two reads is not mistaken for a silent one.
-            alive = self.process.running
+            # exits between the two reads is not mistaken for a silent one. A child the queue
+            # is still spawning, maybe on another thread, has not exited.
+            alive = not self.process.ended
             self.model.consume(self.process.drain())
             if not alive and not self.model.settled:
                 self.model.consume(

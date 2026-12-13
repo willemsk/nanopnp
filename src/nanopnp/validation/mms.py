@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Any, TypeAlias
+from typing import TYPE_CHECKING, Any, TypeAlias
 
 import sympy as sp
 
-from nanopnp.core.errors import ComputedValueError, InvalidValueError
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, listed
 from nanopnp.core.typing import Expression, Mesh, Option
 from nanopnp.io.vocabulary import (
     POTENTIAL,
@@ -28,14 +28,24 @@ from nanopnp.physics.coefficients import (
 )
 from nanopnp.physics.interface import TransportModel
 
+if TYPE_CHECKING:
+    import numpy as np
+
 __all__ = [
     "AXIAL",
+    "DENSITY",
+    "PERMITTIVITY",
     "RADIAL",
+    "VISCOSITY",
     "ConstantCoefficients",
     "ManufacturedSolution",
     "Symbolic",
+    "assert_in_the_fits_range",
+    "coefficient_names",
     "constant_coefficients",
     "convergence_rates",
+    "diffusivity_name",
+    "mobility_name",
     "to_coefficient_function",
     "weighted_l2_error",
 ]
@@ -47,6 +57,64 @@ RADIAL = sp.Symbol("r", real=True)
 AXIAL = sp.Symbol("z", real=True)
 
 _PROBE_CONCENTRATIONS = (0.5, 2.0)
+
+DENSITY = "rho~"
+"""The name of the mass density's coefficient, by which a manufactured solution lets it vary."""
+
+VISCOSITY = "eta~"
+"""The name of the viscosity's coefficient."""
+
+PERMITTIVITY = "eps~_r"
+"""The name of the electrolyte's relative permittivity."""
+
+
+def diffusivity_name(species: str) -> str:
+    """Return the name of one species' diffusivity coefficient."""
+    return f"D~ of {species}"
+
+
+def mobility_name(species: str) -> str:
+    """Return the name of one species' mobility coefficient."""
+    return f"mu~ of {species}"
+
+
+def coefficient_names(species: Collection[str]) -> frozenset[str]:
+    """Return the name of every coefficient a manufactured solution may let vary."""
+    per_species = {f(name) for name in species for f in (diffusivity_name, mobility_name)}
+    return frozenset({DENSITY, VISCOSITY, PERMITTIVITY} | per_species)
+
+
+# Symbolic evaluation of a correction form on its positive branches, inside its range:
+# assert_in_the_fits_range holds the driver in the fit's range and each recorded branch
+# condition positive on the domain.
+class _SympyOps:
+    def __init__(self) -> None:
+        self.conditions: list[Symbolic] = []
+
+    def sqrt(self, x: Symbolic) -> Symbolic:
+        return sp.sqrt(x)
+
+    def exp(self, x: Symbolic) -> Symbolic:
+        return sp.exp(x)
+
+    def sinh(self, x: Symbolic) -> Symbolic:
+        return sp.sinh(x)
+
+    def cosh(self, x: Symbolic) -> Symbolic:
+        return sp.cosh(x)
+
+    def where_positive(
+        self, condition: Symbolic, if_true: Symbolic, if_false: Symbolic
+    ) -> Symbolic:
+        # A Piecewise has no NGSolve form, so the positive branch is taken and its condition kept.
+        del if_false
+        self.conditions.append(condition)
+        return if_true
+
+    def clip(self, x: Symbolic, lower: float, upper: float | None) -> Symbolic:
+        # The clip is the identity inside the fit's range, where the caller holds the driver.
+        del lower, upper
+        return x
 
 
 @dataclass(frozen=True)
@@ -66,8 +134,16 @@ class ConstantCoefficients:
     reynolds: float
 
 
-def constant_coefficients(model: TransportModel) -> ConstantCoefficients:
+def constant_coefficients(
+    model: TransportModel, *, varying: Collection[str] = frozenset()
+) -> ConstantCoefficients:
     """Return the model's material constants, having checked that they are constant.
+
+    Parameters
+    ----------
+    varying
+        The coefficients whose check is skipped, by ``coefficient_names``; the value returned
+        for one is at the first probe concentration.
 
     Raises
     ------
@@ -76,14 +152,17 @@ def constant_coefficients(model: TransportModel) -> ConstantCoefficients:
     """
     probes = [_numeric_coefficients(model, value) for value in _PROBE_CONCENTRATIONS]
     reference, other = probes
+    pairs = [
+        (reference.viscosity(), other.viscosity(), VISCOSITY),
+        (reference.mass_density(), other.mass_density(), DENSITY),
+        (reference.relative_permittivity(), other.relative_permittivity(), PERMITTIVITY),
+    ]
     for name in model.species:
-        _require_equal(reference.diffusivity(name), other.diffusivity(name), f"D~ of {name}", model)
-        _require_equal(reference.mobility(name), other.mobility(name), f"mu~ of {name}", model)
-    _require_equal(reference.viscosity(), other.viscosity(), "eta~", model)
-    _require_equal(reference.mass_density(), other.mass_density(), "rho~", model)
-    _require_equal(
-        reference.relative_permittivity(), other.relative_permittivity(), "eps~_r", model
-    )
+        pairs.append((reference.diffusivity(name), other.diffusivity(name), diffusivity_name(name)))
+        pairs.append((reference.mobility(name), other.mobility(name), mobility_name(name)))
+    for first, second, what in pairs:
+        if what not in varying:
+            _require_equal(first, second, what, model)
     return ConstantCoefficients(
         diffusivity={name: float(reference.diffusivity(name)) for name in model.species},
         mobility={name: float(reference.mobility(name)) for name in model.species},
@@ -113,8 +192,9 @@ def _require_equal(first: float, second: float, what: str, model: TransportModel
     if not math.isclose(float(first), float(second), rel_tol=1e-12, abs_tol=0.0):
         raise InvalidValueError(
             f"{what} varies with concentration ({first:.6g} against {second:.6g}), so a "
-            f"correction is active on {model.name!r}. The manufactured sources of VER-18 assume "
-            "constant transport coefficients; build the model with every correction set to 'none'"
+            f"correction is active on {model.name!r}. The manufactured sources take it as "
+            f"constant. Set the correction to 'none', or name {what!r} among the varying "
+            "coefficients."
         )
 
 
@@ -130,6 +210,14 @@ class ManufacturedSolution:
         ``(u~_r, u~_z)``, or ``None`` for a model with no flow.
     pressure
         ``p~(r, z)``, or ``None`` for a model with no flow.
+    varying
+        The coefficients that vary with the fields, by ``coefficient_names``: each one's fit is
+        evaluated on the manufactured concentrations and ``wall_distance_nm``.
+    wall_distance_nm
+        ``d``, an expression in ``RADIAL`` and ``AXIAL`` or the saturated distance.
+    radius_nm, length_nm
+        The domain, ``0 <= r <= radius_nm`` and ``0 <= z <= length_nm``, on which the sources
+        check each varying fit's range and branch; required where ``varying`` is not empty.
     """
 
     model: TransportModel
@@ -137,23 +225,47 @@ class ManufacturedSolution:
     concentrations: Mapping[str, sp.Expr]
     velocity: tuple[sp.Expr, sp.Expr] | None = None
     pressure: sp.Expr | None = None
+    varying: frozenset[str] = frozenset()
+    wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM
+    radius_nm: float | None = None
+    length_nm: float | None = None
 
     def __post_init__(self) -> None:
+        admitted = coefficient_names(self.model.species)
+        unknown = sorted(self.varying - admitted)
+        if unknown:
+            raise InvalidValueError(
+                f"The manufactured sources let {', '.join(sorted(admitted))} vary, not "
+                f"{', '.join(unknown)}."
+            )
+        if self.varying:
+            self._domain()
         missing = [name for name in self.model.species if name not in self.concentrations]
         if missing:
-            raise InvalidValueError(f"no manufactured concentration for {', '.join(missing)}")
+            raise InvalidValueError(
+                f"There is no manufactured concentration for {', '.join(missing)}."
+            )
         has_flow = self.velocity is not None and self.pressure is not None
         if has_flow != self.model.flow:
             raise InvalidValueError(
                 f"{self.model.name!r} solves flow: {self.model.flow}, but manufactured velocity "
-                f"and pressure were {'given' if has_flow else 'omitted'}"
+                f"and pressure were {'given' if has_flow else 'omitted'}."
             )
 
     @classmethod
-    def polynomial(cls, model: TransportModel) -> ManufacturedSolution:
+    def polynomial(
+        cls,
+        model: TransportModel,
+        *,
+        varying: frozenset[str] = frozenset(),
+        potential_amplitude: float = 0.30,
+        wall_distance_nm: sp.Expr | float = SATURATED_WALL_DISTANCE_NM,
+        radius_nm: float | None = None,
+        length_nm: float | None = None,
+    ) -> ManufacturedSolution:
         """Return a default manufactured set: even powers of ``r``, trigonometric in ``z``."""
         r, z = RADIAL, AXIAL
-        potential = 0.30 * (1 + 0.50 * r**2 - 0.08 * r**4) * sp.cos(0.7 * z)
+        potential = potential_amplitude * (1 + 0.50 * r**2 - 0.08 * r**4) * sp.cos(0.7 * z)
         concentrations: dict[str, sp.Expr] = {}
         for index, name in enumerate(model.species):
             amplitude = 0.18 - 0.05 * index
@@ -161,7 +273,15 @@ class ManufacturedSolution:
             axial = sp.sin(0.5 * z) if index % 2 == 0 else sp.cos(0.4 * z)
             concentrations[name] = 1 + amplitude * radial * axial
         if not model.flow:
-            return cls(model=model, potential=potential, concentrations=concentrations)
+            return cls(
+                model=model,
+                potential=potential,
+                concentrations=concentrations,
+                varying=varying,
+                wall_distance_nm=wall_distance_nm,
+                radius_nm=radius_nm,
+                length_nm=length_nm,
+            )
         velocity = (
             0.10 * r * (1 - 0.15 * r**2) * sp.sin(0.6 * z),
             0.20 * (1 + 0.12 * r**2 - 0.020 * r**4) * sp.cos(0.3 * z),
@@ -173,12 +293,95 @@ class ManufacturedSolution:
             concentrations=concentrations,
             velocity=velocity,
             pressure=pressure,
+            varying=varying,
+            wall_distance_nm=wall_distance_nm,
+            radius_nm=radius_nm,
+            length_nm=length_nm,
         )
 
     @cached_property
     def constants(self) -> ConstantCoefficients:
         """Return the model's dimensionless material constants, cached."""
-        return constant_coefficients(self.model)
+        return constant_coefficients(self.model, varying=self.varying)
+
+    @cached_property
+    def coefficients(self) -> NondimensionalCoefficients:
+        """Return the corrected coefficients on the manufactured concentrations, in SymPy."""
+        return self._symbolic_coefficients(dict(self.concentrations), _SympyOps())
+
+    def _symbolic_coefficients(
+        self, concentrations: Mapping[str, Symbolic], ops: _SympyOps
+    ) -> NondimensionalCoefficients:
+        return NondimensionalCoefficients(
+            electrolyte=self.model.electrolyte,
+            scales=self.model.scales,
+            concentrations=concentrations,
+            wall_distance_nm=self.wall_distance_nm,
+            ops=ops,
+        )
+
+    def branch_conditions(self) -> tuple[sp.Expr, ...]:
+        """Return the condition of each fit's branch that the sources take."""
+        ops = _SympyOps()
+        coefficients = self._symbolic_coefficients(dict(self.concentrations), ops)
+        for name in self.model.species:
+            coefficients.diffusivity(name)
+            coefficients.mobility(name)
+        coefficients.viscosity()
+        coefficients.mass_density()
+        coefficients.relative_permittivity()
+        return tuple(dict.fromkeys(sp.sympify(condition) for condition in ops.conditions))
+
+    def diffusivity(self, species: str) -> sp.Expr:
+        """Return ``D~_i``, its fit on the manufactured fields where it varies."""
+        if diffusivity_name(species) in self.varying:
+            return sp.sympify(self.coefficients.diffusivity(species))
+        return sp.Float(self.constants.diffusivity[species])
+
+    def mobility(self, species: str) -> sp.Expr:
+        """Return ``mu~_i``, its fit on the manufactured fields where it varies."""
+        if mobility_name(species) in self.varying:
+            return sp.sympify(self.coefficients.mobility(species))
+        return sp.Float(self.constants.mobility[species])
+
+    def viscosity(self) -> sp.Expr:
+        """Return ``eta~``, its fit on the manufactured fields where it varies."""
+        if VISCOSITY in self.varying:
+            return sp.sympify(self.coefficients.viscosity())
+        return sp.Float(self.constants.viscosity)
+
+    def permittivity(self) -> sp.Expr:
+        """Return ``eps~_r``, its fit on the manufactured fields where it varies."""
+        if PERMITTIVITY in self.varying:
+            return sp.sympify(self.coefficients.relative_permittivity())
+        return sp.Float(self.constants.permittivity)
+
+    def density(self) -> sp.Expr:
+        """Return ``rho~``: 1 without the variable density, else the constant or the fit."""
+        if not self.model.variable_density:
+            return sp.Integer(1)
+        if DENSITY in self.varying:
+            return sp.sympify(self.coefficients.mass_density())
+        return sp.Float(self.constants.mass_density)
+
+    def permittivity_sensitivity(self, species: str) -> sp.Expr:
+        """Return ``d eps~_r / d c~_i`` on the manufactured fields; zero where it is constant."""
+        if PERMITTIVITY not in self.varying:
+            return sp.Integer(0)
+        symbols = {name: sp.Dummy(f"c_{name}", positive=True) for name in self.model.species}
+        built = self._symbolic_coefficients(symbols, _SympyOps())
+        derivative = sp.diff(sp.sympify(built.relative_permittivity()), symbols[species])
+        return derivative.subs(
+            {symbol: self.concentrations[name] for name, symbol in symbols.items()}
+        )
+
+    def excess_potential(self, species: str) -> sp.Expr:
+        """Return ``mu~_ex,i = -|grad phi~|^2 (d eps~_r / d c~_i) / (2 S)``, the decrement's."""
+        return (
+            -_squared_gradient(self.potential)
+            * self.permittivity_sensitivity(species)
+            / (2 * self.constants.screening)
+        )
 
     def expressions(self) -> Mapping[str, Symbolic]:
         """Return the exact fields by model field name, as sympy expressions."""
@@ -202,7 +405,23 @@ class ManufacturedSolution:
         )
 
     def sources(self, measures: Measures) -> Mapping[str, Symbolic]:
-        """Return the source term of each equation, as sympy expressions, keyed by field name."""
+        """Return the source term of each equation, as sympy expressions, keyed by field name.
+
+        Raises
+        ------
+        ComputedValueError
+            If a varying fit's driver leaves its range, or a branch condition its sign, on the
+            domain: the sources then differ from the model's.
+        """
+        if self.varying:
+            radius_nm, length_nm = self._domain()
+            assert_in_the_fits_range(
+                self.coefficients.driver_M,
+                self.branch_conditions(),
+                self.model.electrolyte.validity_M,
+                radius_nm,
+                length_nm,
+            )
         axisymmetric = measures.is_axisymmetric
         sources: dict[str, Symbolic] = {POTENTIAL: self._potential_source(axisymmetric)}
         for name in self.model.species:
@@ -213,7 +432,10 @@ class ManufacturedSolution:
             if self.model.pressure_constraint:
                 sources[PRESSURE_MEAN] = self.pressure
         for name, expression in sources.items():
-            _assert_regular_on_axis(expression, name)
+            if self._reduces:
+                _assert_regular_on_axis(expression, name)
+            else:
+                _assert_bounded_near_axis(expression, name)
         return sources
 
     def source_functions(self, measures: Measures) -> Mapping[str, Expression]:
@@ -222,15 +444,33 @@ class ManufacturedSolution:
             name: to_coefficient_function(value) for name, value in self.sources(measures).items()
         }
 
+    def _domain(self) -> tuple[float, float]:
+        if self.radius_nm is None or self.length_nm is None:
+            raise InvalidValueError(
+                f"The manufactured solution lets {', '.join(sorted(self.varying))} vary but has "
+                "no domain. Give radius_nm and length_nm, on which its sources check each fit's "
+                "range and branch."
+            )
+        return self.radius_nm, self.length_nm
+
+    @property
+    def _reduces(self) -> bool:
+        # Cancellation does not finish on the Langevin permittivity, so only the density's
+        # polynomial fit is reduced; the other sources are checked off the axis instead.
+        return self.varying <= {DENSITY}
+
+    def _reduce(self, expression: sp.Expr) -> sp.Expr:
+        return sp.cancel(sp.together(expression)) if self._reduces else expression
+
     def _potential_source(self, axisymmetric: bool) -> sp.Expr:
         constants = self.constants
-        permittivity = constants.permittivity
+        permittivity = self.permittivity()
         flux = (
             permittivity * sp.diff(self.potential, RADIAL),
             permittivity * sp.diff(self.potential, AXIAL),
         )
         divergence = _divergence(flux, axisymmetric)
-        return _reduce(-divergence - constants.screening * self.ionic_charge_density())
+        return self._reduce(-divergence - constants.screening * self.ionic_charge_density())
 
     def _steric_flux(self, name: str, axisymmetric: bool) -> tuple[sp.Expr, sp.Expr]:
         del axisymmetric
@@ -254,8 +494,8 @@ class ManufacturedSolution:
     def _species_source(self, name: str, axisymmetric: bool) -> sp.Expr:
         constants = self.constants
         concentration = self.concentrations[name]
-        diffusivity = constants.diffusivity[name]
-        mobility = constants.mobility[name]
+        diffusivity = self.diffusivity(name)
+        mobility = self.mobility(name)
         valence = constants.valence[name]
         bracket = [
             diffusivity * sp.diff(concentration, coordinate)
@@ -266,14 +506,20 @@ class ManufacturedSolution:
             named = self.model.electrolyte.switches.steric
             if named != VALIDATED_STERIC_MODEL:
                 raise InvalidValueError(
-                    f"the manufactured source builds the {VALIDATED_STERIC_MODEL!r} steric flux "
-                    f"only; the model names {named!r}, so a convergence rate would test a "
-                    "different flux from the one solved"
+                    "The manufactured source builds the "
+                    f"{VALIDATED_STERIC_MODEL!r} steric flux only, and the model names {named!r}. "
+                    "A convergence rate then tests another flux than the one solved."
                 )
             steric = self._steric_flux(name, axisymmetric)
             bracket = [
                 term + diffusivity * concentration * s
                 for term, s in zip(bracket, steric, strict=True)
+            ]
+        if self.model.dielectric_gradient_forces:
+            excess = self.excess_potential(name)
+            bracket = [
+                term + diffusivity * concentration * sp.diff(excess, coordinate)
+                for term, coordinate in zip(bracket, (RADIAL, AXIAL), strict=True)
             ]
         if self.velocity is not None:
             bracket = [
@@ -281,11 +527,11 @@ class ManufacturedSolution:
                 for term, component in zip(bracket, self.velocity, strict=True)
             ]
         flux = (-bracket[0], -bracket[1])
-        return _reduce(-_divergence(flux, axisymmetric))
+        return self._reduce(-_divergence(flux, axisymmetric))
 
     def _stress(self, axisymmetric: bool) -> tuple[sp.Expr, sp.Expr, sp.Expr, sp.Expr]:
         assert self.velocity is not None and self.pressure is not None
-        viscosity = self.constants.viscosity
+        viscosity = self.viscosity()
         radial, axial = self.velocity
         pressure = self.pressure
         hoop = -pressure + 2 * viscosity * radial / RADIAL if axisymmetric else sp.Integer(0)
@@ -306,8 +552,10 @@ class ManufacturedSolution:
             divergence_r = divergence_r - s_tt / RADIAL
         divergence_z = _divergence((s_rz, s_zz), axisymmetric)
 
-        density = constants.mass_density if self.model.variable_density else 1.0
+        density = self.density()
         charge = self.ionic_charge_density()
+        permittivity = self.permittivity()
+        squared_field = _squared_gradient(self.potential)
         components = []
         for divergence, component, coordinate in (
             (divergence_r, radial, RADIAL),
@@ -316,10 +564,12 @@ class ManufacturedSolution:
             source = -divergence + constants.screening * charge * sp.diff(
                 self.potential, coordinate
             )
+            if self.model.dielectric_gradient_forces:
+                source = source + squared_field * sp.diff(permittivity, coordinate) / 2
             if self.model.inertia:
                 convective = radial * sp.diff(component, RADIAL) + axial * sp.diff(component, AXIAL)
                 source = source + constants.reynolds * density * convective
-            components.append(_reduce(source))
+            components.append(self._reduce(source))
         return (components[0], components[1])
 
     def _continuity_source(self, axisymmetric: bool) -> sp.Expr:
@@ -328,8 +578,12 @@ class ManufacturedSolution:
         divergence = sp.diff(radial, RADIAL) + sp.diff(axial, AXIAL)
         if axisymmetric:
             divergence = divergence + radial / RADIAL
-        density = self.constants.mass_density if self.model.variable_density else 1.0
-        return _reduce(-density * divergence)
+        density = self.density()
+        source = density * divergence
+        # The density's transport, where the model assembles it.
+        if getattr(self.model, "density_continuity", False):
+            source = source + radial * sp.diff(density, RADIAL) + axial * sp.diff(density, AXIAL)
+        return self._reduce(-source)
 
 
 def _divergence(vector: Sequence[sp.Expr], axisymmetric: bool) -> sp.Expr:
@@ -339,11 +593,98 @@ def _divergence(vector: Sequence[sp.Expr], axisymmetric: bool) -> sp.Expr:
     return sp.diff(radial, RADIAL) + sp.diff(axial, AXIAL)
 
 
+def _squared_gradient(expression: sp.Expr) -> sp.Expr:
+    return sp.diff(expression, RADIAL) ** 2 + sp.diff(expression, AXIAL) ** 2
+
+
 _AXIS_PROBE_HEIGHTS = (0.0, 0.37, 1.13, 2.71)
 
+_AXIS_PROBE_RADII = (1e-7, 1e-4)
 
-def _reduce(expression: sp.Expr) -> sp.Expr:
-    return sp.cancel(sp.together(expression))
+_AXIS_GROWTH_LIMIT = 10.0
+
+_AXIS_FLOOR = 1e-12
+
+
+_DOMAIN_RADII = 41
+
+_DOMAIN_HEIGHTS = 81
+
+
+def assert_in_the_fits_range(
+    driver: Symbolic,
+    conditions: Sequence[Symbolic],
+    validity_M: tuple[float, float],
+    radius_nm: float,
+    length_nm: float,
+) -> None:
+    """Raise unless the driver stays inside the fit's range and each condition positive.
+
+    Both are evaluated on a grid of the domain ``0 <= r <= radius_nm``, ``0 <= z <= length_nm``.
+
+    Parameters
+    ----------
+    driver
+        The correction driver ``<c>`` in mol/L, an expression in ``RADIAL`` and ``AXIAL``.
+    conditions
+        Each fit branch's condition, positive where the sources' branch holds.
+    validity_M
+        The fit's range, open at both ends.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``radius_nm`` or ``length_nm`` is not a positive finite length.
+    ComputedValueError
+        Naming the driver's range on the domain, or the first condition that is not positive,
+        with the point where each is reached.
+    """
+    import numpy as np
+
+    if not (0.0 < radius_nm < math.inf and 0.0 < length_nm < math.inf):
+        raise InvalidValueError(
+            f"The manufactured solution's domain, radius {radius_nm} nm and length {length_nm} "
+            "nm, must have a positive finite size: a degenerate grid checks no fit's range."
+        )
+    radii, heights = np.meshgrid(
+        np.linspace(0.0, radius_nm, _DOMAIN_RADII), np.linspace(0.0, length_nm, _DOMAIN_HEIGHTS)
+    )
+
+    def on_the_domain(expression: Symbolic) -> np.ndarray:
+        evaluate = sp.lambdify((RADIAL, AXIAL), sp.sympify(expression), "numpy")
+        return np.broadcast_to(np.asarray(evaluate(radii, heights), dtype=float), radii.shape)
+
+    def at(values: np.ndarray, index: int, unit: str = "") -> str:
+        where = np.unravel_index(index, values.shape)
+        return (
+            f"{values[where]:.4g}{unit} at r = {radii[where]:.3g} nm, z = {heights[where]:.3g} nm"
+        )
+
+    def extreme(values: np.ndarray, choose: Callable[[np.ndarray], np.intp]) -> int:
+        # A NaN is reported where it lies, and fails every comparison below.
+        unfinite = np.flatnonzero(~np.isfinite(values))
+        return int(unfinite[0]) if unfinite.size else int(choose(values))
+
+    lower, upper = validity_M
+    drivers = on_the_domain(driver)
+    smallest, largest = extreme(drivers, np.argmin), extreme(drivers, np.argmax)
+    if not (lower < drivers.flat[smallest] and drivers.flat[largest] < upper):
+        raise ComputedValueError(
+            f"The fits' driver <c> spans {at(drivers, smallest, ' M')} to "
+            f"{at(drivers, largest, ' M')} on the domain, outside the fits' range of {lower:g} to "
+            f"{upper:g} M. The manufactured sources take each fit's clip as the identity, so they "
+            "differ from the model's there. Lower the bulk concentration or the manufactured "
+            "amplitude."
+        )
+    for condition in conditions:
+        values = on_the_domain(condition)
+        least = extreme(values, np.argmin)
+        if not values.flat[least] > 0.0:
+            raise ComputedValueError(
+                f"A fit's branch condition, {condition} > 0, falls to {at(values, least)} on the "
+                "domain. The manufactured sources take its positive branch, so they differ from "
+                "the model's. Choose fields that keep the condition positive."
+            )
 
 
 def _assert_regular_on_axis(expression: Symbolic, name: str) -> None:
@@ -356,9 +697,26 @@ def _assert_regular_on_axis(expression: Symbolic, name: str) -> None:
                 value = math.nan
             if not math.isfinite(value):
                 raise ComputedValueError(
-                    f"the manufactured source for {name!r} is singular on the axis at z = "
-                    f"{height}; a 1/r factor survived cancellation, which usually means a "
-                    "manufactured field has the wrong parity in r (see ManufacturedSolution)"
+                    f"The manufactured source for {name!r} is singular on the axis at z = "
+                    f"{height}. A 1/r factor survived cancellation. A manufactured field then "
+                    "usually has the wrong parity in r (see ManufacturedSolution)."
+                )
+
+
+def _assert_bounded_near_axis(expression: Symbolic, name: str) -> None:
+    # An unreduced source is 0/0 on the axis: a surviving 1/r factor grows a thousandfold
+    # between the two radii, a regular source does not grow.
+    for item in expression if isinstance(expression, tuple) else (expression,):
+        evaluate = sp.lambdify((RADIAL, AXIAL), item, "math")
+        for height in _AXIS_PROBE_HEIGHTS:
+            near, far = (float(evaluate(radius, height)) for radius in _AXIS_PROBE_RADII)
+            bound = _AXIS_GROWTH_LIMIT * max(abs(far), _AXIS_FLOOR)
+            if not (math.isfinite(far) and abs(near) <= bound):  # NaN fails too
+                raise ComputedValueError(
+                    f"The manufactured source for {name!r} grows towards the axis at z = "
+                    f"{height}: {near:.3g} at r = {_AXIS_PROBE_RADII[0]:g} against {far:.3g} at "
+                    f"r = {_AXIS_PROBE_RADII[1]:g}. A 1/r factor survives. A manufactured field "
+                    "then usually has the wrong parity in r (see ManufacturedSolution)."
                 )
 
 
@@ -416,7 +774,7 @@ def weighted_l2_error(
     )
     if not scale > 0.0:  # NaN fails too
         raise ComputedValueError(
-            f"the exact {what} has zero norm, so a relative error is undefined"
+            f"The exact {what} has zero norm, so a relative error is undefined."
         )
     return math.sqrt(error / scale)
 
@@ -433,11 +791,12 @@ def convergence_rates(errors: Sequence[float], sizes: Sequence[float]) -> list[f
     """
     if len(errors) != len(sizes) or len(errors) < 2:
         raise InvalidValueError(
-            f"need at least two matched levels, got {len(errors)} errors and {len(sizes)} sizes"
+            "A rate needs at least two matched levels. There are "
+            f"{len(errors)} errors and {len(sizes)} sizes."
         )
     if any(not error > 0.0 for error in errors):  # NaN fails too
         raise ComputedValueError(
-            f"a refinement level reported a non-positive error: {list(errors)}"
+            f"A refinement level reported a non-positive error. The errors are {listed(errors)}."
         )
     return [
         math.log(errors[index] / errors[index + 1]) / math.log(sizes[index] / sizes[index + 1])

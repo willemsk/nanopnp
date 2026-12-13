@@ -22,11 +22,12 @@ from nanopnp.sweep.plan import (
     read_plan,
     write_plan,
 )
+from nanopnp.sweep.run import MemberResult
 
 REFERENCE_SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
 
 BASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: base
 inputs:
   mesh: {{path: {mesh}, format: vol, groups: {{default: interface}}}}
@@ -267,7 +268,7 @@ def test_ver36_a_symmetric_bias_axis_supplies_the_pairs(tmp_path: Path) -> None:
 
 
 VARIABLE_BIAS = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: base
 variables:
   v: {{value: 0.05, unit: V}}
@@ -330,6 +331,161 @@ def test_ver36_the_member_case_carries_the_identity_and_drops_rectification(
     assert "rectification" in loads_case(base.read_text(encoding="utf-8")).outputs
 
 
+# FR-48
+def test_fr24_a_crossing_reads_lines_of_bias_beside_another_axis(tmp_path: Path) -> None:
+    # A line that mixed salts would interpolate across two reversal potentials.
+    base = tmp_path / "base.yaml"
+    text = BASE.format(mesh=tmp_path / "pore.vol", outputs="[current, reversal_crossing]")
+    base.write_text(
+        text.replace(
+            "  concentration_M: 0.1\n", "  concentration_M: 0.1\n  trans_concentration_M: 0.5\n"
+        ),
+        encoding="utf-8",
+    )
+    plan = _plan(
+        base,
+        """
+  - name: bias
+    path: boundary_conditions.bias_V
+    values: [0.02, -0.03, -0.01]
+  - name: salt
+    path: electrolyte.concentration_M
+    values: [0.1, 0.3]
+""",
+    )
+    assert plan.crossing and not plan.rectification
+    assert len(plan.lines) == 2
+    for line in plan.lines:
+        cases = [plan.case(index) for index in line]
+        assert [case.boundary_conditions.bias_V for case in cases] == [-0.03, -0.01, 0.02]
+        assert len({case.electrolyte.concentration_M for case in cases}) == 1
+        for case in cases:
+            assert "reversal_crossing" not in case.outputs
+            assert "rectification" not in case.outputs
+    assert read_plan(write_plan(plan, tmp_path / "written")).lines == plan.lines
+
+
+QUICKSTART = Path("examples/01-quickstart/quickstart.case.yaml")
+
+LADDER_AND_BIAS = """
+  - name: scale
+    path: numerics.mesh.size_scale
+    values: [0.4444444444444444, 1.0, 0.6666666666666666]
+  - name: bias
+    path: boundary_conditions.bias_V
+    values: [-0.05, 0.05]
+"""
+
+
+def _generated_base(tmp_path: Path, outputs: str) -> Path:
+    path = tmp_path / "base.yaml"
+    text = QUICKSTART.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("outputs: [current, transport_numbers, eof_rate]", f"outputs: {outputs}"),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_fr46_a_mesh_error_reads_one_ladder_per_bias_coarse_to_fine(tmp_path: Path) -> None:
+    # A ladder that mixed biases would read an order from two operating points.
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    assert plan.mesh_error and not plan.crossing
+    assert len(plan.ladders) == 2
+    for ladder in plan.ladders:
+        cases = [plan.case(index) for index in ladder]
+        assert [case.numerics.mesh.size_scale for case in cases] == pytest.approx(
+            [1.0, 2.0 / 3.0, 4.0 / 9.0]
+        )
+        assert len({case.boundary_conditions.bias_V for case in cases}) == 1
+        for case in cases:
+            assert "mesh_error" not in case.outputs
+    reread = read_plan(write_plan(plan, tmp_path / "written"))
+    assert (reread.mesh_error, reread.ladders) == (True, plan.ladders)
+
+
+ELEMENTS = {1.0: 1000, 2.0 / 3.0: 2300, 4.0 / 9.0: 5000}
+
+
+def _rung(plan: SweepPlan, index: int, *, elements: int | None = None) -> MemberResult:
+    point = plan.point(index)
+    scale = float(plan.case(index).numerics.mesh.size_scale)
+    count = ELEMENTS[min(ELEMENTS, key=lambda value: abs(value - scale))]
+    h = count**-0.5
+    return MemberResult(
+        index=index,
+        point_id=point.point_id,
+        assignments=dict(point.assignments),
+        wave=point.wave,
+        status="ok",
+        quantities={
+            "current_A": 1.0e-9 + 1.0e-6 * h**3,
+            "currents_A": {"Na+": 6.0e-10 + 4.0e-7 * h**3, "Cl-": 4.0e-10 + 6.0e-7 * h**3},
+            "transport_numbers": {"Na+": 0.6, "Cl-": 0.4},
+            "analyte_force": {"total_N": 1.0e-12},
+            "converged": True,
+            "bias_V": 0.05,
+            "route_agreement": 1.0e-6 * h,
+            "eof_m3_s": None,
+        },
+        elements=count if elements is None else elements,
+    )
+
+
+def test_fr46_collect_estimates_each_number_and_each_species_current(tmp_path: Path) -> None:
+    from nanopnp.sweep.collect import collect
+
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    members = [_rung(plan, point.index) for point in plan.points]
+    summary = collect(plan, tmp_path / "run", members=members).summary
+    assert summary["mesh_error_notes"] == []
+    entries = summary["mesh_error"]
+    assert sorted((tuple(entry["line"]), entry["quantity"]) for entry in entries) == sorted(
+        (ladder, name)
+        for ladder in plan.ladders
+        for name in ("current_A", "currents_A.Cl-", "currents_A.Na+")
+    )
+    entry = entries[0]
+    assert set(entry) == {
+        "line",
+        "quantity",
+        "value",
+        "elements",
+        "values",
+        "orders",
+        "order",
+        "extrapolated",
+        "estimate",
+        "safety_factor",
+        "floor",
+        "bar",
+        "verdict",
+    }
+    assert entry["elements"] == [1000, 2300, 5000]
+    assert entry["order"] == pytest.approx(3.0, abs=1e-6)
+    assert entry["safety_factor"] == 3.0
+
+
+def test_fr46_a_failed_member_or_too_small_a_step_gets_a_note_and_no_estimate(
+    tmp_path: Path,
+) -> None:
+    from nanopnp.sweep.collect import collect
+
+    plan = _plan(_generated_base(tmp_path, "[current, mesh_error]"), LADDER_AND_BIAS)
+    first, second = plan.ladders
+    members = [_rung(plan, point.index) for point in plan.points if point.index != first[1]]
+    members = [
+        _rung(plan, member.index, elements=1100) if member.index == second[1] else member
+        for member in members
+    ]
+    summary = collect(plan, tmp_path / "run", members=members).summary
+    assert summary["mesh_error"] == []
+    notes = summary["mesh_error_notes"]
+    assert len(notes) == 2
+    assert f"point {first[1]} was never dispatched" in notes[0]
+    assert "under 1.21 times" in notes[1]
+
+
 # VAL-04
 def test_ver36_an_axis_over_the_mesh_warns_and_does_not_refuse(base: Path) -> None:
     plan = _plan(
@@ -372,13 +528,13 @@ def test_ver36_a_plan_whose_recorded_identities_no_longer_match_is_refused(
 
     document["points"][1]["assignments"]["bias"] = {"__f__": (0.3).hex()}
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match=r"point 1 .* the plan was edited"):
+    with pytest.raises(SweepPlanError, match=r"point 1 .* The plan was edited"):
         read_plan(path)
 
     document = json.loads(text)
     document["hash"] = "0" * 64
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match="the plan was edited"):
+    with pytest.raises(SweepPlanError, match="The plan was edited"):
         read_plan(path)
 
 
@@ -422,7 +578,7 @@ def test_ver36_the_recorded_file_digests_round_trip_and_an_older_plan_is_refused
     document = json.loads(path.read_text(encoding="utf-8"))
     del document["files"]
     path.write_text(json.dumps(document), encoding="utf-8")
-    with pytest.raises(SweepPlanError, match=r"records no input file digests.*re-plan"):
+    with pytest.raises(SweepPlanError, match=r"records no input file digests.*Re-plan"):
         read_plan(path)
 
 

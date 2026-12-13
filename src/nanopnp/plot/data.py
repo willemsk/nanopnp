@@ -16,6 +16,7 @@ from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.charge.stage import CHARGE_PAYLOAD, EPS_R_PAYLOAD, frame_shift_nm, stored_lattice
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.quantities import DISPLAY, UNITS, Display, Unit, shown, unit_of
 from nanopnp.density.grid import read_grid
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
@@ -25,11 +26,12 @@ from nanopnp.geometry.profile import PAYLOAD_NAME as PROFILE_PAYLOAD
 from nanopnp.geometry.profile import load_profile
 from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
 from nanopnp.geometry.region import read_region
+from nanopnp.geometry.shapes import CHAIN_TOL_NM, edge_points
 from nanopnp.io.artefact import SWEEP_SCHEMA, Artefact, StageInputs
 from nanopnp.materials.electrolyte import MOLAR_PER_SI
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.adapter import read as read_mesh
-from nanopnp.mesh.ingest import MESH_PAYLOAD, deployed_mesh
+from nanopnp.mesh.ingest import FLUID_MATERIALS, MESH_PAYLOAD, deployed_mesh
 from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
 from nanopnp.post.fields import FIELD_ALIASES, field_at, field_values, subdivided
@@ -42,17 +44,20 @@ from nanopnp.symmetry.reduce import ReducedMap
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.core.typing import Shape
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
     from nanopnp.materials.models import CorrectionModel
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
     "CLIP_PERCENTILE",
     "CUTLINE_POINTS",
     "DISPLAY",
+    "DOMAIN_ORDER",
     "FIELD_ALIASES",
     "LUMEN_NM",
+    "MAP_PERCENTILE",
     "OVERLAY_LEVEL",
     "OVERLAY_SMOOTHING_NM",
     "OVERLAY_SPACING_NM",
@@ -64,6 +69,7 @@ __all__ = [
     "Count",
     "DensityAtoms",
     "Display",
+    "MapScale",
     "MeshElements",
     "Moved",
     "NewtonRung",
@@ -76,6 +82,7 @@ __all__ = [
     "SweepCurves",
     "atoms_r_z_m",
     "axial_cutline",
+    "axial_cuts",
     "axial_section",
     "axis_label",
     "boundary_edges",
@@ -88,7 +95,6 @@ __all__ = [
     "colour_scale",
     "contour_polygon_m",
     "correction_curves",
-    "default_potential_range_mV",
     "density_section",
     "element_sizes_m",
     "field_menu",
@@ -97,6 +103,7 @@ __all__ = [
     "fluid_outline_nm",
     "inside_outline",
     "lumen_window_nm",
+    "map_scale",
     "mesh_elements",
     "newton_history",
     "protonation_charges",
@@ -106,6 +113,7 @@ __all__ = [
     "reduced_map",
     "region_drawing",
     "region_edges",
+    "region_faces",
     "residue_key",
     "sampled",
     "structure_atoms",
@@ -120,30 +128,6 @@ SICN_FLOOR = 0.3
 MAX_ATOMS_DRAWN = 40000
 
 _NM = 1e-9
-
-
-@dataclass(frozen=True)
-class Display:
-    """A quantity's display unit; ``value_display = value_SI * per_SI``."""
-
-    unit: str
-    per_SI: float
-
-
-DISPLAY: dict[str, Display] = {
-    "length": Display("nm", 1e9),
-    "concentration": Display("M", 1e-3),
-    "potential": Display("mV", 1e3),
-    "velocity": Display("µm/s", 1e6),
-    "pressure": Display("Pa", 1.0),
-    "charge_density": Display("C/m³", 1.0),
-    "density": Display("1", 1.0),
-    "current": Display("nA", 1e9),
-    "conductance": Display("nS", 1e9),
-    "flow": Display("µm³/s", 1e18),
-    "force": Display("pN", 1e12),
-}
-"""Every display unit of a figure, in one place; an axis names its unit from here."""
 
 
 def axis_label(name: str, quantity: str) -> str:
@@ -247,8 +231,77 @@ def region_drawing(artefact: Artefact) -> RegionDrawing | None:
     )
 
 
-REGION_EDGE_SAMPLES = 33
-"""How many points a curved boundary of a region is drawn through."""
+DOMAIN_ORDER = ("protein", "exclusion", "membrane", "electrolyte")
+"""The faces :func:`region_faces` names, in its order: the smallest first, as a pick finds them."""
+
+
+def _region_shape(record: Stage5Region) -> Shape:
+    from nanopnp.geometry.pore import IdealisedRegionRecord
+    from nanopnp.geometry.region import RegionRecord, build_region
+
+    if isinstance(record, IdealisedRegionRecord):
+        return record.shape(name_mouths=True)
+    if isinstance(record, RegionRecord):
+        return build_region(record)
+    raise InvalidValueError(f"A region record of the type {type(record).__name__} has no shape.")
+
+
+def region_faces(record: Stage5Region) -> dict[str, list[np.ndarray]]:
+    """Return each named face of a stage-5 region as its closed rings in nm, in the model frame.
+
+    The faces are the region's own shape's, as the mesher meshes them, so that a drawing of the
+    domains is the region the record measures. The fluid's faces, ``electrolyte``, ``cis`` and
+    ``trans``, are one, ``electrolyte``; the ion-exclusion shell is the face ``exclusion``. Each
+    ring is an ``(n, 2)`` array whose last point repeats its first, a curve sampled as
+    :func:`~nanopnp.geometry.shapes.edge_points` samples it; a face's rings fill it even-odd.
+    The names are in :data:`DOMAIN_ORDER`'s order, any other after them.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``record`` is neither of the two region records, or a face's edges do not chain
+        into closed rings.
+    """
+    import numpy as np
+
+    found: dict[str, list[np.ndarray]] = {}
+    for face in _region_shape(record).faces:
+        name = "electrolyte" if face.name in FLUID_MATERIALS else str(face.name)
+        found.setdefault(name, []).extend(
+            np.asarray(ring, dtype=np.float64) for ring in _rings_of(face, name)
+        )
+    order = {name: k for k, name in enumerate(DOMAIN_ORDER)}
+    return dict(sorted(found.items(), key=lambda item: order.get(item[0], len(order))))
+
+
+def _rings_of(face: Shape, name: str) -> list[list[tuple[float, float]]]:
+    # A face's edges chained into closed loops, each closed by its first point repeated.
+    pieces = [edge_points(edge) for edge in face.edges]
+    rings = []
+    while pieces:
+        ring = pieces.pop(0)
+        while not _joined(ring[0], ring[-1]) or len(ring) < 3:
+            for index, piece in enumerate(pieces):
+                if _joined(piece[0], ring[-1]):
+                    ring += piece[1:]
+                elif _joined(piece[-1], ring[-1]):
+                    ring += piece[-2::-1]
+                else:
+                    continue
+                pieces.pop(index)
+                break
+            else:
+                raise InvalidValueError(
+                    f"The region's face {name} has edges that do not chain into closed rings. "
+                    "Build the region again."
+                )
+        ring[-1] = ring[0]
+        rings.append(ring)
+    return rings
+
+
+def _joined(a: tuple[float, float], b: tuple[float, float]) -> bool:
+    return math.dist(a, b) <= CHAIN_TOL_NM
 
 
 def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
@@ -264,30 +317,13 @@ def region_edges(record: Stage5Region) -> dict[str, np.ndarray]:
     """
     import numpy as np
 
-    from nanopnp.geometry.pore import IdealisedRegionRecord
-    from nanopnp.geometry.region import RegionRecord, build_region
-
-    if isinstance(record, IdealisedRegionRecord):
-        shape = record.geometry().shape(name_mouths=True)
-    elif isinstance(record, RegionRecord):
-        shape = build_region(record)
-    else:
-        raise InvalidValueError(f"a region record of type {type(record).__name__} has no shape")
+    shape = _region_shape(record)
     found: dict[str, list[np.ndarray]] = {}
     for edge in shape.edges:
         if edge.name is None:
             continue
-        low, high = edge.parameter_interval
-        ends = np.array([[edge.start[0], edge.start[1]], [edge.end[0], edge.end[1]]])
         # A straight edge is its two ends; a curve, as the reservoir's arc, is sampled.
-        straight = abs(float(edge.mass) - float(np.linalg.norm(ends[1] - ends[0]))) <= 1e-9 * max(
-            float(edge.mass), 1.0
-        )
-        if straight:
-            points = ends
-        else:
-            values = [edge.Value(t) for t in np.linspace(low, high, REGION_EDGE_SAMPLES)]
-            points = np.array([[value[0], value[1]] for value in values])
+        points = np.array(edge_points(edge))
         found.setdefault(str(edge.name), []).append(np.stack((points[:-1], points[1:]), axis=1))
     return {name: np.concatenate(parts) for name, parts in found.items()}
 
@@ -435,8 +471,9 @@ class ResidueCopies:
 
     Under Cn, n ≥ 2, stage 1 checked that the chains at one position of their units hold
     the same residue at a shared number, so a residue is named once, under its first unit's
-    chain. Under C1, without stage 1, or where the header's units cannot be read so, each chain's
-    residue stands alone.
+    chain, or under the first unit's that holds it where :meth:`among` names the residues
+    present. Under C1, without stage 1, or where the header's units cannot be read so, each
+    chain's residue stands alone.
     """
 
     def __init__(self, groups: Mapping[str, tuple[str, ...]] | None = None) -> None:
@@ -444,6 +481,21 @@ class ResidueCopies:
         self._group: dict[str, str] = {
             member: first for first, members in self._members.items() for member in members
         }
+        self._first: dict[str, str] = {}
+
+    def among(self, present: Iterable[str]) -> ResidueCopies:
+        """Return these copies, each residue named by its first copy among the keys ``present``."""
+        held = set(present)
+        named = ResidueCopies(self._members)
+        for key in held:
+            base = self._base(key)
+            if base not in named._first:
+                named._first[base] = next(copy for copy in self.copies(base) if copy in held)
+        return named
+
+    def _base(self, key: str) -> str:
+        chain, _, rest = key.partition(":")
+        return f"{self._group.get(chain, chain)}:{rest}"
 
     @classmethod
     def of(
@@ -482,13 +534,13 @@ class ResidueCopies:
         )
 
     def group(self, key: str) -> str:
-        """Return the key a residue is named by: its first unit's copy's."""
-        chain, _, rest = key.partition(":")
-        return f"{self._group.get(chain, chain)}:{rest}"
+        """Return the key a residue is named by: its first present copy's, else its first unit's."""
+        base = self._base(key)
+        return self._first.get(base, base)
 
     def copies(self, key: str) -> tuple[str, ...]:
         """Return the keys of every copy of a residue, its first unit's first."""
-        chain, _, rest = self.group(key).partition(":")
+        chain, _, rest = self._base(key).partition(":")
         return tuple(f"{member}:{rest}" for member in self._members.get(chain, (chain,)))
 
 
@@ -529,11 +581,20 @@ class ResidueCharges:
         )
         self._r, self._z = atoms.r_nm, atoms.z_nm
         self._width, self._weight = atoms.width_nm, atoms.weight_e
-        self._copies = copies if copies is not None else ResidueCopies()
+        letters = table_letters(table)
+        held = (
+            residue_key(letters[str(c)], int(r), str(i))
+            for c, r, i in zip(
+                table.residue_chain.tolist(),
+                table.residue_resid.tolist(),
+                table.residue_icode.tolist(),
+                strict=True,
+            )
+        )
+        self._copies = (copies if copies is not None else ResidueCopies()).among(held)
         # Every charged atom of every frame (an ensemble is tens of frames of tens of thousands of
         # atoms), keyed through plain lists and grouped in one pass in order of first appearance,
         # which the list's order follows.
-        letters = table_letters(table)
         chain, resid, icode = table.chain.tolist(), table.resid.tolist(), table.icode.tolist()
         resname = table.resname.tolist()
         rows = atoms.atom.tolist()
@@ -596,15 +657,13 @@ class ResidueCharges:
 
         reach = REACH_WIDTHS * self._width
         near = np.flatnonzero((np.abs(self._z - z_nm) < reach) & (np.abs(self._r - r_nm) < reach))
+        densities = volume_density(
+            np.array(r_nm), np.array(z_nm), self._r[near], self._z[near], self._width[near]
+        )
         totals: dict[str, float] = {}
-        for i in near:
-            density = float(
-                volume_density(
-                    np.array(r_nm), np.array(z_nm), self._r[i], self._z[i], self._width[i]
-                )
-            )
+        for i, density in zip(near, np.atleast_1d(densities), strict=True):
             key = self._keys[i]
-            totals[key] = totals.get(key, 0.0) + float(self._weight[i]) * density
+            totals[key] = totals.get(key, 0.0) + float(self._weight[i]) * float(density)
         return sorted(totals.items(), key=lambda item: -abs(item[1]))[:n]
 
 
@@ -676,13 +735,13 @@ class ResidueAtoms:
         self._z = positions[:, 2].copy()
         self._charge = np.asarray(table.charge_e, dtype=np.float64)
         self._frames = table.frames
-        self._copies = copies if copies is not None else ResidueCopies()
         letters = table_letters(table)
         chain, resid, icode = table.chain.tolist(), table.resid.tolist(), table.icode.tolist()
         own = [
             residue_key(letters[str(c)], int(r), str(i))
             for c, r, i in zip(chain, resid, icode, strict=True)
         ]
+        self._copies = (copies if copies is not None else ResidueCopies()).among(own)
         keys = [self._copies.group(key) for key in own]
         index = {key: number for number, key in enumerate(dict.fromkeys(keys))}
         self._keys = list(index)
@@ -771,12 +830,13 @@ class DensityAtoms:
         spec = resolved.density
         if spec is None:
             raise InvalidValueError(
-                f"case {resolved.name!r} carries no density block", case_paths=("geometry.density",)
+                f"The case {resolved.name!r} carries no density block. Add geometry.density.",
+                case_paths=("geometry.density",),
             )
         if spec.atoms == "protonated":
             if protonation is None:
                 raise InvalidValueError(
-                    "the density smears the protonated atoms, and none are built",
+                    "The density smears the protonated atoms, and none are built.",
                     case_paths=("geometry.density.atoms",),
                 )
             table = ProtonationTable.read(Path(protonation.payload[PROTONATION_PAYLOAD]))
@@ -802,11 +862,12 @@ class DensityAtoms:
                 np.tile(column, frames)
                 for column in (ensemble.chain, ensemble.resid, ensemble.icode)
             )
-        copies = ResidueCopies.of(structure, letters)
-        keys = [
-            copies.group(residue_key(letters[str(c)], int(r), str(i)))
+        own = [
+            residue_key(letters[str(c)], int(r), str(i))
             for c, r, i in zip(chain.tolist(), resid.tolist(), icode.tolist(), strict=True)
         ]
+        copies = ResidueCopies.of(structure, letters).among(own)
+        keys = [copies.group(key) for key in own]
         return cls(
             np.hypot(positions[:, 0], positions[:, 1]),
             positions[:, 2],
@@ -844,9 +905,9 @@ class DensityAtoms:
         return [(self._keys[k], float(least[k])) for k in order if np.isfinite(least[k])]
 
 
-CLIP_PERCENTILE = 99.0
-"""The share of a charge's size, in percent, its colour scale opens on (WB-49): a few atoms near
-the axis set the largest value, so a scale to it leaves the bulk of a map at its middle colour."""
+CLIP_PERCENTILE = 90.0
+"""The share of a charge's size, in percent, its colour scale opens on: a few atoms near the axis
+set the largest value, so a scale to it leaves the bulk of a map at its middle colour."""
 
 
 @dataclass(frozen=True)
@@ -855,6 +916,23 @@ class ColourScale:
 
     largest: float
     clip: float
+
+    def reach(self, span: float | None = None) -> float:
+        """Return how far the scale runs each side of zero, ``span`` where given.
+
+        The first of ``span``, the clip and the largest size that is above zero; 1 where none
+        is, a range a colour map can divide by.
+        """
+        for value in (span, self.clip, self.largest):
+            if value is not None and value > 0.0:
+                return value
+        return 1.0
+
+    def full(self) -> tuple[float, float]:
+        """Return the range symmetric about zero to the largest size; ``(-1, 1)`` where it is 0."""
+        if self.largest > 0.0:
+            return -self.largest, self.largest
+        return -1.0, 1.0
 
 
 def colour_scale(values: np.ndarray) -> ColourScale:
@@ -871,6 +949,62 @@ def colour_scale(values: np.ndarray) -> ColourScale:
     if not carried.size:
         return ColourScale(0.0, 0.0)
     return ColourScale(float(carried.max()), float(np.percentile(carried, CLIP_PERCENTILE)))
+
+
+MAP_PERCENTILE = 99.0
+"""The percentile of a quantity's size a field map's scale across zero opens on: a few nodes beside
+a charged atom then do not wash out the rest."""
+
+
+@dataclass(frozen=True)
+class MapScale:
+    """A field map's colour scale: its ends, whether it clips the values, and whether it is signed.
+
+    Parameters
+    ----------
+    signed
+        The scale is centred on zero and takes a diverging map.
+    """
+
+    low: float
+    high: float
+    clipped: bool
+    signed: bool
+
+    @property
+    def ends(self) -> tuple[float, float]:
+        """The scale's ``(low, high)``."""
+        return self.low, self.high
+
+
+def map_scale(
+    values: np.ndarray, nodal: tuple[float, float], *, typed: tuple[float, float] | None = None
+) -> MapScale:
+    """Return a field map's colour scale over ``values``, the field read on the map's grid.
+
+    A typed range is taken as given, signed where it crosses zero. Otherwise the scale is signed
+    where the values cross zero and the field's nodal range ``nodal`` does too, and spans the
+    :data:`MAP_PERCENTILE` of every finite size, zeros included; a value read between nodes can
+    cross zero where the nodes keep one sign. A one-signed scale spans the values, widened by
+    0.5 each side where they are one number; no finite value gives ``(0, 1)``.
+    """
+    import numpy as np
+
+    if typed is not None:
+        return MapScale(typed[0], typed[1], False, typed[0] < 0.0 < typed[1])
+    array = np.asarray(values, dtype=np.float64)
+    finite = array[np.isfinite(array)]
+    if not finite.size:
+        return MapScale(0.0, 1.0, False, False)
+    low, high = float(finite.min()), float(finite.max())
+    if low < 0.0 < high and nodal[0] < 0.0 < nodal[1]:
+        largest = max(-low, high)
+        top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
+        top = top if top > 0.0 else largest
+        return MapScale(-top, top, top < largest, True)
+    if high > low:
+        return MapScale(low, high, False, False)
+    return MapScale(low - 0.5, high + 0.5, False, False)
 
 
 OVERLAY_SPACING_NM = 0.2
@@ -1245,15 +1379,8 @@ def read_newton_history(path: Path) -> list[NewtonRung]:
     return rungs
 
 
-QOI_UNITS: dict[str, str | None] = {
-    "_m3_s": "flow",
-    "_A": "current",
-    "_S": "conductance",
-    "_V": "potential",
-    "_N": "force",
-    "_nm": "length",
-}
-"""A quantity of interest's SI suffix and its :data:`DISPLAY` quantity; ``_nm`` stays as is."""
+QOI_UNITS: dict[str, str | None] = {suffix: unit.kind for suffix, unit in UNITS.items()}
+"""Every key suffix and the :data:`DISPLAY` quantity that shows it; ``None`` shows it as written."""
 
 
 def _qoi_value(value: object, per: float) -> str | None:
@@ -1266,33 +1393,32 @@ def _qoi_value(value: object, per: float) -> str | None:
     return None
 
 
-def _split_unit(key: str) -> tuple[str, str]:
-    suffix = next((end for end in QOI_UNITS if key.endswith(end)), "")
-    return (key.removesuffix(suffix) if suffix else key).replace("_", " "), suffix
+def _split_unit(key: str) -> tuple[str, Unit | None]:
+    unit = unit_of(key)
+    stem = key if unit is None else key.removesuffix(unit.suffix)
+    return stem.replace("_", " "), unit
 
 
 def qoi_rows(summary: Mapping[str, Any]) -> list[dict[str, str]]:
     """Return the quantities of interest as rows of ``quantity``, ``value`` and ``unit``.
 
-    A key's SI suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
+    A key's suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
     entry, each entry taking its own suffix or, without one, its mapping's.
     """
     rows: list[dict[str, str]] = []
 
-    def visit(label: str, suffix: str, value: object) -> None:
+    def visit(label: str, unit: Unit | None, value: object) -> None:
         if isinstance(value, Mapping):
             for key, inner in value.items():
                 name, own = _split_unit(str(key))
-                visit(f"{label} ({name})" if label else name, own or suffix, inner)
+                visit(f"{label} ({name})" if label else name, own or unit, inner)
             return
-        quantity = QOI_UNITS.get(suffix)
-        display = DISPLAY[quantity] if quantity not in (None, "length") else None
-        shown = _qoi_value(value, display.per_SI if display else 1.0)
-        if shown is not None:
-            unit = display.unit if display else ("nm" if suffix == "_nm" else "")
-            rows.append({"quantity": label, "value": shown, "unit": unit})
+        symbol, per = shown(unit) if unit is not None else ("", 1.0)
+        text = _qoi_value(value, per)
+        if text is not None:
+            rows.append({"quantity": label, "value": text, "unit": symbol})
 
-    visit("", "", summary)
+    visit("", None, summary)
     return rows
 
 
@@ -1338,11 +1464,6 @@ def field_menu(fields: SolutionFields, *, radial: bool = True) -> dict[str, str]
     if "p_Pa" in held:
         menu["pressure p"] = "p_Pa"
     return menu
-
-
-def default_potential_range_mV(bias_mV: float) -> float:
-    """Return the potential colour range to start from: twice the bias, at least 10 mV."""
-    return max(10.0, 2.0 * abs(bias_mV))
 
 
 def fluid_outline_nm(fields: SolutionFields) -> np.ndarray:
@@ -1395,6 +1516,32 @@ def axial_cutline(
         z_nm = np.linspace(points[:, 1].min() / _NM, points[:, 1].max() / _NM, CUTLINE_POINTS)
     z = np.asarray(z_nm, dtype=np.float64)
     return z, sampled(fields, quantity, np.full_like(z, r_nm), z)
+
+
+def axial_cuts(
+    runs: Sequence[SolutionFields],
+    quantity: str,
+    *,
+    r_nm: float,
+    window_nm: tuple[float, float, float, float] | None = None,
+) -> tuple[np.ndarray, tuple[np.ndarray, ...]]:
+    """Return ``(z_nm, values)`` along ``r = r_nm`` for several runs, a row of values per run.
+
+    The :data:`CUTLINE_POINTS` samples span the z every run's whole domain and the window,
+    ``(r0, r1, z0, z1)`` in nm, share; a point outside a run's domain is NaN.
+    """
+    import numpy as np
+
+    lows, highs = [], []
+    for fields in runs:
+        z_of = np.asarray(fields.whole[0], dtype=np.float64)[:, 1] * 1e9
+        lows.append(float(z_of.min()))
+        highs.append(float(z_of.max()))
+    if window_nm is not None:
+        lows.append(window_nm[2])
+        highs.append(window_nm[3])
+    z_nm = np.linspace(max(lows), min(highs), CUTLINE_POINTS)
+    return z_nm, tuple(axial_cutline(fields, quantity, r_nm=r_nm, z_nm=z_nm)[1] for fields in runs)
 
 
 def radial_cutline(

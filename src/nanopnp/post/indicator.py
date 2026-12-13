@@ -34,9 +34,9 @@ def smoothstep(coordinate: Expression, *, lower_nm: float, upper_nm: float) -> E
     width = upper_nm - lower_nm
     if not width > 0.0:
         raise IndicatorError(
-            f"the transition band must have positive width, got lower={lower_nm} nm and "
-            f"upper={upper_nm} nm; a zero-width band makes grad(psi) a delta that no "
-            "quadrature rule can integrate"
+            f"The transition band has lower={lower_nm} nm and upper={upper_nm} nm. It must "
+            "have positive width. A zero-width band makes grad(psi) a delta that no "
+            "quadrature rule can integrate."
         )
     raw = (coordinate - lower_nm) / width
     clamped = ngs.IfPos(raw, ngs.IfPos(raw - 1.0, 1.0, raw), 0.0)
@@ -52,7 +52,7 @@ def lumen_band(geometry: CylinderPore, *, fraction: float = 0.8) -> tuple[float,
         Fraction of the membrane thickness the band occupies; IndicatorError unless in (0, 1].
     """
     if not 0.0 < fraction <= 1.0:
-        raise IndicatorError(f"fraction must lie in (0, 1], got {fraction}")
+        raise IndicatorError(f"The fraction is {fraction}. It must lie in (0, 1].")
     half = geometry.half_thickness_nm * fraction
     return (-half, half)
 
@@ -123,7 +123,7 @@ def check_indicator(
         length = _boundary_length(mesh, boundary)
         if not length > 0.0:
             # A named boundary that carries no segment passes the mask but has nothing to average.
-            raise IndicatorError(f"the boundary {boundary!r} has no length in this mesh")
+            raise IndicatorError(f"The boundary {boundary!r} has no length in this mesh.")
         deviation = float(ngs.Integrate((indicator - target) ** 2, mesh, definedon=region))
         return deviation / length
 
@@ -131,9 +131,9 @@ def check_indicator(
     on_trans = _mean_square(0.0, trans)
     if not on_cis <= tolerance or not on_trans <= tolerance:
         raise IndicatorError(
-            f"psi must be 1 on {cis!r} and 0 on {trans!r}; the mean-square departures are "
-            f"{on_cis:.3e} and {on_trans:.3e} against a tolerance of {tolerance:.3e}. An "
-            "inverted band flips the sign of every current and a band outside the domain "
-            "makes them all zero"
+            f"The mean-square departures of psi are {on_cis:.3e} on {cis!r} and "
+            f"{on_trans:.3e} on {trans!r}, against a tolerance of {tolerance:.3e}. psi must be "
+            "1 on cis and 0 on trans. An inverted band flips the sign of every current. A band "
+            "outside the domain makes them all zero."
         )
     logger.debug("psi separates %r from %r: %.2e, %.2e", cis, trans, on_cis, on_trans)

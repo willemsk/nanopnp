@@ -7,6 +7,7 @@ import math
 import os
 import pickle
 import shutil
+import subprocess
 import sys
 import warnings
 from collections.abc import Callable, Iterator, Mapping
@@ -30,6 +31,16 @@ from nanopnp.validation.charged_tube import (
     write_charged_tube,
     write_parallelogram_profile,
 )
+from nanopnp.validation.ledger import (
+    LEDGER_SCHEMA,
+    RECORD_COMMAND,
+    LedgerFile,
+    Measurement,
+    compare,
+    read_ledger,
+    write_ledger,
+)
+from nanopnp.validation.stability import environment
 
 # Make ``tests.conftest`` name this module, so both import paths share its fixtures.
 sys.modules["tests.conftest"] = sys.modules[__name__]
@@ -731,9 +742,86 @@ def _term(case):
 
 
 def register(registrar):
-    registrar.written_for(1)
+    registrar.written_for(0)
     registrar.variant("fixture-pnp", of="pnp", add=(_term("VER-85"),))
     registrar.variant("fixture-pnp-unverified", of="pnp", add=(_term(""),))
+"""
+
+
+# VER-94: a second package, through the doors of a shape's wall, a shape's drawing, a charge form
+# and a stage.
+FIXTURE_DOORS_PACKAGE = "nanopnp-fixture-doors"
+FIXTURE_DOORS_VERSION = "2.0.0"
+FIXTURE_DOORS_SOURCE = """
+ELEMENTARY_CHARGE_C = 1.602176634e-19  # exact, SI 2019
+
+
+def _cone(parameters, thickness_nm):
+    half = 0.5 * thickness_nm
+    return [(parameters["trans_radius_nm"], -half), (parameters["cis_radius_nm"], half)]
+
+
+def _polygon(points, name):
+    import netgen.occ as occ
+
+    plane = occ.WorkPlane().MoveTo(*points[0])
+    for point in points[1:]:
+        plane = plane.LineTo(*point)
+    face = plane.Close().Face()
+    face.name = name
+    return face
+
+
+def _drawn_cone(parameters, thickness_nm, reservoir_radius_nm):
+    import netgen.occ as occ
+
+    from nanopnp.geometry.pore import CylinderPore
+
+    half = 0.5 * thickness_nm
+    radius = reservoir_radius_nm
+    (trans, _), (cis, _) = _cone(parameters, thickness_nm)
+    lumen = _polygon([(0.0, -half), (trans, -half), (cis, half), (0.0, half)], "electrolyte")
+    membrane = _polygon([(trans, -half), (radius, -half), (radius, half), (cis, half)], "membrane")
+    reservoirs = CylinderPore(1.0, thickness_nm, radius).faces()[2:]
+    glued = occ.Glue([lumen, membrane, *reservoirs])
+    for edge in glued.edges:
+        start, end = edge.parameter_interval
+        point = edge.Value(0.5 * (start + end))
+        r, z = float(point[0]), float(point[1])
+        if abs(r) < 1e-9:
+            edge.name = "axis"
+        elif abs(z) < half - 1e-9:
+            edge.name = "wall" if r < radius - 1e-9 else "membrane_outer"
+        elif abs(abs(z) - half) < 1e-9:
+            edge.name = "interface" if r < (cis if z > 0 else trans) else "membrane"
+        else:
+            edge.name = "cis" if z > 0 else "trans"
+    return glued
+
+
+def _ring(r_nm, z_nm, parameters):
+    import numpy as np
+
+    r0 = float(parameters["centre_r_nm"])
+    z0 = float(parameters["centre_z_nm"])
+    width_m = float(parameters["width_nm"]) * 1e-9
+    charge_C = float(parameters["charge_e"]) * ELEMENTARY_CHARGE_C
+    dr = (r_nm[None, :] - r0) * 1e-9
+    dz = (z_nm[:, None] - z0) * 1e-9
+    return charge_C / (np.pi * width_m**2) * np.exp(-(dr**2 + dz**2) / width_m**2)
+
+
+def resistance(qoi):
+    return {"resistance_ohm": 1.0 / qoi.summary["conductance_S"]}
+
+
+def register(registrar):
+    registrar.written_for(0)
+    names = ("trans_radius_nm", "cis_radius_nm")
+    registrar.pore_shape("fixture-cone", _cone, parameters=names)
+    registrar.pore_drawing("fixture-drawn-cone", _drawn_cone, parameters=names)
+    registrar.charge_form("fixture-ring", _ring, charge_parameter="charge_e")
+    registrar.stage(resistance)
 """
 
 
@@ -761,6 +849,17 @@ def write_extension_distribution(
 @pytest.fixture(scope="session")
 def extension_distribution() -> Callable[..., Path]:
     return write_extension_distribution
+
+
+def write_doors_distribution(directory: Path, version: str = FIXTURE_DOORS_VERSION) -> Path:
+    return write_extension_distribution(
+        directory, package=FIXTURE_DOORS_PACKAGE, version=version, source=FIXTURE_DOORS_SOURCE
+    )
+
+
+@pytest.fixture(scope="session")
+def doors_distribution() -> Callable[..., Path]:
+    return write_doors_distribution
 
 
 # Reference COMSOL mesh: SPECIFICATION.md section 5.2.2.
@@ -905,6 +1004,112 @@ def number_stability(record_property: Callable[[str, object], None]) -> NumberSt
     return NumberStability(record_property)
 
 
+LEDGER_FILE = Path(__file__).parent / "data" / "ledger.json"
+
+LEDGER_RECORD = "NANOPNP_RECORD_LEDGER"
+
+LEDGER_PROPERTY = "ledger"
+
+_stored_ledger: list[LedgerFile] = []
+
+
+def _read_stored_ledger() -> LedgerFile:
+    if not _stored_ledger:
+        if not LEDGER_FILE.is_file():
+            pytest.fail(
+                f"{LEDGER_FILE} is missing ({LEDGER_SCHEMA}); record it with `{RECORD_COMMAND}`",
+                pytrace=False,
+            )
+        _stored_ledger.append(read_ledger(LEDGER_FILE))
+    return _stored_ledger[0]
+
+
+Ledger = Callable[[str, str, str, float, float], None]
+
+
+def _past_its_limit(measurement: Measurement) -> bool:
+    # Written so that NaN is past its limit too.
+    if measurement.kind == "order":
+        return not measurement.value > measurement.limit
+    return not measurement.value <= measurement.limit
+
+
+@pytest.fixture
+def ledger(
+    request: pytest.FixtureRequest, record_property: Callable[[str, object], None]
+) -> Ledger:
+    test = request.node.nodeid
+
+    def measure(case: str, quantity: str, kind: str, value: float, limit: float) -> None:
+        measurement = Measurement.model_validate(
+            {
+                "case": case,
+                "test": test,
+                "quantity": quantity,
+                "kind": kind,
+                "value": float(value),
+                "limit": float(limit),
+            }
+        )
+        record_property(LEDGER_PROPERTY, measurement.model_dump())
+        if os.environ.get(LEDGER_RECORD):
+            if os.environ.get("CI"):
+                pytest.fail(f"{LEDGER_RECORD} is refused under CI: a gate never records itself")
+            if not sys.platform.startswith("linux"):
+                pytest.fail(f"{LEDGER_RECORD} records on Linux alone, the ledger's platform")
+            return
+        if _past_its_limit(measurement):
+            # The test's own assertion reports the breach; a drift message would ask to record it.
+            return
+        message = compare(_read_stored_ledger(), measurement)
+        if message is not None:
+            pytest.fail(message, pytrace=False)
+
+    return measure
+
+
+def pytest_itemcollected(item: pytest.Item) -> None:
+    if LEDGER_PROPERTY in getattr(item, "fixturenames", ()):
+        item.add_marker(pytest.mark.ledger)
+
+
+def _write_recorded_ledger(terminalreporter: pytest.TerminalReporter, path: Path) -> None:
+    measurements: list[Measurement] = []
+    for reports in terminalreporter.stats.values():
+        for report in reports:
+            if getattr(report, "when", None) != "call":
+                continue
+            for name, value in getattr(report, "user_properties", ()):
+                if name == LEDGER_PROPERTY:
+                    measurements.append(Measurement.model_validate(value))
+    terminalreporter.section("verification ledger")
+    failed = len(terminalreporter.stats.get("failed", ())) + len(
+        terminalreporter.stats.get("error", ())
+    )
+    if failed:
+        terminalreporter.write_line(f"{path} not written: {failed} tests failed or erred")
+        return
+    if not measurements:
+        terminalreporter.write_line(f"{path} not written: no test measured a case")
+        return
+    if path.is_file():
+        unmeasured = {m.test for m in read_ledger(path).measurements} - {
+            m.test for m in measurements
+        }
+        if unmeasured:
+            terminalreporter.write_line(
+                f"{path} not written: this run measured none of {len(unmeasured)} stored tests, "
+                f"such as {min(unmeasured)}; record the whole ledger with `{RECORD_COMMAND}`, "
+                "and delete the file first where a measuring test was removed"
+            )
+            return
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    write_ledger(path, environment(), commit, measurements)
+    terminalreporter.write_line(f"{path}: {len(measurements)} measurements, on {commit[:12]}")
+
+
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     largest: dict[str, tuple[float, str, str]] = {}
     for reports in terminalreporter.stats.values():
@@ -923,3 +1128,6 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
             terminalreporter.write_line(
                 f"{walk}: {mode}, largest relative drift {drift:.3e} ({quantity})"
             )
+    recorded = os.environ.get(LEDGER_RECORD)
+    if recorded and not hasattr(terminalreporter.config, "workerinput"):
+        _write_recorded_ledger(terminalreporter, Path(recorded))

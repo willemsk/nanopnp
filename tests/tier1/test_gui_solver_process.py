@@ -116,8 +116,11 @@ def _record(case: Path, store: Path, threads: int) -> dict[str, object]:
     process = SolverProcess(RunRequest(case=str(case), store=str(store), threads=threads))
     process.start()
     events = _settle(process)
-    [finished] = [event for event in events if isinstance(event, Finished)]
-    record = json.loads((Path(finished.directory) / RUN_RECORD_FILENAME).read_text("utf-8"))
+    finished = [event for event in events if isinstance(event, Finished)]
+    # A run that ends otherwise names how: the child's exit status and its events but the steps.
+    told = [event for event in events if not isinstance(event, (Iteration, Progress))]
+    assert len(finished) == 1, (process.exit_code, told)
+    record = json.loads((Path(finished[0].directory) / RUN_RECORD_FILENAME).read_text("utf-8"))
     assert isinstance(record, dict)
     return record
 

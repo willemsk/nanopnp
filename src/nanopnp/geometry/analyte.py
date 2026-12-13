@@ -93,7 +93,7 @@ class SphereBody:
 
     def __post_init__(self) -> None:
         if not self.radius_nm > 0.0:
-            raise AnalyteGeometryError(f"radius_nm must be positive, got {self.radius_nm} nm")
+            raise AnalyteGeometryError(f"radius_nm is {self.radius_nm} nm. It must be positive.")
 
     @property
     def bounding_radius_nm(self) -> float:
@@ -134,7 +134,7 @@ class SpheroidBody:
         for name in ("semi_radial_nm", "semi_axial_nm"):
             value = float(getattr(self, name))
             if not value > 0.0:
-                raise AnalyteGeometryError(f"{name} must be positive, got {value} nm")
+                raise AnalyteGeometryError(f"{name} is {value} nm. It must be positive.")
 
     @property
     def bounding_radius_nm(self) -> float:
@@ -188,9 +188,9 @@ class AnalyteInBoxGeometry:
         )
         if not reach < self.outer_radius_nm - TOL_NM:
             raise AnalyteGeometryError(
-                f"the body reaches {reach:.4g} nm from the origin but the domain ends at "
-                f"{self.outer_radius_nm:.4g} nm; a body touching the outer boundary makes the "
-                "far field it carries meaningless and the mesh degenerate"
+                f"The body reaches {reach:.4g} nm from the origin, but the domain ends at "
+                f"{self.outer_radius_nm:.4g} nm. A body touching the outer boundary makes the "
+                "far field it carries meaningless and the mesh degenerate."
             )
 
     def shape(self, *, wall_h_nm: float | None = None) -> Shape:
@@ -233,16 +233,16 @@ class PoreWithAnalyte:
     def __post_init__(self) -> None:
         if not self.body.bounding_radius_nm < self.pore.pore_radius_nm - TOL_NM:
             raise AnalyteGeometryError(
-                f"the body reaches r = {self.body.bounding_radius_nm:.4g} nm but the lumen ends "
-                f"at {self.pore.pore_radius_nm:.4g} nm; a body touching the wall leaves no fluid "
-                "to carry the flow and no surface to take a force over"
+                f"The body reaches r = {self.body.bounding_radius_nm:.4g} nm, but the lumen ends "
+                f"at {self.pore.pore_radius_nm:.4g} nm. A body touching the wall leaves no fluid "
+                "to carry the flow and no surface to take a force over."
             )
         span = abs(self.body.z_nm) + self.body.bounding_half_length_nm
         if not span < self.pore.half_thickness_nm - TOL_NM:
             raise AnalyteGeometryError(
-                f"the body spans to |z| = {span:.4g} nm but the lumen ends at "
-                f"{self.pore.half_thickness_nm:.4g} nm; a body crossing a pore mouth is not the "
-                "geometry this benchmark poses"
+                f"The body spans to |z| = {span:.4g} nm, but the lumen ends at "
+                f"{self.pore.half_thickness_nm:.4g} nm. A body crossing a pore mouth is not the "
+                "geometry this benchmark poses."
             )
 
     def shape(self) -> Shape:

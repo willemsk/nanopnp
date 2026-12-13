@@ -13,8 +13,10 @@ from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.stages import CancelFlag, Cancelled, create, describe
 from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.case import UnsupportedCaseSection
+from nanopnp.io.store import Store
 from nanopnp.mesh.adapter import from_ngsolve, write_msh41
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.run import stage_inputs
 
 RING = "{centre_r_nm: 2.0, centre_z_nm: 4.0, width_nm: 0.3, charge_e: -12.0}"
 """The Tier-1 ring of ``test_charge_fields``: 0.3 nm wide, so that a mesh this
@@ -76,8 +78,9 @@ numerics: {{continuation: none, elements: {{phi: {order}, c: {order}}}}}
 """
 
 
-def _inputs(mesh_path: Path, field_path: Path | None, *, order: str = "P2") -> StageInputs:
-    return StageInputs(resolved=resolve(loads_case(case_text(mesh_path, field_path, order=order))))
+def _inputs(mesh_path: Path, field_path: Path, store: Path, *, order: str = "P2") -> StageInputs:
+    case = loads_case(case_text(mesh_path, field_path, order=order))
+    return stage_inputs(case, "charge", store=Store(store))
 
 
 def test_ver25_the_field_stage_is_stage_seven_and_describes_itself() -> None:
@@ -91,7 +94,7 @@ def test_ver25_a_case_supplying_no_field_is_refused_naming_the_stage(mesh_file: 
     with pytest.raises(
         UnsupportedCaseSection, match=re.escape("neither inputs.charge nor inputs.eps_r")
     ):
-        FieldStage().run(_inputs(mesh_file, None))
+        FieldStage().run(StageInputs(resolved=resolve(loads_case(case_text(mesh_file, None)))))
 
 
 # FR-27
@@ -101,7 +104,7 @@ def test_ver25_the_field_stage_reports_progress_ending_at_one(
     seen: list[float] = []
     stage = FieldStage(workspace=tmp_path / "work")
     artefact = stage.run(
-        _inputs(mesh_file, field_document),
+        _inputs(mesh_file, field_document, tmp_path / "store"),
         progress=lambda fraction, message: seen.append(fraction),
     )
     assert seen == sorted(seen)
@@ -120,7 +123,9 @@ def test_ver25_a_cancelled_field_stage_writes_nothing(
     flag = CancelFlag()
     flag.cancel()
     with pytest.raises(Cancelled):
-        FieldStage(workspace=tmp_path / "work").run(_inputs(mesh_file, field_document), cancel=flag)
+        FieldStage(workspace=tmp_path / "work").run(
+            _inputs(mesh_file, field_document, tmp_path / "store"), cancel=flag
+        )
     assert not (tmp_path / "work").exists()
 
 
@@ -128,7 +133,7 @@ def test_ver29_the_artefact_carries_the_conservation_it_was_gated_on(
     mesh_file: Path, field_document: Path, tmp_path: Path
 ) -> None:
     stage = FieldStage(workspace=tmp_path / "work")
-    artefact = stage.run(_inputs(mesh_file, field_document))
+    artefact = stage.run(_inputs(mesh_file, field_document, tmp_path / "store"))
     recorded = artefact.summary["charge"]["conservation"]
     assert recorded["q_net_e"] == pytest.approx(-12.0)
     # Absolute: the legs are signed, and a field that lost half its charge would
@@ -142,22 +147,25 @@ def test_ver25_the_artefact_key_is_the_field_contents_and_not_its_path(
     mesh_file: Path, field_document: Path, tmp_path: Path
 ) -> None:
     stage = FieldStage(workspace=tmp_path / "work")
-    inputs = _inputs(mesh_file, field_document)
+    inputs = _inputs(mesh_file, field_document, tmp_path / "store")
     assert stage.key(inputs).hash == stage.run(inputs).hash
 
     moved = tmp_path / "renamed.yaml"
     moved.write_text(field_document.read_text(encoding="utf-8"), encoding="utf-8")
-    assert stage.key(_inputs(mesh_file, moved)).hash == stage.key(inputs).hash
+    assert stage.key(_inputs(mesh_file, moved, tmp_path / "store")).hash == stage.key(inputs).hash
 
 
 def test_ver29_the_artefact_key_moves_with_the_order_its_gates_integrate_at(
     mesh_file: Path, field_document: Path, tmp_path: Path
 ) -> None:
     stage = FieldStage(workspace=tmp_path / "work", overwrite_workspace=True)
-    second = stage.run(_inputs(mesh_file, field_document))
-    third = stage.key(_inputs(mesh_file, field_document, order="P3"))
+    second = stage.run(_inputs(mesh_file, field_document, tmp_path / "store"))
+    third = stage.key(_inputs(mesh_file, field_document, tmp_path / "store", order="P3"))
     assert third.hash != second.hash
-    assert third.hash == stage.run(_inputs(mesh_file, field_document, order="P3")).hash
+    assert (
+        third.hash
+        == stage.run(_inputs(mesh_file, field_document, tmp_path / "store", order="P3")).hash
+    )
 
 
 def test_val03_case_identity_carries_the_supplied_field_contents(
@@ -378,8 +386,9 @@ def test_ver29_a_producer_case_handed_no_stage_7_artefact_is_refused_naming_it(
     from nanopnp.pipeline.case import load_case
     from nanopnp.solve.stage import SolveStage
 
-    case, _, result = produced
-    upstream = {name: result.artefacts[name] for name in ("mesh",)}
+    case, store, _ = produced
+    handed = Session(store, write=False).inputs(Case.load(case), "solve").upstream
+    upstream = {name: artefact for name, artefact in handed.items() if name != "charge"}
     with pytest.raises(UnknownNameError, match="stage 7 \\('charge'\\)"):
         SolveStage().key(StageInputs(resolved=resolve(load_case(case)), upstream=upstream))
 

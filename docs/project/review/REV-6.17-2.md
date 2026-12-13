@@ -3,7 +3,7 @@ id: REV-6.17-2
 title: Three of the program's own terms state no analytic case and read unverified
 area: verification
 severity: medium
-status: deferred
+status: fixed
 ruling: 'RUL-6.17-2: ruled, every term states its case; deferred by WP6.17''s plan (D6) to Phase 7''s ledger package, WP7.12 (FR-45; §8.2.53 BC9), which writes a case for each; no shipped term reads unverified at Phase 7''s close (its criterion 8)'
 ---
 
@@ -31,3 +31,10 @@ states VER-17, the classical closed form at 1 M.
 *Recommendation:* Phase 7's ledger package writes a manufactured solution with a density that varies with the
 concentration, and one with PHY-23's switch on and a permittivity that varies, and names them in the three
 records; it decides there whether `Corrections` needs a solve of its own.
+
+**Fixed** by WP7.12 ([plan](../../plans/phase-7/wp7.12-the-verification-ledger.md), D4 to D6). `Variable density`
+states VER-18, whose second manufactured solution varies the density with the concentration. `Dielectric
+decrement` and `Dielectric-gradient force` state VER-98, a manufactured solution with PHY-23's switch on and the
+permittivity's fit varying, its concentrations held to second order (RUL-7.12-2). `Corrections` states VER-99, a
+solve with the five fits of `willems2020_nacl` and the wall distance, in `epnp-ns` and `pnp` (RUL-7.12-3). No
+shipped term reads unverified.

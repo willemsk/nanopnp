@@ -5,28 +5,37 @@ from __future__ import annotations
 import json
 import math
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from nanopnp.api.project import Project, RunState
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.api.results import RunData
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.geometry import ImageModel
-from nanopnp.gui.render import FIELDS_FILENAME
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
-from nanopnp.io.manifest import MANIFEST_FILENAME, RUN_RECORD_FILENAME
+from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
-from nanopnp.plot.data import fields_lumen_nm, qoi_rows
-from nanopnp.post.export import read_solution_fields
+from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord
+from nanopnp.plot.data import (
+    MAP_PERCENTILE,
+    axial_cuts,
+    colour_scale,
+    fields_lumen_nm,
+    map_scale,
+    qoi_rows,
+)
 from nanopnp.post.fields import (
     FIELD_ALIASES,
+    FIELDS_FILENAME,
     Window,
-    field_at,
     field_difference,
     field_grid,
     field_unit,
+    field_values,
+    joint_range,
     quantity_name,
 )
 from nanopnp.sweep.collect import SweepCollectionError, read_members
@@ -34,12 +43,10 @@ from nanopnp.sweep.collect import SweepCollectionError, read_members
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
-    "CUT_POINTS",
     "MAP_CELLS",
-    "MAP_PERCENTILE",
     "AnalysisModel",
     "FieldMap",
     "Positive",
@@ -50,6 +57,7 @@ __all__ = [
     "field_map",
     "iv_chart",
     "map_drawing",
+    "map_palette",
     "mirrored_map",
     "pair_maps",
     "pore_window",
@@ -57,16 +65,9 @@ __all__ = [
     "scene_field",
 ]
 
-MAP_PERCENTILE = 99.0
-"""The percentile of a quantity's size a map's scale across zero opens on, as the charge map's
-does: a few nodes beside a charged atom then do not wash out the rest."""
-
 MAP_CELLS = 250_000
 """The cells of a map the explorer draws: a quarter of the difference's grid, for a map that
 answers a pick at once."""
-
-CUT_POINTS = 400
-"""The samples of an axial cut along z."""
 
 _KEPT_FIELDS = 4
 
@@ -141,7 +142,7 @@ def _number(value: object) -> float | None:
 
 def _json(path: Path) -> dict[str, Any]:
     try:
-        # A record writes a float that JSON cannot hold, as NaN, encoded.
+        # A manifest writes a float that JSON cannot hold, as NaN, encoded.
         found = decode_floats(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return {}
@@ -170,7 +171,7 @@ class AnalysisModel:
     """What the Analysis suite reads of a project: its runs, their records and their fields."""
 
     # Shared by every model of the server: a fields file read once serves each page.
-    _fields: ClassVar[dict[tuple[Path, int], tuple[SolutionFields, str]]] = {}
+    _fields: ClassVar[dict[tuple[Path, int, str], SolutionFields]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, project: Project) -> None:
@@ -184,20 +185,21 @@ class AnalysisModel:
         """Return a study's runs, newest first, then its sweeps' members in their order."""
         found: list[RunChoice] = []
         # A run's folder is named by its hash, so its record's time orders the runs.
-        for directory in sorted(self.project.runs(study), key=_written, reverse=True):
-            quantities = _json(directory / RUN_RECORD_FILENAME).get("quantities") or {}
-            bias = _number(quantities.get("bias_V"))
+        for directory in sorted(self.project.runs.of(study), key=_written, reverse=True):
+            record = self.record(directory)
+            held: Mapping[str, Any] = {} if record is None else record.quantities
+            bias = _number(held.get("bias_V"))
             found.append(
                 RunChoice(
                     directory,
                     study,
                     f"Run {directory.name[:8]}, {_bias_text(bias)}",
                     bias,
-                    _number(quantities.get("current_A")),
-                    conductance_S=_number(quantities.get("conductance_S")),
+                    _number(held.get("current_A")),
+                    conductance_S=_number(held.get("conductance_S")),
                 )
             )
-        for sweep in self.project.sweeps(study):
+        for sweep in self.project.runs.sweeps(study):
             try:
                 members = read_members(sweep)
             except SweepCollectionError:
@@ -222,18 +224,19 @@ class AnalysisModel:
                 )
         return tuple(found)
 
-    def record(self, run: Path) -> dict[str, Any]:
-        """Return a run's record, or an empty one where it does not read."""
-        return _json(run / RUN_RECORD_FILENAME)
+    def record(self, run: Path) -> RunRecord | None:
+        """Return a run's record, or None where the run holds none this version reads."""
+        data = RunData.held(run)
+        return None if data is None else data.record
 
     def state(self, run: Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached."""
-        return self.project.run_state(run)
+        return self.project.runs.state(run)
 
     def quantity_rows(self, run: Path) -> list[dict[str, str]]:
         """Return a run's quantities of interest as rows of quantity, value and unit."""
-        quantities = self.record(run).get("quantities")
-        return qoi_rows(quantities) if isinstance(quantities, dict) else []
+        record = self.record(run)
+        return [] if record is None else qoi_rows(record.quantities)
 
     def deviations(self, run: Path) -> list[str]:
         """Return each switch the run set away from its validated default, and each a stage made.
@@ -264,10 +267,9 @@ class AnalysisModel:
 
     def solve_hash(self, run: Path) -> str | None:
         """Return the hash of the solve a run's record names, or None."""
-        artefacts = self.record(run).get("artefacts")
-        solve = artefacts.get("solve") if isinstance(artefacts, dict) else None
-        found = solve.get("hash") if isinstance(solve, dict) else None
-        return found if isinstance(found, str) else None
+        record = self.record(run)
+        solve = None if record is None else record.artefacts.get("solve")
+        return None if solve is None else solve.hash
 
     def fields(self, run: Path) -> SolutionFields | None:
         """Return a run's fields from its fields file, or None while it is not written.
@@ -275,25 +277,27 @@ class AnalysisModel:
         A file written from another solve than the record names is not this run's, and reads
         as not written. The last four read are kept.
         """
-        path = run / "viewer" / FIELDS_FILENAME
+        data = RunData.held(run)
+        named = None if data is None else data.record.artefacts.get("solve")
+        if data is None or named is None:
+            return None
+        path = run / FIELDS_FILENAME
         try:
             stamp = path.stat().st_mtime_ns
         except OSError:
             return None
-        key = (path, stamp)
+        key = (path, stamp, named.hash)
         with self._lock:
-            held = self._fields.get(key)
-        if held is None:
-            try:
-                held = read_solution_fields(path)
-            except (OSError, InvalidValueError, ValueError, KeyError):
-                return None
-            with self._lock:
-                self._fields[key] = held
-                while len(self._fields) > _KEPT_FIELDS:
-                    self._fields.pop(next(iter(self._fields)))
-        fields, solve = held
-        return fields if solve == self.solve_hash(run) else None
+            if key in self._fields:
+                return self._fields[key]
+        fields = data.fields()
+        if fields is None:
+            return None
+        with self._lock:
+            self._fields[key] = fields
+            while len(self._fields) > _KEPT_FIELDS:
+                self._fields.pop(next(iter(self._fields)))
+        return fields
 
     def comparisons(self) -> tuple[str, ...]:
         """Return the project's comparisons."""
@@ -301,7 +305,7 @@ class AnalysisModel:
 
     def comparison(self, name: str) -> ComparisonFile:
         """Return a comparison's file."""
-        return self.project.comparison(name)
+        return self.project.runs.comparison(name)
 
     def run_path(self, run: str) -> Path:
         """Return a run folder named relative to the project, as a comparison records it."""
@@ -345,36 +349,16 @@ def _diverging(positive: Positive) -> str:
     return "diverging_r" if positive == "blue" else "diverging"
 
 
-def _palette(scale: tuple[float, float], palette: str | None, positive: Positive) -> str:
+def map_palette(signed: bool, palette: str | None, positive: Positive) -> str:
+    """Return a field map's colour map: the one named, else by its scale and ``positive``."""
     if palette:
         return palette
-    return _diverging(positive) if scale[0] < 0.0 < scale[1] else "viridis"
+    return _diverging(positive) if signed else "viridis"
 
 
 def dark_palette(palette: str) -> str:
     """Return the colour map a dark canvas draws in place of one: the diverging map's dark pair."""
     return {"diverging": "diverging_dark", "diverging_r": "diverging_dark_r"}.get(palette, palette)
-
-
-def _scale(
-    values: np.ndarray, colour_range: tuple[float, float] | None
-) -> tuple[tuple[float, float], bool]:
-    """Return the scale and whether it clips the values: across zero, their size's percentile."""
-    import numpy as np
-
-    if colour_range is not None:
-        return colour_range, False
-    finite = values[np.isfinite(values)]
-    if not finite.size:
-        return (0.0, 1.0), False
-    low, high = float(finite.min()), float(finite.max())
-    if low < 0.0 < high:
-        # A range across zero takes a diverging map, centred on zero.
-        largest = max(-low, high)
-        top = float(np.percentile(np.abs(finite), MAP_PERCENTILE))
-        top = top if top > 0.0 else largest
-        return (-top, top), top < largest
-    return ((low, high) if high > low else (low - 0.5, high + 0.5)), False
 
 
 def field_map(
@@ -389,16 +373,22 @@ def field_map(
 ) -> FieldMap:
     """Return one run's map of a quantity over its field's box, cut to ``window_nm``.
 
-    Its scale is the typed range, else the values' own, centred on zero where they cross it,
-    where the colour ``positive`` names takes the positive side.
+    Its scale is the typed range, else the values' own, centred on zero where they and the
+    field's nodal values cross it, where the colour ``positive`` names takes the positive side.
     """
+    import numpy as np
+
     r_nm, z_nm, values = field_grid(fields, quantity, window_nm=window_nm, cells=cells)
-    scale, clipped = _scale(values, colour_range)
+    nodal = field_values(fields, quantity)[2]
+    found = map_scale(
+        values, (float(np.nanmin(nodal)), float(np.nanmax(nodal))), typed=colour_range
+    )
+    scale, signed = found.ends, found.signed
     unit = field_unit(quantity)
     note = (
         f"Colours to ±{scale[1]:.3g}{f' {unit}' if unit else ''}, the {MAP_PERCENTILE:g}th "
         "percentile of |values|; beyond, the end colours."
-        if clipped
+        if found.clipped
         else ""
     )
     return FieldMap(
@@ -408,7 +398,7 @@ def field_map(
         z_nm,
         values,
         scale,
-        _palette(scale, palette, positive),
+        map_palette(signed, palette, positive),
         note,
     )
 
@@ -425,13 +415,9 @@ def difference_map(
     cells: int = MAP_CELLS,
 ) -> FieldMap:
     """Return the second run less the first on their fluids' overlap, its scale symmetric."""
-    import numpy as np
-
     found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
     if colour_range is None:
-        finite = found.difference[np.isfinite(found.difference)]
-        top = float(np.abs(finite).max()) if finite.size else 0.0
-        colour_range = (-top, top) if top > 0.0 else (-1.0, 1.0)
+        colour_range = colour_scale(found.difference).full()
     return FieldMap(
         f"{quantity_name(quantity)}, second less first",
         found.unit,
@@ -459,8 +445,13 @@ def pair_maps(
 
     found = field_difference(first, second, quantity, window_nm=window_nm, cells=cells)
     # The scale is the fluid's both maps draw, centred on zero where it spans it.
-    scale = colour_range or _scale(np.concatenate([found.first, found.second]), None)[0]
-    shown, name = _palette(scale, palette, positive), quantity_name(quantity)
+    joint = map_scale(
+        np.concatenate([found.first, found.second]),
+        joint_range(first, second, quantity),
+        typed=colour_range,
+    )
+    scale, signed = joint.ends, joint.signed
+    shown, name = map_palette(signed, palette, positive), quantity_name(quantity)
     return (
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.first, scale, shown),
         FieldMap(name, found.unit, found.r_nm, found.z_nm, found.second, scale, shown),
@@ -531,7 +522,7 @@ def map_drawing(
             "title": shown.quantity,
             "bar": {
                 "quantity": shown.quantity,
-                "unit": shown.unit or "no unit",
+                "unit": shown.unit,
                 "low": shown.scale[0],
                 "high": shown.scale[1],
                 "palette": stops,
@@ -591,20 +582,6 @@ def map_drawing(
     return Plane("model", _MAP_AXES, extent, tuple(layers), notes, point_pick=True)
 
 
-def _z_samples(fields: tuple[SolutionFields, ...], window_nm: Window | None = None) -> np.ndarray:
-    import numpy as np
-
-    lows, highs = [], []
-    for one in fields:
-        z_nm = np.asarray(one.whole[0], dtype=np.float64)[:, 1] * 1e9
-        lows.append(float(z_nm.min()))
-        highs.append(float(z_nm.max()))
-    if window_nm is not None:
-        lows.append(window_nm[2])
-        highs.append(window_nm[3])
-    return np.linspace(max(lows), min(highs), CUT_POINTS)
-
-
 def cut_chart(
     runs: tuple[tuple[str, SolutionFields], ...],
     quantity: str,
@@ -616,13 +593,12 @@ def cut_chart(
     The cut spans the z every run's domain and ``window_nm`` cover; a point outside a run's
     domain is a gap.
     """
-    import numpy as np
-
     unit = field_unit(quantity)
-    z_nm = _z_samples(tuple(fields for _, fields in runs), window_nm)
+    z_nm, cuts = axial_cuts(
+        tuple(fields for _, fields in runs), quantity, r_nm=r_nm, window_nm=window_nm
+    )
     series = []
-    for index, (label, fields) in enumerate(runs):
-        values = field_at(fields, quantity, np.full_like(z_nm, r_nm), z_nm)
+    for index, ((label, _), values) in enumerate(zip(runs, cuts, strict=True)):
         series.append(
             Series(
                 f"cut-{index}",

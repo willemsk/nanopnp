@@ -12,6 +12,7 @@ from pydantic import JsonValue, ValidationError
 from nanopnp.gui.web import commands, settings, theme
 from nanopnp.gui.web.settings import SECTIONS, SETTINGS, Setting
 from nanopnp.gui.web.shell import Shell
+from nanopnp.io.case import said
 from nanopnp.io.store import StoreError
 
 __all__ = ["Frame", "SettingsPage", "size_text"]
@@ -93,7 +94,7 @@ class SettingsPage:
 
     def _project_values(self) -> dict[str, JsonValue]:
         project = self.shell.bench.project
-        return {} if project is None else dict(project.settings)
+        return {} if project is None else dict(project.window.settings)
 
     def _shown(self, setting: Setting) -> JsonValue:
         # A project's own value, else the user's, which the project then inherits.
@@ -110,12 +111,12 @@ class SettingsPage:
         try:
             checked = setting.validate(value)
         except ValidationError as error:
-            ui.notify(f"{setting.title}: {error.errors()[0]['msg']}", type="negative")
+            ui.notify(f"{setting.title}: {said(error.errors()[0])}", type="negative")
             return
         project = self.shell.bench.project
         if self.scope == "project" and project is not None and setting.per_project:
-            project.save_setting(setting.id, checked)
-            self.shell.settings = self.shell.settings.with_project(project.settings)
+            project.window.save_setting(setting.id, checked)
+            self.shell.settings = self.shell.settings.with_project(project.window.settings)
         else:
             self.shell.settings = self.shell.settings.with_user(setting.id, checked)
             settings.save(self.shell.settings)
@@ -125,8 +126,8 @@ class SettingsPage:
     def _reset(self, setting: Setting) -> None:
         project = self.shell.bench.project
         if self.scope == "project" and project is not None and setting.per_project:
-            project.save_setting(setting.id, None)
-            self.shell.settings = self.shell.settings.with_project(project.settings)
+            project.window.save_setting(setting.id, None)
+            self.shell.settings = self.shell.settings.with_project(project.window.settings)
         else:
             self.shell.settings = self.shell.settings.without_user(setting.id)
             settings.save(self.shell.settings)
@@ -446,7 +447,7 @@ class SettingsPage:
                     "data-control=store-usage"
                 )
                 return
-            usage = project.store_usage(self.shell.bench.held)
+            usage = project.storage.usage(self.shell.bench.held)
             ui.label(
                 f"The store holds {size_text(usage.total_bytes)} in {usage.entries} results; "
                 f"the project's runs and this window keep {size_text(usage.kept_bytes)} of it."
@@ -478,7 +479,7 @@ class SettingsPage:
         project = self.shell.bench.project
         if project is None:
             return
-        usage = project.store_usage(self.shell.bench.held)
+        usage = project.storage.usage(self.shell.bench.held)
         freed = usage.total_bytes if everything else usage.total_bytes - usage.kept_bytes
         what = (
             "Every stored result goes, and a run rebuilds what it next needs."
@@ -495,7 +496,7 @@ class SettingsPage:
         if project is None:
             return
         try:
-            removed = project.clean_store(
+            removed = project.storage.clean(
                 everything=self.clean_everything, holding=self.shell.bench.held
             )
         except (StoreError, OSError) as error:
@@ -503,6 +504,6 @@ class SettingsPage:
             return
         freed = sum(entry.size_bytes for entry in removed)
         said = f"removed {len(removed)} stored results, {size_text(freed)}"
-        self.shell.queue.log.append(said)
+        self.shell.queue.say(said)
         ui.notify(said[0].upper() + said[1:])
         self._refresh()

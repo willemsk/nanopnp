@@ -4,21 +4,26 @@
 //   node .claude/scripts/gui/shoot.cjs --self-check <out-dir>
 //
 // The manifest is a JSON list of {id, url, viewport: [w, h], scheme: "light"|"dark", wait_ms,
-// expand, via, ready, click}. With `expand`, a CSS selector, the page is shot once per matching element's
+// expand, via, ready, click, boxes}. With `expand`, a CSS selector, the page is shot once per matching element's
 // `data-screen` value, after setting `location.hash` to it, as `<id>-<screen>`. `via` lists
 // addresses to load first, so that a server's token cookie is set; `ready` is a selector awaited
 // (90 s) after the load, as the workbench's `body[data-screen-ready="1"]`. `click` lists selectors
 // clicked in order once the page is ready, each awaited (30 s) and followed by a short settle, so
 // that a menu, a dialog or a folded rail is open when the page is shot; a step may instead type
-// into a field, `{fill, value}`, or click a vertex of the plane's edited outline,
-// `{plane_vertex}` (`act`). Entries that share a server
+// into a field, `{fill, value}`, click a vertex of the plane's edited outline, `{plane_vertex}`,
+// press a key, `{press}`, run a command of the rebuilt workbench, `{execute, args}`, wait for a view's
+// first draw, `{drawn: <view id>}`, or wait, `{wait: ms}` (`act`).
+// Entries that share a server
 // (the first address of `via`) run in order, since a server's state carries from one shot to the
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
 // than the CPUs, at most 3; more starves the software-GL pages, and a menu opens after the shot's
 // wait). `index.json` keeps the manifest's order. Writes
 // `<out>/<id>.png` and `<out>/index.json`; a shot's `viewer` is the shell's host-document flag, or
 // null on another page, and `unmeasured` lists the text the contrast check could not measure.
-// Exits 0, or 2 if a page failed to load.
+// A shot's `boxes` names where its parts are, `[x, y, w, h]` in the PNG's pixels, so that the
+// digest can crop a part by name (publish.md): each visible `[data-region]` by its value, the open
+// dialog, menu or list box, and the entry's own `boxes`, a name to a CSS selector each, the first
+// visible match. Exits 0, or 2 if a page failed to load.
 //
 // CommonJS: Playwright is installed globally and found through NODE_PATH, which serves
 // `require` and not `import`.
@@ -90,7 +95,14 @@ function checkPage() {
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return false;
     const style = getComputedStyle(element);
-    return style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0;
+    if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return false;
+    // Inside a box clipped to nothing, as React Aria hides a select's native twin and as `sr-only` text
+    // is hidden, nothing is drawn.
+    for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+      const own = node === element ? style : getComputedStyle(node);
+      if (own.clipPath === "inset(50%)" || own.clip === "rect(0px, 0px, 0px, 0px)") return false;
+    }
+    return true;
   };
   // The canvas behind a page that paints no background of its own.
   const root = () => {
@@ -267,8 +279,11 @@ function checkPage() {
   const controls = "a, button, input:not([type=hidden]), select, textarea, [role=button]";
   for (const element of document.body.querySelectorAll(controls)) {
     if (!visible(element)) continue;
-    // A visually hidden element (a skip link before it takes focus) is no pointer target.
-    if (getComputedStyle(element).clipPath === "inset(50%)") continue;
+    // A visually hidden element (a skip link before it takes focus), or one inside a visually hidden
+    // box (React Aria's Dismiss button of a dialog), is no pointer target.
+    let hidden = false;
+    for (let at = element; at && !hidden; at = at.parentElement) hidden = getComputedStyle(at).clipPath === "inset(50%)";
+    if (hidden) continue;
     let rect = element.getBoundingClientRect();
     // A checkbox or radio is hit through its label too, so the larger of the two is its target.
     if (element.type === "checkbox" || element.type === "radio") {
@@ -390,8 +405,10 @@ class Seat {
 }
 
 // One step of an entry's `click`: a selector, clicked; `{fill, value}`, the field the selector
-// names typed into; or `{plane_vertex}`, the vertex of that index of the plane's edited outline,
-// clicked where the canvas draws it, since a vertex has no element of its own.
+// names typed into; `{plane_vertex}`, the vertex of that index of the plane's edited outline,
+// clicked where the canvas draws it, since a vertex has no element of its own; `{press}`, a key
+// pressed, as Playwright names it (`Control+K`); or `{execute, args}`, a command of the rebuilt
+// workbench run through `window.__nanopnp`.
 async function act(page, step) {
   if (typeof step === "string") {
     await page.waitForSelector(step, { state: "visible", timeout: 30000 });
@@ -399,6 +416,47 @@ async function act(page, step) {
   } else if (step.fill !== undefined) {
     await page.waitForSelector(step.fill, { state: "visible", timeout: 30000 });
     await page.fill(step.fill, String(step.value), { timeout: 30000 });
+  } else if (step.press !== undefined) {
+    await page.keyboard.press(step.press);
+  } else if (step.focus !== undefined) {
+    await page.waitForSelector(step.focus, { state: "visible", timeout: 30000 });
+    await page.focus(step.focus, { timeout: 30000 });
+  } else if (step.execute !== undefined) {
+    await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
+  } else if (step.drawn !== undefined) {
+    await page.waitForFunction((id) => (window.__nanopnp.state().revs[id] || 0) >= 1, step.drawn, { timeout: 60000 });
+  } else if (step.wait !== undefined) {
+    await page.waitForTimeout(step.wait);
+  } else if (step.write !== undefined) {
+    // A write through the server, as a plugin's form sends it; a value "@root" is the open project's
+    // folder, which a served write names. A `refusable` write may be refused, as one that undoes what
+    // a first run of the state did; one with `unless` is skipped where that selector finds an element,
+    // as a toggle the state's run in the other theme already turned on. A write that `reloads` a view,
+    // its id, waits until the view has loaded again and is no longer busy: the server's work after a
+    // write takes longer on a loaded host.
+    if (step.unless !== undefined && (await page.$(step.unless)) !== null) return;
+    const loads = (id) => window.__nanopnp.state().probes[id]?.loads ?? 0;
+    const before = step.reloads === undefined ? 0 : await page.evaluate(loads, step.reloads);
+    await page.evaluate(
+      async ([name, values, refusable]) => {
+        const at = (tail) => new URL(tail, document.baseURI);
+        const root = Object.values(values).includes("@root") ? (await (await fetch(at("api/read/frame/project"))).json()).value.root : null;
+        const body = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "@root" ? root : value]));
+        const answer = await fetch(at(`api/write/${name}`), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        if (!answer.ok && !refusable) throw new Error(`the write ${name} was refused: ${await answer.text()}`);
+      },
+      [step.write, step.values || {}, Boolean(step.refusable)],
+    );
+    if (step.reloads !== undefined) {
+      await page.waitForFunction(
+        ([id, before]) => {
+          const probe = window.__nanopnp.state().probes[id];
+          return Boolean(probe) && probe.loads > before && probe.busy !== true;
+        },
+        [step.reloads, before],
+        { timeout: 60000 },
+      );
+    }
   } else if (step.plane_vertex !== undefined) {
     // The view is fitted again as the pane beside it grows, which moves the vertex: it is found
     // and clicked again until the view has picked it.
@@ -422,8 +480,53 @@ async function act(page, step) {
       await page.waitForTimeout(1000);
     }
   } else {
-    throw new Error(`a click step is a selector, {fill, value} or {plane_vertex}: ${JSON.stringify(step)}`);
+    throw new Error(
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
+    );
   }
+}
+
+// The parts a digest card can name without a selector of its own.
+const OVERLAY_BOXES = {
+  dialog: '[role="dialog"], [role="alertdialog"], dialog[open]',
+  menu: '[role="menu"]',
+  listbox: '[role="listbox"]',
+};
+
+// Run inside the page: each named part's box, in the screenshot's pixels.
+function boxesOf(named) {
+  const scale = window.devicePixelRatio || 1;
+  const shown = (element) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+    const style = getComputedStyle(element);
+    // An element under a modal is marked aria-hidden or inert and is still drawn: it is shown.
+    const drawn = style.visibility !== "hidden" && style.display !== "none" && Number(style.opacity) > 0;
+    return drawn ? rect : null;
+  };
+  const box = (rect) => [rect.x, rect.y, rect.width, rect.height].map((v) => Math.round(v * scale));
+  const boxes = {};
+  for (const element of document.querySelectorAll("[data-region]")) {
+    const name = element.getAttribute("data-region");
+    const rect = name && !(name in boxes) ? shown(element) : null;
+    if (rect) boxes[name] = box(rect);
+  }
+  for (const [name, selector] of Object.entries(named)) {
+    let elements = [];
+    try {
+      elements = [...document.querySelectorAll(selector)];
+    } catch (error) {
+      // A selector Playwright reads but the page does not (`:has-text`) names no box.
+    }
+    for (const element of elements) {
+      const rect = shown(element);
+      if (rect) {
+        boxes[name] = box(rect);
+        break;
+      }
+    }
+  }
+  return boxes;
 }
 
 async function shootOne(seat, entry, out) {
@@ -468,6 +571,7 @@ async function shootOne(seat, entry, out) {
       nontext: [],
       targets: [],
       unmeasured: [],
+      boxes: {},
     };
     seenConsole = consoleErrors.length;
     seenPage = pageErrors.length;
@@ -495,10 +599,12 @@ async function shootOne(seat, entry, out) {
       await page.waitForTimeout(SCREEN_SETTLE_MS);
     }
     await page.screenshot({ path: path.join(out, `${id}.png`) });
+    // Measured before the checks, which focus each control in turn and could close a menu.
+    const boxes = await page.evaluate(boxesOf, { ...OVERLAY_BOXES, ...(entry.boxes || {}) });
     const checks = await page.evaluate(checkPage);
     const viewer = await page.evaluate(viewerState);
     const url = screen ? `${entry.url.split("#")[0]}#${screen}` : entry.url;
-    records.push({ ...record(id, url), viewer, ...checks });
+    records.push({ ...record(id, url), viewer, ...checks, boxes });
   }
   return { records, loaded };
 }
@@ -529,6 +635,7 @@ async function shootSafely(seat, entry, out) {
         nontext: [],
         targets: [],
         unmeasured: [],
+        boxes: {},
       },
     ];
     return { records, loaded: false };
@@ -631,10 +738,15 @@ async function main(argv) {
   return shoot(manifest, argv[1]);
 }
 
-main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
-  (error) => {
-    console.error(error);
-    process.exit(1);
-  },
-);
+// kit.cjs (WP8.01) runs the same check in its states, and its frame phase the same steps.
+module.exports = { checkPage, act };
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(
+    (code) => process.exit(code),
+    (error) => {
+      console.error(error);
+      process.exit(1);
+    },
+  );
+}

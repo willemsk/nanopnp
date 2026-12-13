@@ -27,6 +27,8 @@ from nanopnp.charge.deposit import (
 )
 from nanopnp.charge.fields import (
     CONSERVATION_TOL,
+    QUADRATURE_TOL,
+    RING_TOL,
     ChargeFieldError,
     DepositConservation,
     check_deposit_conservation,
@@ -34,7 +36,10 @@ from nanopnp.charge.fields import (
 )
 from nanopnp.charge.kernel import SourceAtoms, sum_kernel
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.density.grid import RadialGrid
+from nanopnp.core.errors import refusal_of
+from nanopnp.density.grid import RadialGrid, RingMaximum
+from nanopnp.gui.web.checks import said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.mesh.adapter import MeshData, from_ngsolve, to_ngsolve
 from nanopnp.numerics.measures import AXISYMMETRIC
 
@@ -347,3 +352,94 @@ def test_qr12_deposit_on_a_permuted_mesh_is_refused_naming_both_digests(
     message = str(raised.value)
     assert found.geometry_digest in message
     assert geometry_digest(permuted) in message
+
+
+def _stopped(build: object) -> ChargeFieldError:
+    with pytest.raises(ChargeFieldError) as raised:
+        build()  # type: ignore[operator]
+    return raised.value
+
+
+def test_qr12_each_deposit_check_carries_its_numbers_and_the_workbench_words_it(
+    mesh_data: MeshData, several: SourceAtoms
+) -> None:
+    grid = sum_kernel(several, H).grid
+    good = _report(several, grid, deposit(grid, mesh_data, 2), mesh_data)
+    reference = good.reference_C
+    off = 2 * CONSERVATION_TOL * reference
+    raised = [*good.mesh_cumulative_C]
+    raised[3] += off
+    reports = {
+        "net charge": replace(good, q_net_C=0.0),
+        "lattice extent": replace(
+            good, ring=RingMaximum(10 * RING_TOL * good.interior_maximum, 4.0, 2.0)
+        ),
+        "quadrature": replace(
+            good, q_mesh_refined_C=good.q_mesh_C + 10 * QUADRATURE_TOL * reference
+        ),
+        "producer leg": replace(good, q_grid_C=good.q_grid_C + off),
+        "consumer leg": replace(
+            good, q_mesh_C=good.q_mesh_C + off, q_mesh_refined_C=good.q_mesh_C + off
+        ),
+        "cumulative charge (lattice)": replace(
+            good, grid_cumulative_C=tuple(value + off for value in good.grid_cumulative_C)
+        ),
+        "cumulative charge (mesh)": replace(good, mesh_cumulative_C=tuple(raised)),
+    }
+    stopped = {
+        name: _stopped(lambda r=r: check_deposit_conservation(r)) for name, r in reports.items()
+    }
+    r, z = [1.0, 2.0, 3.0], [0.2, -0.5, 0.9]
+    shifted = _atoms(r, z, [0.1] * 3, [1.0, -1.0, 2.0], shift_z_nm=5.0)
+    stopped["solid share"] = _stopped(
+        lambda: check_solid_share(shifted, mesh_data, ("protein",), cell_nm=H)
+    )
+    small = _mesh(r_max=1.2, protein=False)
+    outside = sum_kernel(_atoms([1.5], [0.3], [0.1], [1.0]), H).grid
+    stopped["mesh coverage"] = _stopped(lambda: deposit(outside, small, 2))
+    numbers = {name: dict(error.numbers) for name, error in stopped.items()}
+    worded = {name: said(refusal_of(error), Look().text) for name, error in stopped.items()}
+    e = ELEMENTARY_CHARGE
+
+    assert {name: error.criterion for name, error in stopped.items()} == {
+        name: name for name in stopped
+    }
+    assert numbers["net charge"] == {"q_net_e": 0.0, "limit_e": 1e-6}
+    assert numbers["lattice extent"] == {
+        "ratio": reports["lattice extent"].ring_ratio,
+        "tolerance": RING_TOL,
+        "widths": 6.0,
+        "r_nm": 4.0,
+        "z_nm": 2.0,
+    }
+    assert numbers["quadrature"]["error"] == reports["quadrature"].quadrature_error
+    assert numbers["producer leg"]["error"] == reports["producer leg"].producer_error
+    assert numbers["producer leg"]["q_grid_e"] == reports["producer leg"].q_grid_C / e
+    assert numbers["consumer leg"]["error"] == reports["consumer leg"].consumer_error
+    assert numbers["consumer leg"]["q_mesh_e"] == reports["consumer leg"].q_mesh_C / e
+    for side, name in (("grid", "lattice"), ("mesh", "mesh")):
+        plane, error = reports[f"cumulative charge ({name})"].worst_plane(side)
+        assert numbers[f"cumulative charge ({name})"]["error"] == error
+        assert numbers[f"cumulative charge ({name})"]["z_nm"] == plane
+    assert numbers["cumulative charge (mesh)"]["z_nm"] == good.planes_nm[3]
+    assert numbers["solid share"] == {"share": 0.0, "minimum": SOLID_SHARE_MIN, "shift_nm": 5.0}
+    assert numbers["mesh coverage"]["ratio"] == pytest.approx(1.0)
+    assert (numbers["mesh coverage"]["r_nm"], numbers["mesh coverage"]["z_nm"]) == pytest.approx(
+        (1.5, 0.3)
+    )
+    assert {name: each.title for name, each in worded.items() if each is not None} == {
+        "net charge": "The structure carries no net charge",
+        "lattice extent": "The charge map could not be made",
+        "quadrature": "The charge map could not be made",
+        "producer leg": "The charge map could not be made",
+        "consumer leg": "The charge map could not be made",
+        "cumulative charge (lattice)": "The charge map could not be made",
+        "cumulative charge (mesh)": "The charge map could not be made",
+        "solid share": "The structure's charge lies outside the pore's solid",
+        "mesh coverage": "Charge falls outside the mesh",
+    }
+    assert all(each is not None and each.field is None for each in worded.values())
+    mesh = worded["cumulative charge (mesh)"]
+    assert mesh is not None
+    assert "the mesh carries" in mesh.lines[0]
+    assert "Report it" in mesh.lines[1]

@@ -7,9 +7,11 @@ from pathlib import Path
 from nanopnp.io.case_paths import case_fields
 from nanopnp.validation.errors import (
     BUILTIN_RAISES,
+    STYLE_EXEMPT,
     case_path_findings,
     class_findings,
     raise_findings,
+    text_findings,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,6 +35,12 @@ class InvalidValueError(NanopnpError):
 
 class ComputedValueError(NanopnpError):
     exit_code = EXIT_GATE
+
+
+EXIT_MEANINGS = {
+    0: "The command succeeded.",
+    3: "the case was refused.",
+}
 '''
 
 CLASSES = '''\
@@ -147,7 +155,172 @@ def blocked():
     raise InvalidValueError("supply inputs.profile")
 """
 
-SOURCES = {"core/errors.py": BASE, "classes.py": CLASSES, "raises.py": RAISES}
+TEXTS = """\
+from __future__ import annotations
+
+import logging
+import warnings
+
+from nanopnp.core.errors import InvalidValueError
+
+logger = logging.getLogger(__name__)
+
+
+class GateError(InvalidValueError):
+    def __init__(self, measured: float) -> None:
+        super().__init__(f"the gate measured {measured}.")
+
+
+def long():
+    raise InvalidValueError(
+        "One two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+        "fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three "
+        "twenty-four twenty-five twenty-six."
+    )
+
+
+def chained():
+    raise InvalidValueError("The value is wrong; set it again.")
+
+
+def hedged():
+    raise InvalidValueError("The value Should be positive.")
+
+
+def lower():
+    raise InvalidValueError("the value is wrong.")
+
+
+def open_ended():
+    raise InvalidValueError("The value is wrong")
+
+
+def cited():
+    raise InvalidValueError("The PHY-18 rule needs a positive value.")
+
+
+def sectioned():
+    raise InvalidValueError("The value (section 4) is wrong.")
+
+
+def decided():
+    raise InvalidValueError("The mesh is refused (WP28 D5).")
+
+
+def found_mod():
+    raise InvalidValueError("The split is MOD-13's.")
+
+
+def logged(value):
+    logger.warning("the clamp held at %s.", value)
+
+
+def warned():
+    warnings.warn("Use the new name")
+
+
+def bracketed(name, value):
+    raise InvalidValueError(f"The radius is {value} nm at {name}. It is not positive (PHY-18).")
+
+
+def passes(name, value):
+    raise InvalidValueError(
+        f"The radius is {value} nm at {name}. It must be positive: radius > 0. "
+        "Set it in the case file."
+    )
+
+
+def framed(name, value):
+    raise InvalidValueError(f"{name}: the radius is {value}")
+
+
+def unread(name):
+    raise InvalidValueError("the radius; " + name)
+
+
+def listed_break():
+    raise InvalidValueError("The value is wrong; set it again.")
+
+
+def not_cli():
+    return dict(help="a fragment")
+
+
+class FragmentGateError(InvalidValueError):
+    def __init__(self, *, criterion: str, measured: str, where: str) -> None:
+        super().__init__(f"The gate fails on the {criterion}: {measured}, {where}.")
+
+
+def fragment_chained():
+    raise FragmentGateError(criterion="gap", measured="3 nm; too wide", where="at the wall")
+
+
+def fragment_hedged():
+    raise FragmentGateError(criterion="gap", measured="3 nm", where="where it would pinch")
+
+
+def fragment_cited(failures):
+    failures.append(FragmentGateError(criterion="NUM-02 gap", measured="3 nm", where="here"))
+
+
+def fragment_passes(value):
+    raise FragmentGateError(
+        criterion="gap",
+        measured=f"{value} nm, one two three four five six seven eight nine ten eleven twelve "
+        "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one",
+        where="at the wall",
+    )
+"""
+
+COMMANDS = """\
+from __future__ import annotations
+
+
+def _refuse(args, message):
+    args.parser.error(message)
+
+
+def add(subparsers):
+    parser = subparsers.add_parser("solve", description="solve a case.")
+    parser.add_argument("--radius", help="The lumen radius, in nm")
+    parser.add_argument("--depth", help="The depth, in nm. The default is %(default)s.")
+    return parser
+
+
+def run(args):
+    if args.radius < 0:
+        args.parser.error("The radius could be negative.")
+    if args.depth < 0:
+        _refuse(args, "The depth is negative; set a positive depth.")
+"""
+
+LEFT_OUT = """\
+from __future__ import annotations
+
+from nanopnp.core.errors import InvalidValueError
+
+
+def shown():
+    raise InvalidValueError("the workbench's own words; unchecked")
+
+
+def shown_cited():
+    raise InvalidValueError("the workbench's words; the clause (NUM-18)")
+"""
+
+SOURCES = {
+    "core/errors.py": BASE,
+    "classes.py": CLASSES,
+    "raises.py": RAISES,
+    "texts.py": TEXTS,
+    "cli/commands.py": COMMANDS,
+    "gui/view.py": LEFT_OUT,
+}
+
+STYLE_LISTED = {
+    "texts.py:listed_break: semicolon": "the oracle's row",
+    "texts.py:gone: length": "names a break no longer in the source",
+}
 
 LISTED = {
     "raises.py:listed: KeyError": "the oracle's row",
@@ -217,6 +390,95 @@ def test_ver88_a_raise_naming_a_case_path_without_case_paths_is_found(tmp_path: 
     ]
 
 
+def test_ver88_each_message_that_breaks_a_counted_style_rule_is_found(tmp_path: Path) -> None:
+    found = text_findings(tmp_path, SOURCES, exempt=STYLE_LISTED, listed=LISTED)
+    texts = [
+        (f.path, f.line, f.where, f.what.split(":")[0])
+        for f in found.violations
+        if f.path != "raises.py"
+    ]
+    assert texts == [
+        ("cli/commands.py", _line(COMMANDS, "    parser = "), "add", "capital"),
+        ("cli/commands.py", _line(COMMANDS, '    parser.add_argument("--radius"'), "add", "stop"),
+        ("cli/commands.py", _line(COMMANDS, "        args.parser.error"), "run", "modal"),
+        ("cli/commands.py", _line(COMMANDS, "        _refuse(args"), "run", "semicolon"),
+        ("core/errors.py", _line(BASE, '    3: "the case'), "<module>", "capital"),
+        (
+            "gui/view.py",
+            _line(LEFT_OUT, "    raise InvalidValueError(\"the workbench's words"),
+            "shown_cited",
+            "code",
+        ),
+        ("texts.py", _line(TEXTS, "        super().__init__"), "__init__", "capital"),
+        ("texts.py", _line(TEXTS, '        "One two'), "long", "length"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The value is wrong;'),
+            "chained",
+            "semicolon",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The value Should'),
+            "hedged",
+            "modal",
+        ),
+        ("texts.py", _line(TEXTS, '    raise InvalidValueError("the value'), "lower", "capital"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The value is wrong")'),
+            "open_ended",
+            "stop",
+        ),
+        ("texts.py", _line(TEXTS, '    raise InvalidValueError("The PHY-18'), "cited", "code"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The value (section'),
+            "sectioned",
+            "code",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The mesh is refused'),
+            "decided",
+            "code",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError("The split is MOD'),
+            "found_mod",
+            "code",
+        ),
+        ("texts.py", _line(TEXTS, "    logger.warning"), "logged", "capital"),
+        ("texts.py", _line(TEXTS, "    warnings.warn"), "warned", "stop"),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise InvalidValueError(f"The radius is {value} nm at {name}. It is'),
+            "bracketed",
+            "code",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise FragmentGateError(criterion="gap", measured="3 nm;'),
+            "fragment_chained",
+            "semicolon",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, '    raise FragmentGateError(criterion="gap", measured="3 nm", where='),
+            "fragment_hedged",
+            "modal",
+        ),
+        (
+            "texts.py",
+            _line(TEXTS, "    failures.append(FragmentGateError"),
+            "fragment_cited",
+            "code",
+        ),
+    ]
+    assert found.stale == ("texts.py:gone: length",)
+
+
 def test_ver88_every_class_of_the_package_is_on_the_base_alone_with_an_exit_code() -> None:
     found = class_findings(PACKAGE)
     assert not found, "\n".join(str(f) for f in found)
@@ -232,3 +494,10 @@ def test_ver88_every_raise_of_the_package_names_its_class_or_is_listed() -> None
 def test_ver88_every_raise_naming_a_case_path_passes_it() -> None:
     found = case_path_findings([field.path for field in case_fields()], PACKAGE)
     assert not found, "\n".join(str(f) for f in found)
+
+
+def test_ver88_every_message_of_the_package_holds_the_counted_rules() -> None:
+    found = text_findings(PACKAGE)
+    assert not found.violations, "\n".join(str(f) for f in found.violations)
+    assert not found.stale
+    assert all(reason.strip() for reason in STYLE_EXEMPT.values())

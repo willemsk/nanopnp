@@ -11,7 +11,7 @@ description: "The case file: an annotated example, the schema identifier and com
 One declarative YAML document is the unit of reproducibility (IF-03). Everything else is derived.
 
 ```yaml
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: clya-wt-1M-100mV
 
 # models:                           # optional; a study, WP5.05 (the NOTE on `models:`)
@@ -47,7 +47,8 @@ charge:
 
 electrolyte:
   species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
-  concentration_M: 1.0
+  concentration_M: 1.0              # cis's, and both reservoirs' unless the next is set
+  # trans_concentration_M: 3.0      # FR-48: trans's own bulk; a deviation, Ag/AgCl electrodes (PHY-09)
   temperature_K: 298.15
   parameters: willems2020_nacl      # reference D_i^0, eta^0, rho^0, eps_r,f^0, a_i, a_0
   driver: average                   # PHY-01; `ionic_strength` is a deviation
@@ -70,7 +71,9 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
+  density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
+  # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
 
 numerics:
   elements: {phi: P2, c: P2, u: P2, p: P1}
@@ -90,7 +93,7 @@ A case that takes a supplied mesh names it, with the fields that mesh carries, u
 carries no `structure:` or `geometry:` (the NOTE on `inputs:`):
 
 ```yaml
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: clya-mesh-1M-100mV
 
 inputs:                             # supplied artefacts, §5.3.2
@@ -127,6 +130,7 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
+  density_continuity: false         # PHY-07's NOTE; a deviation when true
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
 
 numerics:
@@ -142,10 +146,13 @@ outputs: [current, transport_numbers, rectification, eof_rate, fields]
 ```
 
 NOTE (the case schema: its identifier and the compatibility rule; §8.2.7 G6): every case document
-must declare schema `nanopnp/case/v0.6` exactly, and any other schema identifier is refused naming
-the expected schema and the declared identifier before any structural validation. The earlier
+declares schema `nanopnp/case/v0.8`. A document declaring `nanopnp/case/v0.6` reads as its v0.8 upgrade,
+unchanged, since v0.8 only adds optional keys, `physics.names` (RUL-7.18-1), a pore shape's numbers beside
+`geometry.pore.shape` (RUL-7.08-2) and `inputs.charge.form` (RUL-7.08-3), and widens `geometry.pore.shape` to the
+registered shapes, `radius_nm` the cylinder's; any other schema identifier is
+refused naming the expected schema and the declared identifier before any structural validation. The earlier
 pre-release identifiers `nanopnp/case/v1`, `nanopnp/case/v2` and `nanopnp/case/v0.5` are retired.
-The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.6`, and a case with `structure:`
+The refusal of `v0.5` names the migration: declare `nanopnp/case/v0.8`, and a case with `structure:`
 that keeps v0.5's density adds `geometry.density.atoms: as_loaded`, since v0.6's default moves the
 density (the NOTE on `geometry.density`). **Widening the accepted
 value set of an existing key is compatible and SHALL NOT move the schema version, because every
@@ -263,7 +270,8 @@ protonation (the NOTE on `inputs.profile`). The upstream one would otherwise be 
 manifest as an input to a run that never read it, and the same holds of every key: each key of
 `inputs:` SHALL be read by the stage that consumes it, so that no file is hashed into the manifest
 as an input to a run that never read it (FR-25, VER-47).
-A supplied artefact is read by `path`. `inputs.mesh` alone also takes `artefact:`, the 64-character
+A supplied artefact is read by `path`; `inputs.charge` alone also takes `form:`, an analytic form written in
+the case, which no file holds (the NOTE on `inputs.charge`). `inputs.mesh` alone also takes `artefact:`, the 64-character
 store hash of a stage-6 mesh artefact (REV-62; WP5.05). The mesh stage takes the store and its key is
 the stored artefact itself, so a mesh a run generated keeps its hash when a later case names it by
 that hash, and every stage downstream keys as it does for the generated mesh. A hash the store does
@@ -314,14 +322,15 @@ also in a case carrying neither `structure:` nor `inputs.pqr`, which has nothing
 NOTE (`models:`, FR-39, FR-32, IF-03; WP5.05, WP5.09; §8.2.31 AG12, AG13; §8.2.34 AJ2, AJ3, AJ5; §8.2.35 AK1 to
 AK3): the optional top-level `models:` block, `{molecular: <path>, continuum: <path>, physics: <path>}` with at least
 one of the three, names a case's **molecular model**, **continuum model** and **physics model**, each a YAML file of
-its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.6`. A case
+its own schema, `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` or `nanopnp/physics-model/v0.8`, a physics model
+under `nanopnp/physics-model/v0.6` read as its upgrade. A case
 that names a model is a **study**. A model file holds `schema`, `name`, an optional `exposes:` list and only the keys
 its kind owns; it names no model; a file with another `schema`, no `name`, a `models:` key or a key of another kind
 SHALL be refused, naming the file, the key and the kind that owns it. Ownership is one table, and the longest dotted
 prefix decides; every path with no row is the study's. The molecular model owns `structure`, `charge.ph`,
 `charge.forcefield`, `charge.titration`, `charge.edits` and `inputs.pqr`. The continuum model owns `geometry`,
 `charge.exclusion_offset_nm`, `numerics.mesh`, `inputs.mesh` and `inputs.profile`. The physics model owns `physics`
-(the registered model, its switches and the solid permittivities), `electrolyte`, `boundary_conditions`,
+(the registered model, its switches, the solid permittivities and the fields' names), `electrolyte`, `boundary_conditions`,
 `numerics.elements`, `numerics.stabilisation`, `numerics.log_variables` and `numerics.wall_distance`, the PHY-02 field the wall corrections
 read, so the bias and the walls are the physics model's defaults, which a study overrides for a sweep or a ramp
 (WB-16). The study owns the rest: `schema`, `name`, `outputs`, `models`, `charge.smearing`,
@@ -351,19 +360,19 @@ its own it exposes what its parent does. A **copy** (`linked: false`) holds ever
 parent. `variant_of` on a continuum or physics model, or in another form, SHALL be refused. It keys nothing and enters
 no merge: a linked variant keys as the one case its merged body gives, and the manifest's input files gain the parent
 as `models.molecular.parent`. The workbench writes a model's values, its `exposes:` list and its variants through the
-project (`Project.set_value`, `set_exposed`, `new_model`, `save_variant`), which checks the edited file as a study
+project (`Project.models.set_value`, `set_exposed`, `new`, `save_variant`), which checks the edited file as a study
 would read it before replacing the old one, so a refused edit writes nothing. A molecular model is also built alone,
-with no study (`Project.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
+with no study (`Project.models.build_case`): its own values over 0.15 M NaCl at zero bias and the solid permittivities of that
 salt's parameter set, which no stage up to the protonation reads, so the stages it builds are the ones every study naming
 it reuses (FR-39 (c); WB-11). A continuum model is built alone to the mesh in the same way (§8.2.40 AP2), merged as a
 study merges over the values of one molecular model: the one chosen for it, held in the project file
-(`Project.set_built_with`), else the molecular model of the first study that names both, else the project's first
-(`Project.molecular_for`). A continuum model that declares `geometry.pore` or supplies `inputs.profile` or `inputs.mesh`
+(`Project.models.set_built_with`), else the molecular model of the first study that names both, else the project's first
+(`Project.models.molecular_for`). A continuum model that declares `geometry.pore` or supplies `inputs.profile` or `inputs.mesh`
 reads none, and an idealised pore's layer holds the membrane's permittivity alone. Its stages 1 to 6 key as those of a
 study pairing the two at 0.15 M NaCl. A wall sized `auto` follows the study's salt only where `λ_D/5` falls below the
 0.05 nm ceiling, above about 1.5 M NaCl, so a study there builds a mesh of its own; an explicit wall size or
 `wall_for_concentration_M` is shared by every study. A continuum model's charge is built alone to `charge` the same
-way (`Project.charge_case`; §8.2.42 AR8): its values over the build layer and its molecular model, layered under a
+way (`Project.models.charge_case`; §8.2.42 AR8): its values over the build layer and its molecular model, layered under a
 supplied outline too, so stage 7 deposits that molecule's charge in the outline's frame (§8.2.40 AP1); a model that
 declares `geometry.pore` or supplies `inputs.mesh`, or a project with no molecular model, is refused, naming it. Its
 stage 7 keys as a study's at the build layer's charge settings and physics. The store's clean-up keeps what each build
@@ -371,11 +380,11 @@ stored.
 `set_exposed` writes an entry's name and range as well, replacing the path's entry in its place.
 
 A physics model is built by no stage of its own; the workbench shows it inside a study (§8.2.41 AQ1).
-`Project.physics_case(name, study)` is that study with this model in place of its own physics model and without the
+`Project.models.physics_case(name, study)` is that study with this model in place of its own physics model and without the
 study's own values of the physics model's keys, so every value a Physics tool shows is the case's, and a value the
 study cannot run with is that study's refusal, shown at its field, which writes nothing back. With no study named it
 is the model over the project's current continuum model, else its first, and the molecular model that continuum model
-is built alone over. `Project.choose_physics(name, model)` sets the registered model, sets each switch the model does
+is built alone over. `Project.models.choose_physics(name, model)` sets the registered model, sets each switch the model does
 not honour to the first value it honours, and removes each value its declaration refuses: a leaf it does not read set
 away from its default, the solid permittivities where it carries no solid and a wall charge where it takes none
 (§8.2.41 AQ2; §5.4.3's NOTE). It writes them in one checked write and returns each changed path's earlier value, None
@@ -506,7 +515,7 @@ not enter stage 2's key. `kernel: gaussian_vdw` takes each atom's width as `σ R
 `sharpness` and R_i from the CHARMM radius set. The kernel, the radius set and the union are in
 §5.2's NOTE on stage 2, and stage 3's binning and Cₙ average in its NOTE on stage 3.
 
-NOTE (`geometry.pore`, an idealised pore, IF-02, FR-09, FR-10; §8.2.22 X1): a case without
+NOTE (`geometry.pore`, an idealised pore, IF-02, FR-09, FR-10; §8.2.22 X1; RUL-7.08-1, RUL-7.08-2): a case without
 `structure:`, `inputs.profile` or `inputs.mesh` MAY declare an idealised pore,
 `geometry.pore: {shape: cylinder, radius_nm}`, the membrane's thickness and the reservoir's radius
 read from `geometry.membrane` and `geometry.reservoir`. Stage 5 builds the region from it: the lumen
@@ -514,10 +523,24 @@ surface `r = R`, `|z| < h/2` with `h` the membrane's thickness, is named `wall`,
 `σ_s` is set on, and the membrane's cis and trans faces are excluded from it, as the bilayer's are in
 the reference model. Each reservoir is the quarter disc of radius `geometry.reservoir.radius_nm`
 centred on its mouth, the lumen is the domain `electrolyte` and the reservoirs are `cis` and
-`trans`, and the two mouths are `interface`. Stage 6 meshes it under `numerics.mesh` and its gates,
+`trans`, and the two mouths are `interface`.
+`shape` names an entry of the registry of pore shapes, `cylinder` the library's own and any other an installed
+package's (§5.5's NOTE on an installed package), and is refused naming the registered ones otherwise. A shape's
+numbers are keys of `geometry.pore` beside `shape`, each a finite number, its unit read from its suffix and a pure
+number without one; the cylinder's one is `radius_nm`. A key the shape does not declare, and one it declares that
+the case lacks, SHALL be refused at resolution naming `geometry.pore.<name>` and the shape's list. A shape given
+as the wall's outline is drawn as the cylinder is, its lumen bounded by the outline and the axis and its
+membrane by the outline and `geometry.reservoir.radius_nm`, each edge named by the faces it bounds; an outline
+with fewer than two points, a value that is not finite, an end off its mouth, a point on the axis, at or beyond the
+reservoir's radius or outside the membrane, or a wall that crosses itself SHALL be refused naming the shape. The region
+record keeps the outline, so the region file meshes with no package loaded. A shape given as a drawing is the
+package's region, refused unless its faces are one each of `electrolyte`, `membrane`, `cis` and `trans` and each
+edge's name is one its faces admit, with one edge named `wall` at least; which edge is `wall` is the package's
+choice. Its region file is drawn again through the package, and refused where it measures otherwise than its
+record. Stage 6 meshes it under `numerics.mesh` and its gates,
 with the size field of the §5.2.2 NOTE on an idealised pore; stages 1 to 4 and the charge stages do not run unless `inputs.charge`
 supplies a field. `geometry.pore` beside `structure:`, `inputs.profile` or `inputs.mesh` SHALL be
-refused naming both, and `radius_nm` not below `geometry.reservoir.radius_nm` SHALL be refused
+refused naming both, and a cylinder's `radius_nm` not below `geometry.reservoir.radius_nm` SHALL be refused
 naming both values. The solid around the lumen is the `membrane` domain, so a case declaring
 `geometry.pore` SHALL set `physics.solid_permittivities.membrane` and is refused naming the key
 otherwise, rather than taking ion-free water as an unlisted solid does; `geometry.membrane.thickness_nm`
@@ -580,6 +603,14 @@ feature would be applied at (QR-12). Beside a generated mesh named by its store 
 region that mesh was generated from, read from the store, and refused alike; a store that lacks
 that region SHALL refuse the declaration, since it cannot be checked (REV-191). A header that declares none is read in the model frame, as
 before the key existed, so no document that ran is refused (WP41 D1, REV-06).
+`inputs.charge` MAY write an analytic form in the case in place of a header document (RUL-7.08-3):
+`inputs.charge.form` holds the form's `name`, its `quantity`, an areal or a volume charge density in SI units, its
+`parameters`, the grid it is evaluated on (`origin_nm`, `spacing_nm`, `shape`), and optionally `q_net_e` and
+`axis_cutoff_nm`, each read as the header's key of that name; `format` and `groups` beside it are refused, and
+`inputs.charge` names exactly one of `path`, `artefact` and `form`. `form.name` is checked against the registry
+of forms when the case is resolved, so the run's manifest and its solve key name the package of a form an
+installed package registered. Such a form SHALL NOT be named by a header document, which records no package:
+the document is refused naming `inputs.charge.form`. A case form is in the model frame and declares none.
 An analytic form that carries a charge (`gaussian_ring`'s `charge_e`) need not equal `q_net_e`, the
 field's integral over `r ≥ 0`, planar for an areal density and `2πr`-weighted for a volume density: an
 areal ring on the axis integrates to half its charge. A charge and a `q_net_e` of opposite sign, or one
@@ -631,7 +662,7 @@ only pass.
 NOTE (a solid without a permittivity, PHY-03, QR-12): `physics.solid_permittivities` is a map from
 material name to relative permittivity, defaulting to empty; PHY-20 gives ε_r = 3.2 for the membrane
 and 20 for the protein and the analyte, and it is not defaulted because the mesh decides which
-solids exist. It is the one member of `physics:` that is not a switch, and `pb` and `pb-linear`
+solids exist. It and `physics.names` are the members of `physics:` that are not switches, and `pb` and `pb-linear`
 carry no solids, so a non-empty map beside one of them SHALL be refused as §5.3.1's other
 inapplicable switches are; each value SHALL be finite and positive, and each key SHALL name a solid
 material of the vocabulary, because a key naming a fluid domain (`electrolyte`, `cis`, `trans`) would
@@ -649,6 +680,23 @@ one is: its `protein` is a structure's body, not a benchmark's, and the same wro
 from a missing entry. Rationale: boundary conditions are selected by name and the natural condition under the
 `r`-weighted forms is the *free* one (§6.2, NUM-06), so an unmapped wall becomes an open boundary,
 the solve converges, and the current is wrong with no residual, no gate and no diagnostic.
+
+NOTE (`physics.names`, IF-03, FR-39; WP7.18; RUL-7.05-4; RUL-P7.2-1; RUL-7.18-1, RUL-7.18-2; RUL-7.07-2): `physics.names` is
+a map, empty by default, from the name the library gives a solved field (§3.1's NOTE on a definition over a solved
+run: `phi`, `u`, `p`, `c_Na`, `j_Na`) to the name the physics model gives it, such as `names: {phi: V}`. It is
+written in a physics model's file or in any case file's `physics:` block, and a study's value replaces its model's
+table whole, as an override. A formula over a run reads the field by the model's name and not by the library's,
+its components by the name with `_r` and `_z` and a current density's size by the name itself; only solved fields
+are renamed. A key or value that does not match `[A-Za-z][A-Za-z0-9_]*`, and two keys of one value, SHALL be
+refused by the schema. At resolution, before any stage runs, a name that is reserved, a Python keyword among them
+since an expression cannot read it, that `r`, `z`, an entry of the library's list or a number of the record holds,
+or that two of the fields the model stores, or their components, share SHALL be refused, naming both and
+`physics.names`. A number of the record is read by the symbol of its key (§3.1's NOTE on a definition over a solved
+run), and the keys are those stage 11 writes for every run, `bias_V` among them, and those each output in the case's
+`outputs` states it writes (§5.5): a run that solved under a name its record later took would be read by no formula.
+A key that names no field the model stores is unused, listed with the definitions, and refused nowhere. The table keys nothing: the case document's own key leaves it out, so a renamed
+case keys as its twin and reuses every stage it built (RUL-P7.2-1). The run writes it in its `case.yaml`, and a
+run folder's key adds a table that is not empty, so a renamed case built in memory takes a folder of its own.
 
 NOTE (`geometry.membrane`, `geometry.reservoir`, `numerics.mesh`; stages 5 and 6, FR-09, FR-10,
 NUM-30; WP21): `membrane.thickness_nm`, `reservoir.radius_nm` and an
@@ -704,6 +752,16 @@ both values when it differs: every reference property, every scale and `V_T` are
 file, whose fits are temperature-specific, so a case at another temperature would be solved at the
 file's while its manifest recorded the case's (code review CR-1).
 
+NOTE (`electrolyte.trans_concentration_M`, FR-48, FR-25, PHY-09; RUL-7.10-1): the trans reservoir's bulk
+concentration, none by default, where both reservoirs hold `concentration_M`; `concentration_M` stays cis's and
+NUM-09's concentration scale. Set, it is a deviation in the FR-25 manifest and enters the case's hash and the
+solve key; unset, it is left out of both, so no stored key moves. It SHALL be refused naming its value where it is
+not positive and finite; naming both where it equals `concentration_M`, a switch with nothing to switch (PHY-22's
+NOTE); naming the species and the electrodes where `electrolyte.species` has no `Cl-` (PHY-09's NOTE); and beside
+a model that solves no transport, `pb`, `pb-linear` or `poisson`, which leaves it unread. The NUM-18 ladder carries
+it (NUM-18's NOTE). `wall_h_nm: auto` and NUM-30's ratio read λ_D at the larger of the two concentrations, whose
+layer is the finer.
+
 NOTE (a correction file outside the package, FR-16, FR-25; §8.2.22 X6, REV-122): `electrolyte.parameters`
 and each `electrolyte.corrections.*.model` MAY name a file by a path, relative to the case file or
 absolute, as well as by the name of an installed file. A file read by path is not pinned by the
@@ -749,6 +807,13 @@ the fallback branch of NUM-02, which the validated model does not take; it is a 
 manifest. It excludes `physics.dielectric_gradient_forces` and the NUM-18 ladder refuses it (§8.2.63 BM1,
 BM2), so a case sets it beside `numerics.continuation: none`. Off, it is left out of the case's hash.
 
+NOTE (`physics.density_continuity`, PHY-07, NUM-04; RUL-7.09-1): `true` adds PHY-07's density continuity, `u·∇ϱ`,
+to the continuity row, which the validated model leaves out; it is a deviation in the FR-25 manifest. It
+requires `physics.flow` and `physics.variable_density`, and a case that sets it without either SHALL be refused
+naming it and the key it lacks. The NUM-18 ladder refuses it, so a case sets it beside
+`numerics.continuation: none`. Off, it is left out of the case's hash and of the model's options, so no stored
+case or result key moves.
+
 NOTE (`numerics.wall_distance`): `sources` is the boundary-name pattern the PHY-02 distance field
 `d` is measured from, and its validated default is the pore wall alone. PHY-02 excludes the
 membrane from the source set deliberately, so widening `sources` is a deviation from the validated
@@ -785,5 +850,21 @@ collection, from pairs of members whose resolved cases are equal except in their
 a bias set through a variable pairs as one set directly does, and a variable that also moves another
 field pairs nothing (REV-197). Exactly, not approximately:
 a tolerance on the pairing would report the ratio of two unrelated operating points as a
-rectification. A sweep asking for `rectification` whose axes produce no such pair SHALL be refused
-when the plan is built, naming the axis, rather than collecting a column of absent values (QR-12).
+rectification. A sweep asking for `rectification` whose axes produce no such pair, or whose base case asks for no
+`current`, which the members record, SHALL be refused when the plan is built, naming the axis or `outputs`, rather
+than collecting a column of absent values (QR-12).
+`reversal_potential` and `reversal_crossing` (NUM-27's NOTE on the reversal potential; RUL-7.10-2) SHALL each be
+refused without `electrolyte.trans_concentration_M`. `reversal_crossing` is collected as `rectification` is: a
+case asking for it at a single operating point is refused, a sweep strips it from each member's `outputs:` and
+writes `reversal` into the dataset from each line of members equal but in the bias, and a sweep with no line of
+two biases is refused naming its axes, as is one whose base case asks for no `current`, which the members record. `slope_conductance` (NUM-27's NOTE on unequal reservoirs; RUL-7.10-3) runs
+on any case whose model solves transport.
+`mesh_error` (FR-46; NUM-32's NOTE on the estimate; RUL-7.13-1) is collected as `rectification` is too: a case
+asking for it at a single operating point is refused, naming `nanopnp mesh-error`; a sweep strips it from each
+member's `outputs:` and writes `mesh_error` into the dataset, one entry for each quantity on each *ladder*, a line
+of three or more members equal but in `numerics.mesh.size_scale`, each line from its coarsest mesh to its finest;
+and a sweep with no ladder is refused when the plan is built, naming that path. The quantities are each number that
+the asked outputs write into the members' records, each species of `currents_A` among them; never a key that every
+run writes, nor another nested record. `nanopnp mesh-error <case>`, and `Session.mesh_error` with its `meshes` and
+`ratio`, plan that sweep of the case over `size_scale × 1.5⁻ᵏ`, `k` from 0 to 3, run it and report the table: the
+first member is the case's own mesh, whose value is the one reported.

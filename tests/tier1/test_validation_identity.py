@@ -16,6 +16,7 @@ from nanopnp.core.hashing import content_hash
 from nanopnp.core.stages import create
 from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.resolved import ResolvedCase
+from nanopnp.io.runs import ArtefactRef
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.structure.read import StructureInputError
@@ -246,22 +247,15 @@ def test_val03_reopen_reads_the_runs_own_upstream_artefacts(
     resolved = example_06()
     store = Store(tmp_path / "store")
     stored = {name: store.put(artefact) for name, artefact in _recorded(resolved).items()}
-    record = {
-        "artefacts": {
-            name: {"schema": artefact.schema, "hash": artefact.hash}
-            for name, artefact in stored.items()
-        }
+    held = {
+        name: ArtefactRef(schema=artefact.schema, hash=artefact.hash)
+        for name, artefact in stored.items()
     }
-    upstream = runs._upstream(tmp_path, record, store, resolved)
+    upstream = runs._upstream(tmp_path, held, store, resolved)
     assert sorted(upstream) == ["protonation", "structure"]
     assert case_identity(resolved, recorded=upstream) == case_identity(resolved)
 
     with pytest.raises(runs.RunError, match="holds no"):
-        runs._upstream(tmp_path, record, Store(tmp_path / "empty"), resolved)
+        runs._upstream(tmp_path, held, Store(tmp_path / "empty"), resolved)
     with pytest.raises(runs.RunError, match="records no 'protonation'"):
-        runs._upstream(
-            tmp_path,
-            {"artefacts": {"structure": record["artefacts"]["structure"]}},
-            store,
-            resolved,
-        )
+        runs._upstream(tmp_path, {"structure": held["structure"]}, store, resolved)

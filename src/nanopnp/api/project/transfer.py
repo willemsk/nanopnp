@@ -1,0 +1,380 @@
+"""A case imported into a project as its models and study, and a project copied out whole."""
+
+from __future__ import annotations
+
+import os
+import shutil
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from nanopnp.api.case import Case
+from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
+from nanopnp.api.project.inputs import ProjectInputs
+from nanopnp.api.project.runs import ProjectRuns
+from nanopnp.core.errors import NanopnpError
+from nanopnp.core.hashing import file_hash
+from nanopnp.io.case import SCHEMA
+from nanopnp.io.case_paths import rewrite_inputs
+from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelFile, read_model_file, split_case_layers
+from nanopnp.io.project import (
+    FOLDERS,
+    INPUTS_FOLDER,
+    ITEM_KINDS,
+    PROJECT_FILENAME,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+    ItemKind,
+    valid_name,
+)
+from nanopnp.io.runs import RunRecord, read_record, write_record
+from nanopnp.io.store import LOCKS, Store
+
+__all__ = ["export", "import_case"]
+
+_RUN_FILES = ("case.yaml", "manifest.json", "run.json")
+
+
+def import_case(
+    folder: ProjectFolder,
+    inputs: ProjectInputs,
+    case: Case,
+    name: str | None = None,
+    *,
+    link: bool = False,
+) -> str:
+    """Import a case as a study and the models it is made of; return the study's name.
+
+    A case that names model files brings them along. Each input file is copied into
+    ``inputs/``, or with ``link`` is left where it lies.
+
+    Raises
+    ------
+    ProjectError
+        If the name is not an item name, a different file has an input's name, or the items
+        written would resolve to another case than the one given.
+    """
+    label = name if name is not None else case.name
+    if not valid_name(label):
+        raise ProjectError(
+            f"{label!r} is not an item name. Use letters, digits, '.', '_' or '-'. Start "
+            "with a letter or a digit. Name the study with name=."
+        )
+    importer = _Importer(folder, inputs, link=link)
+    index = folder.file.library.model_copy(deep=True)
+    kept = set((folder.root / INPUTS_FOLDER).glob("*"))
+    try:
+        record = case.models_record
+        study = importer.split(case, label) if record is None else importer.carry(case, label)
+        _verify(case, study, label)
+    except Exception:
+        # A refused import leaves the folder and the index as they were.
+        for target in importer.written:
+            target.unlink(missing_ok=True)
+        for copied in set((folder.root / INPUTS_FOLDER).glob("*")) - kept:
+            copied.unlink(missing_ok=True)
+        folder.file.library = index
+        raise
+    folder.index()
+    folder.write()
+    return label
+
+
+def export(
+    folder: ProjectFolder, runs: ProjectRuns, destination: str | Path, *, store: bool = False
+) -> Path:
+    """Copy the project, as readable files, to a missing or empty folder.
+
+    Every input an item names is copied into the copy's ``inputs/`` at its path there, with
+    the items that name a linked one rewritten. Each run's record, resolved case and manifest
+    come with its results, each at its path in the report it belongs to, and the copied
+    record names the copy's files; the store comes only with ``store``. The copy is written
+    beside the destination and moved into place whole, so a refused or failed export leaves
+    nothing.
+
+    Raises
+    ------
+    ProjectError
+        If an input is missing, two inputs take one path, or the destination holds files.
+    """
+    root = folder.root
+    target = Path(destination).expanduser().resolve()
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        raise ProjectError(
+            f"{target} is not empty. A project cannot be exported to it. Use a missing or "
+            "empty folder."
+        )
+    if target == root or root in target.parents:
+        raise ProjectError("A project cannot be exported into itself.")
+    plan = _export_plan(folder)
+    partial = target.with_name(f"{target.name}.partial-{os.getpid()}")
+    shutil.rmtree(partial, ignore_errors=True)
+    try:
+        _write_export(folder, runs, partial, target, plan, store=store)
+        if target.exists():
+            target.rmdir()
+        partial.rename(target)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
+    return target
+
+
+class _Importer:
+    def __init__(self, folder: ProjectFolder, inputs: ProjectInputs, *, link: bool) -> None:
+        self.folder = folder
+        self.inputs = inputs
+        self.link = link
+        self.written: list[Path] = []
+
+    def split(self, case: Case, label: str) -> Path:
+        source = case.source
+        base = source.base if source.base is not None else Path.cwd()
+        raw = yaml.safe_load(source.text) if source.text else None
+        if not isinstance(raw, dict):
+            raw = case.model_dump(by_alias=True, mode="json", exclude_defaults=True)
+        layers = split_case_layers(
+            raw,
+            pinned=frozenset(case.expressions),
+            resolved=case.model_dump(by_alias=True, mode="json"),
+        )
+        paths: dict[str, str] = {}
+        for kind in MODEL_KINDS:
+            layer = layers[kind]
+            self.rebase(layer, base, kind)
+            taken = self.model_name(kind, label, {"schema": SCHEMAS[kind], "name": "", **layer})
+            body = {"schema": SCHEMAS[kind], "name": taken, **layer}
+            self.folder.put_item(kind, taken, body, self.written)
+            paths[kind] = f"../{FOLDERS[kind]}/{taken}.yaml"
+        study = layers["study"]
+        self.rebase(study, base, "study")
+        head: dict[str, Any] = {"schema": SCHEMA, "name": label, "models": paths}
+        self.folder.put_item("study", label, {**head, **study}, self.written)
+        return self.folder.path("study", label)
+
+    def carry(self, case: Case, label: str) -> Path:
+        record = case.models_record
+        assert record is not None
+        paths: dict[str, str] = {}
+        for file in record.files:
+            paths[file.kind] = self.copy_model(file)
+        text = case.dumps(study=True)
+        body: dict[str, Any] = yaml.safe_load(text)
+        body["name"] = label
+        body["models"] = paths
+        self.rebase(body, record.base, "study")
+        self.folder.put_item("study", label, body, self.written)
+        return self.folder.path("study", label)
+
+    def copy_model(self, file: ModelFile) -> str:
+        body: dict[str, Any] = yaml.safe_load(file.path.read_text(encoding="utf-8"))
+        self.rebase(body, file.path.parent, file.kind)
+        if file.parent is not None:
+            # A linked variant reads its parent beside it, so the parent comes along.
+            parent = read_model_file(file.kind, file.parent)
+            carried = self.copy_model(parent)
+            body["variant_of"] = {**body["variant_of"], "model": Path(carried).name}
+        taken = self.model_name(file.kind, file.name, body)
+        body["name"] = taken
+        self.folder.put_item(file.kind, taken, body, self.written)
+        return f"../{FOLDERS[file.kind]}/{taken}.yaml"
+
+    def model_name(self, kind: ItemKind, wanted: str, body: Mapping[str, Any]) -> str:
+        # An identical file under the name is reused; a different one takes the next free name.
+        candidate, number = wanted, 1
+        while True:
+            existing = self.folder.path(kind, candidate)
+            if not existing.is_file():
+                return candidate
+            if existing.read_text(encoding="utf-8") == _text({**body, "name": candidate}):
+                return candidate
+            number += 1
+            candidate = f"{wanted}-{number}"
+
+    def rebase(self, body: dict[str, Any], base: Path, kind: ItemKind) -> None:
+        def move(_: str, value: str) -> str:
+            source = Path(value)
+            source = source if source.is_absolute() else base / source
+            target = self.inputs.add(source, link=self.link)
+            return str(target) if self.link else self.inputs.path_for(kind, target)
+
+        rewrite_inputs(body, move)
+
+
+def _verify(case: Case, study: Path, label: str) -> None:
+    try:
+        read = Case.load(study)
+    except (NanopnpError, FileNotFoundError, ValueError) as error:
+        raise ProjectError(f"The study written to {study} is not readable: {error}") from None
+    before = _comparable(case)
+    after = _comparable(read)
+    before["name"] = after["name"] = label
+    different = sorted(key for key in before if before[key] != after.get(key))
+    if different:
+        raise ProjectError(
+            f"The items written for {case.name!r} do not resolve to the case given. They "
+            f"differ in {', '.join(different)}."
+        )
+
+
+def _comparable(case: Case) -> dict[str, Any]:
+    # An input is the same file when it has the same name: the copy is byte for byte.
+    dumped: dict[str, Any] = case.model_dump(by_alias=True, mode="json")
+    rewrite_inputs(dumped, lambda _, value: Path(value).name)
+    return dumped
+
+
+@dataclass(frozen=True)
+class _Plan:
+    items: dict[str, dict[str, Any] | None]
+    inputs: dict[Path, str]
+
+
+def _write_export(
+    folder: ProjectFolder,
+    runs: ProjectRuns,
+    partial: Path,
+    target: Path,
+    plan: _Plan,
+    *,
+    store: bool,
+) -> None:
+    root = folder.root
+    partial.mkdir(parents=True)
+    shutil.copyfile(root / PROJECT_FILENAME, partial / PROJECT_FILENAME)
+    for relative, body in plan.items.items():
+        place = partial / relative
+        place.parent.mkdir(parents=True, exist_ok=True)
+        if body is None:
+            shutil.copyfile(root / relative, place)
+        else:
+            place.write_text(_text(body), encoding="utf-8")
+    for source, relative in plan.inputs.items():
+        place = partial / relative
+        place.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, place)
+    held = store and (root / STORE_FOLDER).is_dir()
+    copied_store = target / STORE_FOLDER if held else None
+    _export_runs(root, runs, partial, target, copied_store)
+    sweeps = root / SWEEPS_FOLDER
+    if sweeps.is_dir():
+        shutil.copytree(sweeps, partial / SWEEPS_FOLDER)
+    if held:
+        shutil.copytree(
+            root / STORE_FOLDER,
+            partial / STORE_FOLDER,
+            ignore=shutil.ignore_patterns(LOCKS),
+        )
+
+
+def _gathering(
+    folder: ProjectFolder,
+    kind: ItemKind,
+    name: str,
+    places: dict[str, Path],
+    inputs: dict[Path, str],
+) -> Callable[[str, str], str | None]:
+    kept = (folder.root / INPUTS_FOLDER).resolve()
+
+    def collect(_: str, value: str) -> str | None:
+        resolved = folder.resolved(kind, value)
+        if not resolved.is_file():
+            raise ProjectError(f"{resolved} is named by {kind} {name!r}, and the file is missing.")
+        inside = kept in resolved.parents
+        relative = resolved.relative_to(kept).as_posix() if inside else resolved.name
+        _take(places, f"{INPUTS_FOLDER}/{relative}", resolved)
+        inputs[resolved] = f"{INPUTS_FOLDER}/{relative}"
+        if inside:
+            return None
+        return folder.input_path(kind, folder.root / INPUTS_FOLDER / relative)
+
+    return collect
+
+
+def _export_plan(folder: ProjectFolder) -> _Plan:
+    kept = (folder.root / INPUTS_FOLDER).resolve()
+    inputs: dict[Path, str] = {}
+    places: dict[str, Path] = {}
+    items: dict[str, dict[str, Any] | None] = {}
+    for kind in ITEM_KINDS:
+        for name in folder.names(kind):
+            location = folder.path(kind, name)
+            relative = str(location.relative_to(folder.root))
+            if not location.is_file():
+                raise ProjectError(f"{location} is indexed, but the file does not exist.")
+            if kind == "comparison":
+                items[relative] = None
+                continue
+            body = _body(location)
+            changed = rewrite_inputs(body, _gathering(folder, kind, name, places, inputs))
+            items[relative] = body if changed else None
+    # An input no item names goes at its own path, unless a linked input takes that path.
+    for source in sorted(kept.rglob("*")) if kept.is_dir() else ():
+        if source.is_file():
+            # Its place as listed: a link in inputs/ resolves outside the folder.
+            place = f"{INPUTS_FOLDER}/{source.relative_to(kept).as_posix()}"
+            _take(places, place, source.resolve())
+            inputs.setdefault(source.resolve(), place)
+    return _Plan(items=items, inputs=inputs)
+
+
+def _export_runs(
+    root: Path, runs: ProjectRuns, partial: Path, target: Path, store: Path | None
+) -> None:
+    base = root / RUNS_FOLDER
+    if not base.is_dir():
+        return
+    for study in sorted(p for p in base.iterdir() if p.is_dir()):
+        # Only the runs listed: one an earlier version recorded is treated as absent.
+        for run in runs.of(study.name):
+            record = read_record(run)
+            relative = Path(RUNS_FOLDER, study.name, run.name)
+            place = partial / relative
+            place.mkdir(parents=True, exist_ok=True)
+            for name in _RUN_FILES:
+                if (run / name).is_file():
+                    shutil.copyfile(run / name, place / name)
+            files: list[str] = []
+            for entry in record.files:
+                result = Path(entry)
+                if not result.is_file():
+                    continue
+                inside = Path("results", _report_path(record, result, run))
+                (place / inside).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(result, place / inside)
+                files.append(str(target / relative / inside))
+            copied = record.model_copy(
+                update={
+                    "directory": str(target / relative),
+                    "files": tuple(files),
+                    "store": str(store) if store is not None else None,
+                }
+            )
+            write_record(place, copied)
+
+
+def _take(places: dict[str, Path], place: str, source: Path) -> None:
+    held = places.setdefault(place, source)
+    if held != source and file_hash(held) != file_hash(source):
+        raise ProjectError(
+            f"{held} and {source} both go to {place} in the copy. Rename one before you export."
+        )
+
+
+def _report_path(record: RunRecord, result: Path, run: Path) -> str:
+    # A result's path in the stored report it belongs to, or in the run's results/ of a copy that
+    # carries no store, so two of one name stay apart.
+    report = record.artefacts.get("report")
+    store = record.store
+    if report is not None and store is not None:
+        location = Store(store).location(report.schema_, report.hash)
+        if location in result.parents:
+            return result.relative_to(location).as_posix()
+    results = run / "results"
+    if results in result.parents:
+        return result.relative_to(results).as_posix()
+    return result.name

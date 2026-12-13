@@ -1,36 +1,54 @@
 # Phase 7: where the stream stands
 
-**Status: in progress, from 1 December 2026; WP7.01 merged, WP7.02 reviewed and awaiting its merge.**
+**Status: closed, 6 December 2026; the close's merge takes `v0.8.0`.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 7's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The second package is built. Every refusal the program makes now belongs to one family of errors
-and is no longer one of Python's general kinds, as you ruled: a script catches the family. Each error carries the
-values of the case file it is about and the file it read as data, and the workbench finds the field to correct from
-that data, no longer from the sentence. Some 330 refusals that exited as unexpected failures now exit as a refused
-case or a failed check. No sentence is reworded yet; a later package does that.
+**What changes.** Phase 7 is closed and released as version 0.8.0 when its close merges. The library's foundations are
+rebuilt in seventeen small steps, and for the first time the program solved the paper's own pore with its fixed
+charge, at nine voltages in each of three salts: every point converged and the current lies within 1.2 % of the
+paper's. The five points on the pore shape the program builds itself were refused at one histidine of the charge
+files; that and two speed-up costs on a large machine are placed for later. No review item of the phase is open.
 
-**Cost.** The review is done; the continuous checks remain, then your merge.
+**Cost.** One carried session for the close, about 4.8 agent hours; 1.6 machine hours for the comparison.
 
-**What could go wrong.** A catch inside the program that was not moved could let a handled refusal stop a command
-or a screen; every catch was read in eight groups, and the review read them again and moved one that had been missed. No
-stored number can move.
+**What could go wrong.** The three platforms and the whole large solve run at the ship; a failing leg holds the release.
 
-**Your call.** None now: merge the package's pull request once its checks are green.
+**Your call.** The merge of the close, which takes the tag.
 
 ## Position
 
 - **Phase 7 in flight** ([the plan](phase-7-library-foundations.md);
   [the rulings](../../../specification/history/phase-7.1-phase-6-exit-and-phase-7-decisions.md), RUL-P7.1-1 to
-  RUL-P7.1-9), `v0.8`: WP7.01 to WP7.16 and the close, WP7.17, each carried.
-- **WP7.01 is merged** ([its plan](wp7.01-python-312-ci-and-dependencies.md)), `v0.8.0-alpha.1`. Its macOS and
-  Windows legs run nightly after the merge (RUL-7.01-6); WP7.02's ship reads the first night's result.
-- **WP7.02, the error base, is reviewed** ([its plan](wp7.02-the-error-base.md);
-  [the rulings](../../../specification/history/wp7.02-the-error-base.md), RUL-7.02-1 and RUL-7.02-2), its pull
-  request open (#687, merge gives the next alpha); IF-02's exit-code NOTE, VER-32 and VER-70 amended, VER-88 born; REV-254 and REV-242 fixed in part.
-- **Next:** merge WP7.02's pull request (#687) once its checks are green. **By scope after it:**
-  `/np-plan wp 7.03`, the run record and the quantity catalogue.
-- **Waiting on the author, later:** the boundary conditions of unequal reservoirs (WP7.10's plan); AM2's meaning
-  (WP7.09's plan); a pore shape's interface (WP7.08's plan); the paper's figure data (the close).
+  RUL-P7.1-9;
+  [the first amendment](../../../specification/history/phase-7.2-a-fields-name-set-in-the-physics-model.md),
+  RUL-P7.2-1), `v0.8`: WP7.01 to WP7.16, WP7.18 after WP7.05, and the close, WP7.17, each carried.
+- **WP7.01 to WP7.09 and WP7.18 are merged** ([WP7.01](wp7.01-python-312-ci-and-dependencies.md),
+  [WP7.02](wp7.02-the-error-base.md), [WP7.03](wp7.03-the-run-record-and-the-quantity-catalogue.md),
+  [WP7.04](wp7.04-the-fields.md), [WP7.05](wp7.05-the-definitions.md),
+  [WP7.06](wp7.06-the-shells-numbers-into-the-library.md), [WP7.07](wp7.07-the-librarys-shape.md),
+  [WP7.08](wp7.08-the-entry-points.md), [WP7.09](wp7.09-the-models-open-terms.md),
+  [WP7.18](wp7.18-a-fields-name-in-the-physics-model.md)); REV-7.18-1 is deferred to Phase 8 and REV-7.09-1 accepted for Phase 12; REV-7.08-1 and REV-7.18-3 are fixed.
+- **WP7.10, unequal reservoirs, is merged** ([its plan](wp7.10-unequal-reservoirs.md);
+  [the rulings](../../../specification/history/wp7.10-unequal-reservoirs.md), RUL-7.10-1 to RUL-7.10-3):
+  `electrolyte.trans_concentration_M`, Ag/AgCl electrodes, the reversal potential and the slope (VER-95).
+- **WP7.11, the tolerances argued and the exports, is merged** ([its plan](wp7.11-the-tolerances-argued-and-the-exports.md);
+  [the rulings](../../../specification/history/wp7.11-the-tolerances-argued-and-the-exports.md), RUL-7.11-1 to
+  RUL-7.11-4): `nanopnp export` (FR-28); `wall_current_A`; NUM-16's and NUM-08's tolerances argued; VER-96, VER-97.
+- **WP7.12 to WP7.15 are merged and tagged (alphas of `v0.8.0`)**: [the ledger](wp7.12-the-verification-ledger.md)
+  (FR-45; REV-7.12-1 fixed by the close), [the mesh-error estimate](wp7.13-the-mesh-error-estimate.md) (FR-46),
+  [the refusals reworded](wp7.14-the-refusals-reworded.md) (FR-35) and
+  [the continuation trial](wp7.15-the-continuation-trial.md), whose miss leaves NUM-18's ladder standing
+  (REV-7.15-1 to REV-7.15-3 accepted for Phase 12).
+- **WP7.16, the speed-up, is merged** ([its plan](wp7.16-the-speed-up.md);
+  [the rulings](../../../specification/history/wp7.16-the-speed-up.md), RUL-7.16-1 to RUL-7.16-5): the assembly on
+  every core, the held factorisation, QR-07's 2,000 s and 9.6 GiB; REV-7.16-1 deferred to the next package that touches stage 3.
+- **WP7.17, the close, is built and shipped** ([its plan](wp7.17-the-close.md);
+  [the rulings](../../../specification/history/wp7.17-the-close.md), RUL-7.17-1 to RUL-7.17-5): ClyA-AS at 27
+  points beside the paper and the measurements (BC8), all converged, the record `docs/project/paper-comparison.json`;
+  the five frozen points on the program's own outline refused (REV-7.17-1); REV-7.12-1 and REV-7.18-3 fixed, the five
+  other items placed; the *End-of-phase report* written, two speed-up costs carried (REV-7.17-2). The paper's data is
+  read from the author's two repositories, never committed.
+- **Next:** the merge of WP7.17's pull request, by the author, takes `v0.8.0`; then Phase 8 ([its page](../phase-8/current.md)).

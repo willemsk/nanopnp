@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, content_hash, file_hash, short
+from nanopnp.io.keying import key_parameters
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at runtime
     from matplotlib.figure import Figure
@@ -21,7 +22,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; io must not import at 
     from nanopnp.io.resolved import ResolvedCase
     from nanopnp.materials.electrolyte import Electrolyte
 
-CASE_SCHEMA = "nanopnp/case/v0.6"
+CASE_SCHEMA = "nanopnp/case/v0.8"
 
 
 STRUCTURE_SCHEMA = "nanopnp/structure/v0.5"
@@ -173,14 +174,9 @@ class CaseArtefact(Artefact):
         *,
         summary: Mapping[str, Canonicalisable] | None = None,
     ) -> None:
-        parameters = document.model_dump(by_alias=True, mode="json")
-        mesh = parameters["numerics"]["mesh"]
-        # A part size typed nowhere is left out, so a case that types none keeps its key.
-        if all(size is None for size in mesh["sizes"].values()):
-            del mesh["sizes"]
-        # Likewise the log branch's key while it is off.
-        if not parameters["numerics"]["log_variables"]:
-            del parameters["numerics"]["log_variables"]
+        parameters = key_parameters(document)
+        # A field's name keys nothing, so a renamed case keys as its twin.
+        del parameters["physics"]["names"]
         super().__init__(schema=CASE_SCHEMA, parameters=parameters, summary=summary or {})
 
 
@@ -338,8 +334,8 @@ class MeshArtefact(Artefact):
     ) -> None:
         if (content_hash is None) == (region is None):
             raise InvalidValueError(
-                "a mesh artefact is keyed on exactly one of its content (a supplied mesh) and "
-                "its region (a generated one)"
+                "A mesh artefact is keyed on exactly one of its content (a supplied mesh) and "
+                "its region (a generated one)."
             )
         parameters: dict[str, Canonicalisable] = {
             "materials": list(materials),
@@ -467,7 +463,8 @@ class QoIArtefact(Artefact):
         clash = sorted(set(output_parameters or {}) & set(parameters))
         if clash:
             raise InvalidValueError(
-                f"an output's key parameters {', '.join(clash)} would replace the stage's own"
+                f"The output's key parameters {', '.join(clash)} clash with the stage's own. "
+                "Give them other names."
             )
         parameters.update(output_parameters or {})
         super().__init__(
@@ -489,12 +486,18 @@ class ReportArtefact(Artefact):
         qoi_hash: str,
         solution_hash: str,
         exports: tuple[str, ...],
+        export_schema: str | None = None,
         payload: Mapping[str, Path] | None = None,
         summary: Mapping[str, Canonicalisable] | None = None,
     ) -> None:
+        parameters: dict[str, Canonicalisable] = {"exports": list(exports)}
+        # The exported files' schema keys a report that writes them, so a new layout is written
+        # again rather than served from the store.
+        if exports and export_schema is not None:
+            parameters["export_schema"] = export_schema
         super().__init__(
             schema=REPORT_SCHEMA,
-            parameters={"exports": list(exports)},
+            parameters=parameters,
             inputs={"case": case_hash, "qoi": qoi_hash, "solution": solution_hash},
             payload=dict(payload or {}),
             summary=summary or {},
@@ -546,5 +549,5 @@ class StageInputs:
         except KeyError:
             present = ", ".join(sorted(self.upstream)) or "nothing"
             raise UnknownNameError(
-                f"this stage needs the {name!r} artefact; the inputs carry {present}"
+                f"This stage needs the {name!r} artefact. The inputs carry {present}."
             ) from None

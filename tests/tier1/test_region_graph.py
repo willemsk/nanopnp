@@ -117,9 +117,9 @@ def test_ver54_an_arc_off_the_reservoir_circle_is_refused_naming_its_midpoint(
         region_graph(shape, elsewhere)
     message = str(caught.value)
     assert "edge geometry" in message
-    assert "neither straight nor the shorter arc" in message
+    assert "nm off its chord" in message
     assert "at (r, z) = (" in message
-    assert "r^2 + z^2 = 251^2" in message
+    assert "a segment or the shorter reservoir arc, radius 251 nm" in message
 
 
 @pytest.mark.parametrize(

@@ -16,13 +16,17 @@ from nanopnp.charge.kernel import (
     SourceAtoms,
     areal_density,
     atom_lattice_sum,
+    check_charged,
     check_spacing,
     lattice_axes,
     sum_kernel,
     volume_density,
 )
 from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import refusal_of
 from nanopnp.core.stages import CancelFlag, Cancelled
+from nanopnp.gui.web.checks import said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.symmetry.annular import annular_weights
 
 logger = logging.getLogger(__name__)
@@ -199,6 +203,54 @@ def test_ver58_spacing_above_half_the_narrowest_width_is_refused_naming_the_atom
     assert "grid_spacing_nm" in message
     with pytest.raises(ChargeFieldError, match="no charged atom"):
         sum_kernel(_atoms([], [], [], []), H)
+
+
+def _stopped(build: object) -> ChargeFieldError:
+    with pytest.raises(ChargeFieldError) as raised:
+        build()  # type: ignore[operator]
+    return raised.value
+
+
+def test_ver58_each_kernel_check_carries_its_numbers_and_the_workbench_words_it() -> None:
+    atoms = _atoms([1.0, 1.2], [0.0, 0.0], [0.1, 0.0112], [1.0, -1.0])
+    flat = _atoms([1.0, 1.2], [0.0, 0.0], [0.1, 0.0], [1.0, -1.0])
+    stopped = {
+        "no charge": _stopped(lambda: check_charged(_atoms([], [], [], []))),
+        "zero spacing": _stopped(lambda: check_spacing(atoms, 0.0)),
+        "no width": _stopped(lambda: check_spacing(flat, H)),
+        "coarse": _stopped(lambda: check_spacing(atoms, 0.0057)),
+    }
+    numbers = {name: dict(error.numbers) for name, error in stopped.items()}
+    worded = {name: said(refusal_of(error), Look().text) for name, error in stopped.items()}
+
+    assert {name: error.criterion for name, error in stopped.items()} == {
+        "no charge": "charged atoms",
+        "zero spacing": "lattice spacing",
+        "no width": "kernel width",
+        "coarse": "lattice spacing",
+    }
+    assert numbers["no charge"] == {"charged": 0.0}
+    assert numbers["zero spacing"] == {"spacing_nm": 0.0}
+    assert numbers["no width"] == {"atom": 1.0, "frame": 0.0, "width_nm": 0.0}
+    assert numbers["coarse"] == {
+        "atom": 1.0,
+        "frame": 0.0,
+        "spacing_nm": 0.0057,
+        "width_nm": 0.0112,
+        "limit_nm": 0.0056,
+    }
+    assert {name: each.title for name, each in worded.items() if each is not None} == {
+        "no charge": "The structure carries no charge",
+        "zero spacing": "The charge's lattice spacing is not positive",
+        "no width": "A charged atom has no radius",
+        "coarse": "The charge's lattice is too coarse",
+    }
+    assert all(each is not None and each.field is None for each in worded.values())
+    coarse = worded["coarse"]
+    assert coarse is not None
+    assert "0.0057\u202fnm" in coarse.lines[0]
+    assert "at most 0.0056\u202fnm" in coarse.lines[0]
+    assert "charge.smearing.grid_spacing_nm" in coarse.lines[1]
 
 
 def test_ver58_source_cumulative_is_the_closed_form_marginal() -> None:

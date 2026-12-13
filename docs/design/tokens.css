@@ -59,6 +59,11 @@
   --pad: 0.5rem;
   --radius: 6px;
   --target-min: 24px;       /* WCAG 2.2 2.5.8 */
+  --icon-button: var(--target-min); /* a row's reset or small action, an icon with a tooltip and a name (WB-82) */
+
+  /* Trees (WB-83): each level set in under its parent's name, a guide line down from the parent's icon */
+  --tree-indent: 1.25rem;   /* 20 px */
+  --tree-guide: var(--line);
 
   /* Focus (WB-24) */
   --focus-width: 2px;

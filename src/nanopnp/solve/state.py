@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from nanopnp.charge.stage import ResolvedFields, case_fields, read_fields
 from nanopnp.core.constants import thermal_voltage
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_GATE, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, content_hash
 from nanopnp.io.artefact import SOLUTION_SCHEMA, Artefact
 from nanopnp.mesh.ingest import deployed_mesh
@@ -22,11 +22,12 @@ from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import case_model, declaration
 from nanopnp.solve.continuation import (
-    ELECTRODES,
     Rung,
     default_ladder,
+    electrode_potential,
     model_reads_wall,
     reads_wall,
+    reservoir_values,
 )
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -52,6 +53,7 @@ __all__ = [
     "reads_distance",
     "reads_wall",
     "restore",
+    "restore_rung",
     "save",
     "single_rung",
     "wall_distance_field",
@@ -127,6 +129,7 @@ OPERATOR_KEYS: tuple[str, ...] = (
     "model.switches.flow",
     "model.switches.variable_density_flow",
     "model.switches.inertia",
+    "model.switches.density_continuity",
     "model.switches.steric",
     "model.switches.dielectric_gradient_forces",
     # ``scales`` follows ``concentration_M``, the salt axis a sweep exists to walk.
@@ -202,16 +205,16 @@ def wall_distance_remedy(resolved: ResolvedCase) -> str:
     """Return what refines the wall of this run's mesh: a case setting, or the supplied file."""
     supplied = resolved.mesh
     if supplied is None:
-        return "refine the mesh at the wall (numerics.mesh.wall_h_nm)"
+        return "Refine the mesh at the wall (numerics.mesh.wall_h_nm)."
     if supplied.path is None:
         return (
-            f"regenerate the stored mesh {supplied.artefact} finer at the wall, from the case "
-            "that generated it (numerics.mesh.wall_h_nm) or the file it was ingested from "
-            "(nanopnp mesh <geometry file> --wall-h-nm)"
+            f"Regenerate the stored mesh {supplied.artefact} finer at the wall. Use the case "
+            "that generated it (numerics.mesh.wall_h_nm), or the file it was ingested from "
+            "(nanopnp mesh <geometry file> --wall-h-nm)."
         )
     return (
-        f"regenerate the supplied mesh {str(supplied.path)!r} finer at the wall "
-        "(nanopnp mesh <geometry file> --wall-h-nm)"
+        f"Regenerate the supplied mesh {str(supplied.path)!r} finer at the wall "
+        "(nanopnp mesh <geometry file> --wall-h-nm)."
     )
 
 
@@ -245,7 +248,6 @@ def single_rung(
     """Return the one cold rung a case with ``continuation: none`` solves, at its target."""
     model = case_model(resolved)
     declared = declaration(resolved.model)
-    driven = next(iter(ELECTRODES - {resolved.ground}))
     supplied: dict[str, Expression] = {}
     # ``wall_distance_nm`` goes to every model that reads ``d``: handed none, it would saturate
     # the wall factors (PHY-02).
@@ -263,6 +265,11 @@ def single_rung(
         supplied["surface_charge_boundary"] = "wall"
     if declared.wall_distance:
         supplied["wall_distance_nm"] = distance
+    ratio = resolved.reservoir_ratio
+    if ratio is not None and declared.transport:
+        # Only to a model that solves transport: ``pb`` refuses an unknown keyword.
+        names = [ion.name for ion in resolved.electrolyte.species]
+        supplied["concentration_values"] = reservoir_values(names, mesh, ratio)
     # From the temperature, so every model nondimensionalises by the same V_T (NUM-09).
     thermal_V = thermal_voltage(resolved.temperature_K)
     return Rung(
@@ -272,8 +279,12 @@ def single_rung(
         mesh=mesh,
         measures=measures,
         solve_kwargs={
-            "potential_values": mesh.BoundaryCF(
-                {resolved.ground: 0.0, driven: resolved.bias_V / thermal_V}
+            "potential_values": electrode_potential(
+                mesh,
+                ground=resolved.ground,
+                bias_V=resolved.bias_V,
+                ratio=ratio if declared.transport else None,
+                thermal_V=thermal_V,
             ),
             **supplied,
         },
@@ -310,6 +321,7 @@ def ladder(
         solid_fraction=None if fields.eps_r is None else fields.eps_r.chi(),
         solid_fraction_gradient=None if fields.eps_r is None else fields.eps_r.chi_gradient(),
         surface_charge_C_m2=resolved.wall_charge_C_m2,
+        reservoir_ratio=resolved.reservoir_ratio,
         # From ``model_options`` so the ladder and ``single_rung`` cannot differ in order
         # or mode (NUM-03, NUM-13).
         stabilisation=resolved.stabilisation,
@@ -388,8 +400,10 @@ def _descriptor(
     return record
 
 
-def _refusal(error: type[StateMismatchError], message: str) -> StateMismatchError:
-    return error(message)
+def _refusal(
+    error: type[StateMismatchError], message: str, *, rule: Sequence[str] = ()
+) -> StateMismatchError:
+    return error(message, rule=rule)
 
 
 def _check_descriptor_keys(
@@ -401,8 +415,10 @@ def _check_descriptor_keys(
         raise _refusal(
             error,
             f"{path} carries a descriptor this version cannot gate: "
-            f"missing {missing or 'nothing'}, unexpected {extra or 'nothing'}. "
-            "A changed payload contract is a changed artefact schema version (section 5.3.2)",
+            f"missing {listed(missing) if missing else 'nothing'}, unexpected "
+            f"{listed(extra) if extra else 'nothing'}. "
+            "A changed payload contract is a changed artefact schema version.",
+            rule=("§5.3.2",),
         )
 
 
@@ -452,9 +468,9 @@ def save(
         if vector is None:
             raise StateMismatchError(
                 f"{resolved.name!r} activates a wall correction that evaluates d, but the "
-                "solution carries no discrete distance field to store; restoring it would "
-                "reassemble the residual against a saturated constant and give a different "
-                "operator (section 5.3.2 NOTE)"
+                "solution carries no discrete distance field to store. A restored solution then "
+                "reassembles the residual against a saturated constant, a different operator.",
+                rule=("§5.3.2",),
             )
         coefficients = np.asarray(vector.FV().NumPy(), dtype=np.float64)
         arrays[WALL_DISTANCE_ENTRY] = coefficients
@@ -485,7 +501,7 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
     if DESCRIPTOR_ENTRY not in data:
         raise StateMismatchError(
             f"{path} carries no {DESCRIPTOR_ENTRY!r} entry, so there is nothing to check it "
-            "against; it is not a nanopnp/solution/v0.5 payload"
+            "against. It is not a nanopnp/solution/v0.5 payload."
         )
     try:
         stored = json.loads(str(data[DESCRIPTOR_ENTRY]))
@@ -493,7 +509,7 @@ def _load_descriptor(path: Path, data: Mapping[str, Any]) -> dict[str, Any]:
         raise StateMismatchError(f"{path} carries an unreadable descriptor: {error}") from error
     if not isinstance(stored, dict):
         raise StateMismatchError(
-            f"{path} carries a descriptor that is a {type(stored).__name__}, not an object"
+            f"{path} carries a descriptor that is a {type(stored).__name__}, not an object."
         )
     return dict(stored)
 
@@ -514,14 +530,14 @@ def _restore_distance(
     if WALL_DISTANCE_ENTRY not in data:
         raise StateMismatchError(
             f"{path} carries no {WALL_DISTANCE_ENTRY!r} vector, but this case activates a wall "
-            "correction that evaluates d"
+            "correction that evaluates d."
         )
     space = ngs.H1(mesh, order=order, dirichlet=resolved.wall_distance_sources)
     coefficients = np.asarray(data[WALL_DISTANCE_ENTRY], dtype=np.float64)
     if coefficients.size != space.ndof:
         raise StateMismatchError(
             f"{path} carries a distance field of {coefficients.size} coefficients, but this "
-            f"case builds a space of {space.ndof} on its mesh"
+            f"case builds a space of {space.ndof} on its mesh."
         )
     field = ngs.GridFunction(space, name="wall_distance")
     field.vec.FV().NumPy()[:] = coefficients
@@ -540,13 +556,13 @@ def _load_state(
         entry = f"{FIELD_PREFIX}{declared.name}"
         if entry not in data:
             present = ", ".join(sorted(str(name) for name in data)) or "nothing"
-            raise StateMismatchError(f"{path} carries no {entry!r} array; it holds {present}")
+            raise StateMismatchError(f"{path} carries no {entry!r} array. It holds {present}.")
         coefficients = np.asarray(data[entry], dtype=np.float64)
         target = vector.FV().NumPy()
         if coefficients.size != target.size:
             raise StateMismatchError(
                 f"{path} holds {coefficients.size} coefficients for field "
-                f"{declared.name!r}, but this run's space has {target.size}"
+                f"{declared.name!r}, but this run's space has {target.size}."
             )
         target[:] = coefficients
     return state
@@ -583,15 +599,15 @@ def warm_start_payload(artefact: Artefact) -> Path:
     """Return the state file of a neighbour's solve artefact; WarmStartError otherwise."""
     if artefact.schema != SOLUTION_SCHEMA:
         raise WarmStartError(
-            f"a warm start needs a {SOLUTION_SCHEMA} artefact; {artefact.short_hash} is "
-            f"{artefact.schema!r}, whose payload contract is a different one"
+            f"A warm start needs a {SOLUTION_SCHEMA} artefact. {artefact.short_hash} is "
+            f"{artefact.schema!r}, whose payload contract is a different one."
         )
     path = artefact.payload.get(STATE_KEY)
     if path is None:
         present = ", ".join(sorted(artefact.payload)) or "nothing"
         raise WarmStartError(
             f"{SOLUTION_SCHEMA} artefact {artefact.short_hash} carries no {STATE_KEY!r} "
-            f"payload; it holds {present}"
+            f"payload. It holds {present}."
         )
     return Path(path)
 
@@ -655,9 +671,9 @@ def _gate_space(stored: Mapping[str, Any], expected: Mapping[str, Any], path: Pa
         found, wanted = _leaf_at(stored, key), _leaf_at(expected, key)
         if found != wanted:
             raise WarmStartError(
-                f"{path} cannot warm-start this run: it was produced with a different {key}, so "
-                f"its coefficients are a function on another space and mean nothing on this "
-                f"one:\n"
+                f"{path} cannot warm-start this run. It was produced with a different {key}. "
+                "Its coefficients are a function on another space and mean nothing on this "
+                "one.\n"
                 f"  stored:   {json.dumps(found, sort_keys=True)}\n"
                 f"  this run: {json.dumps(wanted, sort_keys=True)}"
             )
@@ -677,6 +693,34 @@ def restore(
     ----------
     mesh_artefact
         The run's mesh artefact, needed when the case generates its mesh or names a stored one.
+
+    Raises
+    ------
+    StateMismatchError
+        If the payload does not describe this case, mesh, discretisation or model.
+    """
+    solution, _ = restore_rung(
+        path,
+        resolved=resolved,
+        mesh_artefact=mesh_artefact,
+        fields=fields,
+        charge_artefact=charge_artefact,
+    )
+    return solution
+
+
+def restore_rung(
+    path: Path,
+    *,
+    resolved: ResolvedCase,
+    mesh_artefact: Artefact | None = None,
+    fields: ResolvedFields | None = None,
+    charge_artefact: Artefact | None = None,
+) -> tuple[ModelSolution, Rung]:
+    """Return the solution stored at ``path`` and the ladder's top rung it was solved as.
+
+    The rung solves the case again from the solution, as a sweep's neighbour is solved; a
+    switch set on its model solves the case with that switch (:func:`restore` says the rest).
 
     Raises
     ------
@@ -723,7 +767,7 @@ def restore(
     keywords = residual_keywords(top)
     residual = ngs.BilinearForm(space)
     residual += model.residual_form(space, top.measures, state=state, **keywords)
-    return ModelSolution(
+    solution = ModelSolution(
         model=model,
         space=space,
         state=state,
@@ -732,4 +776,6 @@ def restore(
         wall_distance_nm=distance,
         solid_fraction=keywords.get("solid_fraction"),
         solid_fraction_gradient=keywords.get("solid_fraction_gradient"),
+        fixed_charge=keywords.get("fixed_charge"),
     )
+    return solution, top

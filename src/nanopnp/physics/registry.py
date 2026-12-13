@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, cast
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Option
 from nanopnp.io.switches import SWITCHES
 from nanopnp.io.vocabulary import POTENTIAL
@@ -34,15 +34,15 @@ if TYPE_CHECKING:
     from nanopnp.io.resolved import ResolvedCase
 
 __all__ = [
+    "MODELS",
+    "Model",
     "build_case_model",
     "case_model",
     "coupled_builder",
     "coupled_variant",
     "create",
     "declaration",
-    "register_model",
     "register_variant",
-    "registered_models",
     "role_conditions",
     "solves_transport",
     "terms_in_force",
@@ -51,78 +51,65 @@ __all__ = [
 
 
 @dataclass(frozen=True)
-class _Registration:
+class Model:
+    """A registered physics model: its builder, and what it admits and assembles."""
+
     builder: ModelBuilder
     declaration: ModelDeclaration
 
 
-_REGISTRY: dict[str, _Registration] = {}
-
-
-def register_model(name: str, builder: ModelBuilder, declaration: ModelDeclaration) -> None:
-    """Register a physics model under ``name``: what it admits and its terms (section 5.4.3)."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"physics model {name!r} is already registered")
-    names = [term.name for term in declaration.kernel_terms]
+def _admit(name: str, entry: Model) -> None:
+    names = [term.name for term in entry.declaration.kernel_terms]
     if not names:
         raise InvalidValueError(
-            f"physics model {name!r} declares no term; a model is the list of terms it assembles"
+            f"The physics model {name!r} declares no term. A model is the list of terms it "
+            "assembles."
         )
     repeated = sorted({each for each in names if names.count(each) > 1})
     if repeated:
         raise InvalidValueError(
-            f"physics model {name!r} declares the term {', '.join(map(repr, repeated))} more than "
-            "once; each term adds its contributions once"
+            f"The physics model {name!r} declares the term {', '.join(map(repr, repeated))} more "
+            "than once. Each term adds its contributions once."
         )
-    if LADDER_STRATEGY in declaration.strategies and name not in LADDER_TARGETS:
+    if LADDER_STRATEGY in entry.declaration.strategies and name not in LADDER_TARGETS:
         raise InvalidValueError(
-            f"physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}, but "
-            f"the NUM-18 ladder is a path through named models and ends at "
-            f"{' or '.join(LADDER_TARGETS)} only (section 6.5); declare strategies=('none',)",
+            f"The physics model {name!r} declares numerics.continuation {LADDER_STRATEGY!r}. "
+            "The continuation ladder is a path through named models. It ends at "
+            f"{' or '.join(LADDER_TARGETS)} only. Declare strategies=('none',).",
             case_paths=("numerics.continuation",),
+            rule=("NUM-18", "§6.5"),
         )
-    _REGISTRY[name] = _Registration(builder=builder, declaration=declaration)
 
 
-def registered_models() -> tuple[str, ...]:
-    """Return every selectable model name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
-
-
-def _registration(name: str) -> _Registration:
-    extensions.load()
-    try:
-        return _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_models())
-        raise UnknownNameError(
-            f"unknown physics model {name!r}; registered models are {known}"
-        ) from None
+MODELS: Registry[Model] = Registry(
+    "physics model", door="model", case_paths=("physics.model",), admit=_admit
+)
+"""The physics models a case names at ``physics.model`` (section 5.4.3)."""
 
 
 def declaration(name: str) -> ModelDeclaration:
     """Return what the model registered as ``name`` admits; refuse an unregistered name."""
-    return _registration(name).declaration
+    return MODELS.get(name).declaration
 
 
 def create(name: str, **kwargs: Option) -> PhysicsModel:
     """Build the physics model registered as ``name``; refuse a builder that builds another."""
-    registration = _registration(name)
+    registration = MODELS.get(name)
     model = registration.builder(**kwargs)
     if model.name != name:
         raise InvalidValueError(
-            f"the builder registered as {name!r} built a model named {model.name!r}; the "
-            "declaration is found by the built model's own name, so the two must agree "
-            "(section 5.4.3)"
+            f"The builder registered as {name!r} built a model named {model.name!r}. The "
+            "declaration is found by the built model's own name, so the two must agree.",
+            rule=("§5.4.3",),
         )
     declared = registration.declaration.kernel_terms
     if tuple(model.terms) != declared:
         raise InvalidValueError(
-            f"the builder registered as {name!r} built a model whose terms are "
-            f"{', '.join(term.name for term in model.terms)}; its declaration lists "
-            f"{', '.join(term.name for term in declared)}, and the declared terms are the ones "
-            "assembled (section 5.4.4)"
+            f"The builder registered as {name!r} built a model whose terms are "
+            f"{', '.join(term.name for term in model.terms)}. Its declaration lists "
+            f"{', '.join(term.name for term in declared)}. The declared terms are the ones "
+            "assembled.",
+            rule=("§5.4.4",),
         )
     return model
 
@@ -161,9 +148,9 @@ def role_conditions(
 
 def solves_transport(model: PhysicsModel) -> bool:
     """Return whether ``model`` solves ionic transport, by its declaration."""
-    extensions.load()
-    if model.name in _REGISTRY:
-        return _REGISTRY[model.name].declaration.transport
+    registered = MODELS.find(model.name)
+    if registered is not None:
+        return registered.declaration.transport
     return isinstance(model, CoupledModel)
 
 
@@ -173,8 +160,8 @@ def transport_model(subject: PhysicsModel | ModelSolution) -> TransportModel:
     if not solves_transport(model):
         raise InvalidValueError(
             f"{model.name!r} solves no ionic transport, so it has no species, no flux and no "
-            "current; the quantities of NUM-27 and NUM-28 are defined for a model that declares "
-            "transport"
+            "current. The quantities are defined for a model that declares transport.",
+            rule=("NUM-27", "NUM-28"),
         )
     return cast(TransportModel, model)
 
@@ -254,14 +241,14 @@ def coupled_variant(
     arguments = _COUPLED_ARGUMENTS.get(of)
     if arguments is None:
         raise InvalidValueError(
-            f"{name!r} is a variant of {of!r}, which is not a coupled model; a term is added to "
-            f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}"
+            f"{name!r} is a variant of {of!r}, which is not a coupled model. A term is added to "
+            f"one of {', '.join(sorted(_COUPLED_ARGUMENTS))}."
         )
     shown = [term.name for term in add if term.display is None]
     if shown:
         raise InvalidValueError(
-            f"the added term {', '.join(map(repr, shown))} has no display record; a term added "
-            "to a model states the equation it writes"
+            f"The added term {', '.join(map(repr, shown))} has no display record. A term added "
+            "to a model states the equation it writes."
         )
     terms = (*declaration(of).kernel_terms, *add)
     declared = replace(declaration(of), kernel_terms=terms, strategies=("none",))
@@ -272,7 +259,7 @@ def register_variant(
     name: str, of: str, builder: ModelBuilder, declaration: ModelDeclaration
 ) -> None:
     """Register a variant :func:`coupled_variant` built, so that a variant of it can be built."""
-    register_model(name, builder, declaration)
+    MODELS.register(name, Model(builder, declaration))
     _COUPLED_ARGUMENTS[name] = _COUPLED_ARGUMENTS[of]
 
 
@@ -289,7 +276,7 @@ def _symmetric_monovalent(name: str, electrolyte: Electrolyte) -> Electrolyte:
         carried = ", ".join(f"{ion.name} (z = {ion.valence:+d})" for ion in electrolyte.species)
         raise InvalidValueError(
             f"{name!r} is posed for a symmetric monovalent salt, for which its Debye length and "
-            f"its screening term are exact; this electrolyte carries {carried}"
+            f"its screening term are exact. This electrolyte carries {carried}."
         )
     return electrolyte
 
@@ -312,8 +299,8 @@ def _screened_builder(name: str, screening: Literal["linear", "sinh"]) -> ModelB
             resolved = _symmetric_monovalent(name, resolved)
         elif not (math.isfinite(debye_length_nm) and debye_length_nm > 0.0):
             raise InvalidValueError(
-                f"{name!r} was given debye_length_nm={debye_length_nm!r}; a screening length is "
-                "finite and positive"
+                f"{name!r} was given debye_length_nm={debye_length_nm!r}. A screening length is "
+                "finite and positive."
             )
         return ElectrostaticModel(
             name=name,
@@ -353,6 +340,7 @@ _COUPLED_OPTIONS: tuple[str, ...] = (
     "solid_permittivities",
     "variable_density",
     "inertia",
+    "density_continuity",
     "dielectric_gradient_forces",
     "log_variables",
     "order",
@@ -375,7 +363,7 @@ ELECTROSTATIC = (
     CORRECTION_LEAVES
     | VELOCITY_PRESSURE
     | WALL_DISTANCE_LEAVES
-    | frozenset({"numerics.stabilisation"})
+    | frozenset({"numerics.stabilisation", "electrolyte.trans_concentration_M"})
 )
 LINEAR = frozenset({"numerics.nonlinear.max_iter", "numerics.nonlinear.rtol"})
 
@@ -395,81 +383,98 @@ _ELECTROSTATIC_SWITCHES: dict[str, tuple[bool, ...]] = {
     record.name: (False,) for record in SWITCHES
 }
 
+
 _COUPLED_ARGUMENTS: dict[str, dict[str, bool]] = {
     "epnp-ns": {"classical": False},
     "pnp-ns": {"classical": True},
     "pnp": {"flow": False},
 }
 
-register_model(
-    "epnp-ns", coupled_builder("epnp-ns", EPNP_NS, **_COUPLED_ARGUMENTS["epnp-ns"]), _COUPLED
+MODELS.register(
+    "epnp-ns", Model(coupled_builder("epnp-ns", EPNP_NS, **_COUPLED_ARGUMENTS["epnp-ns"]), _COUPLED)
 )
-register_model(
+MODELS.register(
     "pnp-ns",
-    coupled_builder("pnp-ns", PNP_NS, **_COUPLED_ARGUMENTS["pnp-ns"]),
-    replace(
-        _COUPLED,
-        switches={
-            **_COUPLED.switches,
-            "variable_density": (True,),
-            "dielectric_gradient_forces": (False,),
-        },
-        unread=CORRECTION_LEAVES | WALL_DISTANCE_LEAVES,
-        kernel_terms=PNP_NS,
-    ),
-)
-register_model(
-    "pnp",
-    coupled_builder("pnp", PNP, **_COUPLED_ARGUMENTS["pnp"]),
-    replace(
-        _COUPLED,
-        options=_COUPLED_OPTIONS,
-        switches={
-            **_COUPLED.switches,
-            "flow": (False,),
-            "variable_density": (False,),
-            "inertia": (False,),
-            "dielectric_gradient_forces": (False,),
-        },
-        strategies=("none",),
-        unread=frozenset(
-            {f"electrolyte.corrections.{p}.{k}" for p in ("viscosity", "density") for k in PARTS}
-            | VELOCITY_PRESSURE
+    Model(
+        coupled_builder("pnp-ns", PNP_NS, **_COUPLED_ARGUMENTS["pnp-ns"]),
+        replace(
+            _COUPLED,
+            switches={
+                **_COUPLED.switches,
+                "variable_density": (True,),
+                "density_continuity": (False,),
+                "dielectric_gradient_forces": (False,),
+            },
+            unread=CORRECTION_LEAVES | WALL_DISTANCE_LEAVES,
+            kernel_terms=PNP_NS,
         ),
-        kernel_terms=PNP,
     ),
 )
-register_model(
+MODELS.register(
+    "pnp",
+    Model(
+        coupled_builder("pnp", PNP, **_COUPLED_ARGUMENTS["pnp"]),
+        replace(
+            _COUPLED,
+            options=_COUPLED_OPTIONS,
+            switches={
+                **_COUPLED.switches,
+                "flow": (False,),
+                "variable_density": (False,),
+                "inertia": (False,),
+                "density_continuity": (False,),
+                "dielectric_gradient_forces": (False,),
+            },
+            strategies=("none",),
+            unread=frozenset(
+                {
+                    f"electrolyte.corrections.{p}.{k}"
+                    for p in ("viscosity", "density")
+                    for k in PARTS
+                }
+                | VELOCITY_PRESSURE
+            ),
+            kernel_terms=PNP,
+        ),
+    ),
+)
+MODELS.register(
     "pb",
-    _screened_builder("pb", "sinh"),
-    ModelDeclaration(
-        options=("order",),
-        switches=_ELECTROSTATIC_SWITCHES,
-        solids=False,
-        unread=ELECTROSTATIC,
-        kernel_terms=PB,
+    Model(
+        _screened_builder("pb", "sinh"),
+        ModelDeclaration(
+            options=("order",),
+            switches=_ELECTROSTATIC_SWITCHES,
+            solids=False,
+            unread=ELECTROSTATIC,
+            kernel_terms=PB,
+        ),
     ),
 )
-register_model(
+MODELS.register(
     "pb-linear",
-    _screened_builder("pb-linear", "linear"),
-    ModelDeclaration(
-        options=("order",),
-        switches=_ELECTROSTATIC_SWITCHES,
-        solids=False,
-        unread=ELECTROSTATIC | LINEAR,
-        kernel_terms=PB_LINEAR,
+    Model(
+        _screened_builder("pb-linear", "linear"),
+        ModelDeclaration(
+            options=("order",),
+            switches=_ELECTROSTATIC_SWITCHES,
+            solids=False,
+            unread=ELECTROSTATIC | LINEAR,
+            kernel_terms=PB_LINEAR,
+        ),
     ),
 )
-register_model(
+MODELS.register(
     "poisson",
-    _build_poisson,
-    ModelDeclaration(
-        options=("order", "solid_permittivities"),
-        switches=_ELECTROSTATIC_SWITCHES,
-        solids=True,
-        coefficients=COEFFICIENTS,
-        unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
-        kernel_terms=POISSON,
+    Model(
+        _build_poisson,
+        ModelDeclaration(
+            options=("order", "solid_permittivities"),
+            switches=_ELECTROSTATIC_SWITCHES,
+            solids=True,
+            coefficients=COEFFICIENTS,
+            unread=ELECTROSTATIC | LINEAR | frozenset({"electrolyte.concentration_M"}),
+            kernel_terms=POISSON,
+        ),
     ),
 )

@@ -1,0 +1,228 @@
+# Workbench plugins
+
+Plugins add custom views, commands, and suite tools to the rebuilt browser workbench launched by
+`nanopnp gui`. Each plugin consists of:
+
+- a **front-end ES module** (compiled from TypeScript or written in plain JavaScript) that mounts
+  into the workbench UI; and
+- optional **Python read/write handlers** that query or update the active project on the server.
+
+Installed Python packages register plugins through `registrar.workbench_plugin()` in the standard
+`nanopnp.extensions` entry point ([Extensions](extensions.md)). Built-in workbench views use the
+exact same plugin interface, and the workbench UI lists every loaded or rejected plugin.
+
+For a complete, tested starter package you can copy and adapt, see the
+[example plugin](../_generated/examples/plugin.md)—it registers a custom *Example summary* view, a
+command that opens a shared Debye-length plot, and a served suite tool under every study.
+
+## Anatomy of a plugin
+
+| Component | Location | Role |
+|---|---|---|
+| Front-end bundle | An ES module (`index.js` by default) in a package asset folder | Default-exports a `Plugin` whose `activate(workbench)` registers views, commands, and tools |
+| Python handlers | Functions in your Python package | Called by the browser as `handler(context, **params)` for reads and writes |
+| Registration | `nanopnp.extensions` entry point | Calls `registrar.workbench_plugin(name, folder, api=0, reads=..., writes=...)` |
+
+```python
+def register(registrar):
+    registrar.written_for(0)
+    registrar.workbench_plugin("example", STATIC, api=0, reads={"summary": summary})
+```
+
+Plugin names must start with a letter and use only lowercase letters, digits, and hyphens. All view
+kinds and command IDs registered by a plugin must be prefixed with its name (for example,
+`example:summary` and `example:open`). The workbench serves your static folder directly—including
+your module, any stylesheets listed in `styles`, and assets resolved via
+`workbench.plugin.asset(path)`. Make sure your wheel includes that static folder.
+
+## Front-end API
+
+Your ES module's default export must provide `name`, `api` (currently `0`), and
+`activate(workbench)`. TypeScript definitions live in `workbench-api.d.ts` (shipped alongside the
+built workbench and copied into the example plugin's `src/`):
+
+| `workbench` member | Purpose |
+|---|---|
+| `views` | `register(kind)`, `open(kind, subject)`, `active()`, `changed(id)`, and `refused(id, reason)` |
+| `commands` | `register(command)`, `execute(id, args)`, and `list()` |
+| `server` | `read(name, params)`, `arrays(name, params)`, `write(name, values)`, and `on(topic, listener)` |
+| `state` | Per-tab state, active theme, and current selection |
+| `plugin` | Plugin name and `asset(path)` URL helper |
+| `plugins()` | List of all plugins reported by the server, including any refusal reasons |
+| `tools` | `register(tool)` to add a tool row under a suite's project-tree items |
+| `notify(text, link)` | Transient toast notification (also logged) with an optional command link |
+| `term(id, text)` | Inline glossary link that opens Help at the specified term |
+| `math(latex, display)` | Render LaTeX via the workbench's bundled KaTeX (inline or display block) |
+
+A view kind's `mount(element, context)` builds its UI inside `element` and returns a handle with
+`dispose()` for cleanup when closed. Views are uniquely identified by their kind plus sorted,
+URI-encoded `subject` parameters (e.g. `example:summary?study=a`), so reopening an already-open
+view simply brings it to the front. Errors thrown during mounting are caught and displayed inside
+the panel.
+
+### Declarative property forms
+
+Views and suite tools do not hand-code their own settings sidebars. Instead, a view handle's
+`properties()` or a tool's `pane()` returns a declarative `Form` rendered natively in the
+properties pane.
+
+Forms consist of sections containing:
+
+- **Notes** (with severity tones, titles, optional lists/actions, and collapsible *Details* blocks;
+  status updates are announced politely to screen readers);
+- **Fields** (numeric with unit, text, choice, toggle, or file—supporting defaults, changed
+  indicators, reset icons, `hint` text, `aside` badges, and `held` disabled states with reasons;
+  file fields provide both server-side *Browse…* and browser upload *From this computer…* up to
+  64 MB);
+- **Tables** (optionally foldable, with labelled rows, inline fields, toggle rows via `pressed`,
+  and icon/link actions); and
+- **Actions** (supporting `primary` emphasis, `held` disabled reasons, and `confirm` dialogs).
+
+When a user commits a change, the workbench calls the field's `set` handler; rejecting with
+`{refusal}` displays the diagnostic directly on the field (`tone: "blocks"` for errors,
+`tone: "preview"` for warnings). Call `workbench.views.changed(id)` to refresh the form. Inline
+mathematics wrapped in `$...$` inside labels, hints, notes, and table rows is rendered
+automatically with KaTeX.
+
+### Suite tools and served forms
+
+Registering a tool via `workbench.tools.register(tool)` places it under matching items in the
+project tree (molecular models under Molecular, continuum models under Meso and Continuum, physics
+models under Physics, and studies under Study).
+
+- `views(item)` declares which views open when the tool is selected, with optional `beside`
+  (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px).
+- `paths` maps case-file paths to the tool so links from the Problems or Changed-values panes jump
+  straight to the relevant tool and focus its field. Plugins can also navigate directly via
+  `app:show-tool` (`{item, tool, entry?}`) or prompt for user confirmation via `app:ask`
+  (`{question, label}`, resolving `true` on confirmation or when confirmations are disabled).
+- Instead of building forms in TypeScript, a tool can declare
+  `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so its Python side
+  returns plain `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`,
+  `building`, `built`, `blocked`) structures directly. Every write receives `root` (the open
+  project directory) so handlers can reject stale browser tabs cleanly, and may return
+  `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
+  item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`
+  write also carries `entry` (the queue entry index):
+
+```python
+def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
+    project = context.project
+    if project is None or str(project.root) != root:
+        raise InvalidValueError("This tab shows another project; reload it.")
+    ...
+    context.changed(TOPIC)
+```
+
+Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
+a modifier key (`Accel`, `Alt`, `Cmd`, `Ctrl`, or `Meta`); plain keys are permitted only when
+scoped to a specific `view`.
+
+### Building (or skipping a build)
+
+The example plugin uses TypeScript + Vite (`npm ci && npm run build`) so interface mismatches fail
+at compile time. However, a build step is completely optional—a plain ES module works out of the
+box:
+
+```js
+export default {
+  name: "hello",
+  api: 0,
+  activate(workbench) {
+    workbench.views.register({
+      kind: "hello:greeting",
+      title: () => "Hello",
+      mount(element) {
+        element.textContent = "Hello from a plain module.";
+        return { dispose: () => element.replaceChildren() };
+      },
+    });
+    workbench.commands.register({
+      id: "hello:open",
+      label: "Say hello",
+      run: () => workbench.views.open("hello:greeting"),
+    });
+  },
+};
+```
+
+## Python handlers
+
+Read handlers receive URL query parameters (as strings; `token` is reserved for launch
+authentication), and write handlers receive parsed JSON bodies. Every handler receives `context`
+as its first argument, exposing `context.project` (the open project or `None`) and
+`context.changed(topic)` to notify subscribed browser tabs (`workbench.server.on(topic, ...)`). The
+server stays stateless with respect to individual tabs; use `workbench.server.heard()` to detect
+concurrent writes during an in-flight read.
+
+Handlers return:
+- plain JSON-serialisable data (no `NaN` or `Infinity`);
+- `nanopnp.gui.workbench.interface.Arrays(head, arrays)` for binary typed arrays transferred via
+  `workbench.server.arrays()` (arrays may contain `NaN`); or
+- `nanopnp.gui.workbench.interface.Text(text, media_type)` for raw text payloads such as PDB files.
+
+Raising a `NanopnpError` rejects the browser promise with `{refusal}` so views can display clean
+diagnostics; unexpected exceptions are logged server-side and return only their type name. Cross-plugin
+reads use `"other-plugin/handler"`.
+
+## Built-in shared views
+
+Rather than writing custom plotting or WebGL renderers, plugins can open any of five shared views
+provided by the built-in `views` plugin by pointing `source` at a Python read handler that builds a
+scene via `nanopnp.gui.workbench.scenes` (typed in `scenes.d.ts`):
+
+```js
+workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" });
+```
+
+| View kind | Scene helper | What it displays |
+|---|---|---|
+| `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, and editable outline vertices |
+| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with a companion data table and optional live cutline tracking (`follows=`) |
+| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, and toolbar switches |
+| `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
+| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, optional row grouping (`groups=`), and header tooltips (`tips=`) |
+
+Renderers are lazy-loaded on first use, and numeric formatting automatically respects user
+preferences via `context.look.text(value, unit)`. Here is the example plugin's Debye-length plot
+handler:
+
+```python
+from nanopnp.core.scaling import debye_length_nm
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
+
+
+def debye(context, valence="1"):
+    z = int(valence)
+    lengths = tuple(debye_length_nm(c, valence=z) for c in CONCENTRATIONS_M)
+    chart = Chart(
+        (Panel(Axis("concentration (M)", "log"), Axis("Debye length (nm)", "log")),),
+        (Series("debye", f"{z}:{z} electrolyte", CONCENTRATIONS_M, lengths, "#2a78d6"),),
+        label=f"The Debye length of a {z}:{z} electrolyte against its concentration",
+    )
+    return scenes.plot(chart, look=context.look)
+```
+
+## Accessibility expectations
+
+The workbench labels every view panel for screen readers from its `title` and announces keyboard
+hints declared in `keys`. Custom views should ensure that every pointer action has an equivalent
+keyboard path, every interactive control has an accessible name and role, and canvas-based views
+pair with keyboard controls or adjacent form inputs.
+
+## Error handling and isolation
+
+- **Python registration failures** (import errors, exceptions, or duplicate names) stop `nanopnp`
+  with exit code `3`, just like any extension ([Extensions](extensions.md)). Collisions with
+  reserved workbench names (`about`, `frame`, `app`, `workspace`) fail when `nanopnp gui` starts.
+- **Front-end failures** (missing files, mismatched API version, evaluation errors, or an
+  `activate()` that throws or exceeds 10 seconds) are isolated: the offending plugin is cleanly
+  unloaded and listed with its refusal reason in the workbench's plugin status list and browser
+  console, while the rest of the workbench continues running normally.
+
+## Interface versioning
+
+The plugin interface is currently at version `0` and stays at `0` prior to `v1.0`. Breaking changes
+before `v1.0` are documented in the release notes; pin the corresponding `nanopnp` version in your
+package's `dependencies`.

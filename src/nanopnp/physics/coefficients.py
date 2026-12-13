@@ -12,6 +12,7 @@ from nanopnp.core.scaling import NM_PER_M, Scales
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.materials.forms import NGSOLVE_OPS, MathOps
+from nanopnp.materials.models import PropertyKind
 from nanopnp.numerics.gates import excluded_volume_m3_per_mol
 
 __all__ = [
@@ -61,17 +62,17 @@ class NondimensionalCoefficients:
     def __post_init__(self) -> None:
         if self.scales.length_nm != MESH_LENGTH_UNIT_NM:
             raise InvalidValueError(
-                f"the reference length is {self.scales.length_nm} nm but the mesh is built in "
-                f"{MESH_LENGTH_UNIT_NM} nm units; every gradient in the weak forms would be wrong "
-                "by that ratio with no diagnostic. Build the scales with mesh_unit_scales()"
+                f"The reference length is {self.scales.length_nm} nm, but the mesh is built in "
+                f"{MESH_LENGTH_UNIT_NM} nm units. Every gradient in the weak forms is then wrong "
+                "by that ratio with no diagnostic. Build the scales with mesh_unit_scales()."
             )
         missing = [
             ion.name for ion in self.electrolyte.species if ion.name not in self.concentrations
         ]
         if missing:
             raise InvalidValueError(
-                f"no concentration expression for {', '.join(missing)}; the electrolyte solves for "
-                f"{', '.join(ion.name for ion in self.electrolyte.species)}"
+                f"There is no concentration expression for {', '.join(missing)}. The electrolyte "
+                f"solves for {', '.join(ion.name for ion in self.electrolyte.species)}."
             )
         # Built once: the driver enters every corrected property, and rebuilding
         # the expression per property would multiply the size of the symbolic
@@ -106,7 +107,7 @@ class NondimensionalCoefficients:
         return value / self.scales.viscosity_Pa_s
 
     def mass_density(self) -> Expression:
-        """Return ``rho~ = rho(<c>) / rho_0``; density carries no wall correction."""
+        """Return ``rho~ = rho(<c>, d) / rho_0``, its wall fit where the file gives one."""
         value = self.electrolyte.mass_density(self.driver_M, self.wall_distance_nm, self.ops)
         return value / self.electrolyte.mass_density_0
 
@@ -176,7 +177,15 @@ class NondimensionalCoefficients:
     @property
     def permittivity_reads_wall(self) -> bool:
         """Whether ``eps~_r`` takes a wall fit, so that it varies with the distance field."""
-        correction = self.electrolyte.correction("permittivity")
+        return self._reads_wall("permittivity")
+
+    @property
+    def density_reads_wall(self) -> bool:
+        """Whether ``rho~`` takes a wall fit, so that it varies with the distance field."""
+        return self._reads_wall("density")
+
+    def _reads_wall(self, kind: PropertyKind) -> bool:
+        correction = self.electrolyte.correction(kind)
         return bool(getattr(correction, "use_wall", False)) and (
             getattr(correction, "wall_form", None) is not None
         )

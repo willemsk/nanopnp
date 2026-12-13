@@ -1444,6 +1444,29 @@ body .parts .parts-row[aria-pressed="true"] {
   min-width: var(--target-min);
   padding: 0;
 }
+/* Variable names: a row per field, what it is, its library name and the model's name of it. */
+.names {
+  width: 100%;
+}
+.names-row {
+  display: grid;
+  grid-template-columns: 0.8rem minmax(0, 1fr) 4.5rem 6.5rem var(--target-min);
+  align-items: center;
+  column-gap: 0.25rem;
+  min-height: var(--row);
+  font-size: var(--text-sm);
+}
+.names-head {
+  color: var(--muted);
+}
+.names-library {
+  font-family: var(--font-num);
+  overflow-wrap: anywhere;
+}
+.names-row > .q-btn {
+  min-width: var(--target-min);
+  padding: 0;
+}
 .field-label:has(.aside-mark) {
   display: flex;
   gap: 0.25em;

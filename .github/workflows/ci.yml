@@ -34,7 +34,8 @@ on:
         default: ""
   schedule:
     # 02:30 UTC, nightly. Section 7.1: Tier 3 runs "once Tier 2 passes", which the
-    # push gate establishes; this is the recording run, not a second gate.
+    # push gate and a pull request's tier2 leg establish; this is the recording run,
+    # not a second gate.
     - cron: "30 2 * * *"
 
 # The nightly run takes hours (it adds the `slow` tests), so a push to `main` neither
@@ -54,7 +55,7 @@ env:
   # pytest runs as `-n auto --dist loadfile` with one BLAS thread per worker.
   # Serially the BLAS threads buy no wall time on this suite; under xdist they
   # oversubscribe the cores: 6m10s serial, 7m20s unpinned, 3m19s pinned on
-  # four cores (knowledge/07-software-stack/index.md). The commit gate does the same.
+  # four cores (knowledge/07-software-stack/index.md). The push gate does the same.
   OMP_NUM_THREADS: "1"
   OPENBLAS_NUM_THREADS: "1"
   MKL_NUM_THREADS: "1"
@@ -208,8 +209,10 @@ jobs:
       - run: uv sync --no-default-groups --group docs
       - run: uv run --no-sync .claude/scripts/decisions.py --check
       - run: uv run --no-sync .claude/scripts/duplicates.py
+      - run: uv run --no-sync docs/scripts/brand.py --check
       - run: uv run --no-sync docs/scripts/generate.py
       - run: uv run --no-sync .claude/scripts/links.py
+      - run: uv run --no-sync .claude/scripts/user_docs_lint.py
       - run: uv run --no-sync mkdocs build --strict -f mkdocs.generated.yml
 
   # A pull request's tests: the per-push selection (Tiers 1 and 2 without the
@@ -219,8 +222,14 @@ jobs:
     name: tests (${{ matrix.shard }})
     needs: changes
     if: needs.changes.outputs.mode == 'pr'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Pinned: on the ubuntu-26.04 image that ubuntu-latest became in December
+    # 2026, `playwright install --with-deps` asks for font packages the release
+    # no longer has, and the tier1 leg fails before a test runs. Move it back to
+    # ubuntu-latest once Playwright's dependency list knows 26.04.
+    runs-on: ubuntu-24.04
+    # Tier 1 with Playwright Chromium takes ~15-16 min on a fast 2-vCPU runner
+    # and ~22-24 min under runner CPU contention.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -246,6 +255,17 @@ jobs:
       # VER-78 drives the workbench in Chromium; the tier1 leg fails where none launches.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         run: uv run playwright install --with-deps chromium
+      # The workbench's front end, which the browser tests load (ADR-004's packaging NOTE).
+      - uses: actions/setup-node@v7.2.0
+        if: env.CODE == 'true' && matrix.shard == 'tier1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            examples/plugin/package-lock.json
+      - if: env.CODE == 'true' && matrix.shard == 'tier1'
+        run: uv run just web
       - if: env.CODE == 'true'
         shell: bash
         env:

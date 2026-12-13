@@ -1,0 +1,76 @@
+---
+paths:
+  - "README.md"
+  - "CONTRIBUTING.md"
+  - "SECURITY.md"
+  - "docs/index.md"
+  - "docs/getting-started.md"
+  - "docs/guide/**"
+  - "docs/examples/**"
+  - "docs/reference/**"
+  - "docs/model/**"
+  - "docs/project/index.md"
+  - "docs/project/contributing.md"
+  - "docs/project/citing.md"
+  - "docs/project/licence.md"
+  - "examples/*/README.md"
+  - "notebooks/*/README.md"
+---
+
+## User-facing documentation style
+
+User-facing Markdown (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, the MkDocs site under `docs/`,
+and example/notebook READMEs) is written for researchers — experimentalists, computational
+scientists, and method developers — not as internal specification memos.
+
+### Voice and phrasing
+
+Write natural, active, direct scientific English. Avoid terse inverted specification-speak and
+internal shorthand:
+
+| Avoid | Prefer |
+|---|---|
+| *A mesh is supplied from outside, or built by the pipeline.* | *Supply an external mesh through `inputs.mesh`, or let `nanopnp` generate one.* |
+| *Nothing is a validated release yet: the comparison gates v0.13.* | *Full gated validation against the published datasets is scheduled for `v0.13`.* |
+| *The share gates nothing and moves no reported number.* | *This diagnostic never alters or gates the reported scalar currents.* |
+| *A refusal names the key and exits 3.* | *Invalid keys are rejected during validation (exit code `3`).* |
+| *The maintainer's sessions add the plans and rulings.* | *The maintainer handles planning records and specification updates when integrating the PR.* |
+
+### No internal identifiers or process jargon
+
+- Do **not** cite internal specification, requirement, review, ruling, or work-package identifiers
+  (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, `WB-`, `RUL-`, `REV-`, `WPn`, `§8.x`, or
+  `P1`/`P2` user-persona labels; `P1`/`P2` finite-element orders are fine) in user-facing prose.
+  Link to the normative page in [`docs/model/index.md`](../../docs/model/index.md) or the relevant
+  guide page instead.
+- Narrow exceptions: `docs/model/index.md` (which maps case keys to specification clauses) and
+  `CONTRIBUTING.md` (when explaining commit/test identifier conventions to contributors).
+- `.claude/scripts/user_docs_lint.py` checks this automatically in `uv run just docs` and CI.
+
+### Spelling and formatting
+
+- Use **British spelling** consistently in prose: `licence` (noun; `licensed` verb), `modelling`,
+  `idealised`, `stabilisation`, `colour`, `analyse`, `factorisation`, `centre`, `visualisation`,
+  `parallelise`. Leave code identifiers, HTML attributes, URLs, and published BibTeX titles intact.
+- **No raw `$...$` or `$$` LaTeX math in MkDocs pages.** `mkdocs.yml` does not enable `arithmatex`,
+  so unquoted `$...$` renders literally. Use Unicode superscripts/subscripts (`10⁻⁸`, `C₁₂`, `Na⁺`)
+  instead, and wrap literal KaTeX syntax examples (as in `docs/guide/plugins.md`) in backticks or
+  code fences.
+- Format Python code fences cleanly (`uv run ruff format --check .` checks Python blocks inside
+  Markdown files too, at 100-character line length).
+
+### Scientific and technical invariants
+
+- **Never restate model equations or correction formulas** in user guides or READMEs; link to
+  `docs/model/index.md` or the verbatim specification/knowledge base instead.
+- **Never transcribe unasserted computed numbers** as physical predictions in user docs (VER-46).
+- **Verify against live code before documenting.** Check CLI flags, defaults, validation refusals,
+  API signatures, and GitHub Release URLs directly against `src/nanopnp/` rather than copying
+  stale prose.
+- **Preserve tested example/notebook command blocks verbatim.** In `examples/*/README.md` and
+  `notebooks/*/README.md`, never modify `<!-- example: ... -->` tags or lines inside `console`
+  fences unless updating their test, and never add untagged `console` fences in
+  `examples/*/README.md`.
+- **Preserve cross-referenced anchors.** When renaming a heading referenced elsewhere, keep the
+  anchor with `{#existing-anchor}` (or update all callers) and run `uv run just docs` plus
+  `uv run .claude/scripts/links.py --anchors`.

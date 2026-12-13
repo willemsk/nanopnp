@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choice: what Molecular's View tool sets</title>
+<!-- WP8.08 D9, REV-241, WB-30, WB-39: a choice panel the author asked for before ruling. Self-contained, so that
+     it is published as it is; its colours are docs/design/tokens.css's. -->
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --sel: #ece7ff; --line: #d9dce3; --control-edge: #7c8290;
+    --ink: #16181d; --muted: #4f5563; --accent: #5b3fd6; --accent-ink: #ffffff; --focus: #5b3fd6;
+    --ok: #1b7043; --changed: #0f6b75;
+    --canvas-3d: #0d0f13; --canvas-plot: #ffffff;
+    --font-ui: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+    --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+    --text-xs: 0.75rem; --text-sm: 0.8125rem; --text-md: 0.84375rem; --text-lg: 1rem;
+    --row: 1.875rem; --radius: 6px; --target-min: 24px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c; --panel: #1c2027; --sel: #2e2752; --line: #2f3440; --control-edge: #6f7685;
+      --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --accent-ink: #1a1240; --focus: #b4a2ff;
+      --ok: #79d6a0; --changed: #5fd0d9; --canvas-plot: #1c2027;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--ink); font: var(--text-md)/1.4 var(--font-ui); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .page { display: grid; grid-template-rows: auto 1fr; height: 100vh; min-height: 700px; }
+  .head { display: flex; align-items: baseline; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .head h1 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+  .head p { margin: 0; color: var(--muted); font-size: var(--text-sm); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 12px 16px; min-height: 0; }
+  .variant { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-height: 0; }
+  .cap { display: flex; align-items: center; gap: 10px; min-height: 30px; }
+  .cap .var { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .cap b { font-weight: 600; }
+  .cap .sp { margin-left: auto; }
+  .frame { position: relative; display: grid; grid-template-columns: 300px 1fr; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); overflow: hidden; min-height: 0; }
+  .props { background: var(--panel); border-right: 1px solid var(--line); padding: 10px 12px; overflow: auto; }
+  .props .title { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 0 0 2px; }
+  .props .tool { color: var(--muted); font-size: var(--text-sm); margin: 0 0 8px; }
+  .sec { font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 12px 0 4px; }
+  .field { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px; align-items: center; min-height: var(--row); }
+  .field label { color: var(--ink); }
+  .note { color: var(--muted); font-size: var(--text-xs); margin: 0 0 4px; }
+  .mine { border-left: 3px solid var(--accent); padding-left: 6px; margin-left: -9px; }
+  select, input[type="text"] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--control-edge); border-radius: var(--radius); min-height: 26px; padding: 0 6px; width: 100%; }
+  .toggle { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-min); }
+  .toggle i { display: inline-block; width: 26px; height: 14px; border: 1px solid var(--control-edge); border-radius: 7px; position: relative; }
+  .toggle i::after { content: ""; position: absolute; top: 1px; left: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--control-edge); }
+  table { border-collapse: collapse; width: 100%; font-size: var(--text-sm); }
+  td { padding: 3px 0; border-bottom: 1px solid var(--line); }
+  td.num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+  .btn { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--control-edge); border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; }
+  .view { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; padding: 0 8px 8px; }
+  .tabs { display: flex; gap: 2px; padding-top: 6px; }
+  .tabs span { padding: 4px 12px; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--panel); border-top: 2px solid var(--accent); }
+  .canvas { position: relative; border: 1px solid var(--line); min-height: 0; display: grid; place-items: center; transition: background 120ms; }
+  .canvas svg { width: 100%; height: 100%; max-height: 100%; }
+  .bar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 6px 4px 0; font-size: var(--text-xs); color: var(--muted); }
+  .bar .grad { height: 10px; border: 1px solid var(--ink); border-radius: 2px; }
+  .bar .t { grid-column: 1 / -1; color: var(--ink); }
+  .veil { position: absolute; inset: 0; background: rgb(0 0 0 / 0.25); }
+  .window { position: absolute; left: 170px; top: 44px; width: 540px; background: var(--panel); border: 1px solid var(--control-edge); border-radius: var(--radius); box-shadow: 0 8px 28px rgb(0 0 0 / 0.28); display: grid; grid-template-rows: auto 1fr; }
+  .window header { display: flex; align-items: center; padding: 8px 12px; font-weight: 600; font-size: var(--text-lg); }
+  .window header .btn { margin-left: auto; font-size: var(--text-sm); font-weight: 400; }
+  .window .body { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 0 12px 12px; }
+  .window nav { display: grid; align-content: start; gap: 2px; font-size: var(--text-sm); }
+  .window nav span { padding: 4px 8px; border-radius: var(--radius); }
+  .window nav span[aria-current] { background: var(--sel); border-left: 3px solid var(--accent); font-weight: 600; }
+  .window nav span { border-left: 3px solid transparent; }
+  .window h2 { font-size: var(--text-md); margin: 0 0 6px; }
+  .window .field { grid-template-columns: 124px minmax(0, 1fr); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="page" data-screen>
+  <div class="head">
+    <h1>Where are the charge colours set?</h1>
+    <p>The same tool, View, on the same pore. Change the boxes to see each one work.</p>
+  </div>
+  <div class="pair">
+    <section class="variant" data-variant="a" aria-label="Variant A">
+      <div class="cap"><span class="var">A</span><b>View sets the 3D background and the charge colours</b></div>
+      <div class="frame">
+        <div class="props">
+          <p class="title">⬡ pore-prepared</p>
+          <p class="tool">View</p>
+          <p class="sec">Look</p>
+          <div class="field"><label for="a-rep">Representation</label><select id="a-rep"><option>Spheres</option><option>Cartoon</option></select></div>
+          <div class="field"><label for="a-col">Colour by</label><select id="a-col"><option>Residue charge</option><option>Chain</option></select></div>
+          <div class="mine">
+            <div class="field"><label for="a-bg">Background</label><select id="a-bg" data-bg><option value="near-black">Near-black</option><option value="theme">The theme's</option><option value="white">White</option></select></div>
+            <div class="field"><label for="a-ch">Charge colours</label><select id="a-ch" data-charge><option value="blue">Positive blue, negative red</option><option value="red">Positive red, negative blue</option></select></div>
+            <p class="note">Your settings: they apply in every project, and stand in Settings too.</p>
+          </div>
+          <div class="field"><span>Cut away</span><span class="toggle"><i></i>Front half off</span></div>
+          <div class="field"><label for="a-find">Find a residue</label><input id="a-find" type="text" placeholder="GLU 57, 57 or A:57"></div>
+          <p class="sec">Built</p>
+          <table><tr><td>Residues</td><td class="num">3,420</td></tr><tr><td>Titratable groups</td><td class="num">1,092</td></tr><tr><td>Net charge</td><td class="num">−60 e</td></tr></table>
+        </div>
+        <div class="view">
+          <div class="tabs"><span>Structure, pore-prepared</span></div>
+          <div class="canvas" data-canvas></div>
+          <div class="bar" data-bar></div>
+        </div>
+      </div>
+    </section>
+    <section class="variant" data-variant="b" aria-label="Variant B">
+      <div class="cap"><span class="var">B</span><b>View sets the 3D background; the charge colours stay in Settings</b><span class="sp"></span><button class="btn" type="button" data-open>Settings…</button></div>
+      <div class="frame">
+        <div class="props">
+          <p class="title">⬡ pore-prepared</p>
+          <p class="tool">View</p>
+          <p class="sec">Look</p>
+          <div class="field"><label for="b-rep">Representation</label><select id="b-rep"><option>Spheres</option><option>Cartoon</option></select></div>
+          <div class="field"><label for="b-col">Colour by</label><select id="b-col"><option>Residue charge</option><option>Chain</option></select></div>
+          <div class="mine">
+            <div class="field"><label for="b-bg">Background</label><select id="b-bg" data-bg><option value="near-black">Near-black</option><option value="theme">The theme's</option><option value="white">White</option></select></div>
+            <p class="note">Your setting: it applies in every project, and stands in Settings too.</p>
+          </div>
+          <div class="field"><span>Cut away</span><span class="toggle"><i></i>Front half off</span></div>
+          <div class="field"><label for="b-find">Find a residue</label><input id="b-find" type="text" placeholder="GLU 57, 57 or A:57"></div>
+          <p class="sec">Built</p>
+          <table><tr><td>Residues</td><td class="num">3,420</td></tr><tr><td>Titratable groups</td><td class="num">1,092</td></tr><tr><td>Net charge</td><td class="num">−60 e</td></tr></table>
+        </div>
+        <div class="view">
+          <div class="tabs"><span>Structure, pore-prepared</span></div>
+          <div class="canvas" data-canvas></div>
+          <div class="bar" data-bar></div>
+        </div>
+        <div class="veil" data-window></div>
+        <div class="window" role="dialog" aria-label="Settings" data-window>
+          <header>Settings<button class="btn" type="button" data-close>Close</button></header>
+          <div class="body">
+            <nav><span aria-current="true">Appearance and accessibility</span><span>Keyboard and editing guards</span><span>Runs and storage</span><span>Compute</span><span>Units and numbers</span></nav>
+            <div>
+              <h2>Appearance and accessibility</h2>
+              <div class="field"><label for="b-theme">Theme</label><select id="b-theme"><option>Light</option><option>Dark</option></select></div>
+              <div class="field"><label for="b-dens">Density</label><select id="b-dens"><option>Comfortable</option><option>Compact</option></select></div>
+              <div class="field"><label for="b-ch">Charge colours</label><select id="b-ch" data-charge><option value="blue">Positive blue, negative red</option><option value="red">Positive red, negative blue</option></select></div>
+              <p class="note">Which colour a positive charge takes in the 3D view and on the charge map; a negative one takes the other.</p>
+              <div class="field"><label for="b-bg2">3D view background</label><select id="b-bg2" data-bg><option value="near-black">Near-black</option><option value="theme">The theme's</option><option value="white">White</option></select></div>
+              <div class="field"><label for="b-motion">Reduced motion</label><select id="b-motion"><option>As the system</option><option>On</option><option>Off</option></select></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  // A side-on pore of twelve subunits, drawn as residue spheres; the same seeded charges in both variants.
+  const NEG = "#b2182b", POS = "#2166ac";
+  function seeded(seed) { return () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }; }
+  function residues() {
+    const rnd = seeded(7), out = [];
+    for (let row = 0; row < 30; row++) {
+      const y = 70 + row * 13.5;
+      const flare = row < 9 ? (9 - row) * 7 : 0;
+      for (const side of [-1, 1]) {
+        for (let k = 0; k < 4; k++) {
+          const x = 260 + side * (58 + flare + k * 11 + (row % 2) * 4);
+          const u = rnd();
+          out.push({ x, y: y + (k % 2) * 3, q: u < 0.12 ? -1 : u < 0.22 ? 1 : 0, depth: k });
+        }
+      }
+    }
+    return out;
+  }
+  const RES = residues();
+  function canvasColours(bg) {
+    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    if (bg === "white") return { fill: "#ffffff", neutral: "#b8bcc6", ink: "#16181d", edge: "#7c8290" };
+    if (bg === "theme") return dark
+      ? { fill: "#1c2027", neutral: "#d9dce3", ink: "#e8eaef", edge: "#6f7685" }
+      : { fill: "#ffffff", neutral: "#b8bcc6", ink: "#16181d", edge: "#7c8290" };
+    return { fill: "#0d0f13", neutral: "#d9dce3", ink: "#e8eaef", edge: "#6f7685" };
+  }
+  function draw(variant) {
+    const bg = variant.querySelector("[data-bg]").value;
+    const pos = variant.querySelector("[data-charge]").value === "red" ? NEG : POS;
+    const neg = pos === POS ? NEG : POS;
+    const c = canvasColours(bg);
+    const canvas = variant.querySelector("[data-canvas]");
+    canvas.style.background = c.fill;
+    const dots = RES.slice().sort((a, b) => b.depth - a.depth).map((r) => {
+      const fill = r.q > 0 ? pos : r.q < 0 ? neg : c.neutral;
+      const shade = 1 - r.depth * 0.12;
+      return `<circle cx="${r.x.toFixed(1)}" cy="${r.y.toFixed(1)}" r="7.5" fill="${fill}" fill-opacity="${shade}" stroke="${c.fill}" stroke-width="0.8"/>`;
+    }).join("");
+    canvas.innerHTML = `<svg viewBox="0 0 520 500" role="img" aria-label="The pore, its residues coloured by charge">${dots}`
+      + `<line x1="260" y1="40" x2="260" y2="480" stroke="${c.ink}" stroke-dasharray="4 5" stroke-opacity="0.6"/>`
+      + `<text x="268" y="52" fill="${c.ink}" font-size="12">z</text></svg>`;
+    const bar = variant.querySelector("[data-bar]");
+    bar.innerHTML = `<span class="t">Residue charge (e)</span><span>−1</span>`
+      + `<span class="grad" style="background:linear-gradient(90deg, ${neg}, #f7f7f7, ${pos})"></span><span>+1</span>`;
+  }
+  for (const variant of document.querySelectorAll("[data-variant]")) {
+    const selects = variant.querySelectorAll("[data-bg], [data-charge]");
+    for (const select of selects) {
+      select.addEventListener("change", () => {
+        // The view's own background box and the settings' one are the same setting.
+        if (select.hasAttribute("data-bg")) for (const other of variant.querySelectorAll("[data-bg]")) other.value = select.value;
+        draw(variant);
+      });
+    }
+    draw(variant);
+  }
+  const b = document.querySelector('[data-variant="b"]');
+  const show = (open) => { for (const el of b.querySelectorAll("[data-window]")) el.hidden = !open; };
+  b.querySelector("[data-open]").addEventListener("click", () => show(true));
+  b.querySelector("[data-close]").addEventListener("click", () => show(false));
+  if (new URLSearchParams(location.search).get("window") === "closed") show(false);
+</script>
+</body>
+</html>

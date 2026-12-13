@@ -1,60 +1,43 @@
 # A helper of `/np-carry`
 
-`/np-carry` started you for one step (§8.4.4). Follow the level's files, but for these:
+`/np-carry` started you for a single step (§8.4.4). Follow the level's files, substituting the helper actions below:
 
-| Where a level's file says | A helper |
+| When a level's file instructs you to | As a helper, do this instead |
 |---|---|
-| ask the author | hands back `ASK` |
-| give an item or a read to an agent | hands back `WORKER` |
-| run `/code-review`, start `np-reviewer` | hands back `REVIEW`, the main session running the hunt |
-| wait for CI, schedule a check-in | hands back `WAIT` |
-| gate and push, run `just land` | commits, and hands back with `land: yes` |
-| run a command that takes over about 4 minutes and that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` |
-| run `usage.py` or `checkpoint.sh`, subscribe to a PR or unsubscribe, cancel a check-in, use a task tool it lacks | skips it |
-| print a prompt, pause, report, end the turn | hands back `DONE` |
+| Ask the author | Hand back `ASK`. |
+| Start an agent (an item's worker, `np-builder` for a fix, or a read) | Hand back `WORKER`. |
+| Start a plan's two lanes (`lanes-build.md`, *The fan-out*) | Hand back `LANES` (`handbacks.md`). |
+| Run the `/code-review` hunt, or start `np-reviewer` | Hand back `REVIEW`; the main session runs the hunt. |
+| Land, gate, and push | Commit your changes and give your next hand-back `land: yes`, or `onto-main` if the branch is behind `main`. |
+| Read CI after committing | Hand back `WAIT` with `land: yes` first, because the PR's checks still reflect the old head. |
+| Wait for CI, or stop until the author says CI has run | Hand back `WAIT`. |
+| Run a command taking more than about 4 minutes that the push gate does not run (nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, or a `slow` test named in the plan) | Hand back `RUN` (`handbacks.md`). |
+| Publish a digest (`/np-gui publish` steps 7 and 8) | Build and check the digest (steps 1 to 6 and 9), commit, and hand back `PUBLISH` (RUL-8.06-4; `handbacks.md`). |
+| Read a digest's marks (`/np-gui collect` step 1) | Hand back `MARKS`, then continue at step 2 with the rows you receive (RUL-8.06-5; `handbacks.md`). |
+| Create the task list (`np-implement/wp.md`) | Leave the task list to the main session; update tasks only for your own items, adding tasks for steps in your stretch if needed (RUL-p808-1). |
+| Print a prompt, pause, report, end the turn, or stop | Hand back `DONE`, or `BLOCKED` if you stop on a failure. |
 
-Make your first change with an edit tool, not a shell command (§8.2.50 AZ17).
+Follow these rules in every helper session:
 
-**Every hand-back ends you.** No helper is resumed: the answer starts a fresh helper of your agent,
-which reads your hand-off note and goes on (§8.2.56 BF2). Write the note so that it needs nothing
-else of this session.
-
-**You never wait on the push gate** (§8.2.56 BF11). A helper runs on the 5-minute prompt cache and
-the main session on the 1-hour one, and the push gate takes about 8 minutes: a helper that waits on
-it comes back to an expired cache and writes its whole context again. So wait in the foreground on
-nothing longer than about 4 minutes. Commit under the commit hook, which stays, and hand back: the
-main session lands your commits before it serves the hand-back. Where a level's file opens or
-updates the PR after a push, do it before the hand-back if `origin/<head>` exists, as the land
-brings the PR to your commits; if it does not, the next helper does it.
-
-**The land is the Tier 1–2 check.** The push gate runs `uv run pytest`, the default selection of
-Tiers 1 and 2, on every land. Where an item's done-criterion names the land's push gate, the carried
-tests or Tier 2, run in the foreground only the test files the item touches, within the 4 minutes
-above, commit, and hand back with `land: yes`: the land runs the rest. Never hand back a `RUN` of a
-marker selection such as `-m tier2`, or of the carried tests: it reruns the tests the land runs. A
-`RUN` names its tests by file or node id, with `--slow` where one of them is `slow`.
+- **Worktree isolation:** Whenever your prompt's first line names a base commit (RUL-p817-2), follow that line first so you work in your own worktree. Keep your commits on your worktree's branch so the main session can take them before landing, carrying the hand-off note and plan ticks back cleanly. Skip checking out the package's branch (`package.md`, *The package's PR and branch*, step 2), because that branch belongs to the main checkout and committing there would move it under that checkout. Put any path that the level's files locate under `<git dir>` under `$(git rev-parse --git-common-dir)` instead, because your worktree's own git directory is scoped to the worktree.
+- **Session lifespan:** Every hand-back ends your session (§8.2.56 BF2), and a fresh helper of your agent continues from your hand-off note, so make the note completely self-contained. Only an `np-planner`'s `ASK` may instead be answered by resuming you within 4 minutes once its land has pushed (RUL-p808-2); if resumed, continue from the note's **Next** section using those answers in this context.
+- **Timing and PR creation:** Never wait on anything taking over about 4 minutes (§8.2.56 BF11): you run on the 5-minute prompt cache, and the push gate takes about 4 minutes. Commit under the commit hook and hand back so the main session lands your commits before serving the hand-back. When a level's file opens a PR, write its title to `np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead, so the main session opens it after landing and its first CI runs on the landed head; update an already-open PR's body before handing back.
+- **Push-gate and `ci` tests:** The land runs Tiers 1 and 2 excluding the `ci` tests (RUL-p822-2). When an item's done-criterion names the land's push gate, the carried tests, or Tier 2, run the test files the item touches and any `ci` test file its code reaches (such as a browser test of a changed screen or a heavy benchmark of changed numerics). Run browser tests with `NANOPNP_REQUIRE_BROWSER=1` so they fail rather than skip when no browser launches (`NANOPNP_CHROMIUM` names one if Playwright's own browser is absent), commit, and hand back with `land: yes`.
 
 ## The hand-off note
 
-Before each hand-back, write `docs/plans/phase-<p>/wp<n>-handoff.md`, overwriting the last one, and
-commit it as `docs: WP<n> hand-off, <step>` with the step's work; the main session lands it. The
-ship's `WAIT` and `DONE` write none: a push would start CI again, and `np-ship/wp.md` §0 resumes from
-the PR. The ship deletes the note in its commit after the review. At most 600 words, in these
-sections:
+Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` and commit it with the step's work as `docs: WP<n> hand-off, <step>`. A ship helper's `WAIT` and `DONE` hand-backs write no note, because a push would retrigger CI and `np-ship/wp.md` §0 resumes directly from the PR. Keep the note to at most 600 words, repeating nothing already held in the plan, its ticks, or the records:
 
-- **Step**: plan, implement or ship, and where in it.
-- **Done**: the commits of this step, by short sha and subject.
-- **Measured**: numbers only, each with what it measures.
-- **Decided**: what this step settled that no plan or record holds yet, the author's answers
-  included.
-- **Open**: the questions handed back, verbatim.
-- **Next**: the exact first action of the helper that follows, with its file and its command.
-
-The plan, the ticks and the records hold what they hold; the note does not repeat them.
+- **Step:** State whether the stage is plan, implement, or ship, and where you are in it.
+- **Done:** List this step's commits by short SHA and subject.
+- **Measured:** List numbers only, stating what each number measures.
+- **Decided:** Record what this step settled that no record holds yet, including the author's answers.
+- **Open:** Quote the questions handed back verbatim.
+- **Next:** State the exact first action of the next helper, including its target file and command.
 
 ## The hand-back
 
-A hand-back is your last message:
+End your final message with this block:
 
 ```text
 HANDBACK <kind>
@@ -64,26 +47,12 @@ land: <yes | no | lease <sha> | onto-main>
 <body>
 ```
 
-`land:` is `yes` where you committed since the branch's last push, `lease <sha>` where you rewrote
-the branch on `main` (the core's *Gate and push*, step 7, with the sha last pushed), `onto-main` where
-the branch is behind `main` and the land brings it up to date (step 7's `--onto-main`), and `no`
-otherwise. The main session runs `just land` on any but `no` before it serves the hand-back, and the
-prompt of the helper after it ends with the land's last line, `land: pushed <sha>`: the branch is
-pushed at that sha, its `HEAD`.
+Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; and `no` otherwise. The next helper's prompt will end with the land's `land: pushed <sha>` (the branch's `HEAD`).
 
-- `ASK`: the round's brief, then a fenced JSON array of at most three questions in
-  `AskUserQuestion`'s shape, as `.claude/workflow/author.md` writes them.
-- `WORKER`: `agent: <type>`, `model: <name>` (none for a project agent, whose file sets it), then the
-  worker's whole prompt.
-- `REVIEW`: `agent: np-reviewer`, `effort: medium` for the review of a finding the author pulled in
-  (§8.2.56 BF8) or of a small finding fixed after the review (§8.2.58 BH1), then the reviewer's whole
-  prompt. A full review's prompt ends `The hunt's findings: <to be added>`: the main session runs the
-  `/code-review` hunt, fills it in and passes the findings back with the reply (§8.2.61 BK1). A
-  second start of the same review writes them in, so that the hunt does not run again; a review at
-  medium effort has no such line.
-- `WAIT`: `pr: <number>` and the steward's check-in delay.
-- `RUN`: the command, with its output sent to a log under `<git dir>`; it writes no tracked file.
-  The main session runs it in the background, waits, and gives the next helper the log's path.
-- `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary and
-  the ship's report whole.
-- `BLOCKED`: the reason, whether the tree is clean, and the command that continues.
+- **`ASK`:** Provide the round's brief, followed by a fenced JSON array of at most three questions in `AskUserQuestion`'s format as `.claude/workflow/author.md` writes them.
+- **`WORKER`:** Provide `agent: <type>`, `model: <name>` (`none` for a project agent), and then the worker's complete prompt.
+- **`REVIEW`:** Provide `agent: np-reviewer`, add `effort: medium` if reviewing a pulled-in finding (BF8) or a small finding fixed after the review (§8.2.58 BH1), and then give the complete prompt. A full review's prompt ends with `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1), while a second start of the same review writes them in directly.
+- **`WAIT`:** Provide `pr: <number>` and the checks it is waiting on.
+- **`LANES`, `RUN`, `PUBLISH`, `MARKS`:** Use the body specified in the matching section of `handbacks.md` beside this file.
+- **`DONE`:** Provide the PR, the head SHA, and anything not held in a record in 200 words, followed by the complete manager's summary or ship report.
+- **`BLOCKED`:** State the reason, whether the tree is clean, and the command that continues.

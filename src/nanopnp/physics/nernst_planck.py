@@ -140,9 +140,10 @@ def excess_potential_gradient(
     """
     if variables.logarithmic:
         raise UnsupportedCaseSection(
-            "the dielectric-decrement term is not implemented for the NUM-02 log branch: "
-            "d(eps~_r)/d(c~_i) would come back as the derivative in w_i and be wrong by a "
-            "factor c~_i"
+            "The dielectric-decrement term is not implemented for the log branch. "
+            "There, d(eps~_r)/d(c~_i) comes back as the derivative in w_i, wrong by a "
+            "factor c~_i.",
+            rule=("NUM-02",),
         )
     field = ops.grad(potential)
     sensitivity = coefficients.permittivity_sensitivity(species)
@@ -161,24 +162,31 @@ def state_gradient(
     expression: Expression,
     coefficients: NondimensionalCoefficients,
     variables: ConcentrationVariables,
+    *,
+    reads_wall: bool | None = None,
 ) -> Expression:
-    """Return the gradient of ``eps~_r`` or its sensitivity, by the chain rule in c~_i and d.
+    """Return the gradient of ``eps~_r``, its sensitivity or ``rho~``, by the chain rule.
 
-    The wall distance's part is taken where ``eps~_r`` takes a wall fit and the distance is a
-    field, not a number.
+    The rule runs over each unknown, ``c~_i`` or ``w_i``, and the wall distance ``d``.
+
+    Parameters
+    ----------
+    reads_wall
+        Whether ``expression`` takes a wall fit, so that the distance's part is taken where the
+        distance is a field, not a number; None for ``eps~_r``'s own.
     """
-    names = list(variables.values)
-    total = (
-        ops.derivative(expression, variables.variables[names[0]]) * variables.gradients[names[0]]
-    )
-    for name in names[1:]:
-        total = total + (
-            ops.derivative(expression, variables.variables[name]) * variables.gradients[name]
-        )
+    # Each derivative is in the unknown, so the gradient it multiplies is the unknown's: under
+    # the log branch, grad(w_i) and not grad(c~_i), or the sum is c~_i times too large.
+    unknowns = [variables.variables[name] for name in variables.values]
+    total = ops.derivative(expression, unknowns[0]) * ops.grad(unknowns[0])
+    for unknown in unknowns[1:]:
+        total = total + ops.derivative(expression, unknown) * ops.grad(unknown)
+    if reads_wall is None:
+        reads_wall = coefficients.permittivity_reads_wall
     distance = coefficients.wall_distance_nm
     # The backend takes no gradient of a composite distance, such as an analytic one; without a
     # wall fit the term is zero, so it is not asked for.
-    if isinstance(distance, int | float) or not coefficients.permittivity_reads_wall:
+    if isinstance(distance, int | float) or not reads_wall:
         return total
     return total + ops.derivative(expression, distance) * ops.grad(distance)
 

@@ -14,11 +14,11 @@ The subject of each requirement is the product unless stated otherwise.
 |---|---|
 | **IF-01** | SHALL expose a Python API through which every pipeline stage is separately invocable and introspectable, stable from v1.0 onward; from v1.0 the case file and the run record are stable with it, and a later change of either SHALL ship its conversion (§8.2.53 BC20). |
 | **IF-02** | SHALL provide a CLI over the same interface, able to execute a case file, run one stage, and dispatch a sweep. |
-| **IF-03** | SHALL accept one declarative YAML case file, identified by `schema: nanopnp/case/v0.6`, as the complete run specification, rejecting unknown keys with a diagnostic naming the key (§5.3.1). |
+| **IF-03** | SHALL accept one declarative YAML case file, identified by `schema: nanopnp/case/v0.8`, as the complete run specification, rejecting unknown keys with a diagnostic naming the key (§5.3.1). |
 | **IF-04** | SHALL read structures in PDB and mmCIF, and trajectories in DCD, XTC, TRR and NetCDF. |
 | **IF-05** | SHALL read and write volumetric density and charge grids in OpenDX and CCP4. |
 | **IF-06** | SHALL write meshes in Gmsh MSH 4.1 as the archival format, and SHOULD read any format meshio supports. |
-| **IF-07** | SHALL write solution fields in XDMF with HDF5 heavy data. |
+| **IF-07** | SHALL write solution fields in XDMF with HDF5 heavy data, and a field set on ten-node cells in VTK's XML format (IF-07's NOTE; RUL-7.11-1). |
 | **IF-08** | SHALL accompany every result artefact with a machine-readable provenance manifest (FR-25). |
 | **IF-09** | SHALL provide a graphical workbench, served by a local server and opened in the browser by `nanopnp gui`, as a thin shell over the IF-01 interface that speaks to its server through a network API, covering the tasks of FR-31 and the project folder of FR-32; its suites, its run queue and its layout are the workbench design's (§8.2.53 BC16). |
 
@@ -68,18 +68,26 @@ NOTE (IF-02, reading): a command's text output is a reading for a person, and `-
 prints the whole record a caller parses, unchanged by that reading. `nanopnp inspect` reads a record
 by its schema: a run directory or its manifest as its model, its stages, each rung with its Newton
 iterations and time, its quantities and its deviations; a sweep dataset as a table of its points,
-with each rectification ratio beside the values that make its pair; a stored artefact as its schema,
-key and summary. A record of another schema is listed key by key. Two run directories given together
+with each rectification ratio beside the values that make its pair, and each mesh-error estimate with its
+order, its bar and its verdict (FR-46); a stored artefact as its schema,
+key and summary. A record of another schema is listed key by key, and so is a run directory whose run record
+is of another schema, which a comparison of two runs and every other command refuse with exit `3` (§5.3.3's NOTE
+on the run record). Two run directories given together
 are compared: the case fields that differ, the deviations of each run, and each quantity of either
 side by side with their relative difference. A comparison exits `0`, being a reading and not a test.
 
 NOTE (IF-02, configuration): no command-line flag SHALL change what is solved. Flags select where
 output is written, which stages run and how much is logged; every quantity that changes a number
 lives in the case file (IF-03). A flag duplicating a case-file setting would make the FR-25 manifest
-describe one of two disagreeing sources of truth.
+describe one of two disagreeing sources of truth. `nanopnp mesh-error` (FR-46; §5.3.1's NOTE on `outputs`)
+therefore takes no flag for its ladder: another ladder is a sweep file's axis over
+`numerics.mesh.size_scale`, or the arguments of `Session.mesh_error` (RUL-7.13-1).
 
-NOTE (IF-02, generators): an idealised cylindrical pore is geometry a case declares
-(`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10).
+NOTE (IF-02, generators): an idealised pore is geometry a case declares
+(`geometry.pore`, §5.3.1), meshed by stage 6 under `numerics.mesh` as any region is (FR-10). Its shape is the
+cylinder or one an installed package registers; a shape's region file holds its outline, and `nanopnp mesh`
+meshes it with no package loaded, but for a shape given as a drawing, whose file needs its package
+(RUL-7.08-1).
 `nanopnp geometry cylinder` writes that geometry as a standalone file, stage 5's region interchange
 document, which `nanopnp plot` draws and `nanopnp mesh` meshes. `nanopnp mesh <geometry file>`
 and `nanopnp mesh reference` write an *input artefact*, a Gmsh MSH 4.1 mesh (IF-06), rather than
@@ -164,7 +172,12 @@ NOTE (IF-07, field export): solution fields are written as XDMF with HDF5 heavy 
 set — the mesh vertices together with the edge midpoints, `ndof = nv + nedge` — with topology
 `Triangle_6`. A P2 function on a straight-sided triangle is determined by its six nodal values, and a
 P1 function's midpoint value is the mean of its endpoints, so one node set records both orders of
-NUM-01 exactly and no interpolation error is introduced by the export. Midside nodes SHALL be
+NUM-01 exactly and no interpolation error is introduced by the export. A field set on ten-node cells,
+which order 3 in §5.3.1's `numerics.elements` gives (the NOTE below), is written instead as VTK's XML
+unstructured grid, `<stem>.vtu`, of cubic Lagrange triangles, XDMF naming no ten-node triangle: the
+corners, the two points at the thirds of each edge, the nearer the edge's first corner first, and the
+centroid, in VTK's order, its attributes in `<stem>.json` as canonical JSON, so that it too is held as
+solved (RUL-7.11-1; REV-7.04-1). Midside nodes SHALL be
 identified by the unordered pair of vertices they lie between rather than by any backend's local edge
 numbering. Ω and Ω_w are written as separate files: the fields of NUM-01 that live on the fluid alone
 SHALL NOT be padded over the solid, because a zero concentration inside a wall is indistinguishable
@@ -172,7 +185,73 @@ in a viewer from a converged depletion. Coordinates are in nm, matching the MSH 
 (IF-06); values are in SI with the unit in the attribute name, and the §6.3 scale set is recorded in
 the file so that the nondimensional state remains recoverable. The `2π` of the axisymmetric measure
 SHALL NOT be applied: exported fields are pointwise, and §6.7 restores that factor exactly once, in
-the quantity-of-interest extraction. Heavy data is compressed.
+the quantity-of-interest extraction. Heavy data is compressed. An export holds every field of the
+run's solved-fields file, sampled as that file samples them, each species' current density
+`j_<species>_A_m2` among them, and the fixed charge density, the wall distance, the material and the
+relative permittivity; its attribute `fields` states each sampled field's element order and NUM-02
+branch, its schema is `nanopnp/export/v0.8`, and it holds each species' current into the wall
+(§3.1's NOTE on a definition over a solved run). `nanopnp export` and `RunData.export` write it from a
+completed run, restored from the store, with the run's case file byte for byte (FR-28; WP7.11).
+
+NOTE (a field read between its nodes; FR-30, FR-32; §8.2.50 AZ2; RUL-7.04-1; REV-270; WP7.04): a map, a
+cutline, a probe and the difference of two runs read a solved field at a point by the basis of the cell
+that holds the point, on the field's nodal values: the six quadratic functions of the P2 node set, or
+the ten cubic functions of the P3 node set. A run's fields are kept for this on the nodes of the highest
+order among the fields of each domain, Ω and Ω_w apart and the P2 set at least: at order 3 the mesh
+vertices, the two points at the thirds of each edge and each cell's centroid,
+`ndof = nv + 2·nedge + ne`, a point on an edge identified by the unordered pair of its edge's vertices
+and the nearer of them. A polynomial of the nodes' order or lower on a straight-sided triangle is
+determined by its values at them, so every order `numerics.elements` admits is read as it was solved,
+with no interpolation error, and no view refuses one (RUL-7.04-1). A field of NUM-02's logarithmic
+branch is kept as `c_i` and read as the exponential of the basis's sum over `ln c_i` at the nodes, the
+solver's variable. On the primitive branch a value read between nodes is the solved polynomial's: it
+may leave the range of its nodal values, a concentration below zero among them, and SHALL NOT be
+clipped. The fields carry each field's order and branch beside its values, and fields that state
+neither for a field they hold SHALL be refused. A figure that shades a field over the mesh draws the
+nodal values on each cell's split into linear triangles and reads none between them (REV-270).
+
+NOTE (a definition over a solved run; FR-32, FR-39; §8.2.31 AG2; RUL-P7.1-1; RUL-7.05-1 to RUL-7.05-5;
+WP7.05): a **definition** is a constant with its unit, or an expression of a run's solved fields, the
+point's `r` and `z`, the numbers of the run's record, the variables of its study and other definitions,
+written in the grammar of a study's variables (§5.3.1's NOTE on `variables:`) and given the unit of its
+result. An expression names a field, and a number of the record, by its stored key less its unit suffix,
+the characters a name cannot hold dropped: `phi`, `p`, `c_Na`, `bias`, `current`; the two components of
+a vector by that symbol with `_r` and `_z`, `u_r` and `j_Na_z`; the point by `r` and `z`, in nm. Two
+keys that give one symbol SHALL be refused, naming both (RUL-7.05-1). Where the run's physics model names a
+field (§5.3.1's NOTE on `physics.names`), an expression reads it by that name and not by its symbol: its
+components by the name with `_r` and `_z`, a current density's size by the name itself (RUL-7.18-1). A formula
+over two runs is written in the first run's names, and the second run is read under them; a difference of two
+runs' fields matches their stored keys (RUL-7.18-2). It reads a variable of the run's
+study by the variable's own name, as a constant at the value and in the unit the manifest records
+(§5.3.3); where a field, `r`, `z`, a number of the record, an entry of the library's list or a user's
+own definition has that name, that one is read, and the variable is listed as hidden (RUL-7.05-3). The
+definitions are checked once, from each name's unit and with no field value: a construct off the
+whitelist, an unknown or reserved name, a cycle, operands of unlike dimensions, a declared unit of
+another dimension and a base with a unit under an exponent that varies SHALL be refused, naming the
+definition. The evaluation, at the located points of the run's fields (the NOTE above), refuses nothing:
+a point where an operation has no finite value, or where a field it reads has none, reads NaN, and the
+result is in the declared unit. The library's list holds the Faraday constant `F`, the flow speed, the
+space charge `F Σ z_i c_i` and the size of each species' current density (RUL-7.05-2).
+
+A species' current density is sampled with the run's fields: `z_i F` times the flux of PHY-04 as the
+residual's own bracket assembles it (QR-13), every term in force in it, set at the nodes of the
+concentration's order, where it is continuous across cells. It holds no stabilisation term, which
+under a stabilised mode the reported current carries (NUM-24's NOTE on a stabilised mode); the
+production solve runs without one (NUM-11). It is a field for a map, an arrow and a cut: no current,
+conductance or transport number SHALL read it (NUM-23). It is delivered as solved, and no caution is
+computed for a run (RUL-7.05-5): near a wall it is only as accurate as the wall's mesh, and each run
+measures how accurate (below). At a charged
+wall the diffusive part and the migration are each large and cancel, and the sampled field keeps a
+remainder: on example 02's pore under ePNP-NS, the sodium current into the wall, zero in the model, is
+42% of the fluid's largest current density at the shipped wall size of 0.35 nm, 3% at 0.1 nm and 0.5%
+at 0.05 nm, while its sum over the cross-section at the pore's middle stays within 2.7 × 10⁻³,
+7.9 × 10⁻⁴ and 2.0 × 10⁻⁴ of the recorded current. Through the middle of an uncharged pore that sum is
+each species' recorded current within 2 × 10⁻⁴ (VER-92). Sampling a run's fields also integrates each
+species' current density into the boundary `wall`, `2π ∫ |j_i · n| r ds`, a current that is zero in
+the model, and records it as `wall_current_A`, in amperes, none where the mesh names no `wall`; the run
+states it as a share of the species' recorded current, which gates nothing and no current reads
+(RUL-7.11-2). On example 02's pore under ePNP-NS, at WP7.11's plan, the share is 9.5%, 2.2% and 0.86%
+for sodium at the wall sizes above, and 5.1%, 1.7% and 0.72% for chloride (VER-97).
 
 ### 3.2 Functional requirements
 
@@ -253,7 +332,7 @@ cell–annulus overlaps. §5.2's NOTE on stage 3 is the contract.
 | **QR-04** | The two current-extraction routes of FR-23 SHALL agree within a stated tolerance, checked in CI. | Correctness |
 | **QR-05** | End-to-end reproduction of published conductance, transport-number and rectification data SHALL agree with experiment no worse than the source work's own agreement with experiment. | Correctness |
 | **QR-06** | A full-envelope sweep of 3,675 solves SHOULD complete within a day-scale wall-clock time, throughput scaling linearly with the number of independent workers. | Performance |
-| **QR-07** | A sparse direct factorisation of a production-sized problem (about 1.2 × 10⁵ cells, five fields) SHALL complete in acceptable time and memory on a laptop. | Performance |
+| **QR-07** | The whole solve of a production-sized problem (about 1.2 × 10⁵ cells, five fields, every correction on) SHALL complete within the seconds and the peak memory its NOTE states, on the machine it names. | Performance |
 | **QR-08** | Re-running a case file with the recorded library versions SHALL reproduce every scalar QoI to within the solver tolerance, the FR-25 manifest sufficing to reconstruct the run. | Reproducibility |
 | **QR-09** | SHALL install from binary wheels on Windows, macOS and Linux for Python 3.12–3.14, with no compilation on the target machine. | Portability |
 | **QR-10** | A nanopore experimentalist without Python knowledge SHALL be able to install the workbench, load a structure, accept defaults and obtain a conductance prediction and a field visualisation in it unaided. | Usability |
@@ -276,17 +355,38 @@ messages SHALL follow the writing rules of ASD-STE100, Issue 9: an instruction i
 most 20 words, a description of at most 25, one topic to a sentence, the active voice and the simple
 tenses, *must* for an obligation and *can* for an ability, and no noun cluster of more than three
 words. The rule, the value, the case path and the remedy that FR-35 and QR-12 ask for stay in the text,
-each case path and value as the case writes it. REV-254 lists the texts that do not yet follow it; they
-follow it with Phase 7's rewording of the refusals, on that phase's error base, and, for the suites' own
-words, Phase 8's polish pass (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
+each case path and value as the case writes it. The rule is stated in words, and no text a user reads names a
+requirement, ruling or finding identifier or a section number: the identifier moves to the error's `rule`
+field, a comment at the line that builds the text or the documentation, so a test and an agent still match a
+refusal to its clause (RUL-p801-1). A text is plain words, never a value as Python writes it: no braces,
+brackets or quoted keys; a constraint is a short formula where that is clearer, as *Value > 0.*
+(RUL-p801-2). The same rules hold the library's and its tools' warnings, the command line's own
+refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
+what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase 8's polish pass
+(§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 ships with these gaps. An outline's vertex is picked only by a
-click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). They
-close with Phase 8's polish pass (§8.2.49 AY1; §8.2.53 BC7); until then QR-16 is met in part.
+click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). Each
+closed in Phase 8 with the package that rebuilt its screen: the chord with the frame, WP8.04, where Settings unbinds
+it; the handles with Continuum's move, WP8.07, whose grips are chosen by `[` and `]` and stepped by the arrows
+(WB-87); and the vertex with Meso's, WP8.09, whose Outline chooses a vertex by `[` and `]`, steps it by the arrows,
+and adds and deletes one by Insert and Delete, each also a control of its form (VER-107 (i); §8.2.49 AY1; §8.2.53
+BC7; RUL-P8.3-4). The rebuilt workbench has none of the three; `nanopnp gui --classic` keeps all three.
 
-NOTE (QR-07; §8.2.53 BC12): "acceptable" cannot fail, and the factorisation is 24 % of the measured solve where
-the Jacobian's assembly is 62 % (REV-156). Phase 7's speed-up package replaces the word by seconds and gigabytes
-for the whole solve on a named machine (REV-281).
+NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
+`numerics.mesh` `maxh_nm` and `wall_h_nm` 0.068: 108,512 cells, about 10⁶ unknowns, its run timed from the case to its
+quantities. The seconds are its run's times 1.25 and the peak its peak resident memory times 1.10, each rounded up to
+two significant figures, on the development container named by its processor, cores and memory. That container is an
+Intel Xeon at 2.30 GHz, 4 cores and 15.7 GiB, no thread count pinned; there the whole solve SHALL take at most
+**2,000 s** and **9.6 GiB** of peak resident memory. WP7.16 measured 1,570 s of wall and 8,872 MiB, 1,000,560 unknowns
+at the last stage, with UMFPACK (`docs/project/speed-up.json`, `whole`; `python -m nanopnp.validation.speedup whole`).
+It is measured again at each phase's close, recorded and not gated.
+
+NOTE (QR-07, threads; RUL-7.16-3; RUL-7.16-5): a solve builds its equations in NGSolve's task manager on the count
+`--threads`, a sweep's worker or the workbench's threads per solve pinned, and on every core where none was pinned; the
+threaded assembly writes the serial one's Jacobian and residual. Inside it the BLAS under the direct solver is held
+to one thread at run time (threadpoolctl, §2.6): its threads oversubscribe the cores the task manager holds, which
+made the quick-start example's solve 2.8 times slower on four cores, and on the tube they buy nothing.
 
 NOTE (QR-10): QR-10 is observed on v1.0's release candidate (§8.2.47 AW2).
 

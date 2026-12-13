@@ -8,6 +8,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.store import Store
 
 QUICKSTART = Path(__file__).resolve().parents[2] / "examples/01-quickstart/quickstart.case.yaml"
@@ -28,7 +29,7 @@ def _study(directory: Path, *, bias_V: float = 0.05, name: str = "physics") -> P
     )
     (directory / f"{name}.yaml").write_text(
         yaml.safe_dump(
-            {"schema": "nanopnp/physics-model/v0.6", "name": f"quickstart-{name}", **physics}
+            {"schema": "nanopnp/physics-model/v0.8", "name": f"quickstart-{name}", **physics}
         ),
         encoding="utf-8",
     )
@@ -71,7 +72,7 @@ def test_fr39_a_study_rebuilds_only_what_its_override_moves(tmp_path: Path) -> N
     # A member is named for its point, so only the stages that hash the case's name are new.
     built = {entry.split("/")[0] for entry in _held(session.store) - held}
     assert {schema for schema in built if "sweep" not in schema} <= {
-        "nanopnp-case-v0.6",
+        CASE_SCHEMA.replace("/", "-"),
         "nanopnp-qoi-v0.5",
         "nanopnp-report-v0.5",
     }

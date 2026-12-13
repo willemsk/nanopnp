@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.paths import charge_data_file
+from nanopnp.io.case import CaseDocument, CaseValidationError, Charge
 from nanopnp.io.resolved import ResolvedEdit
 from nanopnp.structure.protonated import ProtonationTable, parent_residue
 
@@ -80,10 +81,11 @@ def _refuse_unowned(table: ProtonationTable, owner: np.ndarray) -> None:
         atom = int(unowned[0])
         frame = int((table.frame_offsets[1:] <= atom).sum())
         raise EditError(
-            f"frame {frame}: the table has no residue row for atom {str(table.name[atom])!r} of "
-            f"residue {table.resname[atom]!s} {int(table.resid[atom])}"
-            f"{str(table.icode[atom]).strip()} in chain {str(table.chain[atom])!r}, so a charge "
-            "edit cannot place it (FR-38)"
+            f"In frame {frame}, the table has no residue row for the atom "
+            f"{str(table.name[atom])!r} of residue {table.resname[atom]!s} "
+            f"{int(table.resid[atom])}{str(table.icode[atom]).strip()} in chain "
+            f"{str(table.chain[atom])!r}. A charge edit cannot place it.",
+            rule=("FR-38",),
         )
 
 
@@ -109,14 +111,16 @@ def _targets(residues: Sequence[tuple[str, int, str, str]], edit: ResolvedEdit) 
     for chain in sorted({str(chain) for chain, _, _, _ in residues}):
         if chain not in found:
             raise EditError(
-                f"frame 0: charge edit of {label}: chain {chain!r} holds no such residue (FR-38)"
+                f"In frame 0, the charge edit of {label} finds no such residue on chain {chain!r}.",
+                rule=("FR-38",),
             )
     for chain, number in found.items():
         name = parent_residue(str(residues[number][3]))
         if name != edit.parent:
             raise EditError(
-                f"frame 0: charge edit of {label}: the residue on chain {chain!r} is {name}, not "
-                f"{edit.parent} (FR-38)"
+                f"In frame 0, the charge edit of {label} finds {name} on chain {chain!r}, not "
+                f"{edit.parent}.",
+                rule=("FR-38",),
             )
     return found
 
@@ -168,9 +172,10 @@ def apply_edits(
                 group = mine & np.isin(names, groups.groups[edit.parent])
                 if not group.any():
                     raise EditError(
-                        f"frame {frame}: charge edit of {edit.parent} {edit.resid}{edit.icode}: "
-                        f"chain {chain!r} holds none of the {edit.parent} group's atoms "
-                        f"({', '.join(groups.groups[edit.parent])}) (FR-38)"
+                        f"In frame {frame}, the charge edit of {edit.parent} "
+                        f"{edit.resid}{edit.icode} finds none of the {edit.parent} group's atoms "
+                        f"({', '.join(groups.groups[edit.parent])}) on chain {chain!r}.",
+                        rule=("FR-38",),
                     )
                 charge[atoms][group] += float(edit.value) / int(group.sum())
     residue_charge = np.stack(
@@ -290,3 +295,86 @@ def difference(parent: ProtonationTable, variant: ProtonationTable) -> dict[str,
             "variant": [round(value) for value in variant.q_net_e().tolist()],
         },
     }
+
+
+STATE_RESIDUES: frozenset[str] = frozenset({"ASP", "GLU", "HIS"})
+"""The parents whose protonation state a charge edit can fix (PDB2PQR's ASH, GLH and HIP)."""
+
+
+def check_edits(document: CaseDocument, charge: Charge) -> None:
+    """Refuse a case's charge edits that no structure, state, group or other edit admits."""
+    if not charge.edits:
+        return
+    groups = TitratableGroups.load()
+    where = (
+        "beside inputs.charge. That input supplies the fixed charge that the edit changes"
+        if document.inputs.charge is not None
+        else "in a case with neither a structure: section nor inputs.pqr. There is no "
+        "protonation to edit"
+        if document.structure is None and document.inputs.pqr is None
+        else None
+    )
+    if where is not None:
+        raise CaseValidationError(
+            f"charge.edits is set {where}. Remove it.",
+            case_paths=("charge.edits",),
+            rule=("§5.3.1",),
+        )
+    # Keyed on the parsed residue, so 'ASP 021' is the residue 'ASP 21' names.
+    seen: dict[tuple[tuple[str, int, str], str], int] = {}
+    for index, edit in enumerate(charge.edits):
+        name = f"charge.edits[{index}] ({edit.residue})"
+        residue = edit.residue_parts
+        parent = residue[0]
+        named = variant_parent(parent)
+        if named is not None:
+            raise CaseValidationError(
+                f"{name}: {parent} is a protonation-variant name. An edit names the residue by "
+                f"its parent, {named}. Use {named} as the residue name.",
+                case_paths=(f"charge.edits.{index}.residue",),
+                rule=("§5.3.1",),
+            )
+        if edit.state is not None:
+            reason = (
+                f"on {parent}. This residue has no ASH, GLH or HIP state to fix"
+                if parent not in STATE_RESIDUES
+                else "beside titration: none. That setting runs PDB2PQR without a titration method"
+                if charge.titration == "none"
+                else f"under the force field {charge.forcefield}. That force field has no "
+                "state to fix"
+                if charge.forcefield != "CHARMM"
+                else "beside inputs.pqr. That input supplies the states that PDB2PQR computes "
+                "otherwise"
+                if document.inputs.pqr is not None
+                else None
+            )
+            if reason is not None:
+                raise CaseValidationError(
+                    f"{name}: state is refused {reason}. Remove it.",
+                    case_paths=(f"charge.edits.{index}.state",),
+                    rule=("§5.3.1",),
+                )
+        if edit.charge_change_e is not None and not groups.has_group(parent):
+            raise CaseValidationError(
+                f"{name}: charge_change_e is refused. {parent} has no titratable group to place "
+                f"the change on. The groups are {', '.join(sorted(groups.groups))}. "
+                "Name a residue of one of these groups.",
+                case_paths=(f"charge.edits.{index}.charge_change_e",),
+                rule=("§5.3.1",),
+            )
+        for kind in ("state", "charge", "radius"):
+            earlier = seen.get((residue, kind))
+            same = kind == edit.kind
+            clash = {edit.kind, kind} == {"state", "charge"}
+            if earlier is not None and (same or clash):
+                raise CaseValidationError(
+                    f"{name} clashes with charge.edits[{earlier}]. "
+                    + (
+                        f"Use one {kind} edit for each residue."
+                        if same
+                        else "Do not set state and charge_change_e on one residue."
+                    ),
+                    case_paths=(f"charge.edits.{index}", f"charge.edits.{earlier}"),
+                    rule=("§5.3.1",),
+                )
+        seen[(residue, edit.kind)] = index

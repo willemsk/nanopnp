@@ -1,0 +1,173 @@
+// A tool's form as the properties pane draws it: its pane's, or a served tool's, what its plugin's read returns,
+// with a function for each value, reset and action, each sent through the tool's write naming the project this page
+// laid out. The read's JSON writes an unset member as null; the form holds it as absent, but a field's value.
+
+import { useEffect, useState } from "react";
+import { commands } from "../platform/commands";
+import { server } from "../platform/server";
+import { toolbox } from "../platform/tools";
+import type { Action, Field, Form, Note, Row, Section, Table, Tool } from "../workbench-api";
+import { onShownAgain, selectItem, takeEntry } from "./commands";
+import { refusalOf } from "./Form";
+import { store } from "./store";
+
+type Raw = Record<string, unknown>;
+
+const parts = (value: unknown): Raw[] => (Array.isArray(value) ? (value as Raw[]) : []);
+
+// A served part with its nulls dropped, but those of `keep`.
+function present(raw: Raw, keep: readonly string[] = []): Raw {
+  return Object.fromEntries(Object.entries(raw).filter(([key, value]) => value !== null || keep.includes(key)));
+}
+
+/** A served form made drawable: each value, reset and action sent through the tool's `served.write`. */
+export function servedForm(raw: unknown, tool: Tool, item: string | null, written: () => void): Form {
+  const served = tool.served;
+  if (!served) throw new Error(`the tool ${tool.id} is not served`);
+  const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];
+  // A write that answers `{select}` names the item it made, as a variant saved: the tree selects it; one that names
+  // `tool` beside it shows that tool's suite and its row under the item.
+  const write = async (values: Raw): Promise<void> => {
+    const answer = await server.write<unknown>(owner, served.write, {
+      root: store.laidOut(),
+      item,
+      tool: tool.id,
+      ...values,
+    });
+    written();
+    const select = (answer as Raw | null)?.select;
+    const shows = (answer as Raw | null)?.tool;
+    if (typeof select === "string" && select.includes("/")) {
+      // The file is written: a tool that cannot be shown leaves the item selected, not the write refused.
+      if (typeof shows === "string" && shows !== "") {
+        await commands.execute("app:show-tool", { item: select, tool: shows }).catch(() => selectItem(select));
+      } else selectItem(select);
+    }
+  };
+  const action = (each: Raw): Action => {
+    const id = String(each.id);
+    const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
+    const held = typeof each.held === "string" ? each.held : undefined;
+    const path = typeof each.field === "string" ? each.field : undefined;
+    const confirm = typeof each.confirm === "string" ? each.confirm : undefined;
+    return {
+      id,
+      label: String(each.label),
+      ...(icon && { icon }),
+      ...(each.primary === true && { primary: true }),
+      ...(held && { held }),
+      ...(path && { field: path }),
+      ...(confirm && { confirm }),
+      run: path
+        ? async () => {
+            await commands.execute("app:show-field", { item, path });
+          }
+        : () => write({ action: id }),
+    };
+  };
+  const field = (each: Raw): Field => {
+    const { resets, choices, ...rest } = present(each, ["value"]);
+    const id = String(rest.id);
+    return {
+      ...(rest as unknown as Field),
+      value: (rest.value ?? null) as Field["value"],
+      ...(Array.isArray(choices)
+        ? { choices: parts(choices).map((choice) => present(choice)) as Field["choices"] }
+        : {}),
+      set: (value) => write({ field: id, value }),
+      ...(rest.kind === "file" ? { send: (file: { name: string; data: string }) => write({ field: id, file }) } : {}),
+      ...(resets === true ? { reset: () => write({ field: id, reset: true }) } : {}),
+    };
+  };
+  const note = (each: Raw): Note => ({
+    ...(present(each) as unknown as Note),
+    lines: parts(each.lines) as unknown as string[],
+    ...(Array.isArray(each.detail) && { detail: each.detail.map(String) }),
+    actions: parts(each.actions).map(action),
+  });
+  const row = (each: Raw): Row => ({
+    ...(present(each) as unknown as Row),
+    fields: parts(each.fields).map(field),
+    actions: parts(each.actions).map(action),
+  });
+  const table = (each: Raw): Table => ({ ...(present(each) as unknown as Table), rows: parts(each.rows).map(row) });
+  const section = (each: Raw): Section => ({
+    ...(present(each) as unknown as Section),
+    notes: parts(each.notes).map(note),
+    fields: parts(each.fields).map(field),
+    tables: parts(each.tables).map(table),
+    actions: parts(each.actions).map(action),
+  });
+  return { sections: parts((raw as Raw | null)?.sections).map(section) };
+}
+
+/** A tool's form for an item, as it was last read, or why its read was refused; null while the first read runs. */
+export interface ToolForm {
+  form: Form | null;
+  refusal: string | null;
+}
+
+/**
+ * The form of `tool` for `item`: its pane's at once where it gives one, else read, and read again after the
+ * host's own write and on each of the tool's `topics`. A form read again replaces the one shown only once it is in.
+ */
+export function useToolForm(tool: Tool, item: string | null): ToolForm | null {
+  const [revision, setRevision] = useState(0);
+  const [found, setFound] = useState<(ToolForm & { of: string }) | null>(null);
+  const of = `${tool.id}\n${item ?? ""}`;
+  const immediate = tool.served ? undefined : tool.pane?.(item);
+  const reads = tool.served !== undefined || immediate instanceof Promise;
+  useEffect(() => {
+    const again = (): void => setRevision((n) => n + 1);
+    const stops = (tool.topics ?? []).map((topic) => server.on(topic, again));
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [tool]);
+  // The tool's `shown` hears of each item and tool the pane shows, so that views the tools share follow it, and of
+  // the queue's entry whose line showed it (`app:show-tool`), even where the tool was shown already.
+  useEffect(() => {
+    const shown = tool.served?.shown;
+    if (shown === undefined || item === null) return;
+    const send = (): void => {
+      const entry = takeEntry(item, tool.id);
+      void server
+        .write(toolbox.owner(tool.id) ?? tool.id.split(":")[0], shown, {
+          root: store.laidOut(),
+          item,
+          tool: tool.id,
+          ...(entry !== undefined && { entry }),
+        })
+        .catch(() => undefined);
+    };
+    send();
+    return onShownAgain((again, at) => {
+      if (again === tool && at === item) send();
+    });
+  }, [tool, item]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a form is read again on its revision alone
+  useEffect(() => {
+    if (!reads) return;
+    let live = true;
+    const again = (): void => setRevision((n) => n + 1);
+    const served = tool.served;
+    const reading: Promise<Form> = served
+      ? server
+          .read<unknown>(
+            toolbox.owner(tool.id) ?? tool.id.split(":")[0],
+            served.read,
+            item === null ? { tool: tool.id } : { item, tool: tool.id },
+          )
+          .then((raw) => servedForm(raw, tool, item, again))
+      : Promise.resolve(tool.pane?.(item) ?? { sections: [] });
+    reading.then(
+      (form) => live && setFound({ of, form, refusal: null }),
+      (error: unknown) => live && setFound({ of, form: null, refusal: refusalOf(error) }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [of, revision, reads]);
+  if (!reads) return { form: (immediate as Form | undefined) ?? null, refusal: null };
+  return found !== null && found.of === of ? found : null;
+}

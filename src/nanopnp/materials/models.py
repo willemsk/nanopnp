@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Literal, Protocol, TypeAlias
 
-from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import available_corrections, names_a_path
+from nanopnp.core.registry import Registry
+from nanopnp.io.case import CORRECTION_PROPERTIES
 from nanopnp.materials.corrections import (
     CorrectionDocument,
     FitBlock,
@@ -145,36 +147,40 @@ class FittedCorrection:
 
 ModelBuilder: TypeAlias = Callable[[PropertyKind, str | None, bool, bool], CorrectionModel]
 
-_REGISTRY: dict[str, ModelBuilder] = {}
+CORRECTION_MODELS: Registry[ModelBuilder] = Registry(
+    "correction model",
+    door="correction_model",
+    case_paths=tuple(f"electrolyte.corrections.{p}.model" for p in CORRECTION_PROPERTIES),
+    first="none",
+    found=available_corrections,
+)
+"""The correction models a case names, beside the shipped parameter files (FR-16)."""
 
 
-def register(name: str, builder: ModelBuilder) -> None:
-    """Register a correction model under ``name``; refuse a name already registered."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"correction model {name!r} is already registered")
-    _REGISTRY[name] = builder
+_SHIPPED_LOCK = threading.RLock()
 
 
-def registered_models() -> tuple[str, ...]:
-    """Return every selectable model name, sorted."""
-    extensions.load()
-    return tuple(sorted(set(_REGISTRY) | set(available_corrections())))
-
-
-def _resolve(name: str) -> ModelBuilder:
-    extensions.load()
-    builder = _REGISTRY.get(name)
+def _resolve(name: str, property_kind: PropertyKind) -> ModelBuilder:
+    builder = CORRECTION_MODELS.find(name)
     if builder is not None:
         return builder
     if names_a_path(name):
         # A file read by path is read afresh, never held under its name for the process.
         return _file_backed_builder(name)
     if name in available_corrections():
-        builder = _file_backed_builder(name)
-        _REGISTRY[name] = builder
+        # Two threads resolving one file first would both register it, and the second be refused.
+        with _SHIPPED_LOCK:
+            builder = CORRECTION_MODELS.find(name)
+            if builder is None:
+                builder = _file_backed_builder(name)
+                CORRECTION_MODELS.register(name, builder)
         return builder
-    known = ", ".join(registered_models())
-    raise UnknownNameError(f"unknown correction model {name!r}; registered models are {known}")
+    try:
+        return CORRECTION_MODELS.get(name)
+    except UnknownNameError as unknown:
+        raise UnknownNameError(
+            unknown.message, case_paths=(f"electrolyte.corrections.{property_kind}.model",)
+        ) from None
 
 
 def create(
@@ -197,9 +203,9 @@ def create(
     if (species is not None) != (property_kind in SPECIES_PROPERTIES):
         expected = "an ion name" if property_kind in SPECIES_PROPERTIES else "no species"
         raise InvalidValueError(
-            f"property {property_kind!r} takes {expected}, got species={species!r}"
+            f"The property {property_kind!r} takes {expected}, and it got species={species!r}."
         )
-    return _resolve(name)(property_kind, species, concentration, wall)
+    return _resolve(name, property_kind)(property_kind, species, concentration, wall)
 
 
 def _build_none(
@@ -265,7 +271,7 @@ def _property_node(
     table = document.species
     if species not in table:
         known = ", ".join(sorted(table))
-        raise UnknownNameError(f"no species {species!r} in the parameter file; it has {known}")
+        raise UnknownNameError(f"The parameter file has no species {species!r}. It has {known}.")
     ion = table[species]
     return ion.diffusivity if kind == "diffusivity" else ion.mobility
 
@@ -300,4 +306,4 @@ def _file_backed_builder(model_name: str) -> ModelBuilder:
     return build
 
 
-register("none", _build_none)
+CORRECTION_MODELS.register("none", _build_none)

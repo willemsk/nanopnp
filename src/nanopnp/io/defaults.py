@@ -22,6 +22,8 @@ SWITCH_PATHS: tuple[str, ...] = (
     "physics.model",
     "electrolyte.parameters",
     "electrolyte.driver",
+    # A float, classified by hand: a second reservoir's salt is a step outside the validated model.
+    "electrolyte.trans_concentration_M",
     "electrolyte.corrections.diffusivity.model",
     "electrolyte.corrections.diffusivity.concentration",
     "electrolyte.corrections.diffusivity.wall",
@@ -83,6 +85,15 @@ CONFIGURATION_PATHS: dict[str, str] = {
     "geometry.pore.shape": (
         "the idealised pore's shape is geometry the case declares (section 5.3.1 NOTE on "
         "geometry.pore); it is recorded with the region, not a model switch"
+    ),
+    "inputs.charge.form.name": (
+        "the analytic form of a fixed-charge field the case supplies (section 5.3.1 NOTE on "
+        "inputs.charge); it is recorded with the charge, not a model switch"
+    ),
+    "inputs.charge.form.quantity": (
+        "whether a fixed-charge field the case supplies is an areal or a volume density "
+        "(section 5.3.1 NOTE on inputs.charge); it is recorded with the charge, not a model "
+        "switch"
     ),
     "structure.symmetry.axis": (
         "how stage 1 finds the axis, not a model term: z is admitted only inside the 0.01 nm "
@@ -226,7 +237,7 @@ def value_at(document: CaseDocument, path: str) -> SwitchValue:
         return case_value_at(document, path)
     except UnknownCasePathError as error:
         raise UnknownSwitchPathError(
-            error.message, case_paths=error.case_paths, file=error.file
+            error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
         ) from None
 
 

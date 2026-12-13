@@ -1,0 +1,12 @@
+# Landing: the records' check and catching up with `main`
+
+`core.md`'s *Gate and push* sends a committer here for step 1, and sends a session here for step 7 when a branch is behind `main`, when `main` absorbed its commits in another form, or when a land stops on a conflict (`core.md`; §8.2.56 BF11). `just land` runs steps 1 to 6—running step 7's update first when `--onto-main` is passed (`.claude/scripts/land.sh`).
+
+1. Verify that `uv run .claude/scripts/decisions.py --check` passes, ensuring each ruling has one `holds-now.yaml` entry and each review item file parses. The decisions pages, the review register, and the indexes of the plans and reviews are built with the site and are never committed; run `uv run just records` to generate them for local reading (§8.2.67 BQ6).
+
+Steps 2 to 6 belong to `land.sh` alone, and no session runs them manually: checking for a clean tree, building documentation when a source changed, rebasing onto `origin/<head>`, running the push gate, and pushing with retries (RUL-p821-4).
+
+7. `main` maintains a linear history and accepts a pull request only when it is up to date with `main` (§8.4.4). Bring a branch up to date by running `uv run just land <log> --onto-main` (with the log path first), and never merge `main` into it. This command rebases onto `origin/main`, keeps both sides of any Markdown or YAML record where both sides only added lines, adopts `main`'s `uv.lock` and re-locks, renumbers any added requirement identifier that `main` already claimed (`duplicates.py --renumber`), and pushes with a lease.
+   - **Other conflicts:** On any other conflict, `land.sh` stops and names the conflicting paths; resolve them manually and then land with `--lease <the sha last pushed>`, reviewing any manually resolved code conflict on its own diff at medium effort.
+   - **Commits absorbed in another form:** If `main` already absorbed the branch's commits in another form (for example, when a plan's PR merged before its build), rebuild the branch onto `origin/main` from its own new commits with `git cherry-pick` and land with `uv run just land <log> --lease <the sha last pushed>` on the package's own branch only.
+   - **Commit references after rewrite:** Plan ticks name no commits (§8.4.4), so a rewrite moves none. Any commit named in an Outcome annotation or a review report refers to the pull request's own commit preserved by `refs/pull/<n>/head`; do not rewrite those references after a merge (RUL-P6.19-4).

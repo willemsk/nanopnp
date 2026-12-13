@@ -1,20 +1,24 @@
-# 04 · The sweep
+# 04 · Bias sweep and rectification
 
-A charged cylindrical pore, its fixed charge the cis ring of example 03, solved at four biases with one call,
-`session.sweep(case, axis="bias_V", values=...)`. Each point warm-starts from a converged neighbour one step nearer
-the bias solved first, and opposite biases pair into a rectification ratio. The notebook shows each quantity
-against the bias, with the row of every point beside it. Edit the salt or the biases and press **Sweep**;
-the sweep's files and every point's artefacts go to the store the six notebooks share, `notebooks/.store`
-unless `$NANOPNP_STORE` names another. With nanopnp installed with the `notebook` extra, run every command
-from this directory; in a development checkout, put `uv run` in front of each.
+This interactive notebook solves an asymmetrically charged cylindrical pore (using the *cis* charge
+ring from example 03) across four applied biases with a single `session.sweep(case, axis="bias_V",
+values=...)` call. Each bias point warm-starts from a converged neighbour, and opposite biases pair
+automatically into current-rectification ratios.
+
+Explore plots of every quantity against bias beside the full per-point results table, or adjust the
+salt concentration and voltage points and click **Sweep**. Sweep datasets and member artefacts are
+cached in `notebooks/.store` (unless `$NANOPNP_STORE` is set).
+
+With `nanopnp[notebook]` installed, run from this directory (prefix with `uv run` in a source
+checkout):
 
 <!-- example: run -->
 ```console
 $ python notebook.py
 ```
 
-The command runs the notebook headless with its default settings and exits `0` once every cell has run.
-To work in it, open it in the browser:
+This executes the notebook headlessly with its default settings and exits `0`. To explore
+interactively in your browser:
 
 ```console
 $ marimo edit notebook.py

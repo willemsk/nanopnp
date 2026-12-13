@@ -48,7 +48,7 @@ def test_rev32_the_store_lists_and_removes_only_entries_of_an_older_schema(
     old_fields = _put(store, "nanopnp/fields/v0.4", scratch, "b")
     # A newer release's entry, and a stage of one's own, are not this release's to remove.
     newer = _put(store, "nanopnp/fields/v0.7", scratch, "c")
-    own = _put(store, "nanopnp/stage/x/v1", scratch, "d")
+    own = _put(store, "nanopnp/stage/x/v0.8", scratch, "d")
 
     stale = store.stale()
     assert {(entry.schema, entry.hash) for entry in stale} == {
@@ -102,7 +102,7 @@ def test_fr27_a_cleaned_store_rebuilds_what_it_removed_and_never_reads_half_an_e
     store = Store(tmp_path / "store")
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    schema = "nanopnp/stage/x/v1"
+    schema = "nanopnp/stage/x/v0.8"
     a, b, c = (_put(store, schema, scratch, tag) for tag in "abc")
     for age, artefact in zip((300.0, 100.0, 200.0), (a, b, c), strict=True):
         _age(store, artefact, age)
@@ -151,7 +151,7 @@ def test_fr27_a_cleaned_store_rebuilds_what_it_removed_and_never_reads_half_an_e
 def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: Path) -> None:
     project = Project.create(tmp_path / "p")
     study = project.import_case(Case.load(QUICKSTART))
-    case = project.study(study)
+    case = project.studies.case(study)
     session = project.session()
     session.run(case, upto="mesh")
     variant = case.with_({"geometry.pore.radius_nm": 2.5})
@@ -159,28 +159,30 @@ def test_fr27_a_project_clean_keeps_what_its_runs_and_its_window_hold(tmp_path: 
     holding = frozenset(artefact.hash for artefact in held.artefacts.values())
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    unused = _put(session.store, "nanopnp/stage/x/v1", scratch, "u")
+    unused = _put(session.store, "nanopnp/stage/x/v0.8", scratch, "u")
     before = _hashes(session.store)
-    assert holding - project.kept_artefacts(), "the window's walk is one no record names"
+    assert holding - project.storage.kept(), "the window's walk is one no record names"
 
     # (6) The unused clean takes only what no run and no window holds, inputs kept.
-    removed = project.clean_store(holding=holding)
+    removed = project.storage.clean(holding=holding)
     assert {entry.hash for entry in removed} == {unused.hash}
     assert _hashes(session.store) == before - {unused.hash}
-    assert project.store_usage(holding).kept_entries == len(before) - 1
-    assert {entry.hash for entry in project.clean_store(everything=True)} == before - {unused.hash}
+    assert project.storage.usage(holding).kept_entries == len(before) - 1
+    assert {entry.hash for entry in project.storage.clean(everything=True)} == before - {
+        unused.hash
+    }
     assert _hashes(session.store) == set()
     misses = session.store.misses
     session.run(case, upto="mesh")
     assert session.store.misses > misses
-    assert project.kept_artefacts() <= _hashes(session.store)
+    assert project.storage.kept() <= _hashes(session.store)
 
 
 def test_fr27_a_walk_in_another_program_stops_a_clean_up(tmp_path: Path) -> None:
     store = Store(tmp_path / "store")
     scratch = tmp_path / "scratch"
     scratch.mkdir()
-    entry = _put(store, "nanopnp/stage/x/v1", scratch, "a")
+    entry = _put(store, "nanopnp/stage/x/v0.8", scratch, "a")
     child = textwrap.dedent(
         f"""
         import sys

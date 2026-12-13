@@ -354,7 +354,7 @@ def _rebuilt(request: RunRequest, events: Queue[RunEvent], cancel: EventCancel) 
     assert request.rebuild is not None and request.runs is not None
     run = Path(request.rebuild)
     # The project holds its runs folder; its rebuild compares every recorded scalar.
-    found = Project.open(Path(request.runs).parent).rebuild(
+    found = Project.open(Path(request.runs).parent).runs.rebuild(
         run, progress=QueueProgress(events), cancel=cancel
     )
     if found.drifts:
@@ -442,8 +442,13 @@ class SolverProcess:
 
     @property
     def running(self) -> bool:
-        """Whether the child is alive."""
+        """Whether the child is alive: not yet while :meth:`start` spawns it."""
         return self._process is not None and self._process.is_alive()
+
+    @property
+    def ended(self) -> bool:
+        """Whether the child has exited; not before it starts, nor while :meth:`start` spawns it."""
+        return self._process is not None and self._process.exitcode is not None
 
     @property
     def exit_code(self) -> int | None:

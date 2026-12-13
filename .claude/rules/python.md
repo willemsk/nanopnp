@@ -8,28 +8,55 @@ paths:
 
 ## Coding conventions
 
-- **Restructuring (§8.4.4; §8.2.51 BA7).** A session may restructure any code it works with, beyond what its plan
-  names, while the push gate passes. A change of specified behaviour edits its clause; a break of a public name or
-  the case schema goes into `CHANGELOG.md`; a break of the extension interface, its doors, the records a door takes
-  or the arguments passed to a function handed through one, raises `Registrar.API_VERSION` (§5.5) and the
-  `written_for` call of `docs/guide/extensions.md`; a moved edge edits `modularity-layering.yaml`. Name the restructure in
-  the pull request. A package whose plan says it changes no code changes none.
-- `from __future__ import annotations` in every module; type hints on every signature; `mypy --strict` clean.
-- **In-code prose (§8.4.2; §8.2.11 L4).** A docstring on every public function, class and method of `src/` (no
-  leading underscore; a dunder method is public): a summary line, with NumPy-style parameters only where the name and type do not say, and no derivation or history.
-  A one-line docstring on every module. No docstring on a test or on private code. A comment only where the
-  code cannot say why it is so. Requirement identifiers live in the names of in-scope tests and
-  commit messages, not in prose.
-- SI internally; units in the name at the boundary (`radius_nm`, `bias_V`). No bare floats in interfaces.
-- British spelling in prose and identifiers (`normalise`, `analyse`).
-- `pathlib.Path`, never `os.path`. f-strings, never `%`/`.format()` (exceptions: one `%` over a whole
-  numeric array as in `validation/apbs.py`'s `write_dx`; lazy `logging` arguments).
-- Pydantic models at every serialisation boundary; never raw dicts across a stage boundary.
-- `logging`, never `print()`, outside the CLI's own output. No `import *`.
-- Cite the source (`knowledge/` file or specification section) of every physical constant and fit
-  coefficient in a comment.
-- **Imports at the top of the module.** Exceptions, imported inside the function that uses them:
-  `ngsolve`, `netgen`, `numpy`, `scipy`, `meshio`, `h5py`, `pint` (import cost; stage modules are imported
-  just to introspect), and an optional extra's package in a module that must work without it (a
-  missing extra is refused naming it). A module reached only through `create()`, such as
-  `structure/read.py`, imports its extra at the top. Defer nothing else; VER-72 (a) checks it.
+- **Restructuring (§8.4.4; §8.2.51 BA7).** A session may refactor code it works with beyond the
+  explicit items in its plan, provided the per-push test selection passes (the push gate and CI's
+  `ci`-marked legs). When refactoring, update the matching records in the same commit:
+  - **Specified behaviour changes:** update the corresponding clause in `specification/`.
+  - **Public symbol or case-schema break:** record it in `CHANGELOG.md`.
+  - **Extension-interface break** (registration hooks, accepted record types, or callback
+    signatures): record it in `CHANGELOG.md`; from `v1.0` onward, also bump `Registrar.API_VERSION`
+    (§5.5) and `written_for` in `docs/guide/extensions.md` (keep the version at `0` before `v1.0`,
+    RUL-7.07-3).
+  - **Moved import edge:** update `modularity-layering.yaml`.
+  - **PR note:** name the refactor in the pull request description.
+  - **No-code plans:** if a work-package plan specifies no code changes, do not modify code.
+- **Typing.** Include `from __future__ import annotations` in every module, add type annotations to
+  every function signature, and keep `mypy --strict` clean.
+- **In-code prose (§8.4.2; §8.2.11 L4):**
+  - Every module gets a one-line docstring.
+  - Every public function, class, and method in `src/` (no leading underscore; dunder methods count
+    as public) gets a docstring: a concise summary line, plus NumPy-style parameter descriptions
+    only where the name and type are not self-explanatory, with no derivations or historical notes.
+  - Do not write docstrings on tests or on private (`_`-prefixed) helpers.
+  - Add comments only where the code itself cannot explain *why* something is done.
+  - Keep requirement identifiers in in-scope test names and commit messages—not in prose—except for
+    the structured rule metadata paired with user-facing messages below.
+- **User-facing messages (RUL-p801-1, RUL-p801-2; WB-80, WB-81):**
+  - Refusals, warnings, log messages, CLI help text, exit-code descriptions, and all workbench text
+    must never include requirement, ruling, or finding identifiers or section numbers.
+  - Attach the governing clause as metadata beside the text instead: via `rule=("NUM-21",)` on
+    `InvalidValueError` (or a class-level `rule`), via `raise RuledValueError("…", rule=…)` inside
+    Pydantic validators (collected by schema refusals), via `extra={"rule": ("NUM-16",)}` on log
+    records, or in a code comment on the line constructing the message. VER-88 (e) verifies this.
+  - Write messages in plain words (ASD-STE100, FR-35's NOTE): never interpolate raw `{…}`, `[…]`,
+    or `!r` representations of lists, tuples, mappings, or quoted keys. Join list items in words and
+    express constraints as short formulas such as `Value > 0.` or `0 < r ≤ R.`, while still naming
+    the rule, actual value, case path, and remedy.
+- **Units and spelling.** Use SI units internally and include unit suffixes in boundary parameter
+  names (`radius_nm`, `bias_V`); never pass bare floats across interfaces. Use British spelling in
+  prose and identifiers (`normalise`, `analyse`).
+- **Standard library and formatting.** Use `pathlib.Path` rather than `os.path`. Use f-strings
+  rather than `%` or `.format()` (exceptions: a single `%` formatting pass over a numeric array, as
+  in `validation/apbs.py`'s `write_dx`, and lazy `logging` arguments).
+- **Boundaries and logging.** Use Pydantic models at every serialisation boundary—never pass raw
+  dicts across stage boundaries. Use `logging`, never `print()`, outside the CLI's own output. Never
+  use `import *`.
+- **Physical constants.** Cite the source (`knowledge/` file or specification section) for every
+  physical constant and fitted coefficient in an adjacent comment.
+- **Top-level imports.** Place all imports at the top of the module, with two exceptions imported
+  inside the function that uses them (VER-72 (a) enforces this):
+  - Heavy scientific packages (`ngsolve`, `netgen`, `numpy`, `scipy`, `meshio`, `h5py`, `pint`) so
+    stage modules can be imported cheaply for introspection.
+  - Optional-extra packages inside modules that must still import when the extra is absent (raise a
+    clear refusal naming the missing extra when invoked). Modules reached only through `create()`,
+    such as `structure/read.py`, should import their extra at the top.

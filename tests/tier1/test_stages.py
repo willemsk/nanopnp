@@ -12,9 +12,9 @@ import pytest
 
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.stages import (
+    STAGES,
     CancelFlag,
     Cancelled,
-    _catalogue,
     check_cancelled,
     create,
     describe,
@@ -24,7 +24,7 @@ from nanopnp.io.store import READ_MARK
 from nanopnp.pipeline.case import loads_case, resolve
 
 MINIMAL = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: minimal
 inputs: {mesh: {path: pore.vol, format: vol}}
 electrolyte:
@@ -50,11 +50,11 @@ def _in_subprocess(script: str) -> dict[str, object]:
 def test_ver25_every_stage_describes_itself_without_importing_it() -> None:
     script = (
         "import sys, json;"
-        "from nanopnp.core.stages import registered_stages;"
-        "names = [d.name for d in registered_stages()];"
+        "from nanopnp.core.stages import descriptions;"
+        "names = [d.name for d in descriptions()];"
         "facts = {d.name: [d.summary()[k] for k in ('takes_workspace', 'takes_store',"
         " 'key_is_artefact', 'weight', 'needs_section', 'optional_inputs')]"
-        " for d in registered_stages()};"
+        " for d in descriptions()};"
         "print(json.dumps({'names': names, 'facts': facts,"
         " 'ngsolve': 'ngsolve' in sys.modules,"
         " 'solve': 'nanopnp.solve.stage' in sys.modules,"
@@ -114,11 +114,11 @@ def test_ver25_session_stages_describe_without_importing() -> None:
     script = (
         "import sys, json;"
         "from nanopnp.api.session import Session;"
-        "from nanopnp.core.stages import registered_stages;"
+        "from nanopnp.core.stages import descriptions;"
         "info = Session().stages;"
         "same = [(i.name, i.number, i.title, i.inputs, i.outputs, i.schema) for i in info]"
         " == [(d.name, d.number, d.title, d.inputs, d.outputs, d.artefact_schema)"
-        " for d in registered_stages()];"
+        " for d in descriptions()];"
         "print(json.dumps({'same': same, 'count': len(info),"
         " 'loaded': sorted(m for m in sys.modules if m in {'ngsolve', 'nanopnp.solve.stage',"
         " 'nanopnp.materials.stage', 'nanopnp.charge.stage', 'nanopnp.mesh.ingest',"
@@ -126,12 +126,12 @@ def test_ver25_session_stages_describe_without_importing() -> None:
     )
     found = _in_subprocess(script)
     assert found["same"] is True
-    assert found["count"] == len(__import__("nanopnp.core.stages").core.stages.registered_stages())
+    assert found["count"] == len(__import__("nanopnp.core.stages").core.stages.descriptions())
     assert found["loaded"] == []
 
 
 def test_ver25_a_stage_description_matches_the_stage_it_describes() -> None:
-    for name, entry in _catalogue().items():
+    for name, entry in STAGES.items():
         module_name, _, attribute = entry.target.partition(":")
         stage = getattr(importlib.import_module(module_name), attribute)()
         assert stage.name == name
@@ -234,6 +234,38 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
         session.run(case, upto="listing")
     with pytest.raises(InvalidValueError, match="elements"):
         session.sweep(case, axis="bias_V", values=[0.0, 0.1], workers=2)
+
+
+def test_fr25_a_stage_of_ones_own_files_its_summary_in_the_manifest_group_it_names(
+    tmp_path: Path,
+) -> None:
+    from nanopnp.api.case import Case
+    from nanopnp.api.session import Session
+    from nanopnp.io.manifest import STAGE_GROUPS, STAGES_KEY
+
+    quickstart = (
+        Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
+    )
+    case = Case.load(quickstart)
+
+    def elements(mesh: Artefact) -> dict[str, object]:
+        return {"keys": sorted(mesh.summary)}
+
+    def unfiled(elements: Artefact) -> dict[str, object]:
+        return {"count": len(elements.summary["keys"])}
+
+    session = Session(tmp_path / "store", write=False)
+    session.register_stage(elements, manifest_group="geometry_and_mesh")
+    session.register_stage(unfiled)
+    run = session.run(case, upto="unfiled")
+    groups = run.manifest.groups()
+    filed = groups["geometry_and_mesh"]
+    assert isinstance(filed, dict)
+    assert filed[STAGES_KEY] == {"elements": run.artefacts["elements"].summary}
+    for group in STAGE_GROUPS[1:]:
+        held = groups[group]
+        assert isinstance(held, dict)
+        assert STAGES_KEY not in held, group
 
 
 def test_fr27_the_upstream_lookup_keys_own_stages_as_the_walk_does(tmp_path: Path) -> None:

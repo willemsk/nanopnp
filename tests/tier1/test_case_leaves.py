@@ -27,7 +27,12 @@ WALL_DISTANCE = frozenset(
     {"numerics.wall_distance.sources", "numerics.wall_distance.max_distance_nm"}
 )
 VELOCITY_PRESSURE = frozenset({"numerics.elements.u", "numerics.elements.p"})
-ELECTROSTATIC = CORRECTION_LEAVES | VELOCITY_PRESSURE | WALL_DISTANCE | {"numerics.stabilisation"}
+ELECTROSTATIC = (
+    CORRECTION_LEAVES
+    | VELOCITY_PRESSURE
+    | WALL_DISTANCE
+    | {"numerics.stabilisation", "electrolyte.trans_concentration_M"}
+)
 LINEAR = frozenset({"numerics.nonlinear.max_iter", "numerics.nonlinear.rtol"})
 
 UNREAD: dict[str, frozenset[str]] = {
@@ -48,6 +53,7 @@ WALL_CHARGE = "boundary_conditions.wall_charge_C_m2"
 
 SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("electrolyte.concentration_M", (0.2,)),
+    ("electrolyte.trans_concentration_M", (0.5,)),
     ("electrolyte.driver", ("ionic_strength",)),
     *((f"electrolyte.corrections.{p}.model", ("none", WILLEMS)) for p in CORRECTIONS),
     *(
@@ -61,6 +67,7 @@ SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("physics.flow", (True, False)),
     ("physics.variable_density", (True, False)),
     ("physics.inertia", (True, False)),
+    ("physics.density_continuity", (True,)),
     ("physics.dielectric_gradient_forces", (True,)),
     ("physics.solid_permittivities", ({"membrane": 4.0},)),
     ("numerics.elements.phi", ("P1", "P3")),
@@ -111,7 +118,7 @@ def meshes(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
 def base(model: str, meshes: dict[str, Path]) -> dict[str, Any]:
     electrostatic = model in ("pb", "pb-linear", "poisson")
     document: dict[str, Any] = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "leaves",
         "inputs": {
             "mesh": {
@@ -214,10 +221,18 @@ def fingerprint(document: dict[str, Any]) -> tuple[object, ...]:
     essential.Set(
         top.solve_kwargs["potential_values"], ngs.BND, definedon=mesh.Boundaries("cis|trans")
     )
+    # Each species' too: a reservoir's salt is essential data alone, and reads as inert without.
+    reservoirs = []
+    for name in resolved.electrolyte.species:
+        bulk = ngs.GridFunction(ngs.H1(mesh, order=order))
+        value = top.solve_kwargs.get("concentration_values", {}).get(name.name, 1.0)
+        bulk.Set(ngs.CF(value), ngs.BND, definedon=mesh.Boundaries("cis|trans"))
+        reservoirs.append(np.array(bulk.vec.FV()))
     return (
         tuple((rung.name, rung.stage, rung.model.name) for rung in rungs),
         np.array(applied.FV()),
         np.array(essential.vec.FV()),
+        *reservoirs,
     )
 
 
@@ -255,11 +270,13 @@ def test_ver71_the_switch_sets_honour_only_what_changes_the_operator() -> None:
     assert pnp["flow"] == (False,)
     assert pnp["variable_density"] == (False,)
     assert pnp["inertia"] == (False,)
+    assert pnp["density_continuity"] == (False,)
     assert pnp["dielectric_gradient_forces"] == (False,)
     classical = declaration("pnp-ns").switches
     assert set(classical["flow"]) == {False, True}
     assert classical["variable_density"] == (True,)
     assert set(classical["inertia"]) == {False, True}
+    assert classical["density_continuity"] == (False,)
     assert classical["dielectric_gradient_forces"] == (False,)
     assert all(set(values) == {False, True} for values in declaration("epnp-ns").switches.values())
 
@@ -382,11 +399,9 @@ def probe_solver() -> Iterator[str]:
         def solve(self, *args: object, **kwargs: object) -> None:
             raise ReachedLinearProbeError(name)
 
-    linear.register_solver(name, Probe)
-    try:
+    with linear.SOLVERS.scoped():
+        linear.SOLVERS.register(name, Probe)
         yield name
-    finally:
-        del linear._REGISTRY[name]
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -473,25 +488,31 @@ def _top_rung(resolved: ResolvedCase) -> Rung:
     return ladder(resolved, mesh, measures, distance, fields)[-1]
 
 
-def _refused(document: dict[str, Any]) -> str:
+def _refusal(document: dict[str, Any]) -> Exception:
     from nanopnp.io.case import CaseValidationError
     from nanopnp.pipeline.case import loads_case, resolve
 
     with pytest.raises(CaseValidationError) as raised:
         resolve(loads_case(yaml.safe_dump(document)))
-    return str(raised.value)
+    return raised.value
+
+
+def _refused(document: dict[str, Any]) -> str:
+    return str(_refusal(document))
 
 
 @pytest.mark.parametrize("model", ["epnp-ns", "pnp"])
 def test_ver71_the_ionic_strength_driver_of_a_one_one_salt_is_refused(
     model: str, meshes: dict[str, Path]
 ) -> None:
-    assert _refused(put(base(model, meshes), "electrolyte.driver", "ionic_strength")) == (
+    refusal = _refusal(put(base(model, meshes), "electrolyte.driver", "ionic_strength"))
+    assert str(refusal) == (
         "electrolyte.driver: ionic_strength drives the corrections with I = 1/2 sum z_i^2 c_i. "
         "For two species of unit valence, this equals the average concentration "
         "(c_1 + c_2)/2. The manifest records the setting as a deviation and it changes no "
-        "number (PHY-22). Set it to its default, average."
+        "number. Set it to its default, average."
     )
+    assert getattr(refusal, "rule", ()) == ("PHY-22",)
 
 
 def test_ver71_a_provenance_leaf_moves_no_solve_key(meshes: dict[str, Path]) -> None:
@@ -508,7 +529,7 @@ def test_ver71_a_wall_charge_moves_the_solve_key_and_a_zero_one_moves_nothing() 
     from nanopnp.pipeline.case import loads_case, resolve
 
     document = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pore",
         "geometry": {
             "pore": {"shape": "cylinder", "radius_nm": 2.0},
@@ -659,7 +680,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     )
 
     pdb_base = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "test",
         "structure": {"source": {"path": str(p1)}, "symmetry": {"point_group": "C12", "axis": "z"}},
         "geometry": {
@@ -796,7 +817,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
             resolve(loads_case(yaml.safe_dump(doc)))
 
     prof_case1 = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "prof",
         "inputs": {"profile": {"path": str(prof1), "format": "profile1"}},
         "geometry": {"membrane": {"thickness_nm": 4.0}, "reservoir": {"radius_nm": 10.0}},
@@ -814,7 +835,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     assert stage_key("region", res_p1) != stage_key("region", res_p2)
 
     pqr_case1 = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pqr",
         "inputs": {
             "mesh": {"path": str(m1), "format": "msh41"},
@@ -840,7 +861,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     assert stage_key("protonation", res_q1) != stage_key("protonation", res_q2)
 
     mesh_case = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "mesh",
         "inputs": {
             "mesh": {"path": str(m1), "format": "msh41", "groups": {"default": "interface"}}
@@ -868,6 +889,37 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     doc_c = put(pdb_base, "inputs.charge.path", str(charge_yaml))
     assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_c)))) != k_base_charge
 
+    form = {
+        "name": "gaussian_ring",
+        "quantity": "areal_charge_density",
+        "parameters": {
+            "centre_r_nm": 3.0,
+            "centre_z_nm": 0.0,
+            "width_nm": 0.5,
+            "charge_e": -2.0,
+            "value": 1.0,
+        },
+        "origin_nm": [0.0, -2.0],
+        "spacing_nm": [0.1, 0.1],
+        "shape": [61, 41],
+        "q_net_e": -2.0,
+    }
+    doc_f = put(pdb_base, "inputs.charge.form", form)
+    k_form = stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_f))))
+    assert k_form != k_base_charge
+    for p, v in [
+        ("name", "uniform"),
+        ("quantity", "volume_charge_density"),
+        ("parameters.width_nm", 0.6),
+        ("origin_nm", [0.0, -2.5]),
+        ("spacing_nm", [0.1, 0.12]),
+        ("shape", [61, 51]),
+        ("q_net_e", -1.0),
+        ("axis_cutoff_nm", 0.02),
+    ]:
+        doc = put(doc_f, f"inputs.charge.form.{p}", v)
+        assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc)))) != k_form, p
+
     doc_e = put(pdb_base, "inputs.eps_r.path", str(eps_yaml))
     assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_e)))) != k_base_charge
 
@@ -878,7 +930,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
                 resolve(loads_case(yaml.safe_dump(doc)))
 
     pore_base = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "pore",
         "geometry": {
             "pore": {"shape": "cylinder", "radius_nm": 2.0},
@@ -936,13 +988,15 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         # Its key is the stored artefact (test_mesh_ingest: a mesh named by store key).
         | {"inputs.mesh.artefact"}
         | {f"inputs.charge.{k}" for k in ("path", "format", "groups")}
+        | {f"inputs.charge.form.{k}" for k in form}
+        | {"inputs.charge.form.axis_cutoff_nm"}
         | {f"inputs.eps_r.{k}" for k in ("path", "format", "groups")}
     )
     assert covered == set(p for p, leaf in LEAVES.items() if leaf.kind == "stage")
 
 
 def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
-    from nanopnp.core.stages import registered_stages
+    from nanopnp.core.stages import descriptions
     from nanopnp.io.case_paths import case_fields
     from nanopnp.validation.case_leaves import KINDS, LEAVES
 
@@ -953,7 +1007,7 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
         assert leaf.kind in KINDS, path
         assert leaf.reason.strip(), path
         if leaf.kind == "stage":
-            assert leaf.consumer in {stage.name for stage in registered_stages()}, path
+            assert leaf.consumer in {stage.name for stage in descriptions()}, path
     solve = {path for path, leaf in LEAVES.items() if leaf.kind == "solve"}
     assert solve == {path for path, _ in SOLVE_PROBES} | {
         "physics.model",
@@ -972,6 +1026,7 @@ def test_ver71_every_case_leaf_is_classified_once_in_both_directions() -> None:
         "models.molecular",
         "models.continuum",
         "models.physics",
+        "physics.names",
     }
     assert {path for path, leaf in LEAVES.items() if leaf.kind == "checked"} == {
         "electrolyte.corrections.steric.a_ion_nm",
@@ -1022,6 +1077,6 @@ def test_ver71_every_unread_path_is_a_schema_leaf(model: str) -> None:
 
 
 def test_ver71_the_shipped_models_are_the_ones_the_leaf_tests_cover() -> None:
-    from nanopnp.physics.registry import registered_models
+    from nanopnp.physics.registry import MODELS as REGISTERED
 
-    assert set(registered_models()) == set(MODELS)
+    assert set(REGISTERED.names()) == set(MODELS)

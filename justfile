@@ -35,13 +35,25 @@ fix:
     uv run ruff check --fix .
     uv run ruff format .
 
-# The documentation build with CI's checks: the docs tools, the records, links, strict build
+# The documentation build with CI's checks: the docs tools, the records, links, style, strict build
 docs:
     uv sync --all-extras --group docs --frozen
     uv run .claude/scripts/decisions.py --check
+    uv run docs/scripts/brand.py --check
     uv run docs/scripts/generate.py
     uv run .claude/scripts/links.py
+    uv run .claude/scripts/user_docs_lint.py
     uv run mkdocs build --strict -f mkdocs.generated.yml
+
+# Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then
+# the example plugin and its wheel, which VER-101 loads; Biome first checks both folders' format and lint,
+# and npm installs a folder's packages again only where its lock moved (ADR-004's packaging NOTE)
+web:
+    node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' 2>/dev/null || \
+        { echo "just web needs Node 22.12 or later on PATH (https://nodejs.org)" >&2; exit 1; }
+    cd web && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npx biome ci --colors=off . ../examples/plugin && npm run build
+    cd examples/plugin && { cmp -s package-lock.json node_modules/.lock || { npm ci --no-audit --no-fund && cp package-lock.json node_modules/.lock; }; } && npm run build
+    uv build --wheel examples/plugin --out-dir examples/plugin/dist --quiet
 
 # Write the decisions pages, the review register and the indexes of the plans and reviews into
 # docs/_generated/project/ for a local read; the site builds them, and none is committed
@@ -68,7 +80,11 @@ clause id:
 gate log=(env("TMPDIR", "/tmp") / "nanopnp-gate.log"):
     status=0; .claude/hooks/gate.sh run > "$1" 2>&1 || status=$?; echo "exit $status" >> "$1"; exit $status
 
-# The core's Gate and push, steps 1 to 6, into a log whose last lines are "land: …" and "exit <status>";
+# Record the verification ledger into tests/data/ledger.json (FR-45); on Linux, never under CI
+ledger:
+    NANOPNP_RECORD_LEDGER=tests/data/ledger.json OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 uv run pytest -m ledger -n auto --dist loadfile
+
+# .claude/workflow/land.md's steps 1 to 6, into a log whose last lines are "land: …" and "exit <status>";
 # an agent starts it in the background. `just land <log> --lease <sha>` pushes a branch rewritten on main;
 # `just land <log> --onto-main` brings a branch behind main up to date, repairing what it can: the log
 # comes first

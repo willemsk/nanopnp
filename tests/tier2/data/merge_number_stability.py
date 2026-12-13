@@ -28,7 +28,14 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="re-pin each walk on a dependency update, within the ceiling",
     )
+    parser.add_argument(
+        "--bound",
+        type=float,
+        help="with --update, the largest drift from each pin; each walk keeps its new mesh alone",
+    )
     arguments = parser.parse_args(argv)
+    if arguments.bound is not None and not arguments.update:
+        parser.error("--bound is taken by --update alone")
     golden = StabilityGolden.read(GOLDEN) if GOLDEN.exists() else StabilityGolden.empty()
     paths = list(arguments.entry)
     if arguments.directory is not None:
@@ -47,7 +54,13 @@ def main(argv: list[str] | None = None) -> int:
                     drift,
                     quantity,
                 )
-            golden = fold(golden, record, replace=arguments.replace, update=arguments.update)
+            golden = fold(
+                golden,
+                record,
+                replace=arguments.replace,
+                update=arguments.update,
+                bound=arguments.bound,
+            )
         except FoldError as error:
             raise SystemExit(f"{path}: {error}") from error
         walk = golden.walks[record["walk"]]

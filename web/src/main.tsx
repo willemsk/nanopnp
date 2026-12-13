@@ -1,0 +1,168 @@
+// The workbench's host, started by index.html: draw the frame, attach the dock, read the frame's state
+// from the server, load the plugins, restore the workspace, then save it on each change.
+
+import "@lumino/widgets/style/index.css";
+import "./host.css";
+import "./frame/frame.css";
+import { createRoot } from "react-dom/client";
+import { App } from "./frame/App";
+import { layOutDefault, registerHostCommands, SUITES } from "./frame/commands";
+import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
+import { commands } from "./platform/commands";
+import type { SavedArea } from "./platform/dock";
+import { keys } from "./platform/keys";
+import { load, loaded } from "./platform/loader";
+import { notices } from "./platform/notices";
+import { server } from "./platform/server";
+import { state } from "./platform/state";
+import { mounts, revs, workspace } from "./platform/workspace";
+
+const SAVE_AFTER_MS = 300;
+
+/** The workspace as saved: the frame, the suite shown, and each suite's arrangement by its id (WB-13). */
+interface Saved {
+  frame: FrameSizes;
+  suite: string;
+  dock: Record<string, SavedArea>;
+}
+
+const current = (): Saved => ({ frame: store.get().frame, suite: store.get().suite, dock: workspace.save() });
+
+// The kept scripts and the tests read the page through this object alone.
+const nanopnp = {
+  ready: false,
+  error: null as string | null,
+  execute: (id: string, args?: Record<string, unknown>) => commands.execute(id, args),
+  state() {
+    const frame = store.get();
+    return {
+      theme: state.theme(),
+      selection: state.selection(),
+      activeView: workspace.activeView(),
+      groups: workspace.groups(),
+      boxes: workspace.boxes(),
+      workspace: current(),
+      shownDock: workspace.saveShown(),
+      suite: frame.suite,
+      tool: frame.tool,
+      dialog: frame.dialog,
+      project: frame.project?.name ?? null,
+      laidOut: store.laidOut(),
+      problems: frame.problems.length,
+      mounts: { ...mounts },
+      revs: { ...revs },
+      probes: workspace.probes(),
+      properties: (workspace.properties()?.sections ?? []).flatMap((section) =>
+        section.fields.map(({ id, label, value }) => ({ id, label, value })),
+      ),
+      commands: commands.list().map((command) => command.id),
+      notices: notices.list(),
+      plugins: loaded.map(({ name, version, error }) => ({ name, version, error })),
+    };
+  },
+};
+(window as unknown as { __nanopnp: typeof nanopnp }).__nanopnp = nanopnp;
+
+// The user's look and keys, from the settings, on the root and the commands.
+function applySettings(): void {
+  const root = document.documentElement;
+  state.setTheme(String(store.setting("theme") ?? "system"));
+  root.dataset.density = String(store.setting("density") ?? "medium");
+  root.dataset.spacing = String(store.setting("spacing") ?? "default");
+  const motion = store.setting("reduced_motion");
+  if (motion === "on") root.dataset.motion = "reduce";
+  else if (motion === "off") root.dataset.motion = "full";
+  else delete root.dataset.motion;
+  const chosen = store.setting("keys");
+  keys.set(chosen && typeof chosen === "object" ? (chosen as Record<string, string>) : {});
+}
+
+const asSaved = (value: unknown): Saved | null => {
+  if (!value || typeof value !== "object") return null;
+  const { frame, suite, dock } = value as Partial<Saved>;
+  const known = SUITES.some((each) => each.id === suite);
+  return {
+    frame: { ...FRAME_DEFAULTS, ...(frame ?? {}) },
+    suite: known && suite ? suite : store.get().suite,
+    dock: dock && typeof dock === "object" ? dock : {},
+  };
+};
+
+// Show a suite's own arrangement; a suite shown the first time lays out its default views (WB-71).
+function showSuite(suite: string, trees?: Record<string, SavedArea>): void {
+  const first = trees === undefined ? workspace.show(suite) : workspace.restore(trees, suite);
+  if (first) layOutDefault(suite);
+}
+
+let saving: number | undefined;
+let lastSaved = "";
+
+// Save the workspace: in the project's file where one is open, else in this tab.
+function save(): void {
+  window.clearTimeout(saving);
+  saving = window.setTimeout(() => {
+    const saved = current();
+    const text = JSON.stringify(saved);
+    if (text === lastSaved) return;
+    lastSaved = text;
+    if (store.get().project?.name != null) {
+      // A save refused for another project's is told in a notice.
+      void store.write("workspace", { workspace: saved }).catch((error: unknown) => {
+        if (!(error instanceof Stale)) console.error(error);
+      });
+    } else state.setWorkspace(saved);
+  }, SAVE_AFTER_MS);
+}
+
+async function start(): Promise<void> {
+  registerHostCommands();
+  commands.listen();
+  const root = document.getElementById("workbench");
+  if (root === null) throw new Error("the page has no #workbench");
+  const host = await new Promise<HTMLElement>((resolve) => createRoot(root).render(<App onWorkspace={resolve} />));
+  workspace.attach(host);
+  await store.start();
+  applySettings();
+  store.subscribe(applySettings);
+
+  const listing = await server.listing();
+  await load(listing.plugins);
+
+  // The project this page laid out: the store names it in each write that acts on the project.
+  const opened = store.laidOut();
+  const restored = asSaved(opened === null ? state.workspace() : await server.read("frame", "workspace"));
+  if (restored) store.set({ frame: restored.frame, suite: restored.suite });
+  // A suite with no saved arrangement opens on its default views; the plugins' table is never first.
+  workspace.keepingSelection(() => showSuite(store.get().suite, restored?.dock ?? {}));
+  lastSaved = JSON.stringify(current());
+
+  workspace.onLayout(save);
+  let { frame, suite } = store.get();
+  store.subscribe(() => {
+    const now = store.get();
+    if (now.suite !== suite) {
+      suite = now.suite;
+      showSuite(suite);
+      save();
+    }
+    if (now.frame !== frame) {
+      frame = now.frame;
+      save();
+    }
+    // Another project opened: the page starts again on its workspace, and saves nothing of this one into it.
+    if ((now.project?.root ?? null) !== opened) {
+      window.clearTimeout(saving);
+      window.location.reload();
+    }
+  });
+
+  nanopnp.ready = true;
+  document.body.dataset.ready = "true";
+}
+
+start().catch((error: unknown) => {
+  const text = error instanceof Error ? error.message : String(error);
+  console.error("the workbench failed to start", error);
+  nanopnp.error = text;
+  document.body.dataset.ready = "failed";
+});

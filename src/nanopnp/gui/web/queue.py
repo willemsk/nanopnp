@@ -3,20 +3,30 @@
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE
+
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
 
-__all__ = ["Entry", "Queue", "Status"]
+__all__ = ["Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
 
 Status = Literal["waiting", "running", "done", "failed"]
+Cause = Literal["refused", "fault", "dropped"]
+"""Why a failed entry ended: a check refused it, it broke, or it was dropped or stopped."""
 
 _GLYPH = {"waiting": "○", "running": "▶", "done": "✓", "failed": "✕"}
 
 logger = logging.getLogger(__name__)
+
+
+def cause_of(exit_code: int) -> Cause:
+    """Return why a walk ending with ``exit_code`` failed: a case or gate refused it, or a fault."""
+    return "refused" if exit_code in (EXIT_CASE, EXIT_GATE) else "fault"
 
 
 @dataclass(eq=False)
@@ -43,6 +53,24 @@ class Entry:
     then
         Called once when the entry ends, however it ends: its walk done or failed, dropped
         before it started, or refused its start.
+    cause
+        Why a failed entry ended; None for any other.
+    item
+        The project item the entry builds or runs, ``<kind>/<name>``; empty where it names none.
+    said
+        When the log last said something about the entry, in seconds since the epoch; None where
+        it never did.
+    tool
+        The tool, ``<plugin>:<noun>``, the entry's line opens under its item; empty where the line
+        selects the item alone.
+    queued
+        When the entry was queued, in seconds since the epoch.
+    counted
+        Whether the entry is a study's own run, which Study's *Runs* lists and counts; False for
+        a sweep's point, a rebuild and a build.
+    point
+        Whether the entry is a sweep's point, which Study's *Runs* lists apart from the study's
+        runs, by its label and uncounted.
     """
 
     number: int
@@ -56,6 +84,13 @@ class Entry:
     after: tuple[Entry, ...] = field(default=(), repr=False)
     study: str = ""
     then: Callable[[], None] | None = field(default=None, repr=False)
+    cause: Cause | None = None
+    item: str = ""
+    said: float | None = None
+    tool: str = ""
+    queued: float = field(default_factory=time.time)
+    counted: bool = False
+    point: bool = False
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
@@ -73,6 +108,15 @@ class Entry:
         return self.status in ("done", "failed")
 
 
+@dataclass(frozen=True)
+class Line:
+    """One line of the log: when it was said, the entry it is about, if any, and its text."""
+
+    time: float
+    entry: int | None
+    text: str
+
+
 @dataclass
 class Queue:
     """The builds and runs waiting, running and done, and the log lines they wrote.
@@ -83,12 +127,15 @@ class Queue:
         How many entries run at once, the user's *Solves at once*.
     moved
         Counts each change of an entry or the log, so a window redraws only after one.
+    lines
+        The log's lines as :meth:`say` kept them, each with its time and entry.
     """
 
     entries: list[Entry] = field(default_factory=list)
     log: list[str] = field(default_factory=list)
     limit: int = 1
     moved: int = 0
+    lines: list[Line] = field(default_factory=list)
 
     def add(
         self,
@@ -105,20 +152,28 @@ class Queue:
         """Append an entry and say so in the log; one with ``start`` waits for :meth:`pump`."""
         entry = Entry(len(self.entries) + 1, label, status, suite, start, poll, cancel, run, after)
         self.entries.append(entry)
-        self.say(f"queued {label}")
+        self.say(f"queued {label}", entry)
         return entry
 
-    def set(self, entry: Entry, status: Status) -> None:
-        """Move an entry to a status and say so in the log; one that ends calls its ``then``."""
+    def set(self, entry: Entry, status: Status, cause: Cause = "fault") -> None:
+        """Move an entry to a status and say so in the log; one that ends calls its ``then``.
+
+        ``cause`` says why a failed entry ended; it is kept for that status alone.
+        """
         ended = entry.ended
         entry.status = status
-        self.say(f"{status} {entry.label}")
+        entry.cause = cause if status == "failed" else None
+        self.say(f"{status} {entry.label}", entry)
         if entry.ended and not ended and entry.then is not None:
             entry.then()
 
-    def say(self, line: str) -> None:
-        """Add a line to the log."""
+    def say(self, line: str, entry: Entry | None = None) -> None:
+        """Add a line to the log, about ``entry`` where one is given."""
+        now = time.time()
         self.log.append(line)
+        self.lines.append(Line(now, None if entry is None else entry.number, line))
+        if entry is not None:
+            entry.said = now
         self.moved += 1
 
     def running(self) -> int:
@@ -148,7 +203,7 @@ class Queue:
                 # A walk that cannot start, as a child the system refuses, ends its entry alone.
                 logger.warning("%s did not start: %s", entry.label, error)
                 self.set(entry, "failed")
-                self.say(f"{entry.label} did not start: {error}")
+                self.say(f"{entry.label} did not start: {error}", entry)
                 continue
             started.append(entry)
             free -= 1
@@ -165,8 +220,8 @@ class Queue:
         """End a waiting entry unstarted, or ask a running one to stop."""
         if entry.status == "waiting":
             entry.start = None
-            self.set(entry, "failed")
-            self.say(f"cancelled {entry.label}")
+            self.set(entry, "failed", "dropped")
+            self.say(f"cancelled {entry.label}", entry)
         elif entry.status == "running" and entry.cancel is not None:
             entry.cancel()
 

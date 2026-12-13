@@ -16,6 +16,7 @@ from nanopnp.io.vocabulary import (
 from nanopnp.post.export import (
     WALL_DISTANCE,
     attribute_name,
+    current_density_name,
 )
 from nanopnp.validation.examples import copy_example, run_tagged
 
@@ -63,5 +64,6 @@ def test_ver46_exported_fields_carry_the_if07_attribute_names(tour: dict[str, ob
     species = tour["species"]
     assert isinstance(species, list)
     fields = [POTENTIAL, VELOCITY, PRESSURE, *(concentration_field_name(s) for s in species)]
-    expected = {attribute_name(field) for field in fields} | {WALL_DISTANCE}
+    densities = {current_density_name(s) for s in species}
+    expected = {attribute_name(field) for field in fields} | densities | {WALL_DISTANCE}
     assert set(tour["field_names"]) == expected  # type: ignore[arg-type]

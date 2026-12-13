@@ -17,18 +17,11 @@ from nanopnp.core.errors import EXIT_CASE
 from nanopnp.core.paths import profile_file
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.store import Store
-from nanopnp.mesh import meshers
 from nanopnp.mesh.adapter import read as read_mesh
-from nanopnp.mesh.meshers import create_mesher, register_mesher
-from nanopnp.numerics import linear
-from nanopnp.numerics.linear import create_solver, register_solver
-from nanopnp.physics import stabilisation as stabilisation_mod
-from nanopnp.physics.stabilisation import (
-    create as create_stabilisation,
-)
-from nanopnp.physics.stabilisation import (
-    register as register_stabilisation,
-)
+from nanopnp.mesh.meshers import MESHERS, create_mesher
+from nanopnp.numerics.linear import SOLVERS, create_solver
+from nanopnp.physics.stabilisation import STABILISATIONS
+from nanopnp.physics.stabilisation import create as create_stabilisation
 from nanopnp.pipeline.case import loads_case
 from nanopnp.pipeline.run import run_document
 
@@ -111,18 +104,14 @@ def registered_stubs() -> Iterator[tuple[_StubMesher, _StubSolver, _StubStabilis
     solver = _StubSolver("umfpack")
     stabilisation = _StubStabilisation("none")
 
-    # Registered inside the ``try``, so that one refused registration cannot
-    # leave the others behind for the rest of the session, where the exact
-    # registered tuples of ``test_linear_solver.py`` would then fail.
-    try:
-        register_mesher("stub-mesher", lambda: mesher)
-        register_solver("stub-solver", lambda: solver)
-        register_stabilisation("stub-mode", lambda: stabilisation)
+    # Scoped, so that one refused registration cannot leave the others behind for
+    # the rest of the session, where the exact registered tuples of
+    # ``test_linear_solver.py`` would then fail.
+    with MESHERS.scoped(), SOLVERS.scoped(), STABILISATIONS.scoped():
+        MESHERS.register("stub-mesher", lambda: mesher)
+        SOLVERS.register("stub-solver", lambda: solver)
+        STABILISATIONS.register("stub-mode", lambda: stabilisation)
         yield mesher, solver, stabilisation
-    finally:
-        meshers._REGISTRY.pop("stub-mesher", None)
-        linear._REGISTRY.pop("stub-solver", None)
-        stabilisation_mod._REGISTRY.pop("stub-mode", None)
 
 
 @pytest.fixture(scope="module")
@@ -151,7 +140,7 @@ def test_ver66_forwarding_solver_and_mode_agree_with_plain_run(
 
     def make_case(solver_name: str, mode_name: str) -> str:
         return f"""\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: ver66-comparison
 inputs:
   mesh: {{path: {quickstart_pore_msh}, format: msh41, groups: {{default: interface}}}}
@@ -216,7 +205,7 @@ def test_ver66_forwarding_mesher_agrees_with_netgen_on_supplied_profile(
 
     def make_profile_case(backend_name: str) -> str:
         return f"""\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: ver66-profile
 inputs:
   profile: {{path: {fixture_path}}}
@@ -269,7 +258,7 @@ def test_ver66_an_unregistered_rejected_solver_is_refused_naming_num21(
 ) -> None:
     fixture_path = profile_file("clya_reference_profile")
     case_text = f"""\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: rejected-solver
 inputs:
   profile: {{path: {fixture_path}}}
@@ -288,7 +277,7 @@ numerics:
     with pytest.raises(CaseValidationError) as caught:
         loads_case(case_text)
     assert expected in str(caught.value)
-    assert "NUM-21" in str(caught.value)
+    assert "needs a source build with MPI" in str(caught.value)
     case_file = tmp_path / "case.yaml"
     case_file.write_text(case_text, encoding="utf-8")
     assert main(["validate", "case", str(case_file)]) == EXIT_CASE
@@ -298,8 +287,8 @@ numerics:
 def test_ver66_registered_meshers_in_fresh_process_imports_no_backend() -> None:
     code = (
         "import sys, json\n"
-        "from nanopnp.mesh.meshers import registered_meshers\n"
-        "meshers = registered_meshers()\n"
+        "from nanopnp.mesh.meshers import MESHERS\n"
+        "meshers = MESHERS.names()\n"
         "assert 'gmsh' in meshers\n"
         "assert 'netgen' in meshers\n"
         "prohibited = ('gmsh', 'nanopnp.mesh.gmsh_backend', 'netgen', 'ngsolve')\n"

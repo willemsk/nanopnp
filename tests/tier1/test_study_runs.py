@@ -70,7 +70,8 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
         "0.0625",
     )
     assert forced["last"] == "5.00e-07 > 1e-08"
-    assert "1 forced (NUM-16)" in forced["note"]
+    assert "1 forced" in forced["note"]
+    assert "NUM-" not in forced["note"]
     assert (update["closed_on"], update["forced"], update["damping"]) == ("update test", "0", "1")
     assert update["last"] == "2.00e-09 ≤ 1e-08"
 
@@ -235,3 +236,23 @@ def test_ver44_a_recorded_run_replays_the_convergence_its_solve_reported(tmp_pat
     assert [band.tolerance for band in older.bands] == [band.tolerance for band in live.bands]
     notes = {layer["label"]: layer["note"] for layer in _bands(older)}
     assert {notes[band.name] for band in silent} == {"no step recorded"}
+
+
+def test_ver44_the_convergence_plot_ticks_its_steps_by_a_round_stride_and_its_decades_evenly() -> (
+    None
+):
+    # A tick at 11, 22 or 77 steps, or a top decade added out of step, reads as a mark of its
+    # own and not as the axis's scale.
+    model = ConvergenceModel()
+    feed = _Feed(model)
+    feed.rung("bias 0.05 V", 9, 0, 1, True, TOLERANCE)
+    for iteration in range(83):
+        residual = 10.0 ** -(iteration % 21)
+        feed.step(iteration + 1, residual, residual, 1.0, 1, False)
+    model.settle(finished=True)
+    (panel,) = convergence_chart(model).json()["panels"]
+    assert panel["x"]["ticks"] == [0.0, 20.0, 40.0, 60.0, 80.0]
+    assert model.y_range == (-20.0, 0.0)
+    assert panel["y"]["ticks"] == pytest.approx(
+        [10.0**decade for decade in range(-20, 1, 3)], rel=1e-12
+    )

@@ -29,7 +29,7 @@ backend for the desktop path, so the weak forms would be maintained twice indefi
 | Consequence | Detail and mitigation |
 |---|---|
 | MPI | Pip wheels are serial-only (verified on 6.2.2606: NGSolve's shared objects reference no MPI symbol and mpi4py is not installed; `netgen-mesher` ships two optional MPI plugins, `ng_openmpi.so` and `ng_mpich.so`, whose MPI symbols only a system MPI library resolves); parallel mesh generation, adaptive refinement and multigrid are unsupported. This costs v1 nothing: 2D axisymmetric solves are direct-solver territory and sweeps parallelise at the job level |
-| No MUMPS in the wheel | The wheel reports `USE_MUMPS: False` (also `USE_HYPRE`, `USE_PARDISO`, `USE_MKL`), and `inverse="mumps"` raises `SparseMatrix::InverseMatrix: no inverse available for type mumps`. MUMPS needs a source build with MPI, reintroducing the compiler dependency this decision exists to avoid. The desktop path uses UMFPACK or scipy SuperLU (CON-08); the reference COMSOL model used PARDISO, which the wheel does not ship. The engine's code loads PARDISO from pip's `mkl` on Windows and Linux x86-64, which was read and not run (REV-281); MKL is closed, so it is at most an option a user registers (§8.2.53 BC12) |
+| No MUMPS in the wheel | The wheel reports `USE_MUMPS: False` (also `USE_HYPRE`, `USE_PARDISO`, `USE_MKL`), and `inverse="mumps"` raises `SparseMatrix::InverseMatrix: no inverse available for type mumps`. MUMPS needs a source build with MPI, reintroducing the compiler dependency this decision exists to avoid. The desktop path uses UMFPACK or scipy SuperLU (CON-08); the reference COMSOL model used PARDISO, which the wheel does not ship. The engine loads PARDISO from pip's `mkl` on Windows and Linux x86-64; on QR-07's whole solve, on four threads against UMFPACK's BLAS on one, it takes 0.54 times UMFPACK's time at 1.26 times its peak, the quantities equal to 2.9 × 10⁻¹³ (NUM-21's NOTE; REV-281; RUL-7.16-4). MKL is closed, so it is at most an option a user registers (§8.2.53 BC12) |
 | Direct-solver performance | Whether UMFPACK factorises the coupled five-field system at production mesh size in acceptable time and memory is a Phase 0 exit criterion (§8.2, QR-07) |
 | 3D phase | Mitigations in order: prototype 3D scaling before committing; route parallel solves through ngsPETSc to reach PETSc fieldsplit and AMG; if 3D scaling proves fatal, add a DOLFINx backend for HPC only, through the interface shape of §5.4.1, taking EchemFEM (LLNL, MIT, Firedrake) as the reference implementation of SUPG-stabilised Nernst–Planck |
 
@@ -68,26 +68,36 @@ constraint applies.
 Consequences: BSD-3 maximises adoption where both academic and industrial reuse matter and matches
 the scientific Python stack. Dependencies are compatible: NGSolve and Netgen LGPL-2.1 (dynamic
 linking), MDAnalysis LGPLv3, PDB2PQR BSD, APBS BSD-3, scikit-image BSD-3, Shapely BSD-3, meshio
-MIT, NiceGUI MIT, FastAPI BSD-3. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
+MIT, NiceGUI MIT, FastAPI BSD-3; the rebuilt front end's are in ADR-004's NOTE. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
 pointing at the Nanoscale paper and the software DOI (CON-14).
 
 #### ADR-004 Graphical interface
 
-Decision (§8.2.12 M3; §8.2.30 AF4): a browser workbench, NiceGUI on FastAPI in `gui/web/`,
-distributed as the `gui` extra (§8.2.17 S17). A background solver process communicates over a
-queue, so the interface stays responsive and shows live convergence.
+Decision (§8.2.12 M3; §8.2.30 AF4; RUL-P8.2-10): a browser workbench on FastAPI, distributed as the
+`gui` extra (§8.2.17 S17). Its front end is NiceGUI in `gui/web/` until Phase 8 rebuilds it, and from
+that rebuild the project's own thin platform of the NOTE on the front end rebuilt. From the merge of
+the rebuilt frame, `nanopnp gui` opens the rebuilt workbench and `nanopnp gui --classic` today's, until
+the package that removes today's shell (RUL-P8.3-1). A background solver
+process communicates over a queue, so the interface stays responsive and shows live convergence.
 
 | Alternative | Assessment |
 |---|---|
 | A PySide6 (Qt) desktop shell | Superseded: the shell of Phases 1 to 4, removed at WP5.27 for the browser workbench (§8.2.12 M3; §8.2.17 S12, S17) |
 | PyQt6 shell | Rejected: GPL-3 only |
 | Local web application: FastAPI plus browser frontend wrapped in `pywebview` | Chosen for Phase 5 as the decision above, without `pywebview` (§8.2.12 M3; the desktop-wrapper NOTE) |
+| The rebuilt front end on JupyterLab's application framework, under a shell of the project's own | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): it passed every check of the second spike, and carried notebook, kernel and collaboration code that never ran, held the shell at React 18, shipped a dependency with a moderate advisory and asked a plugin's author for its builder and metadata. It stays the way out: the same plugin source ran on it with a 13-line wrapper ([the kit's report](../../docs/design/spike/kit-report.md)) |
+| The rebuilt front end on NiceGUI, or on Kitware's trame | Rejected on 4 December 2026 (RUL-P8.2-3, RUL-P8.2-10): NiceGUI has no docking and no plugins loaded at run time, one company behind it and a breaking major release a year; trame bundles its libraries one or two major versions behind |
 | Defer the interface to a terminal phase | Rejected on two failure modes: an interface bolted on at the end exposes the API's accidental structure rather than the user's workflow, and a nine-month gap before any non-programmer touches the tool is a nine-month gap in shaping feedback |
 
 NOTE (packaging). The workbench SHALL be distributed as the package with its `gui` extra, installed
 by one documented `uv` command, with no bundle (§8.2.17 S12). Its front end SHALL ship prebuilt inside
 the wheel, so no user builds it (CON-07), and the shipped renderer SHALL stay an unmodified, separate
-file (CON-09). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
+file (CON-09). The rebuilt front end's built files SHALL NOT be committed: the repository holds their
+sources, CI builds them into the wheel that each release attaches, a release SHALL fail where its
+wheel lacks them, and the documented install of the
+workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
+where Node has built it, and without its built files `nanopnp gui` SHALL say that the front end is not
+built and name the command that builds it, `uv run just web` (RUL-P8.3-3; WP8.03). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
 naming the payload: NGSolve and Netgen meshing a square, and a server child serving the shipped
 renderer, compared by its bytes; MDAnalysis and gemmi reading a structure, scikit-image's contour
 extraction and Shapely's polygon checks through GEOS, and Gmsh where its extra is installed; PDB2PQR
@@ -114,20 +124,111 @@ processes when its standard input closes or it receives an interrupt or terminat
 SHALL refuse a request whose `Host` is not a loopback name, and one that carries neither the
 per-launch token of the address it printed nor the cookie that token sets.
 
-NOTE (the front end, v0.6). The workbench's front end SHALL be written in Python with NiceGUI, on the
+NOTE (the background server, v0.9; RUL-8.04-4; WB-69). From WP8.04, `nanopnp gui --detach` SHALL start
+the server apart from its terminal, on the loopback interface, and return once the server is ready,
+printing its address; closing the terminal SHALL leave it running. While it runs, a file of the user's
+own, readable by the user alone, SHALL name its address, its per-launch token, its process and that
+process's start time, and `nanopnp gui` SHALL open that address rather than start a second server. Where
+the record's own process, the same by its start time, runs but does not answer, `nanopnp gui` SHALL
+refuse, naming its address and `nanopnp gui --stop`, rather than start a second server; a record whose
+process has ended, or whose process id another process now holds, SHALL be dropped. `nanopnp gui --stop`
+SHALL end it, stopping its builds and their child processes as an interrupt does, and *Quit* in its page
+SHALL do the same; closing the page SHALL leave it running. A server that does not stop within the
+stop's wait SHALL be ended by force, and no process whose start time is not the record's SHALL be
+signalled. The loopback, `Host` and token rules of the
+desktop-wrapper NOTE bind it; the stop on a closed standard input binds a server not detached. Another
+computer SHALL reach it only through a channel of the user's own that forwards its loopback port, such as
+`ssh -L <port>:localhost:<port>`, and the server SHALL accept the `Host` `localhost:<port>` that such a
+channel presents. A login, a relay or a listening interface beyond the loopback of the workbench's own,
+and several people on one server, stay not precluded and not built: they need a hosted service, logins
+and encryption.
+
+NOTE (the front end, v0.6; from Phase 8's rebuild, its (r, z) views and 3D views are drawn by vtk.js through WebGL and Plotly keeps every plot of y against x, WB-57 amended by RUL-8.02-3). The workbench's front end SHALL be written in Python with NiceGUI, on the
 FastAPI server of the desktop-wrapper NOTE; it has no build step, and NiceGUI's own Vue layer ships
 prebuilt (CON-07). JavaScript SHALL be the bridge to a renderer and nothing else. The renderers are Mol*
-for the molecule, as its unmodified standalone bundle served as separate files (CON-09), and, from the tree of results' package (WP5.22 before §8.2.47 AW1; Phase 8's since
-§8.2.53 BC7),
-Plotly (plotly.js, MIT) as NiceGUI ships it, unmodified, for every plot of y against x and every (r, z) view:
-maps, meshes, drawings and the field turned about the axis, each axis linear or logarithmic, a
+for the molecule, as its unmodified standalone bundle served as separate files (CON-09), and, in the rebuilt front end from its shared views' package, WP8.05 (the tree of results' package before
+RUL-P8.3-4; WP5.22 before §8.2.47 AW1), vtk.js for every (r, z) view, maps, meshes, drawings and the field
+turned about the axis, and Plotly (plotly.js, MIT), from its own release, for every plot of y against x, each
+axis linear or logarithmic, a
 square-root axis drawn as its root with ticks in its own units, its range typed by the user (WB-57,
-restating §8.2.45 AU1). Until that package lands, `webgui` draws meshes and fields (VER-44), a canvas the
+restating §8.2.45 AU1; RUL-8.02-3). In this shell, until WP8.13 removes it (RUL-P8.3-1), `webgui` draws meshes and fields (VER-44), a canvas the
 (r, z) maps, and uPlot 1.6.32 (MIT), vendored unmodified as separate files beside Mol* and KaTeX
 (CON-09), every plot of y against x. A call
 that starts the viewer from Python SHALL pass a timeout longer than the viewer's start, and a screen SHALL
 set `data-screen-ready` only when its viewer has built and drawn once. The author chose NiceGUI over
-a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4).
+a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4). This
+NOTE binds the shell in `gui/web/` until Phase 8's rebuild replaces it.
+
+NOTE (the front end rebuilt, v0.9; RUL-P8.2-1 to RUL-P8.2-10, RUL-P8.2-13). From Phase 8's rebuild the workbench's
+front end SHALL be the project's own thin platform, written in TypeScript beside the server and the
+library in Python: a shell in React whose controls are React Aria Components (Apache-2.0); Lumino's dock
+and command registry (`@lumino/widgets`, `@lumino/commands`, BSD-3) for the workspace and the commands;
+and a plugin loader, a state for each browser tab and the workspace's glue, which the project writes and
+keeps. The author chose it for about five years of upkeep by sessions, ranking a solid upstream first
+among the candidates that met CON-09, CON-07, the design document and QR-16
+([the kit's report](../../docs/design/spike/kit-report.md)). The trial of §8.1's Phase 8 gate confirmed it on
+5 December 2026: fifteen of its seventeen marks passed, and on the two misses, both of the chart library,
+the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
+
+- **Plugins.** The shell SHALL draw no view of its own. A view, a renderer or a suite is a plugin: one
+  installable Python package that carries its Python side, registered through the one registrar of §5.5,
+  and its front-end files, prebuilt (CON-07), which the server serves from its own origin. The installed
+  workbench SHALL discover the plugins at start and load each in the browser as a plain ES module, and
+  its own suites SHALL ship that way; installing a plugin SHALL change no file of the workbench. A plugin
+  is handed a panel and one interface, for data, commands, the selection, the theme, its tools and notices,
+  and MAY be written with any framework or none. The workbench draws a plugin's values in its one form, each
+  field with its unit, default, changed mark, reset and refusal, and the names `frame`, `app` and `workspace`
+  are its own: a plugin installed under one is refused (WP8.04). A suite's tool MAY be served: it names a
+  read and a write of its plugin's Python side, the read builds the tool's form for an item, the workbench
+  draws it and sends each value, reset and action through the write, naming the project's folder. The form
+  holds fields, which may be unset, held with a reason, hinted or set aside, tables of rows, notes with their
+  actions, and sentences whose mathematics the workbench sets with KaTeX. A tool names its item paths and
+  its views with their subjects; each tool of the shown suite is a row under each item of its kind in the
+  tree, and selecting it brings its views forward (WB-75; RUL-8.06-1). The view kind `table` draws a scene's
+  table, and a map's marks carry a context its writes send back (WP8.06). A served tool MAY name a read of its
+  item's tools' states, each drawn on its row with a word and, while it builds, a bar, and a form's action MAY be
+  primary or held with its reason; a map's marks MAY hold handles, each a segment moved along its axis by the
+  pointer, the arrow keys or a click, whose position the opening plugin's write turns into a value (WP8.07). A field MAY take a file, chosen on the server's computer in the frame's browser or sent from the user's inside the write; a read MAY answer with a text; a write MAY name the item the workbench then selects; a view MAY open beside another, in a second area; and the molecule's residues and a table's rows MAY be picked, each pick written through the opening plugin's write (WP8.08). A served tool MAY name a write the workbench sends when its row is selected; a form's action MAY name a question the workbench asks before it writes; each of a tool's views named beside MAY open in an area of its own; a molecule's scene MAY name switches, each written through the opening plugin's write, and keys to its colours; and an outline's vertex MAY be chosen, inserted and removed, each written so (WP8.09). A served write's answer MAY name, beside the item to select, the tool whose suite and row the workbench then shows; a queue's entry MAY name the tool its line opens, whose write for a row selected then receives the entry's number; and the workbench's commands show a named tool under an item and put a question to the user for a plugin's view (WP8.10). The interface SHALL carry a version, which is 0 and stays 0 until
+  v1.0 (§2.7's Versioning NOTE; RUL-7.07-3), and a plugin that fails to
+  load, throws when it starts or was written for another version SHALL be refused and named while the
+  others load; what a refused plugin registered before it failed SHALL be removed. The page reaches the
+  server by five routes and no other: the plugins' listing, a plugin's files, a named read, a named
+  write, and one stream of events that names what a write changed. A plugin's Python side is its named
+  reads and writes, and it adds no route (WP8.03). The workbench's own plugin `views` SHALL offer the map
+  of the (r, z) plane, the plot, the molecule and the equations as view kinds that any plugin opens over a
+  read of its own, named in the view's subject; the read returns a scene, whose layouts the guide states
+  and the interface's version covers, and what a user moves in a view is written through the opening
+  plugin's named writes (WP8.05). The workbench SHALL name each view's panel from the
+  title its kind returns and describe it from the keys its kind states; the guide states a view's
+  accessibility duty, a keyboard path for each action a pointer takes and a name and a role for each
+  control, and no plugin is refused on it (RUL-8.03-2). From v0.9 the interface is documented for
+  others, in the guide, with a working example plugin, written in TypeScript and built with the tools
+  the workbench's own plugins are built with (RUL-8.03-1), that the gate builds apart and loads
+  (VER-101); it MAY change until v1.0, each break listed with its
+  migration in `CHANGELOG.md` (§8.2.6 F4; RUL-P8.3-6). Keeping a version of it stable is not built
+  before the author asks.
+- **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
+  view (WB-57; RUL-8.02-3) and Mol* the molecule, each inside a plugin, at a pinned release, and loaded
+  when the first view that draws with it opens (WP8.05). KaTeX sets every formula, the equations' among
+  them, and is the host's, loaded at the first formula a page shows (WP8.06). The dock
+  keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
+  and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
+  is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
+  SHALL compute no physical number (QR-13): a view shows a number as the text the server wrote, colours by
+  the table and the range the server sent, and computes alone the positions on the screen and the ticks of
+  an axis (WP8.05).
+- **Dependencies.** A dependency of the front end SHALL meet CON-09. A gap in one, an accessibility gap
+  among them, is closed through its own options first, and else by a contribution upstream or a patch
+  the project keeps as a file and sends upstream; a file under the LGPL or the MPL stays unmodified.
+- **Not precluded, and not built before the author asks:** a server on another machine and several
+  people on one server, so the front end SHALL reach its server through one interface;
+  a script or an assistant that drives the workbench, so every action SHALL be a named command; a view
+  hosted in a Jupyter notebook; the desktop wrapper of its NOTE; the exchange of files with other tools;
+  and 3D views with animation, which wait for a 3D case the library solves for a user (N4).
+
+The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's. The
+packaging NOTE's clause on the shipped renderer is the field viewer's, `webgui` under the LGPL, which
+leaves with today's shell; the **Dependencies** rule above governs every other file of the front end.
 
 #### ADR-005 Three levels of pluggability
 

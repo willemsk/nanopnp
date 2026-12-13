@@ -1,6 +1,7 @@
 """VER-12 and VER-13 (with NUM-06, NUM-25): Poisson-Boltzmann against closed forms."""
 
 import math
+from collections.abc import Callable
 from itertools import pairwise
 
 import ngsolve as ngs
@@ -40,7 +41,9 @@ def _weighted_error(
     return error / scale
 
 
-def test_ver13_debye_huckel_in_a_cylinder() -> None:
+def test_ver13_debye_huckel_in_a_cylinder(
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
     radius, length, lam, zeta = 2.0, 4.0, 0.5, 1.0
     samples = np.linspace(0.0, radius, 201)
     exact = zeta * i0(samples / lam) / i0(radius / lam)
@@ -59,8 +62,10 @@ def test_ver13_debye_huckel_in_a_cylinder() -> None:
         )[0]
         errors.append(_weighted_error(solution, exact, samples, weights, mesh, 0.5 * length))
 
-    assert errors[-1] < 5e-5, f"finest-mesh error {errors[-1]:.3g} is too large"
     rates = [math.log2(coarse / fine) for coarse, fine in pairwise(errors)]
+    ledger("VER-13", "phi error", "error", errors[-1], 5e-5)
+    ledger("VER-13", "phi order", "order", min(rates), 2.5)
+    assert errors[-1] < 5e-5, f"finest-mesh error {errors[-1]:.3g} is too large"
     assert min(rates) > 2.5, f"observed convergence rates {rates} fall short of P2"
 
 
@@ -89,7 +94,9 @@ def test_ver13_axis_condition_is_natural_not_dirichlet() -> None:
     assert pinned(mesh(0.0, 2.0)) == pytest.approx(0.0, abs=1e-12)
 
 
-def test_ver12_gouy_chapman_profile() -> None:
+def test_ver12_gouy_chapman_profile(
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
     concentration_M = 0.1
     lam = debye_length_nm(concentration_M)
     width, zeta = 20.0 * lam, 2.0
@@ -110,13 +117,17 @@ def test_ver12_gouy_chapman_profile() -> None:
         )[0]
         errors.append(_weighted_error(solution, exact, samples, weights, mesh, 0.5 * lam))
 
-    assert errors[-1] < 1e-5, f"finest-mesh error {errors[-1]:.3g} is too large"
     rates = [math.log2(coarse / fine) for coarse, fine in pairwise(errors)]
+    ledger("VER-12", "phi error", "error", errors[-1], 1e-5)
+    ledger("VER-12", "phi order", "order", min(rates), 2.5)
+    assert errors[-1] < 1e-5, f"finest-mesh error {errors[-1]:.3g} is too large"
     assert min(rates) > 2.5, f"observed convergence rates {rates} fall short of P2"
 
 
 # NUM-25
-def test_ver12_grahame_surface_charge() -> None:
+def test_ver12_grahame_surface_charge(
+    ledger: Callable[[str, str, str, float, float], None],
+) -> None:
     concentration_M, zeta = 0.1, 2.0
     lam = debye_length_nm(concentration_M)
     height_nm = lam
@@ -150,5 +161,6 @@ def test_ver12_grahame_surface_charge() -> None:
     flux = boundary_reaction_flux(residual, solution, "wall")
     computed = permittivity * thermal_voltage() * (flux / height_nm) * 1e9
 
+    ledger("VER-12", "surface charge", "error", abs(computed - grahame) / abs(grahame), 1e-4)
     assert computed == pytest.approx(grahame, rel=1e-4)
     assert computed > 0.0, "a positive wall potential implies a positive surface charge"

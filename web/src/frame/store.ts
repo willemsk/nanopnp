@@ -1,0 +1,311 @@
+// The frame's store: what the frame's plugin on the server reads, kept here and read again when a write
+// names its topic. The page polls nothing: it reads once at the start and after each topic.
+
+import { useSyncExternalStore } from "react";
+import { notices } from "../platform/notices";
+import { Refused, server } from "../platform/server";
+
+export interface Item {
+  name: string;
+  changed: boolean;
+  refused: boolean;
+}
+
+export interface ProjectView {
+  name: string | null;
+  root: string | null;
+  version: string;
+  items: Record<string, Item[]>;
+  current: string | null;
+  recent: string[];
+}
+
+export interface Problem {
+  item: string | null;
+  path: string | null;
+  message: string;
+  suite: string | null;
+  /** The path's field as the forms label it; null where the problem names no path. */
+  label: string | null;
+  /** The item whose form holds the path: for a study's problem on a model's path, that model. */
+  target: string | null;
+}
+
+export interface Change {
+  path: string;
+  kind: "value" | "override";
+  owner: string;
+  value: string;
+  default: string;
+  /** The path's field as the forms label it. */
+  label: string;
+  /** The item whose form holds the value: for a study's value its model sets, that model. */
+  target: string;
+}
+
+export interface ChangedItem {
+  item: string;
+  changes: Change[] | null;
+}
+
+export interface Entry {
+  number: number;
+  label: string;
+  status: string;
+  /** Why a failed entry ended: a check `refused` it, a `fault`, or it was `dropped`; null for any other. */
+  cause: "refused" | "fault" | "dropped" | null;
+  suite: string;
+  study: string;
+  progress: string;
+  /** When the log last said something of it, in seconds since the epoch. */
+  time: number | null;
+  /** The project item it builds or runs, `<kind>/<name>`; empty where it names none. */
+  item: string;
+  /** A finished run's folder, relative to the project's; empty where it has none. */
+  result: string;
+  /** The tool, `<plugin>:<noun>`, the entry's line opens under its item; empty where the line selects the item alone. */
+  tool: string;
+}
+
+export interface QueueView {
+  entries: Entry[];
+  status: string;
+}
+
+export interface Line {
+  number: number;
+  time: number;
+  entry: number | null;
+  text: string;
+}
+
+export interface SettingView {
+  id: string;
+  section: string;
+  section_title: string;
+  title: string;
+  description: string;
+  scope: "user" | "project" | "both";
+  applies: string;
+  default: unknown;
+  value: unknown;
+  source: "user" | "project" | "default";
+  choices: Record<string, string> | null;
+  /** The ids of the glossary's terms its description uses, each marked where it reads. */
+  terms: string[];
+}
+
+export interface GlossaryTerm {
+  id: string;
+  name: string;
+  meaning: string;
+}
+
+export interface FrameSizes {
+  rail_px: number;
+  bottom_px: number;
+  properties_px: number;
+  rail_folded: boolean;
+  bottom_folded: boolean;
+  bottom_tab: "queue" | "log" | "problems" | "changes";
+}
+
+export type Dialog =
+  | null
+  | "settings"
+  | "palette"
+  | "help"
+  | "open-project"
+  | "new-project"
+  | "new-study"
+  | "import-case"
+  | "export"
+  | "quit"
+  | "confirm"
+  | "file";
+
+/** The question a `confirm` dialog puts before an action that changes the project on disk (WCAG 2.2 3.3.4). */
+export interface Asking {
+  title: string;
+  text: string;
+  /** The confirming button's word, as `Reset`. */
+  action: string;
+  run: () => void | Promise<void>;
+  /** Whether the caller asked already, so that the action runs at once. */
+  asked?: boolean;
+  /** Called where the question is cancelled, so that a caller waiting on the answer hears it. */
+  cancel?: () => void;
+}
+
+/** What the `file` dialog chooses for a form's file field: its label, its suffixes, its folder and what takes the path. */
+export interface Choosing {
+  label: string;
+  accepts?: string[];
+  folder?: string;
+  choose: (path: string) => void;
+}
+
+export interface FrameState {
+  project: ProjectView | null;
+  problems: Problem[];
+  changes: ChangedItem[];
+  queue: QueueView;
+  log: Line[];
+  settings: SettingView[];
+  glossary: GlossaryTerm[];
+  frame: FrameSizes;
+  suite: string;
+  /** The tool selected in the tree under the selected item, by its id; null for the item's first tool. */
+  tool: string | null;
+  /** Whether the tree and the form show the changed values alone (WB-36). */
+  changedOnly: boolean;
+  dialog: Dialog;
+  /** The question the `confirm` dialog shows. */
+  asking: Asking | null;
+  /** The file field the `file` dialog chooses for. */
+  choosing: Choosing | null;
+  /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
+  opening: string;
+}
+
+export const FRAME_DEFAULTS: FrameSizes = {
+  rail_px: 240,
+  bottom_px: 280,
+  properties_px: 280,
+  rail_folded: false,
+  bottom_folded: true,
+  bottom_tab: "queue",
+};
+
+const OWNER = "frame";
+
+/** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
+const PROJECT_WRITES = new Set(["setting", "workspace", "import-case", "new-study", "export", "reset", "open-item"]);
+
+// The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
+// The server holds one project for every tab, and refuses a project's write from a page that laid out another.
+let laidOut: string | null | undefined;
+
+let current: FrameState = {
+  project: null,
+  problems: [],
+  changes: [],
+  queue: { entries: [], status: "Queue empty" },
+  log: [],
+  settings: [],
+  glossary: [],
+  frame: { ...FRAME_DEFAULTS },
+  suite: "molecular",
+  tool: null,
+  changedOnly: false,
+  dialog: null,
+  asking: null,
+  choosing: null,
+  opening: "",
+};
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<FrameState>): void {
+  current = { ...current, ...patch };
+  for (const listener of [...listeners]) listener();
+}
+
+const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
+  server.read<T>(OWNER, name, parameters);
+
+/** A project's write refused because the server holds another project than the page laid out; a notice told why. */
+export class Stale extends Refused {}
+
+// Whether the server holds another project than this page laid out; a failed read says it does not.
+const stale = async (): Promise<boolean> =>
+  read<ProjectView>("project").then(
+    (now) => now.root !== laidOut,
+    () => false,
+  );
+
+export const store = {
+  get: (): FrameState => current,
+  set,
+  subscribe(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+
+  async project(): Promise<void> {
+    const project = await read<ProjectView>("project");
+    if (laidOut === undefined) laidOut = project.root;
+    set({ project });
+  },
+
+  /** The folder of the project this page laid out, null where it laid out none. */
+  laidOut: (): string | null => laidOut ?? null,
+  async problems(): Promise<void> {
+    set({ problems: await read<Problem[]>("problems") });
+  },
+  async changes(): Promise<void> {
+    set({ changes: await read<ChangedItem[]>("changes") });
+  },
+  async queue(): Promise<void> {
+    set({ queue: await read<QueueView>("queue") });
+  },
+  async log(): Promise<void> {
+    const { lines } = await read<{ lines: Line[]; next: number }>("log", { after: current.log.length });
+    // Two reads may overlap, each from the same line: a line is kept once, by its number.
+    const fresh = lines.filter((line) => line.number >= current.log.length);
+    if (fresh.length > 0) set({ log: [...current.log, ...fresh] });
+  },
+  async settings(): Promise<void> {
+    set({ settings: await read<SettingView[]>("settings") });
+  },
+  async glossary(): Promise<void> {
+    set({ glossary: await read<GlossaryTerm[]>("glossary") });
+  },
+
+  /** Read everything once, then again on each topic a write names. */
+  async start(): Promise<void> {
+    const topics: Record<string, () => Promise<void>> = {
+      "frame:project": store.project,
+      "frame:problems": store.problems,
+      "frame:changes": store.changes,
+      "frame:queue": store.queue,
+      "frame:log": store.log,
+      "frame:settings": store.settings,
+    };
+    for (const [topic, again] of Object.entries(topics)) {
+      server.on(topic, () => void again().catch((error: unknown) => console.error(`${topic} failed`, error)));
+    }
+    await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
+  },
+
+  /**
+   * Call a write of the frame's plugin; one that acts on the project names the project this page laid out. Where the
+   * server refuses it for holding another, a notice says so wherever the write came from, with the reload that lays
+   * out the project held, and the write fails with {@link Stale}.
+   */
+  async write<T>(name: string, values: Record<string, unknown> = {}): Promise<T> {
+    if (!PROJECT_WRITES.has(name)) return server.write<T>(OWNER, name, values);
+    try {
+      return await server.write<T>(OWNER, name, { ...values, root: laidOut ?? null });
+    } catch (error) {
+      if (!(error instanceof Refused) || !(await stale())) throw error;
+      notices.notify(OWNER, error.refusal, { label: "Reload", command: "app:reload" });
+      throw new Stale(error.refusal);
+    }
+  },
+
+  /** A setting's value, or its default where the settings are not read yet. */
+  setting(id: string): unknown {
+    return current.settings.find((each) => each.id === id)?.value;
+  },
+
+  /**
+   * Run an action that changes the project or the layout, first asking where the setting *Ask before resetting or
+   * quitting* (`confirm`) is on, as it is by default and before the settings are read.
+   */
+  askFirst(asking: Asking): void {
+    if (asking.asked || store.setting("confirm") === false) void Promise.resolve(asking.run()).catch(() => undefined);
+    else set({ dialog: "confirm", asking });
+  },
+};
+
+export const useFrame = (): FrameState => useSyncExternalStore(store.subscribe, store.get);

@@ -1,31 +1,26 @@
-# Notebooks
+# Interactive notebooks
 
-This page lists the six interactive notebooks that ship with the repository and says how to run them.
+`nanopnp` ships six interactive [marimo](https://marimo.io) notebooks in the repository's
+`notebooks/` directory. They require the `notebook` extra (which installs both `plot` and `marimo`)
+and share a single artefact store at `notebooks/.store` unless `$NANOPNP_STORE` overrides it, so
+stages computed in one notebook are reused automatically by later notebooks.
 
-The notebooks are [marimo](https://marimo.io) documents in the `notebooks/` directory of the repository. They
-need the `notebook` extra, which brings in `plot` and marimo. They share one store, `notebooks/.store`, unless
-`$NANOPNP_STORE` names another. This site lists them and does not render them.
-
-| Notebook | What it shows | README |
+| Notebook | What it explores | README |
 |---|---|---|
-| `01-geometry` | The 2WCD pore taken through the geometry stages, from the structure to the mesh, with the contour and the mesh size set by sliders. | [01-geometry](https://github.com/willemsk/nanopnp/blob/main/notebooks/01-geometry/README.md) |
-| `02-charge` | The same pore protonated and charged, with the deposited charge on the mesh and the electrolyte's correction functions. | [02-charge](https://github.com/willemsk/nanopnp/blob/main/notebooks/02-charge/README.md) |
-| `03-solve` | A charged cylindrical pore built with `Case.cylinder(...)` and solved, with its fields, profiles and quantities of interest. | [03-solve](https://github.com/willemsk/nanopnp/blob/main/notebooks/03-solve/README.md) |
-| `04-sweep` | A charged cylindrical pore solved at several biases with one `session.sweep(...)` call, with its rectification ratio. | [04-sweep](https://github.com/willemsk/nanopnp/blob/main/notebooks/04-sweep/README.md) |
-| `05-cylinder` | A cylindrical pore end to end: its mesh, its solve, its profiles and its I-V sweep. | [05-cylinder](https://github.com/willemsk/nanopnp/blob/main/notebooks/05-cylinder/README.md) |
-| `06-2wcd` | The 2WCD pore taken from the PDB entry to a solve, with the figures of every stage and the solved fields. | [06-2wcd](https://github.com/willemsk/nanopnp/blob/main/notebooks/06-2wcd/README.md) |
+| `01-geometry` | Taking ClyA (`2WCD`) through the geometry pipeline with interactive sliders for contour isolevel and mesh size | [01-geometry](https://github.com/willemsk/nanopnp/blob/main/notebooks/01-geometry/README.md) |
+| `02-charge` | Protonating `2WCD`, inspecting deposited fixed charges on the mesh, and visualising ePNP-NS correction curves | [02-charge](https://github.com/willemsk/nanopnp/blob/main/notebooks/02-charge/README.md) |
+| `03-solve` | Building and solving a charged cylindrical pore with `Case.cylinder()`, inspecting 2D fields, cutlines, and outputs | [03-solve](https://github.com/willemsk/nanopnp/blob/main/notebooks/03-solve/README.md) |
+| `04-sweep` | Running a multi-bias I–V sweep with `session.sweep()` and inspecting current rectification | [04-sweep](https://github.com/willemsk/nanopnp/blob/main/notebooks/04-sweep/README.md) |
+| `05-cylinder` | End-to-end cylindrical pore workflow: meshing, single-point solve, spatial profiles, and I–V sweep | [05-cylinder](https://github.com/willemsk/nanopnp/blob/main/notebooks/05-cylinder/README.md) |
+| `06-2wcd` | End-to-end ClyA (`2WCD`) workflow from PDB structure to charged ePNP-NS solve and field visualisations | [06-2wcd](https://github.com/willemsk/nanopnp/blob/main/notebooks/06-2wcd/README.md) |
 
-Each README describes its notebook in full. The README links point to GitHub because
-`notebooks/` lies outside this site.
+## Running a notebook
 
-## Run a notebook
-
-Run both commands from the notebook's directory. In a development checkout, put `uv run` in front of each.
+From inside a notebook's directory (prefix with `uv run` in a git checkout):
 
 ```bash
-python notebook.py
-marimo edit notebook.py
+python notebook.py       # run headless with default parameters
+marimo edit notebook.py  # open interactively in your browser
 ```
 
-The first runs the notebook as a script, headless, with its default settings. The second opens it in the browser
-to work in.
+Each notebook's README on GitHub describes its interactive controls and expected outputs in detail.

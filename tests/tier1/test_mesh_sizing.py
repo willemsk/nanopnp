@@ -25,8 +25,10 @@ from nanopnp.mesh.sizing import (
     WALL_CEILING_NM,
     WallSize,
     case_debye_length_nm,
+    corrected_debye_ratio,
     ionic_strength_M,
     resolve_wall_size,
+    run_debye_record,
 )
 from nanopnp.pipeline.case import (
     load_case,
@@ -195,6 +197,25 @@ def test_wall_sized_at_the_design_concentration_reports_the_runs_own_ratio() -> 
     assert wall.coarser_than_num30 is True
 
 
+# FR-48
+def test_ver53_unequal_reservoirs_size_the_wall_at_the_larger_salt() -> None:
+    # The thinner double layer sets the wall: sized at cis's alone, a saltier trans is coarse.
+    for cis, trans in ((0.5, 3.0), (3.0, 0.5)):
+        document = loads_case(
+            case(cis).replace(
+                f"concentration_M: {cis}\n",
+                f"concentration_M: {cis}\n  trans_concentration_M: {trans}\n",
+            )
+        )
+        assert ionic_strength_M(document) == 3.0
+        assert wall_size(document) == wall_size(loads_case(case(3.0)))
+        resolved = resolve(document)
+        same = resolve(loads_case(case(3.0)))
+        assert run_debye_record(resolved) == run_debye_record(same)
+        wall = wall_size(document)
+        assert corrected_debye_ratio(resolved, wall) == corrected_debye_ratio(same, wall)
+
+
 def test_ver53_the_ionic_strength_weights_valence_squared() -> None:
     document = loads_case(case(0.5))
     assert ionic_strength_M(document) == pytest.approx(0.5)
@@ -227,7 +248,11 @@ def test_ver54_backend_gmsh_resolves_on_any_install() -> None:
 @pytest.mark.parametrize(
     ("extra", "error", "fragment"),
     [
-        ("numerics: {mesh: {boundary_layer: true}}\n", UnsupportedCaseSection, "FR-11"),
+        (
+            "numerics: {mesh: {boundary_layer: true}}\n",
+            UnsupportedCaseSection,
+            "A boundary layer comes after v1.0",
+        ),
         (
             "geometry: {analyte: {shape: sphere, a_nm: 1.0}}\n",
             UnsupportedCaseSection,
@@ -271,6 +296,8 @@ def test_ver53_a_generated_mesh_s_refusals_name_the_key(
     with pytest.raises(error) as caught:
         resolve(loads_case(case(extra=extra)))
     assert fragment in str(caught.value)
+    if "boundary_layer" in extra:
+        assert getattr(caught.value, "rule", ()) == ("FR-11", "§5.2.2")
 
 
 @pytest.mark.parametrize(
@@ -315,7 +342,7 @@ def test_ver53_a_salt_axis_is_a_barrier_only_where_it_moves_the_wall(tmp_path: P
 
 
 def test_ver53_a_salt_point_with_no_wall_size_is_refused_naming_it(tmp_path: Path) -> None:
-    with pytest.raises(SweepPlanError, match=r"electrolyte\.concentration_M': 0\.0.*positive"):
+    with pytest.raises(SweepPlanError, match=r"electrolyte\.concentration_M = 0\.0.*positive"):
         plan_from_document(_sweep(tmp_path, [1.0, 0.0]))
 
 

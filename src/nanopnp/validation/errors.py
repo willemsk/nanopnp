@@ -24,6 +24,16 @@ BUILTIN_EXCEPTIONS: frozenset[str] = frozenset(
     and issubclass(getattr(builtins, name), BaseException)
 )
 
+BUILTIN_BASES: dict[str, tuple[str, str]] = {
+    f"{core_errors.__name__}:{core_errors.RuledValueError.__name__}": (
+        "ValueError",
+        "Pydantic turns a ValueError alone, raised in a validator, into a problem of the "
+        "document, so a validator's refusal that carries its clauses must be one",
+    ),
+}
+"""The classes on the base that may also descend from one built-in, keyed ``module:Class``, with
+that built-in and why."""
+
 EXIT_CONSTANTS: Mapping[str, int] = {
     name: value
     for name, value in vars(core_errors).items()
@@ -100,6 +110,14 @@ BUILTIN_RAISES: dict[str, str] = {
     "geometry/profile.py:_check_simple: ValueError": _LOOP_HELPER,
     "io/case_paths.py:_collect_leaves: NotImplementedError": _UNWALKABLE,
     "io/case_paths.py:_walk_fields: NotImplementedError": _UNWALKABLE,
+    "io/keying.py:_walk: TypeError": "the schema's author marked a field keyed when set with no "
+    "default, under a list or a mapping, or inside another marked field, which no case or caller "
+    "gives",
+    "io/manifest.py:build: ValueError": "a group of the manifest grew a field named stages, "
+    "where the summaries of stages of one's own are filed, a programmer's clash that no case or "
+    "caller value reaches",
+    "io/manifest.py:merged: ValueError": "two stages of the pipeline record one manifest field, or "
+    "two stages share a name, a programmer's clash that no case or caller value reaches",
     "physics/coupled.py:_hoop_of_test: RuntimeError": "the assembler closed the hoop slot of a "
     "geometry without a radial direction, a programmer's broken wiring that no case or caller "
     "value reaches",
@@ -116,16 +134,22 @@ BUILTIN_RAISES: dict[str, str] = {
     "value reaches",
     "validation/modularity.py:_rows: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_relation: ValueError": _MEASUREMENT,
-    "validation/modularity.py:upward_edges: ValueError": _MEASUREMENT,
+    "validation/modularity.py:_refuse_unplaced: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_upward: ValueError": _MEASUREMENT,
     "validation/modularity.py:function_literals: KeyError": _MEASUREMENT,
     "validation/modularity.py:accepted_backend: ValueError": _MEASUREMENT,
     "validation/modularity.py:accepted_term_modules: ValueError": _MEASUREMENT,
-    "validation/modularity.py:tagged_releases: ValueError": _MEASUREMENT,
+    "io/case.py:_names_are_names: ValueError": "the AfterValidator on the type of "
+    "Physics.names, where Pydantic turns a ValueError into its ValidationError and lets any "
+    "other class through",
     "validation/probe.py:_check_disjoint: ValueError": "a helper of the model validator of "
     "ProbeDocument, where Pydantic turns a ValueError into its ValidationError and lets any "
     "other class through",
     "validation/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
+    "process protocol, which reads the code main returns and a bare SystemExit's class",
+    "validation/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
+    "process protocol, which reads the code main returns and a bare SystemExit's class",
+    "validation/paper.py:<module>: SystemExit": "the comparison script's exit through Python's "
     "process protocol, which reads the code main returns and a bare SystemExit's class",
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
@@ -436,7 +460,8 @@ def class_findings(
             return ErrorFinding(error.path, error.line, f"class {error.name}", what)
 
         for parent in error.bases:
-            if parent in BUILTIN_EXCEPTIONS:
+            allowed = BUILTIN_BASES.get(error.key, ("", ""))[0]
+            if parent in BUILTIN_EXCEPTIONS and parent != allowed:
                 found.append(finding(f"descends from the built-in {parent}"))
         if not descends(error):
             found.append(finding(f"does not descend from {BASE[1]}"))
@@ -468,22 +493,42 @@ def _place(finding: ErrorFinding) -> tuple[str, int]:
     return finding.path, finding.line
 
 
-def _raises(index: _Index) -> Iterator[_Raise]:
+@dataclass(frozen=True)
+class _Site:
+    module: str
+    path: str
+    node: ast.AST
+    function: str
+    validator: bool
+    owner: str | None
+
+
+def _walk(index: _Index) -> Iterator[_Site]:
     for name, module in sorted(index.modules.items(), key=lambda item: item[1].path):
-        stack: list[tuple[ast.AST, str, bool]] = [(module.tree, "<module>", False)]
+        stack: list[tuple[ast.AST, str, bool, str | None]] = [
+            (module.tree, "<module>", False, None)
+        ]
         while stack:
-            node, function, validator = stack.pop()
-            if isinstance(node, ast.Raise):
-                yield _Raise(name, module.path, node, function, validator)
+            node, function, validator, owner = stack.pop()
+            yield _Site(name, module.path, node, function, validator, owner)
             for child in ast.iter_child_nodes(node):
                 if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     is_validator = any(
                         _decorator_name(decorator) in VALIDATORS
                         for decorator in child.decorator_list
                     )
-                    stack.append((child, child.name, is_validator))
+                    method_of = owner if isinstance(node, ast.ClassDef) else None
+                    stack.append((child, child.name, is_validator, method_of))
+                elif isinstance(child, ast.ClassDef):
+                    stack.append((child, function, validator, child.name))
                 else:
-                    stack.append((child, function, validator))
+                    stack.append((child, function, validator, owner))
+
+
+def _raises(index: _Index) -> Iterator[_Raise]:
+    for site in _walk(index):
+        if isinstance(site.node, ast.Raise):
+            yield _Raise(site.module, site.path, site.node, site.function, site.validator)
 
 
 def _returns_error(index: _Index, errors: set[Key], module: str, call: ast.Call) -> bool | None:
@@ -612,3 +657,230 @@ def case_path_findings(
             )
         )
     return tuple(sorted(found, key=_place))
+
+
+STYLE_LEFT_OUT: tuple[str, ...] = ("gui/",)
+"""The paths whose texts the style check leaves out but for ``code``: the workbench's, until its
+polish pass."""
+
+ALWAYS_RULES: frozenset[str] = frozenset({"code"})
+"""The rules every path holds, ``STYLE_LEFT_OUT`` included: no text a user reads names a clause."""
+
+_REFUSE_FRAGMENT = (
+    "each raise passes refuse() the middle of a sentence, which refuse() opens with the "
+    "expression and closes with its full stop, so the fragment has neither"
+)
+
+STYLE_EXEMPT: dict[str, str] = {
+    "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
+    "io/expressions.py:_admit: stop": _REFUSE_FRAGMENT,
+}
+"""The texts that must break a counted rule of the style, keyed ``path:function: rule``, each with
+its reason."""
+
+STYLE_RULES: tuple[str, ...] = ("length", "semicolon", "modal", "capital", "stop", "code")
+
+FRAGMENT_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code"})
+"""The rules a keyword fragment of a gate error holds: it stands mid-sentence in a template."""
+
+FRAGMENT_KEYWORDS: frozenset[str] = frozenset(
+    {"criterion", "measured", "threshold", "where", "gate", "quantity", "detail", "location"}
+)
+"""The keyword arguments of the package's error classes whose texts are fragments of a template."""
+
+MAX_WORDS = 25
+
+_LOG_CALLS: frozenset[str] = frozenset({"warning", "error", "exception", "critical"})
+
+_CLI_KEYWORDS: frozenset[str] = frozenset({"help", "description"})
+
+_PRINTF = re.compile(r"%(?:\([^)]*\))?[-#0+]*\d*(?:\.\d+)?[sdirfgeEGxX]")
+
+_SENTENCE_END = re.compile(r"(?<=[.?!])\s+")
+
+_MODAL = re.compile(r"\b(may|might|should|shall|could|would)\b", re.IGNORECASE)
+
+_CODE = re.compile(
+    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+"
+    r"|\b[Ss]ection \d|§|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)"
+)
+
+_NAME_MARKS = frozenset("._/-`0123456789")
+
+_FORMATTED = "{}"
+
+
+def _text_of(node: ast.expr) -> str | None:
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else None
+    if isinstance(node, ast.JoinedStr):
+        parts = []
+        for value in node.values:
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                parts.append(value.value)
+            else:
+                parts.append(_FORMATTED)
+        return "".join(parts)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _text_of(node.left), _text_of(node.right)
+        return None if left is None or right is None else left + right
+    return None
+
+
+def _argument(call: ast.Call, position: int) -> ast.expr | None:
+    if len(call.args) <= position or isinstance(call.args[position], ast.Starred):
+        return None
+    return call.args[position]
+
+
+def _call_name(call: ast.Call) -> str | None:
+    if isinstance(call.func, ast.Attribute):
+        return call.func.attr
+    return call.func.id if isinstance(call.func, ast.Name) else None
+
+
+def _is_super_init(call: ast.Call) -> bool:
+    func = call.func
+    return (
+        isinstance(func, ast.Attribute)
+        and func.attr == "__init__"
+        and isinstance(func.value, ast.Call)
+        and isinstance(func.value.func, ast.Name)
+        and func.value.func.id == "super"
+    )
+
+
+def _raise_text(
+    index: _Index, site: _Site, call: ast.Call, listed: Mapping[str, str]
+) -> ast.expr | None:
+    resolved = index.resolve(call.func, site.module)
+    name = resolved if isinstance(resolved, str) else _class_name(call.func)
+    if f"{site.path}:{site.function}: {name}" in listed:
+        return None
+    return _argument(call, 0)
+
+
+def _call_text(site: _Site, call: ast.Call, errors: set[Key]) -> ast.expr | None:
+    name = _call_name(call)
+    if _is_super_init(call):
+        template = site.function == "__init__" and (site.module, site.owner or "") in errors
+        return _argument(call, 0) if template else None
+    if name in _LOG_CALLS:
+        return _argument(call, 0)
+    if name == "warn" and isinstance(call.func, ast.Attribute):
+        owner = call.func.value
+        return (
+            _argument(call, 0) if isinstance(owner, ast.Name) and owner.id == "warnings" else None
+        )
+    return _argument(call, 1) if name == "_refuse" else None
+
+
+def _meanings(node: ast.Assign | ast.AnnAssign) -> list[ast.expr]:
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    named = any(isinstance(t, ast.Name) and t.id == "EXIT_MEANINGS" for t in targets)
+    return (
+        [v for v in node.value.values if v is not None]
+        if (named and isinstance(node.value, ast.Dict))
+        else []
+    )
+
+
+def _fragments(index: _Index, site: _Site, call: ast.Call, errors: set[Key]) -> list[ast.expr]:
+    resolved = index.resolve(call.func, site.module)
+    if not (isinstance(resolved, tuple) and resolved in errors):
+        return []
+    return [k.value for k in call.keywords if k.arg in FRAGMENT_KEYWORDS]
+
+
+def _texts(
+    index: _Index, errors: set[Key], listed: Mapping[str, str]
+) -> Iterator[tuple[_Site, ast.expr, frozenset[str]]]:
+    every = frozenset(STYLE_RULES)
+    for site in _walk(index):
+        node = site.node
+        found: list[ast.expr | None] = []
+        fragments: list[ast.expr] = []
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+            found.append(_raise_text(index, site, node.exc, listed))
+        elif isinstance(node, ast.Call):
+            found.append(_call_text(site, node, errors))
+            fragments = _fragments(index, site, node, errors)
+            if site.path.startswith("cli/"):
+                found.extend(k.value for k in node.keywords if k.arg in _CLI_KEYWORDS)
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            found.extend(_meanings(node))
+        yield from ((site, argument, every) for argument in found if argument is not None)
+        yield from ((site, fragment, FRAGMENT_RULES) for fragment in fragments)
+
+
+def _style_breaks(text: str) -> Iterator[tuple[str, str]]:
+    text = _PRINTF.sub(_FORMATTED, text).replace("%%", "%")
+    sentences = [
+        sentence
+        for line in text.split("\n")
+        for sentence in _SENTENCE_END.split(line.strip())
+        if sentence
+    ]
+    for sentence in sentences:
+        count = len(sentence.split())
+        if count > MAX_WORDS:
+            yield "length", f"a sentence of {count} words, over {MAX_WORDS}: {sentence[:60]!r}"
+    if ";" in text:
+        yield "semicolon", "a semicolon chains two clauses"
+    for word in sorted({found.lower() for found in _MODAL.findall(text)}):
+        yield "modal", f"the modal verb {word!r}"
+    words = text.split()
+    if words:
+        first, last = words[0], words[-1]
+        if not (
+            first[0].isupper()
+            or _FORMATTED in first
+            or "nanopnp" in first
+            or _NAME_MARKS & set(first)
+        ):
+            yield "capital", f"starts with the lower-case word {first!r}"
+        if not (text.rstrip().endswith(".") or _FORMATTED in last):
+            yield "stop", f"ends without a full stop, on {last!r}"
+    for found in _CODE.finditer(text):
+        yield "code", f"{found.group(0)!r} names a clause a user does not know"
+
+
+def text_findings(
+    root: Path | None = None,
+    sources: Mapping[str, str] | None = None,
+    *,
+    exempt: Mapping[str, str] | None = None,
+    listed: Mapping[str, str] | None = None,
+) -> RaiseFindings:
+    """Return each message text that breaks a counted rule of the plain style, and stale rows.
+
+    A text is read at a raise, an error class's template, a parser's ``error``, ``_refuse``, a
+    logged warning or error, ``warnings.warn``, a ``help=`` or ``description=`` of ``cli/`` and
+    ``EXIT_MEANINGS``, where it is a string, an f-string or a ``+`` of them; a formatted value
+    counts as one word. A keyword of ``FRAGMENT_KEYWORDS`` passed to one of the package's error
+    classes is a fragment of its template and holds ``FRAGMENT_RULES`` alone. A break passes
+    where ``exempt`` (``STYLE_EXEMPT`` where it is not given) lists it as ``path:function: rule``.
+    A raise that ``listed`` names (``BUILTIN_RAISES`` where it is not given) is not read. A text
+    under ``STYLE_LEFT_OUT`` holds ``ALWAYS_RULES`` alone.
+    """
+    table = STYLE_EXEMPT if exempt is None else exempt
+    index = _index_of(root, sources)
+    errors = {(error.module, error.name) for error in error_classes(root, sources)}
+    found: list[ErrorFinding] = []
+    matched: set[str] = set()
+    skipped = BUILTIN_RAISES if listed is None else listed
+    for site, node, rules in _texts(index, errors, skipped):
+        held = rules & ALWAYS_RULES if site.path.startswith(STYLE_LEFT_OUT) else rules
+        text = _text_of(node)
+        if text is None:
+            continue
+        for rule, detail in _style_breaks(text):
+            if rule not in held:
+                continue
+            row = f"{site.path}:{site.function}: {rule}"
+            if row in table:
+                matched.add(row)
+                continue
+            found.append(ErrorFinding(site.path, node.lineno, site.function, f"{rule}: {detail}"))
+    stale = tuple(sorted(set(table) - matched))
+    return RaiseFindings(tuple(sorted(found, key=_place)), stale)

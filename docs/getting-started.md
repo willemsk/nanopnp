@@ -1,79 +1,108 @@
 # Getting started
 
-## Install
+## Installation
 
-nanopnp needs Python 3.12 to 3.14 on Linux, macOS or Windows. Every dependency ships as a binary
-wheel, including the NGSolve finite-element library, so no compiler is needed. It is not yet on
-PyPI. Install it from the repository:
+`nanopnp` supports Python 3.12 to 3.14 on Linux, macOS, and Windows. Every dependency—including
+the NGSolve/Netgen finite-element solver—ships as a prebuilt binary wheel, so you do not need a C++
+compiler.
+
+`nanopnp` is not yet published on PyPI. Until then, install the latest release wheel from
+[GitHub Releases](https://github.com/willemsk/nanopnp/releases) using
+[uv](https://docs.astral.sh/uv/):
+
+```bash
+uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
+```
+
+You can also install directly from the repository with `pip`:
 
 ```bash
 pip install "nanopnp @ git+https://github.com/willemsk/nanopnp"
 ```
 
-Six optional extras:
+Note that installing directly from git does not compile the rebuilt workbench front end, so
+`nanopnp gui` will require `--classic` unless you build the front end from a local checkout (see
+[From a checkout](#from-a-checkout) below).
 
-- `structure`, for building a geometry from a protein structure (stages 1 to 4:
-  [Structures and trajectories](guide/structures.md));
-- `gui`, for the browser workbench ([The workbench](guide/workbench.md));
-- `gmsh`, the optional mesher backend, which is GPL-licensed and never needed;
-- `plot`, for the figures of a run ([Outputs and quantities](guide/outputs.md#figures));
-- `notebook`, for the [interactive notebooks](guide/notebooks.md), which adds marimo to `plot`;
-- `examples`, for the worked examples' plots.
+### Optional extras
 
-For example, `pip install "nanopnp[structure,gui] @ git+https://github.com/willemsk/nanopnp"`.
+The default installation provides the solver core. Add any combination of optional extras depending
+on your workflow:
+
+- `structure`: build geometries and charge fields from protein structures or MD trajectories
+  ([Structures and trajectories](guide/structures.md))
+- `gui`: launch the local browser workbench ([The workbench](guide/workbench.md))
+- `plot`: generate Matplotlib figures with `nanopnp plot` and the Python API
+  ([Outputs and quantities](guide/outputs.md#figures))
+- `notebook`: run the [interactive marimo notebooks](guide/notebooks.md) (includes `plot`)
+- `examples`: generate plots for the worked examples (includes `plot`)
+- `gmsh`: optional GPL-2+ Gmsh mesher backend (never needed on the default path)
+
+For example:
+
+```bash
+pip install "nanopnp[structure,gui] @ git+https://github.com/willemsk/nanopnp"
+```
 
 ### From a checkout
 
-A development checkout uses [uv](https://docs.astral.sh/uv/), which installs exactly the locked
-versions the test suite runs against:
+For development or to try the latest rebuilt workbench from source, clone the repository with its
+full git history (so `hatch-vcs` can resolve the version tag) and install with
+[uv](https://docs.astral.sh/uv/):
 
 ```bash
 git clone https://github.com/willemsk/nanopnp
 cd nanopnp
 uv sync --all-extras
+uv run just web
 uv run nanopnp env
 ```
 
-The `gmsh` mesher backend remains in its optional extra (`nanopnp[gmsh]`, included by `uv sync --all-extras`)
-and is never a default end-user dependency (CON-10). On Linux it needs system packages that `uv` cannot
-install; [Choosing the mesher of a generated mesh](guide/meshes.md#choosing-the-mesher-of-a-generated-mesh)
-lists them.
+`uv run just web` compiles the workbench front end and requires [Node.js](https://nodejs.org) 22.12
+or later with `npm` on `PATH`.
 
-In a checkout, put `uv run` in front of every command in this documentation: `uv run nanopnp run
-case.yaml`.
+`uv sync --all-extras` includes the optional `gmsh` extra, which remains unused unless explicitly
+selected. On Linux, Gmsh requires additional system X11/OpenGL libraries; see
+[Choosing the mesher of a generated mesh](guide/meshes.md#choosing-the-mesher-of-a-generated-mesh).
 
-## Check the installation
+When running from a git checkout, prefix commands with `uv run` (for example,
+`uv run nanopnp run case.yaml`).
+
+## Verify your installation
+
+Run:
 
 ```bash
 nanopnp env
 ```
 
-`nanopnp env` prints the version and the Python interpreter. It also prints where the correction
-data files are, and where artefacts will be stored: the directory `$NANOPNP_STORE` names, or
-`nanopnp-store/` in the working directory. `nanopnp --env` is an alias of the same command.
+This prints the installed `nanopnp` version, Python interpreter, location of the bundled electrolyte
+correction files, licence notice, and the active artefact store directory (`$NANOPNP_STORE`, or
+`nanopnp-store/` in your current working directory). `nanopnp --env` is an alias for the same
+command.
 
-## Your first run
+## Your first simulation
 
-[Example 01](_generated/examples/01-quickstart.md) is three commands: run a case, inspect the run,
-and reproduce it. The case declares its own pore, so the run generates the mesh. Copy
-`examples/01-quickstart/` from the repository and run them from inside it. Then read
-[Concepts](guide/concepts.md) for what those three commands did.
+[Example 01](_generated/examples/01-quickstart.md) walks through three commands: running a case,
+inspecting its provenance, and verifying that it reproduces. Because the case defines an idealised
+cylindrical pore directly, `nanopnp` builds the mesh automatically. Copy `examples/01-quickstart/`
+from the repository and run the commands from inside that directory, then read
+[Concepts](guide/concepts.md) to see how the pipeline fits together.
 
-## Where results go
+## Understanding the outputs
 
-A run writes two kinds of output:
+Every run produces two sets of files:
 
-- **The store**, `--store` or `$NANOPNP_STORE`, holds every stage's artefact under its content hash.
-  It is a cache: a second run of the same case, or of a case that shares its upstream stages, is
-  served from it.
-- **The run directory**, `--run-dir`, or `runs/<name>-<hash>/` inside the store, holds the three
-  files that describe one run: `manifest.json`, `case.yaml` and `run.json`. The hash covers the
-  case and the contents of every input file, so a regenerated mesh at the same path gets a new
-  directory.
+- **The artefact store** (`--store` or `$NANOPNP_STORE`) caches each pipeline stage's output under
+  its content hash. Re-running the same case—or a new case that shares upstream stages such as a
+  mesh or charge map—reuses cached stages automatically.
+- **The run directory** (`--run-dir`, defaulting to `runs/<name>-<hash>/` inside the store) holds
+  three self-contained files describing the run: `manifest.json`, `case.yaml`, and `run.json`. The
+  hash covers both the case file and the contents of all referenced inputs, so regenerating a mesh
+  at the same path creates a distinct run directory rather than overwriting an older result.
 
-`nanopnp inspect <run directory>` reads a run back, and `nanopnp reproduce <run directory>`
-re-solves it and checks that every number comes back.
+Use `nanopnp inspect <run-dir>` to review a completed run, and `nanopnp reproduce <run-dir>` to
+re-solve it from scratch and verify every reported quantity.
 
-To write a pore or a mesh of your own, `nanopnp geometry cylinder --help` lists the flags that size the
-pore, and `nanopnp mesh --help` lists the flags that size the mesh; the two sets are separate
-([Meshes](guide/meshes.md)).
+To create standalone idealised pores or meshes from the command line, run
+`nanopnp geometry cylinder --help` and `nanopnp mesh --help` (see [Meshes](guide/meshes.md)).

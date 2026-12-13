@@ -54,7 +54,7 @@ def _pore_case(
         for name in ("diffusivity", "mobility", "viscosity", "permittivity", "density", "steric")
     }
     document: dict[str, object] = {
-        "schema": "nanopnp/case/v0.6",
+        "schema": "nanopnp/case/v0.8",
         "name": "wall-charge",
         "geometry": {
             "pore": {"shape": "cylinder", "radius_nm": radius_nm},
@@ -79,6 +79,7 @@ def _pore_case(
     return document
 
 
+@pytest.mark.ci
 def test_ver77_gauss_balance_in_a_long_charged_lumen(tmp_path: Path) -> None:
     from scipy.integrate import simpson
 

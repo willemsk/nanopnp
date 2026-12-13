@@ -15,7 +15,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import MissingFileError, classify
+from nanopnp.core.errors import InvalidValueError, MissingFileError, classify
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.stages import CancelToken, SolveHook, StageHook
 from nanopnp.io.artefact import SOLUTION_SCHEMA, SWEEP_SCHEMA, Artefact, StageInputs, SweepArtefact
@@ -28,7 +28,9 @@ from nanopnp.sweep.collect import collect
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.forecast import Forecast, forecast
 from nanopnp.sweep.plan import (
+    MESH_ERROR,
     PLAN_FILENAME,
+    SIZE_SCALE,
     Point,
     SweepPlan,
     SweepPlanError,
@@ -49,6 +51,7 @@ __all__ = [
     "SWEEP_FILENAME",
     "Sweep",
     "SweepResult",
+    "mesh_error",
     "plan_sweep",
     "run_plan",
     "run_point",
@@ -155,6 +158,47 @@ def sweep(
     return planned.run(workers=workers)
 
 
+def mesh_error(
+    case: Case,
+    *,
+    session: Session,
+    meshes: int = 4,
+    ratio: float = 1.5,
+    workers: int = 1,
+) -> SweepResult:
+    """Solve ``case`` on its own mesh and finer ones and estimate each quantity's mesh error.
+
+    The ladder is ``numerics.mesh.size_scale`` divided by ``ratio`` to the powers 0 to
+    ``meshes - 1``; the first member is the case's own mesh, whose value the estimate is of.
+
+    Raises
+    ------
+    InvalidValueError
+        Fewer than three meshes, or a ratio under 1.1.
+    """
+    if meshes < 3:
+        raise InvalidValueError(
+            f"The estimate has meshes={meshes}. A mesh-error estimate reads an order from three "
+            "meshes or more."
+        )
+    if not ratio >= 1.1:  # NaN fails too
+        raise InvalidValueError(
+            f"The ladder has ratio={ratio}. A mesh-error ladder needs a ratio of 1.1 or more "
+            "between its meshes, a tenth in h."
+        )
+    outputs = list(case["outputs"] or [])
+    asked = case if MESH_ERROR in outputs else case.with_(outputs=[*outputs, MESH_ERROR])
+    scale = float(case["numerics.mesh.size_scale"])
+    return sweep(
+        asked,
+        session=session,
+        axis=SIZE_SCALE,
+        values=[scale / ratio**k for k in range(meshes)],
+        origin=0,
+        workers=workers,
+    )
+
+
 def plan_sweep(
     case: Case,
     *,
@@ -188,9 +232,9 @@ def plan_sweep(
     relative = _relative_inputs(case)
     if relative:
         raise SweepPlanError(
-            f"case {case.name!r} names {', '.join(relative)} by a relative path; its "
-            "copy in the store would read it against another directory. Load the case from a "
-            "file, or name the input by an absolute path"
+            f"The case {case.name!r} names {', '.join(relative)} by a relative path. Its "
+            "copy in the store reads it against another directory. Load the case from a "
+            "file, or name the input by an absolute path."
         )
     dotted = field_path(axis)
     if dotted.startswith("models.") and case.models_record is not None:
@@ -207,9 +251,9 @@ def plan_sweep(
     ]
     if relative:
         raise SweepPlanError(
-            f"axis {dotted!r} sets {', '.join(relative)} by a relative path; each member's copy "
-            "in the store would read it against another directory. Name the input by an "
-            "absolute path"
+            f"The axis {dotted!r} sets {', '.join(relative)} by a relative path. Each member's "
+            "copy in the store reads it against another directory. Name the input by an "
+            "absolute path."
         )
     name = case.name
     document = {
@@ -415,6 +459,7 @@ def _run_point(
         warm_start=_mapping(solved.get("warm_start")),
         wall_distance=_mapping(solved.get("wall_distance")),
         route_agreement=_route_agreement(qoi),
+        elements=_elements(result.artefacts.get("mesh")) if plan.mesh_error else None,
     )
     member.write(directory / MEMBERS_DIRNAME)
     return member
@@ -422,6 +467,10 @@ def _run_point(
 
 def _mapping(value: Canonicalisable) -> dict[str, Canonicalisable] | None:
     return dict(value) if isinstance(value, Mapping) else None
+
+
+def _elements(mesh: Artefact | None) -> int | None:
+    return None if mesh is None else _count(mesh.summary.get("elements"))
 
 
 def _count(value: Canonicalisable) -> int | None:
@@ -446,7 +495,9 @@ def _failed(
     *,
     cancelled: bool = False,
 ) -> MemberResult:
-    logger.warning("point %d (%s) %s: %s", point.index, point.point_id, type(error).__name__, error)
+    logger.warning(
+        "Point %d (%s) raised %s: %s", point.index, point.point_id, type(error).__name__, error
+    )
     member = MemberResult(
         index=point.index,
         point_id=point.point_id,
@@ -504,7 +555,7 @@ def run_plan(
             if fail_fast and any(member.status != "ok" for member in found):
                 failed = next(member for member in found if member.status != "ok")
                 logger.error(
-                    "stopping: point %d (%s) exited %d",
+                    "The sweep stops: point %d (%s) exited %d.",
                     failed.index,
                     failed.point_id,
                     failed.exit_class,
@@ -518,12 +569,12 @@ def _announce(plan: SweepPlan, session: Session) -> None:
     try:
         found = forecast(plan, store=session.store, stages=session.own_stages)
     except Exception as error:
-        logger.warning("no forecast of the stages this sweep rebuilds: %s", error)
+        logger.warning("There is no forecast of the stages this sweep rebuilds: %s", error)
         return
     builds = ", ".join(f"{count} {name}" for name, count in found.builds.items() if count)
     logger.info("forecast: %s builds of %d point(s)", builds or "no", len(plan.points))
     for line in found.warnings():
-        logger.warning("forecast: %s", line)
+        logger.warning("Forecast: %s", line)
 
 
 @contextmanager
@@ -541,8 +592,8 @@ def _pool(
     plan_path = directory / PLAN_FILENAME
     if not plan_path.is_file():
         raise MissingFileError(
-            f"a parallel sweep runs its workers from {plan_path}, which is not there; "
-            "write the plan into the sweep directory before dispatching it"
+            f"A parallel sweep runs its workers from {plan_path}, which is not there. "
+            "Write the plan into the sweep directory before dispatching it."
         )
     context = multiprocessing.get_context("spawn")
     with context.Pool(processes=workers, initializer=pin_threads) as pool:

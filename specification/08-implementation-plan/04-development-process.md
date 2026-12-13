@@ -43,12 +43,13 @@ named after its unit, a package, a phase's plan or a pull request, and its rulin
 
 * Before a push, `.claude/hooks/gate.sh run` passes on the tree being pushed. The session that pushes
   starts it in the background and waits for it in the same turn, and the push guard refuses a tree
-  it has not passed. A pass of the commit hook never stands in for it. (§7.6; §8.2.11 L2, L3)
+  it has not passed. A pass of the commit hook, which runs no test, never stands in for it. (§7.6;
+  §8.2.11 L3; RUL-p822-1, RUL-p822-2)
 * A prose-only change, one confined to Markdown, the history's holds files (`holds-now.yaml` and each
   record's `*.holds.yaml`) and the workflow under `.claude/`
   but `.claude/scripts/decisions.py`, which a test loads, skips the lock check, `mypy` and the tests
   in the commit hook, the push gate and CI alike; ruff and the records' check still run, and
-  the gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
+  the push gate's `records` tests. `.github/scripts/prose-only.sh` is the one definition. (§7.6; §8.2.56
   BF11)
 * The gate refuses with its reason on standard error and one JSON object carrying the deny
   top-level and as `hookSpecificOutput`, exit 0; failing to print it exits 2. Once a
@@ -87,18 +88,37 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   grounds and asks and one that writes, checks and commits it; each stretch of the implementation
   up to a checkpoint; and the ship. A helper ends with one `HANDBACK` block, and the hand-back ends
   it: it first commits a hand-off note of at most 600 words, and the answer starts a fresh helper of
-  the same agent that reads the note; no helper is resumed (`.claude/workflow/helper.md`). The main
+  the same agent that reads the note; no helper is resumed but a plan helper whose questions are
+  answered, and whose commits are landed, within 4 minutes of its hand-back, while its prompt cache
+  is warm, which the main session resumes with the answers (RUL-p808-2; `.claude/workflow/helper.md`). The main
   session asks the author, passing the questions and the answers on unchanged, starts the review and
-  the agents a helper asks for, holds the pull request's subscription and check-in, and measures. A
-  helper keeps the task list, which the two share, and commits under the commit hook. A helper
-  runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
+  the agents a helper asks for, publishes by default a digest that a helper built and handed back
+  as `PUBLISH`, since a helper has no artifact tool (RUL-8.06-4), reads by default a digest's marks
+  for a helper that handed back `MARKS`, once the author says they are in, and passes the round's
+  rows on unchanged (RUL-8.06-5), and measures. It keeps the task list, which the two share, a task
+  per stage and per work item; a helper sets its own items' tasks and may add tasks for steps of its
+  stretch (RUL-p808-1). No session watches a pull request: none subscribes to its activity or
+  schedules a check-in. A session that waits on one says what for and ends its turn, and the author
+  says when CI has run, when to check, or that it merged (RUL-p821-1). On the pull request, only the
+  owner's new comment or review or their edit of their own is the author's word; another person's
+  new comment or review and `conflicts.yml`'s comment are told to the author and start nothing, and
+  any other comment or edit goes without a word (RUL-p808-3, RUL-p808-4). A helper commits under the
+  commit hook. A helper runs on the 5-minute prompt cache and the main session on the 1-hour one, so a helper waits in the
   foreground on nothing longer than about four minutes: it hands back, the main session lands each
   hand-back's commits with `just land` before it serves it, and runs a longer command a helper hands
-  back; a failed land goes to a fresh `np-builder` with its log. The main session edits nothing and
+  back; a failed land goes to a fresh `np-builder` with its log. The main session asks for each helper
+  and agent in the foreground, which the cloud host does not assure, and waits on each land in the
+  same turn, so that no turn of it ends on a helper's edits or on unpushed commits, which the
+  environment's stop hook turns into another turn;
+  it opens a pull request a helper wrote once the land has pushed, so that its first CI runs on the
+  landed head (RUL-p817-1). Each agent it starts that may commit works in a worktree of its own,
+  based on the main checkout's head, and the main session cherry-picks its commits into that
+  checkout before it lands them and removes the worktree, so the checkout stays clean while an agent
+  runs, in the foreground or not (RUL-p817-2). The main session edits nothing and
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
-  ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11;
-  `.claude/skills/np-carry/`)
+  ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
+  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
@@ -129,8 +149,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   head it read. The author merges it, or says to take it over: `/np-adopt <pr> take` then cherry-picks
   the reviewed commits, their authors kept, onto a chore's branch from `main`, never where a protected
   path is changed, and the chore adds the records and its review fixes what it confirms. Only the
-  owner's comments and reviews are the author's word to a session; any other is reported and never
-  acted on. (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
+  owner's comments and reviews are the author's word to a session; another person's new comment or
+  review is reported and never acted on, and a bot's comment, but `conflicts.yml`'s, or any other edit of a
+  comment starts nothing and goes unreported (RUL-p808-3, RUL-p808-4). (§8.2.49 AY5; §8.2.67 BQ2; the concurrent-development plan, D11, D12;
   `.claude/skills/np-adopt/`; `CONTRIBUTING.md`)
 * A pull request's CI tests on Linux, and a package's `/np-ship` reads no platform leg. `/np-ship phase`
   dispatches `ci.yml` on the close's head and stops while a `platforms` leg on ubuntu, macOS or Windows is
@@ -139,16 +160,31 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `.claude/skills/np-ship/phase.md`)
 * Beside them, `/np-gui <render | review | publish | collect | grill>` renders screens and mockups
   headless, has them reviewed, publishes them for the author's verdicts, collects the verdicts and
-  runs a design round. A render goes to the author as a digest of at most 20 picks, each standing
-  for a group of near-identical shots and saying why it was picked and what to look for; the verdict
-  on a pick holds for its group (the author, at WP5.15's collect). A package that changes a screen uses it. Its `shell` target renders the browser
+  runs a design round. A render goes to the author as a digest of cards: at most 4 feel cards, whole
+  screens for the overall look, and at most 12 change cards, one per change that needs a decision, each
+  a detail card, the part that changed zoomed beside the earlier round's where it has one, or a try
+  card, a behaviour in steps on the page to try. The caps are lifted for the full set, a card per shot,
+  only where the author asks for it, and for mockups, concept boards and choice panels, each published
+  whole. Each card asks one plain question, its identifiers folded beneath it; the author's note comes
+  first, with pins on a feel or detail card's picture; a card's verdict holds for the shots it stands
+  for (the author, at WP5.15's collect; RUL-p782-1). A package that changes a screen uses it. Its `shell` target renders the browser
   workbench in every fixture state, and `nanopnp gui --dev` is the local live loop: it serves the
   workbench and restarts on a change to its source (`CONTRIBUTING.md`). A suite's package opens with its
   tools prototyped over 2WCD's artefacts (Physics, which has no molecule, over example 01's NaCl case) and rendered in their states for the author's verdicts and a
-  design round, then builds them. From WP5.15, `impeccable`, where the host has it, is a tool inside this workflow:
+  design round, then builds them. A package that moves a suite already designed onto the rebuilt front end
+  opens with no such round and ends with a comparison digest, the new screen beside today's, each card
+  marked keep or change: a fault of the move is fixed before the merge, and a new design wish is a review
+  item (RUL-P8.3-5). The digest asks whether the new screen is good, not whether it matches today's: a
+  difference from today's is no fault of the move for that alone. A mark that states a general rule, beyond
+  the screen it was made on, is fixed on that screen in the package; after the package merges, a chore folds
+  the rule into the design document, as a `WB-nn` row, and into the GUI reviewer's checklist, so that a review
+  catches it before the author sees a screen, and sweeps the screens and the messages the package did not
+  touch (RUL-p801-5). Today's workbench is not the reference
+  for the rebuild's look: the frame and a moved suite do not copy a poorly designed part of it, the
+  trial's screens are the starting point, and neither binds a design round (RUL-8.04-1). From WP5.15, `impeccable`, where the host has it, is a tool inside this workflow:
   its critique a second opinion beside the GUI reviewer's, its quality floor read before a screen is
   built; the design document and the tokens stay the authority, and the author's rulings win over its
-  rules. (§8.2.17 S21, S22; §8.2.30 AF4; §8.2.34 AJ6, AJ8; `.claude/skills/np-gui/`)
+  rules. (§8.2.17 S21, S22; §8.2.30 AF4; §8.2.34 AJ6, AJ8; RUL-P8.3-5; RUL-8.04-1; RUL-p801-5; `.claude/skills/np-gui/`)
 * The workflow runs on Claude Code alone, and `.claude/` is its single source; a contributor of
   another tool comes through the outside door above. (§8.2.49 AY5; §8.2.67 BQ2)
 * From Phase 5, a work package is named `WP<phase>.<nn>`, numbered from 01 within its phase
@@ -182,7 +218,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   §8.2.61 BK1, BK2; `.claude/workflow/finish.md`)
 * `just land` runs the push's mechanics in one command: the records' check, the
   documentation build where a source changed, the rebase, the push gate and the push with retries
-  (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*). A main session runs it,
+  (`.claude/scripts/land.sh`; `.claude/workflow/core.md`, *Gate and push*; `.claude/workflow/land.md`). A main session runs it,
   `/np-carry`'s or one that runs a command itself; a helper never does. (§8.2.56 BF1, BF11)
 * `main` takes a pull request only when it is up to date with it. A pull request behind `main` is
   brought up to date with GitHub's *Update branch* button, or with `just land <log> --onto-main` where
@@ -197,9 +233,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   repaired on the author's word, and a session that reads the comment tells the author and starts
   nothing. (§8.2.67 BQ7, BQ9, BQ10; the concurrent-development plan, D10, D17)
 * An implementing session may restructure any code it works with, beyond what its plan names, as long
-  as every test of the push gate passes: Tiers 1 and 2 as a push selects them, without the `nightly`
-  and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the layering
-  guard (VER-61) and the backend guard (VER-65). The nightly run holds the other walks. A change of specified behaviour still edits
+  as every test of the per-push selection passes: Tiers 1 and 2 as a push selects them, without the
+  `nightly` and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the
+  layering guard (VER-61) and the backend guard (VER-65); the push gate runs them but the `ci` tests,
+  which CI's pull-request legs run (RUL-p822-2). The nightly run holds the other walks. A change of specified behaviour still edits
   its clause, and a break of the public surface or the case schema is still listed in `CHANGELOG.md`
   with its migration. The pull request names the restructure. A study package that its plan says
   changes no code changes none. Where a clearer structure and a held number disagree, the more modular and
@@ -225,7 +262,7 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   what could go wrong and how it would be noticed. Its *Your call* gives each decision that waits for
   the author, with a recommendation. The work's cost is in §8.3's units, sessions, agent hours and the
   author's touches, from measured comparable packages; a cost to a user of the program, such as
-  speed or a dependency, is in its own. (§8.2.10 J9; §8.2.37 AM10; `.claude/workflow/author.md`)
+  speed or a dependency, is in its own. (§8.2.10 J9; §8.2.37 AM10; `.claude/workflow/in-brief.md`)
 * A work-package plan is grounded in the code. Its `### Grounding` records, by symbol, what the code
   does today, the call path of the change, the shape of what it reads and writes, every variant of its
   input, the registry and layering rows it adds, and how each test gets the object it checks. The plan
@@ -244,20 +281,32 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
   merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
   concurrent-development plan, D9; RUL-P6.19-4)
+* A build may run in two lanes. Before a work package is planned, `/np-plan wp` and `/np-carry` ask
+  the author, beside the planning model, whether its build runs in parallel lanes where they pay;
+  `/np-chore` asks before its change where it will touch `src/` or `tests/`. On that answer the
+  planner, or the chore's session, splits the items into at most two lanes only where no file is
+  written by both, neither reads what the other adds, each lane's checks run inside it and none asks
+  the author, and only where its estimate from measured comparable packages saves at least 30
+  minutes and a quarter of the serial build; the plan's `Lanes` row gives both estimates, or says why
+  it stays serial. Each lane is built by an `np-builder` in its own worktree, both at once, which
+  commits one commit per item and ticks nothing; the join cherry-picks the lanes in the plan's order
+  onto the branch, ticks them and lands, and the push gate checks the joined tree. Under
+  `/np-carry` a builder hands back `LANES` and the main session starts the two workers.
+  (RUL-p722-1 to RUL-p722-3; `.claude/workflow/lanes.md`)
 * Each level of `/np-plan` first asks the author which model plans: Fable 5.2 at high effort, or Opus
   5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each
   finding, gates and pushes again, and ends with a summary for the person who approves the plan,
   written for a reader who does not code. A work-package plan's review is a fixed self-check, which
   its writer also runs before the commit; another level's is `/code-review medium --fix`. (§8.2.33
-  AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`)
+  AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
 * A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
   with no em dash, and the author approves the plan by merging it; the merge claims the package on
   `main`, and the build opens the package's own pull request from `main`. A requirement identifier the
   package adds is born in the plan's pull request, with its rows in its tier's table and the
   traceability matrix, and so is the package's ruling record; a ruling taken at the build or the ship
   is a row of that record. (§8.2.67 BQ3, BQ9; the concurrent-development plan, D4;
-  `.claude/workflow/core.md`, *The package's PR and branch*)
+  `.claude/workflow/package.md`, *The package's PR and branch*)
 * A choice put to the author carries what a reader who does not code needs to judge it: what is
   decided and why it is open, and for each option what the user gets, what it costs, how hard it is
   to undo and what it touches, with the recommendation's reason and what would change it. A
@@ -265,13 +314,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   gap in the design or the phase entry, moves the package's scope, deletes or moves a user's data, or
   trades time against quality. (§8.2.33 AI6, AI7; `.claude/workflow/author.md`)
 * A compaction checkpoint is a work item. The session ticks it, gates and pushes, prints a `/compact`
-  prompt that names the next item and the values it needs, and ends its turn. When the author sets
-  `NANOPNP_AUTO_CHECKPOINT=1`, the session goes on instead, and the hooks give the prompt to the
-  compaction that comes when the context fills; `NANOPNP_AUTO_SHIP=1` does the same for the pause
-  before `/np-ship`, where the session runs on the ship's model. Where it does not, the session
-  pauses and its prompt names the model to switch to. Under `/np-carry`, a checkpoint or a pause
-  ends a helper instead, and the next step goes to a new one. (§8.2.11 L7; §8.2.16 R11; §8.2.53
-  BC10; §8.2.56 BF1; the WP5.10 plan, D10)
+  prompt that names the next item and the values it needs, and ends its turn; at the pause before
+  `/np-ship` its prompt names the ship's model. No switch carries a session past either: `/np-carry`
+  is the unattended route (RUL-p821-5). Under `/np-carry`, a checkpoint or a pause ends a helper
+  instead, and the next step goes to a new one. (§8.2.11 L7; §8.2.16 R11; §8.2.53 BC10; §8.2.56 BF1;
+  the WP5.10 plan, D10; RUL-p821-5)
 * A phase plan states each package's current scope. The text of each amendment goes to the phase's
   record, read on demand. (§8.2.16 R4)
 * A phase plan holds 2,500 words, up to 10% over, without its end-of-phase report; review checks it.
@@ -285,12 +332,13 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   entry and its first bold phrase, and `--all` prints it in full. (§8.2.50 AZ11)
 * The first window of an `/np-implement` session reads at most 10,000 words of
   project text before its first edit: the instruction files, the records and `CLAUDE.md`, as
-  `usage.py --reading` counts them (§8.4.5). The number holds the standing instructions, the largest
+  `usage.py --reading` counts them (§8.4.5). Each land logs the count, and the ship's summary names
+  a bound window over it (RUL-p771-1). The number holds the standing instructions, the largest
   plan this section allows, which the session reads whole, and room for the clauses the plan cites.
   A session's first window is the one no message precedes.
-  A later window, after a compaction or not, and the plan and ship windows are reported beside it,
+  A later window, after a compaction or not, and the plan and ship windows are logged beside it,
   not limited. Under `/np-carry`, nothing precedes a helper, so every helper that implements is
-  bound by the same limit; the main session's reading is reported, not limited. (§8.2.49 AY8;
+  bound by the same limit; the main session's reading is logged, not limited. (§8.2.49 AY8;
   §8.2.50 AZ9, AZ13, AZ15, AZ18; §8.2.54 BD3; RUL-P7.1-6, which set the number from the windows
   measured at Phase 6's close)
 
@@ -315,15 +363,15 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   tokens. An item a sub-agent fails goes to a new worker once, then to the next model. (§8.2.11 L6;
   §8.2.38 AN8; §8.2.49 AY7; §8.2.52 BB3; §8.2.56 BF1, BF9)
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
-  stretch and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
+  stretch, each lane and its join (§8.4.4; RUL-p722-1) and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
   plan's draft the author put on it and the model the author picks for a plan's later helper. The review is `np-reviewer`, on Opus 5.5 at high effort: one pass over
   standards, the specification and the physics and numerics, which fixes and commits what it
   confirms, the `/code-review` hunt's findings among them, and reviews a pulled-in finding's diff at
   medium; at `/np-adopt` it reads an outside pull request's diff read-only and replies with its
-  review alone (§8.2.67 BQ2). A helper can start no agent and ask the author nothing, so the main session does both for
-  it, and runs the hunt, a skill that starts its own agents; the helper keeps the task list and
-  commits under the commit gate, and the main session, on the longer prompt cache, runs the push gate and pushes
+  review alone (§8.2.67 BQ2). A helper can start no agent, ask the author nothing, publish no page and read no marks, so the main
+  session does these for it (RUL-8.06-4, RUL-8.06-5), runs the hunt, a skill that starts its own agents,
+  and keeps the task list (RUL-p808-1); the helper commits under the commit gate, and the main session, on the longer prompt cache, runs the push gate and pushes
   (§8.4.4). An agent file is loaded when a session starts. The note
   `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured, and
   on which version of Claude Code. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF4, BF6, BF8, BF11; §8.2.61 BK1)
@@ -345,13 +393,17 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   and in each sub-agent's, the words of project text read before the first edit, and with
   `--pages` it reads them from the session service's pages of past sessions. A file counts when
   it is read, or printed by a command that only prints files. Only a call of an edit tool ends the
-  count; a change a shell command makes does not, so a session measured against the limit makes
-  its first change with an edit tool.
+  count, so a window whose first change a shell command makes is counted too high, never too low.
+  With `--log` it appends the measure and reading of the session `$CLAUDE_CODE_SESSION_ID` names
+  to that session's file of the branch's log, `.claude/measures/<branch>/<session>.jsonl`, which
+  `just land` runs and commits before the push gate, and with `--summary` it sums that log, the
+  running session's measure taking the place of its last line (RUL-p771-1).
   (§8.2.11 L6, L9; §8.2.16 R6; §8.2.17 S22; §8.2.36 AL3, AL4, AL28; §8.2.37 AM11; §8.2.50 AZ9,
-  AZ10, AZ12, AZ16, AZ17; §8.2.54 BD3)
-* Each level of `/np-plan`, `/np-implement` and `/np-ship` ends its report with `usage.py`'s line for
-  the level. The pull request's **Measured** section keeps one line per level, and `/np-ship` sums
-  them into the plan's Outcome beside its estimate. (§8.2.37 AM11)
+  AZ10, AZ12, AZ16, AZ17; §8.2.54 BD3; RUL-p771-1)
+* Each land logs the session's cost and reading (`usage.py --log`). At the ship, `usage.py --summary`
+  gives the package's cost and reading, which the pull request's **Measured** section and the plan's
+  Outcome take beside its estimate.
+  (RUL-p771-1, which supersedes §8.2.37 AM11's line per level)
 * A batch of independent, mechanical items, such as a sweep over many files, a rename or a per-module
   pass, goes item by item to a new sub-agent, on Sonnet or, as the first bullet allows, Haiku, given the item
   and the clauses it cites.
@@ -379,4 +431,4 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   script to debug it and records no finding. (§8.2.7 G7; §8.2.13 N4)
 * A review report is named after its unit: `docs/code_reviews/wp6.17.md` for a package, `pr641.md` for a
   chore or an adopted change; a second report of one unit ends `-2`, a third `-3`. The serial reports,
-  `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `CLAUDE.md`)
+  `CODE_REVIEW_001` to `CODE_REVIEW_113`, keep their names. (§8.2.67 BQ9; `.claude/agents/np-reviewer.md`)

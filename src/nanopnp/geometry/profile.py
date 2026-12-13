@@ -70,25 +70,27 @@ class PoreProfile(_Strict):
 
         points = self.as_array()
         if len(points) < 3:
-            raise ValueError(f"a closed polygon needs at least three vertices, got {len(points)}")
+            raise ValueError(
+                f"A closed polygon needs at least three vertices, and it has {len(points)}."
+            )
         # First: a NaN coordinate fails no comparison, so every test below it,
         # the half-plane test included, would pass it by.
         finite = np.isfinite(points).all(axis=1)
         if not finite.all():
             index = int(np.flatnonzero(~finite)[0])
             raise ValueError(
-                f"vertex {index} is ({points[index, 0]}, {points[index, 1]}); every coordinate "
-                "must be a finite number of nanometres"
+                f"The vertex {index} is ({points[index, 0]}, {points[index, 1]}). Every "
+                "coordinate must be a finite number of nanometres."
             )
         if float(points[:, 0].min()) < 0.0:
             index = int(np.argmin(points[:, 0]))
             raise ValueError(
-                f"vertex radius must be non-negative in the (r, z) half-plane; the smallest is "
-                f"{float(points[index, 0]):.6g} nm, at vertex {index}"
+                "A vertex radius must be non-negative in the (r, z) half-plane. The smallest is "
+                f"{float(points[index, 0]):.6g} nm, at the vertex {index}."
             )
         check_loop(points)
         if abs(signed_area(points)) <= 0.0:
-            raise ValueError("this polygon encloses no area")
+            raise ValueError("This polygon encloses no area.")
         return self
 
     @model_validator(mode="after")
@@ -96,8 +98,8 @@ class PoreProfile(_Strict):
         points = self.as_array()
         if self.provenance.vertex_count != len(points):
             raise ValueError(
-                f"provenance.vertex_count is {self.provenance.vertex_count} but the table carries "
-                f"{len(points)} vertices"
+                f"provenance.vertex_count is {self.provenance.vertex_count}, but the table "
+                f"carries {len(points)} vertices."
             )
         recorded = {
             "min_vertex_spacing_nm": (
@@ -110,8 +112,8 @@ class PoreProfile(_Strict):
         for key, (claimed, measured) in recorded.items():
             if not abs(claimed - measured) <= MEASUREMENT_TOL:  # NaN fails
                 raise ValueError(
-                    f"provenance.{key} is {claimed!r} but these vertices give {measured!r}; the "
-                    "provenance block does not describe this polygon"
+                    f"provenance.{key} is {claimed!r}, but these vertices give {measured!r}. The "
+                    "provenance block does not describe this polygon."
                 )
         return self
 
@@ -119,21 +121,6 @@ class PoreProfile(_Strict):
     def is_reference(self) -> bool:
         """Whether this profile is the reference geometry."""
         return self.provenance.source in REFERENCE_SOURCES
-
-    def require_reference(self, purpose: str) -> None:
-        """Raise unless this profile is the reference geometry.
-
-        Raises
-        ------
-        InvalidValueError
-            If :attr:`is_reference` is false.
-        """
-        if not self.is_reference:
-            allowed = ", ".join(sorted(REFERENCE_SOURCES))
-            raise InvalidValueError(
-                f"{purpose} needs the reference geometry, but profile {self.name!r} has "
-                f"provenance.source {self.provenance.source!r}; the reference sources are {allowed}"
-            )
 
     def as_array(self) -> np.ndarray:
         """Return the vertices as an ``(n, 2)`` float64 array of ``(r, z)`` in nm."""
@@ -244,8 +231,8 @@ def _check_no_repeats(points: np.ndarray) -> None:
 
     if bool(np.all(points[0] == points[-1])):
         raise ValueError(
-            "the first and last vertices coincide; the closing edge is implied and the last "
-            "vertex must not repeat the first"
+            "the last vertex repeats the first, but the closing edge is implied and needs no "
+            "repeated vertex"
         )
     order = np.lexsort((points[:, 1], points[:, 0]))
     sorted_points = points[order]
@@ -324,7 +311,7 @@ def load_profile(name_or_path: str | Path) -> PoreProfile:
     schema = raw.get("schema") if isinstance(raw, dict) else None
     if schema != PROFILE_SCHEMA:
         raise InvalidValueError(
-            f"expected schema {PROFILE_SCHEMA!r}, found {schema!r}", file=str(path)
+            f"The schema is {schema!r}. It must be {PROFILE_SCHEMA!r}.", file=str(path)
         )
     return PoreProfile.model_validate(raw)
 
@@ -362,13 +349,13 @@ def profile_from_csv(
         fields = text.split(",")
         if len(fields) != 2:
             raise InvalidValueError(
-                f"expected 'r,z' in nm, got {line.strip()!r}", file=f"{path}:{number}"
+                f"The line is {line.strip()!r}. Write 'r,z' in nm.", file=f"{path}:{number}"
             )
         try:
             rows.append((float(fields[0]), float(fields[1])))
         except ValueError as error:
             raise InvalidValueError(
-                f"{line.strip()!r} is not a pair of numbers", file=f"{path}:{number}"
+                f"{line.strip()!r} is not a pair of numbers.", file=f"{path}:{number}"
             ) from error
 
     points = np.asarray(rows, dtype=np.float64)

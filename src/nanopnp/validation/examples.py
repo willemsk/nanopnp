@@ -81,8 +81,8 @@ def tagged_commands(readme: Path, tag: str) -> list[list[str]]:
             argv = shlex.split(line[2:])
             if not argv or argv[0] not in PROGRAMS:
                 raise ExampleCommandError(
-                    f"{line!r} runs {argv[0] if argv else 'nothing'}; a tagged "
-                    f"command runs one of {', '.join(PROGRAMS)}, without a shell",
+                    f"{line!r} runs {argv[0] if argv else 'nothing'}. A tagged "
+                    f"command runs one of {', '.join(PROGRAMS)}, without a shell.",
                     file=str(readme),
                 )
             commands.append(argv)
@@ -119,7 +119,9 @@ def _program(name: str) -> str:
             return str(candidate)
     found = shutil.which(name)
     if found is None:
-        raise ExampleCommandError(f"no {name!r} executable beside {sys.executable} or on PATH")
+        raise ExampleCommandError(
+            f"There is no {name!r} executable beside {sys.executable} or on PATH."
+        )
     return found
 
 
@@ -192,7 +194,7 @@ def run_tagged(
     expected = EXPECTED_EXIT.get(tag)
     if expected is None:
         raise ExampleCommandError(
-            f"no test executes the tag {tag!r}; the tags are {', '.join(EXPECTED_EXIT)}"
+            f"No test executes the tag {tag!r}. The tags are {', '.join(EXPECTED_EXIT)}."
         )
     results: list[CommandResult] = []
     for argv in tagged_commands(directory / "README.md", tag):

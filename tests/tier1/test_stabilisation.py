@@ -159,7 +159,7 @@ def test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge(
 
 # NUM-13
 def test_num11_registry_lists_exactly_the_three_specified_modes() -> None:
-    assert stab.registered_stabilisations() == REGISTERED
+    assert stab.STABILISATIONS.names() == REGISTERED
 
 
 def test_create_rejects_an_unknown_mode_and_lists_the_known_ones() -> None:
@@ -173,7 +173,7 @@ def test_create_rejects_an_unknown_mode_and_lists_the_known_ones() -> None:
 
 def test_register_refuses_to_shadow_an_existing_mode() -> None:
     with pytest.raises(InvalidValueError, match="already registered"):
-        stab.register("reference", stab.NoStabilisation)
+        stab.STABILISATIONS.register("reference", stab.NoStabilisation)
 
 
 def test_phy22_off_is_a_named_model_that_assembles_nothing(mesh: ngs.Mesh) -> None:
@@ -645,7 +645,7 @@ def test_num12_the_peclet_diagnostic_warns_naming_the_species_value_and_place(
     assert f"{found.maximum:.4g}" in message
     assert f"{found.location[0]:.4g}" in message
     assert f"{found.location[1]:.4g}" in message
-    assert "NUM-12" in message
+    assert "cell Peclet diagnostic" in message
     # Section 6.4.1's printed Pe_h assumes mu = D (Einstein); this one does not (PHY-14).
     assert "mu_i grad(phi~)" in message
 
@@ -676,7 +676,7 @@ def test_num12_the_peclet_diagnostic_refuses_an_empty_species_mapping() -> None:
 
     _, mesh, _, _ = _coupled("reference")
     diagnostic = PecletDiagnostic(FieldSampler(mesh, materials="electrolyte"), {})
-    with pytest.raises(InvalidValueError, match="given no species"):
+    with pytest.raises(InvalidValueError, match="diagnostic has no species"):
         diagnostic.measure()
 
 

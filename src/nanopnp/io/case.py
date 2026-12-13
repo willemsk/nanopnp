@@ -1,4 +1,4 @@
-"""The ``nanopnp/case/v0.6`` case schema: its shape, its diagnostics, validating and writing."""
+"""The ``nanopnp/case/v0.8`` case schema: its shape, its diagnostics, validating and writing."""
 
 from __future__ import annotations
 
@@ -6,23 +6,45 @@ import difflib
 import itertools
 from collections.abc import Hashable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Any, Literal, TypeAlias, get_args
+from typing import TYPE_CHECKING, Annotated, Any, ClassVar, Literal, TypeAlias, get_args
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    PrivateAttr,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    model_serializer,
+    model_validator,
+)
 
 from nanopnp.core import extensions
-from nanopnp.core.errors import EXIT_CASE, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, NanopnpError, rules_in
 from nanopnp.core.paths import available_corrections, names_a_path
 from nanopnp.io.artefact import CASE_SCHEMA
+from nanopnp.io.expressions import NAME
+from nanopnp.io.keying import KEYED_WHEN_SET
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from pydantic_core import ErrorDetails
+
     from nanopnp.io.models import ModelRecord, VariableRecord
 
 SCHEMA: str = CASE_SCHEMA
 
 RETIRED_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.5",)
 """Schema identifiers a refusal names the migration for, not just the mismatch."""
+
+EARLIER_SCHEMAS: tuple[str, ...] = ("nanopnp/case/v0.6",)
+"""Schema identifiers a document reads under as its upgrade to ``SCHEMA``, unchanged."""
+
+
+def current(declared: object) -> object:
+    """Return ``SCHEMA`` for an earlier identifier that reads as its upgrade, else ``declared``."""
+    return SCHEMA if declared in EARLIER_SCHEMAS else declared
 
 
 FieldType: TypeAlias = Any
@@ -41,7 +63,10 @@ CORRECTION_PROPERTIES: tuple[str, ...] = (
 
 
 class CaseValidationError(NanopnpError):
-    """A case document failed validation; the message names every offending key by dotted path."""
+    """A case document failed validation; the message names every offending key by dotted path.
+
+    Where no ``rule`` is given, it is the clauses of the validators' refusals in ``errors``.
+    """
 
     exit_code = EXIT_CASE
 
@@ -52,8 +77,10 @@ class CaseValidationError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
-        super().__init__(message, case_paths=case_paths, file=file)
+        found = rules_in(errors.errors()) if errors is not None else ()
+        super().__init__(message, case_paths=case_paths, file=file, rule=rule or found)
         self.errors = errors
 
 
@@ -85,6 +112,77 @@ class SuppliedArtefact(_Strict):
         return self
 
 
+FiniteNumber = Annotated[float, Field(allow_inf_nan=False)]
+
+
+class ChargeForm(_Strict):
+    """A fixed-charge field written in the case as a registered analytic form on a grid."""
+
+    name: str = Field(
+        description="Name of a registered analytic form, such as gaussian_ring or an installed one."
+    )
+    quantity: Literal["areal_charge_density", "volume_charge_density"] = Field(
+        description="What the form holds, in SI units: C/m^2 for an areal density, C/m^3 else."
+    )
+    parameters: dict[str, FiniteNumber] = Field(
+        default_factory=dict,
+        description=(
+            "Numeric parameters the form reads, by name. A charge parameter such as "
+            "gaussian_ring's charge_e (in e) and q_net_e must have one sign."
+        ),
+    )
+    origin_nm: tuple[FiniteNumber, FiniteNumber] = Field(
+        description="Coordinates (r, z) of the first sample the form is evaluated at, in nm."
+    )
+    spacing_nm: tuple[FiniteNumber, FiniteNumber] = Field(
+        description="Sample spacing (dr, dz) of the form's grid, in nm."
+    )
+    shape: tuple[int, int] = Field(description="Sample counts (n_r, n_z) of the form's grid.")
+    q_net_e: float | None = Field(
+        default=None,
+        allow_inf_nan=False,
+        description=(
+            "Declared net charge in e, which the grid is checked against. Unset: the grid "
+            "integral is used."
+        ),
+    )
+    # PHY-18.
+    axis_cutoff_nm: float | None = Field(
+        default=None,
+        ge=0.0,
+        allow_inf_nan=False,
+        description=(
+            "Axis cutoff in nm: an areal charge density is set to zero for r below it. "
+            "Unset: a field document's default."
+        ),
+    )
+
+
+class SuppliedCharge(SuppliedArtefact):
+    """A supplied fixed-charge field: a document by path, or a form written in the case."""
+
+    form: Annotated[ChargeForm | None, KEYED_WHEN_SET] = Field(
+        default=None,
+        description="An analytic form written in the case; give exactly one of path and form.",
+    )
+
+    @model_validator(mode="after")
+    def _exactly_one_source(self) -> SuppliedCharge:
+        given = [key for key in ("path", "artefact", "form") if getattr(self, key) is not None]
+        if len(given) != 1:
+            raise ValueError(
+                f"inputs.charge names {', '.join(given) or 'none'} of its sources. Name "
+                "exactly one of path: (a field document on disk), artefact: (a content hash in "
+                "the store) and form: (an analytic form in the case)."
+            )
+        if self.form is not None and (self.format is not None or self.groups):
+            raise ValueError(
+                "inputs.charge.form is written in the case and has no file, so it takes no "
+                "format: and no groups:. Remove them."
+            )
+        return self
+
+
 SUPPLIED_FIELDS: dict[str, str] = {
     "charge": "a fixed-charge field",
     "eps_r": "a dielectric field",
@@ -97,8 +195,8 @@ def stored_artefact_refused(key: str) -> UnsupportedCaseSection:
     A mesh is the exception: ``inputs.mesh.artefact`` names a stage-6 artefact in the store.
     """
     return UnsupportedCaseSection(
-        f"inputs.{key}: artefact: names {SUPPLIED_FIELDS[key]} by its store hash. The "
-        "substitution of FR-27 reads a supplied field by path only. No release of "
+        f"inputs.{key}: artefact: names {SUPPLIED_FIELDS[key]} by its store hash. A "
+        "supplied field is substituted by its path alone (FR-27). No release of "
         f"SPECIFICATION.md schedules the store form. Set inputs.{key}: path: instead.",
         case_paths=(f"inputs.{key}.artefact", f"inputs.{key}.path"),
     )
@@ -108,7 +206,7 @@ class Inputs(_Strict):
     """Supplied upstream artefacts, by the stage whose output each replaces."""
 
     mesh: SuppliedArtefact | None = None
-    charge: SuppliedArtefact | None = None
+    charge: SuppliedCharge | None = None
     eps_r: SuppliedArtefact | None = None
     profile: SuppliedArtefact | None = None
     pqr: SuppliedArtefact | None = None
@@ -124,20 +222,22 @@ class StructureSource(_Strict):
             "side, and every selected atom SHALL carry its element in the file"
         )
     )
+    # OPN-04.
     variant: str | None = Field(
         default=None,
         description=(
-            "A label for the prepared structure (OPN-04). It is recorded in the manifest through "
+            "A label for the prepared structure. It is recorded in the manifest through "
             "the case and keys no stage: relabelling does not re-run anything"
         ),
     )
+    # FR-03.
     chains: str = Field(
         default="all",
         description=(
             "`all`, or a comma-separated list of chain identifiers, or of groups of them joined "
             "by `+`, such as `A+B,C+D`, each group one repeating unit of the ring. A chain is its "
             "chain identifier, or its segment identifier where the chain column is blank. The "
-            "selected chains, or groups, SHALL number the point group's n (FR-03)"
+            "selected chains, or groups, SHALL number the point group's n"
         ),
     )
     selection: str = Field(
@@ -168,12 +268,13 @@ class Frames(_Strict):
 class Ensemble(_Strict):
     """The trajectory and its frame selection."""
 
+    # FR-01.
     trajectory: Path | None = Field(
         default=None,
         description=(
             "A DCD, XTC, TRR or NetCDF trajectory whose frames are the ensemble; without one, "
             "the models of the source file are. Every frame is superposed on the C-alpha of the "
-            "earliest selected frame (FR-01)"
+            "earliest selected frame"
         ),
     )
     frames: Frames = Field(default_factory=Frames)
@@ -182,13 +283,15 @@ class Ensemble(_Strict):
 class Symmetry(_Strict):
     """The expected point group and how the axis is found."""
 
-    point_group: str = Field(description="C<n> with n >= 1, e.g. C12 for ClyA (FR-03)")
+    # FR-03.
+    point_group: str = Field(description="C<n> with n >= 1, e.g. C12 for ClyA")
+    # FR-02, on auto's limit from the file's z.
     axis: Literal["auto", "z", "cavity"] = Field(
         default="auto",
         description=(
             "`auto`: under C2 and above, the Cn axis by superposing the ring of chains, or of "
             "chain groups, on its cyclic permutation, gated on the spacing, the rotation angle "
-            "and a 10 degree limit from the file's z (FR-02); under C1, the channel's axis. "
+            "and a 10 degree limit from the file's z; under C1, the channel's axis. "
             "`cavity`: the channel's axis on any pore, the line through the widest enclosed "
             "space of each plane across it, with no rule matching the chains. `z`: the file's z "
             "axis through its origin, refused where it strays from the axis that applies by "
@@ -211,13 +314,14 @@ class Density(_Strict):
     grid_spacing_nm: float = 0.05
     kernel: Literal["gaussian_vdw"] = "gaussian_vdw"
     sharpness: float = 0.93
+    # Section 5.3.1's NOTE on geometry.density.
     atoms: Literal["protonated", "as_loaded"] = Field(
         default="protonated",
         description=(
             "`protonated`: smear the atoms of the protonation stage, hydrogens included, each "
             "with its CHARMM radius, so a protonation state moves the density, the contour and "
             "the mesh. `as_loaded`: smear the structure's atoms as stage 1 holds them, as the "
-            "published reference did (section 5.3.1 NOTE on geometry.density)"
+            "published reference did"
         ),
     )
 
@@ -225,28 +329,30 @@ class Density(_Strict):
 class Contour(_Strict):
     """Stage 4: contour extraction and conditioning."""
 
+    # Section 5.3.1's NOTE on geometry.contour.
     isolevel: float = Field(
         default=0.25,
         description=(
             "The density isolevel whose contour is the pore wall, finite and in (0, 1). The "
-            "source work used 0.25 without a sensitivity study (section 5.3.1 NOTE on "
-            "geometry.contour)"
+            "source work used 0.25 without a sensitivity study"
         ),
     )
+    # Section 5.2.1.
     smoothing: Literal["taubin", "none"] = Field(
         default="taubin",
         description=(
             "`taubin`: resample at arc length h/2, then ten Taubin passes of lambda 0.5 and mu "
             "-0.53, which keep the enclosed area where Laplacian smoothing shrinks it. `none` "
-            "skips both (section 5.2.1)"
+            "skips both"
         ),
     )
+    # Section 5.2.1's NOTE.
     simplify_tol_nm: float = Field(
         default=0.02,
         description=(
             "The Douglas-Peucker tolerance, finite, positive and below the density grid "
             "spacing h: a larger one discards resolved geometry and breaks the margin of the "
-            "closing of radius 2h that the feature-size gate relies on (section 5.2.1 NOTE)"
+            "closing of radius 2h that the feature-size gate relies on"
         ),
     )
 
@@ -264,11 +370,46 @@ class Reservoir(_Strict):
     radius_nm: float = 250.0
 
 
-class Pore(_Strict):
-    """An idealised pore declared in the case: its shape and lumen radius."""
+PoreNumber = FiniteNumber
 
-    shape: Literal["cylinder"]
-    radius_nm: float = Field(gt=0.0, allow_inf_nan=False)
+
+class Pore(BaseModel):
+    """An idealised pore declared in the case: its shape's name and the shape's numbers.
+
+    ``radius_nm`` is the cylinder's number; a registered shape declares its own, each a finite
+    number under its own key, which the case check holds against the shape's names.
+    """
+
+    model_config = ConfigDict(extra="allow", frozen=True)
+
+    shape: str = Field(description="The pore shape: cylinder, or one an installed package adds.")
+    radius_nm: float | None = Field(default=None, gt=0.0, allow_inf_nan=False)
+    __pydantic_extra__: dict[str, PoreNumber] = Field(init=False)
+    extra_value: ClassVar[FieldType] = PoreNumber
+
+    @model_serializer(mode="wrap")
+    def _without_an_unset_radius(self, handler: SerializerFunctionWrapHandler) -> FieldValue:
+        # Another shape's dump holds its own keys alone, as its case file writes them.
+        dumped = handler(self)
+        if self.radius_nm is None and isinstance(dumped, dict):
+            dumped.pop("radius_nm", None)
+        return dumped
+
+    @property
+    def numbers(self) -> dict[str, float]:
+        """Return every number the case gives the shape, ``radius_nm`` first where set."""
+        given = {} if self.radius_nm is None else {"radius_nm": self.radius_nm}
+        return {**given, **(self.model_extra or {})}
+
+
+def extra_annotation(model: type[BaseModel]) -> FieldType | None:
+    """Return the value type a block admits under a key it does not declare, or None."""
+    # Read from ``extra_value``, not ``__pydantic_extra__``'s annotation: resolving that
+    # compiles its text, and reading a case's expressions compiles nothing.
+    if model.model_config.get("extra") != "allow":
+        return None
+    extra: FieldType | None = getattr(model, "extra_value", None)
+    return extra
 
 
 class Analyte(_Strict):
@@ -362,13 +503,13 @@ class ChargeEdit(_Strict):
         ]
         if len(given) != 1:
             raise ValueError(
-                f"charge edit of {self.residue!r} sets {', '.join(given) or 'none'} of state, "
+                f"The charge edit of {self.residue!r} sets {', '.join(given) or 'none'} of state, "
                 "charge_change_e and radius_scale. It must set exactly one."
             )
         if self.charge_change_e == 0:
             raise ValueError(
-                f"charge edit of {self.residue!r} sets charge_change_e 0, which changes nothing. "
-                "Set a value other than 0."
+                f"The charge edit of {self.residue!r} sets charge_change_e 0, which changes "
+                "nothing. Set a value other than 0."
             )
         return self
 
@@ -376,23 +517,24 @@ class ChargeEdit(_Strict):
 class Charge(_Strict):
     """Stage 7: charge assembly; the offsets are switches whose validated default is 0."""
 
+    # PHY-16 step 3.
     ph: float = Field(
         default=7.5,
         ge=0.0,
         le=14.0,
         allow_inf_nan=False,
         description=(
-            "The pH PROPKA assigns protonation states at, in [0, 14] (PHY-16 step 3). A condition "
+            "The pH PROPKA assigns protonation states at, in [0, 14]. A condition "
             "of the experiment, not a deviation; refused away from its default beside "
             "titration: none, where it reaches no calculation"
         ),
     )
+    # Section 5.3.1's NOTE on the protonation keys.
     forcefield: Literal["CHARMM", "PEOEPB", "SWANSON"] = Field(
         default="CHARMM",
         description=(
             "The PDB2PQR force field, passed as both --ff and --ffout. AMBER, PARSE and TYL06 give "
-            "charged atoms a zero radius and are refused (section 5.3.1 NOTE on the protonation "
-            "keys)"
+            "charged atoms a zero radius and are refused"
         ),
     )
     titration: Literal["propka", "none"] = Field(
@@ -402,14 +544,16 @@ class Charge(_Strict):
             "standard state"
         ),
     )
+    # Section 5.3.1's NOTE on charge.edits.
     edits: list[ChargeEdit] = Field(
         default_factory=list,
         description=(
             "Edits of single residues, saved as a variant of the molecular model beside its "
-            "parent and never as a deviation (section 5.3.1 NOTE on charge.edits)"
+            "parent and never as a deviation"
         ),
     )
     smearing: Smearing = Field(default_factory=Smearing)
+    # Section 5.2.1's NOTE on the ion-exclusion shell.
     exclusion_offset_nm: float = Field(
         default=0.0,
         ge=0.0,
@@ -418,9 +562,10 @@ class Charge(_Strict):
             "The ion-exclusion shell's width a, in nm: stage 5 offsets the profile by a and "
             "meshes the shell as material exclusion, with wall on its outer surface. 0, the "
             "validated default, builds none; refused at or below twice the density grid spacing, "
-            "and beside inputs.mesh (section 5.2.1 NOTE on the ion-exclusion shell)"
+            "and beside inputs.mesh"
         ),
     )
+    # PHY-20's sharp split; section 4.4's NOTE on the derived solid fraction.
     dielectric_transition_nm: float = Field(
         default=0.0,
         ge=0.0,
@@ -428,8 +573,8 @@ class Charge(_Strict):
         description=(
             "The width delta, in nm, of the protein's dielectric transition to water: stage 7 "
             "derives chi from the profile as a C1 step of width delta. 0, the validated default, "
-            "keeps PHY-20's sharp split; refused below the density grid spacing, beside "
-            "inputs.eps_r and beside inputs.mesh (section 4.4 NOTE on the derived solid fraction)"
+            "keeps the sharp split of the permittivity between protein and water; refused "
+            "below the density grid spacing, beside inputs.eps_r and beside inputs.mesh"
         ),
     )
 
@@ -473,6 +618,16 @@ class Electrolyte(_Strict):
 
     species: list[Species]
     concentration_M: float
+    # FR-48.
+    trans_concentration_M: Annotated[float | None, KEYED_WHEN_SET] = Field(
+        default=None,
+        gt=0.0,
+        allow_inf_nan=False,
+        description=(
+            "The trans reservoir's bulk concentration, in mol/L; none holds both reservoirs at "
+            "concentration_M, which stays cis's."
+        ),
+    )
     temperature_K: float = 298.15
     parameters: str = "willems2020_nacl"
     driver: Literal["average", "ionic_strength"] = "average"
@@ -492,7 +647,7 @@ class BoundaryConditions(_Strict):
     bias_V: float
     ground: Literal["cis", "trans"] = "cis"
     walls: Wall = Field(default_factory=Wall)
-    wall_charge_C_m2: float = Field(
+    wall_charge_C_m2: Annotated[float, KEYED_WHEN_SET] = Field(
         default=0.0,
         allow_inf_nan=False,
         description=(
@@ -502,6 +657,26 @@ class BoundaryConditions(_Strict):
     )
 
 
+def _names_are_names(names: dict[str, str]) -> dict[str, str]:
+    # On the type, not the block: a model file's leaf is checked by its type alone.
+    for key, value in names.items():
+        for word in (key, value):
+            if NAME.match(word) is None:
+                raise ValueError(
+                    f"names: {word!r} is no name. A name is a letter, then letters, digits "
+                    "or underscores."
+                )
+    owners: dict[str, str] = {}
+    for key, value in names.items():
+        if value in owners:
+            raise ValueError(
+                f"names: {owners[value]!r} and {key!r} are both named {value!r}. Give each "
+                "field a name of its own."
+            )
+        owners[value] = key
+    return names
+
+
 class Physics(_Strict):
     """The named physics model and its switches."""
 
@@ -509,9 +684,25 @@ class Physics(_Strict):
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
+    # PHY-07's density continuity; the ladder is NUM-18's.
+    density_continuity: Annotated[bool, KEYED_WHEN_SET] = Field(
+        default=False,
+        description=(
+            "Add the flow's density continuity, u . grad(rho), to its continuity row, so "
+            "that it reads div(rho u) = 0: off by default and a deviation when on. It requires "
+            "physics.flow and physics.variable_density, and the continuation ladder refuses it."
+        ),
+    )
     dielectric_gradient_forces: bool = False
     solid_permittivities: dict[str, Annotated[float, Field(gt=0.0, allow_inf_nan=False)]] = Field(
         default_factory=dict
+    )
+    names: Annotated[dict[str, str], AfterValidator(_names_are_names)] = Field(
+        default_factory=dict,
+        description=(
+            "The model's names of its solved fields, from the library's name (phi, u, c_Na) to "
+            "the model's; a formula reads each field by it, and no stage key reads it"
+        ),
     )
 
 
@@ -524,28 +715,29 @@ class Elements(_Strict):
     p: str = "P1"
 
 
+# Section 5.2.2's table gives each default size.
 class MeshSizes(_Strict):
-    """Section 5.2.2's sizes besides the global and the wall's, in nm; none takes the table's."""
+    """The element sizes besides the global and the wall's, in nm; none takes the default."""
 
     protein_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
-        description="The pore domain's element size, in nm; none takes section 5.2.2's 0.1.",
+        description="The pore domain's element size, in nm; none takes the default, 0.1.",
     )
     electrolyte_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
-        description="The reservoir domain's element size, in nm; none takes section 5.2.2's 2.8.",
+        description="The reservoir domain's element size, in nm; none takes the default, 2.8.",
     )
     arc_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The element size on the reservoir's outer boundary, in nm; none takes section "
-            "5.2.2's 5 nm."
+            "The element size on the reservoir's outer boundary, in nm; none takes the "
+            "default, 5 nm."
         ),
     )
     axis_in_pore_nm: float | None = Field(
@@ -553,8 +745,7 @@ class MeshSizes(_Strict):
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The element size on the axis inside the pore, in nm; none takes section 5.2.2's "
-            "0.075 nm."
+            "The element size on the axis inside the pore, in nm; none takes the default, 0.075 nm."
         ),
     )
 
@@ -562,9 +753,10 @@ class MeshSizes(_Strict):
 class Mesh(_Strict):
     """Stage 6: the mesher and its size field."""
 
+    # Section 5.5.
     backend: str = Field(
         default="netgen",
-        description="The mesher backend, checked against the mesher registry (section 5.5).",
+        description="The mesher backend, checked against the mesher registry.",
     )
     wall_h_nm: float | Literal["auto"] = "auto"
     wall_for_concentration_M: float | None = Field(
@@ -576,15 +768,16 @@ class Mesh(_Strict):
             "none sizes it at the case's own."
         ),
     )
+    # Section 5.2.2's table gives the default.
     maxh_nm: float | None = Field(
         default=None,
         gt=0.0,
         allow_inf_nan=False,
         description=(
-            "The global element size of a generated mesh, in nm; none takes section 5.2.2's 10 nm."
+            "The global element size of a generated mesh, in nm; none takes the default, 10 nm."
         ),
     )
-    sizes: MeshSizes = Field(default_factory=MeshSizes)
+    sizes: Annotated[MeshSizes, KEYED_WHEN_SET] = Field(default_factory=MeshSizes)
     size_scale: float = Field(default=1.0, gt=0.0, allow_inf_nan=False)
     boundary_layer: bool = False
 
@@ -601,9 +794,10 @@ class Nonlinear(_Strict):
 class Linear(_Strict):
     """The direct linear solver."""
 
+    # Section 5.5.
     solver: str = Field(
         default="umfpack",
-        description="Direct linear solver, checked against the solver registry (section 5.5).",
+        description="Direct linear solver, checked against the solver registry.",
     )
 
 
@@ -621,20 +815,20 @@ class Numerics(_Strict):
     mesh: Mesh = Field(default_factory=Mesh)
     nonlinear: Nonlinear = Field(default_factory=Nonlinear)
     continuation: Literal["default_ladder", "none"] = "default_ladder"
+    # Section 5.5.
     stabilisation: str = Field(
         default="none",
-        description=(
-            "Residual stabilisation mode, checked against the stabilisation registry (section 5.5)."
-        ),
+        description="Residual stabilisation mode, checked against the stabilisation registry.",
     )
     wall_distance: WallDistance = Field(default_factory=WallDistance)
     linear: Linear = Field(default_factory=Linear)
-    log_variables: bool = Field(
+    # NUM-02; the ladder is NUM-18's.
+    log_variables: Annotated[bool, KEYED_WHEN_SET] = Field(
         default=False,
         description=(
-            "Solve for w_i = ln(c~_i) in place of each concentration (NUM-02): a numerical "
+            "Solve for w_i = ln(c~_i) in place of each concentration: a numerical "
             "fallback, off by default and a deviation when on. It excludes "
-            "physics.dielectric_gradient_forces, and the NUM-18 ladder refuses it."
+            "physics.dielectric_gradient_forces, and the continuation ladder refuses it."
         ),
     )
 
@@ -675,7 +869,7 @@ class Models(_Strict):
     physics: Path | None = Field(
         default=None,
         description=(
-            "A physics-model file (schema nanopnp/physics-model/v0.6): the equations and their "
+            "A physics-model file (schema nanopnp/physics-model/v0.8): the equations and their "
             "switches, the electrolyte, the boundary conditions, the element orders, the "
             "stabilisation and the wall distance, read beside the file that names it"
         ),
@@ -685,13 +879,14 @@ class Models(_Strict):
     def _names_one(self) -> Models:
         if self.molecular is None and self.continuum is None and self.physics is None:
             raise ValueError(
-                "models: must name at least one of a molecular:, a continuum: and a physics: file."
+                "The models: block names no model file. Name at least one of a molecular:, a "
+                "continuum: and a physics: file."
             )
         return self
 
 
 class CaseDocument(_Strict):
-    """A validated case file (schema ``nanopnp/case/v0.6``)."""
+    """A validated case file (schema ``nanopnp/case/v0.8``)."""
 
     schema_id: str = Field(alias="schema")
     name: str
@@ -839,6 +1034,51 @@ def _keys_of(model: type[BaseModel]) -> list[str]:
     return sorted(field.alias or name for name, field in model.model_fields.items())
 
 
+# What the schema asks of a value, by pydantic's error type: the bound's key and the relation.
+_ASKS = {
+    "greater_than": ("gt", ">"),
+    "greater_than_equal": ("ge", "≥"),
+    "less_than": ("lt", "<"),
+    "less_than_equal": ("le", "≤"),
+    "multiple_of": ("multiple_of", "is a multiple of"),
+    "literal_error": ("expected", "is one of"),
+    "enum": ("expected", "is one of"),
+}
+_KINDS = {
+    "float_parsing": "Value is a number",
+    "float_type": "Value is a number",
+    "int_parsing": "Value is a whole number",
+    "int_type": "Value is a whole number",
+    "int_from_float": "Value is a whole number",
+    "bool_parsing": "Value is on or off",
+    "bool_type": "Value is on or off",
+    "string_type": "Value is text",
+    "finite_number": "Value is a finite number",
+}
+
+_VALUE_ERROR = "Value error, "
+
+
+def asked(problem: ErrorDetails) -> str | None:
+    """Return what the schema asks of a value it refused, as ``Value > 0``, or None."""
+    kind = problem["type"]
+    context = problem.get("ctx") or {}
+    if kind in _ASKS and _ASKS[kind][0] in context:
+        key, relation = _ASKS[kind]
+        bound = context[key]
+        number = isinstance(bound, int | float) and not isinstance(bound, bool)
+        shown = f"{bound:.12g}" if number else str(bound).replace("'", "")
+        return f"Value {relation} {shown}"
+    return _KINDS.get(kind)
+
+
+def said(problem: ErrorDetails) -> str:
+    """Return a refused value's problem as a sentence: what the schema asks, else its message."""
+    found = asked(problem) or str(problem["msg"]).removeprefix(_VALUE_ERROR)
+    words = found.rstrip()
+    return words if words.endswith((".", "?", "!")) else f"{words}."
+
+
 def _problem_lines(error: ValidationError) -> list[str]:
     problems = error.errors()
     count = len(problems)
@@ -856,7 +1096,7 @@ def _problem_lines(error: ValidationError) -> list[str]:
             )
             lines.append(f"  {dotted}: unknown key. {hint}")
         else:
-            lines.append(f"  {dotted}: {problem['msg']}")
+            lines.append(f"  {dotted}: {said(problem)}")
     return lines
 
 
@@ -884,24 +1124,24 @@ def validate_mapping(
     """Validate a parsed case mapping against the schema, the `models:` key included."""
     if not isinstance(raw, Mapping):
         raise CaseValidationError(
-            f"a case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
+            f"A case file must be a YAML mapping. It is a {type(raw).__name__}.", file=source
         )
-    declared = raw.get("schema")
+    declared = current(raw.get("schema"))
     if declared in RETIRED_SCHEMAS:
         raise CaseValidationError(
-            f"schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
+            f"The schema {declared!r} is retired. Declare {SCHEMA!r}. A case with "
             "structure: that keeps its geometry must add geometry.density.atoms: as_loaded.",
             case_paths=("schema", "geometry.density.atoms"),
             file=source,
         )
     if declared != SCHEMA:
         raise CaseValidationError(
-            f"the schema must be {SCHEMA!r}. It is {declared!r}.",
+            f"The schema must be {SCHEMA!r}. It is {declared!r}.",
             case_paths=("schema",),
             file=source,
         )
     try:
-        return model.model_validate(dict(raw))
+        return model.model_validate({**raw, "schema": declared})
     except ValidationError as error:
         raise case_refusal(source, error) from error
 

@@ -5,23 +5,29 @@ from __future__ import annotations
 import functools
 import hashlib
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
+from pathlib import Path
 from typing import ClassVar
 
+from nanopnp.charge.fields import CHARGE_FORMS, Form, FormBuilder
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.hashing import CanonicalisationError, canonical
+from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
+from nanopnp.core.stages import descriptions, walk_order
+from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
+from nanopnp.io.case import Pore
 from nanopnp.materials import models as corrections
-from nanopnp.mesh.meshers import MesherBuilder, register_mesher
-from nanopnp.numerics.linear import SolverBuilder, register_solver
+from nanopnp.mesh.meshers import MESHERS, MesherBuilder
+from nanopnp.numerics.linear import SOLVERS, SolverBuilder
 from nanopnp.physics import stabilisation
 from nanopnp.physics.interface import ModelBuilder, ModelDeclaration
 from nanopnp.physics.kernel import KernelTerm
 from nanopnp.physics.nernst_planck import StericForm
-from nanopnp.physics.registry import coupled_variant, register_model, register_variant
-from nanopnp.physics.steric import register_steric_model
-from nanopnp.pipeline.extension import code_digest
-from nanopnp.post.outputs import Extractor, KeyParameters, Need, register_output
+from nanopnp.physics.registry import MODELS, Model, coupled_variant, register_variant
+from nanopnp.physics.steric import STERIC_MODELS
+from nanopnp.pipeline.extension import INSTALLED_STAGES, code_digest, function_stage
+from nanopnp.post.outputs import OUTPUTS, Extractor, KeyParameters, Need, Output
 
 __all__ = ["Registrar", "handed_digest"]
 
@@ -76,7 +82,7 @@ def handed_digest(*objects: object) -> str:
             continue
         if not inspect.isfunction(handed):
             raise InvalidValueError(
-                f"{handed!r} has no code to key a result by; hand a Python function or a class"
+                f"{handed!r} has no code to key a result by. Hand a Python function or a class."
             )
         digest.update(code_digest(handed).encode())
     return digest.hexdigest()
@@ -95,13 +101,28 @@ def _model_digest(builder: ModelBuilder, declaration: ModelDeclaration) -> str:
     return handed_digest(builder, *(code for each in terms for code in each))
 
 
+def _shape_parameters(name: str, parameters: Iterable[str]) -> tuple[str, ...]:
+    declared = tuple(parameters)
+    for each in declared:
+        # A name the pore's model holds, such as ``numbers`` or ``copy``, would read as that.
+        taken = each == "shape" or hasattr(Pore, each)
+        if not each.isidentifier() or taken or declared.count(each) > 1:
+            raise InvalidValueError(
+                f"The pore shape {name!r} declares the key {each!r}. A shape's key is an "
+                "identifier, declared once, that names nothing the pore block holds itself, "
+                "shape among them."
+            )
+    return declared
+
+
 class Registrar:
     """The doors through which one installed extension registers.
 
     ``API_VERSION`` is the version of the extension interface: its doors, the records a door
-    takes and the arguments the library passes to a function handed through one. It rises by
-    one with a change an extension written for it would not survive, any of these removed,
-    renamed or changed in meaning; an addition raises nothing.
+    takes and the arguments the library passes to a function handed through one. Before v1.0
+    it is 0 through every change; from v1.0 it rises by one with a change an extension written
+    for it would not survive, any of these removed, renamed or changed in meaning, and an
+    addition raises nothing.
 
     Parameters
     ----------
@@ -113,7 +134,7 @@ class Registrar:
         Keeps each registration: the loading state's, the process's by default.
     """
 
-    API_VERSION: ClassVar[int] = 1
+    API_VERSION: ClassVar[int] = 0
 
     def __init__(
         self,
@@ -133,8 +154,8 @@ class Registrar:
         """Declare the interface version the extension was written for; another is refused."""
         if version != self.API_VERSION:
             raise InvalidValueError(
-                f"written for extension interface {version}; this nanopnp provides "
-                f"{self.API_VERSION}"
+                f"The extension is written for extension interface {version}, and this nanopnp "
+                f"provides {self.API_VERSION}."
             )
         self.declared = True
 
@@ -158,7 +179,7 @@ class Registrar:
         """Register a physics model, selected by ``physics.model``."""
         self._open("model")
         digest = _model_digest(builder, declaration)
-        register_model(name, builder, declaration)
+        MODELS.register(name, Model(builder, declaration))
         self._record("model", name, digest)
 
     def variant(self, name: str, of: str, add: tuple[KernelTerm, ...]) -> None:
@@ -173,38 +194,128 @@ class Registrar:
         """Register a correction model, selected by ``electrolyte.corrections.<p>.model``."""
         self._open("correction_model")
         digest = handed_digest(builder)
-        if name in corrections.registered_models():
-            raise InvalidValueError(f"correction model {name!r} is already registered")
-        corrections.register(name, builder)
+        if name in corrections.CORRECTION_MODELS.names():
+            # A shipped parameter file holds the name, though no builder is registered under it.
+            raise InvalidValueError(f"The correction model {name!r} is already registered.")
+        corrections.CORRECTION_MODELS.register(name, builder)
         self._record("correction_model", name, digest)
 
     def steric_model(self, name: str, form: StericForm) -> None:
         """Register a steric form, selected by ``electrolyte.corrections.steric.model``."""
         self._open("steric_model")
         digest = handed_digest(form)
-        register_steric_model(name, form)
+        STERIC_MODELS.register(name, form)
         self._record("steric_model", name, digest)
 
     def stabilisation(self, name: str, builder: stabilisation.ModelBuilder) -> None:
         """Register a stabilisation mode, selected by ``numerics.stabilisation``."""
         self._open("stabilisation")
         digest = handed_digest(builder)
-        stabilisation.register(name, builder)
+        stabilisation.STABILISATIONS.register(name, builder)
         self._record("stabilisation", name, digest)
 
     def solver(self, name: str, builder: SolverBuilder) -> None:
         """Register a linear solver, selected by ``numerics.linear.solver``."""
         self._open("solver")
         digest = handed_digest(builder)
-        register_solver(name, builder)
+        SOLVERS.register(name, builder)
         self._record("solver", name, digest)
 
     def mesher(self, name: str, builder: MesherBuilder) -> None:
         """Register a mesher, selected by ``numerics.mesh.backend``."""
         self._open("mesher")
         digest = handed_digest(builder)
-        register_mesher(name, builder)
+        MESHERS.register(name, builder)
         self._record("mesher", name, digest)
+
+    def pore_shape(self, name: str, outline: Outline, *, parameters: Iterable[str]) -> None:
+        """Register a pore shape by its wall, selected by ``geometry.pore.shape``.
+
+        Parameters
+        ----------
+        outline
+            Called as ``outline(parameters=..., thickness_nm=...)`` with the case's numbers of
+            the shape; returns the lumen wall as ``(r, z)`` points in nm from the trans mouth to
+            the cis mouth, around which the library draws and names the region.
+        parameters
+            The keys of ``geometry.pore`` the shape reads, each a number.
+        """
+        self._open("pore_shape")
+        digest = handed_digest(outline)
+        PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), outline=outline))
+        self._record("pore_shape", name, digest)
+
+    def pore_drawing(self, name: str, draw: Drawing, *, parameters: Iterable[str]) -> None:
+        """Register a pore shape by its whole region, selected by ``geometry.pore.shape``.
+
+        Parameters
+        ----------
+        draw
+            Called as ``draw(parameters=..., thickness_nm=..., reservoir_radius_nm=...)``;
+            returns one glued ``netgen.occ`` shape with one face each of ``electrolyte``,
+            ``membrane``, ``cis`` and ``trans``, and every edge named as the faces it bounds
+            admit, one of them ``wall``.
+        parameters
+            The keys of ``geometry.pore`` the shape reads, each a number.
+        """
+        self._open("pore_drawing")
+        digest = handed_digest(draw)
+        PORE_SHAPES.register(name, PoreShape(_shape_parameters(name, parameters), draw=draw))
+        self._record("pore_shape", name, digest)
+
+    def charge_form(
+        self, name: str, builder: FormBuilder, *, charge_parameter: str | None = None
+    ) -> None:
+        """Register an analytic fixed-charge form, selected by ``inputs.charge.form.name``.
+
+        Parameters
+        ----------
+        builder
+            Called as ``builder(r_nm, z_nm, parameters)`` with the grid's two axes in nm and the
+            case's parameters of the form; returns the SI density as an array ``[i_z, i_r]``.
+        charge_parameter
+            The parameter that states the form's charge in e, held to the sign of ``q_net_e``.
+        """
+        self._open("charge_form")
+        digest = handed_digest(builder)
+        CHARGE_FORMS.register(name, Form(builder, charge_parameter))
+        self._record("charge_form", name, digest)
+
+    def stage(
+        self,
+        function: Callable[..., Mapping[str, Canonicalisable]],
+        *,
+        name: str | None = None,
+        manifest_group: str | None = None,
+    ) -> None:
+        """Register a stage every walk takes after the pipeline's own, numbered after them.
+
+        Parameters
+        ----------
+        function
+            Called with one artefact for each parameter, each named for a stage of the pipeline
+            or an installed one before it; returns a mapping that becomes the stage's artefact.
+        manifest_group
+            The manifest group a run files the artefact's summary in, under ``stages`` and the
+            stage's name; ``None`` files it in none.
+
+        Raises
+        ------
+        InvalidValueError
+            On any of ``Session.register_stage``'s refusals.
+        """
+        self._open("stage")
+        digest = handed_digest(function)
+        installed = INSTALLED_STAGES.order()
+        stage = function_stage(
+            function,
+            name,
+            known={*walk_order(), *installed},
+            number=1 + max(each.number for each in descriptions()) + len(installed),
+            manifest_group=manifest_group,
+        )
+        INSTALLED_STAGES.register(stage.name, stage)
+        self._record("stage", stage.name, digest)
 
     def output(
         self,
@@ -215,16 +326,69 @@ class Registrar:
         parameters: KeyParameters | None = None,
         export: bool = False,
         refusal: str | None = None,
+        keys: frozenset[str] | set[str] = frozenset(),
     ) -> None:
-        """Register an output, selected by an entry of ``outputs``."""
+        """Register an output, selected by an entry of ``outputs``; ``keys`` are those it writes."""
         self._open("output")
         digest = handed_digest(extract, parameters)
-        register_output(
+        OUTPUTS.register(
             name,
-            needs=needs,
-            extract=extract,
-            parameters=parameters,
-            export=export,
-            refusal=refusal,
+            Output(
+                name=name,
+                needs=frozenset(needs),
+                extract=extract,
+                parameters=parameters,
+                export=export,
+                refusal=refusal,
+                keys=frozenset(keys),
+            ),
         )
         self._record("output", name, digest)
+
+    def workbench_plugin(
+        self,
+        name: str,
+        folder: Path,
+        *,
+        api: int,
+        module: str = "index.js",
+        styles: Iterable[str] = (),
+        reads: Mapping[str, Handler] | None = None,
+        writes: Mapping[str, Handler] | None = None,
+    ) -> None:
+        """Register a plugin of the workbench: its front end's folder and its Python side.
+
+        Parameters
+        ----------
+        name
+            The plugin's name, ``[a-z][a-z0-9-]*``; its front end's ``Plugin.name``.
+        folder
+            The folder of its built front end, served as it is; nothing is read at registration.
+        api
+            The plugin interface version its front end is written for, ``WorkbenchApi.version``.
+        module, styles
+            Its ES module and its style sheets, relative to ``folder``.
+        reads, writes
+            Functions by name, each called as ``handler(context, **parameters)`` with a
+            ``nanopnp.gui.workbench.interface.Context``; a write names what it changed by
+            ``context.changed(topic)``.
+        """
+        self._open("workbench_plugin")
+        reads = dict(reads or {})
+        writes = dict(writes or {})
+        digest = handed_digest(
+            *(reads[each] for each in sorted(reads)), *(writes[each] for each in sorted(writes))
+        )
+        plugin = WorkbenchPlugin(
+            name=name,
+            package=self.package,
+            version=self.version,
+            folder=Path(folder),
+            api=api,
+            module=module,
+            styles=tuple(styles),
+            reads=reads,
+            writes=writes,
+        )
+        WORKBENCH_PLUGINS.register(name, plugin)
+        self._record("workbench_plugin", name, digest)

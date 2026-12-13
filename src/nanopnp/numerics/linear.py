@@ -9,19 +9,22 @@ if TYPE_CHECKING:
     import numpy as np
     from scipy.sparse import csr_matrix
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
-from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Mesh, Option
+from nanopnp.core.errors import ComputedValueError, InvalidValueError, listed
+from nanopnp.core.registry import Registry
+from nanopnp.core.typing import AssembledForm, Expression, FESpace, GridFunction, Option
 
 DEFAULT_SOLVER = "umfpack"
 
 _REJECTED = {
     "sparsecholesky": (
-        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system (NUM-21)"
+        # NUM-21
+        "sparsecholesky is SPD-only and cannot factorise the unsymmetric coupled system."
     ),
-    "pardiso": "PARDISO is absent from the NGSolve wheel; the reference model's solver is "
-    "unavailable on the default path (NUM-21)",
-    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI (NUM-21)",
+    # NUM-21
+    "pardiso": "PARDISO is absent from the NGSolve wheel, so the reference model's solver is "
+    "unavailable on the default path.",
+    # NUM-21
+    "mumps": "MUMPS is absent from the NGSolve wheel and needs a source build with MPI.",
 }
 
 
@@ -43,9 +46,14 @@ class LinearSolver(Protocol):
 
 
 class UmfpackSolver:
-    """UMFPACK sparse direct solver."""
+    """UMFPACK sparse direct solver that keeps its factorisation's analysis between calls."""
 
     name: str = "umfpack"
+
+    def __init__(self) -> None:
+        self._matrix: Expression | None = None
+        self._freedofs: Option | None = None
+        self._inverse: Expression | None = None
 
     def solve(
         self,
@@ -54,8 +62,21 @@ class UmfpackSolver:
         correction: Expression,
         freedofs: Option,
     ) -> None:
-        """Solve a linear system in place with NGSolve's UMFPACK wrapper."""
-        correction.data = matrix.Inverse(freedofs, inverse=self.name) * rhs
+        """Solve a linear system in place with NGSolve's UMFPACK wrapper.
+
+        Handed the same matrix and free set as the last call, it factorises the matrix's new values
+        on the analysis it holds; otherwise it factorises anew.
+        """
+        inverse, self._inverse = self._inverse, None
+        if inverse is not None and matrix is self._matrix and freedofs is self._freedofs:
+            inverse.Update()
+        else:
+            # The old factor goes first: built beside it, the new one would double the peak.
+            del inverse
+            inverse = matrix.Inverse(freedofs, inverse=self.name)
+            self._matrix, self._freedofs = matrix, freedofs
+        self._inverse = inverse
+        correction.data = inverse * rhs
 
 
 class SuperluSolver:
@@ -77,62 +98,49 @@ class SuperluSolver:
 SolverBuilder: TypeAlias = Callable[[], LinearSolver]
 SpaceSolverBuilder: TypeAlias = Callable[[FESpace], LinearSolver]
 
-_REGISTRY: dict[str, SolverBuilder] = {}
 
-
-def register_solver(name: str, builder: SolverBuilder) -> None:
-    """Register a linear solver under ``name``; refuse one rejected or taken."""
+def _admit(name: str, builder: SolverBuilder) -> None:
     if name == "sparsecholesky":
         raise InvalidValueError(
-            f"linear solver 'sparsecholesky' cannot be registered: {_REJECTED['sparsecholesky']}"
+            "The linear solver 'sparsecholesky' cannot be registered: "
+            f"{_REJECTED['sparsecholesky']}",
+            rule=("NUM-21",),
         )
-    if name in _REGISTRY:
-        raise InvalidValueError(f"linear solver {name!r} is already registered")
-    _REGISTRY[name] = builder
 
 
-def registered_solvers() -> tuple[str, ...]:
-    """Return every selectable solver name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+SOLVERS: Registry[SolverBuilder] = Registry(
+    "linear solver", door="solver", case_paths=("numerics.linear.solver",), admit=_admit
+)
+"""The linear solvers a case names at ``numerics.linear.solver`` (CON-11)."""
 
 
 def create_solver(name: str) -> LinearSolver:
     """Build the linear solver registered as ``name``; refuse a name none is registered as."""
-    extensions.load()
-    try:
-        builder = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_solvers())
-        raise UnknownNameError(
-            f"unknown linear solver {name!r}; registered solvers are {known}"
-        ) from None
-    return builder()
+    return SOLVERS.get(name)()
 
 
-register_solver("umfpack", UmfpackSolver)
-register_solver("superlu", SuperluSolver)
+SOLVERS.register("umfpack", UmfpackSolver)
+SOLVERS.register("superlu", SuperluSolver)
 
 
 def rejection(name: str) -> str | None:
     """Return the reason for refusing an unregistered ``name``, or None."""
-    return None if name in _REGISTRY else _REJECTED.get(name)
+    return None if SOLVERS.find(name) is not None else _REJECTED.get(name)
 
 
 def check_solver(name: str) -> str:
     """Return ``name`` if usable on this build; otherwise refuse it, saying why."""
-    extensions.load()
-    if name in _REGISTRY:
+    if SOLVERS.find(name) is not None:
         return name
     reason = rejection(name)
     if reason is not None:
         raise InvalidValueError(
-            f"linear solver {name!r} is not usable: {reason}",
+            f"The linear solver {name!r} is not usable: {reason}",
             case_paths=("numerics.linear.solver",),
         )
-    known = list(registered_solvers())
+    known = list(SOLVERS.names())
     raise InvalidValueError(
-        f"unknown linear solver {name!r}; this build offers {known}",
+        f"The linear solver {name!r} is unknown. This build offers {listed(known)}.",
         case_paths=("numerics.linear.solver",),
     )
 
@@ -229,8 +237,3 @@ def solve_superlu(
     correction = np.zeros(matrix.height)
     correction[free] = factorisation.solve(right)
     return correction
-
-
-def mesh_size_report(mesh: Mesh) -> str:
-    """Return a one-line description of a mesh, for logs and diagnostics."""
-    return f"{mesh.ne} elements, {mesh.nv} vertices, materials {mesh.GetMaterials()}"

@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol, TypeAlias
 
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed, worded
 from nanopnp.core.scaling import Scales
 from nanopnp.core.typing import (
     AssembledForm,
@@ -96,6 +96,8 @@ class ModelSolution:
         The solid fraction assembled with, or None for the sharp split.
     solid_fraction_gradient
         The gradient of ``solid_fraction``, where it was supplied with one.
+    fixed_charge
+        The fixed charge assembled with, or None; the force split reads it in the electrolyte.
     """
 
     model: PhysicsModel
@@ -106,13 +108,14 @@ class ModelSolution:
     wall_distance_nm: Expression = SATURATED_WALL_DISTANCE_NM
     solid_fraction: Expression | None = None
     solid_fraction_gradient: Expression | None = None
+    fixed_charge: FixedCharge | None = None
 
     def component(self, name: str) -> Expression:
         """Return one field of the solution by name; refuse one the model does not solve for."""
         names = [f.name for f in self.model.fields]
         if name not in names:
             raise UnknownNameError(
-                f"{self.model.name!r} has no field {name!r}; it solves {', '.join(names)}"
+                f"{self.model.name!r} has no field {name!r}. It solves {', '.join(names)}."
             )
         if len(names) == 1:
             return self.state
@@ -142,8 +145,8 @@ class ModelSolution:
         if not isinstance(log_variables, bool):
             raise InvalidValueError(
                 f"{self.model.name!r} states no concentration branch, so it is no transport "
-                "model; the quantities of NUM-27 and NUM-28 are defined for a model that "
-                "declares transport"
+                "model. The quantities are defined for a model that declares transport.",
+                rule=("NUM-27", "NUM-28"),
             )
         return ngs.exp(field) if log_variables else field
 
@@ -175,26 +178,27 @@ class ModelDeclaration:
         names = [record.name for record in SWITCHES]
         if sorted(self.switches) != sorted(names) or not all(self.switches.values()):
             raise InvalidValueError(
-                f"a model declaration states the honoured values of every switch of "
-                f"{', '.join(names)}; this one states {dict(self.switches)}"
+                f"A model declaration states the honoured values of every switch of "
+                f"{listed(names)}. This one states {worded(dict(self.switches))}."
             )
         for term in self.terms:
             if term.correction is not None and term.correction in self.unread:
                 raise InvalidValueError(
-                    f"the term {term.name!r} is left out by {term.correction}, which this "
-                    "declaration does not read"
+                    f"The term {term.name!r} is left out by {term.correction}, which this "
+                    "declaration does not read."
                 )
             unhonoured = [name for name in term.switches if True not in self.switches.get(name, ())]
             if unhonoured:
                 raise InvalidValueError(
-                    f"the term {term.name!r} is solved under {', '.join(unhonoured)}, which this "
-                    "declaration never honours true; state the term without the switch, or drop it"
+                    f"The term {term.name!r} is solved under {', '.join(unhonoured)}, which this "
+                    "declaration never honours true. State the term without the switch, or drop "
+                    "it."
                 )
         unknown = sorted(set(self.coefficients) - set(COEFFICIENTS))
         if unknown:
             raise InvalidValueError(
-                f"coefficients {', '.join(unknown)} are not supplied coefficients; a model may "
-                f"accept {', '.join(COEFFICIENTS)}"
+                f"The coefficients {', '.join(unknown)} are not supplied coefficients. A model "
+                f"can accept {', '.join(COEFFICIENTS)}."
             )
 
 

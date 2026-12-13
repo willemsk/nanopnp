@@ -243,7 +243,7 @@ class ProtonationTable:
             missing = [key for key in (*cls.ARRAYS, "header") if key not in data.files]
             if missing:
                 raise ProtonationTableError(
-                    f"{path.name!r} is not a protonation table: it lacks {', '.join(missing)}"
+                    f"{path.name!r} is not a protonation table: it lacks {', '.join(missing)}."
                 )
             arrays = {key: np.asarray(data[key]) for key in cls.ARRAYS}
             header = json.loads(str(data["header"]))

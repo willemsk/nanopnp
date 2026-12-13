@@ -18,7 +18,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError, listed
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
 from nanopnp.gui.render import RENDERER_DIRECTORY, RENDERER_URL, host_page
 
@@ -68,12 +68,14 @@ class PayloadError(NanopnpError):
         *,
         case_paths: Sequence[str] = (),
         file: str | None = None,
+        rule: Sequence[str] = (),
     ) -> None:
         self.payload = payload
         super().__init__(
             f"payload {payload!r} failed: {type(cause).__name__}: {cause}",
             case_paths=case_paths,
             file=file,
+            rule=rule,
         )
 
 
@@ -220,7 +222,7 @@ def _exercise_protonation(scratch: Path) -> str:
             propka.__name__,
             ValueError(
                 f"Q_net is {next(iter(found.values())):+.6f} e at every pH of "
-                f"{sorted(found)}, so no titration state was computed"
+                f"{listed(sorted(found))}, so no titration state was computed"
             ),
         )
     for ph, expected in FRAGMENT_Q_NET_E.items():
@@ -293,7 +295,7 @@ def _ready_address(child: subprocess.Popen[str]) -> str:
 
 
 def _exercise_renderer(expected: Path) -> str:
-    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--state", "empty"]
+    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--classic", "--state", "empty"]
     with subprocess.Popen(
         command,
         stdin=subprocess.PIPE,

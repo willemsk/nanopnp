@@ -6,9 +6,8 @@ import importlib
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol, TypeAlias
 
-from nanopnp.core import extensions
-from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable
+from nanopnp.core.registry import Registry
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.geometry.region import RegionRecord, build_region, region_graph
 from nanopnp.mesh.adapter import from_ngsolve
@@ -99,10 +98,10 @@ class NetgenMesher:
 def _missing_gmsh(error: Exception, *, initialising: bool = False) -> MissingExtraError:
     step = "initialising" if initialising else "importing"
     remedy = (
-        "The gmsh wheel is installed but failed to initialise; install the system library the "
+        "The gmsh wheel is installed but failed to initialise. Install the system library the "
         "error names"
         if initialising
-        else "The gmsh wheel is installed but could not load a native library; install the "
+        else "The gmsh wheel is installed but cannot load a native library. Install the "
         "system library the error names"
         if isinstance(error, OSError)
         else "Install the extras with `uv sync --all-extras`"
@@ -110,8 +109,9 @@ def _missing_gmsh(error: Exception, *, initialising: bool = False) -> MissingExt
     return MissingExtraError(
         f"numerics.mesh.backend is 'gmsh', which needs the {GMSH_EXTRA!r} extra: {step} gmsh "
         f"failed with {type(error).__name__}: {error}. {remedy}, or mesh with the default "
-        "backend, netgen (CON-10, ADR-002)",
+        "backend, netgen.",
         name="gmsh",
+        rule=("CON-10", "ADR-002"),
     )
 
 
@@ -167,32 +167,16 @@ class GmshMesher:
 MesherBuilder: TypeAlias = Callable[[], Mesher]
 """Builds one mesher."""
 
-_REGISTRY: dict[str, MesherBuilder] = {}
-
-
-def register_mesher(name: str, builder: MesherBuilder) -> None:
-    """Register a mesher backend under ``name``; refuses a name already registered."""
-    if name in _REGISTRY:
-        raise InvalidValueError(f"mesher {name!r} is already registered")
-    _REGISTRY[name] = builder
-
-
-def registered_meshers() -> tuple[str, ...]:
-    """Return every selectable mesher name, sorted."""
-    extensions.load()
-    return tuple(sorted(_REGISTRY))
+MESHERS: Registry[MesherBuilder] = Registry(
+    "mesher", door="mesher", case_paths=("numerics.mesh.backend",)
+)
+"""The meshers a case names at ``numerics.mesh.backend`` (ADR-002)."""
 
 
 def create_mesher(name: str) -> Mesher:
     """Build the mesher registered as ``name``."""
-    extensions.load()
-    try:
-        builder = _REGISTRY[name]
-    except KeyError:
-        known = ", ".join(registered_meshers())
-        raise UnknownNameError(f"unknown mesher {name!r}; registered meshers are {known}") from None
-    return builder()
+    return MESHERS.get(name)()
 
 
-register_mesher("netgen", NetgenMesher)
-register_mesher("gmsh", GmshMesher)
+MESHERS.register("netgen", NetgenMesher)
+MESHERS.register("gmsh", GmshMesher)

@@ -1,0 +1,8 @@
+{
+  "styles": ["views.css", "map/map.css", "plot/plot.css"],
+  "copy": [
+    { "from": "src/nanopnp/gui/web/assets/molstar/molstar.js", "to": "molstar/molstar.js" },
+    { "from": "src/nanopnp/gui/web/assets/molstar/molstar.css", "to": "molstar/molstar.css" },
+    { "from": "src/nanopnp/gui/web/assets/molstar/LICENSE.molstar", "to": "/licences/LICENSE.molstar" }
+  ]
+}

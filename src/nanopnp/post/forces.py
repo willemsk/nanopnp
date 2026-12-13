@@ -25,7 +25,12 @@ from nanopnp.io.vocabulary import (
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS
 from nanopnp.numerics.measures import Measures, require_boundary
 from nanopnp.physics.coefficients import NondimensionalCoefficients
-from nanopnp.physics.coupled import BODY_FORCE, DIELECTRIC_FORCE, term
+from nanopnp.physics.coupled import (
+    BODY_FORCE,
+    DIELECTRIC_FORCE,
+    MAXWELL_FORCES,
+    PORE_CHARGE_FORCE,
+)
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution, TransportModel
 from nanopnp.physics.kernel import Context, force_density
@@ -112,11 +117,11 @@ def axial_extension(  # noqa: PLR0913
 
     if not outer_nm > inner_nm:
         raise ExtensionError(
-            f"the transition shell must have positive width, got inner={inner_nm} nm and "
-            f"outer={outer_nm} nm"
+            f"The transition shell has inner={inner_nm} nm and outer={outer_nm} nm. It must "
+            "have positive width."
         )
     if not inner_nm >= 0.0:
-        raise ExtensionError(f"inner_nm must not be negative, got {inner_nm} nm")
+        raise ExtensionError(f"inner_nm is {inner_nm} nm. It must not be negative.")
 
     if distance_nm is None:
         distance_nm = wall_distance(
@@ -183,7 +188,7 @@ def check_extension(
         length = float(ngs.Integrate(ngs.CF(1.0), mesh, definedon=region))
         if not length > 0.0:
             # A named boundary that carries no segment passes the mask but has nothing to average.
-            raise ExtensionError(f"the boundary {boundary!r} has no length in this mesh")
+            raise ExtensionError(f"The boundary {boundary!r} has no length in this mesh.")
         difference = extension - ngs.CF(target)
         deviation = float(
             ngs.Integrate(ngs.InnerProduct(difference, difference), mesh, definedon=region)
@@ -195,11 +200,11 @@ def check_extension(
     on_outer = _mean_square((0.0, 0.0), outer) if outer else 0.0
     if not on_body <= tolerance or not on_outer <= tolerance:
         raise ExtensionError(
-            f"w must be e_z on {body!r} and zero on {outer!r}; the mean-square departures are "
-            f"{on_body:.3e} and {on_outer:.3e} against a tolerance of {tolerance:.3e}. An "
-            "inverted shell returns the force on the reservoir and a shell wider than the "
-            "domain returns zero, neither with any other symptom. If only the body fails, "
-            "inner_nm is smaller than the element size there"
+            f"The mean-square departures of w are {on_body:.3e} on {body!r} and {on_outer:.3e} "
+            f"on {outer!r}, against a tolerance of {tolerance:.3e}. w must be e_z on the body "
+            "and zero on the outer boundary. An inverted shell returns the force on the "
+            "reservoir. A shell wider than the domain returns zero. Neither shows any other "
+            "symptom. If only the body fails, inner_nm is smaller than the element size there."
         )
     logger.debug("w is e_z on %r and 0 on %r: %.2e, %.2e", body, outer, on_body, on_outer)
 
@@ -349,7 +354,7 @@ class ForceAgreement:
         else:
             reaction = f"{self.reaction_hd_N * 1e12:+.4f}"
         raise ForceDisagreementError(
-            "the NUM-28 force routes disagree beyond the NUM-29 tolerance of "
+            "The force routes disagree beyond the tolerance of "
             f"{tolerance_N * 1e12:.4f} pN. Domain (A): F^em = "
             f"{self.domain.em_N * 1e12:+.4f} pN, F^hd = {self.domain.hd_N * 1e12:+.4f} pN, "
             f"total {self.domain.total_N * 1e12:+.4f} pN. Surface (B): F^em = "
@@ -357,9 +362,10 @@ class ForceAgreement:
             f"total {self.surface.total_N * 1e12:+.4f} pN. Reaction (C): F^hd = "
             f"{reaction} pN. The differences are {total * 1e12:.4f} pN on the total and "
             f"{hydrodynamic * 1e12:.4f} pN on the hydrodynamic split. A disagreement on the "
-            "split alone points at a missing or mis-signed body-force consistency term; the "
-            "net force is a small difference of two large ones and an error in either flips "
-            "the trapping landscape (RSK-04)"
+            "split alone points at a missing or mis-signed body-force consistency term. The "
+            "net force is a small difference of two large ones. An error in either flips "
+            "the trapping landscape.",
+            rule=("NUM-28", "NUM-29", "RSK-04"),
         )
 
     def summary(self) -> dict[str, Option]:
@@ -407,10 +413,11 @@ def _coupled(solution: ModelSolution) -> TransportModel:
     model = transport_model(solution)
     if not model.flow:
         raise InvalidValueError(
-            f"{model.name!r} solves no flow block, so it has no hydrodynamic force to report; "
-            "NUM-28 splits the force into an electromagnetic and a hydrodynamic half and "
-            "reporting the second as zero would claim a computed result",
+            f"{model.name!r} solves no flow block, so it has no hydrodynamic force to report. "
+            "The force splits into an electromagnetic and a hydrodynamic half. A "
+            "second half reported as zero claims a computed result.",
             case_paths=("physics.model",),
+            rule=("NUM-28",),
         )
     return model
 
@@ -431,7 +438,14 @@ class _Integrands:
     def coefficients(self) -> NondimensionalCoefficients:
         return self.context.trial.coefficients
 
-    def work(self, density: Expression | None, extension: GridFunction, what: str) -> float:
+    def work(
+        self,
+        density: Expression | None,
+        extension: GridFunction,
+        what: str,
+        *,
+        rule_order: int | None = None,
+    ) -> float:
         import ngsolve as ngs
 
         if density is None:
@@ -440,6 +454,7 @@ class _Integrands:
             ngs.InnerProduct(density, extension),
             self.mesh,
             definedon=self.context.fluid,
+            rule_order=rule_order,
             what=what,
         )
 
@@ -451,9 +466,10 @@ def _require_axisymmetric(measures: Measures) -> None:
     # Every route multiplies by the azimuthal 2π and the tensors are in-plane, 2 by 2.
     if not measures.is_axisymmetric:
         raise InvalidValueError(
-            f"the forces are built under the axisymmetric measure alone, and this is the "
-            f"{measures.symmetry} measure: the factor 2π would be put on its integral (NUM-27). "
-            "They are axisymmetric-only until they are built in 3D (CON-01)"
+            f"The forces are built under the axisymmetric measure alone, and this is the "
+            f"{measures.symmetry} measure. The factor 2π then goes on its integral. "
+            "They are axisymmetric-only until they are built in 3D.",
+            rule=("NUM-27", "CON-01"),
         )
 
 
@@ -472,6 +488,7 @@ def _integrands(
         measures,
         trial=functions,
         wall_distance_nm=distance,
+        fixed_charge=solution.fixed_charge,
         solid_fraction=solution.solid_fraction,
         solid_fraction_gradient=solution.solid_fraction_gradient,
     )
@@ -502,10 +519,10 @@ def _integrands(
 
 
 def _density(name: str, context: Context) -> Expression | None:
-    force = term(name).force
-    if force is None:
-        raise RuntimeError(f"the term {name!r} states no force density")
-    return force(context, context.trial)
+    found = [each.force for each in MAXWELL_FORCES if each.name == name]
+    if not found or found[0] is None:
+        raise RuntimeError(f"no term {name!r} of MAXWELL_FORCES states a force density")
+    return found[0](context, context.trial)
 
 
 def domain_force(
@@ -537,6 +554,13 @@ def _domain_force(terms: _Integrands, extension: GridFunction) -> tuple[ForceCom
         _density(BODY_FORCE, context), extension, "the ionic body-force consistency term"
     )
     dielectric_work = _dielectric_work(terms, extension)
+    charge = context.inputs.fixed_charge
+    pore_work = terms.work(
+        _density(PORE_CHARGE_FORCE, context),
+        extension,
+        "the pore charge's consistency term",
+        rule_order=None if charge is None else charge.rule_order,
+    )
     em_N = electrostatic_domain_force(
         mesh,
         terms.potential_gradient,
@@ -546,7 +570,7 @@ def _domain_force(terms: _Integrands, extension: GridFunction) -> tuple[ForceCom
         force_N=model.scales.force_N,
         fluid=model.fluid,
     )
-    em_N -= scale * (ionic_work + dielectric_work)
+    em_N -= scale * (ionic_work + dielectric_work + pore_work)
 
     hydro = hydrodynamic_stress(terms.velocity_gradient, terms.pressure, terms.viscosity)
     hd = -context.measures.integrate(
@@ -639,7 +663,7 @@ def _boundary_region(mesh: Mesh, boundary: str) -> tuple[Option, float]:
     region = mesh.Boundaries(boundary)
     arc = float(ngs.Integrate(ngs.CF(1.0), mesh, definedon=region))
     if not arc > 0.0:
-        raise InvalidValueError(f"the boundary {boundary!r} has no length in this mesh")
+        raise InvalidValueError(f"The boundary {boundary!r} has no length in this mesh.")
     return region, arc
 
 
@@ -652,10 +676,10 @@ def _check_fluid_side(
     reference = float(ngs.Integrate(fluid**2, mesh, definedon=region)) / arc
     if not departure <= 1e-4 * max(reference, 1.0):
         raise ComputedValueError(
-            "the boundary lift is evaluating the analyte surface on the solid side: the "
+            "The boundary lift is evaluating the analyte surface on the solid side. The "
             f"piecewise permittivity there departs from the fluid's by {departure:.3e} in mean "
-            f"square against {reference:.3e}. The traction would then be the body's own stress "
-            "rather than the medium's, wrong by the whole dielectric contrast"
+            f"square, against {reference:.3e}. The traction is then the body's own stress "
+            "rather than the medium's, wrong by the whole dielectric contrast."
         )
 
 
@@ -675,9 +699,10 @@ def _oriented_normal(mesh: Mesh, region: Option, arc: float) -> Expression:
     span = float(ngs.Integrate(ngs.sqrt(ngs.InnerProduct(radial, radial)), mesh, definedon=region))
     if not abs(sense) >= 0.1 * span / arc:
         raise ComputedValueError(
-            f"cannot orient the normal on this surface: the mean of n.(x - c) is {sense:.3e} "
-            f"against a mean radius of {span / arc:.3e}. The surface is not star-shaped about "
-            "its own centroid, and an unoriented normal negates the force with no other symptom"
+            f"Stage 11 cannot orient the normal on this surface. The mean of n.(x - c) is "
+            f"{sense:.3e}, against a mean radius of {span / arc:.3e}. The surface is not "
+            "star-shaped about its own centroid. An unoriented normal negates the force with no "
+            "other symptom."
         )
     return normal if sense > 0.0 else -normal
 
@@ -715,7 +740,9 @@ def check_force_surface(data: MeshData, boundary: str = ANALYTE_BOUNDARY) -> tup
     wanted = [i for i, name in enumerate(data.boundaries) if re.fullmatch(boundary, name)]
     if not wanted:
         known = ", ".join(sorted(data.boundaries))
-        raise ForceSurfaceError(f"no boundary matching {boundary!r} in this mesh; it has {known}")
+        raise ForceSurfaceError(
+            f"The mesh has no boundary matching {boundary!r}. Its boundaries are {known}."
+        )
     count = data.vertices.shape[0]
 
     def keyed(ends: np.ndarray) -> np.ndarray:
@@ -727,8 +754,8 @@ def check_force_surface(data: MeshData, boundary: str = ANALYTE_BOUNDARY) -> tup
     surface = np.unique(keyed(data.edges[np.isin(data.edge_group, wanted)]))
     if surface.size == 0:
         raise ForceSurfaceError(
-            f"the force surface {boundary!r} names a boundary of this mesh that carries no edge, "
-            "so there is no surface to take the traction on"
+            f"The force surface {boundary!r} names a boundary of this mesh that carries no edge. "
+            "There is no surface to take the traction on."
         )
     triangles = data.triangles
     element_keys = keyed(
@@ -758,10 +785,10 @@ def check_force_surface(data: MeshData, boundary: str = ANALYTE_BOUNDARY) -> tup
     if len(pairs) != 1 or ("no element",) in pairs:
         meets = "; ".join(f"{' | '.join(pair)} on {n} edges" for pair, n in sorted(pairs.items()))
         raise ForceSurfaceError(
-            f"the force surface {boundary!r} does not lie between one pair of materials: it "
+            f"The force surface {boundary!r} does not lie between one pair of materials. It "
             f"meets {meets or 'nothing'}. The traction normal is oriented by one pair, so part "
-            "of the force would be negated with no other symptom; give the body a surface that "
-            "touches one fluid domain"
+            "of the force is negated with no other symptom. Give the body a surface that "
+            "touches one fluid domain."
         )
     met_pair = next(iter(pairs))
     # A surface with fluid on both sides meets one material under two names.
@@ -793,8 +820,9 @@ def reaction_force(
     model = _coupled(solution)
     if solution.residual is None:
         raise InvalidValueError(
-            "this solution carries no residual form, so the NUM-28 reaction force cannot be "
-            "taken from it; solve through the model's own solve, which records it"
+            "This solution carries no residual form, so the reaction force cannot be taken "
+            "from it. Solve through the model's own solve, which records it.",
+            rule=("NUM-28",),
         )
     measures.require_dimension(solution.space.mesh)
     block = [field.name for field in model.fields].index(VELOCITY)

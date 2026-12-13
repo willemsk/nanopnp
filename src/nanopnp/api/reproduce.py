@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import tempfile
@@ -13,12 +12,16 @@ from typing import TYPE_CHECKING
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.core import extensions
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable, decode_floats, file_hash
+from nanopnp.core.stages import describe, walk_order
 from nanopnp.io.artefact import FIELD_NORMS
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
+from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store
+from nanopnp.pipeline.extension import walked as installed_stages
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, recorded_base
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -32,6 +35,7 @@ __all__ = [
     "InputMovedError",
     "Reproduction",
     "ReproductionError",
+    "check_extensions",
     "reproduce",
 ]
 
@@ -74,7 +78,7 @@ class Drift:
 
 @dataclass(frozen=True)
 class EnvironmentDrift:
-    """One library, interpreter or platform key whose value moved."""
+    """One library, interpreter, platform or extension key whose value moved."""
 
     key: str
     recorded: Canonicalisable
@@ -161,9 +165,9 @@ def compare(
     missing = sorted(set(left) - set(right))
     if missing:
         raise ReproductionError(
-            f"the reproduction produced no value for {', '.join(missing)}, which the archived "
-            "run recorded; the case selects what is extracted, so this is a changed case rather "
-            "than a changed number"
+            f"The reproduction produced no value for {', '.join(missing)}, which the archived "
+            "run recorded. The case selects what is extracted, so this is a changed case rather "
+            "than a changed number."
         )
 
     drifts: list[Drift] = []
@@ -211,15 +215,16 @@ def check_inputs(manifest: Mapping[str, Canonicalisable], *, where: Path) -> Non
                 # every separator, so the message would name a path the reader
                 # cannot open. QR-12 asks for the location, not an escaping of
                 # it (VER-35).
-                f"the {role!r} input '{path}' recorded in {where / MANIFEST_FILENAME} "
-                "is not there; a reproduction cannot be made from an input that is gone"
+                f"The {role!r} input '{path}' recorded in {where / MANIFEST_FILENAME} "
+                "is not there. A reproduction cannot be made from an input that is gone."
             )
         found = file_hash(path)
         if found != recorded:
             raise InputMovedError(
-                f"the {role!r} input '{path}' has moved: the manifest recorded sha256 "
-                f"{recorded} and the file now hashes to {found}. Reproducing against it would be "
-                "a different calculation reported as the same one (QR-08)"
+                f"The {role!r} input '{path}' has moved. The manifest recorded sha256 "
+                f"{recorded}, and the file now hashes to {found}. A reproduction against it is "
+                "a different calculation reported as the same one.",
+                rule=("QR-08",),
             )
 
 
@@ -243,10 +248,11 @@ def check_mesh(manifest: Mapping[str, Canonicalisable], result: RunResult, *, wh
     if reproduced != recorded:
         origin = "generated" if group.get("generated") else "supplied"  # type: ignore[union-attr]
         raise InputMovedError(
-            f"the {origin} mesh has moved: {where / MANIFEST_FILENAME} recorded content hash "
-            f"{recorded} and the reproduction's mesh hashes to {reproduced}. A mesher that "
+            f"The {origin} mesh has moved. {where / MANIFEST_FILENAME} recorded the content hash "
+            f"{recorded}, and the reproduction's mesh hashes to {reproduced}. A mesher that "
             "places vertices differently on this platform makes a different calculation, "
-            "reported as the same one (QR-08, WP21 D13)"
+            "reported as the same one.",
+            rule=("QR-08", "WP21 D13"),
         )
 
 
@@ -275,22 +281,64 @@ def check_environment(
     return tuple(differences)
 
 
-def _recorded_run(directory: Path) -> Mapping[str, Canonicalisable]:
-    path = directory / RUN_RECORD_FILENAME
-    if not path.is_file():
-        raise ReproductionError(
-            f"{path} is not there, so this run directory records no stages to reproduce. "
-            "A run written by 'nanopnp run' carries one beside its manifest"
-        )
-    # ``RunResult.write`` writes the record through ``canonical``, so every float
-    # on disk is a ``{"__f__": <hex>}`` wrapper. Undo that here rather than in
-    # ``compare``: the live side of the comparison holds bare floats, and a
-    # comparison whose two sides disagree about the *encoding* reports a missing
-    # quantity where the number is in fact there (section 5.3.2, QR-08).
-    record = decode_floats(json.loads(path.read_text(encoding="utf-8")))
-    if not isinstance(record, dict):
-        raise ReproductionError(f"{path} is not a run record")
-    return record
+def check_extensions(manifest: Mapping[str, Canonicalisable]) -> tuple[EnvironmentDrift, ...]:
+    """Return every extension the run used whose package, version or code has moved since.
+
+    Raises
+    ------
+    ReproductionError
+        If an extension the run used is not installed.
+    """
+    inputs = manifest.get("inputs")
+    recorded = inputs.get("extensions") if isinstance(inputs, dict) else None
+    if not isinstance(recorded, list):
+        return ()
+    extensions.load()
+    differences: list[EnvironmentDrift] = []
+    for entry in recorded:
+        if not isinstance(entry, dict):
+            continue
+        if "kind" not in entry or "name" not in entry:
+            raise ReproductionError(
+                f"The manifest records an extension with no kind or no name: {entry!r}."
+            )
+        kind, name = str(entry["kind"]), str(entry["name"])
+        was = {key: entry.get(key) for key in ("package", "version", "digest")}
+        loaded = extensions.used(kind, name)
+        if loaded is None:
+            raise ReproductionError(
+                f"The run used the {kind} {name!r} of {was['package']} {was['version']}, which "
+                "is not installed."
+            )
+        now = {"package": loaded.package, "version": loaded.version, "digest": loaded.digest}
+        if now != was:
+            differences.append(
+                EnvironmentDrift(key=f"extensions.{kind}.{name}", recorded=was, current=now)
+            )
+    return tuple(differences)
+
+
+# The first stage whose key a case-selected extension of each kind enters; any other kind keys
+# the solve first (section 5.3.3), and an installed stage keys its own artefact alone.
+_FIRST_KEYED: Mapping[str, str] = {
+    "pore_shape": "region",
+    "mesher": "mesh",
+    "charge_form": "charge",
+}
+
+
+def _keyed_by(moved: Sequence[EnvironmentDrift]) -> frozenset[str]:
+    # Each stage whose key holds a moved extension's record, and each stage that reads one.
+    keyed: set[str] = set()
+    for item in moved:
+        _, kind, name = item.key.split(".", 2)
+        keyed.add(name if kind == "stage" else _FIRST_KEYED.get(kind, "solve"))
+    installed = installed_stages()
+    for stage in (*walk_order(), *installed):
+        reads = installed[stage].describe().inputs if stage in installed else describe(stage).inputs
+        if keyed.intersection(reads):
+            keyed.add(stage)
+    return frozenset(keyed)
 
 
 FLOOR = 1e-6
@@ -337,15 +385,10 @@ def compare_norms(
     return tuple(drifts), worst
 
 
-def _recorded_stages(record: Mapping[str, Canonicalisable], *, where: Path) -> list[str]:
-    entries = record.get("stages")
-    names = (
-        [str(entry["stage"]) for entry in entries if isinstance(entry, dict)]
-        if isinstance(entries, list)
-        else []
-    )
+def _recorded_stages(record: RunRecord, *, where: Path) -> list[str]:
+    names = [entry.name for entry in record.stages]
     if not names:
-        raise ReproductionError(f"{where / RUN_RECORD_FILENAME} lists no stage the run reached")
+        raise ReproductionError(f"{where / RUN_RECORD_FILENAME} lists no stage the run reached.")
     return names
 
 
@@ -353,9 +396,9 @@ def _target_stage(upto: str | None, recorded: list[str], *, where: Path) -> str 
     last = recorded[-1]
     if upto is not None and upto not in recorded:
         raise ReproductionError(
-            f"upto {upto!r} is past what {where / RUN_RECORD_FILENAME} recorded: the run stopped "
-            f"at {last!r} (it reached {', '.join(recorded)}), so there is nothing recorded at "
-            f"{upto!r} to reproduce"
+            f"The stage upto {upto!r} is past what {where / RUN_RECORD_FILENAME} recorded. The "
+            f"run stopped at {last!r} (it reached {', '.join(recorded)}), so there is nothing "
+            f"recorded at {upto!r} to reproduce."
         )
     if upto is not None:
         return upto
@@ -363,23 +406,22 @@ def _target_stage(upto: str | None, recorded: list[str], *, where: Path) -> str 
 
 
 def _compare_artefacts(
-    record: Mapping[str, Canonicalisable], result: RunResult, walked: Sequence[str]
+    record: RunRecord, result: RunResult, walked: Sequence[str]
 ) -> tuple[Drift, ...]:
-    held = record.get("artefacts")
-    recorded = held if isinstance(held, dict) else {}
+    recorded = record.artefacts
     drifts: list[Drift] = []
     # A stage the record made within the walk that the reproduction did not make is a walk that
     # changed, not one that matched.
     for stage in walked:
         entry = recorded.get(stage)
-        was = entry.get("hash") if isinstance(entry, dict) else None
+        was = entry.hash if entry is not None else None
         if was is not None and stage not in result.artefacts:
             drifts.append(
                 Drift(path=f"artefacts.{stage}", recorded=was, reproduced=None, relative=None)
             )
     for stage, artefact in result.artefacts.items():
         entry = recorded.get(stage)
-        was = entry.get("hash") if isinstance(entry, dict) else None
+        was = entry.hash if entry is not None else None
         if was is not None and was != artefact.hash:
             drifts.append(
                 Drift(
@@ -419,35 +461,39 @@ def reproduce(
     where = Path(directory)
     manifest_path = where / MANIFEST_FILENAME
     if not manifest_path.is_file():
-        raise ReproductionError(f"{manifest_path} is not there; this is not a run directory")
+        raise ReproductionError(f"{manifest_path} is not there, so this is not a run directory.")
     manifest = read_manifest(manifest_path)
 
     case_path = where / CASE_FILENAME
     if not case_path.is_file():
-        raise ReproductionError(f"{case_path} is not there; this is not a run directory")
+        raise ReproductionError(f"{case_path} is not there, so this is not a run directory.")
     embedded = manifest.get("case")
     if isinstance(embedded, dict) and case_path.read_bytes().decode("utf-8") != embedded.get(
         "text"
     ):
         raise ReproductionError(
             f"{case_path} differs from the case text embedded in {manifest_path}. They are written "
-            "from one string, so one of them has been edited since the run"
+            "from one string, so one of them has been edited since the run."
         )
 
-    record = _recorded_run(where)
+    record = read_record(where)
     reached = _recorded_stages(record, where=where)
     last = _target_stage(upto, reached, where=where)
     check_inputs(manifest, where=where)
-    drift = check_environment(manifest)
+    moved = check_extensions(manifest)
+    drift = (*check_environment(manifest), *moved)
     if drift and strict_environment:
         listed = ", ".join(f"{item.key}: {item.recorded!r} -> {item.current!r}" for item in drift)
         raise ReproductionError(
-            f"the environment differs from the one recorded in {manifest_path} and "
-            f"strict_environment is set: {listed}"
+            f"The environment differs from the one recorded in {manifest_path}, and "
+            f"strict_environment is set: {listed}."
         )
     for item in drift:
         logger.warning(
-            "environment differs: %s recorded %r, now %r", item.key, item.recorded, item.current
+            "The environment differs: %s recorded %r, now %r.",
+            item.key,
+            item.recorded,
+            item.current,
         )
 
     with tempfile.TemporaryDirectory(prefix="nanopnp-reproduce-") as scratch:
@@ -462,19 +508,36 @@ def reproduce(
         solve = next((record for record in result.stages if record.name == "solve"), None)
         if solve is not None and solve.cached:
             raise ReproductionError(
-                f"the solve was served from the store at {target.root} rather than re-entered, so "
-                "this reproduction would assert that a dictionary lookup is deterministic and "
-                "nothing else. Reproduce into a store that does not hold the run (QR-08)"
+                f"The solve was served from the store at {target.root} rather than re-entered. "
+                "This reproduction then asserts only that a dictionary lookup is deterministic. "
+                "Reproduce into a store that does not hold the run.",
+                rule=("QR-08",),
             )
         if solve is None and result.stages and all(stage.cached for stage in result.stages):
             raise ReproductionError(
-                f"every stage up to {result.stages[-1].name!r} was served from the store at "
-                f"{target.root} rather than re-entered, so this reproduction would compare the "
-                "record with itself. Reproduce into a store that does not hold the run (QR-08)"
+                f"Every stage up to {result.stages[-1].name!r} was served from the store at "
+                f"{target.root} rather than re-entered. This reproduction then compares the "
+                "record with itself. Reproduce into a store that does not hold the run.",
+                rule=("QR-08",),
             )
         check_mesh(manifest, result, where=where)
         walked = reached if last is None else reached[: reached.index(last) + 1]
         stage_drifts = _compare_artefacts(record, result, walked)
+        unchecked: tuple[str, ...] = ()
+        keyed = _keyed_by(moved) & {*walked, *result.artefacts}
+        if keyed:
+            # A moved extension's record is in these stages' keys, so their hashes move by
+            # construction; a stage it does not key is compared, and the numbers decide.
+            stage_drifts = tuple(
+                each
+                for each in stage_drifts
+                if each.reproduced is None or each.path.removeprefix("artefacts.") not in keyed
+            )
+            unchecked = (
+                f"the hashes of {', '.join(sorted(keyed))}: the record of an extension the run "
+                "used has moved, and it is in their keys",
+            )
+            logger.warning("%s: %s", where, unchecked[0])
         # A walk stopped short of the record's that did not run stage 7 records why it did not,
         # not what the record's stage 7 made, so its charge group has nothing to compare.
         charge_drifts: tuple[Drift, ...] = ()
@@ -490,11 +553,11 @@ def reproduce(
         quantity_drifts: tuple[Drift, ...] = ()
         quantity_worst: float | None = None
         if "qoi" in result.artefacts:
-            held = record.get("quantities")
-            if not isinstance(held, dict) or not held:
+            held = dict(record.quantities)
+            if not held:
                 raise ReproductionError(
                     f"{where / RUN_RECORD_FILENAME} records no quantities although the run "
-                    "reached the qoi stage; there is no number for a reproduction to compare"
+                    "reached the qoi stage. There is no number for a reproduction to compare."
                 )
             recorded = held
             quantity_drifts, quantity_worst = compare(
@@ -504,18 +567,17 @@ def reproduce(
         # numbers a reproduction stopped at its solve compares.
         norm_drifts: tuple[Drift, ...] = ()
         norm_worst: float | None = None
-        unchecked: tuple[str, ...] = ()
-        held_norms = record.get(FIELD_NORMS)
-        if "solve" in result.artefacts and isinstance(held_norms, dict) and held_norms:
+        held_norms = dict(record.field_norms)
+        if "solve" in result.artefacts and held_norms:
             norm_drifts, norm_worst = compare_norms(
                 held_norms, result.field_norms, tolerance=tolerance
             )
         elif "solve" in result.artefacts:
-            unchecked = (
+            unchecked += (
                 "the solve's state: the record was written before the solve recorded its "
                 "fields' norms, so no number of the solve is compared",
             )
-            logger.warning("%s: %s", where, unchecked[0])
+            logger.warning("%s: %s", where, unchecked[-1])
         drifts = stage_drifts + charge_drifts + quantity_drifts + norm_drifts
         found = [value for value in (charge_worst, quantity_worst, norm_worst) if value is not None]
         worst = max(found) if found else None

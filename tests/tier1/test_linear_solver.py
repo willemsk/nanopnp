@@ -9,10 +9,10 @@ import pytest
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.linear import (
+    SOLVERS,
+    UmfpackSolver,
     check_solver,
     create_solver,
-    register_solver,
-    registered_solvers,
     solve_superlu,
     to_scipy,
 )
@@ -50,7 +50,7 @@ def test_num21_unknown_solver_lists_the_alternatives() -> None:
 
 # CON-11
 def test_num21_both_licensed_paths_are_available() -> None:
-    assert registered_solvers() == ("superlu", "umfpack")
+    assert SOLVERS.names() == ("superlu", "umfpack")
     assert check_solver("umfpack") == "umfpack"
     assert check_solver("superlu") == "superlu"
 
@@ -62,8 +62,9 @@ def test_num21_register_solver_rejects_sparsecholesky() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    with pytest.raises(InvalidValueError, match="NUM-21") as caught:
-        register_solver("sparsecholesky", Dummy)
+    with pytest.raises(InvalidValueError, match="SPD-only") as caught:
+        SOLVERS.register("sparsecholesky", Dummy)
+    assert caught.value.rule == ("NUM-21",)
     assert "cannot be registered" in str(caught.value)
     assert "sparsecholesky" in str(caught.value)
 
@@ -76,11 +77,11 @@ def test_num21_register_solver_rejects_duplicate() -> None:
             pass
 
     with pytest.raises(InvalidValueError, match="already registered"):
-        register_solver("umfpack", Dummy)
+        SOLVERS.register("umfpack", Dummy)
 
 
 def test_num21_create_solver_unknown_raises_key_error() -> None:
-    with pytest.raises(UnknownNameError, match="registered solvers are superlu, umfpack"):
+    with pytest.raises(UnknownNameError, match="The registered ones are superlu, umfpack"):
         create_solver("nonexistent")
 
 
@@ -91,14 +92,10 @@ def test_num21_pardiso_and_mumps_may_be_registered() -> None:
         def solve(self, matrix: object, rhs: object, correction: object, freedofs: object) -> None:
             pass
 
-    try:
-        register_solver("mumps", Dummy)
-        assert "mumps" in registered_solvers()
+    with SOLVERS.scoped():
+        SOLVERS.register("mumps", Dummy)
+        assert "mumps" in SOLVERS.names()
         assert check_solver("mumps") == "mumps"
-    finally:
-        from nanopnp.numerics.linear import _REGISTRY
-
-        _REGISTRY.pop("mumps", None)
 
 
 def test_con11_superlu_agrees_with_umfpack(slab: ngs.Mesh) -> None:
@@ -134,6 +131,36 @@ def test_con11_superlu_agrees_with_umfpack_through_newton_too(slab: ngs.Mesh) ->
         np.asarray(umfpack.vec.FV().NumPy()) - np.asarray(superlu.vec.FV().NumPy())
     ).max()
     assert difference < 1e-10
+
+
+def test_num21_a_held_factorisation_solves_with_the_new_values(slab: ngs.Mesh) -> None:
+    space = ngs.H1(slab, order=2, dirichlet="wall|bulk")
+    trial, test = space.TnT()
+    form = ngs.BilinearForm(space)
+    form += (ngs.grad(trial) * ngs.grad(test) + ngs.sinh(trial) * test) * ngs.dx
+    other = ngs.BilinearForm(space)
+    other += (ngs.grad(trial) * ngs.grad(test) + 2.0 * ngs.sinh(trial) * test) * ngs.dx
+    state = ngs.GridFunction(space)
+    free = space.FreeDofs()
+    narrower = ngs.BitArray(free)
+    narrower[next(index for index, flag in enumerate(free) if flag)] = False
+
+    def solved(solver: UmfpackSolver, matrix: ngs.BaseMatrix, freedofs: ngs.BitArray) -> np.ndarray:
+        rhs = state.vec.CreateVector()
+        form.Apply(state.vec, rhs)
+        correction = state.vec.CreateVector()
+        correction[:] = 0.0
+        solver.solve(matrix, rhs, correction, freedofs)
+        return np.array(correction.FV().NumPy())
+
+    held = UmfpackSolver()
+    calls = [(1.0, form, free), (2.0, form, free), (2.0, other, free), (2.0, other, narrower)]
+    for amplitude, assembled, freedofs in calls:
+        state.Set(amplitude * ngs.sin(ngs.x))
+        assembled.AssembleLinearization(state.vec)
+        expected = solved(UmfpackSolver(), assembled.mat, freedofs)
+        got = solved(held, assembled.mat, freedofs)
+        assert np.abs(got - expected).max() <= 1e-12 * np.abs(expected).max()
 
 
 def test_superlu_returns_zero_on_the_constrained_degrees_of_freedom(slab: ngs.Mesh) -> None:

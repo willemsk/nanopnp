@@ -10,3 +10,4 @@
 * [7. Ionic current rectification](07-ionic-current-rectification.md) - α(V) = G(+V)/G(−V): what makes a pore rectify, ClyA's strong rectification and its concentration dependence.
 * [8. Access resistance and conductance decomposition](08-access-resistance-and-conductance.md) - R_total = R_pore + 2 R_access, the potential and field profiles, and four decompositions of the conductance.
 * [9. Quantities the thesis computes](09-quantities-the-software-must-compute.md) - The quantities the thesis computes, and the model each needs; FR-23 and PHY-21 state what nanopnp extracts.
+* [Planck's limit and the reversal potential between Ag/AgCl electrodes](plancks-limit-and-the-reversal-potential.md) - The reversal potential of an uncharged pore between unequal reservoirs: Planck's junction plus the electrodes' term, the double layer's residual measured against it, and how the search, a sweep's crossing and the slope agree.

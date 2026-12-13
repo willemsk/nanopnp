@@ -55,6 +55,7 @@ def test_ver58_the_closed_form_vanishes_on_the_sphere() -> None:
     assert float(found[0]) == pytest.approx(axis, rel=1e-13)
 
 
+@pytest.mark.ci
 def test_ver58_deposited_potential_converges_at_the_potentials_own_rate_on_the_axis() -> None:
     errors, rates = errors_and_rates(0.0, logger)
     assert rates[2][-1] >= 2.5

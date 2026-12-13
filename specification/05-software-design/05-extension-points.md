@@ -16,8 +16,11 @@ cannot be registered (NUM-21). An installed package registers through one regist
 registering functions stay internal (REV-67; §8.2.62 BL8). The outputs a case may select (`outputs:`, `post/outputs.py`) and the steric models
 (`electrolyte.corrections.steric.model`, `physics/steric.py`) are registries of the same kind, each added by one
 registration and checked against its registry when a case is loaded (MOD-09; §8.2.18 T4); an output states what it needs of a
-model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). A pipeline stage is extended through one call on a `Session`, below;
-`core.stages.register` and `StageDescription` are internal (§8.2.23 Y10). A physics model's
+model's declaration, and a model provides every output whose need it meets (§5.4.3; §8.2.32 AH1). An output that
+extracts states the keys it writes in the run's record, and stage 11 SHALL refuse a key it writes beyond them, naming
+the output: resolution reserves their symbols from `physics.names` (§5.3.1's NOTE on it; RUL-7.07-2). A pore shape (`geometry.pore.shape`, `geometry/shapes.py`) and a charge form
+(`inputs.charge.form.name`, `charge/fields.py`) are registries of the same kind (RUL-7.08-1, RUL-7.08-3). A pipeline stage is extended through one call on a `Session`, below, or by an installed package;
+`core.stages.STAGES.register` and `StageDescription` are internal (§8.2.23 Y10). A physics model's
 registry, unlike it, serves the whole process: a case names its model and is checked when it is
 loaded, before any `Session` exists (§8.2.23 Y9).
 
@@ -34,7 +37,7 @@ the function's own unless given. Each parameter of the function names a stage th
 before it, `case` included, and receives that stage's artefact; the function returns a summary, a mapping the
 canonical encoding of §5.3.2 accepts. The call builds and registers the stage: the Session walks it after
 every built-in stage and every stage registered on it before, takes no workspace and no store, is checked for cancellation
-before the function runs, and emits an artefact of schema `nanopnp/stage/<name>/v1` whose summary
+before the function runs, and emits an artefact of schema `nanopnp/stage/<name>/v0.8` (RUL-7.07-4) whose summary
 is what the function returned. Its key is the hashes of the artefacts it reads and a digest of the
 function's code object (its bytecode, constants and names, nested code included), so an edited
 function misses the cache rather than serving its old result, and registering a function again
@@ -56,7 +59,9 @@ The method is optional, adds nothing to the key, and a stage of one's own needs 
 NOTE (optional members, FR-27, VER-64; WP5.08; §8.2.18 T2): the optional members of a stage are the
 runtime-checkable protocols of `core.stages`, and the walk tests each by `isinstance`, never by
 `hasattr`: `ContributesDeviations` (`deviations(inputs)`, which a stage defines to add to the run's
-deviations list), `SolveReporting` (`with_solve_hook(hook)`) and `Forecastable` (`forecast_parameters(inputs)`).
+deviations list), `RecordsManifest` (`manifest_record(inputs)`, which a stage defines to state the fields it
+records in the manifest's groups, §5.3.3; RUL-p759-1), `SolveReporting` (`with_solve_hook(hook)`) and `Forecastable`
+(`forecast_parameters(inputs)`).
 A member a stage defines SHALL have its protocol's signature, which VER-64 reads from the syntax tree,
 so a stage whose `deviations` takes no `inputs` is found by the test and not skipped by the walk.
 
@@ -66,10 +71,11 @@ so a stage whose `deviations` takes no `inputs` is found by the test and not ski
 | 2, terms | One registered term of the kernel (§5.4.4); a term outside electrolyte transport brings its own tests (N1) | One function, which names no backend (§5.4.1) | Every reader of the term: the weak form, the stabilisation, the indicator current, the forces, the displayed equations and the manifest |
 | 3, physics models | A registered list of terms with a field set, a boundary vocabulary and a strategy (§5.4.3) | One file | Meshing, geometry, charge assembly, continuation, QoI extraction, sweeps, provenance and the GUI |
 
-NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3): an installed package
-declares its terms, corrections, shapes or solvers through one entry point in the group `nanopnp.extensions`
-(a pore shape, a charge form and a stage from Phase 7's entry-points package: RUL-P7.1-2; REV-6.17-1),
-which resolves to a function that receives one registrar and registers through it. An installed package alone
+NOTE (an installed package; FR-40; §8.2.53 BC5; §8.2.62 BL8; RUL-6.17-1 to RUL-6.17-3; RUL-P7.1-2; RUL-7.08-1 to
+RUL-7.08-3): an installed package declares its terms, corrections, shapes, charge forms, stages, solvers or
+workbench plugins through
+one entry point in the group `nanopnp.extensions`, which resolves to a function that receives one registrar and
+registers through it. An installed package alone
 takes the registrar: a script registers nothing, and its door is a stage of its own, above (RUL-6.17-1). The
 library reads the group at the first use of any registry, once a process, so the command line, the workbench
 and the Python interface find the same set. An extension that fails to import or to register SHALL be
@@ -78,11 +84,36 @@ wrong answer. The registrar carries the version of the extension interface, an i
 records a door takes and the arguments the library passes to a function handed through one. An extension's
 function declares the version it was written for before it registers, and an extension that declares another
 version, or none, SHALL be refused the same way, the refusal naming both versions: without it, a door that
-keeps its name and changes its meaning gives no error. The version rises by one with a change that an extension
-written for it would not survive, any of these removed, renamed or changed in meaning; an addition raises
-nothing, and a package that needs a later door states the `nanopnp` it needs in its own dependencies
-(RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
-extension whose registration the run used (FR-25). Every term, the library's own included, states the analytic
+keeps its name and changes its meaning gives no error. Before v1.0 the version is 0 and stays 0 through every
+change, each break listed in `CHANGELOG.md` with its migration, so between pre-releases the `nanopnp` a package
+states in its own dependencies, not its declaration, tells a changed door (§2.7's Versioning NOTE; RUL-7.07-3).
+From v1.0 the version rises by one with a change that an extension written for it would not survive, any of
+these removed, renamed or changed in meaning; an addition raises nothing, and a package that needs a later door
+states the `nanopnp` it needs in its own dependencies (RUL-6.17-3). Each registration is recorded with its package and version, and a run's manifest names every
+extension whose registration the run used (FR-25).
+A workbench plugin comes through the door `workbench_plugin` (ADR-004's NOTE on the front end rebuilt, its
+*Plugins*; from WP8.03): the package names the plugin, the folder of its prebuilt front-end files, the version of
+the plugin interface it was written for, and the named reads and writes of its Python side. The door reads no
+disk; a folder or a module that is missing is found when the workbench lists its plugins, which refuses that
+plugin alone. A workbench plugin computes no physical number (QR-13) and enters no run, so no manifest names it:
+`nanopnp env` prints its registration, and the workbench lists it.
+A pore shape comes through either of two doors of the kind `pore_shape`: the wall's outline, a function returning
+the lumen wall as `(r, z)` points in nm from the trans mouth to the cis mouth, around which the library draws and
+names the region; or the whole drawing, a function returning the region as one glued, named `netgen.occ` shape,
+whose names the library checks and whose `wall` the package chooses. Each declares the names of its numbers
+(§5.3.1's NOTE on `geometry.pore`). A charge form is a function of the grid's axes and its parameters, selected
+only from the case (§5.3.1's NOTE on `inputs.charge`). A stage an installed package registers keeps the rules of
+a stage of one's own, above, but its door: every walk of every session walks it after the pipeline's stages and
+before a session's own, which may read it and may not take its name, and the manifest names it while the solve
+key does not, so installing one moves no stored solve. Registered with `manifest_group`, one of the groups
+Geometry and mesh, Charge, Materials, Solver and Stabilisation, a stage of either door has its artefact's summary
+filed in that group of the manifest under `stages` and its name (§5.3.3); another group is refused at its
+registration (RUL-p759-2). A reproduction compares each extension the manifest
+records with the one loaded: another version or digest is reported with the environment's differences and
+refused under `strict_environment`; the hashes of the stages whose keys hold its record, and of the stages that
+read one, are then not compared, every other stage's is, and the numbers decide; one not installed is refused,
+naming its package and version (QR-08;
+REV-6.17-3). Every term, the library's own included, states the analytic
 case that verifies it: a `VER-` identifier or, for a package's term, its own test against a closed form or a
 manufactured solution. A run's manifest lists each term in force with its case, and one that states none is
 marked unverified there and beside the displayed equations, which refuses nothing (FR-45; RUL-6.17-2).

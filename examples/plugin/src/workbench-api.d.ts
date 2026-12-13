@@ -1,0 +1,364 @@
+// The interface the workbench hands to a plugin, version 0 until nanopnp's v1.0: all a plugin's source
+// may depend on besides its own libraries. A plugin is an ES module whose default export is a `Plugin`;
+// it builds inside the element it is given with whatever tools its author likes.
+//
+// Declarations only: a plugin imports this file with `import type`, so nothing of the host is bundled
+// into it. The built workbench carries a copy beside its page, `workbench-api.d.ts`.
+
+/** A read's parameters, sent as the query of its address. */
+export type Parameters = Record<string, string | number | boolean>;
+
+/** One named array of a binary read, its values in a typed array of its dtype. */
+export interface NamedArray {
+  name: string;
+  dtype: "float64" | "float32" | "int64" | "int32" | "uint32" | "uint8";
+  shape: number[];
+  values: Float64Array | Float32Array | BigInt64Array | Int32Array | Uint32Array | Uint8Array;
+}
+
+/** A binary read: the head the Python side sent, and its arrays by name. */
+export interface Arrays {
+  head: Record<string, unknown>;
+  arrays: Record<string, NamedArray>;
+}
+
+/** One open view: `id` is `<kind>?<key>=<value>&…` over the sorted subject, the kind alone without one. */
+export interface ViewContext {
+  id: string;
+  kind: string;
+  subject: Record<string, string>;
+}
+
+/** A value of a field: a number, a text, a choice's value or a toggle's state. */
+export type Value = number | string | boolean;
+
+/**
+ * One value the host's form draws: a number with its unit, a text, a choice, a toggle or a file, with
+ * its default, its changed mark, its reset and its refusal. `set` gets the value the user committed; a
+ * `set` that rejects with `{ refusal }` shows the refusal at the field. A served tool's fields come
+ * from its read, with no functions: the host sends each value and reset through the tool's write.
+ */
+export interface Field {
+  /** The field's id; a served tool's is its case path, which `app:show-field` focuses. */
+  id: string;
+  label: string;
+  /**
+   * A `file` is drawn as the file's name, with *Browse…*, the frame's folder browser, and *From this computer…*,
+   * the system's picker: a served tool's write takes `{field, value}`, a path on the workbench's computer, or
+   * `{field, file: {name, data}}`, the chosen file's bytes in base64, at most 64 MB.
+   */
+  kind: "number" | "text" | "choice" | "toggle" | "file";
+  /** A file's suffixes, as `.pdb`, the browser lists; it lists every file where absent. */
+  accepts?: string[];
+  /** The folder on the workbench's computer the browser opens in; the project's where absent. */
+  folder?: string;
+  /** The value, or null where it is unset: an unset number is drawn empty. */
+  value: Value | null;
+  /** The unit a number is in, drawn beside it, for example `nm` or `mol/L`. */
+  unit?: string;
+  /** A choice's values, each with its label, and with why it cannot be chosen where it cannot. */
+  choices?: { value: string; label: string; held?: string }[];
+  default?: Value;
+  /** `value` where it is away from its default, `override` where it overrides a model's. */
+  changed?: "value" | "override";
+  /** Why the value is refused, shown at the field; null or absent where it is not. */
+  refusal?: string | null;
+  /** `blocks` where the refusal stops a build, `preview` where it only warns; `blocks` where absent. */
+  tone?: "blocks" | "preview";
+  /** One sentence the field's help shows. */
+  help?: string;
+  /** The ids of the glossary's terms the help uses: the first word of the help that starts with each is marked. */
+  terms?: string[];
+  /** One sentence under the box, as what an empty value stands for; its mathematics between `$` signs. */
+  hint?: string;
+  /** Why the field cannot be changed now: the host draws it disabled, with the reason under it. */
+  held?: string;
+  /** One sentence beside the field, set aside with the outlined diamond, as a value not applied. */
+  aside?: string;
+  step?: number;
+  digits?: number;
+  /** Take the value the user committed; a served tool's field has none, and its write takes it. */
+  set?(value: Value): void | Promise<void>;
+  /** Take the value back to its default; the host offers a reset where it is given. */
+  reset?(): void | Promise<void>;
+  /** Take a file of this computer, its bytes in base64; a served tool's field has none, and its write takes it. */
+  send?(file: { name: string; data: string }): void | Promise<void>;
+}
+
+/** A button of a note, a row or a section. A served tool's action has no `run`: its write takes `{action: id}`. */
+export interface Action {
+  id: string;
+  label: string;
+  /** The button drawn as one of the host's icons, `label` its name and its tooltip: a cross or a bin. */
+  icon?: "remove" | "delete";
+  /** The form's main action, drawn in the accent. */
+  primary?: boolean;
+  /** Why the action cannot run now: the host draws it disabled, with the reason under it. */
+  held?: string;
+  /** A case path of the form's item: the host draws the action as a link; a served tool's shows that field, focused. */
+  field?: string;
+  /** A question the host asks first, in its dialog: the action runs only where the user confirms it. */
+  confirm?: string;
+  run?(): void | Promise<void>;
+}
+
+/** A note the form shows above its fields: its tone, its title, its sentences, a list and its actions. */
+export interface Note {
+  id: string;
+  tone: "info" | "warning" | "error";
+  title?: string;
+  /** Sentences, each with its mathematics between `$` signs. */
+  lines: string[];
+  list?: string[];
+  /** The ids of the glossary's terms its sentences use: the first word of a sentence that starts with each is marked. */
+  terms?: string[];
+  actions?: Action[];
+  /** Sentences shown folded under *Details*, one click away, as a library's full message beside the note's words. */
+  detail?: string[];
+}
+
+/** One row of a table: its label and lines, its own fields, whether it is pressed, and its actions. */
+export interface Row {
+  id: string;
+  /** A sentence, its mathematics between `$` signs. */
+  label: string;
+  lines?: string[];
+  fields: Field[];
+  /**
+   * Where given, the row is a toggle: the host draws its label as a button, pressed where true, that runs its first
+   * action, as a row that stands for what is picked.
+   */
+  pressed?: boolean;
+  actions?: Action[];
+}
+
+/** A table the form draws as one box of rows, its columns' heads above them. */
+export interface Table {
+  id: string;
+  title?: string;
+  columns: string[];
+  rows: Row[];
+  /** What the table says where it has no rows. */
+  empty?: string;
+  /** Where true, the table's title is a button that folds its rows away and shows them again; it opens unfolded. */
+  folds?: boolean;
+  /** Where true, a table that folds opens folded, its rows' count beside its title. */
+  folded?: boolean;
+}
+
+/** One section of a form: its title, its notes, its fields, its tables and its actions, in that order. */
+export interface Section {
+  title?: string;
+  notes?: Note[];
+  fields: Field[];
+  tables?: Table[];
+  actions?: Action[];
+}
+
+/** The host's one form: sections, each with its title. */
+export interface Form {
+  sections: Section[];
+}
+
+/** A view a tool opens: its kind and its subject. */
+export interface ViewRef {
+  kind: string;
+  subject: Record<string, string>;
+  /**
+   * Opened newly where the dock has one area and the view area is 640 CSS px wide or more, the view stands in a
+   * second area to the right of or under the first; it opens as a tab of the active area where absent, where the
+   * dock is split already, or where the view area is narrower.
+   */
+  beside?: "right" | "down";
+}
+
+/**
+ * What a tool's row in the project tree says of the part the tool builds for the item: `none` where it builds
+ * nothing, else its state, which the host draws as a glyph, with a bar along the row's foot while it builds; `word`
+ * says it in the row's name and tooltip.
+ */
+export interface ToolState {
+  state: "none" | "empty" | "building" | "built" | "blocked";
+  word: string;
+}
+
+/** A suite's id, as the suites' bar lists them: `molecular`, `meso`, `continuum`, `physics`, `study`, `analysis`. */
+export type Suite = string;
+
+/**
+ * A tool of a suite: the host lists it as a row under each item of its suite's kind in the project tree, and draws
+ * its form in the properties pane. A tool's form is its `pane`, or, where it is `served`, what its plugin's read
+ * returns: the host calls the read with `item` and `tool`, and the write with `{root, item, tool}` and one of
+ * `{field, value}`, `{field, file}`, `{field, reset: true}` and `{action}`; a refusal shows at the field, or for
+ * an action in a notice. A write that answers `{select: "<kind>/<name>"}` has the host select that item, as a
+ * variant just saved; one that answers `{select, tool: "<plugin>:<noun>"}` has the host run `app:show-tool` with
+ * them, which shows that tool's suite and selects its row under the item. The host reads a served form again after
+ * its own write and on each of `topics`.
+ *
+ * Two of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the tool's
+ * suite and selects its row under the item, and `app:ask` with `{question, label?}` asks the question in the host's
+ * dialog, its confirming button named `label`, and resolves true once it is confirmed and false where it is
+ * cancelled.
+ */
+export interface Tool {
+  /** `<plugin>:<noun>`, for example `example:settings`. */
+  id: string;
+  suite: Suite;
+  title: string;
+  /** The case paths the tool's form holds, which a link to a field selects it by. */
+  paths?: string[];
+  /** The topics whose writes make the host read a served form again. */
+  topics?: string[];
+  /** The tool's form for the item, `<kind>/<name>`, or for none; the host calls it again after `views.changed`. */
+  pane?(item: string | null): Form | Promise<Form>;
+  /**
+   * The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. `states`, where
+   * given, is called with `item` and returns a `ToolState` by tool id; the host reads it again on `topics`.
+   * `shown`, where given, is a write the host sends `{root, item, tool}` each time the tool's row is selected, so
+   * that views the tools share can follow the tool shown; where the row was selected by `app:show-tool` given an
+   * `entry`, as a queue's line does, the next `shown` carries it too, `{root, item, tool, entry}`, the number of the
+   * queue's entry.
+   */
+  served?: { read: string; write: string; states?: string; shown?: string };
+  /** The views the tool opens for the item, with their subjects; the first is brought forward. */
+  views?(item: string | null): ViewRef[];
+}
+
+/** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
+export interface ViewHandle {
+  /** The view's box changed, or it was shown again after being hidden. */
+  resize?(): void;
+  /** Numbers the measures read, for example a renderer's `{ frames, contextLost }`. */
+  probe?(): Record<string, unknown>;
+  /** The values the properties pane shows, as one form, while this view is active; none where absent. */
+  properties?(): Form;
+  /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */
+  dispose(): void;
+}
+
+export interface ViewKind {
+  /** `<plugin>:<noun>`, for example `example:summary`. */
+  kind: string;
+  /** The keys the view answers, in words, which the host gives its panel as its description. */
+  keys?: string;
+  title(context: ViewContext): string;
+  /**
+   * Build the view inside `element`, once. The host owns the element and moves it; the plugin owns
+   * its content. A mount that throws or rejects shows its reason in the panel.
+   */
+  mount(element: HTMLElement, context: ViewContext): ViewHandle | Promise<ViewHandle>;
+}
+
+export interface Command {
+  /** `<plugin>:<verb>`, for example `example:open`. */
+  id: string;
+  label: string;
+  /**
+   * Default key chords, in Lumino's notation (`Accel K`). Bound in the panels of `view` where it is
+   * given; without it, a chord with none of Ctrl, Alt, Meta or Accel is refused at `register`.
+   */
+  keys?: string[];
+  /** The view kind whose panels the keys are bound in. */
+  view?: string;
+  /** `view` commands act on the active view and are offered in the properties pane. */
+  group?: "view" | "workspace" | "app";
+  /** Whether the command applies now; absent means always. */
+  enabled?(): boolean;
+  run(args?: Record<string, unknown>): unknown;
+}
+
+/** A plugin as the server lists it: the page loaded it where `error` is null. */
+export interface PluginEntry {
+  name: string;
+  package: string;
+  version: string;
+  error: string | null;
+}
+
+export interface WorkbenchApi {
+  /** The interface's version. A plugin states the one it was written for. */
+  readonly version: 0;
+  plugin: {
+    /** The plugin's own name. */
+    name: string;
+    /** The address of a file of the plugin's folder, for an image, a worker or a data file. */
+    asset(path: string): string;
+  };
+  /** Every plugin the server listed, with why the page refused it. */
+  plugins(): PluginEntry[];
+  server: {
+    /**
+     * Call a read of the plugin's Python side, `name`, or another plugin's, `<plugin>/<name>`. A
+     * refusal rejects with `{ refusal }`.
+     */
+    read<T>(name: string, parameters?: Parameters): Promise<T>;
+    /** Call a read that returns arrays. */
+    arrays(name: string, parameters?: Parameters): Promise<Arrays>;
+    /** Call a write, its values as the body. */
+    write<T>(name: string, values?: Record<string, unknown>): Promise<T>;
+    /** Listen for a write's topic; returns the function that stops listening. */
+    on(topic: string, listener: () => void): () => void;
+    /**
+     * How many writes' topics the page has heard. A read whose answer names the topics it listens on misses
+     * a write made while it was in flight: where the count moved over the read, it reads again.
+     */
+    heard(): number;
+  };
+  views: {
+    register(kind: ViewKind): void;
+    /**
+     * Open the view, or show it if it is open. A subject's `item`, `<kind>/<name>` as the project tree names it,
+     * ties the view to that row: selecting the row brings the view forward, and the view made active selects it.
+     */
+    open(kind: string, subject?: Record<string, string>): void;
+    active(): ViewContext | null;
+    /** The view's `properties()` changed: the pane draws them again. */
+    changed(viewId: string): void;
+    /** Show the reason a view's read was refused in its panel, or clear it with null. */
+    refused(viewId: string, reason: string | null): void;
+  };
+  commands: {
+    register(command: Command): void;
+    execute(id: string, args?: Record<string, unknown>): Promise<unknown>;
+    list(): { id: string; label: string; keys: string[] }[];
+  };
+  state: {
+    /** The plugin's own value under `key`, kept for the browser tab. */
+    get(key: string): unknown;
+    set(key: string, value: unknown): void;
+    theme(): "light" | "dark";
+    /** The selected item's id, or null. */
+    selection(): string | null;
+    select(id: string | null): void;
+    /** Listen for a change; returns the function that stops listening. */
+    on(event: "theme" | "selection" | "state", listener: () => void): () => void;
+  };
+  tools: {
+    /** List a tool in its suite; the id starts with the plugin's name. */
+    register(tool: Tool): void;
+  };
+  /**
+   * Tell the user something in a notice that goes by itself, with a link that runs a command where
+   * one is given. A notice never holds the only copy of what it says: the log keeps it too.
+   */
+  notify(text: string, link?: { label: string; command: string; args?: Record<string, unknown> }): void;
+  /**
+   * A glossary marker for a view's own words: the term `id` as `text`, or as its name, underlined, its meaning on
+   * hover, opening the help's glossary at it. An id the glossary does not list fails the frame's test.
+   */
+  term(id: string, text?: string): HTMLElement;
+  /** For the measures: say when a view's content has finished a draw. The host counts mounts itself. */
+  drawn(viewId: string): void;
+  /**
+   * Set `latex` with the host's KaTeX, as HTML and MathML, inline or as a `display` block; KaTeX loads at the
+   * first call. A formula KaTeX cannot read is drawn as its source, marked as an error.
+   */
+  math(latex: string, display?: boolean): Promise<HTMLElement>;
+}
+
+export interface Plugin {
+  name: string;
+  /** The `WorkbenchApi.version` it was written for; the host refuses a plugin it cannot serve. */
+  api: 0;
+  activate(workbench: WorkbenchApi): void | Promise<void>;
+}

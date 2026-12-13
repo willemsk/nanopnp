@@ -11,7 +11,7 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 from nanopnp.core.errors import (
     EXIT_CASE,
@@ -21,7 +21,8 @@ from nanopnp.core.errors import (
     NanopnpError,
     UnknownNameError,
 )
-from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats
+from nanopnp.core.hashing import Canonicalisable, JSONValue, canonical, content_hash, decode_floats
+from nanopnp.core.registry import Registry
 from nanopnp.core.stages import (
     ArtefactHook,
     CancelToken,
@@ -30,6 +31,7 @@ from nanopnp.core.stages import (
     MissingExtraError,
     NotBuilt,
     Progress,
+    RecordsManifest,
     SolveHook,
     SolveReporting,
     Stage,
@@ -55,18 +57,28 @@ from nanopnp.io.artefact import (
 from nanopnp.io.manifest import (
     CASE_FILENAME,
     MANIFEST_FILENAME,
-    RUN_RECORD_FILENAME,
-    RUN_SCHEMA,
     Manifest,
     ManifestHashError,
+    ManifestRecord,
     build,
+    merged,
 )
-from nanopnp.io.store import Store, atomic_write_bytes
-from nanopnp.mesh.sizing import case_debye_record, run_debye_record
+from nanopnp.io.runs import (
+    RUN_RECORD_FILENAME,
+    RUN_SCHEMA,
+    ArtefactRef,
+    RunRecord,
+    StageRecord,
+    read_record,
+    write_record,
+)
+from nanopnp.io.store import Store, StoreError
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
-from nanopnp.pipeline.extension import FunctionStage
-from nanopnp.post.export import SolutionFields, solution_fields
+from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
+from nanopnp.pipeline.extension import walked as with_installed
+from nanopnp.post.export import SolutionFields, export_solution, solution_fields
+from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.axes import Axes
@@ -80,12 +92,14 @@ __all__ = [
     "FORECAST_SCHEMA",
     "RUN_RECORD_FILENAME",
     "RUN_SCHEMA",
+    "WALK_RECORDED",
     "Identity",
     "MissingUpstreamError",
     "RecordedRun",
     "RunResult",
     "StageRecord",
     "UnknownStageError",
+    "export_run",
     "input_files",
     "keyed_walk",
     "offered",
@@ -94,8 +108,13 @@ __all__ = [
     "recorded_base",
     "run_document",
     "selected_stages",
+    "stage_inputs",
     "stored_upstream",
+    "write_fields",
 ]
+
+WALK_RECORDED: tuple[Registry[Any], ...] = (INSTALLED_STAGES,)
+"""Every registry a walk takes an entry of without a case path, each named in the manifest."""
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +123,9 @@ _RUN_KEY_SCHEMA = "nanopnp/run-key/v0.5"
 FORECAST_SCHEMA = "nanopnp/forecast/v0.6"
 
 WORKSPACE_DIRNAME = "tmp"
+
+EXPORT_DIRNAME = "export"
+"""The folder of a run's directory its export goes to by default."""
 
 
 def _scratch(store: Store) -> Path:
@@ -124,37 +146,14 @@ class UnknownStageError(NanopnpError):
     exit_code = EXIT_CASE
 
 
-@dataclass(frozen=True)
-class StageRecord:
-    """What one stage of a run produced, and whether it had to do the work.
-
-    Parameters
-    ----------
-    cached
-        Whether the store already held the artefact; a run with every stage cached did no physics.
-    """
-
-    name: str
-    number: int
-    schema: str
-    hash: str
-    cached: bool
-    seconds: float
-
-    def summary(self) -> dict[str, Canonicalisable]:
-        """Return this record as plain data, for the run record and the CLI."""
-        return {
-            "stage": self.name,
-            "number": self.number,
-            "schema": self.schema,
-            "hash": self.hash,
-            "cached": self.cached,
-            "seconds": self.seconds,
-        }
-
-
 def _has_figure(artefact: Artefact) -> bool:
     return figure_target(artefact.schema) is not None
+
+
+def _as_written(values: Mapping[str, Canonicalisable]) -> dict[str, JSONValue]:
+    # The record holds what its file holds: a tuple as a list, a NumPy scalar as its number.
+    found = decode_floats(json.loads(canonical(dict(values))))
+    return found if isinstance(found, dict) else {}
 
 
 def _nano(quantities: Mapping[str, Canonicalisable], key: str) -> float | None:
@@ -269,7 +268,7 @@ class RunResult:
             return panels.plot_radial_cutline(
                 self.fields, quantity, z_nm=at_nm, ax=ax, relative=relative
             )
-        raise InvalidValueError(f"along is 'z' or 'r', not {along!r}")
+        raise InvalidValueError(f"The argument along is {along!r}. It must be 'z' or 'r'.")
 
     def field_choices(self, *, radial: bool = True) -> dict[str, str]:
         """Return the solved fields by label, each the ``quantity`` that :meth:`plot_field` takes.
@@ -294,7 +293,7 @@ class RunResult:
 
     def _repr_mimebundle_(self, include: object = None, exclude: object = None) -> dict[str, str]:
         rows: dict[str, Canonicalisable] = {
-            f"{record.number:>2} {record.name}": f"{record.schema} {record.hash[:8]}"
+            f"{record.number:>2} {record.name}": f"{record.schema_} {record.hash[:8]}"
             f"{' cached' if record.cached else ''} {record.seconds:.1f} s"
             for record in self.stages
         }
@@ -333,7 +332,7 @@ class RunResult:
 
     @property
     def conductance_nS(self) -> float | None:
-        """The stage-11 conductance in nS; None at zero bias or where the case asked for none.
+        """The stage-11 conductance in nS; None at zero bias, with unequal reservoirs, or unasked.
 
         Raises
         ------
@@ -354,7 +353,7 @@ class RunResult:
 
     @cached_property
     def fields(self) -> SolutionFields:
-        """The solved fields in SI at the P2 nodes, restored once and kept.
+        """The solved fields in SI at their nodes, restored once and kept.
 
         Raises
         ------
@@ -402,31 +401,28 @@ class RunResult:
             return ()
         return tuple(path for _, path in sorted(written.payload.items()))
 
-    def record(self) -> dict[str, Canonicalisable]:
+    def record(self) -> RunRecord:
         """Return the run record: what this run produced, and where it is."""
-        return {
-            "schema": RUN_SCHEMA,
-            "case": self.manifest.case_hash,
-            "manifest": self.manifest.hash,
-            "directory": str(self.directory),
-            "store": str(self.store.root) if self.store is not None else None,
-            "stages": [record.summary() for record in self.stages],
-            "artefacts": {
-                name: {"schema": artefact.schema, "hash": artefact.hash}
+        return RunRecord(
+            case=self.manifest.case_hash,
+            manifest=self.manifest.hash,
+            directory=str(self.directory),
+            store=str(self.store.root) if self.store is not None else None,
+            stages=self.stages,
+            artefacts={
+                name: ArtefactRef(schema=artefact.schema, hash=artefact.hash)
                 for name, artefact in sorted(self.artefacts.items())
             },
-            "quantities": dict(self.quantities),
-            FIELD_NORMS: dict(self.field_norms),
-            "files": [str(path) for path in self.files],
-            "threads": self.threads,
-        }
+            quantities=_as_written(self.quantities),
+            field_norms=_as_written(self.field_norms),
+            files=tuple(str(path) for path in self.files),
+            threads=self.threads,
+        )
 
     def write(self) -> Path:
         """Write the manifest, the case and the run record; return the run record's path."""
         self.manifest.write(self.directory)
-        path = self.directory / RUN_RECORD_FILENAME
-        atomic_write_bytes(path, canonical(self.record()) + b"\n")
-        return path
+        return write_record(self.directory, self.record())
 
 
 @dataclass(frozen=True)
@@ -436,27 +432,17 @@ class RecordedRun:
     directory: Path
     document: CaseDocument
     manifest: Manifest
-    record: Mapping[str, Canonicalisable]
+    record: RunRecord
 
     @property
     def stages(self) -> tuple[StageRecord, ...]:
         """The stages the run record lists, in walk order."""
-        return tuple(
-            StageRecord(
-                name=str(entry["stage"]),
-                number=int(entry["number"]),
-                schema=str(entry["schema"]),
-                hash=str(entry["hash"]),
-                cached=bool(entry["cached"]),
-                seconds=float(entry["seconds"]),
-            )
-            for entry in self.record.get("stages", [])
-        )
+        return self.record.stages
 
     @property
     def quantities(self) -> Mapping[str, Canonicalisable]:
         """The stage-11 quantities the run record lists; empty before stage 11."""
-        return dict(self.record.get("quantities") or {})
+        return dict(self.record.quantities)
 
 
 def _json_file(path: Path, what: str) -> dict[str, Canonicalisable]:
@@ -491,16 +477,14 @@ def read_run(
     ------
     MissingFileError
         The directory lacks ``run.json``, ``manifest.json`` or ``case.yaml``.
+    RunRecordError
+        The run record is not one this version reads.
     ManifestHashError
         The manifest does not reproduce its hash, the run record names another manifest, or
         ``case.yaml`` is not the case the manifest embeds.
     """
     source = Path(directory)
-    record = (
-        _json_file(source / RUN_RECORD_FILENAME, "run record")
-        if record_document is None
-        else record_document
-    )
+    record = read_record(source, document=record_document)
     written = (
         _json_file(source / MANIFEST_FILENAME, "provenance manifest")
         if manifest_document is None
@@ -510,9 +494,9 @@ def read_run(
         manifest = Manifest.from_document(written)
     except ManifestHashError as error:
         raise ManifestHashError(str(error), file=str(source / MANIFEST_FILENAME)) from None
-    if record.get("manifest") != manifest.hash:
+    if record.manifest != manifest.hash:
         raise ManifestHashError(
-            f"{source / RUN_RECORD_FILENAME} names manifest {str(record.get('manifest'))[:12]}, "
+            f"{source / RUN_RECORD_FILENAME} names manifest {record.manifest[:12]}, "
             f"but the manifest beside it is {manifest.hash[:12]}. The two files are of "
             "different runs. Use the files of one run."
         )
@@ -562,11 +546,11 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
         Artefact store overriding the one the run record names.
     """
     recorded = read_run(directory)
-    configured = recorded.record.get("store")
-    holding = store if store is not None else Store(str(configured) if configured else None)
+    configured = recorded.record.store
+    holding = store if store is not None else Store(configured or None)
     artefacts: dict[str, Artefact] = {}
-    for name, entry in dict(recorded.record.get("artefacts") or {}).items():
-        found = holding.get(str(entry["schema"]), str(entry["hash"]))
+    for name, entry in recorded.record.artefacts.items():
+        found = holding.get(entry.schema_, entry.hash)
         if found is not None:
             artefacts[name] = found
     return RunResult(
@@ -577,6 +561,27 @@ def open_run(directory: str | Path, *, store: Store | None = None) -> RunResult:
         store=holding,
         resolved=resolve(recorded.document, base=recorded_base(recorded.manifest.inputs)),
     )
+
+
+def write_fields(directory: str | Path, *, store: Store | None = None) -> Path:
+    """Write a finished run's solved fields to its fields file and return the file's path.
+
+    Whatever the directory held under that name is written over.
+
+    Parameters
+    ----------
+    store
+        Artefact store overriding the one the run record names.
+
+    Raises
+    ------
+    UnknownNameError
+        The run did not reach stage 10, ``solve``, or holds no resolved case.
+    """
+    opened = open_run(directory, store=store)
+    fields = opened.fields
+    solve = opened.artefacts["solve"]
+    return write_solution_fields(fields, opened.directory / FIELDS_FILENAME, solve=solve.hash)
 
 
 @dataclass
@@ -590,6 +595,8 @@ class _Walk:
     artefacts: dict[str, Artefact] = field(default_factory=dict)
     records: list[StageRecord] = field(default_factory=list)
     contributed: list[ContributedDeviation] = field(default_factory=list)
+    manifest_records: list[tuple[str, ManifestRecord]] = field(default_factory=list)
+    records_manifest: bool = True
     scratch: Path | None = None
     overwrite_workspace: bool = False
     own: Mapping[str, FunctionStage] = field(default_factory=dict)
@@ -650,7 +657,7 @@ def _keying_walk(
         arguments={},
         workspace=None,
         only=True,
-        own=dict(stages or {}),
+        own=with_installed(stages),
     )
 
 
@@ -661,8 +668,8 @@ def _given(
         return resolve(document, base=base)
     if resolved.document is not document:
         raise InvalidValueError(
-            f"the resolved case {resolved.name!r} was not resolved from the document "
-            f"{document.name!r} passed with it"
+            f"The resolved case {resolved.name!r} was not resolved from the document "
+            f"{document.name!r} passed with it."
         )
     return resolved
 
@@ -692,9 +699,9 @@ def selected_stages(  # noqa: C901
     upto
         The stage to walk to, or None for every stage.
     stages
-        Stages of one's own, which follow every stage of the pipeline.
+        Stages of one's own, which follow every stage of the pipeline and the installed ones.
     """
-    own = stages or {}
+    own = with_installed(stages)
 
     def described(name: str) -> StageDescription:
         return own[name].describe() if name in own else describe(name)
@@ -722,8 +729,8 @@ def selected_stages(  # noqa: C901
             # schema. Named here rather than left to ``getattr``, because every
             # walk reads every registered stage's section, whatever its target.
             raise InvalidValueError(
-                f"stage {name!r} declares needs_section {section!r}, which is not a top-level "
-                f"case section; the sections are {', '.join(sorted(sections))}"
+                f"The stage {name!r} declares needs_section {section!r}, which is not a top-level "
+                f"case section. The sections are {', '.join(sorted(sections))}."
             )
         if getattr(resolved.document, section) is None:
             absent[name] = section
@@ -899,169 +906,34 @@ def input_files(resolved: ResolvedCase, case_path: Path | None) -> dict[str, Pat
     return files
 
 
-def _mapping(
-    summary: Mapping[str, Canonicalisable] | None, key: str
-) -> Mapping[str, Canonicalisable] | None:
-    if summary is None:
-        return None
-    found = summary.get(key)
-    return found if isinstance(found, Mapping) else None
-
-
-STRUCTURE_RECORD_KEYS: tuple[str, ...] = (
-    "point_group",
-    "chains_cyclic_order",
-    "axis",
-    "gates",
-    "warnings",
-    "frames",
-    "superposition",
-    "drift_deg",
-    "payload_digest",
-)
-
-DENSITY_RECORD_KEYS: tuple[str, ...] = (
-    "grid",
-    "radius_set",
-    "sharpness",
-    "frames",
-    "atoms",
-    "hydrogens",
-    "payload_digest",
-)
-
-REDUCTION_RECORD_KEYS: tuple[str, ...] = (
-    "n",
-    "bins",
-    "unresolved_radius_nm",
-    "maximum",
-    "payload_digest",
-)
-
-CONTOUR_RECORD_KEYS: tuple[str, ...] = (
-    "isolevel",
-    "smoothing",
-    "simplify_tol_nm",
-    "h_c_nm",
-    "vertex_count",
-    "min_vertex_spacing_nm",
-    "min_feature_size_nm",
-    "holes_filled",
-    "band",
-    "constriction",
-)
-
-
-PROTONATION_RECORD_KEYS: tuple[str, ...] = (
-    "source",
-    "q_net_e",
-    "forcefield",
-    "ph",
-    "titration",
-    "arguments",
-    "variant",
-    "frames",
-    "versions",
-    "unapplied",
-    "chain_differences",
-    "radii",
-    "registration",
-    "warnings",
-    "pqr_sha256",
-    "payload_digest",
-    "variant_of",
-)
-
-
-def _record(artefact: Artefact | None, keys: tuple[str, ...]) -> dict[str, Canonicalisable] | None:
-    if artefact is None:
-        return None
-    return {key: artefact.summary[key] for key in keys if key in artefact.summary}
-
-
-def _mesh_record(walk: _Walk, mesh: Artefact | None) -> dict[str, Canonicalisable] | None:
-    if mesh is None:
-        return None
-    record = dict(mesh.summary)
-    if walk.resolved.generates_mesh:
-        # Members whose salts size the wall alike share one stored mesh, so its summary holds the
-        # Debye length of whichever member meshed first, not this run's.
-        sizing = record["sizing"]
-        assert isinstance(sizing, dict)  # a generated mesh's summary carries its sizing block
-        record["sizing"] = {**sizing, **case_debye_record(walk.resolved)}
-    elif isinstance(record.get("sizing"), dict):
-        # A stored generated mesh keeps the sizing it was made with; this run's own Debye length
-        # sits beside it, so neither is read for the other.
-        record["run_debye"] = run_debye_record(walk.resolved)
-    return record
+def _extension_records(walk: _Walk) -> list[dict[str, str]]:
+    # The case's registrations and each installed stage walked, by kind and name (section 5.3.3).
+    stages = [INSTALLED_STAGES.used(name) for name in walk.artefacts]
+    found = [*walk.resolved.extensions, *(each for each in stages if each is not None)]
+    return [each.summary() for each in sorted(found, key=lambda each: (each.kind, each.name))]
 
 
 def _manifest(walk: _Walk, *, case_text: str, case_path: Path | None) -> Manifest:
     case = walk.artefacts.get("case")
-    structure = walk.artefacts.get("structure")
-    density = walk.artefacts.get("density")
-    symmetry = walk.artefacts.get("symmetry")
-    contour = walk.artefacts.get("contour")
-    region = walk.artefacts.get("region")
-    mesh = walk.artefacts.get("mesh")
-    charge = walk.artefacts.get("charge")
-    protonation = walk.artefacts.get("protonation")
-    solve = walk.artefacts.get("solve")
-    qoi = walk.artefacts.get("qoi")
     record = walk.document.models_record
     written = walk.document.variables_record
-
-    solver = dict(solve.summary) if solve is not None else None
-    stabilisation = str(solver["stabilisation"]) if solver and "stabilisation" in solver else None
-    clamps = qoi.summary.get("clamp_activations") if qoi is not None else None
-    # Both are written by stage 10 into its summary and read back out here
-    # rather than recomputed: the manifest's record of what the solve did must
-    # come from the solve, or the two can disagree. ``wall_distance`` is absent
-    # when no wall correction read the field (NUM-34); ``warm_start`` is absent
-    # only when no solve ran at all, because a solve that ran always records one
-    # -- ``cold`` with its reason when it was offered no neighbour (FR-24).
-    wall_distance = _mapping(solver, "wall_distance")
-    warm_start = _mapping(solver, "warm_start")
-    # Read from the stage that produced each: the mode and its constants from the
-    # solve, the contribution to the current from the extraction. A manifest that
-    # recomputed either could report a mode the run did not use (FR-25).
-    stabilisation_parameters = _mapping(solver, "stabilisation_parameters")
-    stabilisation_provenance = _mapping(solver, "stabilisation_provenance")
-    peclet = _mapping(solver, "peclet")
-    stabilisation_currents = _mapping(
-        dict(qoi.summary) if qoi is not None else None, "stabilisation_currents_A"
-    )
-
+    # Each stage states its own record, read from its own artefact: a manifest that recomputed
+    # what a stage did could report a mode or a start the run did not use.
+    records = merged(walk.manifest_records)
     return build(
         walk.document,
         case_text=case_text,
         case_hash=case.hash if case is not None else CaseArtefact(walk.document).hash,
+        records=records,
         input_files=input_files(walk.resolved, case_path),
         overrides=None if record is None else record.overrides,
         variables=None if written is None else written.manifest(walk.document),
         upstream=dict(walk.artefacts),
-        mesh=_mesh_record(walk, mesh),
-        structure=_record(structure, STRUCTURE_RECORD_KEYS),
-        density=_record(density, DENSITY_RECORD_KEYS),
-        reduction=_record(symmetry, REDUCTION_RECORD_KEYS),
-        contour=_record(contour, CONTOUR_RECORD_KEYS),
-        region=dict(region.summary) if region is not None else None,
-        charge=dict(charge.summary) if charge is not None else None,
-        charge_reason=None if charge is not None else _charge_reason(walk),
-        protonation=_record(protonation, PROTONATION_RECORD_KEYS),
-        protonation_reason=None if protonation is not None else _protonation_reason(walk),
+        charge_reason=None if "charge" in walk.artefacts else _charge_reason(walk),
+        protonation_reason=None if "protonation" in walk.artefacts else _protonation_reason(walk),
         electrolyte=walk.resolved.electrolyte,
-        clamp_activations=clamps if isinstance(clamps, int) else None,
-        ladder=solver,
-        stabilisation=stabilisation,
-        stabilisation_parameters=stabilisation_parameters,
-        stabilisation_provenance=stabilisation_provenance,
-        stabilisation_currents_A=stabilisation_currents,
-        peclet=peclet,
-        warm_start=warm_start,
-        wall_distance=wall_distance,
         contributed_deviations=tuple(walk.contributed),
-        extensions=[each.summary() for each in walk.resolved.extensions],
+        extensions=_extension_records(walk),
         terms=[
             (term.name, term.clause, term.verified_by)
             for term in terms_in_force(case_model(walk.resolved))
@@ -1190,7 +1062,7 @@ def run_document(  # noqa: PLR0913
         workspace=Path(workspace) if workspace is not None else None,
         only=only,
         overwrite_workspace=overwrite_workspace,
-        own=dict(stages or {}),
+        own=with_installed(stages),
     )
     try:
         with target.using():
@@ -1254,6 +1126,62 @@ def stored_upstream(
             )
         walk.artefacts[name] = found
     return walk.artefacts
+
+
+def stage_inputs(
+    document: CaseDocument,
+    stage: str,
+    *,
+    store: Store | None = None,
+    base: Path | None = None,
+    stages: Mapping[str, FunctionStage] | None = None,
+    resolved: ResolvedCase | None = None,
+    cancel: CancelToken | None = None,
+) -> StageInputs:
+    """Return what a walk hands ``stage``, building the stages it reads as the walk builds them.
+
+    Writes no run directory; the stages' artefacts go into ``store`` as a walk's do.
+
+    Parameters
+    ----------
+    base
+        The directory a relative path of the case is read against.
+    stages
+        Stages of one's own, built as the walk builds them.
+    resolved
+        The document already resolved against ``base``, so it is not resolved again; another
+        document's is refused.
+
+    Raises
+    ------
+    UnknownStageError
+        If this case does not walk ``stage``.
+    nanopnp.core.stages.Cancelled
+        If ``cancel`` turns true.
+    """
+    target = store if store is not None else Store()
+    walk = _Walk(
+        document=document,
+        resolved=_given(document, resolved, base),
+        store=target,
+        arguments={},
+        workspace=None,
+        only=False,
+        own=with_installed(stages),
+        records_manifest=False,
+    )
+    try:
+        with target.using():
+            for name in selected_stages(walk.resolved, stage, stages=walk.own)[:-1]:
+                check_cancelled(cancel, f"stage {name!r}")
+                _build_stage(
+                    walk, name, substitute=False, progress=None, cancel=cancel, on_solve=None
+                )
+            return walk.inputs(stage)
+    finally:
+        if walk.scratch is not None:
+            # As in run_document: every payload is in the store by now.
+            shutil.rmtree(walk.scratch, ignore_errors=True)
 
 
 class Identity(NamedTuple):
@@ -1361,6 +1289,60 @@ def _standing_in(key: Artefact, name: str) -> Artefact:
     )
 
 
+def _build_stage(
+    walk: _Walk,
+    name: str,
+    *,
+    substitute: bool,
+    progress: Progress | None,
+    cancel: CancelToken | None,
+    on_solve: SolveHook | None,
+) -> StageRecord:
+    started = time.perf_counter()
+    hits = walk.store.hits
+    stage = walk.construct(name)
+    inputs = walk.inputs(name)
+    artefact = _resolve_stage(
+        walk,
+        stage,
+        name,
+        inputs,
+        stage.key(inputs),
+        substitute=substitute,
+        progress=progress,
+        cancel=cancel,
+        on_solve=on_solve,
+    )
+    walk.artefacts[name] = artefact
+    # After the artefact is recorded, and on inputs rebuilt so that the
+    # stage's own artefact is present under its own name: a stage that
+    # already wrote what it found into its parameters answers from there
+    # rather than reading and gating its input a second time.
+    own = walk.inputs(name, own=True)
+    walk.contributed.extend(_contributed(stage, own))
+    if walk.records_manifest and isinstance(stage, RecordsManifest):
+        walk.manifest_records.append((name, stage.manifest_record(own)))
+        # Refused at the stage that clashes, not after every later stage has run.
+        merged(walk.manifest_records)
+    record = StageRecord(
+        stage=name,
+        number=walk.describe(name).number,
+        schema=artefact.schema,
+        hash=artefact.hash,
+        cached=walk.store.hits > hits,
+        seconds=time.perf_counter() - started,
+    )
+    walk.records.append(record)
+    logger.info(
+        "stage %s %s %s in %.3f s",
+        name,
+        artefact.short_hash,
+        "from the store" if record.cached else "computed",
+        record.seconds,
+    )
+    return record
+
+
 def _walk(  # noqa: PLR0913
     walk: _Walk,
     *,
@@ -1386,49 +1368,20 @@ def _walk(  # noqa: PLR0913
         if on_stage is not None:
             on_stage(name, index, len(stages))
         report(progress, low, f"stage {name}")
-        started = time.perf_counter()
-        hits = walk.store.hits
-        stage = walk.construct(name)
-        inputs = walk.inputs(name)
-        artefact = _resolve_stage(
+        record = _build_stage(
             walk,
-            stage,
             name,
-            inputs,
-            stage.key(inputs),
             substitute=walk.only and index < len(stages) - 1,
             progress=_slice(progress, low, high, name),
             cancel=cancel,
             on_solve=on_solve,
         )
-        walk.artefacts[name] = artefact
-        # After the artefact is recorded, and on inputs rebuilt so that the
-        # stage's own artefact is present under its own name: a stage that
-        # already wrote what it found into its parameters answers from there
-        # rather than reading and gating its input a second time.
-        walk.contributed.extend(_contributed(stage, walk.inputs(name, own=True)))
-        walk.records.append(
-            StageRecord(
-                name=name,
-                number=walk.describe(name).number,
-                schema=artefact.schema,
-                hash=artefact.hash,
-                cached=walk.store.hits > hits,
-                seconds=time.perf_counter() - started,
-            )
-        )
-        logger.info(
-            "stage %s %s %s in %.3f s",
-            name,
-            artefact.short_hash,
-            "from the store" if walk.records[-1].cached else "computed",
-            walk.records[-1].seconds,
-        )
         if on_artefact is not None:
             # After ``_resolve_stage`` has put the artefact in the store or found
             # it there, so a reader told this hash can read the entry at once.
             # Handed the record's values, never a key: the hook cannot reach one.
-            on_artefact(name, artefact.schema, artefact.hash, walk.records[-1].cached)
+            artefact = walk.artefacts[name]
+            on_artefact(name, artefact.schema, artefact.hash, record.cached)
     report(progress, 1.0, f"{len(stages)} stages complete")
 
     manifest = _manifest(walk, case_text=case_text, case_path=case_path)
@@ -1440,7 +1393,9 @@ def _walk(  # noqa: PLR0913
     complete = stages == selected_stages(walk.resolved, None, stages=walk.own)
     result = RunResult(
         directory=walk.store.run_directory(
-            document.name, _run_key(manifest), upto=None if complete else stages[-1]
+            document.name,
+            _run_key(manifest, document.physics.names),
+            upto=None if complete else stages[-1],
         ),
         manifest=manifest,
         artefacts=dict(walk.artefacts),
@@ -1454,7 +1409,7 @@ def _walk(  # noqa: PLR0913
     return result
 
 
-def _run_key(manifest: Manifest) -> str:
+def _run_key(manifest: Manifest, names: Mapping[str, str] | None = None) -> str:
     # The case hash does not cover input file contents; a regenerated file at the same path
     # must not overwrite the earlier run. Nor does it cover an installed extension's code.
     files = manifest.inputs.get("files")
@@ -1466,4 +1421,68 @@ def _run_key(manifest: Manifest) -> str:
     if used:
         # Only where there is one, so no run of a case without an extension moves.
         keyed["extensions"] = used
+    if names:
+        # The case's hash leaves the table out, so a renamed case built in memory would
+        # otherwise write over its twin's folder; only where there is one, as above.
+        keyed["names"] = dict(names)
     return content_hash(_RUN_KEY_SCHEMA, keyed)
+
+
+def export_run(
+    directory: str | Path, out: str | Path | None = None, *, store: Store | None = None
+) -> tuple[Path, ...]:
+    """Export a finished run's solved fields and its case file; return the files written.
+
+    The fields are restored from the store and written as stage 12 writes them; the case file is
+    the run folder's, byte for byte.
+
+    Parameters
+    ----------
+    out
+        The folder written into; the run's ``export`` folder where None.
+    store
+        Artefact store overriding the one the run record names.
+
+    Raises
+    ------
+    UnknownNameError
+        The run did not reach stage 10, ``solve``.
+    StoreError
+        The store no longer holds the run's solve.
+    InvalidValueError
+        ``out`` is a file.
+    """
+    opened = open_run(directory, store=store)
+    solve = opened.artefacts.get("solve")
+    if solve is None:
+        reached = ", ".join(record.name for record in opened.stages) or "none"
+        where = opened.store.root if opened.store is not None else None
+        if "solve" not in {record.name for record in opened.stages}:
+            raise UnknownNameError(
+                f"The run in {opened.directory} did not reach stage 10, 'solve', so it has no "
+                f"fields to export. Its record reached {reached}."
+            )
+        raise StoreError(
+            f"The store at {where} no longer holds the 'solve' artefact of the run in "
+            f"{opened.directory}. Its record reached {reached}. Point --store at the store the "
+            "run used, or run it again."
+        )
+    if opened.resolved is None:
+        raise UnknownNameError("The fields are restored with the resolved case. This run has none.")
+    target = opened.directory / EXPORT_DIRNAME if out is None else Path(out)
+    if target.exists() and not target.is_dir():
+        raise InvalidValueError(
+            "The export's target is a file, not a folder to export a run's fields into. "
+            "Give a folder.",
+            file=str(target),
+        )
+    inputs = StageInputs(
+        resolved=opened.resolved, upstream=offered("solve", opened.artefacts, own=False)
+    )
+    written = export_solution(inputs, solve, target)
+    source = opened.directory / CASE_FILENAME
+    case = target / CASE_FILENAME
+    # An export into the run's own folder holds its case file already.
+    if not (case.exists() and case.samefile(source)):
+        shutil.copyfile(source, case)
+    return (*written.paths(), case)

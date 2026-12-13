@@ -11,7 +11,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, refusal_of
+from nanopnp.gui.web.checks import Said, said
+from nanopnp.gui.workbench.interface import Look
 from nanopnp.structure import cavity
 from nanopnp.structure.axis import (
     DISPLACEMENT_BUDGET_NM,
@@ -20,6 +22,7 @@ from nanopnp.structure.axis import (
     check_z_axis,
     detect_axis,
     frame_rotation,
+    gate_axis,
     kabsch,
     measure_axis,
     z_displacement,
@@ -187,7 +190,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _six_by_two,
             12,
-            r"azimuthal spacing gate: .* (\d+\.\d+) degrees from nominal",
+            r"Azimuthal spacing gate: .* It is (\d+\.\d+) degrees from the nominal",
             7.5,
             360.0,
             id="six-by-two-spacing",
@@ -195,7 +198,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _dihedral,
             12,
-            r"azimuthal spacing gate: .* (\d+\.\d+) degrees from nominal",
+            r"Azimuthal spacing gate: .* It is (\d+\.\d+) degrees from the nominal",
             7.5,
             360.0,
             id="dihedral-spacing",
@@ -203,7 +206,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             _unturned_ring,
             12,
-            r"rotation-angle gate: .* turn of (\d+\.\d+) degrees",
+            r"Rotation-angle gate: .* turn of (\d+\.\d+) degrees",
             27.0,
             29.0,
             id="unturned-ring-angle",
@@ -211,7 +214,7 @@ def _cn(n: int, rotation: np.ndarray | None = None, shift: np.ndarray | None = N
         pytest.param(
             lambda: _cn(12, _rotation(np.array([1.0, 0.0, 0.0]), math.radians(30.0))),
             12,
-            r"orientation gate: the detected axis is (\d+\.\d+) degrees from the file's z",
+            r"Orientation gate: the detected axis is (\d+\.\d+) degrees from the file's z",
             29.995,
             30.005,
             id="tilted-30-orientation",
@@ -513,7 +516,7 @@ def test_ver48_chain_groups_superpose_as_one_ring() -> None:
 
     def refused(chains: str, point_group: str = "C8") -> str:
         text = (
-            "schema: nanopnp/case/v0.6\nname: groups\n"
+            "schema: nanopnp/case/v0.8\nname: groups\n"
             f"structure:\n  source: {{path: ring.pdb, chains: '{chains}'}}\n"
             f"  symmetry: {{point_group: {point_group}}}\n"
             "electrolyte:\n  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]\n"
@@ -703,7 +706,7 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
     ball = grid[np.linalg.norm(grid, axis=1) <= 1.5] + rng.normal(0.0, 0.005, (1, 3))
     ball = ball + rng.normal(0.0, 0.005, ball.shape)
     message = refused(lambda: cavity.detect_channel(ball))
-    assert re.search(r"channel coverage gate: 0 of the \d+ planes", message), message
+    assert re.search(r"Channel coverage gate: 0 of the \d+ planes", message), message
 
     bent = cavity.detect_channel(_wall(8, bend_nm=2.0))
     assert bent.straightness_nm > cavity.STRAIGHTNESS_NM
@@ -720,7 +723,7 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
 
     tilted = _wall(8) @ _rotation(np.array([1.0, 0.0, 0.0]), math.radians(12.0)).T
     message = refused(lambda: cavity.detect_channel(tilted))
-    found = re.search(r"orientation gate: the channel's axis is (\d+\.\d+) degrees", message)
+    found = re.search(r"Orientation gate: the channel's axis is (\d+\.\d+) degrees", message)
     assert found is not None, message
     assert 11.995 <= float(found.group(1)) <= 12.005
 
@@ -735,4 +738,109 @@ def test_ver48_the_channel_axis_gates_fire(monkeypatch: pytest.MonkeyPatch) -> N
 
     monkeypatch.setattr(cavity, "MAX_ITERATIONS", 1)
     message = refused(lambda: cavity.detect_channel(_wall(7) @ TILT.T))
-    assert "channel convergence gate: after 1 iterations" in message, message
+    assert "Channel convergence gate: after 1 iterations" in message, message
+
+
+@pytest.mark.parametrize("tilt_deg", [0.5, 1.0, 15.0, 35.0, 60.0, 89.5, 90.0])
+@pytest.mark.parametrize("azimuth_deg", [-179.5, -90.0, -30.0, 0.0, 45.0, 120.0, 179.5])
+def test_a_typed_axis_reads_back_its_angles_from_either_sense(
+    tilt_deg: float, azimuth_deg: float
+) -> None:
+    # A wrong sign or quadrant here writes another axis into the case a walk orients by.
+    from nanopnp.structure.orient import angles_of_axis, axis_of_angles
+
+    axis = axis_of_angles(tilt_deg, azimuth_deg)
+    assert math.isclose(math.hypot(*axis), 1.0, rel_tol=1e-15)
+    for sense in (axis, (-axis[0], -axis[1], -axis[2])):
+        tilt, azimuth = angles_of_axis(sense)
+        assert tilt == pytest.approx(tilt_deg, abs=1e-9)
+        assert azimuth == pytest.approx(azimuth_deg, abs=1e-9)
+
+
+def test_the_axis_tilt_is_the_preparation_records_and_z_has_no_azimuth() -> None:
+    from nanopnp.structure.orient import angles_of_axis
+
+    # Both senses of z, the flipped one holding -0.0 twice, where atan2 gives -180 degrees.
+    assert angles_of_axis((0.0, 0.0, -1.0)) == (0.0, 0.0)
+    assert angles_of_axis((0.0, 0.0, 1.0)) == (0.0, 0.0)
+    rng = np.random.default_rng(7)
+    for vector in rng.normal(size=(50, 3)):
+        unit = vector / np.linalg.norm(vector)
+        tilt, _ = angles_of_axis((float(unit[0]), float(unit[1]), float(unit[2])))
+        # orient_pore's tilt_deg, on the unit axis.
+        expected = float(np.degrees(np.arccos(min(1.0, abs(float(unit[2]))))))
+        assert tilt == pytest.approx(expected, abs=1e-9)
+        assert 0.0 <= tilt <= 90.0
+
+
+def test_the_membrane_offset_warns_only_beyond_its_tolerance() -> None:
+    from nanopnp.structure.orient import MEMBRANE_OFF_NM, PreparationRecord, SourceFile
+
+    def record(centroid_z_nm: float, residues: tuple[int, int] | None) -> PreparationRecord:
+        return PreparationRecord(
+            source=SourceFile(name="pore.pdb", sha256="0" * 64),
+            chains="all",
+            cis_end="wider",
+            registration_residues=residues,
+            centroid_z_nm=centroid_z_nm,
+            axis=(0.0, 0.0, 1.0),
+            tilt_deg=0.0,
+            method="typed",
+            off_axis_nm=0.0,
+        )
+
+    assert record(MEMBRANE_OFF_NM, (10, 20)).off_membrane_nm(0.0) is None
+    assert record(-MEMBRANE_OFF_NM, (10, 20)).off_membrane_nm(0.0) is None
+    assert record(0.25, (10, 20)).off_membrane_nm(0.0) == 0.25
+    assert record(-0.25, (10, 20)).off_membrane_nm(0.0) == -0.25
+    assert record(3.0, (10, 20)).off_membrane_nm(1.0) == 2.0
+    # No registration residues: the centroid is not the pore's, so nothing to compare.
+    assert record(3.0, None).off_membrane_nm(0.0) is None
+
+
+def _stopped(build: object) -> SymmetryGateError:
+    with pytest.raises(SymmetryGateError) as raised:
+        build()  # type: ignore[operator]
+    return raised.value
+
+
+def _worded(error: SymmetryGateError) -> Said | None:
+    return said(refusal_of(error), Look().text)
+
+
+def test_ver48_each_structure_check_carries_its_criterion_and_numbers_and_is_worded(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spacing = measure_axis(_six_by_two(), 12)
+    angle = measure_axis(_unturned_ring(), 12)
+    tilted = measure_axis(_cn(12, _rotation(np.array([1.0, 0.0, 0.0]), math.radians(30.0))), 12)
+    outside = _cn(12, shift=np.array([0.02, 0.0, 0.0]))
+    extent = (float(outside[..., 2].min()), float(outside[..., 2].max()))
+    aside = detect_axis(outside, 12)
+    plane = np.array([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [1.0, 1.0, 0.0]])
+    rng = np.random.default_rng(3)
+    grid = np.stack(np.meshgrid(*[np.arange(-1.6, 1.6, 0.2)] * 3), axis=-1).reshape(-1, 3)
+    ball = grid[np.linalg.norm(grid, axis=1) <= 1.5] + rng.normal(0.0, 0.005, (1, 3))
+    stopped = {
+        "azimuthal spacing": _stopped(lambda: gate_axis(spacing)),
+        "rotation angle": _stopped(lambda: gate_axis(angle)),
+        "orientation": _stopped(lambda: gate_axis(tilted)),
+        "axis displacement": _stopped(lambda: check_z_axis(aside, extent)),
+        "channel": _stopped(lambda: cavity.detect_channel(plane)),
+        "channel coverage": _stopped(lambda: cavity.detect_channel(ball)),
+    }
+    monkeypatch.setattr(cavity, "MAX_ITERATIONS", 1)
+    stopped["channel convergence"] = _stopped(lambda: cavity.detect_channel(_wall(7) @ TILT.T))
+    numbers = {name: dict(error.numbers) for name, error in stopped.items()}
+    worded = {name: _worded(error) for name, error in stopped.items()}
+    displaced = z_displacement(aside.axis, aside.centroid_nm, extent).displacement_nm
+
+    assert [error.criterion for error in stopped.values()] == list(stopped)
+    assert numbers["azimuthal spacing"]["error_deg"] == spacing.spacing_error_deg
+    assert numbers["rotation angle"]["angle_deg"] == angle.angle_deg
+    assert numbers["orientation"]["tilt_deg"] == tilted.tilt_deg
+    assert numbers["axis displacement"]["displacement_nm"] == displaced
+    assert numbers["channel"]["atoms"] == len(plane)
+    assert numbers["channel coverage"]["planes_open"] == 0
+    assert numbers["channel convergence"]["iterations"] == 1
+    assert all(each is not None and each.title and len(each.lines) == 2 for each in worded.values())

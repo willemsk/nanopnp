@@ -8,3 +8,4 @@
 * [Continuous integration](05-continuous-integration.md) - Continuous integration.
 * [Tier-1 test evidence: APBS maps, golden archives and the density cap](06-tier-1-test-evidence-apbs-maps-golden.md) - What the Tier-1 tests of APBS maps, golden archives and the density cap establish.
 * [Tier-3 test evidence: run times of the archive and seed fixtures](07-tier-3-test-evidence-run-times-of-the.md) - What the Tier-3 tests of run times of the archive and seed fixtures establish.
+* [The first comparison with the paper, ClyA-AS at 27 points (WP7.17)](the-first-comparison-with-the-paper.md) - ClyA-AS with its fixed charge at 27 points against the paper's COMSOL values and the measured currents: within 1.2 %, the mesh's own error 0.009 %; recorded in bands, gating nothing.

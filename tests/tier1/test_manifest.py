@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import subprocess
@@ -54,7 +55,7 @@ from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import registry_options
 
 MINIMAL = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: minimal
 inputs: {mesh: {path: pore.vol, format: vol}}
 electrolyte:
@@ -69,7 +70,15 @@ numerics: {continuation: default_ladder}
 
 def _manifest(document: CaseDocument, **kwargs: object) -> manifest_module.Manifest:
     artefact = CaseArtefact(document)
-    return build(document, case_text=MINIMAL, case_hash=artefact.hash, **kwargs)  # type: ignore[arg-type]
+    fields = {each.name for each in dataclasses.fields(manifest_module.ManifestRecord)}
+    records = {name: kwargs.pop(name) for name in list(kwargs) if name in fields}
+    return build(
+        document,
+        case_text=MINIMAL,
+        case_hash=artefact.hash,
+        records=manifest_module.ManifestRecord(**records),  # type: ignore[arg-type]
+        **kwargs,  # type: ignore[arg-type]
+    )
 
 
 def _is_switch(reference: FieldReference) -> bool:
@@ -104,7 +113,7 @@ def test_ver24_every_switch_typed_field_of_the_schema_is_classified() -> None:
     switches = {reference.path for reference in case_fields() if _is_switch(reference)}
     unclassified = switches - classified
     assert not unclassified, (
-        f"{sorted(unclassified)} are switch-typed fields of nanopnp/case/v0.6 that are "
+        f"{sorted(unclassified)} are switch-typed fields of nanopnp/case/v0.8 that are "
         "neither compared against the validated default (SWITCH_PATHS) nor exempted "
         "with a reason (CONFIGURATION_PATHS)"
     )
@@ -113,7 +122,7 @@ def test_ver24_every_switch_typed_field_of_the_schema_is_classified() -> None:
 def test_ver24_every_classified_path_still_names_a_field() -> None:
     walked = {reference.path for reference in case_fields()}
     stale = (set(SWITCH_PATHS) | set(CONFIGURATION_PATHS)) - walked
-    assert not stale, f"{sorted(stale)} name no field of nanopnp/case/v0.6"
+    assert not stale, f"{sorted(stale)} name no field of nanopnp/case/v0.8"
 
 
 def test_ver24_every_switch_path_reads_off_the_validated_default() -> None:
@@ -162,6 +171,25 @@ def test_ver24_a_moved_wall_distance_cap_is_recorded_as_a_deviation() -> None:
     recorded = found["numerics.wall_distance.max_distance_nm"]
     assert recorded.value == 0.3
     assert recorded.validated == 3.0
+
+
+# FR-48, FR-25
+def test_ver24_a_second_reservoirs_salt_is_a_deviation_and_unset_keys_nothing_new() -> None:
+    # Unset, the leaf must reach neither the case's hash nor the solve's key, or every stored
+    # run of equal reservoirs would move.
+    unset = VALIDATED_DEFAULT_CASE.model_copy(update={"charge": None, "geometry": None})
+    assert "trans_concentration_M" not in CaseArtefact(unset).parameters["electrolyte"]
+    assert "trans_concentration_M" not in resolve(unset).solve_provenance
+    assert resolve(unset).reservoir_ratio is None
+    document = _assigned(unset, {"electrolyte.trans_concentration_M": 0.15})
+    found = {deviation.path: deviation for deviation in deviations(document)}
+    recorded = found["electrolyte.trans_concentration_M"]
+    assert (recorded.value, recorded.validated) == (0.15, None)
+    assert set(found) == {"electrolyte.trans_concentration_M"}
+    assert CaseArtefact(document).parameters["electrolyte"]["trans_concentration_M"] == 0.15
+    resolved = resolve(document)
+    assert resolved.solve_provenance["trans_concentration_M"] == 0.15
+    assert resolved.reservoir_ratio == pytest.approx(0.15 / unset.electrolyte.concentration_M)
 
 
 def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None:
@@ -504,3 +532,12 @@ def test_ver24_a_group_no_stage_produced_names_the_reason() -> None:
         assert isinstance(block, dict)
         assert block["status"] == "not run"
         assert block["reason"]
+
+
+def test_fr25_a_field_a_stage_leaves_none_is_recorded_by_the_stage_that_fills_it() -> None:
+    # A None that claimed its field would hide the filling stage's record, or refuse the run.
+    record = manifest_module.ManifestRecord
+    found = manifest_module.merged(
+        [("solve", record(peclet=None)), ("qoi", record(peclet={"maximum": 2.0}))]
+    )
+    assert found == record(peclet={"maximum": 2.0})

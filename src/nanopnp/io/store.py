@@ -24,7 +24,7 @@ else:
 
 from nanopnp.core.errors import EXIT_GATE, NanopnpError
 from nanopnp.core.paths import store_root
-from nanopnp.core.stages import registered_stages
+from nanopnp.core.stages import descriptions
 from nanopnp.io.artefact import CHARGE_GRID_SCHEMA, PROTONATION_FRAME_SCHEMA, Artefact, timestamp
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -168,7 +168,7 @@ class Store:
         for name, source in artefact.payload.items():
             if not Path(source).is_file():
                 raise StoreError(
-                    f"Payload {name!r} of artefact {artefact.short_hash} is not a file: {source}"
+                    f"Payload {name!r} of artefact {artefact.short_hash} is not a file: {source}."
                 )
         # A put is no read: an entry's own record time stands for its last read until one comes.
         held = self.get(artefact.schema, artefact.hash, mark=False)
@@ -222,10 +222,10 @@ class Store:
             return None  # a clean-up renamed the entry away after the check above
         except json.JSONDecodeError as error:
             raise StoreError(
-                f"cannot read the file as JSON: {error}", file=str(meta_path)
+                f"The file cannot be read as JSON: {error}", file=str(meta_path)
             ) from error
         if not isinstance(meta, dict):
-            raise StoreError("a stored record must be a JSON object.", file=str(meta_path))
+            raise StoreError("A stored record must be a JSON object.", file=str(meta_path))
         try:
             entries = _payload_entries(meta)
             artefact = Artefact(
@@ -240,15 +240,16 @@ class Store:
             )
         except (KeyError, TypeError) as error:
             raise StoreError(
-                f"the artefact record is incomplete: {error}", file=str(meta_path)
+                f"The artefact record is incomplete: {error}", file=str(meta_path)
             ) from error
         if artefact.recorded_hash != artefact.hash:
             logger.warning(
-                "artefact %s records hash %s but its parameters hash to %s; "
-                "reading it as a hand substitution (FR-27)",
+                "Artefact %s records hash %s, but its parameters hash to %s. It is read as a "
+                "hand substitution.",
                 meta_path,
                 artefact.recorded_hash,
                 artefact.hash,
+                extra={"rule": ("FR-27",)},
             )
         return artefact
 
@@ -314,7 +315,7 @@ class Store:
                 _discard(directory)
             except OSError as error:
                 # A file of the entry held open (Windows) keeps it whole; the next clean-up retries.
-                logger.warning("could not remove %s: %s", directory, error)
+                logger.warning("%s was not removed: %s", directory, error)
                 continue
             removed.append(entry)
         _sweep_evicted(artefacts)
@@ -470,7 +471,7 @@ class Store:
 
 
 def _current_schemas() -> tuple[str, ...]:
-    return tuple(d.artefact_schema for d in registered_stages()) + AUXILIARY_SCHEMAS
+    return tuple(d.artefact_schema for d in descriptions()) + AUXILIARY_SCHEMAS
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -586,7 +587,7 @@ def _hold_walk(folder: Path) -> tuple[IO[bytes], Path] | None:
     except OSError as error:
         # A store that cannot be written, or a filesystem with no file locks (a cluster's
         # parallel filesystem mounted without them), takes no lock: the walk runs unseen.
-        logger.warning("the store at %s takes no lock, so a clean-up refuses: %s", folder, error)
+        logger.warning("The store at %s takes no lock, so a clean-up refuses: %s", folder, error)
         return None
     try:
         path = folder / f"walk-{os.getpid()}-{secrets.token_hex(4)}"

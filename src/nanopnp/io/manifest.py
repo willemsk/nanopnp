@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 import platform
 import sys
-from dataclasses import dataclass, field
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields
 from functools import cached_property
 from importlib import metadata
 from typing import TYPE_CHECKING
@@ -25,7 +26,7 @@ from nanopnp.io.defaults import ContributedDeviation, Deviation, deviations
 from nanopnp.io.store import atomic_write_bytes
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Sequence
     from pathlib import Path
 
     from nanopnp.io.artefact import Artefact
@@ -38,12 +39,8 @@ MANIFEST_FILENAME = "manifest.json"
 
 CASE_FILENAME = "case.yaml"
 
-RUN_SCHEMA = "nanopnp/run/v0.5"
-
 UNVERIFIED = "unverified"
 """The case the Solver group gives a term in force that states no analytic case."""
-
-RUN_RECORD_FILENAME = "run.json"
 
 DEVIATIONS_GROUP = "deviations"
 
@@ -82,6 +79,99 @@ DISTRIBUTIONS: tuple[str, ...] = (
     "nicegui",
     "fastapi",
 )
+
+
+STAGE_GROUPS: tuple[str, ...] = (
+    "geometry_and_mesh",
+    "charge",
+    "materials",
+    "solver",
+    "stabilisation",
+)
+"""The groups a stage of one's own may file its artefact's summary in, under :data:`STAGES_KEY`."""
+
+STAGES_KEY = "stages"
+
+
+@dataclass(frozen=True)
+class ManifestRecord:
+    """What one stage records in a run's manifest, read from its own artefact.
+
+    A field left None is one the stage does not fill; the manifest records a field no stage
+    fills as its group does, as not run, as null or not at all. ``stages`` holds the summaries
+    of stages of one's own, by group and then by stage name.
+    """
+
+    mesh: Mapping[str, Canonicalisable] | None = None
+    structure: Mapping[str, Canonicalisable] | None = None
+    density: Mapping[str, Canonicalisable] | None = None
+    reduction: Mapping[str, Canonicalisable] | None = None
+    contour: Mapping[str, Canonicalisable] | None = None
+    region: Mapping[str, Canonicalisable] | None = None
+    charge: Mapping[str, Canonicalisable] | None = None
+    protonation: Mapping[str, Canonicalisable] | None = None
+    clamp_activations: int | None = None
+    ladder: Mapping[str, Canonicalisable] | None = None
+    stabilisation: str | None = None
+    stabilisation_parameters: Mapping[str, Canonicalisable] | None = None
+    stabilisation_provenance: Mapping[str, Canonicalisable] | None = None
+    stabilisation_currents_A: Mapping[str, Canonicalisable] | None = None
+    peclet: Mapping[str, Canonicalisable] | None = None
+    warm_start: Mapping[str, Canonicalisable] | None = None
+    wall_distance: Mapping[str, Canonicalisable] | None = None
+    stages: Mapping[str, Mapping[str, Mapping[str, Canonicalisable]]] | None = None
+
+
+def mapping_in(
+    summary: Mapping[str, Canonicalisable], key: str
+) -> Mapping[str, Canonicalisable] | None:
+    """Return the entry ``key`` of ``summary`` where it is a mapping, else None."""
+    found = summary.get(key)
+    return found if isinstance(found, Mapping) else None
+
+
+def picked(
+    summary: Mapping[str, Canonicalisable], keys: Iterable[str]
+) -> dict[str, Canonicalisable]:
+    """Return the entries of ``summary`` named in ``keys``, leaving out those it lacks."""
+    return {key: summary[key] for key in keys if key in summary}
+
+
+def merged(records: Iterable[tuple[str, ManifestRecord]]) -> ManifestRecord:
+    """Return the records of a run's stages, by stage name, as the one record of the run.
+
+    Raises
+    ------
+    ValueError
+        If two stages fill one field, or file a summary under one group and name.
+    """
+    found: dict[str, object] = {}
+    owners: dict[str, str] = {}
+    filed: dict[str, dict[str, Mapping[str, Canonicalisable]]] = {}
+    for stage, record in records:
+        for each in fields(record):
+            value = getattr(record, each.name)
+            if value is None:
+                continue
+            if each.name == STAGES_KEY:
+                for group, summaries in value.items():
+                    held = filed.setdefault(group, {})
+                    for name, summary in summaries.items():
+                        if name in held:
+                            raise ValueError(
+                                f"Two stages file a summary named {name!r} in the manifest group "
+                                f"{group!r}. A stage's name is unique to it, so one is misnamed."
+                            )
+                        held[name] = summary
+                continue
+            if each.name in owners:
+                raise ValueError(
+                    f"The stages {owners[each.name]!r} and {stage!r} both record the manifest "
+                    f"field {each.name!r}. One stage owns each field."
+                )
+            owners[each.name] = stage
+            found[each.name] = value
+    return ManifestRecord(**found, stages=filed or None)  # type: ignore[arg-type]
 
 
 class ManifestHashError(NanopnpError):
@@ -195,14 +285,16 @@ def materials_group(
             raise MissingFileError(
                 f"The manifest cannot record a hash for correction file {each!r}: {error}. "
                 "Name it by an absolute path, or by a path beside the case file. Then the run "
-                "and its record read one file (FR-25)."
+                "and its record read one file.",
+                rule=("FR-25",),
             ) from None
         files[each] = file_hash(path)
     provenance["parameter_file_hashes"] = files
     provenance["clamp_activations"] = (
         clamp_activations
         if clamp_activations is not None
-        else not_run("no solution was sampled for clamp activations (PHY-13)")
+        # PHY-13
+        else not_run("no solution was sampled for clamp activations")
     )
     return provenance
 
@@ -290,15 +382,6 @@ def _deviations_payload(
         "switches": [deviation.summary() for deviation in found],
         "contributed": [deviation.summary() for deviation in contributed],
     }
-
-
-def deviations_group(
-    document: CaseDocument,
-    *,
-    contributed: tuple[ContributedDeviation, ...] = (),
-) -> dict[str, Canonicalisable]:
-    """Return the Deviations group: every departure from the validated default."""
-    return _deviations_payload(deviations(document), contributed)
 
 
 @dataclass(frozen=True)
@@ -434,28 +517,12 @@ def build(  # noqa: PLR0913
     *,
     case_text: str,
     case_hash: str,
+    records: ManifestRecord | None = None,
     input_files: Mapping[str, Path] | None = None,
     upstream: Mapping[str, Artefact] | None = None,
-    mesh: Mapping[str, Canonicalisable] | None = None,
-    structure: Mapping[str, Canonicalisable] | None = None,
-    density: Mapping[str, Canonicalisable] | None = None,
-    reduction: Mapping[str, Canonicalisable] | None = None,
-    contour: Mapping[str, Canonicalisable] | None = None,
-    region: Mapping[str, Canonicalisable] | None = None,
-    charge: Mapping[str, Canonicalisable] | None = None,
-    protonation: Mapping[str, Canonicalisable] | None = None,
     protonation_reason: str | None = None,
     charge_reason: str | None = None,
     electrolyte: Electrolyte | None = None,
-    clamp_activations: int | None = None,
-    ladder: Mapping[str, Canonicalisable] | None = None,
-    stabilisation: str | None = None,
-    stabilisation_parameters: Mapping[str, Canonicalisable] | None = None,
-    stabilisation_provenance: Mapping[str, Canonicalisable] | None = None,
-    stabilisation_currents_A: Mapping[str, Canonicalisable] | None = None,
-    peclet: Mapping[str, Canonicalisable] | None = None,
-    warm_start: Mapping[str, Canonicalisable] | None = None,
-    wall_distance: Mapping[str, Canonicalisable] | None = None,
     contributed_deviations: tuple[ContributedDeviation, ...] = (),
     overrides: Mapping[str, tuple[Canonicalisable, Canonicalisable]] | None = None,
     variables: Mapping[str, Canonicalisable] | None = None,
@@ -466,13 +533,61 @@ def build(  # noqa: PLR0913
 
     Parameters
     ----------
+    records
+        What the run's stages recorded, as :func:`merged` returns it; None when no stage ran.
     overrides
         A study's values over its models; see :func:`input_group`.
     variables
         The case's variables as written; see :func:`input_group`.
-    charge
-        The resolved fields' summary; None when the run carried no field.
+
+    Raises
+    ------
+    ValueError
+        If a group already holds a field named ``stages`` where a stage of one's own files into it.
     """
+    record = records if records is not None else ManifestRecord()
+    clamps = record.clamp_activations
+    groups = {
+        "geometry_and_mesh": _geometry_group(
+            record.mesh,
+            record.wall_distance,
+            structure=record.structure,
+            density=record.density,
+            reduction=record.reduction,
+            contour=record.contour,
+            region=record.region,
+        ),
+        "charge": _charge_group(
+            record.charge, record.protonation, protonation_reason, charge_reason
+        ),
+        "materials": (
+            materials_group(electrolyte, clamp_activations=clamps)
+            if electrolyte is not None
+            else not_run("no electrolyte was resolved")
+        ),
+        "solver": solver_group(
+            document,
+            ladder=record.ladder,
+            warm_start=record.warm_start,
+            terms=terms,
+        ),
+        "stabilisation": stabilisation_group(
+            document,
+            solved=record.stabilisation,
+            parameters=record.stabilisation_parameters,
+            provenance=record.stabilisation_provenance,
+            currents_A=record.stabilisation_currents_A,
+            peclet=record.peclet,
+        ),
+    }
+    for group, summaries in (record.stages or {}).items():
+        held = groups[group]
+        if STAGES_KEY in held:
+            raise ValueError(
+                f"The manifest group {group!r} already holds a field named {STAGES_KEY!r}, so the "
+                "summaries of stages of one's own cannot be filed there."
+            )
+        held[STAGES_KEY] = {name: dict(summaries[name]) for name in sorted(summaries)}
     return Manifest(
         case_text=case_text,
         case_hash=case_hash,
@@ -485,30 +600,11 @@ def build(  # noqa: PLR0913
             extensions=extensions,
         ),
         environment=environment(),
-        geometry_and_mesh=_geometry_group(
-            mesh,
-            wall_distance,
-            structure=structure,
-            density=density,
-            reduction=reduction,
-            contour=contour,
-            region=region,
-        ),
-        charge=_charge_group(charge, protonation, protonation_reason, charge_reason),
-        materials=(
-            materials_group(electrolyte, clamp_activations=clamp_activations)
-            if electrolyte is not None
-            else not_run("no electrolyte was resolved")
-        ),
-        solver=solver_group(document, ladder=ladder, warm_start=warm_start, terms=terms),
-        stabilisation=stabilisation_group(
-            document,
-            solved=stabilisation,
-            parameters=stabilisation_parameters,
-            provenance=stabilisation_provenance,
-            currents_A=stabilisation_currents_A,
-            peclet=peclet,
-        ),
+        geometry_and_mesh=groups["geometry_and_mesh"],
+        charge=groups["charge"],
+        materials=groups["materials"],
+        solver=groups["solver"],
+        stabilisation=groups["stabilisation"],
         deviations=deviations(document),
         contributed_deviations=contributed_deviations,
     )

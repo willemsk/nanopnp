@@ -1,5 +1,6 @@
 """VER-16: the 1D steady PNP current-voltage response and its limiting current."""
 
+from collections.abc import Callable
 from dataclasses import replace
 from itertools import pairwise
 
@@ -99,8 +100,10 @@ def sweep() -> tuple[list[float], float]:
 
 def test_ver16_current_saturates_at_the_limiting_value(
     sweep: tuple[list[float], float],
+    ledger: Callable[[str, str, str, float, float], None],
 ) -> None:
     currents, limiting = sweep
+    ledger("VER-16", "plateau", "error", abs(currents[-1] - limiting) / abs(limiting), 0.03)
     assert currents[-1] == pytest.approx(limiting, rel=0.03), (
         f"current {currents[-1]:.6g} against limiting {limiting:.6g}"
     )

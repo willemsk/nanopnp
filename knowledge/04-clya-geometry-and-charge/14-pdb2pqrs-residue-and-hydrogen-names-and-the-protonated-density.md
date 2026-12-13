@@ -16,6 +16,8 @@ generated:
 verified:
 - by: process:tests/tier1/test_density.py::test_ver49_protonated_radii_are_pdb2pqr_charmm_radii
   at: '2026-11-03T00:00:00Z'
+- by: process:tests/tier2/test_density_2wcd.py::test_ver49_aliased_polar_hydrogens_move_the_2wcd_profile_within_the_simplify_tolerance
+  at: '2026-12-04T00:00:00Z'
 ---
 
 ## PDB2PQR's residue and hydrogen names, and the protonated density
@@ -37,5 +39,14 @@ Stage 2 smears the atoms of the protonation table when `geometry.density.atoms` 
   hydrogen names (`H`, `HB3`, `H1`) that the CHARMM set does not hold: fourteen atoms of the fragment are
   unresolved and every heavy radius differs from CHARMM's. `PEOEPB` failed on the fragment **[verified][^wp503-plan]**. The protonated
   density is therefore refused beside a produced protonation under a `charge.forcefield` other than `CHARMM`.
+* **The polar hydrogens' aliasing moves the profile by less than the contour resolves.** A polar hydrogen's
+  CHARMM radius, 0.2245 Å, gives a kernel 0.0209 nm wide at sharpness 0.93, narrower than the default spacing of
+  0.05 nm, so its nearest-node deposit is aliased. The 2WCD pore walked to `contour` at `grid_spacing_nm` 0.05
+  and 0.025 (C12; protonated at pH 7.5 under CHARMM and PROPKA, 54,084 atoms of which 27,228 hydrogens; as
+  loaded, 26,844 atoms and none): the largest distance between the two grids' profiles is 0.0408 nm protonated
+  and 0.0297 nm as loaded, an excess of 0.0110 nm against `simplify_tol_nm`'s 0.02 nm. The constriction reads
+  1.609 and 1.612 nm protonated, at 157 and 165 vertices. At 0.025 nm (630 × 545 × 545 nodes) the protonated
+  density took 231 s and its C12 reduction 222 s, against 17 s and 9 s at 0.05 nm; as loaded, 181 s and 209 s.
+  **[tested: tests/tier2/test_density_2wcd.py::test_ver49_aliased_polar_hydrogens_move_the_2wcd_profile_within_the_simplify_tolerance]**
 
 [^wp503-plan]: `docs/plans/phase-5/wp5.03-protonation-before-the-density.md`, Grounding for D2 (PDB2PQR 3.8 under `--ff=SWANSON` and `PEOEPB` on `data/structures/2wcd-a-18-26.pdb`).

@@ -19,7 +19,9 @@ from nanopnp.io.case import (
     Smearing,
     Structure,
     SuppliedArtefact,
+    SuppliedCharge,
 )
+from nanopnp.io.keying import unkeyed
 
 if TYPE_CHECKING:
     from nanopnp.materials.electrolyte import Electrolyte
@@ -29,7 +31,7 @@ if TYPE_CHECKING:
 
 SOLVE_IRRELEVANT_PROVENANCE = frozenset({"name", "outputs", "schema"})
 
-SOLVE_ALGORITHM_REVISION = 1
+SOLVE_ALGORITHM_REVISION = 2
 
 
 @dataclass(frozen=True)
@@ -82,7 +84,7 @@ class ResolvedCase:
     wall_distance_sources: str
     wall_distance_max_nm: float
     mesh: SuppliedArtefact | None
-    charge: SuppliedArtefact | None
+    charge: SuppliedCharge | None
     eps_r: SuppliedArtefact | None
     outputs: tuple[str, ...]
     declaration: ModelDeclaration
@@ -100,6 +102,7 @@ class ResolvedCase:
     dielectric_transition_nm: float = 0.0
     pore: Pore | None = None
     wall_charge_C_m2: float = 0.0
+    trans_concentration_M: float | None = None
     correction_files: Mapping[str, Path] = dataclass_field(default_factory=dict)
     outline_spacing_nm: float | None = None
     outline_h_c_nm: float | None = None
@@ -120,6 +123,13 @@ class ResolvedCase:
         if self.outline_h_c_nm is not None:
             return self.outline_h_c_nm
         return self.contour_spacing_nm
+
+    @property
+    def reservoir_ratio(self) -> float | None:
+        """``c_trans / c_cis``, trans's bulk in the scale's units; None for equal reservoirs."""
+        if self.trans_concentration_M is None:
+            return None
+        return self.trans_concentration_M / self.concentration_M
 
     @property
     def derives_eps_r(self) -> bool:
@@ -202,11 +212,13 @@ class ResolvedCase:
             },
             "outputs": list(self.outputs),
         }
-        if self.wall_charge_C_m2 != 0.0:
-            # Only a charged wall is named, so no solve key of a case without one moves.
+        left_out = unkeyed(self.document)
+        if "boundary_conditions.wall_charge_C_m2" not in left_out:
             recorded["wall_charge_C_m2"] = self.wall_charge_C_m2
+        if "electrolyte.trans_concentration_M" not in left_out:
+            recorded["trans_concentration_M"] = self.trans_concentration_M
         if self.extensions:
-            # Likewise an extension: its digest keys a result its edited code would not give.
+            # Only one in use is named: its digest keys what its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]
         return recorded
 

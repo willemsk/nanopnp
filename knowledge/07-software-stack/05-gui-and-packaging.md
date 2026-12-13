@@ -1,7 +1,7 @@
 ---
 type: Library Behaviour
 title: 5. GUI and packaging
-description: 'The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; what the removed Qt shell and bundle measured.'
+description: 'The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; the rebuilt front end''s kit as its trial measured it; what the removed Qt shell and bundle measured.'
 tags:
 - software
 - library-behaviour
@@ -9,6 +9,8 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
+- by: process:tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes
+  at: '2026-12-03T00:00:00Z'
 - by: process:tests/tier1/test_gui_selftest.py::test_rsk13_the_selftest_names_the_payloads_it_must_carry
   at: '2026-11-21T00:00:00Z'
 - by: process:tests/tier1/test_gui_screens.py::test_ver78_a_rebound_shortcut_runs_its_command_and_the_old_chord_nothing
@@ -40,6 +42,9 @@ sources:
 - id: wp522-round
   resource: docs/design/reviews/2026-11-21-tree.md
   title: WP5.22 tree of results design round (Plotly and ECharts drawn on 2WCD's fields)
+- id: wp801-report
+  resource: docs/design/trial/report.md
+  title: WP8.01 the kit's trial report (the seventeen marks, the versions measured)
 tested_with:
   nicegui: 3.18.0
   pyside6: 6.11.2
@@ -214,6 +219,18 @@ a wall* that a reader cannot distinguish from a converged depletion — which is
 The same call draws a **two-component vector** field without special handling: all five fields of
 the `epnp-ns` family (the potential, two concentrations, the velocity and the pressure) produce a
 scene from one code path, the vector one costing about 1.5x the scalars.
+
+### A scene samples each triangle at its nodes of the drawn order, so its extremes are the field's nodal ones **[tested: tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes]** {#a-scene-samples-each-triangle-at-its-nodes-of-the-drawn-order}
+
+`Draw(function, region, show=False, order=k).GetData()`, `k` at most 3, samples each triangle on
+the lattice `(i/k, j/k)`, its Lagrange nodes of order `k`, and sets `funcmin` and `funcmax` to the
+samples' extremes. A scalar field drawn at its own order therefore samples exactly its nodal
+values: on the test pore, primitive and logarithmic, each field's extremes equal those of its
+nodal array in `post.export.fields_of` within 5 × 10⁻¹⁵ of its largest size, a logarithmic
+concentration's those of c, not ln c. A two-component vector's extremes are its components' least
+and greatest, with a padding 0 among the samples. The element count of a scene on a region is the
+region's, 85 of the mesh's 124 for the fluid there. Measured 3 December 2026 (WP7.06); the library
+returns these as `post.scenes.Scene.sampled` and `elements`.
 
 ### A fixed colour range needs the scene's keys and the viewer's own settings **[verified][^wp31-plan]** {#a-fixed-colour-range-needs-the-scenes-keys-and-the-viewers-own-settings}
 
@@ -488,6 +505,45 @@ shutting down, so a handler tested the result for `None` before it used it. From
 `warn_unreachable` a `None` test of the result fails as unreachable code, which is how the move to 4.1.0 showed it
 (WP7.01): such a test is deleted, not kept as a guard.
 
+### The rebuilt front end's kit, as its trial measured it **[verified][^wp801-report][^wp802-report]** {#the-rebuilt-front-ends-kit-as-its-trial-measured-it}
+
+WP8.01 built the hardest view once on the thin platform of RUL-P8.2-10 and measured it on 5 December 2026, in
+Chromium 158 by Playwright 1.63.0, in software in the sessions' container and on a Colab T4. Each package came from
+its npm release, each tree passing `npm audit signatures`; the licences are each lock's metadata:
+
+| Package | Version | Licence | In the trial |
+|---|---|---|---|
+| React and React DOM | 19.3.1 | MIT | The shell; the `fields` plugin bundles its own |
+| React Aria Components | 1.23.0 | Apache-2.0 | The shell's controls |
+| `@lumino/widgets`, `@lumino/commands` | 2.11.0, 2.3.4 | BSD-3-Clause | The dock and the command registry |
+| `plotly.js-dist-min` | 4.3.1 | MIT | The map, the cut and the outline editor |
+| Mol* | 5.13.1 | MIT | The molecule, the files today's workbench ships |
+| `@kitware/vtk.js` | 38.2.2 | BSD-3-Clause | A 3D volume, kept through a move, a hide and a show |
+| Vite, TypeScript | 8.4.1, 7.0.2 | MIT, Apache-2.0 | The build alone |
+| axe-core | 4.14.1 | MPL-2.0 | The measures' audit, never shipped (RUL-P8.1-6) |
+
+What each library does that no option of its own changes:
+
+- **plotly.js 4.3.1** redraws a trace 50 ms after a wheel step (`REDRAWDELAY`), so a zoom step that comes later carries
+  the redraw: on 109,694 triangles the raster's zoom missed 100 ms at the 95th percentile in software and 33 ms on the
+  T4, while its pan held 30 ms on both. It takes a move under 8 px for a click (`MINDRAG`). It gives a plot its own
+  emitter, so `plotly_relayout` reaches a handler registered by `gd.on` and never one added by `addEventListener`.
+  On `mesh3d` its gl3d scene draws the tick numbers into the canvas, which fails WCAG 1.4.5.
+- **vtk.js 38.2.2** (`@kitware/vtk.js`, BSD-3-Clause) draws the trial's field map through WebGL and adds 0.87 MB to the
+  `fields` plugin (4.88 to 5.75 MB). WP8.02 measured it beside a 2D canvas of the project's own and Plotly's
+  `heatmap`, `contour` and `mesh3d` routes on one tree (`c3103a8`). In the container, with no card, an unchanged zoom
+  step took 30.3 ms on `canvas`, 63.9 ms on `vtk`, 29.7 ms on `heatmap` and 30.7 ms on `contour` (C2's line is 33 ms,
+  so `heatmap` and `contour` missed on a step that changed nothing), and 266.5 ms on `mesh3d`. On a Colab T4 the drag
+  took 29.6 ms on `canvas` and `vtk` and the zoom 47 ms on both, against 172 to 447 ms for Plotly's and 140 ms for
+  `mesh3d`; no route met C2's zoom line there, and 47 ms may be a wheel step's floor. The walk of the criteria
+  passes 29 and finds 1 not applicable on each new route, WCAG 1.4.5 among them, because the trial's furniture is HTML text
+  and vtk.js, used with no axes or scalar-bar actor, draws no word into its canvas. The author ruled vtk.js for every (r, z) view and the 3D views, Plotly for every plot
+  of y against x (RUL-8.02-3).
+- **Lumino 2.11.0** makes a tab current on `pointerdown`, and its document order puts a later group's panel before its
+  tab bar. Both were repaired through its own renderers and layout, with no file changed.
+- **Mol* 5.13.1**'s viewport buttons show no focus indicator, and `Viewer.create` has no option to drop the empty
+  viewport's unnamed link to molstar.org; the trial's own sheet closed both.
+
 [^wp701-nicegui]: NiceGUI 4.1.0's `nicegui/run.py`, the docstrings of `io_bound` and `cpu_bound` ("*updated in version 4.0.0*"), read 1 December 2026; `src/nanopnp/gui/web/tools.py` (WP7.01 item 3).
 [^wp601-runs]: `docs/plans/phase-6/wp6.01-the-windows-leg.md`, items 1 and 2's Outcomes (runs 851, 852 and 854 on `windows-latest`, Python 3.14.10), and item 5's, the ship's review (the worker's stop, measured on Linux).
 [^wp521-plan]: `docs/plans/phase-5/wp5.21-the-analysis-suite.md` (`webgui.js` 0.2.39's `setGuiSettings`, `loadSettings` and `getBackgroundColor`; `gui/render.py`'s host page).
@@ -502,3 +558,5 @@ shutting down, so a handler tested the result for `None` before it used it. From
 [^wp508-plan]: `docs/plans/phase-5/wp5.08-the-frame-and-the-project-folder.md`, items 8 to 10 (the frame, its render findings and Outcome notes).
 [^wp515-plan]: `docs/plans/phase-5/wp5.15-the-frame-on-quasars-components.md`, items 4 and 14 (Quasar's colour variables, the render findings, and NiceGUI 3.18's `templates/index.html`).
 [^wp522-round]: `docs/design/reviews/2026-11-21-tree.md` and the boards `docs/design/concepts/tree/draw.js` (21 November 2026); NiceGUI 3.18.0's `elements/plotly/dist/index.js` and `elements/echart/package-lock.json`; the render check of `tree-6186208` and `tree-r2`.
+[^wp802-report]: `docs/design/trial/map-report.md` and `docs/design/trial/map-criteria.md` (6 December 2026, WP8.02); the trial's code in `spikes/wp8.02/`, last committed at `093fcad4`; RUL-8.02-3.
+[^wp801-report]: `docs/design/trial/report.md` and `docs/design/trial/criteria.md` (5 December 2026, WP8.01); the review's finding 1 in `docs/code_reviews/wp8.01.md` (Plotly's emitter); the trial's locks, `spikes/wp8.01/*/package-lock.json`, in the last commit that held them, which the report names.

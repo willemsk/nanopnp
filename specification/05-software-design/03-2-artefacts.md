@@ -16,10 +16,10 @@ description: "Lists the artefact each stage emits and its format, native or inte
 | 5 | Tagged (r, z) region | `nanopnp/region/v0.5` YAML: a declarative record of the model-frame profile, the membrane with its derived inner edge, the reservoir and the tag counts, from which the OCC region is rebuilt deterministically (WP21): a record hashes by content, where a BRep's bytes need not be stable |
 | 6 | Mesh | Gmsh MSH 4.1 archival, any meshio (MIT) format on read (IF-06). A supplied mesh is keyed on its canonical contents; one named by its store hash (`inputs.mesh.artefact`) is the stored stage-6 artefact itself, and keeps its key; a generated one on its recipe, the stage-5 key and the resolved size fields, with its content hash recorded beside the key (WP21) |
 | 8 | Resolved material coefficient set | Correction file references and evaluated parameters |
-| 9 | Resolved case document | YAML, schema `nanopnp/case/v0.6` |
+| 9 | Resolved case document | YAML, schema `nanopnp/case/v0.8` |
 | 10 | Field set, iteration history | XDMF with HDF5 heavy data (IF-07) |
 | 11, 12 | Scalar QoIs, profiles, field export, run record, manifest | Result store record, manifest |
-| — (a model, §5.3.1) | Molecular, continuum and physics model: the keys of one kind that a study names in `models:`, and the model's `exposes:` | YAML, schemas `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` and `nanopnp/physics-model/v0.6`; read, never written by the pipeline, and recorded in the manifest by content hash |
+| — (a model, §5.3.1) | Molecular, continuum and physics model: the keys of one kind that a study names in `models:`, and the model's `exposes:` | YAML, schemas `nanopnp/molecular-model/v0.6`, `nanopnp/continuum-model/v0.6` and `nanopnp/physics-model/v0.8`; read, never written by the pipeline, and recorded in the manifest by content hash |
 | — (a sweep, §5.3.4) | Collected dataset over the members of a sweep | Result store record, schema `nanopnp/sweep/v0.5` |
 
 Every artefact carries a content hash over a canonical serialisation of its payload and the
@@ -41,6 +41,17 @@ through it so that the file a reader sees and the bytes that were hashed cannot 
 for the float encoding SHALL therefore exist beside it, because a consumer comparing recorded
 numbers against live ones otherwise compares two encodings and reads a present number as a missing
 one.
+
+NOTE (settings keyed only when set; RUL-p753-1 to RUL-p753-3): a case setting added after stored keys
+were fixed is marked *keyed when set* on its schema field (`nanopnp.io.keying`), and its schema default
+is the value a case that never sets it holds. While a marked setting holds its default, it SHALL be
+left out of the case artefact's parameters and of the solve key, its provenance and `model_options`
+both, so that a case written before the setting existed keeps every key; at any other value it enters
+both. A marked setting under an absent optional block is left out of nothing. The one exception is
+`boundary_conditions.wall_charge_C_m2`, which the case hash held before this rule: it stays in the case
+artefact's parameters at its default and is left out of the solve key alone. The exception is closed,
+and a setting marked later follows the rule. Where a setting's NOTE in §5.3.1 (NUM-02's among them)
+says how it is keyed, it states this rule, or a part of it, for that setting.
 
 NOTE (workspace locality): a run given an artefact store SHALL write every file it produces inside
 that store, scratch included, and SHALL NOT fall back to the process-default store root for the
@@ -130,7 +141,7 @@ test harness can exercise is not one a user holding an archived result can rely 
 *input* is fatal and names the file, a reproduction against moved contents being a different
 calculation reported as the same one; drift in a recorded library version is reported and not fatal
 unless the caller asks for a strict environment, because a version that moved a number is caught by
-the quantity comparison, which is the assertion that matters. A study's run reproduces from its `case.yaml`, the merged case its manifest embeds: the study and model files it was formed from are recorded and not read again, so an edit of them after the run is no drift (WP5.21). A run stopped early (`upto`, §5.3.3) reproduces to its last stage. Each reached stage's key is compared exactly with the record's, and a recorded stage the reproduction did not make is a drift. The mesh's content hash is compared as for a whole run, and each number of the manifest's charge group within the tolerance where the reproduction runs stage 7 or reaches the record's last stage. The quantities are compared only where the record reached `qoi`. The store miss and the re-entry into the solve are asserted only where it reached `solve`; a reproduction short of the solve whose every stage the store served is refused, naming the store, since it would compare the record with itself. `nanopnp reproduce --upto <stage>` reproduces a record up to that stage; a stage past the record's last is refused, naming both (REV-41). The solve records three numbers of each converged field over the mesh in the solver's variables, in its summary and in the run record (`field_norms`), since its key covers its inputs and not the state it reached: the weighted L2 norm `(∫ f·f r dr dz)^½`, that of its gradient, which weighs the pore and the double layer that the reservoirs' volume dominates in the first, and each component's weighted integral `∫ f r dr dz`, whose sign a reversed flow changes. A reproduction that re-enters the solve compares each number within the tolerance relative to itself, or to NUM-16's floor where it is smaller: `10⁻⁶` times the largest number of its kind over the fields, and at least `10⁻⁶`, under which Newton does not resolve a field. A record that stopped at its solve thus compares the numbers the solve made, and a change to Newton or to the assembly that moves no key but moves one of them is a drift naming the field and the number; an entry on one side only is a drift; a record written before the norms compares none and says so (REV-264; WP5.21).
+the quantity comparison, which is the assertion that matters. A study's run reproduces from its `case.yaml`, the merged case its manifest embeds: the study and model files it was formed from are recorded and not read again, so an edit of them after the run is no drift (WP5.21). A run stopped early (`upto`, §5.3.3) reproduces to its last stage. Each reached stage's key is compared exactly with the record's, but a stage whose key holds the record of an extension that has moved, or that reads such a stage (§5.5's NOTE on an installed package), and a recorded stage the reproduction did not make is a drift. The mesh's content hash is compared as for a whole run, and each number of the manifest's charge group within the tolerance where the reproduction runs stage 7 or reaches the record's last stage. The quantities are compared only where the record reached `qoi`. The store miss and the re-entry into the solve are asserted only where it reached `solve`; a reproduction short of the solve whose every stage the store served is refused, naming the store, since it would compare the record with itself. `nanopnp reproduce --upto <stage>` reproduces a record up to that stage; a stage past the record's last is refused, naming both (REV-41). The solve records three numbers of each converged field over the mesh in the solver's variables, in its summary and in the run record (`field_norms`), since its key covers its inputs and not the state it reached: the weighted L2 norm `(∫ f·f r dr dz)^½`, that of its gradient, which weighs the pore and the double layer that the reservoirs' volume dominates in the first, and each component's weighted integral `∫ f r dr dz`, whose sign a reversed flow changes. A reproduction that re-enters the solve compares each number within the tolerance relative to itself, or to NUM-16's floor where it is smaller: `10⁻⁶` times the largest number of its kind over the fields, and at least `10⁻⁶`, under which Newton does not resolve a field. A record that stopped at its solve thus compares the numbers the solve made, and a change to Newton or to the assembly that moves no key but moves one of them is a drift naming the field and the number; an entry on one side only is a drift; a record written before the norms compares none and says so (REV-264; WP5.21).
 
 NOTE (older entries, FR-27, REV-32; WP5.08; §8.2.18 T2; §8.2.33 AI14): a store lists, and on request
 removes, the entries an older release wrote (`Store.stale`, `Store.remove`, `nanopnp store prune
@@ -140,14 +151,16 @@ entry of a newer version, which a newer release wrote into a shared store, and e
 entry of a stage of one's own, are never stale. Listing reports each entry's schema, key, path and
 size; the command prints the count and the total size, and removes nothing without `--remove`.
 
-NOTE (the store's clean-up, FR-27; WP5.15; §8.2.38 AN5, AN6): every read of an entry (`Store.get`,
+NOTE (the store's clean-up, FR-27; WP5.15; §8.2.38 AN5, AN6; RUL-7.03-1): every read of an entry (`Store.get`,
 `Store.contains`) touches its `last-read` file, whose time orders the entries; a forecast's keying
 (`keyed_walk`) reads nothing and touches none. `Store.evict` removes the entries outside a kept set, the
 least recently read first, until the store holds at most a given size, or all of them. An entry is renamed to
 a hidden name before it is deleted, so a reader finds it whole or not at all, and a hidden directory, a put's
-staging or a removal under way, is never an entry. A project (`Project.clean_store`) keeps every entry a run
+staging or a removal under way, is never an entry. A project (`Project.storage.clean`) keeps every entry a run
 record or a sweep member names, every entry a walk the window shows names, and every entry their records name
-as inputs, transitively. It has two clean-ups: the **unused**, which removes every other entry, and
+as inputs, transitively. A run record is one the one reader reads (§5.3.3's NOTE on the run record): a record of
+an earlier schema names nothing, so the results of a run an earlier version made go at the next clean-up unless
+its study is run again first, and a sweep member's solve is kept from its member file whatever its run's record. It has two clean-ups: the **unused**, which removes every other entry, and
 **everything**, after which a run whose results are gone rebuilds them when it next needs them. The project's
 size cap (`store_cap_gb`) applies the unused clean-up, least recently read first, after each walk the
 workbench starts and on opening the project, so it never removes a result a run holds. **Every walk holds

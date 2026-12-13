@@ -77,13 +77,23 @@ ClyA's C₁₂ symmetry.
 | meshio 5.3.5+ (MIT), GridDataFormats 1.2+ (LGPL) | as noted | Mesh interchange; OpenDX/CCP4 grid IO |
 | SuiteSparse UMFPACK | GPL-2+ | Direct linear solver, default (built into the NGSolve wheel; CON-11) |
 | SciPy 1.18.1+ SuperLU | BSD | Direct linear solver, selectable fallback |
+| threadpoolctl 3.8.0+ | BSD-3 | The solve's BLAS held to one thread inside NGSolve's task manager (RUL-7.16-5) |
 | NiceGUI 4.1+, FastAPI 0.165+ | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose
-registered colour maps the workbench offers by name (§8.2.45 AU2). From the tree of results' package (WP5.22 before §8.2.47 AW1; Phase 8's since §8.2.53 BC7) the front end draws every
-chart and every (r, z) view with Plotly (plotly.js, MIT) as NiceGUI ships it, unmodified, which adds no
-dependency, and uPlot and NGSolve's `webgui` leave it (WB-57, restating §8.2.45 AU1; CON-09). Until then it
-vendors uPlot 1.6.32 (MIT) unmodified as separate files for its charts.
+registered colour maps the workbench offers by name (§8.2.45 AU2). The rebuilt front end draws every (r, z) view and 3D view with vtk.js (BSD-3-Clause) and every plot of y
+against x with Plotly (plotly.js, MIT), each from its own release, from its shared views' package, WP8.05
+(the tree of results' package before RUL-P8.3-4; WP5.22 before §8.2.47 AW1; WB-57; RUL-8.02-3; CON-09). uPlot and
+NGSolve's `webgui` leave with today's shell, at WP8.13 (RUL-P8.3-1); until then that shell vendors uPlot 1.6.32
+(MIT) unmodified as separate files for its charts.
+
+NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
+is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
+`@lumino/commands` (BSD-3), plotly.js (MIT), vtk.js (BSD-3), Mol* (MIT) and KaTeX (MIT), each at a pinned release and shipped inside
+the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly then
+comes from its own release and no longer as NiceGUI ships it, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views (WB-57; RUL-8.02-3), and NiceGUI leaves the `gui` extra with the
+last screen of today's shell. Each package is vetted and its release pinned by the package that first
+ships it.
 
 Assumptions: the published physics, parameters and COMSOL implementation details are CC-BY-4.0 and
 suffice for reimplementation; a COMSOL licence remains available during development for
@@ -100,7 +110,7 @@ reference-solution generation; MD trajectories are supplied as input.
 | v0.5 | 4 | Polish and user testing (§8.2.6 F3): an exploration of the modularity of the implementation architecture, then a user-testing pass over the physics, the numerics, the Python API and the command line. No GUI increment. |
 | v0.6 | 5 | Graphical interface (§8.2.6 F5): a design and requirements document with mockups, a visual-feedback workflow, then the browser workbench its plan sets (FR-31 to FR-35, FR-37 to FR-39): six suites over a project folder and a run queue, replacing the Qt shell. |
 | v0.7 | 6 | The cleanup and the kernel (§8.2.49 AY1; §8.2.53 BC1, BC7): the records and instructions cleaned up; a review of the program from the ground up (§8.2.51 BA10 to BA13), whose proposals the author ruled (§8.2.53); an orchestrator that carries a work package (BC10); the channel axis's fault at a ragged rim fixed (REV-279; §8.2.51 BA8); then the kernel: a physics model composed of registered terms (FR-40), designed in a package of its own (BC2) and ruled (§8.2.62), with benchmarks solved in 3D, the flow among them (CON-01's NOTE; BL4; RUL-P6.19-1), and a term found in any installed package (BC5). It moves the axis of a structure with a ragged rim (§8.2.51 BA8); the kernel prefers the more modular structure to holding a number, and re-pins a stored number it moves once the move is explained (VER-62; §8.2.62 BL1, BL2); the stabilised modes under PHY-23's switch read the decrement's drift (NUM-12; BL5). |
-| v0.8 | 7 | The library's foundations (§8.2.49 AY1; §8.2.51 BA4; §8.2.53 BC7): the library's error base, results side and registries restructured, with the numbers the shell computed, the results file left to v0.9's tree (RUL-P7.1-1); a pore shape, a charge form and a stage from an installed package (RUL-P7.1-2); the model's open terms, the tolerances argued, the exports (FR-28) and the speed-up (AY3, AY6); a verification ledger (FR-45) and a mesh-error estimate (FR-46) (BC9); unequal reservoirs with the reversal potential, a switch away from the validated default (FR-48; BC21); Python 3.12 the minimum, with every dependency updated, a stored number that an update moves recorded again within 10⁻³ of its pin (BC22; RUL-P7.1-9; RUL-7.01-4); one comparison with the published results, recorded at the close and gating nothing (BC8). It changes no number a user sees but those a dependency update moves, each within 10⁻³ (VER-62), those the equations package re-pins, those a new continuation path re-pins on a full pass of its trial (BC24), and the values a map, a cut or a probe reads between a field's nodes, which become the solved field's own (REV-270; §8.2.50 AZ2). A project of v0.7 or earlier opens without its runs: a run record of v0.7 or earlier is refused, not converted, and its study is run again (§8.2.6 F4; §8.2.50 AZ5). |
+| v0.8 | 7 | The library's foundations (§8.2.49 AY1; §8.2.51 BA4; §8.2.53 BC7): the library's error base, results side and registries restructured, with the numbers the shell computed, the results file left to v0.9's tree (RUL-P7.1-1); a solved field's name set in its physics model, with a new version of the case file's format (RUL-7.05-4; RUL-P7.2-1); a pore shape, a charge form and a stage from an installed package (RUL-P7.1-2); the model's open terms, the tolerances argued, the exports (FR-28) and the speed-up (AY3, AY6); a verification ledger (FR-45) and a mesh-error estimate (FR-46) (BC9); unequal reservoirs with the reversal potential, a switch away from the validated default (FR-48; BC21); Python 3.12 the minimum, with every dependency updated, a stored number that an update moves recorded again within 10⁻³ of its pin (BC22; RUL-P7.1-9; RUL-7.01-4); one comparison with the published results, recorded at the close and gating nothing (BC8). It changes no number a user sees but those a dependency update moves, each within 10⁻³ (VER-62), those the equations package re-pins, those a new continuation path re-pins on a full pass of its trial (BC24), and the values a map, a cut or a probe reads between a field's nodes, which become the solved field's own (REV-270; §8.2.50 AZ2). A project of v0.7 or earlier opens without its runs: a run record of v0.7 or earlier is refused, not converted, and its study is run again (§8.2.6 F4; §8.2.50 AZ5). |
 | v0.9 | 8 | The workbench rebuilt on its foundations, after a trial of its kit (BC13), with the packages Phase 5's early close moved: the tree of results (FR-32) with the project's results file (§5.3.5; RUL-P7.1-1), the structure's layers, the performance package, the polish pass and the guided route (FR-36), and the full guide; and the physics composer's tool over the kernel (FR-40) (§8.2.47 AW1; §8.2.49 AY1; REV-272; §8.2.53 BC6, BC7). |
 | v0.10 | 9 | The structural mutator (FR-41), library first, with the structure pipeline's loose ends fractional protonation (FR-43) and the sensitivity of a quantity to each atomic charge (FR-47) (§8.2.17 S4; §8.2.49 AY2, AY6; §8.2.51 BA9; §8.2.53 BC17). |
 | v0.11 | 10 | The 2D sketcher of the (r, z) domain (FR-42), library first (§8.2.17 S5; §8.2.49 AY2); whether registered parametric shapes come before it or in its place is ruled at its round (§8.2.53 BC14). |
@@ -135,6 +145,15 @@ decoded in `CHANGELOG.md`'s head; `v0.9.0-alpha.1` to `v0.9.0-alpha.9` were Phas
 now, told apart by the manifest's `created_at` (§8.2.49 AY2). A milestone tag's
 release workflow enforces that `CITATION.cff` names its version only for the highest milestone
 tag, the release that *Cite this repository* shows; an older milestone's citation metadata is
-fixed in its commit and a re-release cannot change it.
+fixed in its commit and a re-release cannot change it. Before v1.0 each version nanopnp declares of its own,
+a schema's identifier (§5.3.1's NOTE on the case schema; §8.2.7 G6), the extension interface's (§5.5) and the
+workbench's plugin interface's (ADR-004's NOTE on the front end rebuilt) among
+them, is 0 or 0.x, and a change moves as few numbers as it can, even one that breaks compatibility: a pre-release
+promises none (RUL-7.07-3). An identifier of another project's format, such as a pinned dependency's, keeps its
+own number. A revision counter that moves a stage's key, such as `SOLVE_ALGORITHM_REVISION` (§5.3.2), is no
+version: it SHALL still move with its change. A stage of one's own's schema, written at `v1` before the rule, is
+`nanopnp/stage/<name>/v0.8` from WP7.07 (§5.5). A label that only a content hash reads, which no user reads or
+writes, is no version either and keeps its number, since moving it moves every stored key it covers: the hash's
+prefix `nanopnp/hash/v1` and the charge stage's three algorithm tags stay at `v1` (RUL-7.07-4).
 
 ---

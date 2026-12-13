@@ -4,24 +4,30 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
+from typing import Literal
 
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.switches import governing
 from nanopnp.materials.electrolyte import CONCENTRATION_FLOOR_M
 
 __all__ = [
     "CLASSICAL",
     "CONDITIONS",
+    "CORRECTED",
     "EPNP_NS_TERMS",
     "LINEARISED_POISSON_BOLTZMANN",
     "POISSON_ALONE",
     "POISSON_BOLTZMANN",
+    "PORE_CHARGE_FORCE_RECORD",
     "SYMBOLS",
     "WITHOUT_FLOW",
+    "Corrected",
     "Symbol",
     "Term",
     "Written",
+    "held_by",
     "symbols_in",
     "written",
 ]
@@ -34,6 +40,9 @@ PARTS_BELOW = "<parts-below>"
 
 LEFT = "<left>"
 """Where a host equation takes the parts that join its left side."""
+
+READS = "<reads>"
+"""Where a note names the corrected properties the model reads."""
 
 
 @dataclass(frozen=True)
@@ -79,53 +88,185 @@ class Term:
 
 @dataclass(frozen=True)
 class Written:
-    """One equation of a model as its terms in force write it."""
+    """One equation of a model as its terms in force write it.
+
+    ``term`` is the record written, and ``declared`` the model's own term it is written for: the
+    two differ where the corrections' law gives way to the classical record.
+    """
 
     term: Term
     equation: str
     defines: tuple[str, ...]
     notes: tuple[str, ...]
     joined: tuple[Term, ...]
+    declared: Term
 
 
-def written(terms: Iterable[Term], in_force: Callable[[Term], bool]) -> tuple[Written, ...]:
+@dataclass(frozen=True)
+class Corrected:
+    """A property the corrections' law corrects, as the equations write it and at ``X^0``.
+
+    Parameters
+    ----------
+    symbol
+        The property's symbol in LaTeX, as a note names it.
+    swaps
+        Each text the equations write while the property is corrected, and what they write in
+        its place while its correction is none, applied in order.
+    read_by
+        The term whose being in force makes the model read the property, or None: always.
+    vanish
+        The terms that add nothing while the property is held at ``X^0``.
+    note
+        A sentence written under an equation that a swap changes.
+    """
+
+    symbol: str
+    swaps: tuple[tuple[str, str], ...]
+    read_by: str | None = None
+    vanish: tuple[str, ...] = ()
+    note: str = ""
+
+
+_DRIVER = r"\langle c \rangle"
+_ARGUMENTS = rf"({_DRIVER}, d)"
+
+CORRECTED: dict[str, Corrected] = {
+    "diffusivity": Corrected(r"D_i", ((rf"D_i{_ARGUMENTS}", r"D_i^0"),)),
+    "mobility": Corrected(r"\mu_i", ((rf"\mu_i{_ARGUMENTS}", r"\mu_i^0"),)),
+    "permittivity": Corrected(
+        r"\varepsilon_{r,f}",
+        (
+            # The electrolyte's own gradient is zero, and the blend keeps the solid's parts.
+            (r"(1 - \chi)\, \nabla \varepsilon_{r,f} + ", ""),
+            (rf"\varepsilon_r({_DRIVER}, \mathbf{{x}})", r"\varepsilon_r(\mathbf{x})"),
+            (r"\varepsilon_{r,f}", r"\varepsilon_{r,f}^0"),
+        ),
+        vanish=("Dielectric decrement",),
+        note=r"In the electrolyte, $\varepsilon_{r,f} = \varepsilon_{r,f}^0$.",
+    ),
+    "viscosity": Corrected(r"\eta", ((rf"\eta{_ARGUMENTS}", r"\eta^0"),), read_by="Momentum"),
+    "density": Corrected(
+        r"\varrho",
+        ((r"\varrho", r"\varrho^0"),),
+        read_by="Variable density",
+        vanish=("Variable density", "Density continuity"),
+    ),
+}
+"""The five corrected properties, by the name of their case leaf, in the order a note
+names them."""
+
+_IONIC_STRENGTH = r"I = \tfrac{1}{2} \sum_i z_i^2 c_i"
+
+
+def held_by(name: str, constant: Collection[str]) -> str | None:
+    """Return the property held at ``X^0`` that makes the term ``name`` add nothing, or None."""
+    for each, corrected in CORRECTED.items():
+        if each in constant and name in corrected.vanish:
+            return each
+    return None
+
+
+def _swapped(text: str, swaps: Iterable[tuple[str, str]]) -> str:
+    for symbol, instead in swaps:
+        # A replacement string would read its backslashes as escapes, so it is escaped.
+        text = re.sub(rf"{re.escape(symbol)}(?![A-Za-z^])", instead.replace("\\", "\\\\"), text)
+    return text
+
+
+def _named(symbols: Iterable[str]) -> str:
+    items = [f"${symbol}$" for symbol in symbols]
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def written(
+    terms: Iterable[Term],
+    in_force: Callable[[Term], bool],
+    *,
+    constant: Collection[str] = (),
+    driver: Literal["average", "ionic_strength"] = "average",
+) -> tuple[Written, ...]:
     """Return each equation a model's terms in force write, the parts that join it written in.
 
     A part joins its host only while both are in force; a host's slots with no part are removed.
+    Each property of :data:`CORRECTED` that ``constant`` names is written ``X^0``, and a term it
+    makes add nothing is left out; where the model reads no corrected property, the corrections'
+    law gives way to the classical record. Under ``ionic_strength`` the driver is written ``I``.
     """
+    unknown = set(constant) - set(CORRECTED)
+    if unknown:
+        raise UnknownNameError(
+            f"There is no corrected property {', '.join(sorted(unknown))}. The properties are "
+            f"{', '.join(CORRECTED)}."
+        )
     every = list(terms)
-    kept = [term for term in every if in_force(term)]
+    kept = [term for term in every if in_force(term) and held_by(term.name, constant) is None]
+    names = {term.name for term in kept}
     swaps = [term.absent for term in every if term.absent is not None and term not in kept]
+    swaps += [swap for each in CORRECTED if each in constant for swap in CORRECTED[each].swaps]
+    read = [
+        corrected
+        for each, corrected in CORRECTED.items()
+        if each not in constant and (corrected.read_by is None or corrected.read_by in names)
+    ]
+    steric = any(term.correction == _STERIC_MODEL for term in kept)
 
     def held(text: str) -> str:
-        for symbol, instead in swaps:
-            # A replacement string would read its backslashes as escapes, so it is escaped.
-            text = re.sub(rf"{re.escape(symbol)}(?![A-Za-z^])", instead.replace("\\", "\\\\"), text)
-        return text
+        return _swapped(text, swaps)
 
     def varies(term: Term) -> bool:
         # A term that writes a quantity the model holds constant has nothing to note of it.
         return held(term.equation) == term.equation
 
+    def reads(note: str) -> str:
+        if READS not in note:
+            return note
+        listed = f"$X$ is {_named(corrected.symbol for corrected in read)}."
+        return note.replace(READS, listed)
+
+    def driven(text: str) -> str:
+        return text if driver == "average" else _swapped(text, ((_DRIVER, "I"),))
+
     hosts = [term for term in kept if term.joins is None]
     found = []
     for host in hosts:
         parts = [term for term in kept if term.joins == host.name]
+        record = host
+        if READS in host.note and not read:
+            # No corrected property is read: the law writes nothing the equations use.
+            record = _NO_PROPERTY if steric else CLASSICAL["Corrections"]
+        equation = record.equation
+        if {"diffusivity", "mobility"} <= set(constant):
+            # The bracket's coefficients are written without their arguments: a part fits.
+            equation = equation.replace(PARTS_BELOW, PARTS)
         joined_right = [term.equation for term in parts if not term.left]
         # Two parts or more go on a line of their own, where the host is written in lines.
-        spaced = r" \\ &\qquad " if len(joined_right) > 1 and "aligned" in host.equation else " "
+        spaced = r" \\ &\qquad " if len(joined_right) > 1 and "aligned" in record.equation else " "
         right = " ".join(joined_right)
         left = " ".join(term.equation for term in parts if term.left)
-        equation = host.equation.replace(PARTS, f"{spaced}{right}" if right else "")
+        equation = equation.replace(PARTS, f"{spaced}{right}" if right else "")
         equation = equation.replace(PARTS_BELOW, rf" \\ &\qquad {right}" if right else "")
         equation = equation.replace(LEFT, f"{left} " if left else "")
+        defines = [held(item) for term in (record, *parts) for item in term.defines]
+        notes = [reads(term.note) for term in (record, *parts) if term.note and varies(term)]
+        # A property held constant is written X^0; where its swap hides it, a note names it.
+        notes += [
+            CORRECTED[each].note
+            for each in CORRECTED
+            if each in constant
+            and CORRECTED[each].note
+            and _swapped(equation, CORRECTED[each].swaps) != equation
+        ]
+        if driver != "average" and READS in record.note:
+            defines.append(_IONIC_STRENGTH)
         found.append(
             Written(
-                term=host,
-                equation=held(equation),
-                defines=tuple(held(item) for term in (host, *parts) for item in term.defines),
-                notes=tuple(term.note for term in (host, *parts) if term.note and varies(term)),
+                term=record,
+                equation=driven(held(equation)),
+                defines=tuple(driven(item) for item in defines),
+                notes=tuple(driven(item) for item in notes),
                 joined=tuple(parts),
+                declared=host,
             )
         )
     return tuple(found)
@@ -147,12 +288,13 @@ SYMBOLS: tuple[Symbol, ...] = (
     Symbol(r"\varepsilon_r", "relative permittivity", "1"),
     Symbol(r"\varepsilon_{r,f}", "relative permittivity of the electrolyte", "1"),
     Symbol(r"\varepsilon_p", "relative permittivity of the solid the blend goes to", "1"),
-    Symbol(r"\chi", "solid fraction of PHY-20's dielectric blend", "1"),
+    Symbol(r"\chi", "solid fraction of the dielectric blend", "1"),
     Symbol(r"\rho_{\mathrm{pore}}", "fixed space charge of the protein", "C m⁻³"),
     Symbol(r"F", "Faraday constant", "C mol⁻¹"),
     Symbol(r"z_i", "valence of ion $i$", "1"),
     Symbol(r"c_i", "concentration of ion $i$", "mol m⁻³"),
     Symbol(r"\langle c \rangle", "average ion concentration", "mol L⁻¹"),
+    Symbol(r"I", "ionic strength, the corrections' driver in its place", "mol L⁻¹"),
     Symbol(r"d", "distance to the nearest pore wall", "nm"),
     Symbol(r"\mathbf{J}_i", "molar flux of ion $i$", "mol m⁻² s⁻¹"),
     Symbol(r"D_i", "diffusivity of ion $i$", "m² s⁻¹"),
@@ -181,7 +323,7 @@ SYMBOLS: tuple[Symbol, ...] = (
     ),
     Symbol(r"f^c", "concentration correction factor", "1"),
     Symbol(r"f^w", "wall correction factor", "1"),
-    Symbol(r"\bar{c}", r"$\langle c \rangle$ in M", "1"),
+    Symbol(r"\bar{c}", r"the corrections' driver, $\langle c \rangle$ or $I$, in M", "1"),
     Symbol(r"\bar{d}", "$d$ in nm", "1"),
     Symbol(r"\tilde{\phi}", r"potential in thermal voltages, $\phi / V_T$", "1"),
     Symbol(r"V_T", "thermal voltage, $RT/F$", "V"),
@@ -190,7 +332,7 @@ SYMBOLS: tuple[Symbol, ...] = (
     Symbol(r"\mathbf{n}", "unit normal of a boundary", "1"),
     Symbol(
         r"\mathbf{D}",
-        r"electric displacement as PHY-09 writes it, $\varepsilon_0 \varepsilon_r \nabla \phi$",
+        r"electric displacement, written $\varepsilon_0 \varepsilon_r \nabla \phi$",
         "C m⁻²",
     ),
     Symbol(r"\mathbf{D}_s", r"$\mathbf{D}$ on the side of the solid", "C m⁻²"),
@@ -212,11 +354,16 @@ def symbols_in(texts: Iterable[str]) -> tuple[Symbol, ...]:
     """Return the symbols of :data:`SYMBOLS` that LaTeX texts use, in the table's order."""
     joined = " ".join(texts)
     # A symbol is used where its text stands alone: not followed by a letter, so ``\phi`` is
-    # not found in ``\phi_x``'s name, and a bare letter only between non-letters.
+    # not found in ``\phi_x``'s name, and a bare letter only between non-letters and outside a
+    # bold face, so ``I`` is not found in ``\mathbf{I}``.
     return tuple(
         symbol
         for symbol in SYMBOLS
-        if re.search(rf"(?<![A-Za-z\\_^]){re.escape(symbol.tex)}(?![A-Za-z])", joined)
+        if re.search(
+            rf"(?<![A-Za-z\\_^])(?<!\\mathbf\{{)(?<!\\boldsymbol\{{){re.escape(symbol.tex)}"
+            r"(?![A-Za-z])",
+            joined,
+        )
     )
 
 
@@ -267,7 +414,7 @@ _DIELECTRIC_FORCE = Term(
     joins="Body force",
     defines=(
         r"\nabla \varepsilon_r = (1 - \chi)\, \nabla \varepsilon_{r,f} + "
-        r"(\varepsilon_p - \varepsilon_{r,f})\, \nabla \chi",
+        r"(\varepsilon_p - \varepsilon_{r,f})\, \nabla \chi + \chi\, \nabla \varepsilon_p",
     ),
     note=r"In the electrolyte, $\chi = 0$ unless a solid fraction is supplied.",
 )
@@ -292,10 +439,8 @@ _MANTISSA = f"{CONCENTRATION_FLOOR_M / 10.0**_EXPONENT:.3g}"
 _FLOOR = ("" if _MANTISSA == "1" else rf"{_MANTISSA} \times ") + f"10^{{{_EXPONENT}}}"
 _CLAMPS = (
     rf" Each $c_i$ is clamped to $[{_FLOOR}\,\mathrm{{M}}, c_{{\max}}]$ before "
-    r"$\langle c \rangle$ is formed. "
-    r"$f^w = 1$ for $\varepsilon_{r,f}$ and $\varrho$. A correction with its bulk part off has "
-    r"$f^c = 1$, and with its wall part off, $f^w = 1$. A property whose correction is none "
-    r"keeps $X = X^0$."
+    r"$\langle c \rangle$ is formed. A correction with its bulk part off, or no bulk fit, has "
+    r"$f^c = 1$, and with its wall part off, or no wall fit, $f^w = 1$."
 )
 
 
@@ -321,8 +466,8 @@ def _inertia(density: str) -> Term:
         # With the density held constant the two inertias are one, and nothing is said.
         note=""
         if density == r"\varrho^0"
-        else rf"PHY-07 writes $(\mathbf{{u}} \cdot \nabla)({density} \mathbf{{u}})$. "
-        "The two differ where the density changes along the flow.",
+        else rf"The full form is $(\mathbf{{u}} \cdot \nabla)({density} \mathbf{{u}})$. "
+        "The two are different where the density changes along the flow.",
     )
 
 
@@ -337,15 +482,21 @@ EPNP_NS_TERMS: tuple[Term, ...] = (
     Term(
         "Velocity continuity",
         "NUM-04",
-        r"\varrho\, \nabla \cdot \mathbf{u} = 0",
-        note=r"The model leaves out PHY-07's term $\mathbf{u} \cdot \nabla \varrho$.",
+        r"<left>\varrho\, \nabla \cdot \mathbf{u} = 0",
     ),
     Term(
         "Variable density",
         "NUM-04",
         r"\varrho = \varrho(\langle c \rangle)",
-        note="The inertia and the continuity use it.",
+        note=r"Each equation above that writes $\varrho$ uses it.",
         absent=(r"\varrho", r"\varrho^0"),
+    ),
+    Term(
+        "Density continuity",
+        "PHY-07",
+        r"\mathbf{u} \cdot \nabla \varrho +",
+        joins="Velocity continuity",
+        left=True,
     ),
     _BODY_FORCE,
     _DIELECTRIC_FORCE,
@@ -353,8 +504,7 @@ EPNP_NS_TERMS: tuple[Term, ...] = (
         "Corrections",
         "PHY-10",
         _CORRECTIONS_LAW,
-        note=r"$X$ is $D_i$, $\mu_i$ and $\varepsilon_{r,f}$; $\eta$ with the flow; $\varrho$ "
-        r"with the flow and the variable density." + _CLAMPS,
+        note=READS + _CLAMPS,
     ),
 )
 
@@ -392,14 +542,16 @@ WITHOUT_FLOW: dict[str, Term] = {
         _NERNST_PLANCK.equation,
         note=r"The model solves no flow: $\mathbf{u} \equiv \mathbf{0}$.",
     ),
-    "Corrections": Term(
-        "Corrections",
-        "PHY-10",
-        _CORRECTIONS_LAW,
-        note=r"$X$ is $D_i$, $\mu_i$ and $\varepsilon_{r,f}$." + _CLAMPS,
-    ),
 }
 """The records of a model with no flow, by the name of the term each stands in for."""
+
+_NO_PROPERTY = Term(
+    "No corrections",
+    "PHY-22",
+    r"f^c = f^w = 1",
+    note="The model reads no property's correction; the steric flux stays.",
+)
+"""The corrections' record where no property is corrected and the steric flux is in force."""
 
 POISSON_BOLTZMANN = Term(
     "Poisson–Boltzmann",
@@ -427,6 +579,15 @@ POISSON_ALONE = Term(
     note=r"The electrolyte is water with no ions, at $\varepsilon_{r,f}^0$.",
 )
 
+PORE_CHARGE_FORCE_RECORD = Term(
+    "Pore-charge force",
+    "NUM-28",
+    r"-\rho_{\mathrm{pore}}(\mathbf{x})\, \nabla \phi",
+    note="The force on the body subtracts its work in the electrolyte; the momentum does not "
+    "carry it.",
+)
+"""The force on the fixed charge in the electrolyte, which the force split reads and no model."""
+
 CONDITIONS: dict[str, tuple[str, str]] = {
     "phi = 0": (r"\phi = 0", "ground"),
     "phi = V_bias": (r"\phi = V_{\mathrm{bias}}", "the bias"),
@@ -440,7 +601,11 @@ CONDITIONS: dict[str, tuple[str, str]] = {
         r"\mathbf{n} \cdot \nabla \phi = 0",
         "natural, unless a continuation rung sets $\\zeta$ or $\\sigma_s$",
     ),
-    "c_i = c_bulk": (r"c_i = c_{\mathrm{bulk}}", "the bulk concentration"),
+    "c_i = c_i,cis": (r"c_i = c_{i,\mathrm{cis}}", "the cis reservoir's bulk concentration"),
+    "c_i = c_i,trans": (
+        r"c_i = c_{i,\mathrm{trans}}",
+        "the trans reservoir's bulk concentration, cis's unless it is set",
+    ),
     "n.J_i = 0, natural": (r"\mathbf{n} \cdot \mathbf{J}_i = 0", "no flux, natural"),
     "u = 0": (r"\mathbf{u} = \mathbf{0}", "no slip"),
     "sigma.n = 0, natural": (

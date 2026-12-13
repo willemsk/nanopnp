@@ -33,7 +33,7 @@ PORE = CylinderPore(pore_radius_nm=2.0, membrane_thickness_nm=6.0, reservoir_rad
 MAXH_NM = 4.0
 WALL_H_NM = 1.0
 CASE = """
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: reproduction-probe
 inputs:
   mesh:
@@ -220,6 +220,7 @@ def test_ver35_a_run_stopped_at_its_charge_reproduces_to_that_stage(tmp_path: Pa
 
 # A record stopped at its solve compared no number the solve made, so a Newton or assembly change
 # that left every key alone still reported the run reproduced (REV-264).
+@pytest.mark.ci
 def test_qr08_a_run_stopped_at_its_solve_compares_each_fields_norms(tmp_path: Path) -> None:
     case_path = write_charged_tube(tmp_path / "tube")
     made = Session(Store(tmp_path / "store"), workspace=tmp_path / "fields").run(

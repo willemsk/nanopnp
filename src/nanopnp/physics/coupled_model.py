@@ -61,9 +61,9 @@ from nanopnp.physics.nernst_planck import ConcentrationVariables, StericForm
 from nanopnp.physics.poisson import surface_charge_region
 from nanopnp.physics.spaces import set_boundary_values
 from nanopnp.physics.stabilisation import (
+    STABILISATIONS,
     StabilisationModel,
     inf_sup_problem,
-    registered_stabilisations,
     transport_state,
 )
 from nanopnp.physics.stabilisation import cell_peclet as species_cell_peclet
@@ -103,6 +103,7 @@ class CoupledModel:
     flow: bool = True
     variable_density: bool = True
     inertia: bool = True
+    density_continuity: bool = False
     dielectric_gradient_forces: bool = False
     log_variables: bool = False
     order: int = 2
@@ -115,13 +116,14 @@ class CoupledModel:
     terms: tuple[KernelTerm, ...] = COUPLED_TERMS
 
     def __post_init__(self) -> None:
-        if self.stabilisation not in registered_stabilisations():
-            known = ", ".join(registered_stabilisations())
+        if self.stabilisation not in STABILISATIONS.names():
+            known = ", ".join(STABILISATIONS.names())
             raise InvalidValueError(
-                f"stabilisation {self.stabilisation!r} is not a registered mode; the available "
-                f"modes are {known}. Recording a mode the solver does not apply would make the "
-                "FR-25 manifest describe a run that never happened",
+                f"The stabilisation {self.stabilisation!r} is not a registered mode. The available "
+                f"modes are {known}. A recorded mode that the solver does not apply makes the "
+                "manifest describe a run that never happened.",
                 case_paths=("numerics.stabilisation",),
+                rule=("FR-25",),
             )
         if self.flow:
             problem = inf_sup_problem(
@@ -132,11 +134,11 @@ class CoupledModel:
             if problem is not None:
                 raise InvalidValueError(problem)
         if self.pressure_constraint and not self.flow:
-            raise InvalidValueError("pressure_constraint has no meaning without a flow block")
+            raise InvalidValueError("pressure_constraint has no meaning without a flow block.")
         refused = conflicts(self.switch_values())
         if refused:
             raise InvalidValueError(
-                "; ".join(str(conflict) for conflict in refused),
+                " ".join(f"{conflict}." for conflict in refused),
                 case_paths=tuple(
                     dict.fromkeys(
                         switch(name).path
@@ -151,8 +153,8 @@ class CoupledModel:
             if getattr(self, record.name) and missing:
                 raise InvalidValueError(
                     f"{record.path} is true, but {self.name!r} lists no term "
-                    f"{', '.join(map(repr, missing))}; the manifest would record a deviation "
-                    "the run never assembled",
+                    f"{', '.join(map(repr, missing))}. The manifest then records a deviation "
+                    "that the run never assembled.",
                     case_paths=(record.path,),
                 )
 
@@ -217,8 +219,8 @@ class CoupledModel:
         }
         for name in self.species:
             vocabulary[concentration_field_name(name)] = {
-                "cis": "c_i = c_bulk",
-                "trans": "c_i = c_bulk",
+                "cis": "c_i = c_i,cis",
+                "trans": "c_i = c_i,trans",
                 "wall": "n.J_i = 0, natural",
                 "membrane": "n.J_i = 0, natural",
                 "axis": "natural",
@@ -263,6 +265,7 @@ class CoupledModel:
                 "flow": self.flow,
                 "variable_density_flow": self.variable_density,
                 "inertia": self.inertia,
+                "density_continuity": self.density_continuity,
                 "steric": self.steric,
                 "dielectric_gradient_forces": self.dielectric_gradient_forces,
                 "log_variables": self.log_variables,
@@ -456,26 +459,28 @@ class CoupledModel:
         _reject_unknown(kwargs, f"{self.name!r}.residual_form")
         if measures.element_order != self.order:
             raise InvalidValueError(
-                f"measures.element_order is {measures.element_order} but the model is order "
-                f"{self.order}; the NUM-07 quadrature bonus is computed from the element order, "
-                "so a mismatch under-integrates the 1/r forms it exists to protect"
+                f"measures.element_order is {measures.element_order}, but the model is order "
+                f"{self.order}. The quadrature bonus is computed from the element order. "
+                "A mismatch under-integrates the 1/r forms that the bonus protects.",
+                rule=("NUM-07",),
             )
         trials = self._split(list(space.TrialFunction()))
         sources = dict(sources or {})
         unknown = set(sources) - set(trials)
         if unknown:
             raise InvalidValueError(
-                f"sources name fields {', '.join(sorted(unknown))} that {self.name!r} does not "
-                f"solve for; it solves {', '.join(trials)}"
+                f"The sources name fields {', '.join(sorted(unknown))} that {self.name!r} does "
+                f"not solve for. It solves {', '.join(trials)}."
             )
         stabilisation = self.stabilisation_model
         if stabilisation.terms and state is None:
             raise InvalidValueError(
-                f"the {stabilisation.name!r} stabilisation assembles "
+                f"The {stabilisation.name!r} stabilisation assembles "
                 f"{', '.join(stabilisation.terms)} and needs the solve state to evaluate its "
-                "parameters at the iterate; pass state=. Building them from the trial functions "
-                "instead would put max(0, .) and 1/||grad c~|| into the Jacobian, which the "
-                "NUM-16 damping policy is not tuned for"
+                "parameters at the iterate. Built from the trial functions instead, they put "
+                "max(0, .) and 1/||grad c~|| into the Jacobian. The damping policy is not tuned "
+                "for that. Pass state=.",
+                rule=("NUM-16",),
             )
         if fixed_charge is not None:
             _check_fixed_charge(fixed_charge)
@@ -514,14 +519,14 @@ class CoupledModel:
             return True
         display = term.display
         if display is None:
-            raise InvalidValueError(f"the term {term.name!r} has no display record and no rule")
+            raise InvalidValueError(f"The term {term.name!r} has no display record and no rule.")
         if not in_force(display.name, self.switch_values()):
             return False
         if display.correction is None:
             return True
         if display.correction != _STERIC_LEAF:
             raise InvalidValueError(
-                f"no switch of {self.name!r} reads the leaf {display.correction!r}"
+                f"No switch of {self.name!r} reads the leaf {display.correction!r}."
             )
         return self.steric
 
@@ -715,6 +720,7 @@ class CoupledModel:
             wall_distance_nm=wall_distance_nm,
             solid_fraction=solid_fraction,
             solid_fraction_gradient=solid_fraction_gradient,
+            fixed_charge=fixed_charge,
         )
 
     def cold_state(

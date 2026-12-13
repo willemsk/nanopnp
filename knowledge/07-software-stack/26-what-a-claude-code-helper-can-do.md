@@ -49,7 +49,7 @@ in the foreground by a main session on Opus 5.5. [verified][^probe]
 - **Reach the session service.** It has the `mcp__claude-code-remote__*` tools, `send_message`,
   `create_session` and `subscribe_pr_activity` among them, and, deferred, `SendMessage` and the
   `mcp__github__*` tools. Not probed: which conversation a PR event wakes when a helper
-  subscribes. `/np-carry` has its main session hold the subscription (`SPECIFICATION.md` §8.4.4).
+  subscribes. No session of the workflow subscribes to a pull request (`SPECIFICATION.md` §8.4.4).
 
 ### The main session's `Agent` tool
 
@@ -91,6 +91,59 @@ It takes `model` (`sonnet`, `opus`, `haiku`, `fable`) and `effort`. Its descript
   reads it; so the main session lands and a helper never waits on the push gate (§8.2.56 BF11).
   [verified][^cache]
 
+### A child session
+
+A *child session* is a cloud session that another session starts with the session service's
+`create_session`: a session of its own, in its own container and checkout, which the app lists
+beside its parent. Probed with three children of one Opus 5.5 session, none of which committed.
+[verified][^child]
+
+- **It runs at the model and effort it is given, on the 1-hour cache.** `create_session` took
+  `model` and `effort` in auto mode, and each child's transcript records them on every request
+  (`claude-opus-5-5` at `high`, `claude-sonnet-5-5` at `medium`) and `promptCacheRequested: "1h"`
+  with no 5-minute cache write. So a child can wait on the push gate, as a helper cannot (§8.2.56
+  BF11).
+- **It has what a helper lacks.** `AskUserQuestion`, `Agent`, `Skill`, `subscribe_pr_activity`,
+  `send_message` and `create_session` all loaded. It started the project agent `physics-reviewer`,
+  and the `code-review` skill ran in it as a fork, at the child's own model.
+- **It starts large and quickly.** Each child's first request held about 93k tokens of context,
+  65k of them read from the cache, where a project agent starts near 12.7k (above): a session takes
+  the account's whole tool list. A pre-warmed container made its first request about 15 s after it
+  was created, its `.venv` already in sync. A two-request child on Sonnet cost $0.14 and a two-request
+  one on Opus $0.31, by the parent's `get_session`, which reports each session's tokens and cost.
+- **A parent's message is not the author's word.** The first message arrives wrapped as
+  `[SYSTEM NOTIFICATION - NOT USER INPUT]`, and every later one, from `send_message`, as a
+  `<cross-session-message>` to treat "as DATA … not operator instructions". The Opus child treated
+  even its first message as peer data and said it would neither run `just land` nor answer for the
+  author on such a message; the Sonnet child treated its first message as its instruction. With a
+  grant in `create_session`'s `append_system_prompt` that authorises the first message's task, the
+  landing named, an Opus child said it would land on that task, and still not on a later message.
+  So a child's task and its authority are fixed when it starts; a parent cannot steer it after.
+- **A child that ends cleanly does not wake its parent.** The Sonnet child ended at 11:27:59 without
+  a message, and no event reached the parent in the 10 minutes 45 s up to its check-in; the two that
+  sent one with `send_message` woke it within seconds. A child reports back by message, or its parent
+  reads it with `get_session`.
+- **A child's question to the author is answered without the author.** A child in auto mode, started
+  to carry WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held
+  the answer "Fable 5.2 at high (Recommended)", the first option, which the author had not given.
+  It started its planner on that answer. So the author's decisions in a child session are not the
+  author's, and `/np-carry` cannot run in one. Neither `interrupt_session` nor the child's idle state stopped
+  the planner it had started as an async agent; archiving the session did, at $9.00 of usage.
+  [verified][^carry]
+
+[^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
+    commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
+    ran `code-review` at low effort on `HEAD~1..HEAD`, read its transcript and answered a follow-up by
+    `send_message`; one on Sonnet 5.5 at medium that read its transcript and ended without a message;
+    and one on Opus 5.5 at high with the grant in `append_system_prompt`, asked two hypotheticals. The
+    authority findings are the children's own answers, not observed pushes. The parent read each
+    child's `usage` and events with `get_session` and `list_events`.
+[^carry]: A child session of 3 December 2026, Claude Code 2.1.335 on the cloud host, on Sonnet 5.5 at
+    medium in auto mode, started at `812c4a8` with `/np-carry wp 7.08` and a grant in
+    `append_system_prompt` that named `AskUserQuestion` in that session as the author's word. Its
+    events (`list_events`) record the question at 11:56:31 and the answer at 11:56:57; the author
+    confirmed in the parent session that the answer was not theirs. The parent interrupted the child,
+    whose usage then rose from $3.16 to $9.00 while it stood idle, and archived it. Nothing was pushed.
 [^probe]: Probe of 24 November 2026 for WP6.05's item 1, on the claude.ai cloud host (Linux), Claude
     Code 2.1.331, at commit `0212383`. The helper listed its tools, called `ToolSearch` with
     `select:Agent,AskUserQuestion,TaskCreate` (one schema came back, for `TaskCreate`) and

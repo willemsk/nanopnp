@@ -1,0 +1,35 @@
+{
+  "name": "nanopnp-workbench",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The workbench's front end: its host and the project's own plugins, built into src/nanopnp/gui/workbench/static/",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc --noEmit -p . && node build.mjs"
+  },
+  "dependencies": {
+    "@kitware/vtk.js": "38.2.13",
+    "@lumino/commands": "2.3.4",
+    "@lumino/messaging": "2.0.5",
+    "@lumino/widgets": "2.11.0",
+    "lucide-static": "1.89.0",
+    "plotly.js-dist-min": "4.3.1",
+    "react": "19.3.1",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  },
+  "overrides": {
+    "glob": "^14.0.6"
+  }
+}

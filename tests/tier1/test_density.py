@@ -6,6 +6,7 @@ import logging
 import math
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -130,7 +131,7 @@ def test_ver49_union_is_bounded() -> None:
     with pytest.raises(DensityGateError, match=r"voxel \[z=3, y=4, x=5\]"):
         gate_density(injected, grid)
     injected[3, 4, 5] = 1.0 + 1e-6
-    with pytest.raises(DensityGateError, match=r"density gate: the map is 1\.000001"):
+    with pytest.raises(DensityGateError, match=r"Density gate: the map is 1\.000001"):
         gate_density(injected, grid)
     positions[0, 17, 1] = np.inf
     with pytest.raises(DensityInputError, match=r"frame 0 .* atom 17"):
@@ -174,6 +175,65 @@ def test_ver49_slab_thickness_does_not_change_the_map(monkeypatch: pytest.Monkey
     whole = deposit(positions, widths, grid, float64=True)
     assert thin.max() > 0.5
     assert np.max(np.abs(thin - whole)) <= 1e-14
+
+
+def test_ver49_slabs_deposited_on_threads_give_the_serial_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import nanopnp.density.union as union
+
+    rng = np.random.default_rng(9)
+    positions = rng.uniform(-0.9, 0.9, (3, 150, 3))
+    widths = [0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150) for _ in range(3)]
+    grid = canonical_grid(positions, widths, H)
+    monkeypatch.setattr(union, "SLAB_CELLS", 2 * grid.n * grid.n)
+    monkeypatch.setattr(union, "BATCH_TERMS", 10_000)
+    pools = _pool_sizes(monkeypatch)
+    serial = deposit(positions, widths, grid, float64=True)
+    threaded = deposit(positions, widths, grid, float64=True, workers=4)
+    assert pools == [4]
+    assert serial.max() > 0.5
+    assert np.array_equal(threaded, serial)
+
+
+def test_ver49_the_deposit_holds_no_more_slab_memory_than_its_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import nanopnp.density.union as union
+
+    rng = np.random.default_rng(10)
+    positions = rng.uniform(-0.9, 0.9, (1, 150, 3))
+    widths = 0.93 * rng.choice([0.17, 0.185, 0.2, 0.2275, 0.132], 150)
+    grid = canonical_grid(positions, widths, H)
+    slab_cells = 2 * grid.n * grid.n
+    monkeypatch.setattr(union, "SLAB_CELLS", slab_cells)
+    monkeypatch.setattr(union, "BATCH_TERMS", 10_000)
+    pools = _pool_sizes(monkeypatch)
+    serial = deposit(positions, widths, grid)
+    capped = deposit(positions, widths, grid, workers=64)
+    slabs = math.ceil(grid.nz / 2)
+    # One atom's stencil outgrows the 10,000-term batch, so a batch holds the stencil.
+    terms = max(stencil.ox.size for stencil in union._stencils(widths, H))
+    assert terms > 10_000
+    slab_bytes = slab_cells * union.SLAB_BYTES_PER_CELL + terms * union.BATCH_BYTES_PER_TERM
+    budget = serial.nbytes // slab_bytes
+    assert 1 < budget < min(64, slabs)
+    assert pools == [budget]
+    assert np.array_equal(capped, serial)
+
+
+def _pool_sizes(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    import nanopnp.density.union as union
+
+    sizes: list[int] = []
+    pool = union.ThreadPoolExecutor
+
+    def counted(max_workers: int) -> ThreadPoolExecutor:
+        sizes.append(max_workers)
+        return pool(max_workers=max_workers)
+
+    monkeypatch.setattr(union, "ThreadPoolExecutor", counted)
+    return sizes
 
 
 def test_ver49_frames_average_not_union() -> None:
@@ -248,7 +308,7 @@ def test_ver49_radius_lookup(residue: str, atom: str, radius: float) -> None:
         ("XYZ", "CA", r"has no residue XYZ"),
         ("ALA", "CG", r"names no radius for ALA CG"),
         ("HIS", "HD2", r"HIS HD2 is ambiguous .* HSD 1\.468 Å, HSE 1\.468 Å, HSP 0\.9 Å"),
-        ("DUM", "DUM", r"has radius 0\.0 Å"),
+        ("DUM", "DUM", r"has the radius 0\.0 Å"),
     ],
 )
 def test_ver49_radius_refusals(residue: str, atom: str, message: str) -> None:
@@ -367,8 +427,8 @@ def test_ver49_the_key_moves_with_every_input(synthetic_c12: Path, tmp_path: Pat
 @pytest.mark.parametrize(
     ("geometry", "message"),
     [
-        ("{grid_spacing_nm: 0.02}", r"grid_spacing_nm is 0\.02 nm\. FR-04 requires 0\.025-0\.05"),
-        ("{grid_spacing_nm: 0.06}", r"grid_spacing_nm is 0\.06 nm\. FR-04 requires 0\.025-0\.05"),
+        ("{grid_spacing_nm: 0.02}", r"grid_spacing_nm is 0\.02 nm\. It must lie in 0\.025-0\.05"),
+        ("{grid_spacing_nm: 0.06}", r"grid_spacing_nm is 0\.06 nm\. It must lie in 0\.025-0\.05"),
         ("{sharpness: 0.0}", r"sharpness is 0\.0\. It scales the radius of each atom"),
         ("{sharpness: -0.93}", r"sharpness is -0\.93"),
         ("{sharpness: .inf}", r"sharpness is inf\. .* a positive number"),

@@ -44,7 +44,7 @@ from nanopnp.io.case import (
 )
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.mesh.generate import sizing_parameters, wall_statistics
-from nanopnp.mesh.ingest import MeshStage, deployed_mesh
+from nanopnp.mesh.ingest import deployed_mesh
 from nanopnp.mesh.sizing import (
     EXCLUSION_WALL_DIVISION,
     SIZES,
@@ -53,6 +53,7 @@ from nanopnp.mesh.sizing import (
     resolve_wall_size,
     wall_divisions,
 )
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -73,7 +74,7 @@ OFFSET_NM = 0.25
 H_C_NM = 0.05
 
 CASE = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: shell
 inputs:
   profile: {{path: {path}}}
@@ -189,7 +190,7 @@ def test_ver59_an_offset_closing_the_constriction_is_refused_naming_its_z() -> N
     with pytest.raises(RegionGateError) as raised:
         exclusion_shell(points, OFFSET_NM, H_C_NM, reservoir_radius_nm=30.0)
     message = str(raised.value)
-    assert "closing the constriction over z = [" in message
+    assert "closes the constriction, over z = [" in message
     assert "least radius is 0.2500 nm" in message
     assert "a + h_c = 0.3000 nm" in message
 
@@ -403,7 +404,7 @@ def test_ver59_derive_region_at_zero_offset_runs_none_of_the_shell(
 
 def test_ver59_the_keys_beside_a_supplied_mesh_or_without_a_profile_are_refused() -> None:
     mesh_case = (
-        "schema: nanopnp/case/v0.6\nname: supplied\n"
+        "schema: nanopnp/case/v0.8\nname: supplied\n"
         "inputs:\n  mesh: {path: pore.msh, format: msh41}\n"
         "electrolyte:\n  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]\n"
         "  concentration_M: 1.0\n"
@@ -489,7 +490,7 @@ def test_ver59_a_supplied_outlines_shell_takes_the_outlines_recorded_spacing(
 
 
 CASE_DERIVED = """\
-schema: nanopnp/case/v0.6
+schema: nanopnp/case/v0.8
 name: derived
 structure: {{source: {{path: {pdb}}}, symmetry: {{point_group: C12}}}}
 geometry: {{density: {{grid_spacing_nm: 0.025}}}}

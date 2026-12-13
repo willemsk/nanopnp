@@ -1,0 +1,298 @@
+"""A finished run read from its folder: its record, its fields and the definitions over them."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
+from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, read
+from nanopnp.io.runs import RunRecord, held_record, read_record
+from nanopnp.io.variables import Variable
+from nanopnp.physics.registry import declaration
+from nanopnp.pipeline.case import loads_case
+from nanopnp.post.definitions import Definitions, for_fields
+from nanopnp.post.export import (
+    OMEGA_STEM,
+    current_density_name,
+    read_export_metadata,
+    wall_current_shares,
+)
+from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_fields
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.case import CaseDocument
+    from nanopnp.io.store import Store
+
+__all__ = ["RunData"]
+
+
+def _densities_held(fields: SolutionFields) -> bool:
+    # The rule `fields_of` writes by: a density for each of the model's species and their currents
+    # into the wall, where the model declares transport. A model no longer installed is read as
+    # written: nothing could rewrite it.
+    try:
+        transport = declaration(fields.model).transport
+    except UnknownNameError:
+        return True
+    held = fields.fluid[2]
+    return not transport or (
+        fields.wall_current_A is not None
+        and all(
+            current_density_name(concentration_key.removeprefix("c_").removesuffix("_mol_m3"))
+            in held
+            for concentration_key in fields.bulk_mol_m3
+        )
+    )
+
+
+def _exported_wall_currents(folder: Path) -> dict[str, float] | None:
+    for suffix in (".h5", ".json"):
+        path = folder / f"{OMEGA_STEM}{suffix}"
+        if path.is_file():
+            return read_export_metadata(path).wall_current_A
+    raise MissingFileError(f"{folder} holds no export of a run's fields.", file=str(folder))
+
+
+@dataclass(frozen=True)
+class RunData:
+    """One finished run's folder, read through its record.
+
+    Parameters
+    ----------
+    directory
+        The run's folder.
+    record
+        Its run record.
+    """
+
+    directory: Path
+    record: RunRecord
+
+    @classmethod
+    def open(cls, directory: str | Path) -> RunData:
+        """Read the run of ``directory``.
+
+        Raises
+        ------
+        MissingFileError
+            The directory holds no run record.
+        RunRecordError
+            The record is not one this version reads.
+        """
+        return cls(Path(directory), read_record(directory))
+
+    @classmethod
+    def held(cls, directory: str | Path) -> RunData | None:
+        """Read the run of ``directory``; None where it holds no record this version reads."""
+        record = held_record(directory)
+        return None if record is None else cls(Path(directory), record)
+
+    def fields(self, *, write: bool = False) -> SolutionFields | None:
+        """Return the run's fields from its fields file; None while no current file is written.
+
+        A file of another solve than the record names, one its reader refuses, and one that holds
+        a species' concentration and not its current density, or no currents into the wall, read
+        as not written.
+
+        Parameters
+        ----------
+        write
+            Write the fields file first where it reads as not written.
+        """
+        fields = self._written()
+        if fields is None and write:
+            self.write_fields()
+            fields = self._written()
+        return fields
+
+    def _written(self) -> SolutionFields | None:
+        try:
+            fields, solve = read_solution_fields(self.directory / FIELDS_FILENAME)
+        except (OSError, InvalidValueError, ValueError, KeyError):
+            return None
+        named = self.record.artefacts.get("solve")
+        if named is None or solve != named.hash:
+            return None
+        return fields if _densities_held(fields) else None
+
+    def write_fields(self, *, store: Store | None = None) -> Path:
+        """Write the run's fields file from its solved state; return its path.
+
+        Parameters
+        ----------
+        store
+            Artefact store overriding the one the run record names.
+        """
+        from nanopnp.pipeline.run import write_fields
+
+        return write_fields(self.directory, store=store)
+
+    def export(
+        self, directory: str | Path | None = None, *, store: Store | None = None
+    ) -> tuple[Path, ...]:
+        """Export the run's solved fields and its case file; return the files written.
+
+        Parameters
+        ----------
+        directory
+            The folder written into; the run's ``export`` folder where None.
+        store
+            Artefact store overriding the one the run record names.
+        """
+        from nanopnp.pipeline.run import export_run
+
+        return export_run(self.directory, directory, store=store)
+
+    def wall_current_shares(self, *, export: str | Path | None = None) -> dict[str, float]:
+        """Return each species' current into the pore's wall over the size of its recorded current.
+
+        The model holds that current at zero, so the share measures the run's current density at
+        the wall. Empty where the mesh names no wall, or the run recorded no current.
+
+        Parameters
+        ----------
+        export
+            A folder this run's export was written to, read in place of the fields file.
+
+        Raises
+        ------
+        MissingFileError
+            The run's fields file is not written, or the export folder holds no export.
+        InvalidValueError
+            The export folder's metadata are not an export of this version's schema.
+        """
+        if export is None:
+            fields = self.fields()
+            if fields is None:
+                raise MissingFileError(
+                    f"{self.directory} holds no fields file of its solve. Write it first with "
+                    "RunData.write_fields()."
+                )
+            wall = fields.wall_current_A
+        else:
+            wall = _exported_wall_currents(Path(export))
+        currents = self.record.quantities.get("currents_A")
+        if wall is None or not isinstance(currents, Mapping):
+            return {}
+        return wall_current_shares(wall, currents)
+
+    def valences(self) -> dict[str, int]:
+        """Return each species' charge number by its name, from the run's case.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no case file.
+        CaseValidationError
+            The case file is not one this version reads.
+        """
+        return {species.name: species.z for species in self._case().electrolyte.species}
+
+    def names(self) -> dict[str, str]:
+        """Return the run's ``physics.names``: each field's library name mapped to the model's.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no case file.
+        CaseValidationError
+            The case file is not one this version reads.
+        """
+        return dict(self._case().physics.names)
+
+    def _case(self) -> CaseDocument:
+        path = self._held_file(CASE_FILENAME)
+        return loads_case(path.read_text(encoding="utf-8"), source=str(path))
+
+    def variables(self) -> dict[str, Variable]:
+        """Return the study's variables at the values and in the units the run recorded.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no manifest.
+        InvalidValueError
+            The manifest is no JSON, or records a variable without a number and a unit.
+        """
+        path = self._held_file(MANIFEST_FILENAME)
+        try:
+            manifest = read(path)
+        except ValueError:
+            raise InvalidValueError("The manifest is not JSON.", file=str(path)) from None
+        inputs = manifest.get("inputs")
+        held = inputs.get("variables") if isinstance(inputs, Mapping) else None
+        definitions = held.get("definitions") if isinstance(held, Mapping) else None
+        if not isinstance(definitions, Mapping):
+            return {}
+        found: dict[str, Variable] = {}
+        for name, entry in definitions.items():
+            value = entry.get("value") if isinstance(entry, Mapping) else None
+            unit = entry.get("unit") if isinstance(entry, Mapping) else None
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, int | float)
+                or not math.isfinite(value)
+                or not isinstance(unit, str)
+            ):
+                raise InvalidValueError(
+                    f"The variable {name!r} is recorded without a finite number and a unit.",
+                    file=str(path),
+                )
+            found[name] = Variable(value=float(value), unit=unit)
+        return found
+
+    def _held_file(self, name: str) -> Path:
+        path = self.directory / name
+        if not path.is_file():
+            raise MissingFileError(f"The run's folder holds no {name}.", file=str(path))
+        return path
+
+    def _numbers(self) -> dict[str, float]:
+        return {
+            key: float(value)
+            for key, value in self.record.quantities.items()
+            if isinstance(value, int | float)
+            and not isinstance(value, bool)
+            and math.isfinite(value)
+        }
+
+    def definitions(
+        self,
+        entries: Mapping[str, Variable] | None = None,
+        *,
+        names: Mapping[str, str] | None = None,
+    ) -> Definitions:
+        """Return ``entries`` and the library checked over the run's fields, numbers and variables.
+
+        Each field is read by the name ``names`` gives it, the run's own ``physics.names`` where
+        ``names`` is None: another run's table reads this run in that run's names.
+
+        Raises
+        ------
+        MissingFileError
+            The run's fields file is not written, or its case or manifest is missing.
+        CaseValidationError
+            The run's case file is not one this version reads.
+        InvalidValueError
+            What ``variables`` refuses.
+        DefinitionError
+            What ``post.definitions.for_fields`` refuses.
+        """
+        fields = self.fields()
+        if fields is None:
+            raise MissingFileError(
+                f"{self.directory} holds no fields file of its solve. Write it first with "
+                "RunData.write_fields()."
+            )
+        return for_fields(
+            fields,
+            entries,
+            valences=self.valences(),
+            numbers=self._numbers(),
+            variables=self.variables(),
+            names=self.names() if names is None else names,
+        )

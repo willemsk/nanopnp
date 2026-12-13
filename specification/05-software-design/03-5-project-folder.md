@@ -7,16 +7,19 @@ description: "Specifies the workbench project: a plain folder of models, studies
 #### 5.3.5 Project folder
 
 NOTE (the project, FR-32, FR-34, FR-35, FR-39, IF-02, QR-08; §8.2.17 S11; §8.2.31 AG6; WB-54, WB-60; §8.2.33 AI9
-to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21): a workbench
-**project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.6`, which holds the item index, the
-open items, the current item, each suite's layout, the project's settings and the molecular model each continuum model
+to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
+**project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
+its upgrade, and holds the item index, the open items, the current item, each suite's layout for today's workbench,
+the rebuilt workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
 `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
 file is a problem, never a refusal to open. A run is `runs/<study>/<short key>`, and
-`upto-<stage>-<short key>` when its walk stopped early. A continuum model's charge built alone in the
-meso suite (`Project.charge_case`) writes its record in the store, as
+`upto-<stage>-<short key>` when its walk stopped early. A study lists a run only where its record reads
+(§5.3.3's NOTE on the run record): a run an earlier version wrote is absent to every screen, to the store's
+clean-up and to the export, and running its study again writes the new record over it (RUL-7.03-1). A continuum model's charge built alone in the
+meso suite (`Project.models.charge_case`) writes its record in the store, as
 `store/runs/<model>-upto-charge-<short key>`, from which its deployed charge is drawn; the store's
 clean-up keeps it while its key is the model's (§8.2.42 AR8). `api.Project` is the library's whole
 interface to it; the command line and the workbench add none.
@@ -28,20 +31,20 @@ number, so the models form a case alone.
 A case whose `models:` names files imports those files too, each under its `name:`: an identical file
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
-(`link=True`) and written absolute; `Project.embed` copies a linked input in and rewrites each item that
+(`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
 names it. A different file of a taken input name is refused, naming both. A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key.
-A study is made by `Project.new_study`, which pairs one model of each kind by name, and edited value by
-value: `Project.set_study_value` sets a key the study owns, an override of a value its model gives, or
-`models.<kind>` to another model of the project by its name; `Project.set_variable` defines a variable
+A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
+value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or
+`models.<kind>` to another model of the project by its name; `Project.studies.set_variable` defines a variable
 by its value or its expression, with its unit; `None` removes each. Each writes the study only when it
 reads as a case, so a refused value leaves the file's bytes; a value its models cannot run with is
-written and listed among the problems at its path. `Project.study_values` lists what the Study suite
+written and listed among the problems at its path. `Project.studies.values` lists what the Study suite
 shows: each model's exposed values in model order, then each key the study sets, then each other
 override, each with its owner, unit, range, the model's value and the study's.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
 readable files: the project file, the items, `inputs/` with each input at its path there and each linked
-input copied in and its items rewritten, each run's record, resolved case and manifest with its
+input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records. The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
 `store=True`. An input the project cannot find, and two inputs that take one path in the copy, are
@@ -51,21 +54,22 @@ Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/compar
 folders of the project, first then second, relative to it), `quantity` (`potential` by default), `view`
 (`difference`, the default, `maps`, `mirrored`, the two maps as one with the first reflected about the axis, or
 `mesh`), `colour_map` and `range` (None by default), and no physics.
-`Project.new_comparison` writes one over two runs, `Project.comparison` reads it and
-`Project.set_comparison` sets its values, each written only once it reads back. A run it names that holds
-no `run.json` is a problem at `runs`, never a refusal to open; an export copies the file unchanged, its
-runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
+`Project.runs.new_comparison` writes one over two runs, `Project.runs.comparison` reads it and
+`Project.runs.set_comparison` sets its values, each written only once it reads back. A run it names that holds
+no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
+refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
 is solved on, and is NaN where either fluid lacks a cell's centre. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
 of results' data (a run, which may follow its study's newest, a sweep's runs, two runs compared, a
 revolution about the axis), definitions (constants with their units, and variables from the library's
-list or as expressions parsed as a study's variables are), probes and cuts, the quantities shown in their
+list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
+study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
 `comparisons/` folder goes; a variable is evaluated by the library at each sampled point (QR-13; WB-54,
-WB-58, WB-60, WB-61). `Project.sweeps` lists a study's
-sweeps. `Project.run_state` is `solved` while a run's solve is in the store, `removed` once a clean-up
-took it, and `unsolved` for a walk that stopped short of it. `Project.rebuild` reproduces a run into
+WB-58, WB-60, WB-61). `Project.runs.sweeps` lists a study's
+sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
+took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come
 back, compared at 10⁻⁶; a drift is returned, naming each value.
 `Project.changes` lists each value of an item away from its default (the schema's, or a switch's
@@ -84,4 +88,14 @@ checked alone, and one that fails, or names no setting, is dropped with a warnin
 own values under `settings:` in its project file, and the project's value wins where the setting's scope
 allows; in v0.6 only the store's size cap, the significant figures and the number style allow it. The
 project file carries the values and does not check them; the workbench does. The recent projects are per
-user, newest first, in `recent-projects` beside `workbench.yaml`. The layout is per project.
+user, newest first, in `recent-projects` beside `workbench.yaml`. The layout is per project: today's
+workbench's in each suite's `layout`, the rebuilt one's in `workspace`, and with no project open in the browser
+tab's `sessionStorage`; the selection is per tab. The server holds one project for every tab: each write of
+the rebuilt workbench's `frame` that acts on the project open, its workspace, a project's setting, a reset, an
+import, an export or the open item, SHALL name the folder of the project its page laid out, and the server
+SHALL refuse one that names another or none, telling the tab to reload, and act on nothing; opening or
+creating a project, a user's setting, dropping a queued entry and *Quit* are not checked (REV-8.04-7). From
+WP8.06 a served tool's write, which the host sends for a plugin's form, and a write a view sends with its scene's
+context name that folder too, and a plugin's side that changes the project refuses one that names another. From
+WP8.04 `keys` also binds the rebuilt workbench's commands by their ids, `<owner>:<name>`, which today's shell
+leaves unread, and `""` unbinds a command.

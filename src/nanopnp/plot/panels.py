@@ -18,7 +18,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.figure import Figure, SubFigure
 
     from nanopnp.io.artefact import Artefact
-    from nanopnp.post.export import SolutionFields
+    from nanopnp.post.fields import SolutionFields
 
 __all__ = [
     "STREAM_GRID",
@@ -51,7 +51,7 @@ class _Shown:
     centred: bool
 
 
-def _shown(key: str, values: np.ndarray, bulk_mol_m3: float | None) -> _Shown:
+def _shown(key: str, values: np.ndarray, bulk_mol_m3: np.ndarray | None) -> _Shown:
     import numpy as np
 
     if key in ("potential", "phi_V"):
@@ -84,12 +84,12 @@ def _norm(shown: _Shown, halfrange: float | None = None) -> Normalize | None:
     if not shown.centred:
         if halfrange is not None:
             raise InvalidValueError(
-                f"{shown.label} is not drawn about zero, so it takes no halfrange"
+                f"{shown.label} is not drawn about zero, so it takes no halfrange."
             )
         return None
     if halfrange is not None:
         if not halfrange > 0.0:
-            raise InvalidValueError(f"the colour halfrange must be positive, got {halfrange}")
+            raise InvalidValueError(f"The colour halfrange is {halfrange}. It must be positive.")
         return CenteredNorm(vcenter=0.0, halfrange=halfrange)
     finite = np.abs(shown.values[np.isfinite(shown.values)])
     reach = float(finite.max()) if finite.size else 0.0
@@ -97,15 +97,17 @@ def _norm(shown: _Shown, halfrange: float | None = None) -> Normalize | None:
     return CenteredNorm(vcenter=0.0, halfrange=reach if reach > 0.0 else 1.0)
 
 
-def _bulk(fields: SolutionFields, key: str, relative: bool) -> float | None:
+def _bulk(
+    fields: SolutionFields, key: str, relative: bool, z_m: np.ndarray | float
+) -> np.ndarray | None:
     if not relative or not key.endswith(_CONCENTRATION):
         return None
     try:
-        return fields.bulk_mol_m3[key]
+        return fields.bulk_at(key, z_m)
     except KeyError:
         known = ", ".join(sorted(fields.bulk_mol_m3)) or "none"
         raise InvalidValueError(
-            f"the fields record no bulk for {key!r}; they record {known}"
+            f"The fields record no bulk for {key!r}. They record {known}."
         ) from None
 
 
@@ -120,7 +122,7 @@ def _axes(ax: Axes | None, size: tuple[float, float]) -> Axes:
 def _figure(ax: Axes) -> Figure | SubFigure:
     figure = ax.get_figure()
     if figure is None:
-        raise InvalidValueError("the Axes belongs to no figure")
+        raise InvalidValueError("The Axes belongs to no figure.")
     return figure
 
 
@@ -155,10 +157,8 @@ def _streamlines(ax: Axes, fields: SolutionFields, window_nm: tuple[float, float
     reach_r, reach_z = window_nm
     r = np.linspace(0.0, reach_r, STREAM_GRID[0])
     z = np.linspace(-reach_z, reach_z, STREAM_GRID[1])
-    grid_r, grid_z = np.meshgrid(r, z)
-    flat_r, flat_z = grid_r.ravel(), grid_z.ravel()
-    u_r = data.sampled(fields, "u_r", flat_r, flat_z).reshape(grid_r.shape)
-    u_z = data.sampled(fields, "u_z", flat_r, flat_z).reshape(grid_r.shape)
+    located = fields.locate(*np.meshgrid(r, z))
+    u_r, u_z = located.read("u_r"), located.read("u_z")
     if not np.isfinite(u_z).any():
         return
     ax.streamplot(
@@ -193,7 +193,8 @@ def plot_field(
         The ``(r, |z|)`` window drawn, in nm; by default up to :data:`VIEW_NM`.
     relative
         Draw a concentration as ``log₁₀(c / c_bulk)``, with the bulk the solve imposed on that
-        species (``fields.bulk_mol_m3``).
+        species in each reservoir (``fields.bulk_at``): trans's below the membrane's mid-plane,
+        cis's on and above it.
     halfrange
         The colour scale's reach either side of zero, in the panel's unit (mV for the
         potential); values beyond it saturate. By default the field's largest magnitude.
@@ -209,7 +210,9 @@ def plot_field(
     points, cells, values = data.field_values(fields, quantity)
     key = data.FIELD_ALIASES.get(quantity, (quantity, None))[0]
     shown = _shown(
-        quantity if quantity in ("u_r", "u_z") else key, values, _bulk(fields, key, relative)
+        quantity if quantity in ("u_r", "u_z") else key,
+        values,
+        _bulk(fields, key, relative, points[:, 1]),
     )
     ax = _axes(ax, (4.6, 5.6))
     from matplotlib.tri import Triangulation
@@ -305,7 +308,7 @@ def _line(
     position: np.ndarray,
     values: np.ndarray,
     key: str,
-    bulk_mol_m3: float | None,
+    bulk_mol_m3: np.ndarray | None,
     *,
     along: str,
 ) -> Axes:
@@ -335,7 +338,7 @@ def plot_axial_cutline(
         z,
         values,
         quantity if quantity in ("u_r", "u_z") else key,
-        _bulk(fields, key, relative),
+        _bulk(fields, key, relative, z / _NM),
         along="z",
     )
     ax.set_title(f"along r = {r_nm:g} nm")
@@ -358,7 +361,7 @@ def plot_radial_cutline(
         r,
         values,
         quantity if quantity in ("u_r", "u_z") else key,
-        _bulk(fields, key, relative),
+        _bulk(fields, key, relative, z_nm / _NM),
         along="r",
     )
     ax.set_title(f"across z = {z_nm:g} nm")
@@ -408,11 +411,11 @@ def plot_iv(artefact: Artefact, *, ax: Axes | None = None, annotate: bool = True
     curves = None if rows is None else data.sweep_curves(rows)
     if curves is None or "current_A" not in curves.quantities:
         raise InvalidValueError(
-            f"{artefact.schema}: no row reports a current to draw against the bias"
+            f"In {artefact.schema}, no row reports a current to draw against the bias."
         )
     if curves.axis.rsplit(".", 1)[-1] != "bias_V":
         # Any other axis would be read as a bias in mV: a concentration of 0.2 M as 200 mV.
-        raise InvalidValueError(f"{artefact.schema}: swept over {curves.axis}, not the bias")
+        raise InvalidValueError(f"{artefact.schema} is swept over {curves.axis}, not the bias.")
     ax = _axes(ax, (5.6, 4.0))
     bias = data.cis_referenced_bias_V(curves) * DISPLAY["potential"].per_SI
     current = curves.quantities["current_A"] * DISPLAY["current"].per_SI

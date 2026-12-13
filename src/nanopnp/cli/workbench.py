@@ -6,7 +6,9 @@ import argparse
 import importlib.util
 import os
 import platform
+import webbrowser
 from pathlib import Path
+from types import ModuleType
 from typing import TYPE_CHECKING
 
 from nanopnp.cli.common import _common, _emit, _refuse
@@ -123,14 +125,14 @@ def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Pat
         return last_project() if open_last else None
     if folder.is_file():
         if folder.name == PROJECT_FILENAME:
-            _refuse(args, f"{folder} is a project file: give its folder, {folder.parent}")
+            _refuse(args, f"{folder} is a project file. Give its folder, {folder.parent}.")
         if folder.suffix in {".yaml", ".yml"}:
             _refuse(
                 args,
-                f"{folder} is a case file, not a project folder: import it with "
-                f"`nanopnp project import {folder} <project folder>`",
+                f"{folder} is a case file, not a project folder. Import it with "
+                f"`nanopnp project import {folder} <project folder>`.",
             )
-        _refuse(args, f"{folder} is a file, not a project folder")
+        _refuse(args, f"{folder} is a file, not a project folder.")
     if (folder / PROJECT_FILENAME).is_file():
         project = Project.open(folder)
     else:
@@ -150,12 +152,17 @@ def _gui(args: argparse.Namespace) -> int:
         if importlib.util.find_spec(package) is None:
             raise MissingExtraError(
                 f"nanopnp gui needs the 'gui' extra: {package!r} is not installed. Install the "
-                "extras with `uv sync --all-extras`",
+                "extras with `uv sync --all-extras`.",
                 name=package,
             )
+    given = (args.state, args.project) != (None, None)
     if args.selftest:
-        if args.state is not None or args.dev or args.project is not None or args.port:
-            _refuse(args, "--selftest takes no project, --state, --port or --dev")
+        if given or args.dev or args.port or args.classic or args.detach or args.stop:
+            _refuse(
+                args,
+                "--selftest takes no project, --state, --port, --dev, --classic, --detach or "
+                "--stop.",
+            )
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
         exercised: dict[str, str] = selftest.exercise_payloads()
@@ -168,17 +175,40 @@ def _gui(args: argparse.Namespace) -> int:
         )
         return EXIT_OK
     # Named by string: gui sits above cli in the layer order, so an import would point upward.
+    background = importlib.import_module("nanopnp.gui.web.background")
+    if args.stop:
+        if given or args.dev or args.port or args.classic or args.detach:
+            _refuse(args, "--stop takes no project, --state, --port, --dev, --classic or --detach.")
+        return _stop_background(args, background)
+    if args.detach and args.dev:
+        _refuse(args, "--detach takes no --dev: a background server does not reload.")
+    detached = os.environ.pop(background.DETACHED_VARIABLE, "") == "1"
+    if not detached:
+        opened = _open_background(args, background, given=given)
+        if opened is not None:
+            return opened
     server = importlib.import_module("nanopnp.gui.web.server")
     # The solved state, the browser tests' alone, is admitted though not listed.
     if args.state is not None and args.state not in (*server.STATES, server.SOLVED):
-        _refuse(args, f"--state {args.state!r}: the states are {', '.join(server.STATES)}")
+        _refuse(args, f"--state {args.state!r}: the states are {', '.join(server.STATES)}.")
     if args.project is not None and args.state is not None:
-        _refuse(args, "give a project folder or --state, not both")
+        _refuse(args, "Give a project folder or --state, not both.")
     project = (
         None
         if args.state is not None
         else _project_to_open(args, open_last=server.open_last_project())
     )
+    if args.detach:
+        if not args.classic:
+            importlib.import_module("nanopnp.gui.workbench.app").require_built()
+        arguments = [
+            *([] if project is None else [str(project)]),
+            *([] if args.state is None else ["--state", args.state]),
+            *(["--port", str(args.port)] if args.port else []),
+            *(["--classic"] if args.classic else []),
+        ]
+        launched = background.start(arguments, server.READY.match)
+        return _opened_background(args, launched.url, launched.pid, launched.log, started=True)
     served: int = server.serve(
         project=project,
         state=args.state,
@@ -186,8 +216,86 @@ def _gui(args: argparse.Namespace) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
+        classic=args.classic,
+        detached=detached,
     )
     return served
+
+
+def _open_background(
+    args: argparse.Namespace, background: ModuleType, *, given: bool
+) -> int | None:
+    found = background.find()
+    if found is None:
+        return None
+    running = found.running
+    address = running.url.partition("/?")[0]
+    if not found.answers:
+        _refuse(
+            args,
+            f"A background server runs at {address}, process {running.pid}, but does not "
+            "answer. `nanopnp gui --stop` ends it before another starts.",
+        )
+    if given or args.dev or args.port or args.classic:
+        _refuse(
+            args,
+            f"A background server runs at {address}: `nanopnp gui` opens it, and "
+            "`nanopnp gui --stop` ends it before another starts.",
+        )
+    return _opened_background(args, running.url, running.pid, running.log, started=False)
+
+
+def _opened_background(
+    args: argparse.Namespace, url: str, pid: int, log: str, *, started: bool
+) -> int:
+    payload: dict[str, Canonicalisable] = {
+        "ready": url,
+        "pid": pid,
+        "log": log,
+        "background": "started" if started else "found",
+    }
+    told = (
+        f"started the background server, process {pid}; its log is {log}"
+        if started
+        else f"opened the background server already running, process {pid}"
+    )
+    lines = [
+        f"nanopnp-gui ready {url}",
+        f"{told}. `nanopnp gui` opens it again, and `nanopnp gui --stop` ends it.",
+    ]
+    _emit(payload, lines, as_json=_as_json(args))
+    if not args.no_browser:
+        webbrowser.open(url)
+    return EXIT_OK
+
+
+def _stop_background(args: argparse.Namespace, background: ModuleType) -> int:
+    found = background.find()
+    if found is None:
+        payload: dict[str, Canonicalisable] = {"stopped": None}
+        _emit(payload, ["no background server runs"], as_json=_as_json(args))
+        return EXIT_OK
+    running = found.running
+    address = running.url.partition("/?")[0]
+    outcome: str = background.stop(running)
+    payload = {
+        "stopped": address,
+        "pid": running.pid,
+        "of_itself": outcome == "stopped",
+        "outcome": outcome,
+    }
+    wait = f"{background.STOP_WAIT_S:.0f} s"
+    lines = {
+        "stopped": f"stopped the background server at {address}, process {running.pid}, and its "
+        "runs",
+        "ended": f"ended the background server at {address}, process {running.pid}, which did "
+        f"not stop within {wait}: a run it started may still be running",
+        "left": f"process {running.pid}, which the record of the background server at {address} "
+        f"names, did not stop within {wait}, and neither its start time nor the record's token "
+        "shows it to be the server's: it was left running, and the record removed",
+    }
+    _emit(payload, [lines[outcome]], as_json=_as_json(args))
+    return EXIT_OK
 
 
 def _open_or_create(folder: Path) -> Project:
@@ -217,10 +325,10 @@ def _project_import(args: argparse.Namespace) -> int:
     payload: dict[str, Canonicalisable] = {
         "project": str(project.root),
         "study": study,
-        "linked": [str(path) for path in project.linked()],
+        "linked": [str(path) for path in project.inputs.linked()],
     }
     lines = [f"imported {args.case} as study {study!r} in {project.root}"]
-    lines += [f"  linked, not copied: {path}" for path in project.linked()]
+    lines += [f"  linked, not copied: {path}" for path in project.inputs.linked()]
     _emit(payload, lines, as_json=_as_json(args))
     return EXIT_OK
 
@@ -229,7 +337,7 @@ def _project_embed(args: argparse.Namespace) -> int:
     from nanopnp.api.project import Project
 
     project = Project.open(args.project)
-    embedded = project.embed(args.input)
+    embedded = project.inputs.embed(args.input)
     payload: dict[str, Canonicalisable] = {"project": str(project.root), "input": str(embedded)}
     _emit(payload, [f"embedded {args.input} as {embedded}"], as_json=_as_json(args))
     return EXIT_OK
@@ -291,62 +399,68 @@ def _as_json(args: argparse.Namespace) -> bool:
 
 def _register_project(subparsers: Subparsers) -> None:
     project = subparsers.add_parser(
-        "project", help="create, fill, copy out or pack a project folder (FR-32)"
+        # FR-32
+        "project",
+        help="Create, fill, copy out or pack a project folder.",
     )
     actions = project.add_subparsers(dest="project_command", required=True, metavar="action")
 
-    new = _common(actions.add_parser("new", help="create a project in a missing or empty folder"))
-    new.add_argument("folder", type=Path, help="the folder to create the project in")
-    new.add_argument("--name", default=None, help="the project's name; the folder's by default")
+    new = _common(actions.add_parser("new", help="Create a project in a missing or empty folder."))
+    new.add_argument("folder", type=Path, help="The folder to create the project in.")
+    new.add_argument(
+        "--name", default=None, help="The project's name. The default is the folder's."
+    )
     new.set_defaults(handler=_project_new)
 
     imported = _common(
         actions.add_parser(
             "import",
-            help="import a case file as a study and the models it is made of",
+            help="Import a case file as a study and the models it is made of.",
             description="Import a case file into a project. The project is created in a missing "
             "or empty folder. Each input file is copied into the project's inputs/ folder, or "
             "with --link is left where it lies.",
         )
     )
-    imported.add_argument("case", type=Path, help="the case file")
-    imported.add_argument("project", type=Path, help="the project folder")
-    imported.add_argument("--link", action="store_true", help="leave the inputs where they lie")
-    imported.add_argument("--name", default=None, help="the study's name; the case's by default")
+    imported.add_argument("case", type=Path, help="The case file.")
+    imported.add_argument("project", type=Path, help="The project folder.")
+    imported.add_argument("--link", action="store_true", help="Leave the inputs where they lie.")
+    imported.add_argument(
+        "--name", default=None, help="The study's name. The default is the case's."
+    )
     imported.set_defaults(handler=_project_import)
 
-    embed = _common(actions.add_parser("embed", help="copy a linked input into the project"))
-    embed.add_argument("project", type=Path, help="the project folder")
-    embed.add_argument("input", type=Path, help="the linked input file")
+    embed = _common(actions.add_parser("embed", help="Copy a linked input into the project."))
+    embed.add_argument("project", type=Path, help="The project folder.")
+    embed.add_argument("input", type=Path, help="The linked input file.")
     embed.set_defaults(handler=_project_embed)
 
     export = _common(
-        actions.add_parser("export", help="write a portable copy of the project's readable files")
+        actions.add_parser("export", help="Write a portable copy of the project's readable files.")
     )
-    export.add_argument("project", type=Path, help="the project folder")
-    export.add_argument("destination", type=Path, help="a missing or empty folder")
+    export.add_argument("project", type=Path, help="The project folder.")
+    export.add_argument("destination", type=Path, help="A missing or empty folder.")
     export.add_argument(
-        "--with-store", action="store_true", help="copy the artefact store in as well"
+        "--with-store", action="store_true", help="Copy the artefact store in as well."
     )
     export.set_defaults(handler=_project_export)
 
 
 def _register_store(subparsers: Subparsers) -> None:
-    store = subparsers.add_parser("store", help="look after the artefact store")
+    store = subparsers.add_parser("store", help="Look after the artefact store.")
     actions = store.add_subparsers(dest="store_command", required=True, metavar="action")
     prune = _common(
         actions.add_parser(
             "prune",
-            help="list, or with --remove delete, the entries of an older schema version",
+            help="List, or with --remove delete, the entries of an older schema version.",
             description="List the stored artefacts written under an older version of a schema "
             "this release writes, with their count and total size. An entry of a newer version "
-            "is kept: a store may be shared with a newer release.",
+            "is kept, because a newer release can share the store.",
         )
     )
     prune.add_argument(
-        "--store", type=Path, default=None, help="the store; $NANOPNP_STORE by default"
+        "--store", type=Path, default=None, help="The store. The default is $NANOPNP_STORE."
     )
-    prune.add_argument("--remove", action="store_true", help="delete them")
+    prune.add_argument("--remove", action="store_true", help="Delete them.")
     prune.set_defaults(handler=_store_prune)
 
 
@@ -355,7 +469,7 @@ def register(subparsers: Subparsers) -> None:
     gui = _common(
         subparsers.add_parser(
             "gui",
-            help="serve the browser workbench on 127.0.0.1 (the 'gui' extra)",
+            help="Serve the browser workbench on 127.0.0.1. This needs the 'gui' extra.",
             description="Serve the workbench on 127.0.0.1. The server prints one line, "
             "'nanopnp-gui ready <url>' (with --json, {\"ready\": <url>}), and stops when its "
             "standard input closes or on SIGINT or SIGTERM.",
@@ -366,22 +480,46 @@ def register(subparsers: Subparsers) -> None:
         nargs="?",
         type=Path,
         default=None,
-        help="a project folder to open, or a missing or empty folder to create one in; "
-        "with none, the project opened last",
+        help="A project folder to open, or a missing or empty folder to create one in. With "
+        "none, the workbench opens the project opened last.",
     )
-    gui.add_argument("--state", default=None, help="a fixture state in place of a case")
-    gui.add_argument("--port", type=int, default=0, help="the port; 0 picks a free one")
-    gui.add_argument("--no-browser", action="store_true", help="print the address, open nothing")
-    gui.add_argument("--dev", action="store_true", help="reload on a change to the screens' source")
+    gui.add_argument("--state", default=None, help="A fixture state in place of a case.")
+    gui.add_argument("--port", type=int, default=0, help="The port. 0 picks a free one.")
+    gui.add_argument(
+        "--no-browser", action="store_true", help="Print the address, and open nothing."
+    )
+    gui.add_argument(
+        "--dev", action="store_true", help="Reload on a change to the screens' source."
+    )
+    gui.add_argument(
+        "--classic",
+        action="store_true",
+        help="Open today's workbench, with its six suites, in place of the rebuilt one. The "
+        "rebuilt one needs its front end built, which a release's wheel carries and "
+        "`uv run just web` builds in a clone.",
+    )
+    gui.add_argument(
+        "--detach",
+        action="store_true",
+        help="Start the server in the background and return once it is ready. Closing the "
+        "terminal leaves it running. `nanopnp gui` then opens it, and `nanopnp gui --stop` ends "
+        "it. Another computer reaches it through a forwarded port, such as "
+        "`ssh -L <port>:localhost:<port>` to a server started with --port <port>.",
+    )
+    gui.add_argument(
+        "--stop",
+        action="store_true",
+        help="Stop the background server and its runs, as an interrupt does.",
+    )
     gui.add_argument(
         "--selftest",
         action="store_true",
-        help="exercise each compiled payload and the server's renderer once, then exit",
+        help="Exercise each compiled payload and the server's renderer once, then exit.",
     )
     gui.set_defaults(handler=_gui, parser=gui)
 
     _register_project(subparsers)
     _register_store(subparsers)
 
-    env = _common(subparsers.add_parser("env", help="report the environment and data locations"))
+    env = _common(subparsers.add_parser("env", help="Report the environment and data locations."))
     env.set_defaults(handler=_env)

@@ -1,0 +1,9 @@
+{
+  "name": "nanopnp-gui-measures",
+  "private": true,
+  "description": "axe-core for kit.cjs's K1 audit (WP8.01 D7); never shipped. Playwright is the global one, through NODE_PATH.",
+  "license": "BSD-3-Clause",
+  "dependencies": {
+    "axe-core": "4.14.1"
+  }
+}

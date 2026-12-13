@@ -7,12 +7,12 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any, Literal, get_args, get_origin
+from typing import Annotated, Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 from pydantic.fields import FieldInfo
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError, worded
 from nanopnp.core.paths import names_a_path
 from nanopnp.io.case import (
     CORRECTION_PROPERTIES,
@@ -26,6 +26,8 @@ from nanopnp.io.case import (
     _keys_of,
     _model_of,
     case_refusal,
+    extra_annotation,
+    said,
 )
 
 
@@ -50,21 +52,29 @@ class FieldReference:
     ----------
     container
         ``model``, ``mapping`` or ``sequence``: how the field is reached from its block.
+    constraints
+        What the schema declares beside the annotation, such as a bound or a validator.
     """
 
     path: str
     annotation: FieldType
     container: Literal["model", "mapping", "sequence"] = "model"
+    constraints: tuple[object, ...] = ()
 
     def validate(self, value: FieldValue) -> FieldValue:
         """Return ``value`` as the declared type accepts it; CaseValidationError if refused."""
+        # The field's own constraints, such as a bound or a validator, which pydantic keeps
+        # apart from its annotation.
+        declared = (
+            Annotated[(self.annotation, *self.constraints)] if self.constraints else self.annotation
+        )
         try:
-            return _adapter(self.annotation).validate_python(value)
+            return _adapter(declared).validate_python(value)
         except ValidationError as error:
-            reasons = "; ".join(problem["msg"] for problem in error.errors())
+            reasons = " ".join(dict.fromkeys(said(problem) for problem in error.errors()))
+            shown = repr(value) if isinstance(value, str) else worded(value)
             raise CaseValidationError(
-                f"{self.path}: {value!r} is not a value that this field accepts "
-                f"({_annotation_name(self.annotation)}): {reasons}",
+                f"{self.path}: the field does not accept {shown}. {reasons}",
                 case_paths=(self.path,),
             ) from None
 
@@ -109,6 +119,7 @@ def field_at(path: str) -> FieldReference:
     annotation: FieldType = CaseDocument
     container: Literal["model", "mapping", "sequence"] = "model"
     walked: list[str] = []
+    constraints: tuple[object, ...] = ()
 
     for component in components:
         # Container first: a ``list[Species]`` carries a model and is indexed; asking the block
@@ -124,8 +135,15 @@ def field_at(path: str) -> FieldReference:
             )
         if entry is not None:
             annotation, container = entry
+            constraints = ()
         elif owner is not None:
             field = _field_named(owner, component)
+            extra = extra_annotation(owner) if field is None else None
+            if extra is not None:
+                annotation, container, constraints = extra, "model", ()
+                walked.append(component)
+                owner = None
+                continue
             if field is None:
                 accepted = ", ".join(_keys_of(owner))
                 prefix = ".".join(walked) or "<document>"
@@ -137,6 +155,7 @@ def field_at(path: str) -> FieldReference:
                 )
             annotation = field.annotation
             container = "model"
+            constraints = tuple(field.metadata)
         else:
             prefix = ".".join(walked)
             raise UnknownCasePathError(
@@ -146,7 +165,9 @@ def field_at(path: str) -> FieldReference:
         walked.append(component)
         owner = _model_of(annotation)
 
-    return FieldReference(path=path, annotation=annotation, container=container)
+    return FieldReference(
+        path=path, annotation=annotation, container=container, constraints=constraints
+    )
 
 
 SEQUENCE_INDEX = "0"
@@ -343,6 +364,7 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
     """Return ``(True, default)`` for a defaulted field, ``(False, None)`` if required."""
     field_at(path)  # the named diagnostic for a path that is wrong
     owner: type[BaseModel] | None = CaseDocument
+    block: type[BaseModel] = CaseDocument
     info: FieldInfo | None = None
     for component in path.split("."):
         if _is_index(component):
@@ -351,6 +373,7 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
             raise UnknownCasePathError(
                 f"{path!r} does not end at a declared field of a block.", case_paths=(path,)
             )
+        block = owner
         info = _field_named(owner, component)
         if info is None:
             raise UnknownCasePathError(
@@ -358,6 +381,9 @@ def schema_default(path: str) -> tuple[bool, FieldValue]:
             )
         owner = _model_of(info.annotation)
     if info is None or info.is_required():
+        return False, None
+    if extra_annotation(block) is not None and info.default is None:
+        # A number of a block of keys, such as the cylinder's radius, is its shape's to require.
         return False, None
     return True, info.get_default(call_default_factory=True)
 
@@ -406,11 +432,6 @@ def field_description(path: str) -> str | None:
     return None if field is None else field.description
 
 
-def field_bounds(path: str) -> tuple[float | None, float | None]:
-    """Return the inclusive bounds ``(ge, le)`` a field declares; None where undeclared."""
-    return _bounds(path, ("ge",), ("le",))
-
-
 def _bounds(
     path: str, lower: tuple[str, ...], upper: tuple[str, ...]
 ) -> tuple[float | None, float | None]:
@@ -454,7 +475,15 @@ def value_at(document: CaseDocument, path: str) -> FieldValue:
         elif isinstance(value, list):
             value = _sequence_entry(value, component, path, walked)
         else:
-            value = getattr(value, _attribute_named(type(value), component))
+            name = _attribute_named(type(value), component)
+            declared = getattr(type(value), "model_fields", {})
+            if name not in declared and name not in (getattr(value, "model_extra", None) or {}):
+                raise UnknownCasePathError(
+                    f"{path!r} cannot be read from this case. {'.'.join(walked[:-1])} "
+                    f"has no entry {component!r}.",
+                    case_paths=(path,),
+                )
+            value = getattr(value, name)
     return value
 
 
@@ -560,7 +589,7 @@ def _model_assignments(named: Mapping[str, FieldValue]) -> dict[str, FieldValue]
         )
         if not isinstance(block, Mapping):
             raise CaseValidationError(
-                f"models: {value!r}: a study cannot drop the models that it names. Set "
+                f"A study cannot drop the models that it names, and models: is {value!r}. Set "
                 "models.molecular, models.continuum or models.physics to swap one.",
                 case_paths=("models",),
             )
@@ -731,6 +760,18 @@ def block_paths() -> tuple[str, ...]:
             if not _is_index(parts[depth - 1]) and not _is_index(parts[depth]):
                 blocks.add(".".join(parts[:depth]))
     return tuple(sorted(blocks))
+
+
+@cache
+def extra_blocks() -> dict[str, FieldType]:
+    """Return each block that admits keys it does not declare, with the type it gives them."""
+    found: dict[str, FieldType] = {}
+    for path in block_paths():
+        model = _model_of(field_at(path).annotation)
+        extra = None if model is None else extra_annotation(model)
+        if extra is not None:
+            found[path] = extra
+    return found
 
 
 def field_path(name: str) -> str:

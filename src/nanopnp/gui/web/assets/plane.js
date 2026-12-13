@@ -135,8 +135,10 @@
       this.notes.textContent = drawing.notes.join(' ');
       this.notes.hidden = drawing.notes.length === 0;
       const named = `(r, z) view, ${drawing.axes.join(' against ')}`;
-      this.canvas.setAttribute('aria-label', `${named}`
-        + `: ${drawing.layers.map((l) => l.id).join(', ') || 'nothing drawn'}`);
+      const names = drawing.layers.map((l) => l.name || l.id);
+      const listed = names.length > 1
+        ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] || 'nothing drawn');
+      this.canvas.setAttribute('aria-label', `${named}: ${listed}`);
       // The host may have been shown in this same update: its size settles a frame later.
       await frames();
       this.resized();
@@ -329,7 +331,8 @@
       ctx.clip();
       const layers = this.drawing.layers;
       // A picked line is drawn over the rest, which keep the key's order.
-      const drawn = layers.filter((l) => l.kind !== 'label' && !l.hidden);
+      // The materials' names are the shared map's, which this view's legend serves in their place.
+      const drawn = layers.filter((l) => l.kind !== 'label' && l.kind !== 'names' && !l.hidden);
       for (const layer of drawn) if (layer.role !== 'picked') this.layer(ctx, layer, ratio);
       for (const layer of drawn) if (layer.role === 'picked') this.layer(ctx, layer, ratio);
       for (const layer of layers) {
@@ -658,9 +661,9 @@
       const entries = [];
       const titles = new Set();
       for (const layer of this.drawing.layers) {
-        if (layer.hidden) continue;
+        if (layer.hidden || layer.kind === 'names') continue;
         if (layer.kind === 'image' && layer.bar) {
-          entries.push({ kind: 'bar', ...layer.bar });
+          entries.push({ kind: 'bar', ...layer.bar, unit: layer.bar.unit || 'no unit' });
         } else if (layer.kind === 'mesh' && layer.categorical) {
           // One entry per colour: materials drawn alike, as the fluid's parts, are told apart in
           // the tree, not in the drawing.

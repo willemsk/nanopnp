@@ -20,6 +20,7 @@ from nanopnp.core.stages import (
 )
 from nanopnp.io.artefact import StructureArtefact
 from nanopnp.io.case import UnsupportedCaseSection
+from nanopnp.io.manifest import ManifestRecord, picked
 from nanopnp.io.resolved import ResolvedStructure, parse_chains
 from nanopnp.io.workspace import scratch_directory
 from nanopnp.structure.axis import (
@@ -72,8 +73,8 @@ def _structure(inputs: StageInputs) -> ResolvedStructure:
     resolved = inputs.resolved
     if resolved.structure is None:
         raise UnsupportedCaseSection(
-            f"case {inputs.resolved.name!r} carries no structure: section, so stage 1 has nothing "
-            "to read",
+            f"The case {inputs.resolved.name!r} carries no structure: section, so stage 1 has "
+            "nothing to read. Add a structure: section.",
             case_paths=("structure",),
         )
     return resolved.structure
@@ -91,7 +92,7 @@ def structure_parameters(structure: ResolvedStructure) -> dict[str, Canonicalisa
     source = structure.spec.source.path
     if not source.is_file():
         raise StructureInputError(
-            f"structure.source.path {str(source)!r} does not exist or is not a file",
+            f"structure.source.path {str(source)!r} does not exist or is not a file.",
             case_paths=("structure.source.path",),
         )
     parameters["source"]["path"] = {"sha256": file_hash(source)}
@@ -100,7 +101,7 @@ def structure_parameters(structure: ResolvedStructure) -> dict[str, Canonicalisa
         if not trajectory.is_file():
             raise StructureInputError(
                 f"structure.ensemble.trajectory {str(trajectory)!r} does not exist or is not a "
-                "file",
+                "file.",
                 case_paths=("structure.ensemble.trajectory",),
             )
         parameters["ensemble"]["trajectory"] = {"sha256": file_hash(trajectory)}
@@ -369,6 +370,19 @@ def _gates(
     return gates
 
 
+_RECORDED: tuple[str, ...] = (
+    "point_group",
+    "chains_cyclic_order",
+    "axis",
+    "gates",
+    "warnings",
+    "frames",
+    "superposition",
+    "drift_deg",
+    "payload_digest",
+)
+
+
 class StructureStage:
     """Stage 1: a structure and its ensemble to an aligned, content-addressed ensemble."""
 
@@ -381,6 +395,10 @@ class StructureStage:
     def describe(self) -> StageDescription:
         """Return the registry's description of this stage."""
         return describe(self.name)
+
+    def manifest_record(self, inputs: StageInputs) -> ManifestRecord:
+        """Return the structure's checks and digest the manifest records."""
+        return ManifestRecord(structure=picked(inputs.require(self.name).summary, _RECORDED))
 
     def key(self, inputs: StageInputs) -> StructureArtefact:
         """Return the artefact key, from the block and its files' digests, without reading them."""

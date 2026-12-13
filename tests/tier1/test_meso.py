@@ -12,8 +12,9 @@ from nanopnp.charge.fields import ChargeFieldError
 from nanopnp.charge.kernel import volume_density
 from nanopnp.density.radii import resolve_protonated_radii, resolve_radii
 from nanopnp.gui.geometry import ProfileEditor
-from nanopnp.gui.web.molview import first_frame_pdb
+from nanopnp.gui.web.molview import Isosurfaces, first_frame_pdb, overlaid, scene, wedge_planes
 from nanopnp.io.case import Density
+from nanopnp.plot import data
 from nanopnp.plot.data import (
     REACH_WIDTHS,
     DensityAtoms,
@@ -114,6 +115,27 @@ def _charges(table: ProtonationTable, structure: SimpleNamespace | None) -> Resi
     return ResidueCharges(table, _resolved(), copies)  # type: ignore[arg-type]
 
 
+def test_ver60_a_points_residues_take_one_call_of_the_kernel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A call an atom made the pick at a point wait on Python's loop; the values stand as before.
+    table = _table(("A", "B", "C"))
+    copies = ResidueCopies.of(_structure(["A", "B", "C"], 3))  # type: ignore[arg-type]
+    charges = ResidueCharges(table, _resolved(0.7), copies)  # type: ignore[arg-type]
+    before = charges.at(3.0, 0.3)
+    calls: list[int] = []
+
+    def counted(*args: object) -> np.ndarray:
+        calls.append(1)
+        return volume_density(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(data, "volume_density", counted)
+    after = charges.at(3.0, 0.3)
+    assert len(calls) == 1
+    assert after == before
+    assert before
+
+
 def test_ver60_a_point_names_a_cn_residue_once_its_value_the_copies_sum() -> None:
     table = _table(("A", "B", "C"))
     shift = 0.7
@@ -192,6 +214,71 @@ def test_ver60_hetero_units_group_by_their_position_in_the_unit() -> None:
     assert copies.copies("E:7") == ("A:7", "C:7", "E:7")
     # Units that number other than n are not read as copies.
     assert ResidueCopies.of(_structure(["A", "B"], 3)).group("B:7") == "B:7"  # type: ignore[arg-type]
+
+
+def _lacking(table: ProtonationTable, missing: set[tuple[str, int]]) -> ProtonationTable:
+    # The table less the residues ``missing`` names, each as (chain, resid), in every frame.
+    kept = np.array(
+        [(str(c), int(r)) not in missing for c, r in zip(table.chain, table.resid, strict=True)]
+    )
+    held = np.array(
+        [
+            (str(c), int(r)) not in missing
+            for c, r in zip(table.residue_chain, table.residue_resid, strict=True)
+        ]
+    )
+    per_frame = int(kept[table.frame_slice(0)].sum())
+    arrays = {key: getattr(table, key) for key in ProtonationTable.ARRAYS}
+    for key in ("positions_nm", "charge_e", "radius_nm", "name", "resname", "chain", "resid"):
+        arrays[key] = arrays[key][kept]
+    arrays["icode"] = arrays["icode"][kept]
+    for key in ("residue_chain", "residue_resid", "residue_icode", "residue_name"):
+        arrays[key] = arrays[key][held]
+    for key in ("residue_charge_e", "tautomer", "expected_charge_e", "unapplied"):
+        arrays[key] = arrays[key][:, held]
+    arrays["frame_offsets"] = np.arange(table.frames + 1) * per_frame
+    return ProtonationTable(**arrays, header={})
+
+
+def test_ver60_a_residue_its_first_unit_lacks_is_named_by_its_first_present_copy(
+    tmp_path: Path,
+) -> None:
+    # Hetero units A+B, C+D, E+F: GLU 12 is missing from A, LYS 30 from B and D.
+    units = ["A+B", "C+D", "E+F"]
+    table = _lacking(_table(tuple("ABCDEF"), frames=1), {("A", 12), ("B", 30), ("D", 30)})
+    copies = ResidueCopies.of(_structure(units, 3))  # type: ignore[arg-type]
+    charges = ResidueCharges(table, _resolved(), copies)  # type: ignore[arg-type]
+    atoms = ResidueAtoms(table, copies)
+    expected = {"C:12", "B:12", "A:30", "F:30"}
+
+    assert {key for key, *_ in charges.residues()} == expected
+    assert charges.group("A:12") == "C:12"
+    assert charges.group("B:30") == "F:30"
+    assert charges.copies("E:12") == ("C:12", "E:12")
+    assert {atoms.group(key) for key in ("A:12", "C:12", "B:12", "D:30", "A:30")} == expected
+    assert atoms.copies("F:30") == ("F:30",)
+    assert len(atoms.markers("E:12")) == 2 * 2
+    ensemble = AlignedEnsemble(
+        positions_nm=table.positions_nm.reshape(1, -1, 3).astype(np.float32),
+        element=np.array([str(n)[0] for n in table.name]),
+        name=table.name,
+        resname=table.resname,
+        resid=table.resid,
+        icode=table.icode,
+        chain=table.chain,
+        header={},
+    )
+    structure = _structure(
+        units, 3, payload={ENSEMBLE_PAYLOAD: ensemble.write(tmp_path / "ensemble.npz")}
+    )
+    protonation = SimpleNamespace(payload={"protonation": table.write(tmp_path / "table.npz")})
+    for mode in ("protonated", "as_loaded"):
+        density = DensityAtoms.of(
+            _resolved(atoms=mode, sharpness=DENSITY_SHARPNESS),  # type: ignore[arg-type]
+            structure,  # type: ignore[arg-type]
+            protonation,  # type: ignore[arg-type]
+        )
+        assert {key for key, _ in density.nearest(3.0, 0.0, n=10)} == expected
 
 
 _SQUARE = np.array([(1.0, -2.0), (5.0, -2.0), (5.0, 2.0), (1.0, 2.0)])
@@ -457,3 +544,36 @@ def test_ver60_the_overlays_mean_about_the_axis_is_its_3d_charges() -> None:
 
     with pytest.raises(ChargeFieldError, match="does not resolve the narrowest kernel"):
         charge_volumes(table, resolved, spacing_nm=0.21, smoothing_nm=smoothing)  # type: ignore[arg-type]
+
+
+def _kept(clip: dict[str, object]) -> np.ndarray:
+    # The viewer drops the half a clip plane's normal points into; `invert` keeps it instead.
+    params = clip["params"]
+    assert isinstance(params, dict)
+    normal = np.asarray(params["normal"], dtype=float)
+    return normal if params.get("invert") else -normal
+
+
+@pytest.mark.parametrize("chains", [2, 7, 12])
+def test_ver107_d_one_subunits_wedge_keeps_its_chain_and_drops_its_neighbours(chains: int) -> None:
+    centre_deg, half_deg = 37.0, 180.0 / chains
+    wedge = wedge_planes(centre_deg - half_deg, centre_deg)
+    document = scene(None, structure_url="s.pdb", annotation_url=None)
+    volume = Isosurfaces(url="v.dx", level=1.0, positive="#0000ff", negative="#ff0000")
+    drawn = overlaid(document, [volume], wedge=wedge)
+    surfaces = drawn["root"]["children"][-1]["children"][0]["children"][0]["children"]
+
+    def at(azimuth_deg: float) -> np.ndarray:
+        return np.array(
+            [math.cos(math.radians(azimuth_deg)), math.sin(math.radians(azimuth_deg)), 0]
+        )
+
+    for surface in surfaces:
+        clips = [child for child in surface["children"] if child["kind"] == "clip"]
+        assert len(clips) == 2
+        kept = [_kept(clip) for clip in clips]
+        assert all(float(k @ at(centre_deg)) > 0 for k in kept)
+        assert all(float(k @ at(centre_deg + 0.9 * half_deg)) > 0 for k in kept)
+        assert all(float(k @ at(centre_deg - 0.9 * half_deg)) > 0 for k in kept)
+        assert any(float(k @ at(centre_deg + 1.1 * half_deg)) < 0 for k in kept)
+        assert any(float(k @ at(centre_deg - 1.1 * half_deg)) < 0 for k in kept)

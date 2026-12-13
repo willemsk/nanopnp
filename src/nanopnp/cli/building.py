@@ -31,7 +31,7 @@ def _geometry(args: argparse.Namespace) -> int:
     if args.pore_radius_nm >= args.reservoir_radius_nm:
         args.parser.error(
             f"--pore-radius-nm {args.pore_radius_nm:g} must be smaller than "
-            f"--reservoir-radius-nm {args.reservoir_radius_nm:g}"
+            f"--reservoir-radius-nm {args.reservoir_radius_nm:g}."
         )
     record = derive_idealised_region(
         Pore(shape="cylinder", radius_nm=args.pore_radius_nm),
@@ -64,8 +64,9 @@ def _mesh(args: argparse.Namespace) -> int:
         for flag, value in (("--maxh-nm", args.maxh_nm), ("--wall-h-nm", args.wall_h_nm)):
             if value is not None:
                 args.parser.error(
-                    f"{flag} sizes an idealised pore's mesh; the reference geometry is meshed "
-                    "at the section 5.2.2 preset, which these flags do not move"
+                    # §5.2.2
+                    f"{flag} sizes an idealised pore's mesh. The reference geometry is meshed "
+                    "at its preset, which these flags do not move."
                 )
         from nanopnp.mesh.reference import ReferenceGeometry
 
@@ -79,8 +80,8 @@ def _mesh(args: argparse.Namespace) -> int:
         except (OSError, InvalidValueError, ValueError) as error:
             _refuse(
                 args,
-                f"only an idealised pore's geometry file, which `nanopnp geometry` writes, is "
-                f"meshed here, and a structure's region by running its case: {error}",
+                "Only an idealised pore's geometry file, which `nanopnp geometry` writes, is "
+                f"meshed here. Mesh a structure's region by running its case: {error}",
             )
         generated = generate_idealised(
             record,
@@ -162,7 +163,7 @@ def _registration(text: str) -> tuple[int, int]:
         span = (1, 0)
     if not colon or span[0] > span[1]:
         raise argparse.ArgumentTypeError(
-            f"{text!r} is not FIRST:LAST residue numbers, FIRST <= LAST"
+            f"{text!r} is not FIRST:LAST residue numbers with FIRST <= LAST."
         )
     return span
 
@@ -174,30 +175,33 @@ def _axis(text: str) -> tuple[float, float, float]:
         parts = []
     if len(parts) != 3 or not all(math.isfinite(part) for part in parts) or not any(parts):
         raise argparse.ArgumentTypeError(
-            f"{text!r} is not X,Y,Z, three finite numbers, not all zero"
+            f"{text!r} is not X,Y,Z, three finite numbers that are not all zero."
         )
     return (parts[0], parts[1], parts[2])
 
 
 def _register_geometry(subparsers: Subparsers) -> None:
     geometry_command = subparsers.add_parser(
-        "geometry", help="write an idealised pore's geometry as a file a case or a mesh reads"
+        "geometry",
+        help="Write an idealised pore's geometry as a file that a case or a mesh reads.",
     )
     shapes = geometry_command.add_subparsers(dest="shape", required=True)
-    cylinder = _common(shapes.add_parser("cylinder", help="a cylindrical pore through a membrane"))
+    cylinder = _common(
+        shapes.add_parser("cylinder", help="Write a cylindrical pore through a membrane.")
+    )
     cylinder.add_argument(
         "--pore-radius-nm",
         type=_positive_nm,
         default=DEFAULT_PORE_RADIUS_NM,
-        help=f"lumen radius (default {DEFAULT_PORE_RADIUS_NM:g})",
+        help=f"The lumen radius, in nm. The default is {DEFAULT_PORE_RADIUS_NM:g}.",
     )
     cylinder.add_argument(
         "--membrane-thickness-nm",
         type=_positive_nm,
         default=DEFAULT_CYLINDER_MEMBRANE_THICKNESS_NM,
         help=(
-            "membrane thickness, the lumen's length "
-            f"(default {DEFAULT_CYLINDER_MEMBRANE_THICKNESS_NM:g})"
+            "The membrane thickness, the lumen's length, in nm. The default is "
+            f"{DEFAULT_CYLINDER_MEMBRANE_THICKNESS_NM:g}."
         ),
     )
     cylinder.add_argument(
@@ -205,11 +209,11 @@ def _register_geometry(subparsers: Subparsers) -> None:
         type=_positive_nm,
         default=DEFAULT_CYLINDER_RESERVOIR_RADIUS_NM,
         help=(
-            "radius of each quarter-disc reservoir "
-            f"(default {DEFAULT_CYLINDER_RESERVOIR_RADIUS_NM:g})"
+            "The radius of each quarter-disc reservoir, in nm. The default is "
+            f"{DEFAULT_CYLINDER_RESERVOIR_RADIUS_NM:g}."
         ),
     )
-    cylinder.add_argument("--out", type=Path, required=True, help="the .yaml file to write")
+    cylinder.add_argument("--out", type=Path, required=True, help="The .yaml file to write.")
     cylinder.set_defaults(handler=_geometry, parser=cylinder)
 
 
@@ -217,30 +221,33 @@ def _register_mesh(subparsers: Subparsers) -> None:
     # Defaults: the coarsest mesh the NUM-34 gate admits with wall corrections on (392 elements).
     mesh = _common(
         subparsers.add_parser(
-            "mesh", help="write a gated MSH 4.1 mesh of a geometry file, or of the reference"
+            "mesh", help="Write a gated MSH 4.1 mesh of a geometry file, or of the reference."
         )
     )
     mesh.add_argument(
         "source",
         metavar="SOURCE",
-        help="a geometry file `nanopnp geometry` wrote, or `reference` for the ClyA preset",
+        help="A geometry file that `nanopnp geometry` wrote, or `reference` for the ClyA preset.",
     )
     mesh.add_argument(
         "--maxh-nm",
         type=_positive_nm,
         default=None,
-        help=f"global maximum element size (default {DEFAULT_MAXH_NM:g}); not for `reference`",
+        help=(
+            f"The global maximum element size, in nm. The default is {DEFAULT_MAXH_NM:g}. "
+            "It is not for `reference`."
+        ),
     )
     mesh.add_argument(
         "--wall-h-nm",
         type=_positive_nm,
         default=None,
         help=(
-            f"element size on the pore wall (default {DEFAULT_CYLINDER_WALL_H_NM:g}); "
-            "not for `reference`"
+            "The element size on the pore wall, in nm. The default is "
+            f"{DEFAULT_CYLINDER_WALL_H_NM:g}. It is not for `reference`."
         ),
     )
-    mesh.add_argument("--out", type=Path, required=True, help="the .msh file to write")
+    mesh.add_argument("--out", type=Path, required=True, help="The .msh file to write.")
     mesh.set_defaults(handler=_mesh, parser=mesh)
 
 
@@ -248,32 +255,34 @@ def _register_prepare(subparsers: Subparsers) -> None:
     prepare = _common(
         subparsers.add_parser(
             "prepare",
-            help="write a structure's chains with the pore axis on z and the named end cis",
+            help="Write a structure's chains with the pore axis on z and the named end cis.",
         )
     )
-    prepare.add_argument("source", metavar="SOURCE", help="a PDB or mmCIF file, may be gzipped")
+    prepare.add_argument("source", metavar="SOURCE", help="A PDB or mmCIF file. It can be gzipped.")
     prepare.add_argument(
         "--cis-end",
         choices=("wider", "narrower"),
         required=True,
-        help="which end of the pore faces cis (+z), by the mean C-alpha radius of its last fifth",
+        help="The end of the pore that faces cis (+z), by the mean C-alpha radius of its last "
+        "fifth.",
     )
-    prepare.add_argument("--out", type=Path, required=True, help="the .pdb file to write")
+    prepare.add_argument("--out", type=Path, required=True, help="The .pdb file to write.")
     prepare.add_argument(
-        "--chains", default="all", help="the chains kept, comma-separated (default all)"
+        "--chains", default="all", help="The chains kept, comma-separated. The default is all."
     )
     prepare.add_argument(
         "--registration",
         type=_registration,
         default=None,
         metavar="FIRST:LAST",
-        help="the residues whose C-alpha centroid is placed on the axis (default every C-alpha)",
+        help="The residues whose C-alpha centroid is placed on the axis. The default is every "
+        "C-alpha.",
     )
     prepare.add_argument(
         "--centroid-z-nm",
         type=float,
         default=0.0,
-        help="where that centroid goes on z, in nm (default 0)",
+        help="Where that centroid goes on z, in nm. The default is 0.",
     )
     prepare.add_argument(
         "--axis",
@@ -281,8 +290,8 @@ def _register_prepare(subparsers: Subparsers) -> None:
         default=None,
         metavar="X,Y,Z",
         help=(
-            "the pore axis in the file's frame, instead of an estimate; write --axis=-X,Y,Z "
-            "where X is negative, since a value starting with '-' reads as an option"
+            "The pore axis in the file's frame, instead of an estimate. Write --axis=-X,Y,Z "
+            "where X is negative, since a value that starts with '-' reads as an option."
         ),
     )
     prepare.set_defaults(handler=_prepare, parser=prepare)

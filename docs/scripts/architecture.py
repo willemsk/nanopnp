@@ -68,11 +68,15 @@ def _stages() -> dict[str, list[tuple[int, str, str]]]:
     tree = ast.parse(STAGES.read_text(encoding="utf-8"))
     found: dict[str, list[tuple[int, str, str]]] = defaultdict(list)
     for node in ast.walk(tree):
-        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+        # Each ``STAGES.register(name, StageEntry(StageDescription(...), "module:attr"))``.
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
             continue
-        if node.func.id != "register" or len(node.args) != 2:
+        if node.func.attr != "register" or len(node.args) != 2:
             continue
-        description, target = node.args
+        entry = node.args[1]
+        if not (isinstance(entry, ast.Call) and len(entry.args) >= 2):
+            continue
+        description, target = entry.args[0], entry.args[1]
         if not (isinstance(description, ast.Call) and isinstance(target, ast.Constant)):
             continue
         number = next((k.value.value for k in description.keywords if k.arg == "number"), None)

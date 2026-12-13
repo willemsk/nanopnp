@@ -20,6 +20,11 @@ it without the flag; a `slow` test always needs `--slow`. CI's nightly run calls
 example 01, while it solves in under 60 s, and example 02's charged ePNP-NS walk; neither carries the marker. Never mark an analytic benchmark `nightly`: it is the test that localises a failure.
 `slow` is different: a `slow` test is measured and recorded, and no push gates it.
 
+`ci` keeps a per-push test out of the push gate, `gate.sh run`, and in CI's pull-request legs
+(§7.6; RUL-p822-2): every test that takes the `browser` fixture carries it (`tier1/conftest.py`),
+and so does a Tier 2 test measured at 15 s or more on four cores, together with any test that shares
+its module fixture, or its cost moves to that test. The commit hook runs no test (RUL-p822-1).
+
 Write a test only where it is in the test scope (`SPECIFICATION.md` §8.2.13 N1): physics and numerics,
 core mechanisms, and the licence and architecture guards. Each entry point keeps a thin smoke test. A
 new test's name or first line says which silent failure it catches, for example

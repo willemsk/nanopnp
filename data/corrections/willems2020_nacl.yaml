@@ -15,14 +15,19 @@
 #
 # All property values are  X(<c>,d) = X0 * fc(cbar) * fw(dbar).
 #
-# !! Four transcription traps, all verified numerically against the check values stated in the
-# !! thesis text. See knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md for the arithmetic.
-#   1. The D/mu wall function uses (dbar + P2), NOT (dbar - P2). Thesis eq. 5.11 prints a minus
+# !! Six transcription traps, all verified numerically against the check values stated in the
+# !! thesis text, numbered as SPECIFICATION.md section 4.6 numbers them. See
+# !! knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md for the arithmetic.
+#   1. The D/mu wall function uses (dbar + P2), NOT (dbar - P2). Thesis eq. 5.23 prints a minus
 #      sign; Table 5.1 prints a plus. The PLUS is correct.
-#   2. mu0 is in units of 1e-8 m^2/(V s), not 1e-4. Table 5.1 misprints the exponent.
-#   3. The viscosity cap above 5.3 M is 1.75e-3 Pa s, not the 1.75e-4 printed in the text.
-#   4. eta0 = 8.904e-4 Pa s. Table 5.2 lists P0 = 0.8904 with a "1e-4" scaling note, which would
+#   2. The wall coefficient P1 is 6.2 1/nm, NOT 62 and NOT 0.62. The ESI, the COMSOL report and
+#      the thesis all give 6.2; the report writes it "0.62e1".
+#   3. mu0 is in units of 1e-8 m^2/(V s), not 1e-4. Table 5.1 misprints the exponent.
+#   4. The viscosity cap above 5.3 M is 1.75e-3 Pa s, not the 1.75e-4 printed in the text.
+#   5. eta0 = 8.904e-4 Pa s. Table 5.2 lists P0 = 0.8904 with a "1e-4" scaling note, which would
 #      give 8.904e-5; the scaling is 1e-3.
+#   6. The permittivity cap at 5.3 M is 42.67, from Gavish's NaCl parameters, which the model
+#      used; the thesis's 42.12 comes from the authors' own Buchner fit, which it did not.
 #
 # PROVENANCE OF THE NUMBERS BELOW
 #   All fit coefficients are taken from the COMSOL model report (npgrid_clya_v8_NaCl_report.mph,
@@ -30,8 +35,9 @@
 #   is the authority: it is what produced the published results. Two coefficients differ by more
 #   than rounding -- rho1 (0.04047 vs 4.06e-2) and rho2 (-6.149e-4 vs -6.39e-4, 3.8% apart).
 #
-#   The ESI writes the wall-function coefficient as "0.62e1", which is 6.2. That notation is the
-#   likely origin of both the "62" and the "0.62" misreadings in circulation.
+#   The COMSOL report writes the wall-function coefficient as "0.62e1", which is 6.2; the ESI, the
+#   report and the thesis all give 6.2 1/nm. The report's notation is the likely origin of both the
+#   "62" and the "0.62" misreadings in circulation.
 
 schema: nanopnp/corrections/v0.5
 name: willems2020_nacl
@@ -143,9 +149,11 @@ ion_wall_function:
   applies_to: [diffusivity, mobility]
   check: "fw(0 nm) = 0.06 ; fw(0.75 nm) = 0.99"
   rationale: >
-    Simakov's original offset of 0.22 nm makes the function negative over the first 0.22 nm from
-    the wall, creating a ~0.2 nm dead zone of near-zero diffusivity. That would drive the current
-    of any pore narrower than ~0.5 nm to zero, which is contradicted by experiment (Rigo 2019).
+    Simakov's original form, 1 - exp(-P1 * (dbar - 0.22)), is negative over the first 0.22 nm
+    from the wall. Pederson et al. clamped it to an arbitrary positive floor, which leaves a dead
+    zone of nearly 0.2 nm with diffusivity orders of magnitude below bulk. That would drive the
+    current of any pore narrower than ~0.5 nm to zero, which is contradicted by experiment (Rigo
+    2019).
     The authors instead assign the full offset to the heavy atom, assuming ion-inaccessible space
     is already excluded by the geometry itself.
 

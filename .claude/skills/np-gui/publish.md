@@ -1,55 +1,40 @@
 # Publish a digest for the author's verdicts
 
-`/np-gui publish <topic> [<r>...]`. The author marks at most 20 picks on a private page, each
-standing for a group of near-identical shots; `collect` reads the marks back. One page per topic; a
-new round republishes to the same URL. A render of a few dozen shots is too many to judge one by
-one, and most of them repeat each other (WP5.15's collect, 11 November 2026).
+Command: `/np-gui publish <topic> [<r>...]`. The author judges each round on a single private page containing at most 4 **feel** cards (whole screens for overall look) and at most 12 **change** cards. Each change card covers one change requiring an author decision: either a **detail** card (the changed region zoomed beside the same region from the earlier round) or a **try** card (an interactive behaviour walked through in steps on a try page). Each card asks one plain question, and `collect` reads the submitted marks back. Each topic uses one page, and subsequent rounds republish to the same URL.
 
-## Choose the picks
+Whole screens differing by only a few pixels are hard to judge, and cards that cite findings by number are hard to read (author feedback from WP8.04's collect, 7 December 2026; REV-8.04-9).
 
-1. **Group.** `uv run python .claude/scripts/gui/digest.py similar <r>/index.json...` prints the
-   groups of light shots whose pictures barely differ: a screen that looks the same in several
-   states is one group. A later render's `index.json` goes after the earlier one's and replaces its
-   shots of the same id.
-2. **Describe.** Split the light shots into batches of about 14 and start one Haiku sub-agent per
-   batch, in one message, with the brief in `describe.md` beside this file. Each writes JSON Lines
-   to `<s>/digest/<topic>/describe/`. The rows are what is visible, not a judgement; check by eye
-   any defect you take into a card.
-3. **Pick.** Choose at most 20, in this order, until each is covered:
-   - each decision of the package a screen shows (the plan's D-rows), once, on its richest state:
-     2WCD over a fixture, the dense screen over the empty one;
-   - each reviewer finding the package fixed, where the fix is visible;
-   - each open review item or reviewer question the author can answer from a picture;
-   - each describer defect you confirmed;
-   - one dark shot of the frame, and dark again only where dark is the question (a menu's edge);
-   - the empty state a new user meets.
+## Choose the cards
 
-   Look at every pick yourself before you write its card.
-4. **Write `<s>/digest/<topic>/picks.json`**: `title`, `lede`, `round`, `groups` (`key`, `title`,
-   `sub`), `decisions` (each D-row's id and a two-word name), and `picks`; `verdicts`, the words a card
-   is marked with, is `["keep", "drop", "change"]` unless given, and a page of layouts to choose among
-   gives `["prefer", "borrow", "reject"]`. Each pick has:
-   - `id`, `group`, `title`, `decisions`;
-   - `why`: one or two sentences on why this shot and not its group's others;
-   - `look`: what to judge in it, naming each fixed finding and each open item it shows, and which
-     part to ignore (a suite still drawn as text);
-   - `stands_for`: shell patterns (`*`, `{a,b}`) for the shots its verdict covers;
-   - `live`, optional: the path of an interactive board published beside the page, which the card
-     links, for a board whose plots are judged by zooming and turning them.
-5. **Build.** `uv run python .claude/scripts/gui/digest.py build <picks.json> <r>/index.json...
-   <s>/gallery/<topic>/` writes `index.html` with the picks' PNGs. It refuses a shot left to no pick,
-   a pick not in the render and more than 20 picks.
+1. **Group.** Run `uv run python .claude/scripts/gui/digest.py similar <r>/index.json...` to print groups of light-theme shots whose images barely differ. Place a later render's `index.json` after an earlier one so it replaces shots with the same id.
+2. **Describe.** Split the light shots into batches of about 14 and start one Haiku sub-agent per batch in a single message, passing the first brief in `describe.md` beside this file. Each sub-agent writes JSON Lines to `<s>/digest/<topic>/describe/`. Treat these rows as observations of what is visible rather than judgements, and verify any defect by eye before promoting it to a card.
+3. **Pick.** Create one card per change that requires a decision, rather than one card per screen. Select changes in this order:
+   - Each decision in the package that appears on a screen (the plan's D-rows).
+   - Each reviewer finding fixed by the package, where the fix is visible.
+   - Each open review item or reviewer question that the author can answer from a screenshot.
+   - Each defect reported by a describer that you confirmed by eye.
+   - The empty state encountered by a new user.
+   - Dark-theme shots only where dark appearance is specifically the question (such as a menu edge).
+
+   Use a `detail` card for a visual change, cropped to the region that changed. Use a `try` card for a behavioural change (such as folding, or tree selection driving the form or dock) when the round includes an interactive page to try (`render.md`, `--try`); without a try page, use a `detail` card of the resulting state. Use `feel` cards for screens on which the round's overall look is judged: include the main layout, and include another layout or viewport size only when that layout or size is the question. Do not create cards for screens without decisions; instead, list their shots in another card's `stands_for` field or under `unjudged` with a reason. Inspect every pick yourself before writing it.
+4. **Write `<s>/digest/<topic>/picks.json`.** Include top-level `title`, `lede`, `round`, `label` (the round name, such as `"Round 2, the tree"`), `earlier` (required whenever any card has a `before` comparison: specify `render`, the path to the earlier round's `index.json` or PNG directory relative to the repository root or absolute, and `label`), `unjudged` (containing `patterns` and `why`), and `picks`. The `verdicts` list defaults to `["keep", "drop", "change"]` unless overridden on the page or card (for instance, `["prefer", "borrow", "reject"]` when choosing among layouts). Each card object contains:
+   - `id`, `kind`, and `shot`: `id` must match `[A-Za-z0-9._-]` and serves as the verdict key. `kind` must be `feel`, `detail`, or `try`. `shot` names the displayed shot, defaulting to `id` when `id` names a shot.
+   - `title`, `question`, and `hint`: `title` gives a short name for the part (*The project tree*). `question` asks one question in the author's own words that can be answered by looking (*Is the count of changed values easy to find?*). `hint` is optional and tells the author what to ignore or where to look. Never include any record identifier (`WB-`, `REV-`, `RUL-`, D-row, critique number, or finding number) in `title`, `question`, `hint`, or a `try` card's `steps`, because the build rejects them.
+   - `record`: Lists the identifiers the card serves (decisions, findings, open items, and the old pick it replaces). The page folds this under *For the record*, and `collect` copies it into the review table.
+   - `region`, `pad`, `before`, and `diff` (for `detail` cards): `region` specifies `[x, y, w, h]` in shot pixels or the name of a bounding box recorded by the renderer (`boxes` in `index.json`: each `data-region`, `dialog`, `menu`, `listbox`, and the parts named by `render_workbench.py`). `pad` defaults to 12 pixels around the region. `before` is optional and specifies `shot` in the earlier render, plus its own `region` if the part moved. `diff` is optional when both crops share the same size and position; it overlays new ink in magenta and lost ink in teal on the after crop.
+   - `link`, `steps`, `shot`, and `region` (for `try` cards): `link` gives the relative path to the try page opened to its starting state (`try/index.html?layout=a`). `steps` lists plain-language sentences for the author to try. `shot` and `region` are optional and show the starting still image.
+   - `stands_for` (optional): Shell patterns (`*`, `{a,b}`) matching all shots covered by this card's verdict.
+   - `live` (optional): Relative path to an interactive board published beside the page when plots must be judged by zooming and rotating. Note the host constraints: the host rejects `%` in any path and serves only listed extensions (including `.json`, `.txt`, `.js`, `.css`, and `.html`, but not `.bin` or extensionless files). Name every board file using `[A-Za-z0-9._-]` and store binary data as base64 text ending in `.b64.txt` (REV-8.01-1).
+5. **Build.** Run `uv run python .claude/scripts/gui/digest.py build <picks.json> <r>/index.json... <s>/gallery/<topic>/`. The command writes `index.html`, `digest.json`, each card's full shot under `shots/`, and under `cards/` each crop, earlier crop, diff image, and whole-screen thumbnail with the part boxed, while deleting crops for cards no longer built. It rejects the build and writes nothing if any shot is uncovered by both cards and `unjudged` patterns, if a shot failed to render, if a shot or box is missing from the render, if a field has an invalid format, if a diff compares crops of unequal sizes, if an identifier appears in author-facing text, or if the build exceeds 4 `feel` cards or 12 `detail` and `try` cards.
+6. **Check the crops.** Start one Haiku sub-agent per batch of about 12 detail cards in a single message, passing the second brief in `describe.md`. If any row indicates that a crop fails to show what its question asks or that `changed` names a different change, adjust `region` and rebuild. Afterwards, inspect every card's crops and thumbnail yourself.
 
 ## Publish
 
-6. Load the `artifact-capabilities` skill and the page guidance (`artifact-design`, or the Artifact
-   tool's `quickstart`). Publish `index.html` with the PNGs through `files` and the `db` capability.
-   Each verdict saves at once to the `verdicts` collection, keyed by the pick's id, with the fields
-   `verdict` (`keep`, `drop` or `change`), `note` and `round`.
-7. The first time, record the URL in `<s>/gallery/<topic>/url`; a later round passes it as `url`
-   and bumps `round`. Print the URL. `/np-ship` puts it under the PR's **Verification**.
+7. Load the `artifact-capabilities` skill and the page guidance (`artifact-design`, or the Artifact tool's `quickstart`). Publish `index.html` alongside `shots/` and `cards/` via `files`, include the interactive try page under `try/` when a card links to it, and enable the `db` capability. Each mark saves immediately to the `verdicts` collection keyed by card `id`, with fields `verdict`, `note`, `pins`, and `round`, where each pin is `{x, y, note}` in the pixel coordinates of the card's shot.
+   - If running as a `/np-carry` helper without an artifact tool, complete step 9, commit, and hand back `PUBLISH`; the main session then performs steps 7 and 8 (`.claude/workflow/helper.md`; RUL-8.06-4).
+8. On the first round, save the published URL in `<s>/gallery/<topic>/url`. On later rounds, pass that URL as `url` and increment `round`. Print the URL; `/np-ship` includes it under **Verification** in the pull request.
+9. Commit the round's `picks.json`, `digest.json`, and the shots shown by its cards under `docs/design/<topic>/round-<n>/` so future rounds can point `earlier` to them once the scratchpad is gone.
 
-The full set, one card per shot, is built only when the author asks for it. Mockups, concept boards
-and choice panels are few enough to publish whole: one card each, with the verdicts `fine` or
-`change` for a mockup, `prefer`, `borrow` or `reject` for a concept board, and `A`, `B`, `either`
-or `neither` for a choice panel, its two variants side by side.
+Build a full set (one card per shot) only when the author explicitly requests one; setting `"full": true` in `picks.json` lifts the card limits. Mockups, concept boards, and choice panels are small enough to publish in full as one `feel` card each under `full`, using `["fine", "change"]` for mockups, `["prefer", "borrow", "reject"]` for concept boards, and `["A", "B", "either", "neither"]` for choice panels showing two variants side by side.
+
+See `docs/design/frame/round-1/cards/` for the worked example of WP8.04's first round rebuilt as cards, using the trial render in `docs/design/trial/renders/` as its `before` reference.

@@ -1,0 +1,2207 @@
+/* The frame, on the project's tokens (docs/design/tokens.css): quiet chrome, one accent, rows of --row. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+#workbench {
+  height: 100vh;
+}
+
+:focus-visible,
+[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: var(--focus-offset);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+kbd {
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-left: 6px;
+}
+
+code {
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+}
+
+/* The grid (WB-65): the suites' bar down the left; the tree, the properties and the views side by side; the
+   bottom panel under the three. A separator is a column or a row of its own. */
+.np-Frame {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 76px var(--np-rail) 4px var(--np-properties) 4px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
+  grid-template-areas:
+    "title title title title title title"
+    "suites rail rsep properties psep views"
+    "suites bsep bsep bsep bsep bsep"
+    "suites bottom bottom bottom bottom bottom";
+}
+
+.np-Frame[data-rail-folded] {
+  grid-template-columns: 76px var(--np-rail) 0 var(--np-properties) 4px minmax(0, 1fr);
+}
+
+/* A properties pane with nothing to set folds away; the views take its width. */
+.np-Frame:has(> [data-region="properties"][data-empty]) {
+  grid-template-columns: 76px var(--np-rail) 4px 0 0 minmax(0, 1fr);
+}
+
+.np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
+  grid-template-columns: 76px var(--np-rail) 0 0 0 minmax(0, 1fr);
+}
+
+.np-Frame > [data-region="properties"][data-empty],
+.np-Frame:has(> [data-region="properties"][data-empty]) > [data-separator="properties_px"] {
+  display: none;
+}
+
+.np-TitleBar {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 0 var(--pad) 0 12px;
+  min-height: 40px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Brand {
+  font-weight: 700;
+  margin-right: 10px;
+}
+
+.np-Project {
+  font-weight: 600;
+}
+
+.np-SuiteName {
+  color: var(--muted);
+}
+
+.np-SuiteName::before {
+  content: "›";
+  margin: 0 6px 0 2px;
+}
+
+.np-Spacer {
+  flex: 1;
+}
+
+.np-ActivityBar {
+  grid-area: suites;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+  padding: 6px 4px;
+  overflow: auto;
+}
+
+.np-SuitesToolbar,
+.np-SuiteGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.np-SuitesToolbar {
+  gap: 10px;
+}
+
+.np-SuiteHead {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-align: center;
+  padding: 4px 0 2px;
+}
+
+.np-Suite {
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  min-height: 44px;
+}
+
+.np-Suite[data-hovered] {
+  background: var(--panel);
+}
+
+.np-Suite[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--sel);
+  border-left-color: var(--accent);
+}
+
+/* Each pane contains what it positions: a hidden status at a long form's foot would otherwise stretch the page past
+   the window, where a choice's list is placed. */
+.np-Rail,
+.np-Properties {
+  position: relative;
+  background: var(--panel);
+  overflow: auto;
+  min-width: 0;
+  padding-bottom: 12px;
+}
+
+.np-Rail {
+  grid-area: rail;
+}
+
+.np-Properties {
+  grid-area: properties;
+}
+
+.np-ViewArea {
+  grid-area: views;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.np-Views {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.np-Views[hidden] {
+  display: none;
+}
+
+.np-PaneHead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 0;
+  padding: 10px 12px 6px;
+}
+
+.np-SubHead {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 12px 12px 4px;
+}
+
+.np-Empty,
+.np-Muted {
+  color: var(--muted);
+}
+
+.np-Empty {
+  margin: 0;
+  padding: 4px 12px;
+}
+
+/* Separators: a line, a target 12 px wide over it (WCAG 2.2 2.5.8), the focus ring when the keys move them.
+   The pane heads' menus size and fold the panes without a drag (2.5.7). */
+.np-Separator {
+  position: relative;
+  z-index: 5;
+  background: var(--line);
+  touch-action: none;
+}
+
+.np-Separator::before {
+  content: "";
+  position: absolute;
+  inset: 0 -4px;
+}
+
+.np-Separator-h::before {
+  inset: -4px 0;
+}
+
+.np-Separator-v {
+  cursor: col-resize;
+}
+
+.np-Separator-h {
+  cursor: row-resize;
+}
+
+.np-Separator[data-separator="rail_px"] {
+  grid-area: rsep;
+}
+
+.np-Separator[data-separator="properties_px"] {
+  grid-area: psep;
+}
+
+.np-Separator[data-separator="bottom_px"] {
+  grid-area: bsep;
+}
+
+.np-Separator:hover,
+.np-Separator:focus-visible {
+  background: var(--accent);
+}
+
+/* Controls */
+.np-Button {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  min-height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-Button[data-hovered] {
+  background: var(--bg);
+}
+
+.np-Button[data-pressed] {
+  background: var(--sel);
+}
+
+.np-Button[data-disabled] {
+  color: var(--muted);
+}
+
+.np-Quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
+.np-Primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+/* The plain button's hover and press fills would put the accent's ink on --bg or --sel, at 1.1:1: a primary keeps
+   its fill and shows them by a ring of its ink inside its edge (WCAG 2.2 1.4.3). */
+.np-Primary[data-hovered],
+.np-Primary[data-pressed] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-ink);
+}
+
+.np-Primary[data-pressed] {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
+.np-Primary[data-disabled] {
+  background: var(--panel);
+  color: var(--muted);
+  border-color: var(--control-edge);
+}
+
+.np-Danger {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.np-Input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  height: 28px;
+  padding: 0 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Numbers and their units in Inter with tabular figures (WB-21); a case path stays in the monospace. */
+.np-Num,
+.np-Number > .np-Input {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The tree */
+.np-Tree {
+  outline: none;
+  padding: 0 4px 8px;
+}
+
+/* Each level is set in by --tree-indent under its parent (WB-83), and a guide line in --tree-guide hangs from the
+   parent's icon down its children: a branch's chevron, its one icon, at 18 px, the chevron's centre in its 24 px
+   slot after the row's 6 px; an item's kind icon at --tree-indent and 41 px, after the slot and the 4 px gap. The
+   rows are flat in the page, each drawing the guide of every level above it, so that the lines run unbroken. */
+.np-Tree {
+  --np-guide-1: 18px;
+  --np-guide-2: calc(var(--tree-indent) + 41px);
+  --np-guide: linear-gradient(var(--tree-guide), var(--tree-guide));
+}
+
+.np-Tree [role="row"] {
+  min-height: var(--row);
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius);
+  border-left: 3px solid transparent;
+  padding-left: calc((var(--tree-item-level, 1) - 1) * var(--tree-indent));
+  background-repeat: no-repeat;
+}
+
+.np-Tree [role="row"][data-level="2"] {
+  background-image: var(--np-guide);
+  background-size: 1px 100%;
+  background-position: var(--np-guide-1) 0;
+}
+
+.np-Tree [role="row"][data-level="3"] {
+  background-image: var(--np-guide), var(--np-guide);
+  background-size:
+    1px 100%,
+    1px 100%;
+  background-position:
+    var(--np-guide-1) 0,
+    var(--np-guide-2) 0;
+}
+
+.np-Tree [role="row"][data-hovered] {
+  background-color: var(--bg);
+}
+
+.np-Tree [role="row"][data-selected] {
+  background-color: var(--sel);
+  border-left-color: var(--accent);
+}
+
+.np-Row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0 8px 0 6px;
+}
+
+.np-RowHead {
+  font-weight: 600;
+}
+
+.np-RowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.np-Count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-Chevron {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+
+[data-expanded] .np-Chevron > span {
+  transform: rotate(90deg);
+}
+
+/* A branch's add, at the right of its count: *New study* at the head of Studies. */
+.np-HeadAdd {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  margin-left: 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.np-HeadAdd[data-hovered] {
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+/* The chevron's place in a row with nothing under it. */
+.np-ChevronSlot {
+  width: 24px;
+  flex: none;
+}
+
+.np-Mark {
+  color: var(--changed);
+}
+
+.np-Refused,
+.np-Refusal {
+  color: var(--err);
+}
+
+.np-Actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+.np-LogFilter .np-Select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+}
+
+.np-Recent,
+.np-Folders,
+.np-Problems,
+.np-Log {
+  list-style: none;
+  margin: 0;
+  padding: 0 12px;
+}
+
+/* The form */
+.np-Field {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px;
+}
+
+.np-Label {
+  font-size: var(--text-sm);
+  display: flex;
+  gap: 6px;
+}
+
+.np-FieldControl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A file field: its name, cut short with an ellipsis, then its two buttons; they wrap in a narrow pane. */
+.np-File {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap);
+  flex: 1;
+  min-width: 0;
+}
+
+/* A file's buttons keep their words on one line, and wrap as wholes under the name (WB-82). */
+.np-File > .np-Button {
+  flex: none;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.np-FileName {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-Number,
+.np-Text {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  flex: 1;
+  min-width: 0;
+}
+
+/* A field's box takes the pane's width, never its own default size: it stays inside a narrow pane. */
+.np-Number > .np-Input,
+.np-Text > .np-Input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+}
+
+.np-Unit {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  min-width: 1.5em;
+  white-space: nowrap;
+}
+
+.np-Default,
+.np-Help {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.np-Refusal {
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.np-Switch {
+  /* The hidden input is placed in the label, so that focusing it scrolls the pane, never the page. */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-Switch-track {
+  width: 26px;
+  height: 14px;
+  border-radius: 7px;
+  border: 1px solid var(--control-edge);
+  background: var(--bg);
+}
+
+.np-Switch[data-selected] .np-Switch-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* The bottom panel */
+.np-Bottom {
+  grid-area: bottom;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-size: var(--text-sm);
+}
+
+.np-StatusLine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 6px;
+  min-height: 30px;
+}
+
+.np-BottomTabs {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.np-TabList {
+  display: flex;
+  gap: 2px;
+  padding: 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Tab {
+  padding: 4px 10px;
+  border-bottom: 2px solid transparent;
+  cursor: default;
+}
+
+.np-Tab[data-selected] {
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-TabPanel {
+  overflow: auto;
+  flex: 1;
+  padding: 4px 0;
+}
+
+.np-Table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.np-Table th,
+.np-Table td {
+  text-align: left;
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-GroupRow {
+  background: var(--bg);
+}
+
+/* Dialogs, the palette, popovers */
+.np-Overlay {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.25);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 72px;
+  z-index: 100;
+}
+
+.np-Palette,
+.np-Sheet,
+.np-Ask {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.np-Palette {
+  width: min(560px, 90vw);
+}
+
+.np-Sheet {
+  width: min(720px, 92vw);
+}
+
+.np-Ask {
+  width: min(520px, 92vw);
+}
+
+.np-Dialog {
+  outline: none;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.np-DialogHead,
+.np-DialogActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.np-DialogActions {
+  justify-content: flex-end;
+}
+
+.np-Why {
+  margin: 0 auto 0 0;
+  font-size: var(--text-sm);
+}
+
+.np-DialogTitle {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+/* The palette scrolls as a whole, its search held at the top: a list that scrolled alone would be a region the
+   keyboard cannot reach, as the list's focus is virtual and stays in the search. */
+.np-PaletteSearch {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+.np-PaletteList {
+  outline: none;
+}
+
+.np-PaletteItem {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 4px 8px;
+  border-radius: var(--radius);
+  border-left: 3px solid transparent;
+}
+
+.np-PaletteItem[data-focused] {
+  background: var(--sel);
+  border-left-color: var(--accent);
+}
+
+.np-PaletteItem[data-disabled] {
+  color: var(--muted);
+}
+
+/* A group's heading stands at the list's edge, and its commands a level in under it, with the tree's guide line
+   hanging from the heading (WB-83, WB-86; the author's round-1 mark): the indent shows what belongs to the group. */
+.np-PaletteHead {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--muted);
+  padding: 8px 8px 2px calc(3px + 8px);
+}
+
+.np-PaletteSection .np-PaletteItem {
+  position: relative;
+  margin-left: var(--tree-indent);
+}
+
+.np-PaletteSection .np-PaletteItem::before {
+  content: "";
+  position: absolute;
+  left: calc(3px + 8px + 4px - var(--tree-indent));
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--tree-guide);
+}
+
+.np-PaletteItem mark {
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+/* A long list scrolls within the room the popover is given: past it, its options stood over the button that
+   opened it, and the press's release chose one. */
+.np-Popover {
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.np-Option {
+  padding: 4px 10px;
+  border-left: 3px solid transparent;
+}
+
+.np-Option[data-focused] {
+  background: var(--sel);
+}
+
+/* The value a choice holds is marked by a bar on its left, which its fill alone does not tell apart (1.4.11). */
+.np-Option[data-selected] {
+  border-left-color: var(--accent);
+}
+
+.np-Glossary {
+  margin: 0;
+}
+
+.np-Glossary dt {
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+.np-Glossary dd {
+  margin: 0 0 0 12px;
+}
+
+/* A suite's tool: its title above its form's sections, so that a section is not read as a second tool. */
+.np-ToolHead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 14px 12px 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+/* A dialog's path field: its label above the field, as the form's labels are. */
+.np-Ask .np-Text {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.np-Ask .np-Text > .np-Input {
+  flex: none;
+  width: 100%;
+}
+
+/* A dialog's labels beside their boxes, in one column of labels: *New study*'s name and models. */
+.np-Pairs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.np-Pairs > .np-Beside,
+.np-Ask .np-Pairs > .np-Text.np-Beside {
+  display: contents;
+}
+
+.np-Pairs > .np-Beside > .np-SelectButton,
+.np-Ask .np-Pairs > .np-Text.np-Beside > .np-Input {
+  width: 100%;
+  justify-content: space-between;
+}
+
+/* The title bar's menus and the changed count (WB-03, WB-09, WB-28). */
+.np-Menus {
+  display: flex;
+  gap: 2px;
+}
+
+.np-MenuButton {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  min-height: 28px;
+  padding: 0 8px;
+}
+
+.np-MenuButton[data-hovered],
+.np-MenuButton[aria-expanded="true"] {
+  background: var(--bg);
+  border-color: var(--line);
+}
+
+.np-Menu {
+  outline: none;
+  padding: 4px;
+  min-width: 260px;
+}
+
+.np-MenuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  outline: none;
+}
+
+.np-MenuItem[data-focused] {
+  background: var(--sel);
+}
+
+/* The tint alone is 1.2:1 on the menu; the keys' focus takes the ring every control has (WCAG 2.2 1.4.11). */
+.np-MenuItem[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.np-MenuItem[data-disabled] {
+  color: var(--muted);
+}
+
+.np-MenuSeparator {
+  height: 1px;
+  background: var(--line);
+  margin: 4px 0;
+}
+
+.np-Where {
+  margin-left: 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+.np-Changed .np-Mark {
+  font-size: var(--text-xs);
+}
+
+.np-IconButton {
+  min-width: var(--icon-button);
+  justify-content: center;
+  padding: 0;
+}
+
+/* A side pane's head: its title, then its menu at the right. */
+.np-PaneHeadRow {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+}
+
+.np-PaneHeadRow > .np-PaneHead {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The rail: each item with its kind's icon; the open one in bold with an accent edge. */
+.np-KindIcon {
+  flex: none;
+  color: var(--muted);
+}
+
+.np-Row[data-open] .np-RowLabel {
+  font-weight: 600;
+}
+
+.np-Row[data-open] {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* The folded rail: a strip of the kinds' icons with their counts and states (WB-39). */
+.np-FoldedRail {
+  grid-area: rail;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+.np-FoldedButton {
+  position: relative;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  width: 36px;
+  min-height: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.np-FoldedButton[data-hovered] {
+  background: var(--bg);
+}
+
+.np-FoldedState {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 9px;
+}
+
+/* A branch's count: a muted figure under its icon, never drawn like a state's coloured mark (WB-68). */
+.np-FoldedCount {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.np-Tooltip {
+  background: var(--ink);
+  color: var(--panel);
+  font-size: var(--text-xs);
+  padding: 3px 8px;
+  border-radius: var(--radius);
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.np-ItemHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+/* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */
+.lm-DockPanel-tabBar:not([data-active-area]) .lm-TabBar-tab.lm-mod-current {
+  border-top-color: var(--control-edge);
+}
+
+.np-View[data-active] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.np-Follows {
+  margin: 0;
+  padding: 0 12px 4px;
+  font-size: var(--text-sm);
+}
+
+/* The start, in the view area. */
+.np-StartPage {
+  flex: 1;
+  overflow: auto;
+  padding: 40px 48px;
+}
+
+.np-StartHead {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+
+.np-StartColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 420px));
+  gap: 40px;
+}
+
+/* A title over the start's boxes stands at their border, the box's own edge (WB-86; the author's round-1 mark). */
+.np-StartColumns .np-SubHead {
+  margin-left: 0;
+}
+
+.np-StartList {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.np-StartAction {
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  display: grid;
+  gap: 2px;
+}
+
+.np-StartAction[data-hovered] {
+  border-color: var(--accent);
+}
+
+.np-StartAction[data-primary] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+  padding: 12px 14px;
+}
+
+.np-StartAction:not([data-primary]) {
+  background: transparent;
+}
+
+.np-StartTitle {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.np-StartAction:not([data-primary]) .np-StartTitle {
+  font-weight: 500;
+}
+
+.np-LaterPhase,
+.np-Banner {
+  border-left: 3px solid var(--info);
+  background: var(--panel);
+  padding: 8px 12px;
+  margin: 0;
+}
+
+/* A path on one line keeps its tail, the folder's name: the ellipsis takes the start. */
+.np-Path {
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+  min-width: 0;
+}
+
+.np-Path > bdi {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.np-RecentProject[data-chosen],
+.np-Folders .np-Button[data-chosen] {
+  background: var(--sel);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+/* A suite not moved yet: a banner across the view area, the command copyable. */
+.np-Banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Banner p {
+  margin: 0;
+}
+
+.np-Copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.np-Copy code {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+/* A long name in a table, as a case path, on one line: cut with an ellipsis, whole in its tooltip, its copy beside it
+   (WB-84). The changed values' table keeps the path's column to a share of its width. */
+.np-ChangeTable {
+  table-layout: fixed;
+}
+
+.np-ChangeTable th:nth-child(1) {
+  width: 22%;
+}
+
+.np-ChangeTable th:nth-child(2) {
+  width: 34%;
+}
+
+.np-ChangeTable th:nth-child(5) {
+  width: calc(var(--icon-button) + 24px);
+}
+
+.np-NameLine {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.np-Name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The bottom panel's states, words and links. */
+.np-State {
+  white-space: nowrap;
+}
+
+.np-State[data-tone="ok"] {
+  color: var(--ok);
+}
+
+.np-State[data-tone="info"] {
+  color: var(--info);
+}
+
+.np-State[data-tone="err"] {
+  color: var(--err);
+}
+
+.np-State[data-tone="muted"] {
+  color: var(--muted);
+}
+
+.np-Summary {
+  display: inline-flex;
+  gap: 10px;
+}
+
+.np-StatusLine .np-TabList {
+  border-bottom: none;
+  padding: 0;
+}
+
+.np-BottomTabs > .np-StatusLine {
+  border-bottom: 1px solid var(--line);
+}
+
+.np-Badge {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--err);
+  color: var(--panel);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.np-Link {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  min-height: 24px;
+}
+
+.np-Problems li {
+  padding: 2px 0;
+}
+
+/* A problem's message hangs under its first line, clear of the cross. */
+.np-Problems li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 6px;
+}
+
+.np-ProblemText > * + * {
+  margin-left: 8px;
+}
+
+.np-Segmented {
+  display: inline-flex;
+  gap: 2px;
+  margin: 4px 12px;
+}
+
+.np-Segment {
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  min-height: 24px;
+  padding: 0 10px;
+}
+
+.np-Segment[data-selected] {
+  background: var(--sel);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-ChangeHead {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 6px 12px 2px;
+}
+
+/* The list's rows share their columns across the items, so the values and defaults line up. */
+.np-ChangeList {
+  display: grid;
+  grid-template-columns: 16px repeat(3, max-content) 1fr;
+  column-gap: 16px;
+  align-items: baseline;
+  padding: 0 12px;
+}
+
+.np-ChangeList > section,
+.np-ChangeRows,
+.np-ChangeRows > .np-ChangeRow {
+  display: contents;
+}
+
+.np-ChangeList .np-ChangeHead,
+.np-ChangeList p.np-ChangeRow {
+  grid-column: 1 / -1;
+  margin: 6px 0 2px;
+}
+
+.np-ChangeList .np-Link,
+.np-ChangeList .np-Button {
+  justify-self: start;
+}
+
+/* The dialogs' fields and choices. */
+.np-Stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.np-Browse .np-Folders {
+  max-height: 180px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-top: 4px;
+}
+
+.np-Folders li.np-Muted {
+  padding: 4px 8px;
+}
+
+.np-Flush {
+  margin-left: 0;
+}
+
+.np-Radios {
+  display: grid;
+  gap: 6px;
+}
+
+.np-Radio {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  column-gap: 8px;
+}
+
+.np-Radio::before {
+  content: "";
+  grid-row: 1 / span 2;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1px solid var(--control-edge);
+  border-radius: 50%;
+}
+
+/* The chosen radio is a filled dot; the focus ring stays apart from it. */
+.np-Radio[data-selected]::before {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 3.5px, transparent 4px);
+}
+
+.np-Radio[data-focus-visible]::before {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.np-Radio > .np-Help {
+  grid-column: 2;
+}
+
+.np-Ask .np-Switch {
+  align-items: flex-start;
+}
+
+.np-Ask .np-Switch .np-Help {
+  display: block;
+}
+
+/* The settings and the help: sections on the left, their content on the right (WB-37). */
+.np-SettingsSheet {
+  width: min(960px, 94vw);
+  height: min(720px, 86vh);
+  overflow: hidden;
+  display: flex;
+}
+
+/* The help's height follows its section, up to the settings' height. */
+.np-HelpSheet {
+  height: auto;
+  max-height: min(720px, 86vh);
+}
+
+.np-SettingsDialog {
+  flex: 1;
+  min-height: 0;
+}
+
+.np-SettingsBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.np-SettingsNav {
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+  overflow: auto;
+}
+
+.np-SettingsNav ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.np-NavItem {
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 10px;
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.np-NavItem[aria-current] {
+  background: var(--sel);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-SettingsBody > .np-SheetBody {
+  overflow: auto;
+  min-height: 0;
+  padding-right: 8px;
+}
+
+.np-SectionHead {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin: 4px 0 8px;
+}
+
+.np-SettingsSection + .np-SettingsSection {
+  margin-top: 20px;
+}
+
+.np-Field-inline {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  column-gap: 24px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-FieldText {
+  display: grid;
+  gap: 2px;
+}
+
+.np-Field-inline .np-Label {
+  font-weight: 600;
+}
+
+/* A table in the settings or the help starts at its section's title: its first column has no inset (WB-86). */
+.np-SheetBody .np-Table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+/* The keys' actions sit beside the chord: the command's column takes the table's spare width. */
+.np-KeyTable th:first-child {
+  width: 100%;
+}
+
+.np-KeyTable td:nth-child(2),
+.np-KeyActions {
+  white-space: nowrap;
+}
+
+.np-KeyActions > * + * {
+  margin-left: 4px;
+}
+
+.np-KeyActions > * {
+  vertical-align: middle;
+}
+
+.np-SheetBody a {
+  color: var(--accent);
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+
+.np-Steps {
+  padding-left: 20px;
+}
+
+.np-Steps li {
+  margin: 4px 0;
+}
+
+.np-ViewArea[data-docked] > .np-StartPage {
+  flex: none;
+  max-height: 55%;
+  border-bottom: 1px solid var(--line);
+}
+
+/* A glossary marker (WB-72): the word as the sentence reads it, a dotted underline, the help's glossary on a press. */
+/* The padding makes the marker a target of 24 px in height (WCAG 2.2 2.5.8), the margin keeps the line's height. */
+.np-Term {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  margin: -4px 0;
+  /* A short term, as pKa, is still 24 px wide (WCAG 2.2 2.5.8). */
+  min-width: 24px;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+.np-Term:hover {
+  color: var(--accent);
+}
+
+.np-Term:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* The entry a marker opened the glossary at. */
+.np-Glossary .np-At {
+  border-left: 2px solid var(--accent);
+  padding-left: 8px;
+}
+
+/* The changed values' filter: the line a filtered pane opens with, and the list's toggle, pressed while it holds. */
+.np-FilterNote {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--control-edge);
+}
+
+.np-FilterNote > :last-child {
+  margin-left: auto;
+}
+
+.np-FilterToggle {
+  margin: 4px 0 4px 12px;
+}
+
+.np-FilterToggle[data-selected] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* The stacked frame, below 960 px wide (WB-73; WCAG 2.2 1.4.10): one column, the title bar, the suites as a row,
+   the tree, the properties, the views at a height of their own and the bottom panel; the page scrolls down and
+   nothing lies past its right edge. Last, so that it overrides the rules above; each grid selector is repeated
+   to match the specificity of the one it overrides. */
+@media (width < 960px) {
+  body {
+    overflow: auto;
+  }
+
+  #workbench {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .np-Frame,
+  .np-Frame[data-rail-folded],
+  .np-Frame:has(> [data-region="properties"][data-empty]),
+  .np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
+    height: auto;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto max(480px, 85vh) 4px var(--np-bottom);
+    grid-template-areas: "title" "suites" "rail" "properties" "views" "bsep" "bottom";
+  }
+
+  .np-Separator[data-separator="rail_px"],
+  .np-Separator[data-separator="properties_px"] {
+    display: none;
+  }
+
+  .np-TitleBar {
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+
+  .np-ActivityBar {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .np-SuitesToolbar,
+  .np-SuiteGroup {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .np-Rail,
+  .np-Properties,
+  .np-FoldedRail {
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .np-FoldedRail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 4px 6px;
+  }
+
+  .np-StatusLine {
+    flex-wrap: wrap;
+  }
+}
+
+/* The notices: at the foot of the view area, above the bottom panel, each with its link and its close */
+.np-Notices {
+  position: fixed;
+  right: 16px;
+  bottom: 48px;
+  z-index: 50;
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.np-Notices ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.np-Notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  font-size: var(--text-sm);
+}
+
+.np-NoticeText {
+  flex: 1;
+}
+
+.np-NoticeClose {
+  color: inherit;
+}
+
+/* A served form's parts (WB-42, WB-47): a field held with its reason, a hint under its box, a value set aside,
+   a refusal that only warns, a note, and a table of rows in one box. */
+.np-Hint,
+.np-Held,
+.np-Aside {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin: 0;
+}
+
+.np-Held {
+  font-style: italic;
+}
+
+.np-Field[data-held] .np-Label {
+  color: var(--muted);
+}
+
+.np-OptionHeld {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-Option[data-disabled] {
+  color: var(--muted);
+}
+
+.np-Refusal[data-tone="preview"] {
+  color: var(--warn);
+}
+
+.np-Math[data-error] {
+  color: var(--err);
+  font-family: var(--font-num);
+}
+
+.np-FormNote {
+  display: flex;
+  gap: 8px;
+  margin: 6px 12px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--info);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.np-FormNote[data-tone="warning"] {
+  border-left-color: var(--warn);
+}
+
+.np-FormNote[data-tone="error"] {
+  border-left-color: var(--err);
+}
+
+.np-FormNoteMark {
+  color: var(--info);
+}
+
+.np-FormNote[data-tone="warning"] .np-FormNoteMark {
+  color: var(--warn);
+}
+
+.np-FormNote[data-tone="error"] .np-FormNoteMark {
+  color: var(--err);
+}
+
+.np-FormNoteBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.np-FormNoteTitle {
+  margin: 0;
+  font-weight: 600;
+}
+
+.np-FormNoteLine {
+  margin: 2px 0 0;
+}
+
+.np-FormNoteList {
+  margin: 2px 0 0;
+  padding-left: 18px;
+}
+
+.np-FormNote .np-Actions {
+  padding: 6px 0 0;
+}
+
+.np-FormNoteDetail {
+  margin: 4px 0 0;
+}
+
+.np-FormNoteDetail > summary {
+  min-height: 24px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.np-FormNoteDetail > .np-FormNoteLine {
+  color: var(--muted);
+}
+
+.np-FormNote .np-Actions > .np-Link {
+  align-self: center;
+}
+
+.np-FormTable {
+  margin: 6px 12px;
+}
+
+.np-TableTitle {
+  margin: 0 0 4px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.np-TableBox {
+  display: grid;
+  grid-template-columns: var(--np-tracks, minmax(0, 1fr));
+  column-gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.np-FormTable [hidden] {
+  display: none;
+}
+
+/* A table that folds: its title a button with the tree's chevron, its rows' count beside it while folded. */
+.np-TableFold {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--icon-button);
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-TableFold[data-hovered] {
+  background: var(--bg);
+}
+
+.np-TableFold[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.np-TableCount {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* The heads and every row share the box's columns, so that a column's cells stand one under another. */
+.np-TableHeads,
+.np-TableRows,
+.np-TableRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.np-TableHeads,
+.np-TableRow {
+  row-gap: 2px;
+  padding: 4px 6px;
+}
+
+.np-TableHeads {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--line);
+}
+
+.np-TableRows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.np-TableRow:nth-child(even) {
+  background: var(--bg);
+}
+
+.np-TableRow[data-pressed] {
+  background: var(--sel);
+}
+
+/* A cell's words, boxes and choices stay inside it, never under the next cell or past the table's edge. */
+.np-TableCell {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A row's label, in a table of several fields, and its sentences take the row's width. */
+.np-TableSpan {
+  grid-column: 1 / -1;
+}
+
+.np-TableFirst {
+  align-self: start;
+}
+
+/* A row of several fields is a small form: its label beside its first field, then the others, each after its
+   column's head, on a line that wraps, its actions at the line's end. */
+.np-TableRow.np-TableStack {
+  row-gap: 4px;
+}
+
+.np-TableStack .np-TableFirst {
+  align-self: center;
+}
+
+.np-TableMore {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.np-TablePart {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-TableKey {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-TablePart .np-Number > .np-Input,
+.np-TablePart .np-Text > .np-Input {
+  flex: none;
+  width: 4.5em;
+}
+
+/* The first field of a row of several keeps its own width: its box 7em, its choice its value. */
+.np-TableStack .np-TableCell .np-Text > .np-Input,
+.np-TableStack .np-TableCell .np-Number > .np-Input {
+  flex: none;
+  width: 7em;
+}
+
+/* A row's label breaks inside a word only where the word alone is wider than its column. */
+.np-TableStack .np-TableLabel {
+  overflow-wrap: break-word;
+}
+
+/* A field in a table's cell keeps its box, its mark and its reset on one line. */
+.np-TableCell .np-FieldControl {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.np-TableCell .np-Number,
+.np-TableCell .np-Text {
+  min-width: 0;
+}
+
+.np-TableCell .np-Number > .np-Input,
+.np-TableCell .np-Text > .np-Input {
+  min-width: 2.5em;
+}
+
+.np-TableCell .np-Select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A choice in a cell keeps its value on one line, cut short where the cell is narrower; its list shows it whole. */
+.np-TableCell .np-SelectButton {
+  max-width: 100%;
+  min-width: 0;
+  text-align: start;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+.np-TableCell .np-SelectButton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A switch in a cell is the switch alone, its column's head naming it; its target keeps 24 px. */
+.np-Field-compact .np-SwitchWord {
+  display: none;
+}
+
+.np-Field-compact .np-Switch {
+  min-height: 24px;
+  min-width: 26px;
+}
+
+.np-TableLabel {
+  overflow-wrap: anywhere;
+}
+
+.np-TableToggle {
+  display: block;
+  width: 100%;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 2px 4px;
+  min-height: var(--target-min, 24px);
+}
+
+.np-TableToggle[data-selected] {
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.np-TableToggle[data-focus-visible] {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: var(--focus-offset, 1px);
+}
+
+/* A toggle's sentences stand in line with its words, inside its border and padding. */
+.np-TableRow[data-toggle] .np-TableLines {
+  padding-inline-start: 5px;
+}
+
+.np-TableLine {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-TableActions .np-Actions {
+  padding: 0;
+}
+
+.np-Field-compact {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+
+/* A field's label beside its control where the form is wide enough; the words under them take its width. */
+.np-Form {
+  container-type: inline-size;
+}
+
+.np-FieldHead {
+  display: grid;
+  gap: 4px;
+}
+
+@container (min-width: 220px) {
+  .np-FieldHead {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: 8px;
+    align-items: center;
+  }
+
+  /* A label beside its box: its changed mark stands at the column's end, centred on the box's line. */
+  .np-FieldHead > .np-Label {
+    align-items: center;
+  }
+
+  .np-FieldHead > .np-Label > .np-Mark {
+    margin-left: auto;
+  }
+}
+
+.np-FieldHead > .np-FieldControl {
+  min-width: 0;
+}
+
+.np-FieldHead .np-Select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.np-FieldHead .np-SelectButton {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.np-FieldHead .np-SelectButton > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An icon alone as a button, as a field's reset or a row's small action: a target of --icon-button (WB-82). */
+.np-IconButton {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-button);
+  min-width: var(--icon-button);
+  height: var(--icon-button);
+  min-height: var(--icon-button);
+  padding: 0;
+  flex: none;
+  color: var(--muted);
+}
+
+.np-IconButton[data-hovered],
+.np-IconButton[data-focus-visible] {
+  color: var(--ink);
+}
+
+.np-ResetSlot {
+  display: inline-block;
+  width: var(--icon-button);
+  flex: none;
+}
+
+/* Lucide's icons, set as inline SVG in the text's colour. */
+.np-Icon,
+.np-KindIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* A tool's row under its item in the tree (WB-75, WB-83): lighter than the item's, its title alone under the item's
+   name, a level further in, the tree's guide line hanging from the item's icon. */
+.np-ToolRow {
+  position: relative;
+  align-self: stretch;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.np-Tree [role="row"][data-selected] .np-ToolRow {
+  color: var(--ink);
+}
+
+/* A served tool's state on its row (WB-41): its glyph right of the title, and a bar along the row's foot while it
+   builds, which stands still under reduced motion. */
+.np-ToolState {
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: var(--text-xs);
+}
+
+.np-ToolState[data-state="built"] {
+  color: var(--ok);
+}
+
+.np-ToolState[data-state="blocked"] {
+  color: var(--err);
+}
+
+.np-ToolState[data-state="building"] {
+  color: var(--accent);
+}
+
+.np-ToolBar {
+  position: absolute;
+  left: 24px;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: np-tool-bar 1.2s linear infinite;
+}
+
+@keyframes np-tool-bar {
+  from {
+    background-position: -50% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-ToolBar {
+    animation: none;
+    background: var(--accent);
+  }
+}
+
+.np-ActionSlot {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
