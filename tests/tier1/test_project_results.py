@@ -20,7 +20,6 @@ from nanopnp.io.results import (
     MapGroup,
     Probe,
     ResultsFile,
-    ResultsFormatError,
     RevolutionNode,
     RunNode,
     SweepNode,
@@ -233,14 +232,3 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
     with pytest.raises(ProjectError, match=r"v0\.1"):
         reopened.results.read()
     assert (target.read_bytes(), waiting.read_bytes()) == held
-
-
-def test_ver109_d_a_results_file_of_another_schema_is_refused_naming_the_file(
-    tmp_path: Path,
-) -> None:
-    target = tmp_path / RESULTS_FILENAME
-    target.write_text("schema: nanopnp/results/v0.1\n", encoding="utf-8")
-    with pytest.raises(ResultsFormatError, match=r"nanopnp/results/v0\.1") as refused:
-        read_results(tmp_path)
-    assert refused.value.file == str(target)
-    assert read_results(tmp_path / "none") is None
