@@ -23,4 +23,7 @@ group header keeps the points apart from the study's runs.
 as `QueuePlaces` keeps the places; that moves no ruling. A cap or a fold of the points would move RUL-8.10-7, which
 lists each point the queue holds.
 
+**Ruled** (RUL-P8.4-16, 13 December 2026): a sweep's points fold under its row, each a row when unfolded, so the
+fold no longer waits on a ruling.
+
 **Moved** (RUL-P8.4-11, 13 December 2026): WP8.28, Study's runs and graph, where the workbench audit of that day repeats it ([the ledger](../../plans/phase-8/audit-ledger.md)).

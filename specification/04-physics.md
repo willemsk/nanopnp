@@ -319,7 +319,8 @@ averaged net charge at a pH, in units of e, is
 
 with `A` and `B` the frame's groups of PROPKA's acid and base types (`charge/protonation.py`'s
 `ACID_GROUPS` and `BASE_GROUPS`), less every group whose state the user pinned or whose charge an edit
-changed (FR-38). Each group titrates independently, its pKa held at the frame's value. The charge of
+changed (FR-38), and less every group of a residue whose charge step 3 did not set from its pKa in that
+frame (the protonation table's `unapplied`). Each group titrates independently, its pKa held at the frame's value. The charge of
 the frame's other atoms and of the groups left out is
 `Q_f^fix = Q_net,f − Σ_{g ∈ B} [pH₀ < pK_{g,f}] + Σ_{g ∈ A} [pH₀ ≥ pK_{g,f}]`, with `[·]` one where its
 condition holds and zero elsewhere. Rounding each group's fraction to its nearer state, an acid at
