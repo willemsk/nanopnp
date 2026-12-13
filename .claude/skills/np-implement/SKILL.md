@@ -6,8 +6,6 @@ argument-hint: "[wp n]"
 
 # Implement: `$ARGUMENTS`
 
-1. An argument other than `wp <n>` (`54` or `5.01`) or none: print `Usage: /np-implement [wp n]` and stop.
-2. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
-3. Read the level's file beside this one, `${CLAUDE_SKILL_DIR}/wp.md`, and follow it. `wp <n>`
-   names the package; with no argument, *The package's PR and branch* of
-   `.claude/workflow/package.md`, which the core sends you to, finds it.
+1. If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01`), print `Usage: /np-implement [wp n]` and stop.
+2. Read the workflow core at `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
+3. Read `${CLAUDE_SKILL_DIR}/wp.md` beside this file and follow its instructions. If `wp <n>` is provided, it names the package; otherwise, locate the package using *The package's PR and branch* in `.claude/workflow/package.md` as directed by the core.

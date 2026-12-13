@@ -6,166 +6,91 @@ argument-hint: "wp n"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4), on Sonnet 5.5 at medium effort (§8.2.56 BF1); on
-another model, say so in the first reply, since every turn rereads this context, and go on. Helpers
-do each step and commit; this session asks the author, starts the helpers and the agents they ask
-for, runs the hunt, lands, and keeps the task list. It
-edits and commits nothing itself; `just land` commits its measures line (RUL-p771-1). What a helper
-hands back is in `.claude/workflow/helper.md`. `/np-plan`, `/np-implement` and `/np-ship` stay the
-way back.
+This is the package's main session (§8.4.4), running on Sonnet 5.5 at medium effort (§8.2.56 BF1); if it runs on another model, state that in the first reply (because every turn re-reads this context) and continue. Helpers perform each step and commit, while this session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and maintains the task list. This session edits and commits nothing directly, except for the measures line committed by `just land` (RUL-p771-1). Hand-back formats are defined in `.claude/workflow/helper.md`. `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
-An argument other than `wp <n>` (`54` or `5.01`): print `Usage: /np-carry wp n` and stop.
+If `$ARGUMENTS` is not of the form `wp <n>` (such as `54` or `5.01`), print `Usage: /np-carry wp n` and stop.
 
-Read `package.md`, `${CLAUDE_SKILL_DIR}/../../workflow/package.md`, the *Position* of the stream's page,
-`docs/plans/phase-<p>/current.md`, and the package's entry in its phase plan. A package absent from
-it, or **Provisional**, needs `/np-plan amend <phase>` first: stop.
+Read `package.md` (`${CLAUDE_SKILL_DIR}/../../workflow/package.md`), the *Position* section of the stream's page (`docs/plans/phase-<p>/current.md`), and the package's entry in its phase plan. If the package is absent from the phase plan or marked **Provisional**, `/np-plan amend <phase>` is needed first: stop.
 
 ## 2. The stage
 
-Find the package's PR and branch as `package.md` says. Read the stage from `main`, the plan's PR, the
-branch's commit subjects, the plan's ticks and the hand-off note,
-`docs/plans/phase-<p>/wp<n>-handoff.md`:
+Find the package's PR and branch as `package.md` specifies. Determine the stage from `main`, the plan's PR, the branch's commit subjects, the plan's ticks, and the hand-off note (`docs/plans/phase-<p>/wp<n>-handoff.md`):
 
-| The branch and `main` show | Stage |
+| What the branch and `main` show | Stage |
 |---|---|
-| no plan, or only `docs: WP<n> plan draft` | plan; a plan's hand-off note goes on from its **Next** |
-| `docs: WP<n> implementation plan`, the plan's PR open | approval: the author merges the plan's PR |
-| the plan on `main`, no item ticked | implement, the branch restarted from `origin/main` (§4, `DONE`) |
-| an item unticked | implement, from the first unticked item |
-| every item ticked, the package's PR open | ship |
-| the package's PR merged | after the merge |
+| No plan exists, or only `docs: WP<n> plan draft` exists | Plan (a planning hand-off note resumes from its **Next**) |
+| `docs: WP<n> implementation plan` exists and the plan's PR is open | Approval (the author merges the plan's PR) |
+| The plan is on `main` and no item is ticked | Implement (the branch is restarted from `origin/main`; see §4, `DONE`) |
+| An item is unticked | Implement (resume from the first unticked item) |
+| Every item is ticked and the package's PR is open | Ship |
+| The package's PR is merged | After the merge |
 
-With neither a PR nor a plan, the stage is plan: ask for no branch. On `main`, switch to this
-session's development branch; with none, stop and ask. On resuming, first take each agent worktree
-left by a cut-short helper as *Take its commits* says, but a lane's while a lane item is the first
-unticked one, which `lanes-build.md` *The fan-out* step 1 takes; leave one whose commits are not
-this package's, and tell the author of it.
+If neither a PR nor a plan exists, the stage is plan: do not ask for a branch. If on `main`, switch to this session's development branch; if none exists, stop and ask. On resuming, first take each agent worktree left by an interrupted helper as *Take its commits* specifies, except for a lane worktree while a lane item is the first unticked item (which `lanes-build.md` *The fan-out* step 1 takes); leave untouched any worktree whose commits do not belong to this package, and inform the author about it.
 
-**The task list** (RUL-p808-1) is this session's (`TaskCreate`, `TaskUpdate`, `TaskList`, through
-`ToolSearch`). At the start, on resuming and after each hand-back, bring it to the stage and the
-plan's ticks: one task each for the plan, its merge, each work item once the plan is on `main`
-(`Item <k>: <what it delivers>`, checkpoints included), the review, CI and the merge. Done is
-`completed`; a deferred item's task is deleted.
+**The task list** (RUL-p808-1) belongs to this session, managed via `TaskCreate`, `TaskUpdate`, and `TaskList` (loaded through `ToolSearch` when deferred). At the start, on resuming, and after each hand-back, align it with the stage and the plan's ticks: create one task each for the plan, its merge, each work item once the plan is on `main` (`Item <k>: <what it delivers>`, checkpoints included), the review, CI, and the merge. Mark finished tasks as `completed`, and delete any deferred item's task.
 
 ## 3. A helper
 
-Start each helper with `Agent`, `run_in_background: false`: `np-planner` for the plan, `np-builder` to
-implement, `np-shipper` to ship. Its file sets its model and effort; pass them only as `planner.md` says.
+Start each helper with `Agent` and `run_in_background: false`: `np-planner` for the plan, `np-builder` to implement, and `np-shipper` to ship. Each agent's file sets its model and effort; pass them explicitly only as `planner.md` specifies.
 
-**Its own worktree** (RUL-p817-2). Every agent this session starts that may commit, a helper, a
-`WORKER`, `np-reviewer` or a land's fixer, but one of a land that left this checkout changed
-(`handbacks.md`, *A failed land*), gets `isolation: "worktree"`, and its prompt, unchanged otherwise,
-starts with this line, `<base>` being this checkout's `HEAD`:
+**Its own worktree** (RUL-p817-2): Every agent this session starts that may commit—a helper, a `WORKER`, `np-reviewer`, or a land fixer, except a land fixer started when a failed land left this checkout changed (*A failed land* in `handbacks.md`)—receives `isolation: "worktree"`. Its prompt (otherwise unchanged) starts with this line, where `<base>` is this checkout's `HEAD`:
 
 ```text
 Your worktree's base is <base>. Where `git rev-parse --show-toplevel` is under .claude/worktrees/: run `git reset --hard <base>` where HEAD is not <base>, then `uv sync --all-extras --frozen`, and `uv run just web` before a test that loads the workbench; commit there, on the worktree's own branch, and never check out another branch, push, rebase or merge.
 ```
 
-This checkout then holds none of the agent's edits while it works, so the stop hook finds none on a
-turn that ends meanwhile. An agent that reads only, such as `ci-log-classifier`, needs none. A host that
-starts no worktree leaves the agent in this checkout, as before.
+Because the agent works in its own worktree, this checkout holds none of its edits while it runs, so the stop hook finds none if a turn ends meanwhile. Read-only agents such as `ci-log-classifier` need no worktree. A host that starts no worktree leaves the agent in this checkout as before.
 
-**A planner's model and the lanes**: before each `np-planner`, read `planner.md` beside this file
-and ask as it says (§8.2.56 BF9; RUL-p683-1; RUL-p722-1).
+**A planner's model and the lanes**: Before starting each `np-planner`, read `planner.md` beside this file and ask as it directs (§8.2.56 BF9; RUL-p683-1; RUL-p722-1).
 
-The first helper's prompt, with `Start at item <k>.` added for an implement helper past item 1:
+Use this prompt for the first helper, appending `Start at item <k>.` for an implement helper starting past item 1:
 
 ```text
 /np-<level> wp <n> as a helper of /np-carry. Read .claude/workflow/helper.md, then
 .claude/skills/np-<level>/SKILL.md, and follow it with these arguments.
 ```
 
-A helper after a hand-back:
+Use this prompt for a helper after a hand-back:
 
 ```text
 /np-<level> wp <n> as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, and
 continue at its Next with: <the answer>
 ```
 
-`<level>` is `plan`, `implement` or `ship`. A prompt after a land ends with its `land: pushed <sha>`.
+Here `<level>` is `plan`, `implement`, or `ship`. A prompt after a land ends with `land: pushed <sha>`.
 
 ## 4. Its hand-backs
 
-Serve each `HANDBACK`, then start a fresh helper of the same agent with the answer (§8.2.56 BF2).
-Only an `np-planner` after its `ASK` is resumed instead, as `ASK` says.
+Serve each `HANDBACK`, then start a fresh helper of the same agent with the answer (§8.2.56 BF2); only an `np-planner` after its `ASK` is resumed in place instead, as `ASK` specifies.
 
-**Take its commits** (RUL-p817-2). After each hand-back or reply of an agent started in a worktree,
-find its worktree: the `.claude/worktrees/agent-*` entry on a `worktree-agent-*` branch that `git
-worktree list` gained while it ran, while a fan-out runs the joiner's, not a lane's. Run `git
-merge-base HEAD <branch>`; where that is not the branch's tip, run `git cherry-pick --ff
-<it>..<branch>`, as two plain commands. A conflict is `BLOCKED`, after `git cherry-pick --abort`,
-and so is a worktree that `git -C <path> status --short` shows changed: keep it, since its removal
-would discard what it holds. Then `git worktree remove --force --force <path>` and `git branch -D
-<branch>`, but for an `np-planner`'s `ASK`: that worktree stays until the planner is resumed and
-hands back again, and is removed before a fresh one starts. A hand-back with no worktree is taken as
-it is.
+**Take its commits** (RUL-p817-2): After each hand-back or reply from an agent started in a worktree, identify its worktree: the `.claude/worktrees/agent-*` entry on a `worktree-agent-*` branch added to `git worktree list` while it ran (for a fan-out, take the joiner's worktree rather than a lane's). Run `git merge-base HEAD <branch>`; if that commit is not the branch's tip, run `git cherry-pick --ff <it>..<branch>` as two plain commands. If a conflict occurs, run `git cherry-pick --abort`, keep the worktree so nothing is lost, and treat it as `BLOCKED`; likewise treat a worktree as `BLOCKED` and keep it if `git -C <path> status --short` shows uncommitted changes. Otherwise, remove the worktree with `git worktree remove --force --force <path>` and delete the branch with `git branch -D <branch>`—except for an `np-planner`'s `ASK`, where the worktree stays until the planner is resumed and hands back again, and is removed before starting a fresh planner. Take a hand-back with no worktree as it is.
 
-**Land first** (§8.2.56 BF11): a hand-back whose `land:` is not `no`, an `np-builder` worker's
-included, is landed before it is served or passed on, but a planner's `ASK`, landed while the author
-answers. Start `uv run just land <log>` with Bash `run_in_background`, adding `--lease <sha>` or
-`--onto-main` as `land:` says, then wait in the same turn, `until grep -q '^exit ' <log>; do sleep
-10; done`, and again if the 10-minute limit ends it. End no turn while a land runs: its unpushed
-commits trip the environment's stop hook. The land's own notice, once its log is read, ends the turn
-with an empty reply.
+**Land first** (§8.2.56 BF11): Any hand-back whose `land:` is not `no`—including an `np-builder` worker's—must be landed before it is served or passed on, except a planner's `ASK`, which is landed while the author answers. Start `uv run just land <log>` with Bash `run_in_background`, adding `--lease <sha>` or `--onto-main` as `land:` specifies, then wait in the same turn with `until grep -q '^exit ' <log>; do sleep 10; done` (repeating if the 10-minute limit ends the wait). Never end a turn while a land runs, because unpushed commits trip the environment's stop hook. Once the land's log has been read, the land's own completion notice ends the turn with an empty reply.
 
-- `land: pushed <sha>`: where `.git/np-pr-title` exists (the main checkout's `.git`), open the PR now, so that its first CI runs
-  on the landed head: `gh api "repos/{owner}/{repo}/pulls" -f head=<branch> -f base=main -F
-  title=@.git/np-pr-title -F body=@.git/np-pr.md`; delete both files and give the next helper the
-  PR's number. Then serve the hand-back, giving a `REVIEW` prompt that sha as its head.
-- `land: failed at <step>`: read *A failed land* in `.claude/workflow/handbacks.md` and do as it
-  says.
+- If `land: pushed <sha>`: Where `.git/np-pr-title` exists in the main checkout's `.git`, open the PR now so that its first CI runs on the landed head (`gh api "repos/{owner}/{repo}/pulls" -f head=<branch> -f base=main -F title=@.git/np-pr-title -F body=@.git/np-pr.md`), delete both files, and give the next helper the PR's number. Then serve the hand-back, supplying `<sha>` as the head in any `REVIEW` prompt.
+- If `land: failed at <step>`: Read *A failed land* in `.claude/workflow/handbacks.md` and follow its instructions.
 
-**Waiting on a PR** (RUL-p821-1). This session watches no PR: it subscribes to none and schedules
-no check-in. Where it waits, it says what for and ends the turn; the author says when CI has run,
-when to check, or that the PR merged. On the PR, only a comment or review by the repository's owner,
-or the owner's edit of their own, is the author's word. Another person's new comment or review is
-told to the author in one line with its link and starts nothing (§8.2.67 BQ2); `conflicts.yml`'s new
-comment is told with the command it names; any other comment or edit is passed over without a word
-(RUL-p808-3, RUL-p808-4). A PR event that reaches this session anyway, a CI result or the merge,
-starts nothing: it ends the turn at once with an empty reply.
+**Waiting on a PR** (RUL-p821-1): This session watches no PR: it subscribes to none and schedules no check-in. Whenever it waits, it states what it waits for and ends the turn; the author says when CI has run, when to check, or that the PR merged. On the PR, only a comment or review by the repository's owner, or the owner's edit of their own comment, is the author's word. Report another person's new comment or review to the author in one line with its link and take no action on it (§8.2.67 BQ2); report a new `conflicts.yml` comment together with the command it names; pass over any other comment or edit silently (RUL-p808-3, RUL-p808-4). If a PR event such as a CI result or the merge reaches this session anyway, end the turn immediately with an empty reply.
 
-The kinds:
+Handle each hand-back kind as follows:
 
-- `ASK`: print the brief, call `AskUserQuestion` with the questions unchanged, and pass the answers
-  on unchanged, free text included. For an `np-planner`, first do as `planner.md`'s *A planner's
-  `ASK`* says (RUL-p808-2).
-- `WORKER`: start the named agent, prompt unchanged: a project agent on its file's
-  model and effort, another on the named model at `effort: "high"`. Pass on its reply.
-- `REVIEW`: where its prompt ends `The hunt's findings: <to be added>`, first run the hunt on the
-  landed head as `np-ship/wp.md` §4 says, from this session itself, never inside an `Agent`, and
-  fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with
-  the prompt, at `effort: "medium"` where the block says so. Pass on its reply
-  with the hunt's findings as it got them.
-- `WAIT`: tell the author the PR waits on CI, and end the turn. On the author's word, that CI has
-  run, to check, or another, start a fresh `np-shipper` with the first prompt and the author's words
-  unchanged.
-- `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4) and `MARKS` (RUL-8.06-5): read the kind's section of
-  `.claude/workflow/handbacks.md`, and serve it as that section says.
-- `BLOCKED`: tell the author the reason and the command that continues, and stop.
-- `DONE`, by its stage:
-  - **plan**: print the manager's summary, and hand the author the plan's PR to merge, or to name
-    the decision to change (§8.4.4), and end the turn. A change asked there goes to a fresh
-    `np-planner`, in the author's words, on the model picked as §3 says. On the author's word that
-    it merged, or to check and it has: note the branch's pushed sha, `git fetch origin main`,
-    `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch
-    restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
-  - **implement**: at a checkpoint or a join, a fresh `np-builder` with its note and `Start at item
-    <k>.`; the last `DONE` starts the ship.
-  - **ship**: print its report and end the turn. On the author's word, that the PR merged or
-    another, a fresh `np-shipper` with the first prompt and the author's words unchanged: its
-    `np-ship/wp.md` §0 sends a merged PR to `merged.md`, which reports the tag.
+- `ASK`: Print the brief, call `AskUserQuestion` with the questions unchanged, and pass all answers (including free text) back unchanged. For an `np-planner`, first follow *A planner's `ASK`* in `planner.md` (RUL-p808-2).
+- `WORKER`: Start the named agent with the prompt unchanged—using its agent file's model and effort for a project agent, or the named model at `effort: "high"` otherwise—and pass on its reply.
+- `REVIEW`: If the prompt ends with `The hunt's findings: <to be added>`, first run the hunt on the landed head directly from this session (never inside an `Agent`) as `np-ship/wp.md` §4 directs, and fill in that line (§8.2.61 BK1); a review at `effort: medium` has no hunt. Start `np-reviewer` with the prompt (passing `effort: "medium"` if the block specifies it), and pass on its reply together with the hunt findings as it received them.
+- `WAIT`: Tell the author that the PR waits on CI and end the turn. On the author's word (that CI has run, to check, or another instruction), start a fresh `np-shipper` with the initial prompt and the author's words unchanged.
+- `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4), and `MARKS` (RUL-8.06-5): Read that kind's section of `.claude/workflow/handbacks.md` and serve it as directed there.
+- `BLOCKED`: Tell the author the reason and the command that continues, and stop.
+- `DONE`, handled by its stage:
+  - **plan**: Print the manager's summary, hand the author the plan's PR to merge or ask them to name any decision to change (§8.4.4), and end the turn. If a change is requested, start a fresh `np-planner` with the author's words on the model chosen per §3. On the author's word that it merged (or to check, when it has merged), note the branch's pushed SHA, run `git fetch origin main` and `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
+  - **implement**: At a checkpoint or a join, start a fresh `np-builder` with its hand-off note and `Start at item <k>.`; at the final `DONE`, start `np-shipper` to begin the ship stage.
+  - **ship**: Print its report and end the turn. On the author's word that the PR merged or another instruction, start a fresh `np-shipper` with the initial prompt and the author's words unchanged; `np-ship/wp.md` §0 sends a merged PR to `merged.md`, which reports the tag.
 
 ## 5. The rules
 
-- One helper at a time; a `LANES` hand-back's two workers run together.
-- Every `Agent` call sets `run_in_background: false`, though the cloud host may run it in the
-  background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)):
-  its worktree keeps this checkout clean either way.
-- A helper, a worker or the reviewer may still be running when `Agent` returns: end the turn and
-  wait for its hand-back or reply; a launch notice is not one. Meanwhile a stop hook that asks for a
-  commit or a push gets neither, and a one-line reply: an agent left in this checkout owns it, and
-  commits taken from a reply with no `land:`, such as the reviewer's, wait for the next land.
-- Of a helper's work, read its hand-backs, its note and the plan's ticks.
+- Run only one helper at a time, except for the two concurrent workers of a `LANES` hand-back.
+- Always pass `run_in_background: false` to `Agent`, even though the cloud host may run it in the background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)); its worktree keeps this checkout clean either way.
+- A helper, worker, or reviewer may still be running when `Agent` returns: end the turn and wait for its hand-back or reply, because a launch notice is not a completion. Meanwhile, if a stop hook asks for a commit or a push, do neither and give a one-line reply explaining that an agent owns its worktree; commits collected from a reply without `land:` (such as the reviewer's) wait for the next land.
+- When reviewing a helper's work, read only its hand-backs, its hand-off note, and the plan's ticks.
 - Start no helper or agent while a land or a `RUN` runs.

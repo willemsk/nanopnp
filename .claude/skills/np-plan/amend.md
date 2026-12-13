@@ -1,24 +1,28 @@
 # Amend a phase
 
-`/np-plan amend <n>` keeps a phase plan true. It is the only route for these changes:
+`/np-plan amend <n>` keeps an active phase plan accurate. Use it exclusively for these changes:
 
-- planning the provisional packages after an opening study reports. Read its report and findings log.
-  Put the decisions it raises to the author as `round.md` says. Then replace the provisional
-  entries;
-- adding or dropping a package in mid-phase: the author's reason, its place, its identifiers.
+- Planning provisional packages after an opening study reports: read its report and findings log, put
+  the resulting decisions to the author as `round.md` describes, and then replace the provisional
+  entries.
+- Adding or dropping a package mid-phase: record the author's reason, the package's position in the
+  sequence, and its identifiers.
 
-Planning the later phases again is `/np-plan project`.
+Use `/np-plan project` to re-plan later phases.
 
-It has the same two turns as `phase.md`: the ruling round, then the write-up. Commit nothing in the
-ruling round.
+This workflow uses the same two turns as `phase.md`: first the ruling round, then the write-up. Do
+not commit anything during the ruling round.
 
-1. Read what `round.md`'s *What a phase inherits* lists, as far as the amendment reaches.
-2. New rulings get a new record, as `rulings.md` says. A superseded ruling gets only a pointer.
-3. Rewrite an amended package entry to its current scope. Its old text goes to the phase's record
-   (`rulings.md`).
-4. In one commit, `docs: amend the Phase <n> plan — <what changed>`, update the plan's **Status**,
-   `## Open decisions`, `## What the author supplies` and `## Verification`, the Execution brief of
-   each planned package that the change moves, and the stream's `docs/plans/phase-<n>/current.md`.
-5. Gate, push and open its PR as `round.md`'s *Finishing* says. Report the paths, the PR, the
-   rulings, the packages as they now are, the open decisions and their owners, and the next step.
-   Then pause as `SKILL.md`'s *The pause* says.
+1. Read the items listed under *What a phase inherits* in `round.md` to the extent affected by the
+   amendment.
+2. Record new rulings in a new ruling record as described in `rulings.md`. Add only a pointer to any
+   superseded ruling.
+3. Rewrite each amended package entry to reflect its current scope, and move its old text to the
+   phase's record as `rulings.md` describes.
+4. In a single commit titled `docs: amend the Phase <n> plan — <what changed>`, update the plan's
+   **Status**, `## Open decisions`, `## What the author supplies`, and `## Verification`, update the
+   Execution brief of every planned package affected by the change, and update the stream's
+   `docs/plans/phase-<n>/current.md`.
+5. Run the gate, push the branch, and open its PR as described under *Finishing* in `round.md`. Report
+   the updated file paths, the PR, the rulings, the current package list, the open decisions and
+   their owners, and the next step. Then pause as described under *The pause* in `SKILL.md`.
