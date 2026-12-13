@@ -71,7 +71,8 @@ four output details change to match asymmetric electrophysiology:
 **Finding the reversal potential:**
 - `reversal_potential` runs a secant search from the converged run (typically 3–10 warm solves, up
   to 20, capped at 25 mV per step, stopping within `rtol · V_T`). Start within ~0.4 V of the
-  expected reversal potential; iterates are saved in `reversal_search`.
+  expected reversal potential; iterates are saved in `reversal_search`, and a search where current
+  fails to increase with bias is refused, reporting its iterates.
 - `reversal_crossing` performs no extra solves—instead, it linearly interpolates zero crossings of
   `current_A` across sweep bias points and records `reversal` and `reversal_notes` in
   `dataset.json`.

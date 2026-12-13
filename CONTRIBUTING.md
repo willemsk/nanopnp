@@ -89,25 +89,29 @@ Container or GitHub Codespaces configuration in [`.devcontainer/`](.devcontainer
 
 ## Quality checks and CI
 
-Before committing, make sure formatting, linting, strict typing, and record checks pass:
+Before committing, make sure the lockfile, formatting, linting, strict typing, and record checks
+pass:
 
 ```bash
+uv lock --check
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src/
 uv run .claude/scripts/decisions.py --check
 ```
 
-Before pushing a branch, you can run the full local push gate:
+Before pushing a branch, you can run the full local push gate (`.claude/hooks/gate.sh run`, or
+`uv run just gate`):
 
 ```bash
 .claude/hooks/gate.sh run
 ```
 
-This checks formatting, linting, types, records, the front-end build, and the fast per-push test
-selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). Longer Tier 2 benchmarks and browser
-tests (marked `ci`) run automatically in GitHub Actions on every pull request, alongside linting,
-type checking, and the strict documentation build.
+This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
+per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). Longer Tier 2
+benchmarks and browser tests (marked `ci`) run automatically in GitHub Actions on every pull
+request, alongside linting, type checking, and the strict documentation build (`CI result` is the
+required status check).
 
 After merging to `main`, CI also runs the test suite on macOS and Windows; nightly and pre-release
 workflows run the full Tier 1 and Tier 2 suites (including `nightly` and `slow` tests) across
@@ -136,9 +140,12 @@ uv run nanopnp gui --dev --state charged-tube
 ```
 
 This serves the workbench on `127.0.0.1` (add `--port` to pick a fixed port) and opens your
-browser. Edits to pages, stylesheets, or the bridge under `src/nanopnp/gui/web/` restart the server
-automatically. `--state` accepts `empty`, `charged-tube`, `uncharged`, `refused`, or the path to a
-case file (`uv run nanopnp gui --dev my.case.yaml`).
+browser. Under `--dev`, edits to Python files in `src/nanopnp/gui/workbench/` restart the rebuilt
+server automatically (front-end edits under `web/` require re-running `uv run just web`); with
+`--classic --dev`, edits under `src/nanopnp/gui/web/` trigger a restart instead. `--state` accepts
+`empty`, `charged-tube`, `uncharged`, or `refused`. To open an existing project pass its folder to
+`nanopnp gui`, or launch directly from a case file with
+`uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
 
 Browser tests use Playwright with Chromium. To run them locally, install Chromium once with
 `uv run playwright install chromium` (or set `NANOPNP_CHROMIUM` to an existing browser executable)
@@ -219,9 +226,9 @@ Pull requests will be rejected if they introduce any of the following:
 
 - Start every Python module with `from __future__ import annotations`.
 - Add full type annotations to every signature in `src/` (`mypy --strict` must pass).
-- Write NumPy-style docstrings for all public functions, classes, and methods in `src/`, plus a
-  one-line module docstring. Keep private helpers and tests concise, and write comments only when
-  the code cannot explain *why*.
+- Write NumPy-style docstrings for all public functions, classes, and methods in `src/` (including
+  dunders), plus a one-line module docstring. Omit docstrings on tests and private helpers, and
+  write comments only when the code cannot explain *why*.
 - Use SI units internally, and include explicit unit suffixes on boundary/API names (e.g.
   `radius_nm`, `bias_V`, `temperature_K`).
 - Cite the source of every physical constant and fit coefficient in a comment.
