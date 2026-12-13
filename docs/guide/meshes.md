@@ -152,12 +152,11 @@ at the meshing stage (exit code `3`) with a diagnostic naming the missing packag
 library. Upstream stages remain cached, so re-running after installing Gmsh only computes the mesh.
 
 Both Netgen and Gmsh mesh the exact same assembled region under the same target size table and pass
-identical quality and wall-resolution gates. On the ClyA reference geometry, Gmsh produces roughly
-10 % more triangles in about half the time, with conductances agreeing closely with Netgen (well
-within 10⁻³ in automated verification). The chosen backend is part of the mesh's cache key, so
-switching backends generates a separate cached mesh and disables cross-backend warm starts in
-sweeps. Anisotropic boundary layers (`boundary_layer: true`) are not currently supported on either
-backend.
+identical quality and wall-resolution gates. On the ClyA reference geometry, Gmsh typically
+produces slightly more triangles in less time, with conductances agreeing within 10⁻³ of Netgen in
+automated verification. The chosen backend is part of the mesh's cache key, so switching backends
+generates a separate cached mesh and disables cross-backend warm starts in sweeps. Anisotropic
+boundary layers (`boundary_layer: true`) are not currently supported on either backend.
 
 ## Content-based mesh identity
 

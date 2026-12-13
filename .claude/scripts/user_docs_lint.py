@@ -32,14 +32,15 @@ USER_DOC_GLOBS = (
 # Files where specification identifiers are intentionally explained or mapped.
 ALLOW_INTERNAL_IDS = frozenset({"docs/model/index.md", "CONTRIBUTING.md"})
 
-FENCED_CODE = re.compile(
-    r"(?m)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n.*?\n[ \t]{0,3}\1[ \t]*$",
-    re.DOTALL,
-)
-INLINE_CODE = re.compile(r"(`+)([^`\n]|(?<!`)\1(?!`))+?\1")
+FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)")
 LINK_TARGET = re.compile(r"\]\(([^)]+)\)")
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
-HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^>\n]*)?/?>")
+HTML_TAG = re.compile(
+    r"</?[A-Za-z][A-Za-z0-9-]*"
+    r"(?:\s+[A-Za-z_:][-A-Za-z0-9_:.]*(?:\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s\"'=<>`]+))?)*"
+    r"\s*/?>"
+)
 URL = re.compile(r"https?://[^\s)>]+")
 PAPER_TITLE = re.compile(r"Accurate modeling of a biological nanopore")
 
@@ -71,7 +72,7 @@ US_SPELLING = re.compile(
     re.IGNORECASE,
 )
 
-DOLLAR_MATH = re.compile(r"(?<!\\)\$(?!\s)([^$\n]+?)(?<!\s)\$")
+DOLLAR_MATH = re.compile(r"(?<!\\)\$\$[^$\n]+\$\$|(?<!\\)\$(?!\s)([^$\n]+?)(?<!\s)\$")
 DISPLAY_MATH_FENCE = re.compile(r"^\s*\$\$\s*$")
 
 
@@ -83,8 +84,38 @@ def _mask_link_target(match: re.Match[str]) -> str:
     return "](" + re.sub(r"[^\n]", " ", match.group(1)) + ")"
 
 
+def _mask_fenced_code(text: str) -> str:
+    out: list[str] = []
+    fence_char = ""
+    fence_len = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.rstrip("\r\n")
+        ending = line[len(stripped) :]
+        if fence_char:
+            out.append(" " * len(stripped) + ending)
+            close = stripped.strip()
+            if len(close) >= fence_len and set(close) == {fence_char}:
+                fence_char = ""
+                fence_len = 0
+            continue
+        match = FENCE_OPEN.match(stripped)
+        if match:
+            token = match.group(1)
+            info = stripped[match.end() :]
+            # CommonMark: backtick fence info strings cannot contain backticks.
+            if token[0] == "`" and "`" in info:
+                out.append(line)
+                continue
+            fence_char = token[0]
+            fence_len = len(token)
+            out.append(" " * len(stripped) + ending)
+            continue
+        out.append(line)
+    return "".join(out)
+
+
 def _mask_non_prose(text: str) -> str:
-    masked = FENCED_CODE.sub(_preserve_newlines, text)
+    masked = _mask_fenced_code(text)
     masked = INLINE_CODE.sub(_preserve_newlines, masked)
     masked = LINK_TARGET.sub(_mask_link_target, masked)
     masked = HTML_COMMENT.sub(_preserve_newlines, masked)
