@@ -13,6 +13,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only; resolved lazily below
     from nanopnp.api.project import Project as Project
     from nanopnp.api.project.inputs import ProjectInputs as ProjectInputs
     from nanopnp.api.project.models import ProjectModels as ProjectModels
+    from nanopnp.api.project.results import ProjectResults as ProjectResults
     from nanopnp.api.project.runs import ProjectRuns as ProjectRuns
     from nanopnp.api.project.storage import ProjectStorage as ProjectStorage
     from nanopnp.api.project.studies import ProjectStudies as ProjectStudies

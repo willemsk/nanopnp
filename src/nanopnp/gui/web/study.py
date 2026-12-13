@@ -156,8 +156,7 @@ class StudyModel(BuiltModel):
 
     def records(self) -> tuple[Path, ...]:
         """Return the study's run directories, the newest first."""
-        found = self.project.runs.of(self.name)
-        return tuple(sorted(found, key=lambda d: (d / RUN_RECORD_FILENAME).stat().st_mtime)[::-1])
+        return self.project.runs.newest_first(self.name)
 
     def runs(self) -> tuple[Path, ...]:
         """Return the records of the runs that reached their quantities, the newest first."""
