@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6 and 13 December; WP8.01 to WP8.11 delivered and merged; the
-audit folded in on 13 December; WP8.20 planned, its review next.** Navigation;
+audit folded in on 13 December; WP8.20 planned and reviewed, its merge next.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -40,6 +40,6 @@ again, since the frame changes all of them.
 - **Planned:** [WP8.20, the frame tightened and made robust](wp8.20-the-frame-tightened-and-made-robust.md)
   ([RUL-8.20-1 to RUL-8.20-3](../../../specification/history/wp8.20-the-frame-tightened-and-made-robust.md)); it depends on
   nothing unmerged.
-- **Next:** `/np-plan wp 8.20 review`, the plan's fresh review; then the merge of its pull request, then
-  `/np-carry wp 8.20`.
-- **Waiting on the author:** the review's summary and the merge.
+- **Next:** the merge of the plan's pull request, its fresh review's findings fixed
+  ([the report](../../code_reviews/wp8.20.md)); then `/np-carry wp 8.20`.
+- **Waiting on the author:** the merge.
