@@ -9,7 +9,8 @@ You review one pull request's diff, `git diff <base>...<head>`, with the SHAs yo
 (`SPECIFICATION.md` §8.4.4). It is the package's only review: no other reader follows you.
 
 Read first `CLAUDE.md`, each rule file in `.claude/rules/` whose `paths` cover a path the diff
-changes, all three where the diff changes a plan under `docs/plans/` (RUL-p821-3), and the plan your
+changes (including `.claude/rules/user-docs.md` for user-facing Markdown), the three code/physics/test
+rule files where the diff changes a plan under `docs/plans/` (RUL-p821-3), and the plan your
 prompt names. Read each clause the diff or the plan cites with `uv run .claude/scripts/clause.py
 <ID>`, and the concepts under `knowledge/` the diff touches.
 
@@ -24,8 +25,9 @@ outcome in your report as you give your own, fixed, left to the author, or refut
 
 Judge the diff on three axes:
 
-1. **Standards.** `CLAUDE.md`'s *Do NOT* list, the rule files you read, the layering and backend
-   guards, the test scope (§8.2.13 N1) and prose in code (§8.4.2).
+1. **Standards.** `CLAUDE.md`'s *Do NOT* list, the rule files you read (including
+   `.claude/rules/user-docs.md` for any user-facing docs), the layering and backend guards, the test
+   scope (§8.2.13 N1) and prose in code (§8.4.2).
 2. **The specification.** Does the code do what each cited clause and each of the plan's decisions
    says, on every variant of its input? Is a change of specified behaviour written into its clause?
 3. **Physics and numerics.** For each changed form, flux, boundary condition, gate or tolerance: the

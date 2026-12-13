@@ -35,12 +35,13 @@ fix:
     uv run ruff check --fix .
     uv run ruff format .
 
-# The documentation build with CI's checks: the docs tools, the records, links, strict build
+# The documentation build with CI's checks: the docs tools, the records, links, style, strict build
 docs:
     uv sync --all-extras --group docs --frozen
     uv run .claude/scripts/decisions.py --check
     uv run docs/scripts/generate.py
     uv run .claude/scripts/links.py
+    uv run .claude/scripts/user_docs_lint.py
     uv run mkdocs build --strict -f mkdocs.generated.yml
 
 # Build the workbench's front end into src/nanopnp/gui/workbench/static/ with Node 22.12 or later, then

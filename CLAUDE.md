@@ -15,11 +15,17 @@ Open-source Python reimplementation of the **ePNP-NS** framework for biological 
   wrong. §4 of `SPECIFICATION.md` governs the equations, backed by `knowledge/01-physics-epnpns/`;
   where sources disagree, the COMSOL model report governs (§1.6). Web search is fine for library
   versions and APIs (prefer Context7) and for literature newer than the knowledge base.
-- **Rules by path.** `.claude/rules/physics-numerics.md`, `.claude/rules/python.md` and
-  `.claude/rules/tests.md` load when you read or edit a file they cover; the second governs prose in
-  code (§8.4.2). A session that writes only Markdown reads them explicitly where it writes what code,
-  physics or tests must do: a plan's decisions and items, the specification, the knowledge base. One
-  that writes only workflow text, records or a pull request's body does not (RUL-p821-2).
+- **Rules by path.** `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`,
+  `.claude/rules/tests.md` and `.claude/rules/user-docs.md` load when you read or edit a file they
+  cover; the second governs prose in code (§8.4.2), and the fourth governs every direct user-facing
+  Markdown file (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`,
+  `docs/getting-started.md`, `docs/guide/**`, `docs/examples/**`, `docs/reference/**`,
+  `docs/model/**`, `docs/project/{index,contributing,citing,licence}.md`, `examples/*/README.md`,
+  `notebooks/*/README.md`). Agents that do not auto-load `.claude/rules/` by path must read
+  `.claude/rules/user-docs.md` explicitly before editing any of those files. A session that writes
+  only internal Markdown reads the first three explicitly where it writes what code, physics or
+  tests must do: a plan's decisions and items, the specification, the knowledge base. One that
+  writes only workflow text, records or a pull request's body does not (RUL-p821-2).
 
 ## Setup
 
