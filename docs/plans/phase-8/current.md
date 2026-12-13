@@ -1,25 +1,26 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.10 delivered and merged; the rebuild
-planned as WP8.03 to WP8.19; WP8.11 is planned, its plan waiting for its merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
+planned as WP8.03 to WP8.19; WP8.11 is built, its pull request waiting for its review.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
 ## In brief
 
-**What changes.** The results file is planned. The library will keep a project's results in one readable file beside
+**What changes.** The results file is built. The library now keeps a project's results in one readable file beside
 the project file: the runs you look at, two runs compared, the constants and formulas you define, probes, cuts, the
-quantities listed and the plots drawn. Nothing shows on screen with it: the tree of results, the step after, reads
-it. As you ruled, your saved comparisons move into the file only when a project's results are first opened, so
-today's workbench keeps its Comparison screen.
+quantities listed and the plots drawn. A formula is worked out by the library at any points of a run, and one a run
+cannot work out is named while the others still work. Your saved comparisons move into the file only when a
+project's results are first opened, so today's workbench keeps its Comparison screen. Nothing new shows on screen:
+the tree of results, the next step, reads the file.
 
-**Cost.** One carried session, about three agent hours; your touches are the plan's merge and the package's.
+**Cost.** The build took one carried session; your touches left are the review's findings, if any, and the merge.
 
 **What could go wrong.** The tree's design round may reshape how the file lists runs; the file holds only what is
-already ruled. A move of comparisons is one way: the old files are deleted once their content is saved, and one that
-cannot be read is left and reported.
+already ruled, and the next step adds to it. A move of comparisons is one way.
 
-**Your call.** Merge the plan of the results file? *Recommendation:* yes; the tree of results stands on it.
+**Your call.** None yet: the review runs next, then the merge is yours. *Recommendation:* merge once the review and
+its checks pass.
 
 ## Position
 
@@ -38,9 +39,8 @@ cannot be read is left and reported.
   digest ruled; [the review](../../code_reviews/wp8.10.md) fixed seven findings, and the two left to the author,
   REV-8.10-3 and REV-8.10-4, are fixed on RUL-8.10-6, and [the review of that fix](../../code_reviews/wp8.10-2.md)'s
   finding left to the author on RUL-8.10-7; [the review of that](../../code_reviews/wp8.10-3.md) left REV-8.10-5.
-- **WP8.11, the results file, is planned** ([its plan](wp8.11-the-results-file.md);
-  [RUL-8.11-1](../../../specification/history/wp8.11-the-results-file.md)): a library package, VER-109 new, the
-  comparisons moved at the results' first read; it depends on nothing unmerged.
-- **Next:** `/np-plan wp 8.11 review`, which `/np-carry`'s plan helper has run; the plan's pull request merged;
-  then the build, `/np-carry wp 8.11`.
-- **Waiting on the author:** the merge of WP8.11's plan.
+- **WP8.11, the results file, is built** ([its plan](wp8.11-the-results-file.md);
+  [RUL-8.11-1](../../../specification/history/wp8.11-the-results-file.md)): `Project.results` over `results.yaml`,
+  VER-109 passing, the comparisons moved at the results' first read.
+- **Next:** WP8.11's ship, `/np-ship wp 8.11`: the review, CI, then the merge; then `/np-plan wp 8.12`.
+- **Waiting on the author:** nothing until the review's findings and the merge.

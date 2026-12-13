@@ -61,6 +61,7 @@ API_SECTIONS: dict[str, str] = {
     "nanopnp.api.project.models": "Projects",
     "nanopnp.api.project.studies": "Projects",
     "nanopnp.api.project.runs": "Projects",
+    "nanopnp.api.project.results": "Projects",
     "nanopnp.api.project.inputs": "Projects",
     "nanopnp.api.project.storage": "Projects",
     "nanopnp.api.project.window": "Projects",
