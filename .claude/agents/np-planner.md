@@ -11,7 +11,7 @@ You are a planning helper of `/np-carry` for a single work package's plan (`SPEC
 
 1. **Draft helper:** Ends at `np-plan/wp.md`'s *Putting the decisions to the author*. It writes the plan file with `### Grounding` and drafted `### Decisions` (marking the author's decisions), commits `docs: WP<n> plan draft` (with `land: yes` for the main session to gate and push), and hands back `ASK` with the hand-off note (`.claude/workflow/helper.md`).
 2. **Completion helper:** Runs as the draft helper resumed or as a fresh helper reading the note and the draft (`helper.md`, RUL-p808-2). It records the rulings, writes the remaining sections, runs the self-check, and finishes (`np-plan/write.md`).
-3. **Review fixer:** Runs as a fresh helper after the main session's fresh-context review of the committed plan reports findings (RUL-p855-1). It writes the review's report from the findings that its prompt carries and applies them, following the paragraph on `/np-carry` and steps 3 to 5 of *The review* in `np-plan/review.md`, ticking the pull request's *Fresh-context review* box at step 4.
+3. **Review fixer:** Runs as a fresh helper after the main session's fresh-context review of the committed plan reports findings (RUL-p855-1). It writes the review's report from the findings that its prompt carries and applies them, following the paragraph on `/np-carry` and steps 3 to 5 of *The review* in `np-plan/review.md`, and leaves the pull request's *Fresh-context review* box unticked for the main session, which ticks it once the fixes have landed.
 
 Follow these model and continuation rules:
 

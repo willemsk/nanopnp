@@ -21,7 +21,7 @@ Find the package's PR and branch as `package.md` specifies. Determine the stage 
 | What the branch and `main` show | Stage |
 |---|---|
 | No plan exists, or only `docs: WP<n> plan draft` exists | Plan (a planning hand-off note resumes from its **Next**) |
-| `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**; a later `docs: WP<n> implementation plan, review fixes` commit resumes its fixer from the note instead) |
+| `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**; after a later `docs: WP<n> implementation plan, review fixes` commit, land it if it is unpushed and tick the box as step 2 says instead) |
 | `docs: WP<n> implementation plan` exists, the plan's PR is open, and its *Fresh-context review* box is ticked or absent | Approval (the author merges the plan's PR) |
 | The plan is on `main` and no item is ticked | Implement (the branch is restarted from `origin/main`; see §4, `DONE`) |
 | An item is unticked | Implement (resume from the first unticked item) |
@@ -95,7 +95,7 @@ Handle each hand-back kind as follows:
        Skill(skill="code-review", args="medium --max-findings all <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
        ```
 
-    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, then start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE`, once landed, returns to this bullet with the box ticked.
+    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, then start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns to this bullet. Once its land has pushed, tick the box as step 3 does, writing `findings fixed at <the landed sha>, report docs/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
 
        ```text
        /np-plan wp <n> review as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, then .claude/skills/np-plan/review.md, and apply these findings of the review run on <sha> from its step 3: <the findings, unchanged>

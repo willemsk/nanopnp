@@ -52,6 +52,6 @@ from those findings, and at step 5 hands back `DONE` with the summary.
    `.claude/workflow/finish.md`): update its In brief if any decision changed, and list the review
    report and the outcome of its findings under **Verification**, ticking its *Fresh-context review*
    box where it has one. A helper of `/np-carry` updates the body as `.claude/workflow/helper.md`
-   says.
+   says and leaves the box unticked, because the main session ticks it once the fixes have landed.
 5. **Deliver the summary.** Present the manager's summary as described in `summary.md` in this
    directory, and then stop.
