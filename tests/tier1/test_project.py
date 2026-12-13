@@ -144,6 +144,7 @@ def test_fr32_a_study_naming_model_files_imports_them_and_a_second_import_reuses
 
 def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     project = Project.create(tmp_path / "project")
+    assert not (project.root / "comparisons").exists()
     tube = Case.load(write_charged_tube(tmp_path / "tube"))
     project.import_case(tube, link=True)
     project.inputs.embed(tmp_path / "tube" / "profile.yaml")
