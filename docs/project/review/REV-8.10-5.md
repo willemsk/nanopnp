@@ -3,8 +3,8 @@ id: REV-8.10-5
 title: Runs reads each ended sweep point's record at every read
 area: interface
 severity: low
-status: open
-ruling: 'found by the review of WP8.10''s second fix (finding 1, a nit), left to the author because a cap or a fold of the points moves RUL-8.10-7; the reviewer recommends accepting as is'
+status: deferred
+ruling: 'found by the review of WP8.10''s second fix (finding 1, a nit), left to the author because a cap or a fold of the points moves RUL-8.10-7; the reviewer recommends accepting as is; moved by RUL-P8.4-11 to WP8.28'
 ---
 
 # REV-8.10-5: Runs reads each ended sweep point's record at every read
@@ -22,3 +22,5 @@ group header keeps the points apart from the study's runs.
 *Recommendation:* accept as is. Should a long sweep prove slow, keep each ended point's cells by its `run.json` time,
 as `QueuePlaces` keeps the places; that moves no ruling. A cap or a fold of the points would move RUL-8.10-7, which
 lists each point the queue holds.
+
+**Moved** (RUL-P8.4-11, 13 December 2026): WP8.28, Study's runs and graph, where the workbench audit of that day repeats it ([the ledger](../../plans/phase-8/audit-ledger.md)).

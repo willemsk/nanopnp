@@ -1,0 +1,187 @@
+# Phase 8: the workbench audit's ledger
+
+**Status: open, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-12); each package ticks its
+lines, and WP8.16 and the close walk it (criterion 14 of [the plan](phase-8-the-workbench-rebuilt.md#verification)).**
+Planning, not requirements: `SPECIFICATION.md` governs.
+
+Every finding of [the audit of 13 December 2026](../../design/reviews/2026-12-13-workbench-audit.md) has one line,
+numbered by the audit's section. *At `b4703a0`* is what three survey agents found when they checked the claim against
+the code, confirmed by the planning session: **holds**, **partly** (the claim is narrower than written), **refuted**,
+or **render** (a visual claim the code alone cannot settle). A refuted or partly holding claim keeps its line with the
+work that still follows from it. *Package* is where it is built; a package marks its lines **fixed**, or **ruled** with
+the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name.
+
+## §2 The rendered screens
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 2-1 | *Continuum* clips against the suite bar's edge | Render; the bar is 76 px | WP8.20 (WB-103, 52 px icons) | open |
+| 2-2 | *From this computer…* overflows the properties pane | Partly: the buttons wrap, and the render touches the edge | WP8.20 | open |
+| 2-3 | The palette clips its last group and lists internal commands | Holds for the commands; render for the clip | WP8.20 | open |
+| 2-4 | Correction switches show on beside *none*, a note repeated under each, a blank chart | Partly: a held note per field, no muting | WP8.27; REV-249's mark of a new model stays WP8.17's | open |
+| 2-5 | A passed quality gate shows an info icon | Holds: `FormNote` has no `ok` tone | WP8.20 | open |
+| 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | open |
+| 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | open |
+| 2-8 | Compact density ends the tables' truncation | A finding to keep, no fault | WP8.20, the tokens | open |
+| 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20 | open |
+
+## §3 The shell, its layout and its fluency
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 3-1 | Wireframe A: the left chrome cut from 604 px | Holds: 76 + 240 + 4 + 280 + 4 px | WP8.20 (WB-103; criterion 15) | open |
+| 3-2 | The properties pane folds; *Focus* mode; the view area kept at 420 px | Holds: no fold, no floor | WP8.20 | open |
+| 3-3 | The 44 px folded strip repeats the suite bar | Partly: it shows four item kinds, not the suites | WP8.20 (WB-103) | open |
+| 3-4 | One breadcrumb head; a sticky footer with the verdict and the primary action | Holds: three heads stacked | WP8.20 | open |
+| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20 | open |
+| 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | open |
+| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note | open |
+| 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 | open |
+| 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | open |
+| 3-10 | An optional number cannot be cleared | Holds | WP8.20 | open |
+| 3-11 | Enter then leaving a box writes twice; Escape does not revert | Holds | WP8.20 | open |
+| 3-12 | A field's label is not tied to its box | Holds | WP8.20 | open |
+| 3-13 | *Changed only* drops tables; an empty pane's check ignores tables, notes and actions | Holds | WP8.20 | open |
+| 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20 | open |
+| 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | open |
+| 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 | open |
+| 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | open |
+| 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | open |
+| 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | open |
+| 3-20 | A reset needs no dialog once undo exists | Holds | WP8.22 | open |
+| 3-21 | A lost event stream is not said, and nothing is read again on its return | Holds | WP8.20 | open |
+| 3-22 | Reads have no generation guard; a write is read twice | Holds | WP8.20 | open |
+| 3-23 | The tree reads each item's states apart at every topic | Holds | WP8.20 | open |
+| 3-24 | A model's creation, clone, rename and deletion in the tree | Holds: absent | WP8.20 | open |
+| 3-25 | An edit runs the problems' walk three times and the changes' twice | Holds | WP8.20 | open |
+| 3-26 | `Opened.switch` unlocked; one queue across projects | Holds | WP8.20 (REV-8.07-2) | open |
+| 3-27 | The bottom panel's progress bars, several jobs, clearing, cancelling, retrying, a searchable log | Holds: absent | WP8.20 | open |
+
+## §4.1 Molecular
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.1-1 | Prepare's view ignores its draft | Holds | WP8.14 (REV-243) | open |
+| 4.1-2 | A trajectory scrubber with the frames' RMSD in Ensemble | Holds: absent | WP8.14 | open |
+| 4.1-3 | Charge edit's residue found by typing; the net charge's change across the copies | Holds: a flat choice | WP8.14 | open |
+| 4.1-4 | A curve of the net charge against pH; the pKa spread over frames | Holds: frame 0 alone | WP8.14 (PHY-16 step 3's NOTE; RUL-P8.4-9) | open |
+| 4.1-5 | A drop zone on an empty molecule; a fetch by PDB ID | Holds: neither exists | WP8.14 (WB-109) | open |
+| 4.1-6 | A `.pdb.gz` or `.cif.gz` draws nothing | Holds; any `*.gz` is admitted too | WP8.14 | open |
+| 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | open |
+| 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15 | open |
+| 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | open |
+| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer WP8.20) | open |
+
+## §4.2 Meso
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.2-1 | Ctrl+Z and Ctrl+Shift+Z in the outline editor | Partly: the buttons exist | WP8.26, through WP8.22 | open |
+| 4.2-2 | A click on empty canvas moves the chosen vertex | Refuted as a fault: WCAG 2.2 2.5.7's path | WP8.21, a *Move* mode (WB-105) | open |
+| 4.2-3 | Box selection, smoothing, a snap, a vertex table, *Zoom to* | Holds: absent | WP8.26 | open |
+| 4.2-4 | Vertex marks of a fixed size | Holds | WP8.26 | open |
+| 4.2-5 | The vertex tools mixed with *Save* and *Discard* | Holds | WP8.26 | open |
+| 4.2-6 | Charge map's probe, its local charge density and ranked residues | Holds: no probe | WP8.26 | open |
+| 4.2-7 | The molecule's camera on a picked residue | Holds: absent | WP8.26 | open |
+| 4.2-8 | A live preview of the isolevel's contour | Holds: absent | WP8.26, drawn by the server (RUL-P8.4-12) | open |
+| 4.2-9 | A pick or a probe sends the grid again | Partly: the conversion is cached, the transfer is not | WP8.15 | open |
+| 4.2-10 | Overlay's Reset never shows | Holds | WP8.26 | open |
+| 4.2-11 | A probe at negative r moves to positive r | Holds | WP8.26 | open |
+| 4.2-12 | No progress or Cancel for the deployed charge | Holds | WP8.26 | open |
+| 4.2-13 | *stages 2 to 4*, *Stage 4's checks*, *Picture*, *Legs* | Holds | WP8.26 | open |
+
+## §4.3 Continuum
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.3-1 | *Mesh quality* beside *Mesh*, its histogram always, a bar that picks, the worst elements, a wireframe switch | Partly for the tab; holds for the rest | WP8.27 | open |
+| 4.3-2 | A mark on the mesh sends every triangle again | Holds: `mesh_held` unused | WP8.15 (criterion 16) | open |
+| 4.3-3 | Old vtk.js objects are not deleted | Holds | WP8.15 | open |
+| 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | open |
+| 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27 | open |
+| 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106) | open |
+| 4.3-7 | A passed gate in green | Holds | WP8.20 | open |
+| 4.3-8 | Whether `gmsh` is installed | Holds: not said | WP8.27 | open |
+| 4.3-9 | *Built over* | Holds | WP8.27 | open |
+
+## §4.4 Physics
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.4-1 | Equations marks no unverified term, though `kernel.md` asks it | Holds | WP8.27; the chips that switch a term WP8.18 | open |
+| 4.4-2 | The electrolyte's parameter file picked, or cloned and edited | Holds: a choice | WP8.27 | open |
+| 4.4-3 | Its species' parameters summarised; presets | Holds: absent | WP8.27 | open |
+| 4.4-4 | Controls a model does not read, muted | Partly: held notes, no muting | WP8.27; REV-249 stays WP8.17's | open |
+| 4.4-5 | The wall factor drawn before a concentration | Holds | WP8.27 (PHY-10; RUL-P8.4-12) | open |
+| 4.4-6 | A click on a boundary or a solid domain of *Conditions* | Partly: cis and trans mark the row, regions send nothing | WP8.27 | open |
+| 4.4-7 | *Variable names* emptied by an unrelated error | Partly | WP8.27 | open |
+| 4.4-8 | *The study uses this model.* | Holds | WP8.27 | open |
+| 4.4-9 | One-sided bounds in *Exposing*; five units | Holds, by design | WP8.27 | open |
+| 4.4-10 | Picks shared by every tab | Holds | WP8.27 | open |
+
+## §4.5 Study
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.5-1 | Each ended point's record read three times a tick | Holds | WP8.28 (REV-8.10-5) | open |
+| 4.5-2 | *Runs* filtered, sorted, virtualised, sweeps grouped | Holds; partly for the grouping | WP8.28 | open |
+| 4.5-3 | Sweeps lost at a restart | Holds | WP8.28 | open |
+| 4.5-4 | Repaints throttled, the live region quiet | Holds | WP8.28 | open |
+| 4.5-5 | *Cancel sweep*, *Retry failed*, a manifest's inspector, *Diff two runs* | Holds: absent | WP8.28 | open |
+| 4.5-6 | The graph's states, a model swapped, *Clone study*, its routing, *Outputs*, a pre-flight summary | Holds; partly for *Outputs* | WP8.28 | open |
+| 4.5-7 | Generators, Latin hypercube and Sobol samples, a CSV of points | Holds: absent | WP8.29 (seed, RUL-P8.4-12) | open |
+| 4.5-8 | The axis's origin, the workers, a point's warm start | Partly | WP8.29 | open |
+| 4.5-9 | A wall-time estimate | Holds: absent | WP8.29 | open |
+| 4.5-10 | A Slurm or shell array script | Holds: absent; `sweep run --index` exists | WP8.29, library first (RUL-P8.4-12) | open |
+
+## §4.6 The shared views
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 4.6-1 | The value under the pointer on a map | Partly: r and z alone | WP8.21, read from the server | open |
+| 4.6-2 | A ruler | Holds: absent | WP8.21, read from the server | open |
+| 4.6-3 | Colour controls and a log scale on every layer | Holds: surfaces alone | WP8.21 (REV-8.07-1) | open |
+| 4.6-4 | A pan by the middle button | Holds | WP8.21 | open |
+| 4.6-5 | A legend fixed at 120 px | Holds | WP8.21 | open |
+| 4.6-6 | A grid drawn as quads; arrays made per triangle | Holds | WP8.15 | open |
+| 4.6-7 | vtk.js objects never deleted | Holds | WP8.15 | open |
+| 4.6-8 | The molecule's camera resets at every look change | Holds | WP8.21 (criterion 16) | open |
+| 4.6-9 | Camera presets, one strip of switches, an empty state | Holds | WP8.21 | open |
+| 4.6-10 | A plot's zoom, pan and legend toggling | Partly: zoom off, hover on | WP8.21 (WB-85; REV-8.06-2) | open |
+| 4.6-11 | A table's sorting, tabular figures and kept scroll | Holds; render for the scroll | WP8.21 | open |
+| 4.6-12 | Empty strips shown | Holds | WP8.21 | open |
+| 4.6-13 | Cameras linked between two views | Holds: absent | WP8.21 | open |
+| 4.6-14 | *Copy CSV*, *Copy LaTeX* and *Save PNG* | Holds: absent | WP8.21 | open |
+
+## §5 Analysis
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 5-1 | Keep the mirrored comparison, the close-up and the persisted tree | Holds in today's workbench | WP8.12 (WB-50, WB-53, WB-54 to WB-63) | open |
+| 5-2 | Wireframe B | A board for the round | WP8.12's design round (decision 10) | open |
+| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1); the datasets WP8.24 | open |
+| 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12 | open |
+| 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12 | open |
+| 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18) | open |
+| 5-7 | A log or symmetric-log colour scale | Partly: a matplotlib panel alone | WP8.21 | open |
+| 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12; WP8.24 | open |
+| 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18) | open |
+| 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12 | open |
+| 5-11 | Sets of N runs overlaid; relative differences; a strip of the quantities' differences | Holds: absent | WP8.24 | open |
+| 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63); *Diff two runs* WP8.28 | open |
+| 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18) | open |
+| 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24 | open |
+| 5-15 | *Copy Python* | Holds: absent | WP8.25 | open |
+
+## §6 The platform
+
+| # | Finding | At `b4703a0` | Package | Status |
+|---|---|---|---|---|
+| 6-1 | Suites and item kinds registered, not listed | Holds: eight lists | WP8.23 (criterion 19) | open |
+| 6-2 | A plugin's queue jobs, stream, uploads, settings and glossary | Holds: four things handed | WP8.23 | open |
+| 6-3 | Bottom-panel tabs, menus, an event bus, tab titles, form fields; `Command.group`'s `view` | Holds | WP8.23 | open |
+| 6-4 | Physics models by modality; a typed workflow graph across scales; trajectory datasets | Outside v1 (N2, N3, N6) | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
+| 6-5 | *Study › Optimise*, inverse design | Not in v1's plan | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
+| 6-6 | Notebooks opened in Marimo, a watcher of files | Holds: absent | WP8.25 (WB-108; criterion 20) | open |
+| 6-7 | A console in the bottom panel, in a process of its own | Holds: absent | WP8.25 (WB-108; criterion 20) | open |
+| 6-8 | Lumino against Dockview | RSK-20 open | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-12) | ruled |

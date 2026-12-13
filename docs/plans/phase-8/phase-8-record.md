@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 6 December 2026 (RUL-8.04-1); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-12); it states nothing that holds now.**
 
 ---
 
@@ -305,3 +305,80 @@ WP8.13's entry read:
 > - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1). The list of what it does, each line present or
 >   dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with their
 >   tests, and VER-78 is restated.
+
+## Amended 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-12)
+
+With `/np-plan amend 8`, the author ruled how the audit of the rebuilt workbench of 13 December 2026
+([the audit](../../design/reviews/2026-12-13-workbench-audit.md)) is folded into the phase: every finding inside
+v1's scope, with the plugin interface opened, undo and redo, and a Python console and notebooks, in ten new packages
+built among the eight left ([the record](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
+[the ledger](audit-ledger.md)). The plan as amended on 6 December, and at the plans of WP8.04 and WP8.11, planned
+sixteen packages and the close.
+
+Its status read:
+
+> **Status: in progress. Delivered: WP8.01 to WP8.11. Amended on 6 December 2026 to plan the rebuild, after
+> the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+> delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Written by Fable 5.2 at high effort
+> (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
+> Release: v0.9 (`v0.9.0`).**
+
+Its In brief read:
+
+> **What changes.** The trial is done: the new foundation carried the hardest screen, and you chose how maps are
+> drawn. The workbench is now rebuilt on it in sixteen steps. Three lay the foundations: the build and the plugin
+> loader, the frame every suite sits in, and the shared views for maps, plots and the molecule. Five move the
+> suites, each fixing its screens' known faults. Then come the results file, the tree of
+> results, the removal of today's workbench, the structure's layers, speed, an audit of the whole, the guided
+> route with the full guide, and the composer's tool. From the frame's step the workbench command opens the new
+> one, growing suite by suite; today's stays one flag away until removed. The workbench then installs
+> from a release's ready-made package, not the source. Others can write plugins from a guide page.
+>
+> **Cost.** About 20 sessions, 70 to 130 agent hours and about 130 times you act: three design rounds, a verdict
+> on each step's new screens, beside the old ones for a suite, and the merges. A user who installs from the
+> source needs a build tool for the new workbench.
+>
+> **What could go wrong.** For about nine steps the default workbench lacks suites; the flag opens the complete
+> one. A ruling at the tree's round could rework the frame. Outside plugins break while the interface settles;
+> each is refused by name. The zoom on a graphics card may be unmeasurable by this test; the report says so.
+>
+> **Your call.** Will you merge this plan, so the first step can be planned? *Recommendation:* yes, as reviewed;
+> each later step stays yours to change.
+
+The last paragraph of its *Context* read:
+
+> Risks: RSK-20, Lumino's maintainers, stays open; QR-13 and the close's audit hold RSK-15. Excluded: a remote or
+> shared server, views in notebooks, a desktop application, a 3D case and a stable plugin interface, each when the
+> author asks (RUL-P8.2-5 to RUL-P8.2-7; RUL-P8.3-6); the mutator, the sketcher and the analyte's forces, Phases 9
+> to 11.
+
+*Work packages* opened:
+
+> Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and is built in this order.
+
+Its entries from WP8.12 to WP8.18 read:
+
+> ### The results, and today's shell
+>
+> - **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63; REV-267, REV-268, REV-273's point 1, REV-275's
+>   point 2, REV-7.18-1). Opens with its design round; then Analysis as a plugin.
+> - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
+>   present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
+>   their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
+>
+> ### Phase 5's residuals, and the composer
+>
+> - **WP8.14 — The structure's layers** (WB-49; REV-240's variation view, REV-243, REV-265, REV-274's points 1
+>   and 3).
+> - **WP8.15 — The performance package** (WB-23; REV-258; RUL-P8.3-7). The speed marks on every (r, z) view; the
+>   server's cold reads; on the T4, the control, then the map and the charge map's redraw.
+> - **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5). The audit marks on the whole
+>   workbench; the wording; the digests' wishes.
+> - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's
+>   points 1 and 2, REV-249; AW3).
+> - **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first,
+>   with its Tier 1 test.
+
+*What the author supplies* had this row on the digests:
+
+> | A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14, WP8.16 to WP8.18 | The package waits |
