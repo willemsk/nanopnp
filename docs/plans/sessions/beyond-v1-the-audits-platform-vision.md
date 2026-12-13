@@ -1,7 +1,7 @@
 # Beyond v1: the workbench audit's platform vision, the input to the next project re-plan
 
-**Status: input note, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1); the next `/np-plan project` reads
-it, rules where each item goes and records the ruling here.**
+**Status: input note, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1); the `/np-plan project` that runs
+after Phase 8's close (RUL-P8.4-13) reads it, rules where each item goes and records the ruling here.**
 
 Planning, not requirements: `SPECIFICATION.md` governs. The author folded every finding of
 [the workbench audit of 13 December 2026](../../design/reviews/2026-12-13-workbench-audit.md) inside v1's scope into

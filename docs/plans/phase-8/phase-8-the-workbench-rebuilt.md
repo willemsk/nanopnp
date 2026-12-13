@@ -4,7 +4,7 @@
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
-to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-12): WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18
+to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13): WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18
 amended, by Opus 5.5 at `xhigh` effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
@@ -75,7 +75,8 @@ audit hold RSK-15, which the audit's ten packages raise (RUL-P8.4-1). Excluded: 
 notebooks, a desktop application, a 3D case and a stable plugin interface, each when the author asks (RUL-P8.2-5 to
 RUL-P8.2-7; RUL-P8.3-6); the mutator, the sketcher and the analyte's forces, Phases 9 to 11; the audit's multiscale
 workflow, its trajectory datasets, inverse design and a trial of Dockview, to
-[the project re-plan's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1).
+[the project re-plan's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1), a re-plan that
+runs after the close (RUL-P8.4-13).
 
 ## Design decisions
 
@@ -92,7 +93,7 @@ workflow, its trajectory datasets, inverse design and a trial of Dockview, to
 | The plugin interface | Documented for others with a working example; may change until v1.0, each break listed | RUL-P8.3-6 |
 | Smoothness on a card | The drag gates at 33 ms, the zoom where an empty page meets 33 ms | RUL-P8.3-7 |
 | A repair | A library's own options, else a patch sent upstream | RUL-P8.2-9 |
-| The audit of 13 December | Every finding inside v1's scope, with the plugin interface opened, undo and redo, a console and notebooks; the multiscale workflow, inverse design and another dock to the project's re-plan | RUL-P8.4-1 |
+| The audit of 13 December | Every finding inside v1's scope, with the plugin interface opened, undo and redo, a console and notebooks; the multiscale workflow, inverse design and another dock to the project's re-plan, after the close | RUL-P8.4-1, RUL-P8.4-13 |
 | Its packages | Ten new, WP8.20 to WP8.29, the frame and its robustness first and in one, in the order of *Work packages* | RUL-P8.4-2, RUL-P8.4-11 |
 | Undo | Every edit, in one history per project for the session | RUL-P8.4-3; WB-107 |
 | The frame | Wireframe A: a 52 px suite bar of icons carrying the folded tree's marks, a folding properties pane, a focus mode; a drawer from 768 to 960 px | RUL-P8.4-4 to RUL-P8.4-6; WB-103, WB-104 |
@@ -270,7 +271,9 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 It resolves or carries each open decision and review item, runs each mark again on its own tree, writes the
 report, folds the notes and sets the release; its pull request is a draft until three platforms pass
-(RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`.
+(RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`. Its report names `/np-plan project` among
+the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-audits-platform-vision.md)
+(RUL-P8.4-13).
 
 ## Open decisions
 
@@ -284,10 +287,10 @@ report, folds the notes and sets the release; its pull request is a draft until 
 | 6 | REV-262's two questions | **Settled by the author, 8 December 2026** (RUL-8.06-2, RUL-8.06-3) |
 | 7 | The composer's tool, its screens and what it may compose | The author, at WP8.18's design round |
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
-| 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch and the corrections | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-12) |
+| 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch, the corrections and when the project re-plans | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-13) |
 | 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | The author, at WP8.12's design round, with decision 4 |
 | 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
-| 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The next `/np-plan project`, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) |
+| 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
 
 ## What the author supplies
 
