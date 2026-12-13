@@ -256,7 +256,7 @@ plan's entry, the stream's page and this plan's Outcome.
   test asserting the copy's `results.yaml` byte-equal, `tests/tier1/test_public_api.py`,
   `tests/tier1/test_layering.py` and `tests/tier1/test_gui_study_side.py` pass, and the `ci` file
   `tests/tier1/test_gui_screens.py` with `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
-- [ ] 3. The move in `src/nanopnp/api/project/results.py`, and `Project.create` in
+- [x] 3. The move in `src/nanopnp/api/project/results.py`, and `Project.create` in
   `src/nanopnp/api/project/__init__.py` (D3, D4); done when `tests/tier1/test_project_results.py`, part (b), and
   `tests/tier1/test_project.py` pass. **Executor:** main
 - [ ] 4. `check_written` and `reads` in `src/nanopnp/post/definitions.py`; `set_definition`, `definitions` and
