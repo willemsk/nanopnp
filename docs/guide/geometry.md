@@ -1,146 +1,156 @@
 # From a structure to a mesh
 
-Stages 2 to 6 turn the aligned structure of stage 1 into a gated mesh. Stage 2 smears the atoms
-into a 3D density map. Stage 3 averages that map around the axis into an (r, z) map. Stage 4 draws
-the pore's outline from it, stage 5 builds the membrane and reservoirs around the outline, and
-stage 6 meshes the result. [Structures and trajectories](structures.md) covers stage 1, and
-[example 06](../_generated/examples/06-pdb-to-mesh.md) runs every stage on a PDB entry.
+Stages 2 through 6 convert the aligned protein structure from stage 1 into a quality-checked
+2D-axisymmetric finite-element mesh:
+
+- **Stage 2 (`density`):** smears atoms into a 3D volumetric density map.
+- **Stage 3 (`symmetry`):** averages the 3D map azimuthally into the `(r, z)` plane.
+- **Stage 4 (`contour`):** extracts and conditions the 2D pore outline.
+- **Stage 5 (`region`):** registers the lipid bilayer and assembles the fluid and solid domains.
+- **Stage 6 (`mesh`):** generates and validates the finite-element mesh.
+
+See [Structures and trajectories](structures.md) for stage 1 and
+[example 06](../_generated/examples/06-pdb-to-mesh.md) for a complete walkthrough from a PDB file.
+
+To run the geometry pipeline without starting a solve:
 
 ```console
 $ nanopnp run case.yaml --store store --run-dir run --upto mesh
 ```
 
-`--upto mesh` stops before anything is solved. Each stage is cached in the store, so changing a
-key re-runs only the stages downstream of it. `nanopnp stage <name> case.yaml` runs one stage, and
-what it needs upstream, and prints its artefact.
+Because each stage is cached in the store, adjusting a parameter only recomputes stages downstream
+of that change. Use `nanopnp stage <name> case.yaml` to run through a single stage and inspect its
+artefact summary.
 
-This page says what each stage does and which key steers it. The formulas, thresholds and their
-derivations are in the [specification](../_generated/model/specification.md): §5.2 lists the
-stages, [§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate) the
-contour's conditioning and gate, [§5.2.2](../_generated/model/specification/05-software-design/02-pipeline-stages.md#522-meshing) the
-mesh sizes, and the NOTEs of
-[§5.3.1](../_generated/model/specification/05-software-design/03-1-case-file.md#531-case-file) the case keys. Measurements on ClyA
-are in the knowledge base, ClyA geometry and
-charge, [§1.3](../_generated/model/knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md#13-stage-4-on-real-and-synthetic-inputs-measured)
-and [§1.4](../_generated/model/knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md#14-2wcd-against-the-reference-polygon-and-the-isolevel-lever).
+For exact formulas, gate thresholds, and ClyA benchmark measurements, see the
+[specification](../_generated/model/specification.md) (stages in
+[§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate)–[§5.2.2](../_generated/model/specification/05-software-design/02-pipeline-stages.md#522-meshing),
+case keys in [§5.3.1](../_generated/model/specification/05-software-design/03-1-case-file.md#531-case-file))
+and the ClyA geometry notes
+([§1.3](../_generated/model/knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md#13-stage-4-on-real-and-synthetic-inputs-measured),
+[§1.4](../_generated/model/knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md#14-2wcd-against-the-reference-polygon-and-the-isolevel-lever)).
 
-## The case keys
+## Geometry configuration
 
-A `structure:` case may carry a `geometry:` block. Every key has a default, and the defaults are
-the settings of the published ClyA model.
+Every key in the `geometry:` block is optional; defaults match the published ClyA model:
 
 ```yaml
 geometry:
   density: {grid_spacing_nm: 0.05, kernel: gaussian_vdw, sharpness: 0.93, atoms: protonated}  # stage 2
-  contour: {isolevel: 0.25, smoothing: taubin, simplify_tol_nm: 0.02}        # stage 4
-  membrane: {thickness_nm: 2.8, centre_z_nm: 0.0}                             # stage 5
-  reservoir: {radius_nm: 250.0}                                               # stage 5
+  contour: {isolevel: 0.25, smoothing: taubin, simplify_tol_nm: 0.02}                        # stage 4
+  membrane: {thickness_nm: 2.8, centre_z_nm: 0.0}                                            # stage 5
+  reservoir: {radius_nm: 250.0}                                                              # stage 5
 numerics:
-  mesh: {backend: netgen, wall_h_nm: auto, size_scale: 1.0}                   # stage 6
+  mesh: {backend: netgen, wall_h_nm: auto, size_scale: 1.0}                                  # stage 6
 ```
 
-No gate threshold is a case key. The thresholds are constants of the code, recorded in each
-artefact's key, so two runs that passed the same gates can be told apart from two that did not.
+Gate thresholds are fixed in code rather than configurable per case, and are hashed into each
+artefact key so runs that passed different verification standards can never be conflated.
 
-## Stage 2: the density map
+## Stage 2: 3D density map
 
-Stage 2 smears the protonated atoms, hydrogens included, unless `atoms: as_loaded` asks for the
-atoms as loaded ([From a structure to a charge](charge.md)). Each atom becomes a Gaussian whose width is its van der Waals radius times `sharpness`. The radius
-comes from the CHARMM set that PDB2PQR ships, by residue and atom name, and an atom the set does not
-name is refused, naming its chain, residue and atom. There is no fallback by element, because a
-guessed radius makes a plausible wrong wall. The atoms of one frame are combined as a probability
-that at least one is present, so the map runs from 0 in the solvent to 1 inside the protein. With
-a trajectory, the frames' maps are averaged.
+By default (`atoms: protonated`), stage 2 smears the protonated atoms—including added hydrogens—from
+PDB2PQR; set `atoms: as_loaded` to use the input coordinates as loaded (see
+[From a structure to a charge](charge.md)). Each atom is represented as a 3D Gaussian whose width is
+its CHARMM van der Waals radius multiplied by `sharpness`. Radii are looked up strictly by residue
+and atom name from the bundled PDB2PQR CHARMM table; unrecognised atoms are rejected rather than
+falling back to guessed element radii.
 
-`grid_spacing_nm` sets the grid, between 0.025 and 0.05 nm (FR-04). Its nodes sit at whole
-multiples of the spacing in the stage-1 frame, so the axis is a column of nodes. The map must be
-finite and between 0 and 1, or the run stops naming the voxel.
+Within each frame, atomic Gaussians are combined via a probabilistic union so the density runs
+smoothly from `0` in bulk solvent to `1` inside the protein core. For multi-frame ensembles, the
+per-frame density maps are averaged.
 
-## Stage 3: the average around the axis
+`grid_spacing_nm` controls grid resolution between 0.025 nm and 0.05 nm, aligned to integer
+multiples in the stage-1 frame so a column of grid nodes falls directly on the symmetry axis. All
+voxels are verified to be finite and within `[0, 1]`.
 
-Stage 3 has no keys of its own: the n it averages over is the point group's. It averages the map
-over the n rotated copies of the assembly, then around the axis, into an (r, z) map. The
-averaging is exact, so no bin is interpolated.
+## Stage 3: azimuthal symmetry averaging
 
-It also reports how far the structure is from its own symmetry, as two variances around the
-axis: that of the n-fold average, and that of the map without it. Their difference is the part of
-the structure that is not n-fold symmetric. Neither is gated, because no threshold is specified.
-Read them from the summary:
+Stage 3 requires no extra configuration—it uses the rotational order `n` from `structure.symmetry`.
+It averages the 3D density map over the `n` cyclic rotations and then azimuthally around the z-axis
+into a 2D `(r, z)` map without interpolation artefacts.
+
+To help you assess how well an axisymmetric approximation fits your pore, stage 3 also computes two
+azimuthal variances: the variance of the `n`-fold averaged map and the variance of the raw map.
+Their difference measures the non-symmetric component of the structure. Inspect both in the stage
+summary:
 
 ```console
 $ nanopnp stage symmetry case.yaml --store store --json
 ```
 
-`maximum` gives each variance's largest value and where it is. `unresolved_radius_nm` is the
-radius below which the grid is too coarse to resolve any n-fold variation, so the variances there
-are recorded as unresolved rather than as zero.
+`maximum` reports each variance's peak value and location, while `unresolved_radius_nm` marks the
+inner radial zone where the grid is too coarse to resolve `n`-fold angular variations.
 
-## Stage 4: the contour
+## Stage 4: contour extraction
 
-Stage 4 draws the pore wall as the contour of the (r, z) map at `isolevel`, 0.25 by default. It
-then conditions the loop: a closing and an opening by a disc of radius twice the grid spacing remove
-gaps and fins too thin to mesh, Taubin smoothing follows when `smoothing: taubin`, the loop is
-simplified to within `simplify_tol_nm`, which must be below the grid spacing, and vertices closer
-than the spacing are removed.
+Stage 4 extracts the pore outline from the `(r, z)` density map at `isolevel` (default `0.25`) and
+conditions the closed polygon for finite-element meshing:
 
-The loop is then gated on the criteria of
-[§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate): it must be
-simple, its vertices spaced and its features wide enough to mesh, and it must stay clear of the
-axis. Its radius is also checked against the largest sphere that fits on the axis between the
-atoms, frame by frame. The contour may cut into that sphere by no more than the grid spacing, and
-may stand no more than 1.5 nm outside it. A failure stops the run, naming the criterion, its value, the threshold and where on
-the loop it failed.
+1. Morphological closing and opening with a disc of radius `2 × grid_spacing_nm` removes unmeshable
+   slivers and narrow fins.
+2. Optional Taubin smoothing (`smoothing: taubin`) reduces grid stair-stepping without shrinking
+   the loop.
+3. Polyline simplification within `simplify_tol_nm` (which must be smaller than `grid_spacing_nm`)
+   and vertex-spacing cleanup produce a clean polygon.
 
-What stage 4 produces is a pore profile: a `nanopnp/profile/v0.5` document with `provenance.source:
-pipeline`, in the stage-1 frame. It is the same kind of document as the reference fixture, and it
-can be exported and supplied to another case (see [Supplying a profile](#supplying-a-profile)).
+The resulting contour must pass the geometric gates of
+[§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate):
+it must be a simple closed loop, stay clear of the symmetry axis, maintain meshable vertex spacing
+and feature widths, and track the largest axial sphere clearing every atom across frames (cutting
+no further inward than one grid spacing and sitting no more than 1.5 nm outward). Any violation
+aborts the run with the failing criterion, measured value, threshold, and coordinates.
 
-## Stage 5: the region
+Stage 4 outputs a `nanopnp/profile/v0.5` pore profile in the stage-1 coordinate frame, marked
+`provenance.source: pipeline`. You can export and reuse this profile directly in other cases (see
+[Supplying a profile](#supplying-a-profile)).
+
+## Stage 5: region assembly
 
 ### Registering the membrane
 
-The density map has no bilayer, so stage 5 adds one, defined analytically in (r, z).
-`geometry.membrane.centre_z_nm` is the height of the bilayer's centre on the stage-1 frame's axial
-coordinate, which is the structure file's own. Stage 5 subtracts it from every z, so the model
-frame has the bilayer centred at z = 0.
+Because the atomic density map does not include a lipid bilayer, stage 5 places an analytic membrane
+in `(r, z)`. Set `geometry.membrane.centre_z_nm` to the bilayer midplane's z-coordinate in the
+stage-1 frame; stage 5 subtracts this offset so the continuum model places the membrane midplane at
+`z = 0`.
 
-Choosing it is part of preparing the structure, because it says where the protein sits in the
-membrane. For ClyA, nanopnp's validation places the C-alpha centroid of residues 8 to 292 where the
-molecular-dynamics structure of the published model has it (§7.4, the NOTE on VAL-05). Example 06
-does the same while preparing the file, so its cases keep the default of 0. For your own pore,
-take it from a membrane-embedded simulation, from the hydrophobic belt of the structure, or from a
-database of membrane-protein orientations, and record where it came from.
+Choosing `centre_z_nm` is part of preparing your biological system. For ClyA, the validation setup
+aligns the C-alpha centroid of residues 8–292 with the published MD bilayer position (example 06
+applies this offset during structure preparation so its cases leave `centre_z_nm: 0`). For a new
+pore, obtain the bilayer position from an explicit-membrane MD simulation, the transmembrane
+hydrophobic belt, or a database such as OPM/MemProtMD, and record your source.
 
-`membrane.thickness_nm` is the bilayer's thickness, and `reservoir.radius_nm` the radius of the
-half-disc of electrolyte around the pore. Stage 5 fits the membrane's inner edge to the outer
-surface of the profile, assembles the electrolyte, protein and membrane domains, and names every
-boundary. It gates the junction where the membrane meets the protein, so neither a gap nor an
-overlap is left there.
+Stage 5 fits the inner edge of the membrane (`membrane.thickness_nm`) cleanly against the outer
+surface of the pore profile, surrounds the assembly with hemispherical reservoirs of radius
+`reservoir.radius_nm`, tags every domain and boundary, and gates the protein–membrane junction so
+no gaps or overlaps remain.
 
-`charge.exclusion_offset_nm`, off by default, adds an ion-exclusion shell here: the profile offset
-outward by that distance, meshed as an `exclusion` material that ions cannot enter, with the wall on
-its outer surface. It is one of the two FR-15 switches, and [From a structure to a
-charge](charge.md#the-two-fr-15-switches) covers both.
+If `charge.exclusion_offset_nm` is set, stage 5 also offsets the pore outline outward to create an
+ion-exclusion Stern shell (`exclusion` domain); see
+[Optional charge-pipeline switches](charge.md#the-two-fr-15-switches).
 
-## Stage 6: the mesh
+## Stage 6: meshing
 
-Stage 6 meshes the region under the size table of
-[§5.2.2](../_generated/model/specification/05-software-design/02-pipeline-stages.md#522-meshing), with netgen by default or Gmsh on
-request (see [Meshes](meshes.md#choosing-the-mesher-of-a-generated-mesh)).
+Stage 6 meshes the assembled region using the reference size table of
+[§5.2.2](../_generated/model/specification/05-software-design/02-pipeline-stages.md#522-meshing),
+running Netgen by default or Gmsh when configured (see
+[Choosing the mesher of a generated mesh](meshes.md#choosing-the-mesher-of-a-generated-mesh)).
 
-`numerics.mesh.wall_h_nm` sets the element size on the pore wall. `auto` takes it from the Debye
-length of the case's electrolyte, capped at the published model's wall size, so two cases with
-different concentrations can get different meshes. `size_scale` multiplies every size in the
-table, the wall's included, which is how a mesh-convergence study is run as a sweep.
+`numerics.mesh.wall_h_nm` sets the target element size along the pore wall. With `auto`, `nanopnp`
+scales the wall size to the electrolyte's Debye length (capped at the reference model's wall size),
+so simulations at higher salt concentrations automatically receive finer wall resolution.
+`size_scale` multiplies every target size uniformly, making mesh-convergence studies as simple as
+sweeping a single number.
 
-The mesh then passes the gates every mesh does ([Meshes](meshes.md#the-quality-gate)), plus one of
-its own: the wall's segments must come out near the size asked for. A generated mesh is filed under
-its recipe, the region and the sizes, and its content hash is recorded beside that key. The
-manifest records the mesh a solve actually read.
+Every generated mesh must pass the standard element quality gates
+([The quality gate](meshes.md#the-quality-gate)) as well as a wall-sizing check confirming that
+wall boundary edges match the requested resolution. Generated meshes are cached by their recipe
+(region and sizes), and the manifest records the content hash of the mesh actually solved.
 
 ## Supplying a profile
 
-A case can skip stages 1 to 4 and start from a profile document:
+To bypass stages 1–4 and start directly from an existing pore profile (such as an exported contour
+or the reference ClyA outline), use `inputs.profile`:
 
 ```yaml
 schema: nanopnp/case/v0.8
@@ -150,61 +160,51 @@ inputs:
 electrolyte: ...
 ```
 
-There is no `structure:` section, because a stage whose output is supplied does not run, and
-neither does anything upstream of it. Stage 5 applies `geometry.membrane.centre_z_nm` to the
-supplied profile exactly as to stage 4's. The run records the file by its SHA-256 under the
-manifest's `inputs.files`, and the region and mesh are filed under new keys, since their input
-changed. The same profile meshes to the same mesh, which example 06 asserts.
+Omit the `structure:` block whenever `inputs.profile` is supplied. Stage 5 still applies
+`geometry.membrane.centre_z_nm`, and the manifest records the profile file's SHA-256 digest under
+`inputs.files`. Identical profiles produce identical meshes.
 
-## Editing the contour by hand
+## Editing a contour by hand
 
-A contour may need a correction the pipeline cannot make: a loop around a flexible region that the
-density does not resolve, or one stage 4 refuses. There are two routes, and both produce a profile
-document that enters a run through `inputs.profile`.
+Occasionally a flexible protein loop or low-density region produces a contour that needs manual
+adjustment before meshing. You can edit a contour in two ways, both resulting in a profile file fed
+into `inputs.profile`:
 
-**The Meso suite of the workbench.** In Outline, edit the contour: move a vertex by typing its r and
-z, add and delete vertices, check the edit against the §5.2.1 criteria, and save it. The workbench writes the edited profile and a derived
-case that uses it in place of the structure. It re-derives the profile's measurements and marks
-it `provenance.source: hand-edit`. See [The workbench](workbench.md).
+- **In the browser workbench (recommended).** Open the **Meso** suite's **Outline** tool to edit
+  vertex coordinates, add or remove points, verify the geometry gates interactively, and save the
+  edited profile alongside a derived case file. The workbench automatically recomputes polygon
+  metrics and sets `provenance.source: hand-edit` (see [The workbench](workbench.md)).
+- **By editing the YAML file directly.** Export stage 4's profile, edit `vertices`, and pass the
+  file to `inputs.profile`. Note that the loader verifies four summary fields in the `provenance`
+  block (`vertex_count`, `min_vertex_spacing_nm`, `min_feature_size_nm`, and `signed_area_nm2`)
+  against the actual vertices and exits with code `3` if they do not match:
 
-**A profile document edited as text.** Export stage 4's profile, edit its `vertices`, and supply
-it through `inputs.profile`. The document's `provenance` block records measurements of its own
-polygon: `vertex_count`, `min_vertex_spacing_nm`, `min_feature_size_nm` and `signed_area_nm2`.
-The loader checks each against the vertices. A vertex moved without them being updated is refused,
-and `nanopnp run` exits `3` with a message such as:
+  ```text
+  provenance.signed_area_nm2 is <recorded> but these vertices give <measured>; the provenance block
+  does not describe this polygon
+  ```
 
-```text
-provenance.signed_area_nm2 is <recorded> but these vertices give <measured>; the provenance block
-does not describe this polygon
-```
-
-So re-derive all four after editing, and set `provenance.source` to `hand-edit`, as the shell does.
-The loader does not check the label, so keeping it honest is up to you: a profile that says
-`pipeline` claims stage 4 drew it. Either way, the edited profile is then gated like any supplied
-profile, by stages 5 and 6. The Geometry tab re-derives the measurements for you, which is the
-reason to prefer it.
+  When editing by hand, update all four measurements and set `provenance.source` to `hand-edit` so
+  provenance remains accurate.
 
 ## Exporting what the stages store
 
-`nanopnp stage <name> case.yaml --export PATH` runs the stage, from the store where it can, and
-writes its artefact in the format the suffix of `PATH` names. The path is an output location and
-changes no key. A stage or suffix it does not write is refused before anything runs, and a failed
-write leaves no file.
+Use `nanopnp stage <name> case.yaml --export PATH` to export any stage's artefact into a standard
+external format determined by the file extension of `PATH`. Export paths do not affect cache keys,
+unsupported stage/extension pairs are rejected before running, and failed writes leave no partial
+files behind.
 
-| Stage | Suffix | Writes |
+| Stage | Extension | Exported content |
 |---|---|---|
-| `structure` | `.pdb` | the aligned ensemble's first frame, with a `.dcd` of every frame beside it, in ångströms |
-| `density` | `.dx`, `.ccp4`, `.mrc`, `.map` | the 3D map as OpenDX or CCP4/MRC, in ångströms, for a molecular viewer |
-| `density` | `.npz` | the stored map, nanopnp's own format, in nm |
-| `symmetry` | `.npz` | the stored (r, z) average and its two variances, in nm |
-| `contour` | `.yaml` | the stored profile document, byte for byte |
-| `region` | `.yaml` | the stored region record, byte for byte: the profile in the model frame, the membrane, the reservoir, the junction and any exclusion shell, in nm; `nanopnp plot` draws it |
-| `mesh` | `.msh` | the stored Gmsh MSH 4.1 mesh, byte for byte |
+| `structure` | `.pdb` | First frame of the aligned ensemble (plus a companion `.dcd` with all frames), in ångströms |
+| `density` | `.dx`, `.ccp4`, `.mrc`, `.map` | 3D density map in OpenDX or CCP4/MRC format (ångströms) for molecular viewers |
+| `density` | `.npz` | Raw `nanopnp` 3D density map in nanometres |
+| `symmetry` | `.npz` | Azimuthally averaged `(r, z)` map and both azimuthal variances, in nanometres |
+| `contour` | `.yaml` | Stored pore profile document, byte-for-byte |
+| `region` | `.yaml` | Stored region document in the model frame (profile, membrane, reservoir, junction, exclusion shell), plottable with `nanopnp plot` |
+| `mesh` | `.msh` | Stored Gmsh MSH 4.1 mesh, byte-for-byte |
 
-The 3D files are in ångströms because that is the unit molecular viewers read, and the CCP4/MRC
-format defines its cell in ångströms. A map exported this way sits on the structure exported beside
-it. Inside nanopnp, and in its own `.npz` files, lengths stay in nm (the IF-05 NOTE on length
-units, §3.1). The profile, the region and the mesh are copied byte for byte, so the file you hold has
-the hash the store records. A case that supplies its mesh walks no region, and its region export is
-refused. Stage 7's solid fraction `χ` is exported from the `charge` stage ([From a structure to a
-charge](charge.md#exporting-the-solid-fraction)).
+3D structure and volumetric density exports use ångströms so they align cleanly in molecular viewers
+such as VMD, ChimeraX, or PyMOL (CCP4/MRC grids also define their unit cell in ångströms). All
+internal `nanopnp` artefacts and `.npz` exports remain in nanometres. To export stage 7's solid
+fraction `χ`, see [Exporting the solid fraction](charge.md#exporting-the-solid-fraction).

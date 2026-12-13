@@ -1,31 +1,35 @@
 # User guide
 
-The guide explains how nanopnp works and how to drive it. It does not explain the physics: the
-model is documented by [the specification and the knowledge base](../model/index.md), rendered
-verbatim, and the guide points into them by identifier (`PHY-`, `NUM-`, `FR-`) instead of restating
-an equation.
+This guide explains how `nanopnp` works and how to use it day to day—from writing case files and
+preparing protein structures to running sweeps on a cluster, scripting in Python, or using the
+browser workbench.
 
-The guide describes v0.5's features and the case file, and v0.7's extensions. Its workbench page covers the
-rebuilt workbench, whose default, `nanopnp gui`, holds the frame, Physics, Continuum, Molecular, Meso and Study, the first of the suites
-that move into it through v0.9, and today's six suites, which `nanopnp gui --classic` opens; projects and model files are in the generated
-references. The full workbench guide follows in v0.9.
+For the exact mathematical formulation and literature derivations, see
+[The model](../model/index.md). Rather than restating equations here (where summaries can easily
+drift), the guide focuses on practical usage and links back to the normative specification when
+needed.
 
-| Page | What it covers |
+!!! note "About the workbench documentation"
+    The [workbench guide](workbench.md) documents both the rebuilt workbench currently rolling out
+    across `v0.9` (`nanopnp gui`, featuring the Physics, Continuum, Molecular, Meso, and Study
+    suites so far) and the classic six-suite workbench (`nanopnp gui --classic`).
+
+| Page | What you'll learn |
 |---|---|
-| [Concepts](concepts.md) | Case, stages, artefacts, the store, the manifest |
-| [Case files](case-files.md) | The `nanopnp/case/v0.8` document, its sections and dotted paths |
-| [Meshes](meshes.md) | Supplying a mesh, the group vocabulary, the quality gate, the generators |
-| [Structures and trajectories](structures.md) | Stage 1: the structure file, chains, ensembles, the axis and its gates, preparation |
-| [From a structure to a mesh](geometry.md) | Stages 2 to 6, the membrane's registration, hand edits, and exports |
-| [From a structure to a charge](charge.md) | Stage 7: protonation, the deposit, the conservation report, the two FR-15 switches |
-| [Charge and permittivity fields](fields.md) | Supplied fields: headers, the three quantities, the conservation gate |
-| [Running and exit codes](running.md) | `run`, `stage`, `inspect`, `reproduce`; logging; exit codes |
-| [Sweeps and HPC](sweeps.md) | Sweep documents, waves, warm starts, job arrays, rectification |
-| [Outputs and quantities](outputs.md) | What a run reports, its sign convention, and the two current routes |
-| [Provenance and deviations](provenance.md) | The manifest's eight groups, and deviations from the validated model |
-| [Stabilisation modes](stabilisation.md) | `none`, `supg` and `reference`, and why the default is `none` |
-| [The Python interface](python.md) | `Case`, `Session`, the result, its figures, sweeps, a stage of one's own, reopening a run |
-| [Extensions](extensions.md) | A package of two files that adds a term, the registrar's doors, the interface's version, the refusal and the record |
-| [Notebooks](notebooks.md) | The six interactive notebooks, what each shows and the two commands that run one |
-| [The workbench](workbench.md) | Install, start, a server left running and reached from another computer, the rebuilt frame with its Physics, Continuum, Molecular, Meso and Study, today's six suites, and their known gaps |
-| [Plugins](plugins.md) | A view and its commands added to the rebuilt workbench: the front end, the Python side, the form, the refusal |
+| [Concepts](concepts.md) | Cases, pipeline stages, content-hashed artefacts, the store, and provenance manifests |
+| [Case files](case-files.md) | Structure of `nanopnp/case/v0.8` YAML files, sections, and dotted field paths |
+| [Meshes](meshes.md) | Supplying external meshes, region/boundary naming, quality gates, and built-in meshers |
+| [Structures and trajectories](structures.md) | Loading PDB/mmCIF files and MD trajectories, selecting chains, aligning the pore axis, and preparation |
+| [From a structure to a mesh](geometry.md) | Density smearing, symmetry reduction, contour extraction, membrane registration, and mesh export |
+| [From a structure to a charge](charge.md) | Protonation with PDB2PQR/PROPKA, fixed-charge deposition, conservation checks, and custom PQR files |
+| [Charge and permittivity fields](fields.md) | Supplying external charge and dielectric fields and verifying charge conservation |
+| [Running and exit codes](running.md) | Using `run`, `stage`, `inspect`, `reproduce`, logging options, and CLI exit codes |
+| [Sweeps and HPC](sweeps.md) | Defining parameter sweeps, warm-start waves, SLURM job arrays, and current rectification |
+| [Outputs and quantities](outputs.md) | Reported quantities, sign conventions, dual current extraction, field exports, and figures |
+| [Provenance and deviations](provenance.md) | Manifest sections and how deviations from the validated model are tracked |
+| [Stabilisation modes](stabilisation.md) | Choosing between `none`, `supg`, and `reference`, and why unstabilised is the default |
+| [The Python interface](python.md) | Working with `Case`, `Session`, results, plots, sweeps, and custom stage execution |
+| [Extensions](extensions.md) | Packaging custom physics terms, pore shapes, charge forms, and stages via entry points |
+| [Plugins](plugins.md) | Adding custom views and commands to the rebuilt browser workbench |
+| [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks |
+| [The workbench](workbench.md) | Installing, launching, remote SSH forwarding, and using the local browser workbench |

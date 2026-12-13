@@ -1,23 +1,27 @@
 # 01 · Geometry
 
-The cytolysin A pore as deposited in the Protein Data Bank (2WCD), prepared by `Case.from_structure(..., orient=...)`
-and taken through the geometry stages with `Case.from_structure(...)`: the structure, the density, the symmetry
-reduction, the contour, the region and the mesh. The preparation's choices are yours and sit in a form: the
-chains, which end faces *cis*, and the residues whose C-alpha centroid places the membrane. Two sliders set the
-contour's isolevel and the mesh size scale and redraw the contour, the region and the mesh in seconds; a table
-gives what a finer mesh costs the solve in notebook 06. Every run takes the stages
-it does not change from the store the six notebooks share, `notebooks/.store` unless `$NANOPNP_STORE` names
-another; notebooks 02 and 06 build the same case, so they share these stages.
-With nanopnp installed with the `notebook` extra, run every command from this directory; in a development
-checkout, put `uv run` in front of each.
+This interactive notebook walks Cytolysin A (PDB `2WCD`) through the full geometry pipeline using
+`Case.from_structure(..., orient=...)`: structure alignment, 3D density smearing, azimuthal
+symmetry averaging, contour extraction, region assembly, and finite-element meshing.
+
+Use the interactive form to configure chain selection, *cis* orientation, and membrane-registration
+residues, then adjust the contour isolevel and mesh size scale with sliders to redraw the contour,
+region, and mesh in seconds. A companion table estimates what finer meshes cost to solve in
+notebook 06.
+
+All six notebooks share a common artefact store at `notebooks/.store` (unless `$NANOPNP_STORE` is
+set), so unchanged stages are cached and reused across notebooks 01, 02, and 06.
+
+With `nanopnp[notebook]` installed, run from this directory (prefix with `uv run` in a source
+checkout):
 
 <!-- example: run -->
 ```console
 $ python notebook.py
 ```
 
-The command runs the notebook headless with its default settings and exits `0` once every cell has run.
-To work in it, open it in the browser:
+This executes the notebook headlessly with its default settings and exits `0`. To explore
+interactively in your browser:
 
 ```console
 $ marimo edit notebook.py

@@ -1,17 +1,16 @@
 # Reference
 
-Everything in this section except the correction-data page is **generated** at build time from the
-code it describes, so it cannot drift from it (VER-45):
+Apart from the overview of correction data files, every page in this section is **automatically
+generated** from the live codebase when the documentation is built, so it stays in sync with the
+implementation.
 
-| Page | Generated from |
+| Page | What it documents |
 |---|---|
-| [Case file](../_generated/reference/case-file.md) | the `nanopnp/case/v0.8` schema: every editable field, its type, default, accepted values and validated default |
-| [Field document](../_generated/reference/field-document.md) | the `nanopnp/field/v0.5` models: every key of a supplied field's header, its type, default and meaning |
-| [Command line](../_generated/reference/cli.md) | the argument parser: every command and option |
-| [Exit codes](../_generated/reference/exit-codes.md) | the exit-code enumeration: every class, and which exception maps to which |
-| [Python API](../_generated/reference/api.md) | the docstrings of the public surface, `nanopnp.__all__` |
-| [Terms, their cases and the verification ledger](../_generated/reference/terms.md) | the registered models and shipped corrections: each term, its clause and the analytic case that verifies it, with the error or order measured there |
-| [Shipped parameter files](../_generated/reference/correction-files.md) | `data/corrections/*.yaml`, verbatim |
-
-The pages are rendered from the live objects each time the site is built, and they are read against
-their sources at review (VER-45).
+| [Case file](../_generated/reference/case-file.md) | Complete `nanopnp/case/v0.8` schema: every field, type, default, accepted values, and validated default |
+| [Field document](../_generated/reference/field-document.md) | Header keys, types, and defaults for supplied external field files (`nanopnp/field/v0.5`) |
+| [Command line](../_generated/reference/cli.md) | Every `nanopnp` subcommand and option, generated from the CLI parser |
+| [Exit codes](../_generated/reference/exit-codes.md) | Exit-code classes and how exceptions map to them |
+| [Python API](../_generated/reference/api.md) | Public classes and functions exported in `nanopnp.__all__` |
+| [Terms, their cases and the verification ledger](../_generated/reference/terms.md) | Registered physics models, shipped corrections, and the analytic benchmarks verifying each term |
+| [Correction data files](corrections.md) | How versioned electrolyte parameter files work and how to select them |
+| [Shipped parameter files](../_generated/reference/correction-files.md) | Verbatim contents of `data/corrections/*.yaml` |

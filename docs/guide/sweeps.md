@@ -1,16 +1,16 @@
 # Sweeps and HPC
 
-A sweep solves one base case at many points: a bias series, a salt series, an ablation over the
-model's corrections, or their product (FR-24). It is specified by its own document, `schema:
-nanopnp/sweep/v0.5` (§5.3.4).
+A **sweep** evaluates a base case across a grid of parameter values—such as a current–voltage
+curve, a salt-concentration series, a model ablation study, or any Cartesian product of parameters.
+Sweeps are defined in YAML files using `schema: nanopnp/sweep/v0.5`.
 
-## The sweep document
+## Defining a sweep
 
 ```yaml
 schema: nanopnp/sweep/v0.5
 name: iv
 base: pore.case.yaml
-workers: 4                     # optional; `sweep run --workers` overrides it
+workers: 4                     # optional; overridden by `sweep run --workers`
 axes:
   - name: bias
     path: boundary_conditions.bias_V
@@ -21,89 +21,90 @@ axes:
     values: [0.1, 0.5, 1.0]
 ```
 
-- `base` is a case file, relative to the sweep document.
-- Each axis varies one dotted case-file path over a list of `values`. An axis may instead give
-  `assignments`, a list of mappings that move several paths together. That is how an ablation
-  switches a set of corrections at once: see
-  [`docs/sweeps/phase1-reference.sweep.yaml`](https://github.com/willemsk/nanopnp/blob/main/docs/sweeps/phase1-reference.sweep.yaml).
-- The points are the product of the axes. Each one is a complete case, validated before anything is
-  solved. A misspelt path is refused, naming the component that does not exist. A value of the wrong
-  type is refused, naming the point. A point the solver would refuse fails when the plan is built,
-  not hours into the run.
-- `origin` is the index each axis starts from; it defaults to the first value.
+- **`base`** points to the base case file (resolved relative to the sweep file).
+- **`axes`** defines each swept dimension. Provide `path` and `values` to vary a single dotted case
+  field, or `assignments` (a list of path-to-value mappings) to switch multiple fields together—for
+  example, toggling several corrections at once in an ablation study (see
+  [`docs/sweeps/phase1-reference.sweep.yaml`](https://github.com/willemsk/nanopnp/blob/main/docs/sweeps/phase1-reference.sweep.yaml)).
+- **`origin`** sets the starting index along each axis (default `0`).
+- **Up-front validation:** Every point in the Cartesian product is expanded and validated when the
+  sweep is planned. Misspelt field paths, type errors, or incompatible physics combinations fail
+  immediately at planning time rather than hours into a cluster job.
 
 ## Waves and warm starts
 
-Every point has one **parent**, a point one grid step nearer the origin, and warm-starts from the
-parent's converged solution rather than climbing the whole continuation ladder. A point's **wave**
-is its distance from the root, and the points of one wave are independent of each other, so a wave
-runs in parallel. Put the origin at the easiest point, such as the lowest bias or the lowest salt,
-so that every edge of the tree is a small step. If a parent's solution is missing, because it
-failed or has not run, the member falls back to the full ladder and records why.
+Rather than solving every sweep point cold from scratch, `nanopnp` builds a dependency tree rooted
+at the `origin` point. Each point warm-starts from its **parent** (one grid step closer to the
+origin), skipping the full continuation ladder whenever possible.
 
-Some axes cannot be warm-started across, because a solution on one side is not a valid starting
-point on the other. These are the mesh (`inputs.mesh`, `numerics.mesh`), the element orders, the
-stabilisation mode, the physics model and its flow switch, and which electrode is grounded. An axis
-over one of these is a **barrier**. Each of its values roots its own tree, which starts from the full
-ladder.
+Points at the same graph distance from the origin form a **wave** and can run completely in
+parallel. Place `origin` at the numerically easiest point (typically the lowest bias and lowest
+salt concentration) so every step outward is small. If a parent fails or has not been run yet, its
+child automatically falls back to the full continuation ladder and notes why in its manifest.
+
+Certain axes act as **warm-start barriers** because solutions cannot transfer cleanly across them:
+changing the mesh (`inputs.mesh`, `numerics.mesh`), element orders, stabilisation mode, physics
+model, flow switch, or grounded electrode starts an independent tree at each value along that
+axis.
 
 ## Running a sweep locally
 
 ```console
 $ nanopnp sweep plan iv.sweep.yaml --store store
-$ nanopnp sweep run <the plan path it printed> --store store --workers 4 --csv
+$ nanopnp sweep run <plan.json> --store store --workers 4 --csv
 ```
 
-`sweep plan` writes `plan.json` into `store/sweeps/<name>-<hash>/`, or into `--directory` if you
-give one, and prints each wave's index range. `sweep run` solves wave by wave on independent worker
-processes, each pinned to one BLAS thread. It then writes the dataset: `dataset.json`, and with
-`--csv` a flat `dataset.csv`.
+`nanopnp sweep plan` validates all points, writes `plan.json` into `store/sweeps/<name>-<hash>/`
+(or `--directory`), and prints the index range for each wave. `nanopnp sweep run` then executes
+wave by wave using independent worker processes (each pinned to one BLAS thread) and writes
+`dataset.json` (plus `dataset.csv` with `--csv`).
 
-`sweep run` exits `0` once every member has finished and the dataset is written, **even if some
-members failed**. At the corners of a hard envelope, non-convergence is an expected result, and the
-dataset records each member's own exit class. Pass `--fail-fast` to stop at the first failure
-instead.
+By default, `sweep run` completes the entire sweep and exits `0` even if difficult corner points
+fail to converge—each point's status and exit code are recorded in the dataset. Pass `--fail-fast`
+to abort on the first failure instead.
 
-Each member is a run of its own: its row in the dataset names its run directory and its manifest's
-hash, so its provenance is that run's ([Provenance and deviations](provenance.md)), and `nanopnp
-reproduce <the member's directory>` re-solves it as it does any run.
+Every sweep point is a standard `nanopnp` run with its own run directory and provenance manifest,
+so you can inspect or verify any individual point with `nanopnp reproduce <member-run-dir>`.
 
-## Running a sweep on a cluster
+## Running a sweep on an HPC cluster
 
-The wave ranges `sweep plan` prints are the whole scheduler integration. nanopnp ships no scheduler
-library (CON-07). A job array is two lines of your own shell over those ranges: one dependent array
-per wave, each element running
+`nanopnp` keeps cluster integration simple and scheduler-agnostic: no scheduler libraries are
+required. Use the wave index ranges printed by `sweep plan` to submit one dependent job array per
+wave, where each task runs a single sweep point:
 
 ```console
-$ nanopnp sweep run <plan.json> --store <store> --index <point index>
+$ nanopnp sweep run <plan.json> --store <store> --index <point-index>
 ```
 
-Submit each wave's array counting from 0, and pass the wave's first index to the element, which
-adds `$SLURM_ARRAY_TASK_ID` to it. SLURM refuses a task index at or above its `MaxArraySize`, 1001
-by default, and a large sweep's point indices run well past that.
+On SLURM, index each wave's job array starting from `0` and add `$SLURM_ARRAY_TASK_ID` to the
+wave's starting offset so large sweeps do not exceed SLURM's `MaxArraySize` (commonly 1001).
 
-A single member dispatched with `--index` exits with **its own** code, which is what the array
-branches on (the IF-02 exit NOTE). Once the arrays finish, `nanopnp sweep collect <plan.json> --csv`
-builds the dataset from the member records on disk, and any it cannot find are listed as not
-dispatched. [Example 05](../_generated/examples/05-clya-reference.md) renders a complete SLURM
-submission for the Phase-1 reference sweep.
+When invoked with `--index`, `sweep run` exits with that individual point's exit code so your
+scheduler can track per-task outcomes cleanly. Once all waves finish, collect the results into a
+single dataset:
 
-A member reads its case paths beside the base case file (see [Case files](case-files.md)), so an
-array element can start in any directory.
+```console
+$ nanopnp sweep collect <plan.json> --csv
+```
 
-## Rectification
+Any missing points are reported as not dispatched. Because each point resolves relative input paths
+beside the base case file, cluster tasks can execute from any working directory. See
+[example 05](../_generated/examples/05-clya-reference.md) for a complete SLURM submission example.
 
-Rectification is a two-point quantity: the current at `+V` against the current at `−V` (NUM-27).
-A member cannot compute it, so the collector does. It pairs every two points that differ only in an
-exactly opposite bias, and reports each ratio in `dataset.json` with the two members it came from.
-A sweep asking for `rectification` whose axes produce no such pair, or whose case asks for no `current`, is
-refused at plan time. `nanopnp
-inspect <sweep directory>/dataset.json` prints the ratios.
+## Current rectification
 
-## The mesh error
+Current rectification compares ionic current at opposite biases (`+V` vs `−V`), so it is computed
+automatically when collecting a sweep rather than during a single-point run. The collector pairs
+every two points that differ only in the sign of `boundary_conditions.bias_V` and writes the
+resulting ratios into `dataset.json` (viewable with `nanopnp inspect <sweep-dir>/dataset.json`).
 
-How far may a quantity be from its value on an ever finer mesh? `nanopnp mesh-error` answers that for a case
-(FR-46):
+If a sweep requests `rectification` in `outputs:` without producing opposite-bias pairs (or without
+requesting `current`), planning fails immediately.
+
+## Mesh-error estimation {#the-mesh-error}
+
+To estimate how close your computed quantities are to the continuum (infinitely fine mesh) limit,
+run `nanopnp mesh-error` on any case that builds its own mesh:
 
 ```console
 $ nanopnp mesh-error pore.case.yaml --store store
@@ -121,28 +122,25 @@ currents_A.Cl-  1.48289e-10  1.748  4.446e-13  0.003        asymptotic
 currents_A.Na+  9.73511e-11  1.75   2.917e-13  0.003        asymptotic
 ```
 
-It solves the case on its own mesh and on three finer ones, with `numerics.mesh.size_scale` divided by 1.5, 2.25
-and 3.375: a sweep of four members in `store/sweeps/`. From each quantity's four values it reads the order at
-which the quantity converges and an error bar. The value it reports is the one on the case's own mesh, unchanged.
-The bar says how far the value on an ever finer mesh may be from it. The four solves cost eight to twelve runs of
-the case: 8 s here, against 0.8 s for one run of this pore.
+This runs a 4-point refinement sweep (`numerics.mesh.size_scale` divided by `1`, `1.5`, `2.25`, and
+`3.375`), estimates the observed convergence order for each scalar quantity, and computes a
+discretisation error bar around the value on your original mesh. Expect the 4-mesh ladder to cost
+roughly 8–12× a single run.
 
-| Verdict | What it means | The bar |
+| Verdict | Meaning | Error bar |
 |---|---|---|
-| `asymptotic` | two orders or more, each in the band the elements allow and all within half an order of each other | 1.25 times the estimate |
-| `not-asymptotic` | one order only, or orders that disagree | 3 times the estimate |
-| `no-order` | the values do not converge steadily, or converge more slowly than half an order | 3 times the largest change from the case's value |
-| `floor` | every change between meshes is under ten times `numerics.nonlinear.rtol` of the value, the solver's own noise | 3 times the largest change from the case's value, and never under that noise |
+| `asymptotic` | Two or more consistent convergence orders within the element family's expected range | `1.25 ×` extrapolated error |
+| `not-asymptotic` | Only one order available, or successive orders disagree | `3 ×` extrapolated error |
+| `no-order` | Non-monotonic convergence or order below `0.5` | `3 ×` largest change from base mesh |
+| `floor` | Changes between meshes fall within `10 × numerics.nonlinear.rtol` (solver tolerance noise) | `3 ×` largest change, floored at solver noise |
 
-A member that failed, or a step between meshes too small to read an order from (its element count grows by under
-1.21), gives a note in `mesh_error_notes` and no entry. The bar is the error of the mesh sizes. The mesher's
-grading, which `size_scale` does not change, is not in it: on VER-17's pore a finer grading moves the current by a
-sixth of the mesh's error at a wall of 0.5 nm, and by 5 × 10⁻⁶ of the current at 0.015 nm. A supplied mesh has no `size_scale` to scale and gets no
-estimate.
+If a point fails or consecutive meshes differ by too few elements (growth factor below `1.21`), an
+explanation is recorded in `mesh_error_notes` instead of an error bar. Note that `mesh-error`
+measures error from mesh sizing (`size_scale`), not mesher grading, and does not apply to externally
+supplied meshes.
 
-`Session.mesh_error(case, meshes=4, ratio=1.5)` does the same from Python, with another count of meshes or another
-ratio; three meshes cost four to five runs and take the larger factor of 3. A sweep you write yourself gets the same
-table where its case asks for `mesh_error` in `outputs:` and an axis varies `numerics.mesh.size_scale` over three
-values or more: one entry per quantity on each *ladder*, a line of members equal but in `size_scale`, so a sweep
-over the bias and the size gives one ladder per bias. A sweep asking for `mesh_error` with no ladder is refused when
-the plan is built.
+From Python, call `Session.mesh_error(case, meshes=4, ratio=1.5)` to customise the number of meshes
+or refinement ratio (3 meshes cost ~4–5× a single run and use the conservative `3×` safety factor).
+You can also include `mesh_error` in `outputs:` for any custom sweep that varies
+`numerics.mesh.size_scale` across three or more values; `nanopnp` computes a separate refinement
+ladder for each combination of the other axes.

@@ -1,104 +1,106 @@
 # Running and exit codes
 
-## The commands
+## CLI overview
 
-| Command | Does |
+| Command | Purpose |
 |---|---|
-| `nanopnp run case.yaml` | Walks the pipeline for one case and writes a run directory; `--progress` prints each stage and solver rung to standard error as it starts, which is the default on a terminal, and `--no-progress` stops it |
-| `nanopnp stage <name> case.yaml` | Runs one stage and the stages it reads, and prints its artefact; `--only` refuses to compute anything upstream |
-| `nanopnp stage --list` | Lists the stages, without importing any of them |
-| `nanopnp inspect <path>` | Reads a run directory, a stored artefact or a record back |
-| `nanopnp export <run>` | Writes a finished run's fields and its case file, into `<run>/export` or `--out` ([Outputs and quantities](outputs.md#exported-fields)) |
-| `nanopnp reproduce <run>` | Re-solves an archived run in a fresh store and compares every scalar (QR-08) |
-| `nanopnp plot <case, run or sweep> [stage] --out <file>` | Draws a stage's figure to a PNG, SVG or PDF file; needs the `plot` extra ([Outputs and quantities](outputs.md#figures)) |
-| `nanopnp geometry cylinder` | Writes an idealised pore as a geometry file ([Meshes](meshes.md)) |
-| `nanopnp mesh <geometry file>\|reference` | Writes a gated mesh ([Meshes](meshes.md)) |
-| `nanopnp prepare <structure>` | Writes a structure with its pore axis on z and a record of the choices ([Structures](structures.md)) |
-| `nanopnp sweep plan\|run\|collect` | Plans, dispatches and collects a sweep ([Sweeps](sweeps.md)) |
-| `nanopnp validate case case.yaml` | Checks a case as a run would, without meshing or solving it |
-| `nanopnp validate …` | The Tier-3 COMSOL comparison harness |
-| `nanopnp env` | Reports the version, the data locations and the store |
-| `nanopnp gui` | Serves the browser workbench on 127.0.0.1; needs the `gui` extra ([guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
-| `nanopnp project new\|import\|embed\|export` | Creates, fills, copies out or packs a project folder ([reference](../_generated/reference/cli.md#nanopnp-project)) |
-| `nanopnp store prune` | Looks after the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
+| `nanopnp run case.yaml` | Run a full case and write a run directory; shows stage and rung progress on stderr by default (`--no-progress` disables it) |
+| `nanopnp stage <name> case.yaml` | Run up to a specific stage and print its artefact (`--only` reuses upstream artefacts from the store and fails if any is missing) |
+| `nanopnp stage --list` | List all registered pipeline stages without importing solver backends |
+| `nanopnp inspect <path>` | Display the summary, quantities, or manifest of a run directory, artefact, or sweep dataset |
+| `nanopnp export <run>` | Export a finished run's 2D spatial fields (XDMF/HDF5) and `case.yaml` into `<run>/export` or `--out` ([Exported fields](outputs.md#exported-fields)) |
+| `nanopnp reproduce <run>` | Re-solve an archived run from scratch in a clean store and verify every reported scalar |
+| `nanopnp plot <target> [stage] --out <file>` | Render figures for a case, run, or sweep to PNG, SVG, or PDF (requires `plot` extra; [Figures](outputs.md#figures)) |
+| `nanopnp geometry cylinder` | Generate a standalone idealised cylindrical pore geometry ([Meshes](meshes.md)) |
+| `nanopnp mesh <geometry>\|reference` | Generate and gate a standalone mesh or the ClyA reference mesh ([Meshes](meshes.md)) |
+| `nanopnp prepare <structure>` | Align a protein structure's pore axis onto `z` and write a preparation record ([Structures](structures.md)) |
+| `nanopnp sweep plan\|run\|collect` | Plan, execute, and collect parameter sweeps ([Sweeps and HPC](sweeps.md)) |
+| `nanopnp validate case case.yaml` | Validate a case file and parameter references without meshing or solving |
+| `nanopnp validate …` | Run cross-implementation COMSOL validation checks |
+| `nanopnp env` | Show version, Python path, correction data locations, licence notice, and active store |
+| `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
+| `nanopnp project new\|import\|embed\|export` | Create, populate, extract, or package project folders ([reference](../_generated/reference/cli.md#nanopnp-project)) |
+| `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 
-Every option is in the generated [command-line reference](../_generated/reference/cli.md).
+Every subcommand and flag is listed in the auto-generated
+[command-line reference](../_generated/reference/cli.md).
 
-**No flag changes what is solved.** Flags choose where output goes (`--store`, `--run-dir`), which
-stages run (`--upto`, `--only`), and how much is logged. Every quantity that changes a number lives
-in the case file, so the manifest records one source of truth.
+**Command-line flags never alter the physics.** Flags only control output locations (`--store`,
+`--run-dir`), which stages execute (`--upto`, `--only`), threading, and logging verbosity. Every
+parameter that can change a physical result lives inside the case file so the provenance manifest
+remains the single source of truth.
 
-`--upto <stage>` runs that stage and every stage it reads, directly or through another, in the
-walk's order, and nothing else. `--upto mesh` runs the geometry stages and the mesh;
-`--upto protonation` runs the structure and the protonation, without the geometry between them;
-`--upto materials` runs the case and the materials alone. A stage is handed only the artefacts it
-declares, so a truncated walk cannot hand a stage less than a complete one does.
+Passing `--upto <stage>` executes only that stage and its direct or indirect dependencies:
+`--upto mesh` builds the geometry and mesh; `--upto protonation` runs structure loading and
+protonation without meshing; `--upto materials` validates the case and builds electrolyte
+correction functions.
 
-## Output streams
+## Output streams and logging
 
-**Standard output carries only the command's result**, as aligned text or, with `--json`, as one
-JSON document you can parse. Log records and diagnostics go to standard error. `-v` logs at INFO,
-including each continuation rung and Newton's progress; `-vv` logs at DEBUG. `--log-file` also writes
-the log to a file.
+**Standard output (`stdout`) contains only the command's structured result**—either clean aligned
+text or a single parseable JSON object with `--json`. Progress bars, logs, and diagnostics always
+go to standard error (`stderr`). Use `-v` for `INFO` logs (showing each continuation rung and
+Newton step), `-vv` for `DEBUG` logs, and `--log-file <path>` to save logs to disk.
 
-A failure prints its diagnostic without a traceback. For a gate abort, the diagnostic *is* the
-message: which gate, what value, where (QR-12). `--traceback` prints the traceback too. It is the
-thing to attach to a bug report for an exit code `1`.
+Expected failures (invalid cases, gate aborts, or non-convergence) print a concise diagnostic
+without a Python traceback. Pass `--traceback` to include the full stack trace—especially helpful
+when reporting an unexpected internal error (exit code `1`).
 
 ## Exit codes
 
-The exit status is a contract (the IF-02 exit-code NOTE): a job array branches on it, and a member
-that *failed* must be told apart from one that was *refused*.
+`nanopnp` uses distinct exit codes so shell scripts and HPC job arrays can tell configuration
+errors, gate rejections, and solver non-convergence apart automatically:
 
-| Code | Meaning | What to do |
+| Code | Meaning | Recommended action |
 |---|---|---|
-| `0` | success | |
-| `1` | unexpected failure | a bug: re-run with `--traceback` and report it |
-| `2` | usage error | fix the command line |
-| `3` | the case was refused | fix the case file; a retry fails identically |
-| `4` | a numerical gate aborted | read the diagnostic: refine the mesh, fix the field, or change the operating point |
-| `5` | Newton or the continuation ladder did not converge | a harder operating point; approach it from a converged neighbour (a sweep does this for you) |
-| `130` | cancelled | |
+| `0` | Success | — |
+| `1` | Unexpected internal error | Likely a bug; re-run with `--traceback` and open a bug report |
+| `2` | CLI usage error | Fix command-line syntax or flags |
+| `3` | Case or input rejected | Fix the invalid case file or input; retrying will fail identically |
+| `4` | Numerical or geometric gate failed | Read the diagnostic: refine the mesh, inspect the field, or adjust operating conditions |
+| `5` | Solver did not converge | Hard operating point; approach it gradually from a converged neighbour (e.g. via a sweep) |
+| `130` | Cancelled | Interrupted by user or cancel token |
 
-Which exception maps to which code is in the generated [exit-code
-reference](../_generated/reference/exit-codes.md).
+See the generated [exit-code reference](../_generated/reference/exit-codes.md) for the exact
+exception-to-code mapping.
 
-## Continuation
+## Continuation ladder
 
-A hard operating point, such as high salt, high bias or strong charge, is not solved cold. With
-`numerics.continuation: default_ladder`, the solve climbs the fixed ladder of NUM-18. It starts from
-Poisson–Boltzmann and equilibrium PNP, ramps the fixed charge and then the bias, switches on the flow,
-then the corrections, then the steric flux, and finally sweeps the salt to its target. Each rung
-starts from the last converged state, and every rung is recorded. `-v` shows them. Because the ladder
-is a fixed path, a case that switches the flow or its terms off is refused under it: use
-`numerics.continuation: none` for such an ablation (the NUM-18 NOTE). A sweep continues the same way
-across its points: each member starts from a converged neighbour.
+Strongly charged pores, high salt concentrations, and large biases often fail if solved cold from a
+flat initial guess. With `numerics.continuation: default_ladder`, `nanopnp` follows a staged
+warm-start ladder: starting from Poisson–Boltzmann and equilibrium PNP, it ramps fixed charge and
+applied bias, turns on electro-osmotic flow, activates electrolyte corrections and steric
+exclusion, and finally ramps bulk salt to the target concentration. Every rung starts from the
+previous converged state and is logged in the manifest (use `-v` to watch progress live).
 
-## The store and the case's files
+Because the default ladder assumes the full coupled model, ablation runs that disable flow or
+individual flow terms must set `numerics.continuation: none`. Parameter sweeps also warm-start
+automatically from converged neighbouring points.
 
-The artefact store is `nanopnp-store/` in the working directory. `--store` or `$NANOPNP_STORE`
-names another. The files a case names by a relative path are read beside the case file, so the
-working directory chooses the store and nothing else ([Case files](case-files.md)). `nanopnp env`
-prints the store and the data locations a run would use.
+## Artefact store and working directory
 
-## Threads and cost
+By default, artefacts are cached in `nanopnp-store/` inside the current working directory; override
+this with `--store <dir>` or the `$NANOPNP_STORE` environment variable. Because relative input
+paths inside a case file resolve beside the case file itself (see [Case files](case-files.md)),
+your working directory only affects the default store location. Run `nanopnp env` to confirm which
+store and parameter directories are active.
 
-A solve builds its equations on every core of the host unless told otherwise, and holds the linear
-algebra under the direct solver to one thread meanwhile, since its own threads only compete with the
-assembly's. `nanopnp run --threads <N>` sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` and
-`MKL_NUM_THREADS` to `N` before those libraries start, and the assembly then uses `N` threads; setting
-the three in the shell or the submission script does the same. Where they differ, the smallest counts,
-and where none is set, "every core" is the cores the process may run on, which `taskset` or a batch
-scheduler's CPU binding narrows. Stage 2 deposits the density map on the same count, each thread
-holding a slab of the map of about four million cells, about 120 MiB, but on no more threads than
-the map's own size pays for, so beyond one slab the slabs held at once take no more memory than the map
-they write. 2WCD's map at 0.05 nm, 92 MiB, is smaller than one slab, so it is deposited on one thread; a map of a few
-gigabytes takes as many threads as its size allows. A sweep run with more than one worker pins each worker to one thread, so
-`--workers` sets how many cores a sweep uses.
+## Threading and performance
 
-A solve takes seconds on the coarse meshes of the examples. On a fine mesh it takes minutes, and most
-of that time goes to factorising the system. On the development container, four cores, a tube of
-16,562 cells with every correction on takes about two and a half minutes, and one of 108,512 cells,
-about a million unknowns, 26 minutes and 8.7 GiB; QR-07 promises 2,000 s and 9.6 GiB there. Measured
-timings are in [`speed-up.json`](../project/speed-up.json) and
+During PDE assembly, `nanopnp` uses all CPU cores available to the process (respecting `taskset` or
+cluster scheduler CPU bindings) while pinning BLAS inside the direct sparse solver to a single
+thread so linear-algebra threads do not compete with assembly threads.
+
+To limit thread count explicitly, pass `--threads <N>` (or set `OMP_NUM_THREADS`,
+`OPENBLAS_NUM_THREADS`, and `MKL_NUM_THREADS` in your environment). Stage 2 (`density`) uses the
+same thread count up to a memory-friendly slab limit (~120 MiB per thread), so smaller density maps
+(such as ClyA `2WCD` at 0.05 nm, ~92 MiB) deposit efficiently on one thread while multi-gigabyte
+maps parallelise across cores. Multi-worker local sweeps (`nanopnp sweep run --workers N`) pin each
+worker process to one thread so `--workers` directly controls total core usage.
+
+Runtime scales primarily with mesh size and sparse matrix factorisation: coarse example meshes
+solve in a few seconds, while dense production meshes take minutes. On a 4-core container, a
+16,562-cell charged tube with all ePNP-NS corrections solves in roughly 2.5 minutes, and a
+108,512-cell (~1 million unknowns) solve completes in about 26 minutes using ~8.7 GiB of RAM.
+Detailed benchmarks are recorded in [`speed-up.json`](../project/speed-up.json) and
 [`cost-study.json`](../project/cost-study.json).
