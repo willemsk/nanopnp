@@ -1,12 +1,18 @@
 """Generate the nanopnp SVG logo marks and README banners into ``docs/assets/``.
 
-Every asset shares one parametric axisymmetric nanopore model: a ClyA-inspired
-cross-section embedded in a lipid bilayer, triangulated with a deterministic
-Delaunay finite-element mesh inside the protein walls and threaded by smooth
-electro-osmotic streamlines and counter-ions along the lumen.
+Every asset shares one parametric multiscale axisymmetric nanopore model: a
+ClyA-inspired cross-section embedded in a lipid bilayer, with a discrete
+molecular/particle network inside the left protein wall, a deterministic
+Delaunay continuum finite-element mesh inside the right wall, and smooth
+central streamlines carrying counter-migrating ions.
 
-Colour tokens come directly from ``docs/design/tokens.css`` so the README,
-documentation site, and browser workbench share one visual language.
+Animated variants move cations (``cis -> trans``) and anions (``trans -> cis``)
+along the streamlines using pure SVG ``<animateMotion>`` with numerically
+integrated ``keyPoints``/``keyTimes`` so ion velocity scales with the local
+axial electric field strength (``E(z) ~ 1 / r_in(z)^2``) in a seamless loop.
+
+Colour tokens mirror ``docs/design/tokens.css`` so the README, documentation
+site, and browser workbench share one visual language.
 
 Run::
 
@@ -17,6 +23,7 @@ Run::
 from __future__ import annotations
 
 import argparse
+import functools
 import math
 import sys
 from dataclasses import dataclass
@@ -34,13 +41,13 @@ FONT_SANS = (
     "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', "
     "Roboto, 'Helvetica Neue', Arial, sans-serif"
 )
-FONT_MONO = (
-    "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, "
-    "Consolas, 'Liberation Mono', monospace"
-)
+
+TAGLINE = "Multiscale nanopore simulation and design in Python"
+LOOP_SECONDS = 4.8
 
 Triangle = tuple[tuple[float, float], tuple[float, float], tuple[float, float]]
 Edge = tuple[tuple[float, float], tuple[float, float]]
+Node = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
@@ -82,11 +89,11 @@ LIGHT = Palette(
     wall_fill_top="#5b3fd6",
     wall_fill_bottom="#3d2ca8",
     wall_mesh="#5b3fd6",
-    wall_mesh_opacity=0.42,
-    wall_fill_opacity=0.13,
+    wall_mesh_opacity=0.44,
+    wall_fill_opacity=0.12,
     field_ring="#5b3fd6",
-    field_ring_opacity=0.15,
-    dipole_pos_opacity=0.13,
+    field_ring_opacity=0.14,
+    dipole_pos_opacity=0.12,
     dipole_neg_opacity=0.10,
 )
 
@@ -104,11 +111,11 @@ DARK = Palette(
     wall_fill_top="#b4a2ff",
     wall_fill_bottom="#7d68e8",
     wall_mesh="#c6b8ff",
-    wall_mesh_opacity=0.40,
+    wall_mesh_opacity=0.42,
     wall_fill_opacity=0.16,
     field_ring="#b4a2ff",
-    field_ring_opacity=0.16,
-    dipole_pos_opacity=0.17,
+    field_ring_opacity=0.15,
+    dipole_pos_opacity=0.16,
     dipole_neg_opacity=0.13,
 )
 
@@ -127,7 +134,7 @@ HEADER = Palette(
     wall_fill_top="#ffffff",
     wall_fill_bottom="#e0e7ff",
     wall_mesh="#ffffff",
-    wall_mesh_opacity=0.46,
+    wall_mesh_opacity=0.48,
     wall_fill_opacity=0.18,
     field_ring="#ffffff",
     field_ring_opacity=0.18,
@@ -135,10 +142,37 @@ HEADER = Palette(
     dipole_neg_opacity=0.10,
 )
 
+# Adaptive CSS-variable palette for logo.svg (browser favicons with prefers-color-scheme).
+ADAPTIVE = Palette(
+    name="light",
+    ink=f"var(--np-ink, {LIGHT.ink})",
+    muted=f"var(--np-muted, {LIGHT.muted})",
+    accent=f"var(--np-accent, {LIGHT.accent})",
+    accent_soft=f"var(--np-accent-soft, {LIGHT.accent_soft})",
+    teal=f"var(--np-teal, {LIGHT.teal})",
+    ion_pos=f"var(--np-ion-pos, {LIGHT.ion_pos})",
+    ion_neg=f"var(--np-ion-neg, {LIGHT.ion_neg})",
+    membrane_fill=f"var(--np-mem-fill, {LIGHT.membrane_fill})",
+    membrane_stroke=f"var(--np-mem-stroke, {LIGHT.membrane_stroke})",
+    wall_fill_top=f"var(--np-wall-top, {LIGHT.wall_fill_top})",
+    wall_fill_bottom=f"var(--np-wall-bot, {LIGHT.wall_fill_bottom})",
+    wall_mesh=f"var(--np-wall-mesh, {LIGHT.wall_mesh})",
+    wall_mesh_opacity=0.44,
+    wall_fill_opacity=0.14,
+    field_ring=f"var(--np-accent, {LIGHT.accent})",
+    field_ring_opacity=0.14,
+    dipole_pos_opacity=0.14,
+    dipole_neg_opacity=0.11,
+)
+
 
 def _fmt(value: float) -> str:
-    """Format a coordinate concisely with stable rounding."""
     text = f"{value:.2f}".rstrip("0").rstrip(".")
+    return "0" if text in {"", "-0"} else text
+
+
+def _fmt4(value: float) -> str:
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
     return "0" if text in {"", "-0"} else text
 
 
@@ -150,7 +184,6 @@ def _linear_gradient(
     y2: float,
     stops: list[tuple[str, str, float | None]],
 ) -> str:
-    """Render an SVG ``<linearGradient>`` element in user-space coordinates."""
     header = (
         f'    <linearGradient id="{grad_id}" '
         f'x1="{_fmt(x1)}" y1="{_fmt(y1)}" x2="{_fmt(x2)}" y2="{_fmt(y2)}" '
@@ -179,7 +212,6 @@ def _svg_line(
     stroke_width: float,
     extra: str = "",
 ) -> str:
-    """Render an SVG ``<line>`` element."""
     tail = f" {extra}" if extra else ""
     return (
         f'      <line x1="{_fmt(x1)}" y1="{_fmt(y1)}" x2="{_fmt(x2)}" y2="{_fmt(y2)}" '
@@ -188,7 +220,6 @@ def _svg_line(
 
 
 def _path_from_points(points: list[tuple[float, float]], *, close: bool = False) -> str:
-    """Build an SVG path ``d`` string from a sequence of ``(x, y)`` points."""
     parts = [f"M{_fmt(points[0][0])},{_fmt(points[0][1])}"]
     parts.extend(f"L{_fmt(x)},{_fmt(y)}" for x, y in points[1:])
     if close:
@@ -197,7 +228,6 @@ def _path_from_points(points: list[tuple[float, float]], *, close: bool = False)
 
 
 def _smooth_open_path(points: list[tuple[float, float]]) -> str:
-    """Build a smooth cubic Catmull-Rom-to-Bezier SVG path through ``points``."""
     if len(points) < 2:
         return ""
     if len(points) == 2:
@@ -216,18 +246,23 @@ def _smooth_open_path(points: list[tuple[float, float]]) -> str:
     return "".join(parts)
 
 
+@functools.cache
 def _lumen_and_outer_splines() -> tuple[CubicSpline, CubicSpline]:
-    """Return smooth ``(r_in(y), r_out(y))`` profiles in normalised 128x128 mark space.
-
-    The profile evokes a ClyA-AS biological nanopore: an open upper *cis*
-    vestibule (``y = 18..58``) stepping gracefully into a narrower *trans*
-    transmembrane stem (``y = 66..108``) anchored in a horizontal lipid bilayer
-    spanning ``y = 76..98``.
-    """
     y_knots = np.array([18.0, 26.0, 38.0, 52.0, 64.0, 76.0, 88.0, 98.0, 108.0])
     r_in_knots = np.array([23.0, 19.8, 18.2, 16.4, 12.6, 9.8, 9.2, 9.8, 12.4])
     r_out_knots = np.array([34.5, 38.2, 38.0, 34.0, 28.4, 24.4, 23.6, 23.8, 22.0])
     return CubicSpline(y_knots, r_in_knots), CubicSpline(y_knots, r_out_knots)
+
+
+def _effective_lumen_radius(y: float) -> float:
+    r_in_fn, _ = _lumen_and_outer_splines()
+    if y < 18.0:
+        dist = 18.0 - y
+        return float(r_in_fn(18.0)) + float(0.55 * (dist**1.30))
+    if y > 108.0:
+        dist = y - 108.0
+        return float(r_in_fn(108.0)) + float(0.62 * (dist**1.30))
+    return float(r_in_fn(y))
 
 
 def _cap_arc(
@@ -239,7 +274,6 @@ def _cap_arc(
     direction: float,
     n_pts: int,
 ) -> list[tuple[float, float]]:
-    """Return points along a smooth semi-elliptical cap joining ``r_in`` and ``r_out``."""
     cx = 0.5 * (r_in + r_out)
     rx = 0.5 * (r_out - r_in)
     angles = np.linspace(0.0, math.pi, n_pts + 2)[1:-1]
@@ -249,7 +283,6 @@ def _cap_arc(
 
 
 def _build_right_wall_boundary(n_side: int = 24) -> list[tuple[float, float]]:
-    """Return a smooth closed polygon for the right pore wall in ``(r, y)`` coordinates."""
     r_in_fn, r_out_fn = _lumen_and_outer_splines()
     y_top, y_bot = 18.0, 108.0
     ys = np.linspace(y_top, y_bot, n_side)
@@ -276,7 +309,6 @@ def _build_right_wall_boundary(n_side: int = 24) -> list[tuple[float, float]]:
 
 
 def _point_in_polygon(px: float, py: float, polygon: list[tuple[float, float]]) -> bool:
-    """Return True when ``(px, py)`` lies inside ``polygon`` (even-odd ray cast)."""
     inside = False
     n = len(polygon)
     j = n - 1
@@ -296,7 +328,6 @@ def _triangle_area(
     b: tuple[float, float],
     c: tuple[float, float],
 ) -> float:
-    """Return the positive area of triangle ``(a, b, c)``."""
     return 0.5 * abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]))
 
 
@@ -305,7 +336,6 @@ def _triangulate_wall(
     *,
     density: Literal["compact", "hero"],
 ) -> tuple[list[Edge], list[tuple[Triangle, float]]]:
-    """Compute deduplicated FEM edges and lightly shaded facets inside the right pore wall."""
     r_in_fn, r_out_fn = _lumen_and_outer_splines()
 
     if density == "compact":
@@ -355,9 +385,10 @@ def _triangulate_wall(
     tri = Delaunay(pts)
 
     edge_indices: set[tuple[int, int]] = set()
-    facets: list[tuple[Triangle, float]] = []
+    # Canonicalise vertex indices and sort simplices so output is Qhull-order independent.
+    facet_map: dict[tuple[int, int, int], tuple[Triangle, float]] = {}
     for simplex in tri.simplices:
-        i0, i1, i2 = (int(simplex[0]), int(simplex[1]), int(simplex[2]))
+        i0, i1, i2 = sorted((int(simplex[0]), int(simplex[1]), int(simplex[2])))
         a = (float(pts[i0][0]), float(pts[i0][1]))
         b = (float(pts[i1][0]), float(pts[i1][1]))
         c = (float(pts[i2][0]), float(pts[i2][1]))
@@ -365,7 +396,6 @@ def _triangulate_wall(
             continue
         cx_t = (a[0] + b[0] + c[0]) / 3.0
         cy_t = (a[1] + b[1] + c[1]) / 3.0
-        # Check centroid and three inset edge midpoints so no chord bridges a concave notch.
         samples = [
             (cx_t, cy_t),
             (0.45 * (a[0] + b[0]) + 0.1 * c[0], 0.45 * (a[1] + b[1]) + 0.1 * c[1]),
@@ -374,16 +404,78 @@ def _triangulate_wall(
         ]
         if not all(_point_in_polygon(sx, sy, boundary) for sx, sy in samples):
             continue
-        for u, v in ((i0, i1), (i1, i2), (i2, i0)):
-            edge_indices.add((min(u, v), max(u, v)))
+        for u, v in ((i0, i1), (i1, i2), (i0, i2)):
+            edge_indices.add((u, v))
         wave = 0.5 + 0.5 * math.sin(0.11 * cy_t + 0.25 * cx_t)
-        facets.append(((a, b, c), wave))
+        facet_map[(i0, i1, i2)] = ((a, b, c), wave)
 
     edges: list[Edge] = [
         ((float(pts[u][0]), float(pts[u][1])), (float(pts[v][0]), float(pts[v][1])))
         for u, v in sorted(edge_indices)
     ]
+    facets = [facet_map[key] for key in sorted(facet_map)]
     return edges, facets
+
+
+def _build_molecular_wall(
+    boundary: list[tuple[float, float]],
+    *,
+    density: Literal["compact", "hero"],
+) -> tuple[list[Node], list[Edge]]:
+    # Discrete coarse-grained / molecular bead lattice inside the wall silhouette (r > 0 space).
+    r_in_fn, r_out_fn = _lumen_and_outer_splines()
+    if density == "compact":
+        y_rows = np.linspace(19.0, 107.0, 10)
+        bead_base = 2.55
+        max_bond = 12.2
+    else:
+        y_rows = np.linspace(18.0, 108.0, 14)
+        bead_base = 2.15
+        max_bond = 10.6
+
+    nodes: list[Node] = []
+    # Top and bottom cap beads so the molecular lattice fills the rounded lips symmetrically.
+    r_top_mid = 0.5 * (float(r_in_fn(18.0)) + float(r_out_fn(18.0)))
+    r_bot_mid = 0.5 * (float(r_in_fn(108.0)) + float(r_out_fn(108.0)))
+    nodes.append((r_top_mid, 15.6, bead_base * 0.94))
+    nodes.append((r_bot_mid, 110.0, bead_base * 0.90))
+    for row_idx, y in enumerate(y_rows):
+        yf = float(y)
+        r_in = float(r_in_fn(yf))
+        r_out = float(r_out_fn(yf))
+        width = r_out - r_in
+        # Place 2 or 3 staggered columns across the wall thickness, inset comfortably from boundary.
+        if density == "hero" and width > 15.5:
+            fracs = [0.24, 0.52, 0.78] if row_idx % 2 == 0 else [0.34, 0.66]
+        elif width > 13.5:
+            fracs = [0.28, 0.72] if row_idx % 2 == 0 else [0.50]
+        else:
+            fracs = [0.32, 0.70] if row_idx % 2 == 0 else [0.50]
+        for col_idx, frac in enumerate(fracs):
+            rx = r_in + frac * width
+            if not _point_in_polygon(rx, yf, boundary):
+                continue
+            scale = 0.88 + 0.26 * (0.5 + 0.5 * math.sin(0.9 * row_idx + 1.7 * col_idx))
+            nodes.append((rx, yf, bead_base * scale))
+
+    # Connect nearby beads into a clean molecular / elastic-network graph (max 3-4 nearest bonds).
+    bond_indices: set[tuple[int, int]] = set()
+    for i, (x1, y1, _) in enumerate(nodes):
+        neighbours: list[tuple[float, int]] = []
+        for j, (x2, y2, _) in enumerate(nodes):
+            if i == j:
+                continue
+            dist = math.hypot(x2 - x1, y2 - y1)
+            if dist <= max_bond:
+                neighbours.append((dist, j))
+        neighbours.sort()
+        for _, j in neighbours[:3]:
+            bond_indices.add((min(i, j), max(i, j)))
+
+    bonds: list[Edge] = [
+        ((nodes[u][0], nodes[u][1]), (nodes[v][0], nodes[v][1])) for u, v in sorted(bond_indices)
+    ]
+    return nodes, bonds
 
 
 def _streamline_points(
@@ -391,23 +483,39 @@ def _streamline_points(
     *,
     y_min: float = 4.0,
     y_max: float = 124.0,
+    n_pts: int = 25,
 ) -> list[tuple[float, float]]:
-    """Compute a smooth streamline in ``(r, y)`` space at normalised lumen fraction ``frac``."""
-    r_in_fn, _ = _lumen_and_outer_splines()
-    ys = np.linspace(y_min, y_max, 25)
-    pts: list[tuple[float, float]] = []
-    for y in ys:
-        yf = float(y)
-        if yf < 18.0:
-            dist = 18.0 - yf
-            r_base = float(r_in_fn(18.0)) + 0.55 * (dist**1.30)
-        elif yf > 108.0:
-            dist = yf - 108.0
-            r_base = float(r_in_fn(108.0)) + 0.62 * (dist**1.30)
-        else:
-            r_base = float(r_in_fn(yf))
-        pts.append((frac * r_base, yf))
-    return pts
+    ys = np.linspace(y_min, y_max, n_pts)
+    return [(frac * _effective_lumen_radius(float(y)), float(y)) for y in ys]
+
+
+def _field_motion_schedule(
+    screen_pts: list[tuple[float, float]],
+    *,
+    reverse: bool = False,
+) -> tuple[str, str, str]:
+    # Integrate dt = ds / v(s) where v(y) ~ E(y) ~ (r_min / r_eff(y))^1.8.
+    pts = list(reversed(screen_pts)) if reverse else list(screen_pts)
+    r_min = min(_effective_lumen_radius(y) for _, y in pts)
+
+    arc = [0.0]
+    times = [0.0]
+    for i in range(1, len(pts)):
+        x0, y0 = pts[i - 1]
+        x1, y1 = pts[i]
+        ds = math.hypot(x1 - x0, y1 - y0)
+        v0 = (r_min / _effective_lumen_radius(y0)) ** 1.8
+        v1 = (r_min / _effective_lumen_radius(y1)) ** 1.8
+        v_mid = 0.5 * (v0 + v1)
+        arc.append(arc[-1] + ds)
+        times.append(times[-1] + ds / v_mid)
+
+    total_len = arc[-1]
+    total_time = times[-1]
+    key_points = ";".join(_fmt4(s / total_len) for s in arc)
+    key_times = ";".join(_fmt4(t / total_time) for t in times)
+    path_d = _smooth_open_path(pts)
+    return path_d, key_points, key_times
 
 
 def _build_mark_defs(
@@ -419,7 +527,6 @@ def _build_mark_defs(
     left_boundary: list[tuple[float, float]],
     right_screen: list[tuple[float, float]],
 ) -> str:
-    """Build the ``<defs>`` fragment (gradients and clip paths) for one pore mark."""
     grads = [
         _linear_gradient(
             f"{prefix}-wall-grad",
@@ -449,9 +556,9 @@ def _build_mark_defs(
             122,
             [
                 ("0%", palette.teal, 0.08),
-                ("18%", palette.teal, 0.92),
-                ("56%", palette.accent, 0.95),
-                ("84%", palette.accent, 0.88),
+                ("18%", palette.teal, 0.90),
+                ("56%", palette.accent, 0.92),
+                ("84%", palette.accent, 0.86),
                 ("100%", palette.accent, 0.08),
             ],
         ),
@@ -477,8 +584,8 @@ def _build_mark_defs(
             0,
             [
                 ("0%", palette.membrane_fill, 0.0),
-                ("35%", palette.membrane_fill, 0.16),
-                ("100%", palette.membrane_fill, 0.22),
+                ("35%", palette.membrane_fill, 0.15),
+                ("100%", palette.membrane_fill, 0.21),
             ],
         ),
         _linear_gradient(
@@ -488,8 +595,8 @@ def _build_mark_defs(
             cx + mem_r_outer,
             0,
             [
-                ("0%", palette.membrane_fill, 0.22),
-                ("65%", palette.membrane_fill, 0.16),
+                ("0%", palette.membrane_fill, 0.21),
+                ("65%", palette.membrane_fill, 0.15),
                 ("100%", palette.membrane_fill, 0.0),
             ],
         ),
@@ -530,15 +637,17 @@ def _build_mark_defs(
 
 
 def _render_bilayer(
+    palette: Palette,
     prefix: str,
     cx: float,
-    mem_r_inner: float,
-    mem_r_outer: float,
-    mem_y1: float,
-    mem_y2: float,
+    mem_r: tuple[float, float],
+    mem_y: tuple[float, float],
     stroke_w: float,
+    *,
+    density: Literal["compact", "hero"],
 ) -> str:
-    """Render the lipid bilayer rectangles, headgroup lines, and midplane guide."""
+    mem_r_inner, mem_r_outer = mem_r
+    mem_y1, mem_y2 = mem_y
     mem_ymid = 0.5 * (mem_y1 + mem_y2)
     mem_w = mem_r_outer - mem_r_inner
     mem_h = mem_y2 - mem_y1
@@ -546,6 +655,20 @@ def _render_bilayer(
     s_right = f"url(#{prefix}-mem-stroke-right)"
     dash = 'stroke-dasharray="2.5 3" stroke-opacity="0.55"'
     cap = 'stroke-linecap="round"'
+
+    # Subtle discrete phospholipid headgroups along the left (molecular) leaflet in hero mode.
+    head_svg: list[str] = []
+    if density == "hero":
+        for idx, x_head in enumerate(
+            np.linspace(cx - mem_r_inner - 5.0, cx - mem_r_outer + 11.0, 5)
+        ):
+            fade = max(0.22, 0.85 - 0.14 * idx)
+            for yh in (mem_y1, mem_y2):
+                head_svg.append(
+                    f'      <circle cx="{_fmt(float(x_head))}" cy="{_fmt(yh)}" r="1.75" '
+                    f'fill="{palette.membrane_stroke}" fill-opacity="{fade:.2f}" />'
+                )
+
     parts = [
         "    <g>",
         (
@@ -612,9 +735,103 @@ def _render_bilayer(
             stroke_width=0.9,
             extra=dash,
         ),
+        *head_svg,
         "    </g>",
     ]
     return "\n".join(parts)
+
+
+def _render_static_ions(
+    palette: Palette,
+    cx: float,
+    *,
+    density: Literal["compact", "hero"],
+) -> str:
+    r_in_fn, _ = _lumen_and_outer_splines()
+    ion_specs = [
+        (-0.36 if density == "hero" else -0.52, 33.0, True, 3.3 if density == "compact" else 2.9),
+        (0.36 if density == "hero" else 0.52, 50.0, False, 3.0 if density == "compact" else 2.6),
+        (0.0, 68.0, True, 3.4 if density == "compact" else 2.9),
+        (-0.36 if density == "hero" else -0.48, 102.0, False, 3.0 if density == "compact" else 2.6),
+    ]
+    ion_svg: list[str] = []
+    for frac, iy, is_pos, rad in ion_specs:
+        r_local = float(r_in_fn(np.clip(iy, 18.0, 108.0)))
+        ix = cx + frac * r_local
+        colour = palette.ion_pos if is_pos else palette.ion_neg
+        ion_svg.append(
+            f'      <circle cx="{_fmt(ix)}" cy="{_fmt(iy)}" r="{_fmt(rad + 2.2)}" '
+            f'fill="{colour}" fill-opacity="0.18" />'
+        )
+        ion_svg.append(
+            f'      <circle cx="{_fmt(ix)}" cy="{_fmt(iy)}" r="{_fmt(rad)}" fill="{colour}" />'
+        )
+    return "    <g>\n" + "\n".join(ion_svg) + "\n    </g>"
+
+
+def _render_animated_ions(
+    palette: Palette,
+    cx: float,
+    *,
+    density: Literal["compact", "hero"],
+) -> str:
+    # Opposite electromigration: cations (+) accelerate cis -> trans, anions (-) trans -> cis.
+    # Every particle uses LOOP_SECONDS with staggered negative begin times for a seamless loop.
+    dur = f"{_fmt(LOOP_SECONDS)}s"
+    r_pos = 3.2 if density == "compact" else 2.9
+    r_neg = 2.9 if density == "compact" else 2.6
+
+    if density == "compact":
+        tracks = [
+            # (stream_frac, is_positive, phase_fractions)
+            (0.0, True, (0.12, 0.62)),
+            (-0.54, True, (0.38,)),
+            (0.54, False, (0.20, 0.70)),
+        ]
+    else:
+        tracks = [
+            (0.0, True, (0.08, 0.58)),
+            (-0.36, True, (0.33, 0.83)),
+            (0.36, False, (0.18, 0.68)),
+            (-0.68, False, (0.45,)),
+            (0.68, True, (0.74,)),
+        ]
+
+    ion_groups: list[str] = []
+    for frac, is_pos, phases in tracks:
+        raw_pts = _streamline_points(frac, y_min=3.0, y_max=125.0, n_pts=33)
+        screen_pts = [(cx + r, y) for r, y in raw_pts]
+        path_d, key_points, key_times = _field_motion_schedule(screen_pts, reverse=not is_pos)
+        colour = palette.ion_pos if is_pos else palette.ion_neg
+        rad = r_pos if is_pos else r_neg
+
+        for phase in phases:
+            begin = f"-{_fmt(phase * LOOP_SECONDS)}s"
+            ion_groups.append(
+                "\n".join(
+                    [
+                        "      <g>",
+                        (
+                            f'        <circle cx="0" cy="0" r="{_fmt(rad + 2.2)}" '
+                            f'fill="{colour}" fill-opacity="0.20" />'
+                        ),
+                        f'        <circle cx="0" cy="0" r="{_fmt(rad)}" fill="{colour}" />',
+                        (
+                            f'        <animateMotion dur="{dur}" begin="{begin}" '
+                            'repeatCount="indefinite" calcMode="linear" '
+                            f'keyPoints="{key_points}" keyTimes="{key_times}" '
+                            f'path="{path_d}" />'
+                        ),
+                        (
+                            '        <animate attributeName="opacity" values="0;1;1;0" '
+                            f'keyTimes="0;0.10;0.90;1" dur="{dur}" begin="{begin}" '
+                            'repeatCount="indefinite" />'
+                        ),
+                        "      </g>",
+                    ]
+                )
+            )
+    return "    <g>\n" + "\n".join(ion_groups) + "\n    </g>"
 
 
 def _render_pore_mark_group(
@@ -623,15 +840,16 @@ def _render_pore_mark_group(
     prefix: str,
     density: Literal["compact", "hero"],
     include_field_rings: bool,
+    animated: bool = False,
     transform: str = "",
 ) -> tuple[str, str]:
-    """Return ``(defs_svg, group_svg)`` for the axisymmetric nanopore mark in 128x128 space."""
     cx = 64.0
     right_boundary = _build_right_wall_boundary(n_side=24 if density == "hero" else 20)
     left_boundary = [(cx - r, y) for r, y in right_boundary]
     right_screen = [(cx + r, y) for r, y in right_boundary]
 
     edges, facets = _triangulate_wall(right_boundary, density=density)
+    mol_nodes, mol_bonds = _build_molecular_wall(right_boundary, density=density)
 
     mem_y1, mem_y2 = 76.0, 98.0
     mem_r_inner = 23.4
@@ -683,74 +901,111 @@ def _render_pore_mark_group(
     )
 
     # 3. Lipid bilayer membrane flanking the transmembrane barrel.
-    mem_stroke_w = 1.9 if density == "compact" else 1.7
+    mem_stroke_w = 2.05 if density == "compact" else 1.7
     elements.append(
-        _render_bilayer(prefix, cx, mem_r_inner, mem_r_outer, mem_y1, mem_y2, mem_stroke_w)
+        _render_bilayer(
+            palette,
+            prefix,
+            cx,
+            (mem_r_inner, mem_r_outer),
+            (mem_y1, mem_y2),
+            mem_stroke_w,
+            density=density,
+        )
     )
 
-    # 4. Left & right protein walls with deduplicated Delaunay FEM triangulation.
-    mesh_stroke_w = 1.05 if density == "compact" else 0.88
-    wall_stroke_w = 2.45 if density == "compact" else 2.15
+    # 4a. Left protein wall: discrete molecular / particle bead-and-bond network.
+    wall_stroke_w = 2.75 if density == "compact" else 2.2
+    bond_stroke_w = 1.15 if density == "compact" else 0.92
+    left_d = _path_from_points(left_boundary, close=True)
+    bond_d = "".join(
+        f"M{_fmt(cx - x1)},{_fmt(y1)}L{_fmt(cx - x2)},{_fmt(y2)}"
+        for (x1, y1), (x2, y2) in mol_bonds
+    )
+    bead_svg = [
+        (
+            f'          <circle cx="{_fmt(cx - rx)}" cy="{_fmt(ry)}" '
+            f'r="{_fmt(rad)}" fill-opacity="{0.36 + 0.24 * (idx % 3) / 2.0:.2f}" />'
+        )
+        for idx, (rx, ry, rad) in enumerate(mol_nodes)
+    ]
+    elements.append(
+        "\n".join(
+            [
+                '    <g data-wall="left-molecular">',
+                f'      <path d="{left_d}" fill="url(#{prefix}-wall-grad)" />',
+                f'      <g clip-path="url(#{prefix}-wall-left-clip)">',
+                (
+                    f'        <path d="{bond_d}" fill="none" stroke="{palette.teal}" '
+                    f'stroke-width="{_fmt(bond_stroke_w)}" stroke-linecap="round" '
+                    'stroke-opacity="0.46" />'
+                ),
+                f'        <g fill="{palette.teal}">',
+                *bead_svg,
+                "        </g>",
+                "      </g>",
+                (
+                    f'      <path d="{left_d}" fill="none" stroke="url(#{prefix}-wall-stroke)" '
+                    f'stroke-width="{_fmt(wall_stroke_w)}" stroke-linejoin="round" '
+                    'stroke-linecap="round" />'
+                ),
+                "    </g>",
+            ]
+        )
+    )
 
-    for side, boundary_pts, clip_id, sign in [
-        ("left", left_boundary, f"{prefix}-wall-left-clip", -1.0),
-        ("right", right_screen, f"{prefix}-wall-right-clip", 1.0),
-    ]:
-        mesh_d = "".join(
-            f"M{_fmt(cx + sign * x1)},{_fmt(y1)}L{_fmt(cx + sign * x2)},{_fmt(y2)}"
-            for (x1, y1), (x2, y2) in edges
+    # 4b. Right protein wall: canonicalised continuum Delaunay FEM triangulation.
+    mesh_stroke_w = 1.15 if density == "compact" else 0.90
+    right_d = _path_from_points(right_screen, close=True)
+    mesh_d = "".join(
+        f"M{_fmt(cx + x1)},{_fmt(y1)}L{_fmt(cx + x2)},{_fmt(y2)}" for (x1, y1), (x2, y2) in edges
+    )
+    facet_svg: list[str] = []
+    for ((ax, ay), (bx, by), (cx_t, cy_t)), shade in facets:
+        if shade < 0.56:
+            continue
+        pts_str = (
+            f"{_fmt(cx + ax)},{_fmt(ay)} {_fmt(cx + bx)},{_fmt(by)} {_fmt(cx + cx_t)},{_fmt(cy_t)}"
         )
-        facet_svg: list[str] = []
-        for ((ax, ay), (bx, by), (cx_t, cy_t)), shade in facets:
-            if shade < 0.56:
-                continue
-            pts_str = (
-                f"{_fmt(cx + sign * ax)},{_fmt(ay)} "
-                f"{_fmt(cx + sign * bx)},{_fmt(by)} "
-                f"{_fmt(cx + sign * cx_t)},{_fmt(cy_t)}"
-            )
-            facet_opacity = 0.04 + 0.065 * (shade - 0.56) / 0.44
-            facet_svg.append(
-                f'          <polygon points="{pts_str}" fill-opacity="{facet_opacity:.3f}" />'
-            )
-        wall_d = _path_from_points(boundary_pts, close=True)
-        mesh_line = (
-            f'        <path d="{mesh_d}" fill="none" stroke="{palette.wall_mesh}" '
-            f'stroke-width="{_fmt(mesh_stroke_w)}" stroke-linecap="round" '
-            f'stroke-opacity="{palette.wall_mesh_opacity:.2f}" />'
+        facet_opacity = 0.045 + 0.065 * (shade - 0.56) / 0.44
+        facet_svg.append(
+            f'          <polygon points="{pts_str}" fill-opacity="{facet_opacity:.3f}" />'
         )
-        outline = (
-            f'      <path d="{wall_d}" fill="none" stroke="url(#{prefix}-wall-stroke)" '
-            f'stroke-width="{_fmt(wall_stroke_w)}" stroke-linejoin="round" '
-            'stroke-linecap="round" />'
+    elements.append(
+        "\n".join(
+            [
+                '    <g data-wall="right-continuum">',
+                f'      <path d="{right_d}" fill="url(#{prefix}-wall-grad)" />',
+                f'      <g clip-path="url(#{prefix}-wall-right-clip)">',
+                f'        <g fill="{palette.accent}">',
+                *facet_svg,
+                "        </g>",
+                (
+                    f'        <path d="{mesh_d}" fill="none" stroke="{palette.wall_mesh}" '
+                    f'stroke-width="{_fmt(mesh_stroke_w)}" stroke-linecap="round" '
+                    f'stroke-opacity="{palette.wall_mesh_opacity:.2f}" />'
+                ),
+                "      </g>",
+                (
+                    f'      <path d="{right_d}" fill="none" stroke="url(#{prefix}-wall-stroke)" '
+                    f'stroke-width="{_fmt(wall_stroke_w)}" stroke-linejoin="round" '
+                    'stroke-linecap="round" />'
+                ),
+                "    </g>",
+            ]
         )
-        elements.append(
-            "\n".join(
-                [
-                    f'    <g data-wall="{side}">',
-                    f'      <path d="{wall_d}" fill="url(#{prefix}-wall-grad)" />',
-                    f'      <g clip-path="url(#{clip_id})">',
-                    f'        <g fill="{palette.accent}">',
-                    *facet_svg,
-                    "        </g>",
-                    mesh_line,
-                    "      </g>",
-                    outline,
-                    "    </g>",
-                ]
-            )
-        )
+    )
 
-    # 5. Electro-osmotic streamlines through the central lumen.
+    # 5. Smooth streamlines through the central lumen.
     stream_specs = (
-        [(-0.56, 1.45, 0.68), (0.0, 2.05, 0.96), (0.56, 1.45, 0.68)]
+        [(-0.54, 1.50, 0.65), (0.0, 2.05, 0.92), (0.54, 1.50, 0.65)]
         if density == "compact"
         else [
-            (-0.68, 1.05, 0.44),
-            (-0.35, 1.45, 0.78),
-            (0.0, 1.90, 0.96),
-            (0.35, 1.45, 0.78),
-            (0.68, 1.05, 0.44),
+            (-0.68, 1.05, 0.42),
+            (-0.36, 1.45, 0.76),
+            (0.0, 1.88, 0.92),
+            (0.36, 1.45, 0.76),
+            (0.68, 1.05, 0.42),
         ]
     )
     stream_svg: list[str] = []
@@ -759,59 +1014,36 @@ def _render_pore_mark_group(
         stream_svg.append(
             f'      <path d="{d}" stroke-width="{_fmt(sw)}" stroke-opacity="{op:.2f}" />'
         )
-    chev_y = 87.0
-    chev_w = 3.2 if density == "compact" else 2.9
-    chev_h = 3.5 if density == "compact" else 3.2
-    chev_path = (
-        f'      <path d="M{_fmt(cx - chev_w)},{_fmt(chev_y - chev_h)} '
-        f'L{_fmt(cx)},{_fmt(chev_y + 0.6)} L{_fmt(cx + chev_w)},{_fmt(chev_y - chev_h)}" '
-        f'stroke="{palette.accent}" stroke-width="1.65" '
-        'stroke-linejoin="round" stroke-opacity="0.94" />'
-    )
     elements.append(
         "\n".join(
             [
                 f'    <g fill="none" stroke="url(#{prefix}-flow-grad)" stroke-linecap="round">',
                 *stream_svg,
-                chev_path,
                 "    </g>",
             ]
         )
     )
 
-    # 6. Counter-ions (Na+ blue, Cl- coral) positioned cleanly along inner streamlines.
-    ion_specs = [
-        (-0.35 if density == "hero" else -0.52, 33.0, True, 3.2 if density == "compact" else 2.9),
-        (0.35 if density == "hero" else 0.52, 50.0, False, 2.9 if density == "compact" else 2.6),
-        (0.0, 68.0, True, 3.3 if density == "compact" else 2.9),
-        (-0.35 if density == "hero" else -0.48, 102.0, False, 2.9 if density == "compact" else 2.6),
-    ]
-    ion_svg: list[str] = []
-    for frac, iy, is_pos, rad in ion_specs:
-        r_local = float(r_in_fn(np.clip(iy, 18.0, 108.0)))
-        ix = cx + frac * r_local
-        colour = palette.ion_pos if is_pos else palette.ion_neg
-        ion_svg.append(
-            f'      <circle cx="{_fmt(ix)}" cy="{_fmt(iy)}" r="{_fmt(rad + 2.2)}" '
-            f'fill="{colour}" fill-opacity="0.18" />'
-        )
-        ion_svg.append(
-            f'      <circle cx="{_fmt(ix)}" cy="{_fmt(iy)}" r="{_fmt(rad)}" fill="{colour}" />'
-        )
-    elements.append("    <g>\n" + "\n".join(ion_svg) + "\n    </g>")
+    # 6. Counter-ions (static or field-velocity animated).
+    if animated:
+        elements.append(_render_animated_ions(palette, cx, density=density))
+    else:
+        elements.append(_render_static_ions(palette, cx, density=density))
 
     transform_attr = f' transform="{transform}"' if transform else ""
     group = f"  <g{transform_attr}>\n" + "\n".join(elements) + "\n  </g>"
     return defs, group
 
 
-def render_logo(palette: Palette) -> str:
+def render_logo(palette: Palette, *, animated: bool = False) -> str:
     """Render a standalone 128x128 square SVG logo mark with a transparent background."""
+    suffix = "-anim" if animated else ""
     defs, group = _render_pore_mark_group(
         palette,
-        prefix=f"np-logo-{palette.name}",
+        prefix=f"np-logo-{palette.name}{suffix}",
         density="compact",
         include_field_rings=False,
+        animated=animated,
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -825,87 +1057,108 @@ def render_logo(palette: Palette) -> str:
 
 
 def render_adaptive_logo() -> str:
-    """Render a 128x128 logo mark that switches light/dark via ``prefers-color-scheme``.
+    """Render a single-geometry 128x128 logo mark using CSS custom properties.
 
-    Ideal for browser SVG favicons where the tab chrome follows the OS theme.
+    Switches smoothly between light and dark palettes via ``prefers-color-scheme``
+    while keeping a single geometry tree and degrading to light defaults if styles
+    are ignored.
     """
-    light_defs, light_group = _render_pore_mark_group(
-        LIGHT,
-        prefix="np-fav-light",
+    defs, group = _render_pore_mark_group(
+        ADAPTIVE,
+        prefix="np-fav",
         density="compact",
         include_field_rings=False,
+        animated=False,
     )
-    dark_defs, dark_group = _render_pore_mark_group(
-        DARK,
-        prefix="np-fav-dark",
-        density="compact",
-        include_field_rings=False,
-    )
+    style = f"""  <style>
+    :root {{
+      --np-ink: {LIGHT.ink};
+      --np-muted: {LIGHT.muted};
+      --np-accent: {LIGHT.accent};
+      --np-accent-soft: {LIGHT.accent_soft};
+      --np-teal: {LIGHT.teal};
+      --np-ion-pos: {LIGHT.ion_pos};
+      --np-ion-neg: {LIGHT.ion_neg};
+      --np-mem-fill: {LIGHT.membrane_fill};
+      --np-mem-stroke: {LIGHT.membrane_stroke};
+      --np-wall-top: {LIGHT.wall_fill_top};
+      --np-wall-bot: {LIGHT.wall_fill_bottom};
+      --np-wall-mesh: {LIGHT.wall_mesh};
+    }}
+    @media (prefers-color-scheme: dark) {{
+      :root {{
+        --np-ink: {DARK.ink};
+        --np-muted: {DARK.muted};
+        --np-accent: {DARK.accent};
+        --np-accent-soft: {DARK.accent_soft};
+        --np-teal: {DARK.teal};
+        --np-ion-pos: {DARK.ion_pos};
+        --np-ion-neg: {DARK.ion_neg};
+        --np-mem-fill: {DARK.membrane_fill};
+        --np-mem-stroke: {DARK.membrane_stroke};
+        --np-wall-top: {DARK.wall_fill_top};
+        --np-wall-bot: {DARK.wall_fill_bottom};
+        --np-wall-mesh: {DARK.wall_mesh};
+      }}
+    }}
+  </style>"""
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" '
         'width="128" height="128" role="img" aria-label="nanopnp logo">\n'
         "  <title>nanopnp</title>\n"
-        "  <style>\n"
-        "    .np-dark { display: none; }\n"
-        "    @media (prefers-color-scheme: dark) {\n"
-        "      .np-light { display: none; }\n"
-        "      .np-dark { display: inline; }\n"
-        "    }\n"
-        "  </style>\n"
-        f"  <defs>{light_defs}{dark_defs}\n  </defs>\n"
-        f'  <g class="np-light">\n{light_group}\n  </g>\n'
-        f'  <g class="np-dark">\n{dark_group}\n  </g>\n'
+        f"{style}\n"
+        f"  <defs>{defs}\n  </defs>\n"
+        f"{group}\n"
         "</svg>\n"
     )
 
 
-def render_banner(palette: Palette) -> str:
-    """Render an 860x224 horizontal README banner with a transparent background."""
-    prefix = f"np-banner-{palette.name}"
+def render_banner(palette: Palette, *, animated: bool = False) -> str:
+    """Render an 840x224 horizontal README banner with a transparent background."""
+    suffix = "-anim" if animated else ""
+    prefix = f"np-banner-{palette.name}{suffix}"
+    # Shift content slightly right for optical centring over badges across system sans fonts.
     defs, mark_group = _render_pore_mark_group(
         palette,
         prefix=prefix,
         density="hero",
         include_field_rings=True,
-        transform="translate(18 16) scale(1.5)",
+        animated=animated,
+        transform="translate(30 16) scale(1.5)",
     )
-    text_x = 244
+    text_x = 258
     rule_def = "\n" + _linear_gradient(
         f"{prefix}-rule",
         text_x + 2,
         0,
-        text_x + 310,
+        text_x + 320,
         0,
         [
-            ("0%", palette.accent, 0.92),
-            ("52%", palette.teal, 0.72),
-            ("100%", palette.teal, 0.0),
+            ("0%", palette.teal, 0.85),
+            ("46%", palette.accent, 0.92),
+            ("100%", palette.accent, 0.0),
         ],
     )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 224" '
-        'width="860" height="224" role="img" '
-        'aria-label="nanopnp — Continuum simulation of biological nanopores in Python">\n'
-        "  <title>nanopnp — Continuum simulation of biological nanopores in Python</title>\n"
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 224" '
+        'width="840" height="224" role="img" '
+        f'aria-label="nanopnp — {TAGLINE}">\n'
+        f"  <title>nanopnp — {TAGLINE}</title>\n"
         f"  <defs>{defs}{rule_def}\n  </defs>\n"
         f"{mark_group}\n"
         "  <g>\n"
-        f'    <text x="{text_x}" y="96" font-family="{FONT_SANS}" font-size="76" '
-        f'font-weight="700" letter-spacing="-2.2">'
+        f'    <text x="{text_x}" y="108" font-family="{FONT_SANS}" font-size="78" '
+        'font-weight="700" letter-spacing="-2.3">'
         f'<tspan fill="{palette.ink}">nano</tspan>'
         f'<tspan fill="{palette.accent}">pnp</tspan>'
         "</text>\n"
-        f'    <rect x="{text_x + 2}" y="124" width="308" height="2.6" rx="1.3" '
+        f'    <rect x="{text_x + 2}" y="136" width="318" height="2.6" rx="1.3" '
         f'fill="url(#{prefix}-rule)" />\n'
-        f'    <text x="{text_x + 2}" y="157" font-family="{FONT_SANS}" font-size="21.5" '
+        f'    <text x="{text_x + 2}" y="169" font-family="{FONT_SANS}" font-size="21.5" '
         f'font-weight="400" letter-spacing="-0.15" fill="{palette.muted}">'
-        "Continuum simulation of biological nanopores in Python"
-        "</text>\n"
-        f'    <text x="{text_x + 2}" y="185" font-family="{FONT_MONO}" font-size="13.5" '
-        f'font-weight="500" letter-spacing="0.45" fill="{palette.muted}" fill-opacity="0.78">'
-        "ePNP-NS  ·  2D-axisymmetric FEM  ·  electro-osmotic flow"
+        f"{TAGLINE}"
         "</text>\n"
         "  </g>\n"
         "</svg>\n"
@@ -919,8 +1172,12 @@ def build_assets() -> dict[Path, str]:
         ASSETS_DIR / "logo-light.svg": render_logo(LIGHT),
         ASSETS_DIR / "logo-dark.svg": render_logo(DARK),
         ASSETS_DIR / "logo-header.svg": render_logo(HEADER),
+        ASSETS_DIR / "logo-animated-light.svg": render_logo(LIGHT, animated=True),
+        ASSETS_DIR / "logo-animated-dark.svg": render_logo(DARK, animated=True),
         ASSETS_DIR / "banner-light.svg": render_banner(LIGHT),
         ASSETS_DIR / "banner-dark.svg": render_banner(DARK),
+        ASSETS_DIR / "banner-animated-light.svg": render_banner(LIGHT, animated=True),
+        ASSETS_DIR / "banner-animated-dark.svg": render_banner(DARK, animated=True),
     }
 
 
@@ -944,13 +1201,14 @@ def main(argv: list[str] | None = None) -> int:
         if stale:
             for rel in stale:
                 print(f"brand: out of date: {rel}", file=sys.stderr)
+            print("Run 'uv run docs/scripts/brand.py' to regenerate.", file=sys.stderr)
             return 1
         print(f"brand: {len(assets)} SVG assets up to date.")
         return 0
 
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     for path, content in assets.items():
-        path.write_text(content, encoding="utf-8")
+        path.write_text(content, encoding="utf-8", newline="\n")
         print(f"wrote {path.relative_to(ROOT)} ({len(content):,} bytes)")
     return 0
 
