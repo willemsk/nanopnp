@@ -66,7 +66,9 @@ revolution about the axis), definitions (constants with their units, and variabl
 list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
-`comparisons/` folder goes; a variable is evaluated by the library at each sampled point (QR-13; WB-54,
+`comparisons/` folder goes, when the project's results are first read (`Project.results`), and not when the project
+is opened. Until WP8.13 removes today's workbench, that workbench reads and writes a comparison as the item above, and
+one it makes after a project's move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
