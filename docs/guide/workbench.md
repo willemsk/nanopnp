@@ -141,10 +141,10 @@ band highlighting.
 
 **Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
 values** guide you from raw structure files (local browse or browser upload up to 64 MB) to
-protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore
-axis and membrane leaflets (*Estimate*, *Flip*, and *Save prepared structure*). The remaining
-molecular tools share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge edit**,
-and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
+protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
+(*Estimate*, *Flip*, and *Save prepared structure*). **Ensemble**, **Protonation**, **Charge
+edit**, and **View** share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge
+edit**, and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
 searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
 **Charge edit** stages per-residue overrides before saving a linked or independent variant.
 

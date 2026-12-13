@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# `fnmatch` lets `*` cross `/`, so `docs/guide/*.md` covers nested files under `docs/guide/`.
 USER_DOC_GLOBS = (
     "README.md",
     "CONTRIBUTING.md",
@@ -17,7 +18,6 @@ USER_DOC_GLOBS = (
     "docs/index.md",
     "docs/getting-started.md",
     "docs/guide/*.md",
-    "docs/guide/**/*.md",
     "docs/examples/*.md",
     "docs/reference/*.md",
     "docs/model/*.md",
@@ -32,26 +32,35 @@ USER_DOC_GLOBS = (
 # Files where specification identifiers are intentionally explained or mapped.
 ALLOW_INTERNAL_IDS = frozenset({"docs/model/index.md", "CONTRIBUTING.md"})
 
-# MkDocs pages that intentionally document `$...$` KaTeX strings for the workbench UI.
-ALLOW_DOLLAR_MATH = frozenset({"docs/guide/plugins.md"})
-
-FENCED_CODE = re.compile(r"```.*?```", re.DOTALL)
-INLINE_CODE = re.compile(r"`[^`\n]*`")
-LINK_TARGET = re.compile(r"\]\([^)]+\)")
-HTML_TAG = re.compile(r"<[^>]+>")
+FENCED_CODE = re.compile(
+    r"(?m)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n.*?\n[ \t]{0,3}\1[ \t]*$",
+    re.DOTALL,
+)
+INLINE_CODE = re.compile(r"(`+)([^`\n]|(?<!`)\1(?!`))+?\1")
+LINK_TARGET = re.compile(r"\]\(([^)]+)\)")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+HTML_TAG = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^>\n]*)?/?>")
 URL = re.compile(r"https?://[^\s)>]+")
 PAPER_TITLE = re.compile(r"Accurate modeling of a biological nanopore")
 
 INTERNAL_ID = re.compile(
-    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|REV|RUL)-\d+\b|\bWP\d+(?:\.\d+)?\b|§\s*8\.\d+"
+    r"\b(?:FR|QR|CON|PHY|NUM|VER|VAL|WB)-\d+\b"
+    r"|\b(?:REV|RUL)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*\b"
+    r"|\bWP\d+(?:\.\d+)?\b"
+    r"|§\s*8\.\d+(?:\.\d+)*"
 )
 
 US_SPELLING = re.compile(
     r"\b(?:"
-    r"modeling|idealized|stabilization|stabilize|stabilized|"
+    r"modeling|modeled|idealized|stabilization|stabilize|stabilized|stabilizing|"
     r"color|colors|colored|coloring|"
     r"analyze|analyzing|analyzed|"
-    r"center|centered|centering|"
+    r"center|centers|centered|centering|"
+    r"neighbor|neighbors|neighboring|"
+    r"normalize|normalized|normalizing|"
+    r"discretize|discretized|discretizing|"
+    r"serialize|serialized|serializing|"
+    r"initialize|initialized|initializing|"
     r"factorization|factorize|"
     r"visualize|visualizing|visualization|"
     r"behavior|behaviors|"
@@ -63,16 +72,22 @@ US_SPELLING = re.compile(
 )
 
 DOLLAR_MATH = re.compile(r"(?<!\\)\$(?!\s)([^$\n]+?)(?<!\s)\$")
+DISPLAY_MATH_FENCE = re.compile(r"^\s*\$\$\s*$")
 
 
 def _preserve_newlines(match: re.Match[str]) -> str:
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
+def _mask_link_target(match: re.Match[str]) -> str:
+    return "](" + re.sub(r"[^\n]", " ", match.group(1)) + ")"
+
+
 def _mask_non_prose(text: str) -> str:
     masked = FENCED_CODE.sub(_preserve_newlines, text)
     masked = INLINE_CODE.sub(_preserve_newlines, masked)
-    masked = LINK_TARGET.sub("]()", masked)
+    masked = LINK_TARGET.sub(_mask_link_target, masked)
+    masked = HTML_COMMENT.sub(_preserve_newlines, masked)
     masked = HTML_TAG.sub(_preserve_newlines, masked)
     masked = URL.sub(_preserve_newlines, masked)
     return PAPER_TITLE.sub(_preserve_newlines, masked)
@@ -102,7 +117,7 @@ def check_file(relpath: str) -> list[str]:
     masked = _mask_non_prose(text)
     findings: list[str] = []
     check_ids = relpath not in ALLOW_INTERNAL_IDS
-    check_math = relpath.startswith("docs/") and relpath not in ALLOW_DOLLAR_MATH
+    check_math = relpath.startswith("docs/")
     for lineno, line in enumerate(masked.splitlines(), start=1):
         if check_ids:
             for match in INTERNAL_ID.finditer(line):
@@ -112,6 +127,8 @@ def check_file(relpath: str) -> list[str]:
         if check_math:
             for match in DOLLAR_MATH.finditer(line):
                 findings.append(f"{relpath}:{lineno} mkdocs-dollar-math `{match.group(0)}`")
+            if DISPLAY_MATH_FENCE.match(line):
+                findings.append(f"{relpath}:{lineno} mkdocs-dollar-math `$$`")
     return findings
 
 

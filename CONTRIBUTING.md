@@ -160,15 +160,21 @@ CI checks enabled using:
 uv run just docs
 ```
 
-Under the hood, this runs three steps:
+Under the hood, this runs:
 
 ```bash
-uv sync --all-extras --group docs                  # keep --all-extras so extras are not uninstalled
-uv run docs/scripts/generate.py                    # build generated references and navigation
-uv run mkdocs build --strict -f mkdocs.generated.yml  # fail on any broken link or cross-reference
+uv sync --all-extras --group docs --frozen           # keep --all-extras so extras are not uninstalled
+uv run .claude/scripts/decisions.py --check          # check decision and review records
+uv run docs/scripts/generate.py                      # build generated references and navigation
+uv run .claude/scripts/links.py                      # verify relative links across tracked Markdown
+uv run .claude/scripts/user_docs_lint.py             # enforce user-facing documentation style rules
+uv run mkdocs build --strict -f mkdocs.generated.yml # fail on any broken link or cross-reference
 ```
 
 Key rules for documentation:
+- User-facing prose follows [`.claude/rules/user-docs.md`](.claude/rules/user-docs.md) (natural
+  scientific English, British spelling, no leaked internal IDs, and no raw `$...$` math on MkDocs
+  pages), checked automatically by `.claude/scripts/user_docs_lint.py`.
 - Reference pages (case file, field document, CLI, exit codes, Python API, and terms) are generated
   directly from the codebase, and the specification and knowledge base are copied in verbatim.
   Never edit files under `docs/_generated/` by hand.
