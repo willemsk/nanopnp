@@ -5,9 +5,10 @@ workbench (`WP8.03` to `WP8.10`: Frame, Shared Views, Molecular, Meso, Continuum
 Study), plus a day-one blueprint for Analysis (`WP8.11` to `WP8.15`) and long-term multiscale
 extensibility input prepared for a Phase 8 amendment after `WP8.11`.
 
-**Placed** at `/np-plan amend 8` on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-12): every finding has its line, its
+**Placed** at `/np-plan amend 8` on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-13): every finding has its line, its
 check against the code and its package in [the ledger](../../plans/phase-8/audit-ledger.md), and the items outside
-v1's scope are in [the re-plan's note](../../plans/sessions/beyond-v1-the-audits-platform-vision.md).
+v1's scope are in [the re-plan's note](../../plans/sessions/beyond-v1-the-audits-platform-vision.md), for the project re-plan after
+Phase 8's close.
 
 **Scope and author direction (13 December 2026).** Conducted on `main` after `WP8.10` merged,
 combining frontend/backend code inspection across `web/` and `src/nanopnp/gui/workbench/` with live

@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-12); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-13); it states nothing that holds now.**
 
 ---
 
@@ -306,7 +306,7 @@ WP8.13's entry read:
 >   dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with their
 >   tests, and VER-78 is restated.
 
-## Amended 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-12)
+## Amended 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-13)
 
 With `/np-plan amend 8`, the author ruled how the audit of the rebuilt workbench of 13 December 2026
 ([the audit](../../design/reviews/2026-12-13-workbench-audit.md)) is folded into the phase: every finding inside
@@ -378,6 +378,10 @@ Its entries from WP8.12 to WP8.18 read:
 >   points 1 and 2, REV-249; AW3).
 > - **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first,
 >   with its Tier 1 test.
+
+The WP8.19 entry ended:
+
+> (RUL-P7.1-5). `/np-ship phase 8` ships it, and its merge takes `v0.9.0`.
 
 *What the author supplies* had this row on the digests:
 

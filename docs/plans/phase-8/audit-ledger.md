@@ -1,6 +1,6 @@
 # Phase 8: the workbench audit's ledger
 
-**Status: open, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-12); each package ticks its
+**Status: open, written 13 December 2026 at `/np-plan amend 8` (RUL-P8.4-1 to RUL-P8.4-13); each package ticks its
 lines, and WP8.16 and the close walk it (criterion 14 of [the plan](phase-8-the-workbench-rebuilt.md#verification)).**
 Planning, not requirements: `SPECIFICATION.md` governs.
 
