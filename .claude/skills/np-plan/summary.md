@@ -1,7 +1,7 @@
 # The manager's summary
 
 This is the final report produced by *The review* in `review.md`, and by a `/np-carry` plan helper's
-`DONE` handoff (*Finishing* in `write.md`).
+`DONE` hand-back (*Finishing* in `write.md`).
 
 Deliver this report in the chat using plain language for a reviewer who approves the plan without
 reading code. Name a file, command, or identifier only where the reader must act on it or will

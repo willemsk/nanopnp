@@ -15,7 +15,7 @@ Render every page matching `docs/design/{concepts,style,choices,mockups}/**/*.ht
 
 ### `shell`
 
-Render the browser workbench by running `uv run python .claude/scripts/gui/render_shell.py [--only <group> ...] <r>`. The script generates `<r>/manifest.json`, runs `shoot.cjs` across it, and stops its servers afterward. Every shot renders at `[1280, 800]` in `light` and `dark`, waiting for the screen's `data-screen-ready` attribute set by the workbench once Mol* finishes drawing. All nine groups run by default:
+Render the browser workbench by running `uv run python .claude/scripts/gui/render_shell.py [--only <group> ...] <r>`. The script generates `<r>/manifest.json`, runs `shoot.cjs` across it, and stops its servers afterwards. Every shot renders at `[1280, 800]` in `light` and `dark`, waiting for the screen's `data-screen-ready` attribute set by the workbench once Mol* finishes drawing. All nine groups run by default:
 
 - `states`: Renders each screen in `nanopnp.gui.web.screens.SCREENS` across every state in `nanopnp.gui.web.states.STATES` (`shell-<state>-<screen>-<scheme>`).
 - `2wcd`: Renders each screen of a project containing example 07's 2WCD dodecamer, which `server --project` walks to its charge (`shell-2wcd-<screen>-<scheme>`). The script caches the prepared PDB, case, and project in `cache/2wcd-<12 hex of sha256(case, structure)>/` beside `<r>` (building in a temporary sibling directory and renaming atomically), and reports on stderr whether it built or reused the cache. Because the first walk populates the project store, subsequent renders read the charge from the store and complete the `2wcd` group in under half the time; pass the same parent folder across renders to share this cache.

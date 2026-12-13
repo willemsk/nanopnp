@@ -9,7 +9,7 @@ You are a planning helper of `/np-carry` for a single work package's plan (`SPEC
 
 **Under `/np-carry`, planning runs across two helpers** (§8.2.56 BF2):
 
-1. **Draft helper:** Ends at `np-plan/wp.md`'s *Putting the decisions to the author*. It writes the plan file with `### Grounding` and drafted `### Decisions` (marking the author's decisions), commits `docs: WP<n> plan draft` for gating and pushing, and hands back `ASK` with the hand-off note (`.claude/workflow/helper.md`).
+1. **Draft helper:** Ends at `np-plan/wp.md`'s *Putting the decisions to the author*. It writes the plan file with `### Grounding` and drafted `### Decisions` (marking the author's decisions), commits `docs: WP<n> plan draft` (with `land: yes` for the main session to gate and push), and hands back `ASK` with the hand-off note (`.claude/workflow/helper.md`).
 2. **Completion helper:** Runs as the draft helper resumed or as a fresh helper reading the note and the draft (`helper.md`, RUL-p808-2). It records the rulings, writes the remaining sections, runs the self-check, and finishes (`np-plan/write.md`).
 
 Follow these model and continuation rules:

@@ -53,7 +53,7 @@ Every phase round must cover these three topics:
   tolerance was argued, along with a predicted value wherever possible. It also specifies the
   **fallback on a miss**: investigate, re-argue the tolerance (as a spec amendment, never a quiet
   slackening), or waive and carry.
-- **Author-supplied inputs:** List any archive data, author-only rulings, and human observations
+- **What the author supplies:** List any archive data, author-only rulings, and human observations
   (`QR-10`) needed, specifying which package requires each item and what happens if it does not
   arrive on time.
 - **Merge authority:** Note that the author merges every PR and the repository tags each merge in

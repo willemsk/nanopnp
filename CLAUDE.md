@@ -15,11 +15,10 @@ analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
   - Cite the identifier you implement or test.
   - Whenever you change specified behaviour, update the specification in the same commit.
 - **Never web-search model equations, correction functions, or parameters.** Popular summaries are
-  often wrong. §4 of `SPECIFICATION.md` governs the equations, backed by
-  `knowledge/01-physics-epnpns/`; where sources disagree, the COMSOL model report governs (§1.6).
-  Web search is fine for library versions and APIs (prefer Context7) and for literature newer than
-  the knowledge base.
-- **Follow path-scoped rules:**
+  wrong. §4 of `SPECIFICATION.md` governs the equations, backed by `knowledge/01-physics-epnpns/`;
+  where sources disagree, the COMSOL model report governs (§1.6). Web search is fine for library
+  versions and APIs (prefer Context7) and for literature newer than the knowledge base.
+- **Rules by path.**
   - `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, `.claude/rules/tests.md`, and
     `.claude/rules/user-docs.md` load automatically when you read or edit matching files.
   - `.claude/rules/python.md` governs prose in code (§8.4.2).
