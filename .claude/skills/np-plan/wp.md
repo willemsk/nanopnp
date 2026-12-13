@@ -116,4 +116,6 @@ load-bearing derivation in `SPECIFICATION.md` and link to it from the plan. If t
 rather than omitting a required check or grounding fact.
 
 Next, write the work items and update the stream's position page, then finish the plan as described
-in `write.md` in this directory.
+in `write.md` in this directory. Before the author approves the plan, `code-review` at medium reviews
+it in a context that did not write it, and its findings are fixed (*The review* in `review.md`;
+RUL-p855-1); the writer's self-check does not replace that review.

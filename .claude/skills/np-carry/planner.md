@@ -23,6 +23,10 @@ Before starting each fresh `np-planner` after the draft's commit (once the answe
 
 Include the chosen model in the prompt as `On <model> at <effort>, chosen for this follow-up.` for **Decided** and the plan's status line. The helper that writes the plan runs its self-check on that model.
 
+## The plan's review
+
+When the fresh-context review of a plan (`SKILL.md` §4, `DONE`, **plan**; RUL-p855-1) reports findings, ask for the fixer's model with the question and the table under *After the draft*, judging from the findings alone. Recommend Sonnet for findings that correct wording, a count, a citation, or one grounding fact that changes no decision; Opus when a finding corrects a decision or a work item without naming new code or choices; and Fable when a finding questions the plan's scope, names code or a file the plan never surveyed, or names a physics or numerics choice. The fixer is a fresh helper, so it reads the plan as the review left it.
+
 ## A planner's `ASK`
 
 For an `np-planner`'s `ASK` (RUL-p808-2), record the current timestamp (`date +%s`), start its land in the background, and then ask the author. Once the answers arrive, if the land pushed less than 240 s after the hand-back, resume that planner via `SendMessage` to its agent id—starting the message with `SKILL.md` §3's base line using the landed head as its base, followed by the answers and the land's line—and ask for no model. Otherwise, start a fresh planner as `SKILL.md` §3 specifies. The reset loses nothing because the land holds its commits, and putting its worktree on the landed head ensures that its next commits are taken cleanly and pass the check against a rebased land.

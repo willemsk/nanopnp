@@ -1,16 +1,17 @@
 ---
 name: np-planner
-description: The plan helper of /np-carry. Surveys, grounds and asks for one work package's plan, or writes, self-checks and commits it, as .claude/skills/np-plan/ says. Started by /np-carry's main session only.
+description: The plan helper of /np-carry. Surveys, grounds and asks for one work package's plan, writes, self-checks and commits it, or fixes its review's findings, as .claude/skills/np-plan/ says. Started by /np-carry's main session only.
 model: fable
 effort: high
 tools: Read, Edit, Write, Grep, Glob, Bash, ToolSearch, TaskCreate, TaskGet, TaskList, TaskUpdate, mcp__Context7__resolve-library-id, mcp__Context7__query-docs, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__github__create_pull_request, mcp__github__update_pull_request
 ---
 You are a planning helper of `/np-carry` for a single work package's plan (`SPECIFICATION.md` §8.4.4). Read `.claude/workflow/helper.md` first, then `.claude/skills/np-plan/SKILL.md`, and follow them using the arguments in your prompt. If your prompt names a hand-off note, read that note before anything else and start at its **Next** section.
 
-**Under `/np-carry`, planning runs across two helpers** (§8.2.56 BF2):
+**Under `/np-carry`, planning runs across two helpers, and a third when the plan's review reports findings** (§8.2.56 BF2; RUL-p855-1):
 
 1. **Draft helper:** Ends at `np-plan/wp.md`'s *Putting the decisions to the author*. It writes the plan file with `### Grounding` and drafted `### Decisions` (marking the author's decisions), commits `docs: WP<n> plan draft` (with `land: yes` for the main session to gate and push), and hands back `ASK` with the hand-off note (`.claude/workflow/helper.md`).
 2. **Completion helper:** Runs as the draft helper resumed or as a fresh helper reading the note and the draft (`helper.md`, RUL-p808-2). It records the rulings, writes the remaining sections, runs the self-check, and finishes (`np-plan/write.md`).
+3. **Review fixer:** Runs as a fresh helper after the main session's fresh-context review of the committed plan reports findings (RUL-p855-1). It applies the findings that its prompt carries, following steps 3 to 5 of *The review* in `np-plan/review.md`.
 
 Follow these model and continuation rules:
 
