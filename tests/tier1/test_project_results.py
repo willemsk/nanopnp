@@ -108,6 +108,17 @@ def test_ver109_a_each_entry_reads_its_runs_and_a_lost_sweep_is_one_problem(
     assert problem.where == "bias"
 
 
+def test_ver109_a_the_following_entry_passes_over_a_walk_stopped_before_its_solve(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    stopped = copy.session().run(copy.studies.case(solved.study), upto="mesh").directory
+    assert copy.runs.newest_first(solved.study)[0] == stopped
+    copy.results.write(ResultsFile(data=[RunNode(id="shown", study=solved.study)]))
+    assert copy.results.runs_of("shown") == (copy.root / solved.relative(solved.second),)
+    assert copy.results.problems() == ()
+
+
 def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_opening(
     solved: _Solved, tmp_path: Path
 ) -> None:

@@ -277,9 +277,9 @@ class ProjectResults:
     def runs_of(self, entry: str) -> tuple[Path, ...]:
         """Return the run folders a data entry reads, in order.
 
-        A run entry that follows its study gives the study's newest run, and none where it has
-        none; a sweep gives the members that ran; two runs compared give the first then the
-        second; a revolution gives its run entry's.
+        A run entry that follows its study gives the study's newest run that reached its
+        quantities, and none where it has none; a sweep gives the members that ran; two runs
+        compared give the first then the second; a revolution gives its run entry's.
 
         Raises
         ------
@@ -324,7 +324,9 @@ class ProjectResults:
         if isinstance(node, RunNode):
             if node.run is not None:
                 return (root / node.run,)
-            return self._runs.newest_first(node.study)[:1]
+            return next(
+                ((run,) for run in self._runs.newest_first(node.study) if _quantified(run)), ()
+            )
         if isinstance(node, SweepNode):
             sweep = root / node.sweep
             return tuple(
@@ -363,6 +365,12 @@ def _taken(
         if name not in held_data and name not in held_groups:
             return node, group
         count += 1
+
+
+def _quantified(run: Path) -> bool:
+    # A walk stopped before its quantities holds no fields to evaluate.
+    record = held_record(run)
+    return record is not None and any(stage.name == "qoi" for stage in record.stages)
 
 
 def _closure(name: str, uses: Mapping[str, frozenset[str]]) -> set[str]:

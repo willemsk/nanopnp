@@ -70,7 +70,7 @@ order, and plot groups, each naming its data. A comparison file is read once int
 is opened. Until WP8.13 removes today's workbench, that workbench reads and writes a comparison as the item above, and
 one it makes after a project's move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
-`study` and its `run` folder, or none to follow the study's newest by its record's time, `ProjectRuns.newest_first`;
+`study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are);
 `sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
 value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`

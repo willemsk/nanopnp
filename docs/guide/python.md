@@ -353,8 +353,8 @@ at_newer, at_older = project.results.values("two-biases", "scaled", r_nm, z_nm)
 print(project.results.problems())
 ```
 
-- `RunNode` without `run=` follows the study's newest run; name a run's folder, relative to the
-  project, to keep one.
+- `RunNode` without `run=` follows the study's newest run that reached its results, passing over a
+  walk you stopped before its solve; name a run's folder, relative to the project, to keep one.
 - `set_definition` checks the name, the unit and the expression's grammar before it writes the file;
   pass `None` to remove a definition. Expressions follow the rules of
   [custom field expressions](#custom-field-expressions-rundata).
