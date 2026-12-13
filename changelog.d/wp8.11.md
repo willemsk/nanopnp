@@ -14,4 +14,4 @@ solved run; QR-13; VER-109; WB-54, WB-58, WB-60; RUL-P7.1-1, RUL-P8.3-4, RUL-8.1
 - **Changed**: the first read of a project's results moves its comparisons into the file, each as a comparison
   entry and a map group, and removes their files; opening a project moves nothing, and today's Comparison screen
   stays until the classic workbench leaves. A new project has no `comparisons/` folder. An export copies
-  `results.yaml`.
+  `results.yaml` and keeps each run record's time, so a study's newest run is the same in the copy.
