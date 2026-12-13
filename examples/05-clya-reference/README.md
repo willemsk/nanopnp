@@ -1,19 +1,19 @@
-# 05 · The ClyA reference geometry, and a sweep on a cluster
+# 05 · The ClyA reference geometry and cluster sweeps
 
-**For:** method developers (P1) and collaborating computational scientists (P2) working at production
-scale. **Runtime:** under an hour on one core for the single case, and a few GB of memory; the
-reference sweep is a cluster job.
-**Needs:** nanopnp installed, and SLURM for the last step.
-**Exercises:** IF-02, FR-17, FR-23, FR-24, QR-06, VAL-03.
+**Audience:** Method developers and computational scientists running production-scale simulations
+on workstations or HPC clusters.  
+**Runtime:** Tens of minutes (a few GiB of RAM) on a single core for the single case; the full
+reference sweep is designed for a cluster.  
+**Requirements:** `nanopnp` installed (plus SLURM if submitting the generated cluster scripts).
 
-Examples 01–04 use an idealised pore. This one uses the **ClyA reference geometry**: the
-hand-conditioned contour of the Cytolysin A pore the published ePNP-NS results were computed on,
-meshed at the published "Finer" preset (SPECIFICATION.md §5.2.2). It then plans the Phase-1
-reference sweep and renders a SLURM submission for it.
+While examples 01–04 use coarse idealised cylinders, this example runs the **ClyA reference
+geometry**—the conditioned contour of Cytolysin A meshed at the published "Finer" preset—and shows
+how to plan and submit a large multi-parameter sweep on SLURM.
 
-Run every command from this directory; in a development checkout, put `uv run` in front of each.
+Run all commands from this directory (prefix each command with `uv run` if running from a source
+checkout).
 
-## One frozen case on the reference mesh
+## Solving a frozen reference case
 
 <!-- example: run -->
 ```console
@@ -21,22 +21,18 @@ $ nanopnp mesh reference --out clya-reference.msh
 $ nanopnp run clya-0.5M-plus50mV.case.yaml --store store --run-dir run
 ```
 
-`nanopnp mesh reference` takes no geometric flag: the geometry and the mesh preset are fixed by
-the specification. The mesh names every group in the solver's vocabulary, so the case maps
-nothing (`inputs.mesh.groups: {}`).
+- `nanopnp mesh reference` builds the fixed ClyA reference mesh with all domain and boundary
+  groups already using the standard `nanopnp` vocabulary (`inputs.mesh.groups: {}`).
+- `clya-0.5M-plus50mV.case.yaml` is one of the frozen cross-implementation validation cases for
+  the validated ePNP-NS model at 0.5 M NaCl and +50 mV (identical in case hash to
+  `docs/validation/cases/clya-0.5M-plus50mV.case.yaml`, differing only in the local mesh path). It
+  reaches its operating point automatically via the continuation ladder.
 
-`clya-0.5M-plus50mV.case.yaml` is one of the five frozen cases of the Tier-3 comparison against
-the reference COMSOL model (§7.4): the validated ePNP-NS model at 0.5 M and +50 mV. It is a copy of
-`docs/validation/cases/clya-0.5M-plus50mV.case.yaml` with only the mesh path changed, and a Tier-1
-test asserts that the two have the same case identity. The solve takes tens of minutes, not seconds, and
-reaches its operating point by the continuation ladder (FR-17): salt and bias are raised in steps,
-each warm-started from the last.
+## Planning and submitting a cluster sweep
 
-## The reference sweep, on a cluster
-
-`docs/sweeps/phase1-reference.sweep.yaml` is the throughput datum of §8.3: five configurations of
-the model, from classical PNP-NS to validated ePNP-NS, crossed with 35 biases and 21
-concentrations. Planning it checks every point before anything is solved:
+`docs/sweeps/phase1-reference.sweep.yaml` defines a large reference benchmark crossing five model
+configurations (from classical PNP-NS to full ePNP-NS) with 35 applied biases and 21 salt
+concentrations (3,675 total points). Plan the sweep and generate SLURM submission scripts with:
 
 <!-- example: plan -->
 ```console
@@ -44,30 +40,28 @@ $ nanopnp sweep plan ../../docs/sweeps/phase1-reference.sweep.yaml --no-mesh-che
 $ python render_slurm.py phase1/plan.json --workdir ../.. --store store --out phase1.sh
 ```
 
-- `sweep plan` enumerates and validates every point, arranges them in waves, and prints each wave's
-  index range. `--no-mesh-check` skips the wall-distance gate on the mesh the points would solve
-  on. It is there so this step runs anywhere. For a real submission, write the mesh to
-  `docs/sweeps/clya-reference.msh` and plan from the repository root without it, so that a
-  mesh the gate refuses fails now rather than on the cluster.
-- `render_slurm.py` turns the wave ranges into `phase1.sh`, which submits one job array per wave,
-  each depending on the one before. It also writes `phase1.member.sbatch`, the job every array
-  element runs: `nanopnp sweep run phase1/plan.json --index <point>`. Each array counts from 0
-  within its wave and the member adds the wave's first index, because SLURM refuses a task index
-  at or above its `MaxArraySize` (1001 by default) and this sweep's indices run to 3,674. A
-  member's exit code is its own (the IF-02 exit NOTE). The dependency is `afterany`, because a member that fails to
-  converge at a hard corner is a result, not a broken dispatch, and its children fall back to the
-  full ladder and record why. `--workdir` is where the members run.
-- Review both files, set your account and partition, then `bash phase1.sh` on the login node.
-  When the arrays finish, `nanopnp sweep collect phase1/plan.json --csv` builds the dataset from
-  the member records.
+- **`nanopnp sweep plan`** validates every sweep point up front, builds the warm-start dependency
+  tree, and prints each parallel wave's index range. `--no-mesh-check` skips loading the mesh so
+  this planning command works anywhere; for a real cluster run, generate
+  `docs/sweeps/clya-reference.msh` first and plan from the repository root without
+  `--no-mesh-check` so any mesh-gate problem fails immediately before job submission.
+- **`render_slurm.py`** reads `plan.json` and writes `phase1.sh` (submitting one dependent SLURM
+  job array per wave) plus `phase1.member.sbatch` (running
+  `nanopnp sweep run phase1/plan.json --index <point>`). Each wave array counts from `0` and adds
+  the wave's base offset to `$SLURM_ARRAY_TASK_ID` so task indices stay below SLURM's default
+  `MaxArraySize` (1001). Arrays chain with `afterany` so non-converged corner points do not block
+  later waves (any child whose parent failed automatically falls back to the full continuation
+  ladder).
+- Edit your cluster account and partition in the generated scripts, submit with `bash phase1.sh`,
+  and once finished run `nanopnp sweep collect phase1/plan.json --csv` to assemble the complete
+  dataset.
 
-nanopnp ships no scheduler library and never will (CON-07). The wave ranges are the whole
-integration, and `render_slurm.py` is two loops over them: adapt it to PBS or LSF in minutes.
+Because `nanopnp` keeps cluster integration scheduler-agnostic, adapting `render_slurm.py` to PBS,
+LSF, or another scheduler requires changing only a few lines.
 
-## What the tests assert
+## Automated verification
 
-- **Tier 2, slow** (`tests/tier2/test_examples_05_clya_reference.py`, run by the nightly run, which
-  opens an issue on failure and blocks nothing): the `run` block runs verbatim, exits `0`, and the
-  two current-extraction routes of FR-23 agree to the tolerance the solver gates on.
-- No test executes the `plan` block or `render_slurm.py` (SPECIFICATION.md §8.2.13 N3): check the
-  waves and the rendered job arrays by eye when you adapt them.
+- `tests/tier2/test_examples_05_clya_reference.py` (nightly/slow) executes the `run` block
+  verbatim, verifying exit code `0` and dual-route ionic-current agreement.
+- The `plan` block and `render_slurm.py` are meant to be inspected and adapted to your local
+  cluster configuration rather than executed by automated tests.

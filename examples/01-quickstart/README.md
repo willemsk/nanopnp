@@ -1,19 +1,19 @@
 # 01 · Quick start: run, inspect, reproduce
 
-**For:** anyone new to nanopnp; the collaborating computational scientist (P2) who runs
-case files from the command line.
-**Runtime:** well under a minute. **Needs:** nanopnp installed (the getting-started page of the documentation).
-**Exercises:** IF-02, IF-06, FR-23, FR-25, QR-08.
+**Audience:** Anyone new to `nanopnp` or getting started with YAML-driven CLI runs.  
+**Runtime:** Well under a minute.  
+**Requirements:** `nanopnp` installed (see the *Getting started* guide).
 
-An uncharged cylindrical pore through a membrane, in 0.1 M NaCl at +50 mV, solved with the
-validated ePNP-NS model: every correction of the model on, at its published parameters. You
-run the case, read the run back and check that it reproduces. The case declares the pore itself,
-and stage 6 meshes it.
+This example simulates an uncharged cylindrical pore in a lipid membrane with 0.1 M NaCl at
++50 mV using the validated ePNP-NS model (all electrolyte corrections enabled at their published
+parameters). You will run the simulation, inspect its provenance manifest, and verify that it
+reproduces from scratch. Because the case file defines the pore geometry directly, `nanopnp`
+generates the mesh automatically.
 
-Run every command from this directory. In a development checkout, put `uv run` in front of each
-command.
+Run all commands from this directory (prefix each command with `uv run` if running from a source
+checkout).
 
-## The commands
+## Commands
 
 <!-- example: run -->
 ```console
@@ -22,38 +22,33 @@ $ nanopnp inspect run
 $ nanopnp reproduce run
 ```
 
-1. **`nanopnp run`** walks the pipeline: case, region, mesh, materials, solve, quantities, report.
-   The case's `geometry.pore` is a cylinder, its size from `geometry.membrane` and
-   `geometry.reservoir`, and `numerics.mesh` sets the element sizes: the smallest mesh the
-   solver's wall-distance gate accepts with the wall corrections on, so the run is quick. It is not
-   converged. `nanopnp geometry cylinder` writes the same pore as a file that `nanopnp plot`
-   draws and `nanopnp mesh` meshes. The run
-   prints one line per stage with its artefact hash, then the quantities of interest. Every
-   artefact goes into `store/`, keyed by its content hash, and the run directory `run/` gets
-   three files: `manifest.json`, the provenance record; `case.yaml`, the case verbatim; and
-   `run.json`, the run record.
-2. **`nanopnp inspect run`** reads the run back: its model and stabilisation mode, each stage,
-   each continuation rung with its Newton iterations and seconds, the quantities, and the
-   deviations from the validated model. This case has none. `--section` prints one group of the
-   manifest in full (`inputs` for the input hashes, `environment` for the library versions,
-   `geometry_and_mesh` for the mesh and its quality, `solver` for its settings); `--json` prints
-   the whole manifest.
-3. **`nanopnp reproduce run`** solves the archived case again, in a throwaway store so nothing
-   is served from cache, and compares every recorded scalar. It exits `0` only if all of them
-   agree to the tolerance. Differences in library, interpreter or platform are reported, not
-   failed, unless you pass `--strict-environment`.
+1. **`nanopnp run`** executes the full pipeline—case validation, region assembly, meshing,
+   electrolyte materials, PDE solve, quantities of interest, and reporting. The pore is an
+   idealised cylinder whose mesh sizing (`numerics.mesh`) is intentionally coarse so the example
+   completes in seconds rather than producing a mesh-converged prediction. Every stage's artefact
+   is cached in `store/` under its content hash, and `run/` receives three files: `manifest.json`
+   (provenance), `case.yaml` (exact input copy), and `run.json` (summary record).
+2. **`nanopnp inspect run`** prints a human-readable summary of the run: physics model,
+   stabilisation mode, cached/computed stages, continuation rungs, extracted quantities, and any
+   deviations from the validated model (none here). Use `--section <name>` (e.g. `inputs`,
+   `environment`, `geometry_and_mesh`, `solver`) to inspect a specific manifest section, or
+   `--json` for full JSON output.
+3. **`nanopnp reproduce run`** re-solves the archived case in a fresh temporary store—bypassing
+   cached artefacts—and checks that every reported scalar agrees within tolerance. Environment
+   differences (library or Python versions) are noted unless `--strict-environment` is passed.
 
-## What the test asserts
+## Automated verification
 
-`tests/tier2/test_examples_01_quickstart.py` runs the three commands above, verbatim, from a copy
-of this directory. It checks properties of the model rather than transcribed numbers
-(SPECIFICATION.md VER-46):
+`tests/tier2/test_examples_01_quickstart.py` executes the three commands above verbatim on a fresh
+copy of this directory and checks that:
 
-- every command exits `0`, so the reproduction agreed;
-- the two current-extraction routes of FR-23 agree to the tolerance the solver itself gates on;
-- the manifest records no deviation from the validated model.
+- all three commands exit `0` (including full reproduction);
+- the two independent ionic-current extraction routes agree within the solver's gate tolerance; and
+- the manifest records no deviations from the validated ePNP-NS model.
 
-## Next
+## Next steps
 
-- [02](../02-charged-pore/README.md) adds a fixed charge and compares against classical PNP-NS.
-- The case file is documented field by field in the case-file reference of the documentation.
+- Continue to [Example 02](../02-charged-pore/README.md) to add fixed charge and compare ePNP-NS
+  against classical PNP-NS.
+- Browse the *Case file* reference in the documentation for a complete description of every YAML
+  key.

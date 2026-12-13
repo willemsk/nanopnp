@@ -1,62 +1,70 @@
 # Charge and permittivity fields
 
-A pore's fixed charge, and optionally its dielectric, can be supplied as fields on a regular
-`(r, z)` grid through `inputs.charge` and `inputs.eps_r`. Stage 7 deploys them on the mesh and gates
-them. This page is about those supplied fields. A charge produced from a structure, by PDB2PQR,
-PROPKA and smearing, is deposited on the mesh instead of read from a grid: see [From a structure
-to a charge](charge.md).
+Instead of deriving fixed charges from an atomic protein structure, you can supply fixed-charge
+and dielectric fields directly on a regular `(r, z)` grid via `inputs.charge` and `inputs.eps_r`.
+Stage 7 loads, projects, and verifies these fields on the finite-element mesh.
 
-## The field header
+For charges generated from PDB/mmCIF structures via PDB2PQR and PROPKA, see
+[From a structure to a charge](charge.md).
 
-A field is named by a header document, `schema: nanopnp/field/v0.5`, with `format: field1` in the
-case (the §5.3.1 `inputs.charge` NOTE). The [field-document reference](../_generated/reference/field-document.md) lists every key with its type,
-default and meaning. The header declares:
+## Field header documents
 
-- **`quantity`** and **`units`**: what the numbers are (below);
-- the **grid**: origin, spacing and shape;
-- **`q_net_e`**: the net charge the producer knows the field carries, in elementary charges;
-- **`axis_cutoff_nm`**: the axis guard of PHY-18;
-- **`provenance`**: where the field came from;
-- exactly one source of values: **`data:`**, a file on disk (`.npz` by default, OpenDX or CCP4
-  through the optional GridDataFormats, or the reference model's own COMSOL grid table, read-only),
-  or **`form:`**, a registered analytic form (`uniform`, `gaussian_ring`, `slab`) with typed
-  parameters.
+External fields are described by a YAML header (`schema: nanopnp/field/v0.5`) referenced in the
+case file with `format: field1`. See the
+[field-document reference](../_generated/reference/field-document.md) for the complete schema. Each
+header specifies:
 
-A form is how you supply a field with a known closed form: the Gaussian ring integrates to exactly
-its charge, so `q_net_e` is exact. [Example 02](../_generated/examples/02-charged-pore.md) uses one.
-A form is not an expression evaluated at solve time. That would be arbitrary code whose provenance
-is a string.
+- **`quantity` and `units`:** what physical quantity the grid represents (see table below);
+- **grid geometry:** `origin_nm`, `spacing_nm`, and `shape`;
+- **`q_net_e`:** the known total net charge of the field in elementary charges;
+- **`axis_cutoff_nm`:** radius of the axis guard that avoids singular `1/r` behaviour near `r = 0`;
+- **`provenance`:** metadata recording how the field was generated; and
+- **values:** either `data:` pointing to an array file on disk (`.npz` by default, OpenDX/CCP4 via
+  GridDataFormats, or the reference COMSOL grid table) *or* `form:` specifying a registered
+  analytic shape (`uniform`, `gaussian_ring`, or `slab`) with typed parameters.
 
-## The three quantities
+Using `form:` is ideal for controlled studies and benchmarks where an exact analytic integral is
+known—for example, `gaussian_ring` integrates to its exact declared charge (see
+[example 02](../_generated/examples/02-charged-pore.md)). Analytic forms are strictly typed and
+parameterised rather than arbitrary Python expressions, keeping provenance unambiguous.
 
-| `quantity` | Units | Meaning |
+## Supported physical quantities
+
+| `quantity` | Allowed units | Physical meaning |
 |---|---|---|
-| `areal_charge_density` | `C/m^2` or `e/m^2` | charge per unit area of the `(r, z)` half-plane, azimuthally integrated |
-| `volume_charge_density` | `C/m^3` or `e/m^3` | charge per unit volume |
-| `solid_fraction` | `1` | the fraction of solid, in [0, 1], for the dielectric blend |
+| `areal_charge_density` | `C/m^2` or `e/m^2` | Azimuthally integrated charge per unit area of the `(r, z)` half-plane |
+| `volume_charge_density` | `C/m^3` or `e/m^3` | Volumetric charge density (converted with the `2πr` axisymmetric factor) |
+| `solid_fraction` | `1` | Dimensionless solid fraction in `[0, 1]` used to blend protein and fluid permittivities |
 
-The units are declared, never inferred. The difference between the two charge quantities is a
-geometric factor (the §4.4 NOTE), and a grid file cannot say which it holds.
+Units must always be declared explicitly and are never guessed—distinguishing areal from volumetric
+charge density requires knowing whether the geometric `2πr` factor has already been applied.
 
-**An absolute permittivity field is refused.** The fluid's permittivity depends on the local
-concentration (PHY-11), which is solved for, so a static permittivity field would silently switch
-that correction off while the run still reported ePNP-NS. Supply a solid fraction instead, and the
-solver blends the protein's permittivity with the fluid's (PHY-12, PHY-20).
+**Direct absolute permittivity fields are not accepted.** Because the electrolyte's permittivity
+depends locally on ion concentration in ePNP-NS, supplying a static permittivity map would silently
+override the dielectric decrement while still reporting an ePNP-NS run. Supply a `solid_fraction`
+field instead so the solver blends the solid permittivity with the concentration-dependent fluid
+permittivity consistently.
 
-## The conservation gate
+## Charge conservation gate
 
-Stage 7 deploys the field on the mesh, and then checks that the charge it deployed is the charge that
-was declared (PHY-19, QR-03). The check has two legs, because either can fail alone. The producer
-leg compares the grid's own integral against `q_net_e`. The consumer leg compares the deployed
-field's integral on the mesh against the grid's. Stage 7 also checks that the mesh resolves the
-field (quadrature agreement), that nothing significant lies at the grid's boundary, and what the
-axis guard removed. A field that fails exits with code `4`. It names which check failed, by how
-much, and where, and the report lands in the manifest's charge group.
+When stage 7 deploys a supplied charge field onto the mesh, it checks that the total charge is
+faithfully preserved across two independent stages:
 
-A field on a grid finer than the mesh can pass the producer leg and fail the consumer leg: the mesh
-cannot carry it. Refine the mesh where the charge is, or smear the charge more widely.
+- **Producer check:** compares the integrated charge of the input grid against the declared
+  `q_net_e`.
+- **Consumer check:** compares the integrated charge of the deployed finite-element field on the
+  mesh against the input grid.
 
-A charge deposited from a structure is checked differently (the §4.4 NOTE on the producer path's
-conservation report). Its two legs are exact by construction, it takes no axis guard, and its
-per-plane check compares against the atoms rather than the grid. [The conservation
-report](charge.md#the-conservation-report) describes it.
+Stage 7 also verifies quadrature-order agreement (confirming that the mesh resolves the field),
+checks that negligible charge sits at the grid edges, and logs any charge removed by the axis
+guard. If any check exceeds tolerance, `nanopnp` exits with code `4`, naming the failed check,
+measured discrepancy, and location. All measurements are recorded in the manifest's `charge`
+section.
+
+If a supplied field passes the producer check but fails the consumer check, the grid has finer
+features than your mesh can resolve. Either refine the mesh in the charged region or use a slightly
+broader smearing width.
+
+*(Structure-derived charges deposited directly from PQR files follow a slightly different
+conservation report without an axis guard; see
+[The conservation report](charge.md#the-conservation-report).)*

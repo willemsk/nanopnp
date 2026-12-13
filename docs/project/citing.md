@@ -1,14 +1,32 @@
-# Citing
+# Citing nanopnp
 
-If you use nanopnp, please cite both the software and the paper whose model it implements. The
-repository carries a [`CITATION.cff`](https://github.com/willemsk/nanopnp/blob/main/CITATION.cff),
-which GitHub renders as *Cite this repository*.
+If you use `nanopnp` in published research, please cite both the software and the original paper
+describing the ePNP-NS framework. The repository includes a
+[`CITATION.cff`](https://github.com/willemsk/nanopnp/blob/main/CITATION.cff) file, which GitHub
+surfaces under **Cite this repository**.
 
-**The model.** K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia
-and P. Van Dorpe, "Accurate modeling of a biological nanopore with an extended continuum
-framework", *Nanoscale* **12**, 16775–16795 (2020),
-[doi:10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C).
+## The ePNP-NS model
 
-**The software.** nanopnp has no archived release yet. A DOI-archived release and a JOSS paper are
-part of v0.13, the validated release (QR-15). Until then, cite the repository and the commit you used. A run's manifest
-records the version that produced it.
+> K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia, and P. Van
+> Dorpe, "Accurate modeling of a biological nanopore with an extended continuum framework",
+> *Nanoscale* **12**, 16775–16795 (2020).
+> [doi:10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)
+
+```bibtex
+@article{willems2020accurate,
+  title   = {Accurate modeling of a biological nanopore with an extended continuum framework},
+  author  = {Willems, Kherim and Rui{\'c}, Dino and Lucas, Florian L. R. and Barman, Ujjal and
+             Verellen, Niels and Hofkens, Johan and Maglia, Giovanni and Van Dorpe, Pol},
+  journal = {Nanoscale},
+  volume  = {12},
+  pages   = {16775--16795},
+  year    = {2020},
+  doi     = {10.1039/D0NR03114C}
+}
+```
+
+## The software
+
+A DOI-archived release and a JOSS paper are planned for the validated `v0.13` release. Until then,
+please cite the GitHub repository along with the version tag or commit hash recorded in your run's
+provenance manifest.

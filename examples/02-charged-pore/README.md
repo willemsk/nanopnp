@@ -1,32 +1,30 @@
-# 02 · A charged pore, and classical PNP-NS against ePNP-NS
+# 02 · A charged pore: ePNP-NS vs classical PNP-NS
 
-**For:** the collaborating computational scientist (P2) modelling a pore that selects between
-ions.
-**Runtime:** under a minute. **Needs:** nanopnp installed (the getting-started page of the documentation).
-**Exercises:** IF-05, FR-14, FR-23, FR-25, PHY-19, PHY-21, PHY-22.
+**Audience:** Computational scientists modelling ion-selective pores and running model ablations.  
+**Runtime:** Under a minute.  
+**Requirements:** `nanopnp` installed (see the *Getting started* guide).
 
-Biological pores carry fixed charge, and it is what makes them select one ion over another. This
-example supplies a fixed charge to the pore of [example 01](../01-quickstart/README.md) and solves
-the same case twice: once with the validated ePNP-NS model, and once as classical PNP-NS, with every
-correction switched off.
+Fixed protein charges are what make biological nanopores selective for cations or anions. Building
+on the cylindrical pore from [example 01](../01-quickstart/README.md), this example adds a
+negative fixed-charge ring behind the pore wall and solves the same geometry twice: once with the
+validated ePNP-NS model and once with classical PNP-NS (all electrolyte corrections turned off).
 
-Run every command from this directory; in a development checkout, put `uv run` in front of each.
+Run all commands from this directory (prefix each command with `uv run` if running from a source
+checkout).
 
-## The fixed charge
+## Supplying a fixed-charge field
 
-`ring.field.yaml` is a field header (`schema: nanopnp/field/v0.5`). It declares what the field is
-(an areal charge density in the `(r, z)` half-plane), its net charge `q_net_e`, and where its values
-come from. Here they come from a registered analytic form: a Gaussian ring, the reference model's own
-smearing kernel, sitting in the membrane just behind the pore wall. A real pore's charge map arrives
-the same way, with `data:` naming a grid file in place of `form:`.
+`ring.field.yaml` is a `nanopnp/field/v0.5` field header declaring an areal charge density in the
+`(r, z)` plane, its net charge (`q_net_e`), and an analytic `gaussian_ring` form positioned inside
+the membrane just behind the pore wall. Real protein charge maps work the same way, pointing
+`data:` at an array file instead of `form:`.
 
-The case names the header under `inputs.charge` with `format: field1`. Stage 7 interpolates the
-field onto the mesh, then checks that the charge it deployed is the charge that was declared
-(PHY-19). If it is not, the run aborts and says by how much, and where. See the fields page of the
-user guide for the three quantities a field may carry, and why an absolute permittivity field is
-refused.
+Both case files reference this field under `inputs.charge` with `format: field1`. During stage 7,
+`nanopnp` projects the field onto the finite-element mesh and verifies that total charge is
+conserved before solving. See the *Charge and permittivity fields* guide for supported quantities
+and why direct permittivity maps are rejected.
 
-## The commands
+## Commands
 
 <!-- example: run -->
 ```console
@@ -35,38 +33,31 @@ $ nanopnp run classical.case.yaml --store store --run-dir run-classical
 $ nanopnp inspect run-classical
 ```
 
-Both runs share the region, mesh and charge artefacts in `store/`. Each stage's key is the hash of its
-inputs, so the second run computes only what its corrections change.
+Because both runs share the same geometry, mesh, and fixed-charge inputs, the second run reuses
+those cached artefacts from `store/` and recomputes only the materials and solve stages.
 
-`classical.case.yaml` differs from `epnpns.case.yaml` only in `electrolyte.corrections`: each
-correction selects its registered `none` model. Classical PNP-NS is a *configuration* of the same
-solver, not a separate code path (PHY-21, PHY-22). `nanopnp inspect run-classical` shows the
-consequence. The manifest's `deviations` block lists every switch that differs from the validated
-model, with the value this run used and the validated default beside it (FR-25). The ePNP-NS run's
-list is empty.
+The only difference between `classical.case.yaml` and `epnpns.case.yaml` is that every entry under
+`electrolyte.corrections` is set to `none`—classical PNP-NS is simply a configuration of the same
+solver, not a separate code path. Running `nanopnp inspect run-classical` highlights this in the
+manifest's `deviations` section, listing every correction switched away from the validated ePNP-NS
+default (while `run-epnpns` has zero deviations).
 
-To see the two runs side by side, give `nanopnp inspect` both directories:
-`nanopnp inspect run-epnpns run-classical`. It lists the case fields that differ (the six
-corrections and the name), each run's deviations, and every quantity of the two runs with their
-relative difference. A comparison is a reading, not a test: it exits 0 however far apart they are.
+To compare both runs side by side, run `nanopnp inspect run-epnpns run-classical`, which shows the
+differing case fields, each run's deviations, and relative differences for every quantity.
 
-## What the test asserts
+## Automated verification
 
-`tests/tier2/test_examples_02_epnpns.py` (every push) runs the ePNP-NS command above,
-verbatim, from a copy of this directory, and `tests/tier2/test_examples_02_classical.py` (nightly)
-runs all of them. Between them they check properties of the model rather than numbers:
+`tests/tier2/test_examples_02_epnpns.py` (every push) and `tests/tier2/test_examples_02_classical.py`
+(nightly) execute the commands above verbatim and verify physical and provenance invariants:
 
-- **counter-ion selectivity**: in both runs, the cation transport number `t+` is above ½. A negative
-  fixed charge enriches cations in the pore, so they carry most of the current. A sign error
-  anywhere between the field header and the Poisson source would push `t+` below the uncharged
-  pore's value, and this check would fail;
-- the classical run's manifest lists each of the six correction switches under its deviations, and
-  the ePNP-NS run's lists none;
-- the two current-extraction routes of FR-23 agree to the tolerance the solver gates on.
+- **Cation selectivity:** in both runs, the cation transport number `t+` exceeds `0.5` because the
+  negative fixed charge enriches Na⁺ inside the lumen (catching any sign error in charge deposition
+  or Poisson assembly).
+- **Deviation tracking:** the classical run's manifest lists all six disabled corrections as
+  deviations, whereas the ePNP-NS run lists none.
+- **Dual-route agreement:** both ionic-current extraction routes agree within tolerance.
 
-No number from these runs is quoted here. The magnitude of `t+` depends on the mesh, the charge and
-the salt, and it is not a validated prediction.
+## Next steps
 
-## Next
-
-[03](../03-iv-sweep/README.md) sweeps the bias and shows a pore charged on one side rectifying.
+- Continue to [Example 03](../03-iv-sweep/README.md) to run a full I–V sweep and measure current
+  rectification in an asymmetrically charged pore.

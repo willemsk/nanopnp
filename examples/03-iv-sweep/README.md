@@ -1,29 +1,30 @@
-# 03 · An I–V sweep, and a pore that rectifies
+# 03 · An I–V sweep and ionic current rectification
 
-**For:** the collaborating computational scientist (P2) comparing the model against a measured
-I–V curve.
-**Runtime:** about a minute. **Needs:** nanopnp installed, with the `examples` extra for the plot.
-**Exercises:** FR-23, FR-24, IF-02, QR-06.
+**Audience:** Computational scientists generating current–voltage curves and studying rectification.  
+**Runtime:** About a minute.  
+**Requirements:** `nanopnp` installed (add the `examples` extra to generate the plot).
 
-A pore whose fixed charge sits on one side conducts differently in the two directions: it
-*rectifies*. This example sweeps the bias across a pore charged on its cis half, and across the
-uncharged pore of [example 01](../01-quickstart/README.md) as a control. It then plots both curves.
+A nanopore whose fixed charge is distributed asymmetrically along its length conducts differently
+at positive and negative applied biases—a phenomenon known as *ionic current rectification*. This
+example sweeps voltage across a pore charged on its *cis* half alongside an uncharged symmetric
+control pore from [example 01](../01-quickstart/README.md), then plots both I–V curves.
 
-Run every command from this directory; in a development checkout, put `uv run` in front of each.
+Run all commands from this directory (prefix each command with `uv run` if running from a source
+checkout).
 
-## The sweep documents
+## Sweep files and warm-start waves
 
-A sweep is its own document (`schema: nanopnp/sweep/v0.5`). It names a base case and the axes to vary
-by their dotted case-file paths; `charged.sweep.yaml` varies `boundary_conditions.bias_V` over four
-values. Every point is a complete case, validated before anything is solved. A misspelt path or an
-inadmissible value is refused at plan time, naming the point.
+Each sweep is defined by a `nanopnp/sweep/v0.5` YAML file specifying a base case and one or more
+axes by dotted case-file path (`charged.sweep.yaml` varies `boundary_conditions.bias_V` across four
+voltages). Every point in the sweep is validated at planning time so bad paths or invalid parameter
+combinations fail immediately rather than mid-run.
 
-Points are solved in **waves**. Each point warm-starts from a converged neighbour one grid step
-nearer the axis origin, and the points of one wave are independent of each other, so a wave can run
-in parallel. `nanopnp sweep plan` prints each wave's index range. On a cluster those ranges are the
-whole scheduler integration: see [example 05](../05-clya-reference/README.md).
+`nanopnp` solves sweep points in parallel **waves** radiating outward from the axis origin,
+warm-starting each point from a converged neighbour rather than climbing the full continuation
+ladder from scratch. `nanopnp sweep plan` prints each wave's index range—the same ranges used to
+submit HPC job arrays in [example 05](../05-clya-reference/README.md).
 
-## The commands
+## Commands
 
 <!-- example: run -->
 ```console
@@ -35,30 +36,21 @@ $ nanopnp sweep collect iv-charged/plan.json --csv
 $ python plot_iv.py iv-charged iv-uncharged
 ```
 
-- `--directory` puts the plan and its member records somewhere you chose. Without it they go under
-  `store/sweeps/<name>-<hash>/`.
-- `sweep run --workers 2` solves the members of each wave on two independent processes, with one
-  BLAS thread each. It exits `0` once every member has finished and the dataset is written, even if
-  a member failed to converge: at the corners of a hard envelope that is an expected result, and
-  each member's own exit code is recorded in the dataset (the IF-02 exit NOTE).
-- `sweep collect` rebuilds the dataset from whatever member records are on disk. It is how the
-  results of a cluster job array come together, and here it is harmless: it rebuilds the same table.
-- Each sweep directory holds `dataset.json`, the dataset artefact. It carries every member's
-  quantities and the **rectification ratio** of each exactly-opposite bias pair (FR-23). `dataset.csv`
-  is a flat export of the per-member rows. Read the ratios with
-  `nanopnp inspect iv-charged/dataset.json`.
+- `--directory` chooses where to store the sweep plan and dataset (defaulting to
+  `store/sweeps/<name>-<hash>/`).
+- `sweep run --workers 2` solves each wave across two worker processes (pinned to one BLAS thread
+  each) and writes `dataset.json` and `dataset.csv`. It exits `0` once all points finish even if a
+  hard corner fails to converge, recording each point's individual status in the dataset.
+- `sweep collect` aggregates completed member runs from disk—essential after HPC job arrays, and
+  safe to re-run locally.
+- `dataset.json` includes automatically paired **rectification ratios** for opposite biases (`+V`
+  vs `−V`). Inspect them with `nanopnp inspect iv-charged/dataset.json`.
 
-## What the test asserts
+## Automated verification
 
-`tests/tier2/test_examples_03_iv_sweep.py` runs the commands above, verbatim, from a copy of this
-directory, and checks properties of the model:
+`tests/tier2/test_examples_03_iv_sweep.py` executes the commands above verbatim and verifies that:
 
-- **the uncharged control rectifies to unity**, within the tolerance the solver's route check gates
-  on. Reversing the bias maps a z-symmetric, uncharged pore onto its own mirror image, so its
-  current reverses exactly. Anything else is a numerical artefact, and a large one would mean the
-  sweep machinery, not the physics, manufactured a signal;
-- every member of both sweeps exits `0`, and the charged pore's CSV has a current in every row.
-
-The charged pore's ratio is shown by the plot, not asserted. Its size depends on the charge, the
-mesh and the salt; that it departs from unity only because the charge breaks the symmetry is what
-the control demonstrates.
+- **the uncharged control rectifies to `1.0`** within the solver's dual-route tolerance (confirming
+  that reversing bias on a z-symmetric uncharged pore reverses current cleanly without numerical
+  bias); and
+- every point in both sweeps exits `0` and populates a valid ionic current in `dataset.csv`.
