@@ -6,7 +6,7 @@ argument-hint: "wp n"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4), running on Sonnet 5.5 at medium effort (§8.2.56 BF1); if it runs on another model, state that in the first reply (because every turn re-reads this context) and continue. Helpers perform each step and commit, while this session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and maintains the task list. This session edits and commits nothing directly, except for the measures line committed by `just land` (RUL-p771-1). Hand-back formats are defined in `.claude/workflow/helper.md`. `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
+This is the package's main session (§8.4.4), running on Sonnet 5.5 at medium effort (§8.2.56 BF1); if it runs on another model, state that in the first reply (because every turn re-reads this context) and continue. Helpers perform each step and commit, while this session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and maintains the task list. This session edits no file in the checkout and commits nothing directly, except for the measures line committed by `just land` (RUL-p771-1); its only other edits are the pull-request bodies that §4 ticks, written to a file under `.git` (RUL-p855-1, RUL-p855-2). Hand-back formats are defined in `.claude/workflow/helper.md`. `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
@@ -89,7 +89,7 @@ Handle each hand-back kind as follows:
 - `BLOCKED`: Tell the author the reason and the command that continues, and stop.
 - `DONE`, handled by its stage:
   - **plan**: If the plan's PR holds an unticked *Fresh-context review* box, review the plan before the author sees it (RUL-p855-1) in steps 1 to 3; otherwise skip them.
-    1. Run the review on the landed head directly from this session (never inside an `Agent`), reporting only, because this session edits nothing:
+    1. Run the review on the landed head directly from this session (never inside an `Agent`), reporting only, because this session edits no file in the checkout:
 
        ```
        Skill(skill="code-review", args="medium --max-findings all <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
@@ -101,7 +101,7 @@ Handle each hand-back kind as follows:
        /np-plan wp <n> review as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, then .claude/skills/np-plan/review.md, and apply these findings of the review run on <sha> from its step 3: <the findings, unchanged>
        ```
 
-    3. If it reports none, tick the box yourself: write the body to `.git/np-pr.md` (`gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > .git/np-pr.md`), replace the box's line with ``- [x] Fresh-context review: `code-review` at medium on <sha>, no findings (RUL-p855-1).``, run `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr> -F body=@.git/np-pr.md`, and delete the file.
+    3. If it reports none, tick the box yourself: write the body to `.git/np-pr.md` (`gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > .git/np-pr.md`), replace the box's line (``sed -i 's/^- \[ \] Fresh-context review:.*/- [x] Fresh-context review: `code-review` at medium on <sha>, no findings (RUL-p855-1)./' .git/np-pr.md``), run `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr> -F body=@.git/np-pr.md`, and delete the file.
 
     Then print the manager's summary from the last planner's `DONE`, hand the author the plan's PR to merge or ask them to name any decision to change (§8.4.4), and end the turn. If a change is requested, start a fresh `np-planner` with the author's words on the model chosen per §3. On the author's word that it merged (or to check, when it has merged), note the branch's pushed SHA, run `git fetch origin main` and `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
   - **implement**: At a checkpoint or a join, start a fresh `np-builder` with its hand-off note and `Start at item <k>.`; at the final `DONE`, start `np-shipper` to begin the ship stage.
