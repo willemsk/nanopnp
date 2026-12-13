@@ -21,7 +21,7 @@ Find the package's PR and branch as `package.md` specifies. Determine the stage 
 | What the branch and `main` show | Stage |
 |---|---|
 | No plan exists, or only `docs: WP<n> plan draft` exists | Plan (a planning hand-off note resumes from its **Next**) |
-| `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**; after a later `docs: WP<n> implementation plan, review fixes` commit, land it if it is unpushed and tick the box as step 2 says instead) |
+| `docs: WP<n> implementation plan` exists, and the plan's open PR holds an unticked *Fresh-context review* box | Plan review (§4, `DONE`, **plan**; after a later `docs: WP<n> implementation plan, review fixes` commit, start step 2's fixer afresh instead, its prompt naming the committed report `docs/code_reviews/wp<n>.md` in place of the findings and asking it to finish steps 4 and 5 of `review.md`, and serve its `DONE` as step 2 says) |
 | `docs: WP<n> implementation plan` exists, the plan's PR is open, and its *Fresh-context review* box is ticked or absent | Approval (the author merges the plan's PR) |
 | The plan is on `main` and no item is ticked | Implement (the branch is restarted from `origin/main`; see §4, `DONE`) |
 | An item is unticked | Implement (resume from the first unticked item) |
@@ -88,14 +88,14 @@ Handle each hand-back kind as follows:
 - `LANES`, `RUN`, `PUBLISH` (RUL-8.06-4), and `MARKS` (RUL-8.06-5): Read that kind's section of `.claude/workflow/handbacks.md` and serve it as directed there.
 - `BLOCKED`: Tell the author the reason and the command that continues, and stop.
 - `DONE`, handled by its stage:
-  - **plan**: If the plan's PR holds an unticked *Fresh-context review* box, review the plan before the author sees it (RUL-p855-1) in steps 1 to 3; otherwise skip them.
+  - **plan**: If the plan's PR holds an unticked *Fresh-context review* box, review the plan before the author sees it (RUL-p855-1) in steps 1 to 3, except that the review fixer's `DONE` goes straight to the tick in step 2, because the fixer leaves the box unticked; if the box is ticked or absent, skip them.
     1. Run the review on the landed head directly from this session (never inside an `Agent`), reporting only, because this session edits no file in the checkout:
 
        ```
        Skill(skill="code-review", args="medium --max-findings all <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's caps and sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
        ```
 
-    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, then start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns to this bullet. Once its land has pushed, tick the box as step 3 does, writing `findings fixed at <the landed sha>, report docs/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
+    2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, then start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns to this bullet and is served here, without running step 1 again: once its land has pushed, tick the box as step 3 does, writing `findings fixed at <the landed sha>, report docs/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
 
        ```text
        /np-plan wp <n> review as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, then .claude/skills/np-plan/review.md, and apply these findings of the review run on <sha> from its step 3: <the findings, unchanged>
