@@ -18,7 +18,7 @@ from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
-from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord
+from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
     MAP_PERCENTILE,
     axial_cuts,
@@ -149,13 +149,6 @@ def _json(path: Path) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
-def _written(directory: Path) -> float:
-    try:
-        return (directory / RUN_RECORD_FILENAME).stat().st_mtime
-    except OSError:
-        return 0.0
-
-
 def _bias_text(bias_V: float | None) -> str:
     return "no bias recorded" if bias_V is None else f"{bias_V * 1e3:+.4g} mV"
 
@@ -184,8 +177,7 @@ class AnalysisModel:
     def choices(self, study: str) -> tuple[RunChoice, ...]:
         """Return a study's runs, newest first, then its sweeps' members in their order."""
         found: list[RunChoice] = []
-        # A run's folder is named by its hash, so its record's time orders the runs.
-        for directory in sorted(self.project.runs.of(study), key=_written, reverse=True):
+        for directory in self.project.runs.newest_first(study):
             record = self.record(directory)
             held: Mapping[str, Any] = {} if record is None else record.quantities
             bias = _number(held.get("bias_V"))

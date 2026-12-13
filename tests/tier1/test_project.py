@@ -27,6 +27,7 @@ from nanopnp.io.project import (
     read_project,
     write_project,
 )
+from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
@@ -155,6 +156,7 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     record["files"] = [str(result)]
     (run.directory / "run.json").write_text(json.dumps(record), encoding="utf-8")
 
+    project.results.write(ResultsFile(data=[RunNode(id="shown", study="charged-tube")]))
     copy = project.export(tmp_path / "copy")
     assert not (copy / "store").exists()
     reopened = Project.open(copy)
@@ -162,6 +164,7 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     for kind in ("molecular", "continuum", "physics", "study", "comparison"):
         assert reopened.items(kind) == project.items(kind)
     assert (copy / PROJECT_FILENAME).read_bytes() == (project.root / PROJECT_FILENAME).read_bytes()
+    assert (copy / RESULTS_FILENAME).read_bytes() == (project.root / RESULTS_FILENAME).read_bytes()
 
     [original_run] = project.runs.of("charged-tube")
     [copied_run] = reopened.runs.of("charged-tube")

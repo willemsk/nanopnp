@@ -48,6 +48,13 @@ class ProjectRuns:
             return ()
         return tuple(sorted(d for d in base.iterdir() if held_record(d) is not None))
 
+    def newest_first(self, study: str) -> tuple[Path, ...]:
+        """Return a study's runs by their record's time, the newest first.
+
+        Two records of one time keep the order of their folders' names.
+        """
+        return tuple(sorted(self.of(study), key=_written, reverse=True))
+
     def sweeps(self, study: str) -> tuple[Path, ...]:
         """Return the sweep directories of one study, each holding its plan."""
         base = self._folder.root / SWEEPS_FOLDER
@@ -190,3 +197,11 @@ class ProjectRuns:
             names.append(name)
             self._folder.write()
         return location
+
+
+def _written(directory: Path) -> float:
+    # A record removed since it was listed sorts last.
+    try:
+        return (directory / RUN_RECORD_FILENAME).stat().st_mtime
+    except OSError:
+        return 0.0

@@ -16,6 +16,7 @@ PUBLIC: dict[str, str] = {
     "ProjectModels": "nanopnp.api.project.models",
     "ProjectStudies": "nanopnp.api.project.studies",
     "ProjectRuns": "nanopnp.api.project.runs",
+    "ProjectResults": "nanopnp.api.project.results",
     "ProjectInputs": "nanopnp.api.project.inputs",
     "ProjectStorage": "nanopnp.api.project.storage",
     "ProjectWindow": "nanopnp.api.project.window",
