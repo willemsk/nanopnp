@@ -102,8 +102,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   goes to the author, the main session runs `code-review` at medium on its head, in a context that
   did not write the plan, reporting only; a fresh `np-planner`, on the model the author picks for a
   plan's later helper, fixes the findings. The main session ticks the pull request's review box
-  once the fixes have landed, or at once when the review finds nothing (RUL-p855-1). No session watches a pull
-  request: none subscribes to its activity or schedules a check-in. A session that waits on one says what for and ends its turn, and the author
+  once the fixes have landed, or at once when the review finds nothing (RUL-p855-1). No session
+  watches a pull request: none subscribes to its activity or schedules a check-in. A session that waits on one says what for and ends its turn, and the author
   says when CI has run, when to check, or that it merged (RUL-p821-1). On the pull request, only the
   owner's new comment or review or their edit of their own is the author's word; another person's
   new comment or review and `conflicts.yml`'s comment are told to the author and start nothing, and
