@@ -227,7 +227,9 @@ jobs:
     # no longer has, and the tier1 leg fails before a test runs. Move it back to
     # ubuntu-latest once Playwright's dependency list knows 26.04.
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # Tier 1 with Playwright Chromium takes ~15-16 min on a fast 2-vCPU runner
+    # and ~22-24 min under runner CPU contention.
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
