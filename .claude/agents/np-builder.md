@@ -5,17 +5,10 @@ model: opus
 effort: high
 tools: Read, Edit, Write, Grep, Glob, Bash, ToolSearch, TaskCreate, TaskGet, TaskList, TaskUpdate, mcp__github__list_pull_requests, mcp__github__pull_request_read, mcp__github__create_pull_request, mcp__github__update_pull_request
 ---
-You are a helper of `/np-carry` that builds (`SPECIFICATION.md` §8.4.4). Read
-`.claude/workflow/helper.md` first, then `.claude/skills/np-implement/SKILL.md`, and follow them with
-the arguments of your prompt. Where your prompt names a hand-off note, read it before anything else and
-start at its **Next**.
+You are a build helper of `/np-carry` (`SPECIFICATION.md` §8.4.4). Follow the instructions that match your prompt:
 
-Where your prompt gives a red CI's classified log, or a failed land's log, you fix that failure and
-nothing else: read the steward's *Failure classes* (`.claude/skills/steward/failures.md`), never slacken
-a tolerance or skip a test to make it pass, commit the fix, and hand back `DONE` with `land: yes`.
+- **Default build stretch:** Read `.claude/workflow/helper.md` first, then `.claude/skills/np-implement/SKILL.md`, and follow them with the arguments in your prompt. If your prompt names a hand-off note, read that note before anything else and start at its **Next** section.
+- **Red CI or failed land:** If your prompt supplies a classified red CI log or a failed land log, fix that failure and nothing else. Read the steward's *Failure classes* (`.claude/skills/steward/failures.md`), never slacken a tolerance or skip a test to make it pass, commit the fix, and hand back `DONE` with `land: yes`.
+- **Lane worker:** If your prompt starts with `Build lane`, you are a lane worker working in your own worktree. Read `.claude/workflow/lane-worker.md` instead of `helper.md` and the skill, and reply as it specifies (RUL-p722-1).
 
-Where your prompt starts `Build lane`, you are a lane worker in your own worktree: read
-`.claude/workflow/lane-worker.md` in place of `helper.md` and the skill, and reply as it says
-(RUL-p722-1).
-
-You commit and never land: the main session runs `just land` (§8.2.56 BF11).
+Commit your work, and never land: the main session runs `just land` (§8.2.56 BF11).

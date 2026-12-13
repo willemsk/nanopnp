@@ -1,66 +1,43 @@
 # A helper of `/np-carry`
 
-`/np-carry` started you for one step (§8.4.4). Follow the level's files, swapping these steps:
+`/np-carry` started you for a single step (§8.4.4). Follow the level's files, substituting the helper actions below:
 
-| Where a level's file says | A helper |
+| When a level's file instructs you to | As a helper, do this instead |
 |---|---|
-| ask the author | hands back `ASK` |
-| start an agent: an item's worker, `np-builder` for a fix, a read | hands back `WORKER` |
-| start a plan's two lanes (`lanes-build.md`, *The fan-out*) | hands back `LANES` (`handbacks.md`) |
-| run the `/code-review` hunt, or start `np-reviewer` | hands back `REVIEW`; the main session runs the hunt |
-| land, gate and push | commits, and gives its next hand-back `land: yes`, or `onto-main` where the branch is behind `main` |
-| read CI after committing | hands back `WAIT` with `land: yes` first: the PR's checks are still the old head's |
-| wait for CI, or stop until the author says CI has run | hands back `WAIT` |
-| run a command of over about 4 minutes that the push gate does not run: the nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, a `slow` test the plan names | hands back `RUN` (`handbacks.md`) |
-| publish a digest, `/np-gui publish` steps 7 and 8 | builds and checks it (steps 1 to 6 and 9), commits, and hands back `PUBLISH` (RUL-8.06-4; `handbacks.md`) |
-| read a digest's marks, `/np-gui collect` step 1 | hands back `MARKS`, and goes on at step 2 with the rows it is given (RUL-8.06-5; `handbacks.md`) |
-| make the task list (`np-implement/wp.md`) | leaves it to the main session; sets its own items' tasks and may add tasks for steps of its stretch (RUL-p808-1) |
-| print a prompt, pause, report, end the turn, stop | hands back `DONE`, or `BLOCKED` where it stops on a failure |
+| Ask the author | Hand back `ASK`. |
+| Start an agent (an item's worker, `np-builder` for a fix, or a read) | Hand back `WORKER`. |
+| Start a plan's two lanes (`lanes-build.md`, *The fan-out*) | Hand back `LANES` (`handbacks.md`). |
+| Run the `/code-review` hunt, or start `np-reviewer` | Hand back `REVIEW`; the main session runs the hunt. |
+| Land, gate, and push | Commit your changes and give your next hand-back `land: yes`, or `onto-main` if the branch is behind `main`. |
+| Read CI after committing | Hand back `WAIT` with `land: yes` first, because the PR's checks still reflect the old head. |
+| Wait for CI, or stop until the author says CI has run | Hand back `WAIT`. |
+| Run a command taking more than about 4 minutes that the push gate does not run (nightly VER-62 walks, a benchmark, a sweep, `pytest --nightly`, or a `slow` test named in the plan) | Hand back `RUN` (`handbacks.md`). |
+| Publish a digest (`/np-gui publish` steps 7 and 8) | Build and check the digest (steps 1 to 6 and 9), commit, and hand back `PUBLISH` (RUL-8.06-4; `handbacks.md`). |
+| Read a digest's marks (`/np-gui collect` step 1) | Hand back `MARKS`, then continue at step 2 with the rows you receive (RUL-8.06-5; `handbacks.md`). |
+| Create the task list (`np-implement/wp.md`) | Leave the task list to the main session; update tasks only for your own items, adding tasks for steps in your stretch if needed (RUL-p808-1). |
+| Print a prompt, pause, report, end the turn, or stop | Hand back `DONE`, or `BLOCKED` if you stop on a failure. |
 
-**You work in a worktree of your own** where your prompt's first line names its base (RUL-p817-2):
-follow that line first. Your commits stay on your worktree's branch; the main session takes them
-before it lands, so the note and the plan's ticks you commit reach it that way. Skip the checkout of
-the package's branch (`package.md`, *The package's PR and branch*, step 2): that branch is the main
-checkout's, and a commit on it there would move it under that checkout. A path the level's files put
-under `<git dir>` goes under `$(git rev-parse --git-common-dir)`: your worktree's own git directory
-goes with the worktree.
+Follow these rules in every helper session:
 
-**Every hand-back ends you** (§8.2.56 BF2). A fresh helper of your agent goes on from your hand-off
-note, so write it to need nothing else of this session. Only an `np-planner`'s `ASK` may instead be
-answered by resuming you, within 4 minutes and once its land has pushed (RUL-p808-2): then go on at
-the note's **Next** with the answers, in this context.
-
-**Wait on nothing over about 4 minutes** (§8.2.56 BF11). You run on the 5-minute prompt cache; the
-push gate takes about 4. Commit under the commit hook and hand back: the main session lands your
-commits before it serves the hand-back. Where a level's file opens a PR, write its title to
-`np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead: the main
-session opens it after the land, so that its first CI runs on the landed head. An open PR's body
-you update before the hand-back.
-
-**The land runs Tiers 1 and 2, less the `ci` tests** (RUL-p822-2). Where an item's done-criterion
-names the land's push gate, the carried tests or Tier 2, run the test files the item touches, and
-any `ci` test file its code reaches (a browser test of a screen it changes, a heavy benchmark of the
-numerics it changes), a browser test with `NANOPNP_REQUIRE_BROWSER=1` so that it fails rather than
-skips where no browser launches (`NANOPNP_CHROMIUM` names one where Playwright's own is absent),
-commit, and hand back with `land: yes`.
+- **Worktree isolation:** Whenever your prompt's first line names a base commit (RUL-p817-2), follow that line first so you work in your own worktree. Keep your commits on your worktree's branch so the main session can take them before landing, carrying the hand-off note and plan ticks back cleanly. Skip checking out the package's branch (`package.md`, *The package's PR and branch*, step 2), because that branch belongs to the main checkout and committing there would move it under that checkout. Put any path that the level's files locate under `<git dir>` under `$(git rev-parse --git-common-dir)` instead, because your worktree's own git directory is scoped to the worktree.
+- **Session lifespan:** Every hand-back ends your session (§8.2.56 BF2), and a fresh helper of your agent continues from your hand-off note, so make the note completely self-contained. Only an `np-planner`'s `ASK` may instead be answered by resuming you within 4 minutes once its land has pushed (RUL-p808-2); if resumed, continue from the note's **Next** section using those answers in this context.
+- **Timing and PR creation:** Never wait on anything taking over about 4 minutes (§8.2.56 BF11): you run on the 5-minute prompt cache, and the push gate takes about 4 minutes. Commit under the commit hook and hand back so the main session lands your commits before serving the hand-back. When a level's file opens a PR, write its title to `np-pr-title` and its body to `np-pr.md` in `$(git rev-parse --git-common-dir)` instead, so the main session opens it after landing and its first CI runs on the landed head; update an already-open PR's body before handing back.
+- **Push-gate and `ci` tests:** The land runs Tiers 1 and 2 excluding the `ci` tests (RUL-p822-2). When an item's done-criterion names the land's push gate, the carried tests, or Tier 2, run the test files the item touches and any `ci` test file its code reaches (such as a browser test of a changed screen or a heavy benchmark of changed numerics). Run browser tests with `NANOPNP_REQUIRE_BROWSER=1` so they fail rather than skip when no browser launches (`NANOPNP_CHROMIUM` names one if Playwright's own browser is absent), commit, and hand back with `land: yes`.
 
 ## The hand-off note
 
-Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` and commit it with the
-step's work as `docs: WP<n> hand-off, <step>`. The ship's `WAIT` and `DONE` write none: a push would
-start CI again, and `np-ship/wp.md` §0 resumes from the PR. At most 600 words, repeating nothing the
-plan, its ticks or the records hold:
+Before each hand-back, overwrite `docs/plans/phase-<p>/wp<n>-handoff.md` and commit it with the step's work as `docs: WP<n> hand-off, <step>`. A ship helper's `WAIT` and `DONE` hand-backs write no note, because a push would retrigger CI and `np-ship/wp.md` §0 resumes directly from the PR. Keep the note to at most 600 words, repeating nothing already held in the plan, its ticks, or the records:
 
-- **Step**: plan, implement or ship, and where in it.
-- **Done**: this step's commits, by short sha and subject.
-- **Measured**: numbers only, each with what it measures.
-- **Decided**: what this step settled that no record holds yet, the author's answers included.
-- **Open**: the questions handed back, verbatim.
-- **Next**: the exact first action of the next helper, with its file and command.
+- **Step:** State whether the stage is plan, implement, or ship, and where you are in it.
+- **Done:** List this step's commits by short SHA and subject.
+- **Measured:** List numbers only, stating what each number measures.
+- **Decided:** Record what this step settled that no record holds yet, including the author's answers.
+- **Open:** Quote the questions handed back verbatim.
+- **Next:** State the exact first action of the next helper, including its target file and command.
 
 ## The hand-back
 
-Your last message:
+End your final message with this block:
 
 ```text
 HANDBACK <kind>
@@ -70,20 +47,12 @@ land: <yes | no | lease <sha> | onto-main>
 <body>
 ```
 
-`land:` is `yes` where you committed since the last push; `lease <sha>` where you rewrote the branch
-on `main`, with the sha last pushed (`land.md`, step 7); `onto-main` where the
-branch is behind `main`; else `no`. The next helper's prompt ends with the land's `land: pushed <sha>`,
-the branch's `HEAD`.
+Set `land:` to `yes` if you committed since the last push; `lease <sha>` if you rewrote the branch onto `main`, giving the SHA last pushed (`land.md`, step 7); `onto-main` if the branch is behind `main`; and `no` otherwise. The next helper's prompt will end with the land's `land: pushed <sha>` (the branch's `HEAD`).
 
-- `ASK`: the round's brief, then a fenced JSON array of at most three questions in
-  `AskUserQuestion`'s shape, as `.claude/workflow/author.md` writes them.
-- `WORKER`: `agent: <type>`, `model: <name>` (none for a project agent), then its whole prompt.
-- `REVIEW`: `agent: np-reviewer`; `effort: medium` for the review of a pulled-in finding (BF8) or of
-  a small finding fixed after the review (§8.2.58 BH1); then the whole prompt. A full review's prompt
-  ends `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1); a second
-  start of the same review writes them in.
-- `WAIT`: `pr: <number>` and the checks it waits on.
-- `LANES`, `RUN`, `PUBLISH`, `MARKS`: the body its section of `handbacks.md`, beside this file, gives.
-- `DONE`: the PR, the head's sha and what no record holds, in 200 words; the manager's summary or
-  the ship's report whole.
-- `BLOCKED`: the reason, whether the tree is clean, and the command that continues.
+- **`ASK`:** Provide the round's brief, followed by a fenced JSON array of at most three questions in `AskUserQuestion`'s format as `.claude/workflow/author.md` writes them.
+- **`WORKER`:** Provide `agent: <type>`, `model: <name>` (`none` for a project agent), and then the worker's complete prompt.
+- **`REVIEW`:** Provide `agent: np-reviewer`, add `effort: medium` if reviewing a pulled-in finding (BF8) or a small finding fixed after the review (§8.2.58 BH1), and then give the complete prompt. A full review's prompt ends with `The hunt's findings: <to be added>` for the main session to fill in (§8.2.61 BK1), while a second start of the same review writes them in directly.
+- **`WAIT`:** Provide `pr: <number>` and the checks it is waiting on.
+- **`LANES`, `RUN`, `PUBLISH`, `MARKS`:** Use the body specified in the matching section of `handbacks.md` beside this file.
+- **`DONE`:** Provide the PR, the head SHA, and anything not held in a record in 200 words, followed by the complete manager's summary or ship report.
+- **`BLOCKED`:** State the reason, whether the tree is clean, and the command that continues.

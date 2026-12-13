@@ -1,23 +1,17 @@
 # Review rendered screens
 
-`/np-gui review [<r>]`, after `render`; with no argument, the newest `<s>/gui-render/*/`.
+Command: `/np-gui review [<r>]`, run after `render`. If `<r>` is omitted, use the newest directory matching `<s>/gui-render/*/`.
 
-1. Start a new `gui-reviewer` agent (`.claude/agents/gui-reviewer.md`). Give it:
-   - the path `<r>`;
-   - the design document's path, or "none yet";
-   - the job or the screens in question, by shot id;
-   - for a change, the diff's path (`git diff origin/main...HEAD > <r>/change.diff`).
+1. Start a new `gui-reviewer` agent (`.claude/agents/gui-reviewer.md`) and provide four inputs:
+   - The render directory path `<r>`.
+   - The design document path (`docs/design/workbench.md`), or `"none yet"` if none exists yet.
+   - The job or screens under review, specified by shot id.
+   - For a change, the diff file path generated via `git diff origin/main...HEAD > <r>/change.diff`.
 
-   Ask for its findings only, the standing rules of its checklist (WB-80 to WB-86) among them, so
-   that a breach is caught before the author sees the screen.
-2. Write its reply to `<r>/review.md` unedited.
-3. Decide each finding here, as the caller. Fix it in this item, answer it in the gallery card, or,
-   where it outlives the session, leave it open as a review item; a small finding is fixed here
-   (§8.4.6; §8.2.58 BH1). Never soften a finding to close it. A `blocking` finding
-   left open stops a mockup item (WP5.01 D3).
-4. Where the host has the `impeccable:impeccable` skill, run its `critique` over the same `<r>` PNGs and
-   the change (`<r>/change.diff`). Write its reply to `<r>/critique.md` unedited. A host without the
-   plugin skips this step and says so in its report (§8.2.34 AJ6).
-5. Decide each critique finding as step 3 decides the reviewer's. The design document, `tokens.css` and
-   the rulings win over the plugin's rules. Answer a finding against a ruling by citing it (it flags
-   Inter, ruled by WB-21); never fix it against the ruling.
+   Ask only for the agent's findings, including checks against the standing rules on its checklist (WB-80 to WB-86), so that any breach is caught before the author sees the screen.
+2. Save the reviewer's reply unedited to `<r>/review.md`.
+3. Resolve each finding as the caller:
+   - Fix small findings immediately in the current item (§8.4.6; §8.2.58 BH1), answer questions or trade-offs in the gallery card, or leave an item open as a review item if it outlives the session.
+   - Never soften a finding to close it. An open `blocking` finding prevents completing a mockup item (WP5.01 D3).
+4. If the host provides the `impeccable:impeccable` skill, run its `critique` over the same `<r>` PNGs and `<r>/change.diff`, and save its reply unedited to `<r>/critique.md`. If the host lacks the plugin, skip this step and state so in your report (§8.2.34 AJ6).
+5. Resolve each critique finding using the process in step 3. The design document, `tokens.css`, and the WB rulings take precedence over the plugin's rules: answer any finding against a ruling by citing that ruling (for instance, `critique` flags Inter, which is ruled by WB-21), and never modify the screen against the ruling.

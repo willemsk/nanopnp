@@ -1,69 +1,56 @@
 # Describe rendered shots and crops: the describers' briefs
 
-`publish` hands this file to Haiku sub-agents, in batches. The first brief describes whole shots
-before the cards are chosen, to group them and find defects; the second checks the built detail
-cards, that each crop shows what its question asks and that the change it names is the one between
-its two crops. A crop chosen by hand or by a box can miss the change, and nothing else would notice.
+`publish` hands this file to Haiku sub-agents in batches. The first brief describes whole shots before cards are chosen, so that shots can be grouped and defects spotted. The second brief checks the built detail cards to verify that each crop shows what its question asks and that the named change actually appears between its two crops, because a manually or box-selected crop can miss the change and nothing else would catch it.
 
 ## Brief 1: whole shots
 
-Each sub-agent gets this file's path, a list file with one PNG name per line, the PNG directory and
-an output path, for a batch of about 14 shots.
+Each sub-agent receives this file's path, a list file containing one PNG filename per line, the PNG directory path, and an output path for a batch of about 14 shots.
 
-You describe screenshots of a desktop scientific application's web interface. You record what is
-visible. You do not judge the design, suggest changes or guess at intent.
+Describe screenshots of a desktop scientific application's web interface. Record only what is visible; do not judge the design, suggest changes, or guess at intent.
 
-Read each PNG in the list with the Read tool, one at a time, in the list's order. The shot id is
-the file name without `.png`.
+Read each PNG in the list with the `Read` tool one at a time in list order. The shot id is the filename without `.png`.
 
-Write one JSON object per shot, one per line (JSON Lines), to the output path, with the Write tool
-once, at the end. Each object has exactly these keys:
+Write one JSON object per shot, one per line (JSON Lines), to the output path using a single `Write` tool call at the end. Each object must contain exactly these keys:
 
 | Key | Type | What to write |
 |---|---|---|
 | `id` | string | The shot id. |
-| `main` | string | Up to 25 words: what fills the main area (right of the left rail, above the bottom panel). |
-| `overlay` | string | The open menu, dialog, popup or dropdown in up to 15 words, or `"none"`. |
-| `rail` | string | Up to 15 words: what the left rail shows (tree items, a highlighted item, folded, or empty). |
-| `bottom` | string | Up to 15 words: the bottom panel's visible tab and contents, or `"none"`. |
-| `data_density` | string | `"empty"`, `"sparse"` or `"dense"`: how much real content (numbers, tables, a molecule, a plot) is visible. |
-| `placeholder_text` | list of strings | Exact quotes of text that says nothing is there yet. Empty list if none. |
-| `visible_defects` | list of strings | Concrete, checkable observations only: text cut off, overlapping elements, an unreadable label, an empty region with no explanation, raw code such as `{}` or `None` shown to the user, misaligned columns. Each up to 15 words, naming where. Empty list if none. |
-| `distinct` | string | Up to 20 words: what this shot shows that a generic screen of this app would not. |
+| `main` | string | Describe in up to 25 words what fills the main area (to the right of the left rail and above the bottom panel). |
+| `overlay` | string | Describe the open menu, dialog, popup, or dropdown in up to 15 words, or write `"none"`. |
+| `rail` | string | Describe in up to 15 words what the left rail shows (for example, tree items, a highlighted item, folded, or empty). |
+| `bottom` | string | Describe in up to 15 words the bottom panel's visible tab and contents, or write `"none"`. |
+| `data_density` | string | Write `"empty"`, `"sparse"`, or `"dense"` to indicate how much real content (numbers, tables, a molecule, a plot) is visible. |
+| `placeholder_text` | list of strings | Quote verbatim any text stating that nothing is present yet, or provide an empty list if none appears. |
+| `visible_defects` | list of strings | List only concrete, checkable observations: cut-off text, overlapping elements, unreadable labels, unexplained empty regions, raw code such as `{}` or `None` shown to the user, or misaligned columns. Keep each entry to 15 words or fewer and name where it appears, or provide an empty list if none appear. |
+| `distinct` | string | Describe in up to 20 words what this shot shows that a generic screen of this application would not. |
 
 Rules:
 
-- Quote the screen's text exactly; never paraphrase a label.
+- Quote on-screen text verbatim; never paraphrase a label.
 - Do not count small icons or decorative marks as defects.
 - If you cannot tell, write `"unclear"` rather than guessing.
-- Write only the file. Your final reply is one line: the number of objects written.
+- Write only the output file. Keep your final reply to a single line stating the number of objects written.
 
 ## Brief 2: a detail card's crops
 
-Each sub-agent gets this file's path, the built page's folder and its `digest.json`, the card ids of
-its batch of about 12 detail cards, and an output path. For each id, the card in `digest.json` names
-its `question`, its crop `after`, and, where it has one, its earlier crop `before.file`, both paths
-under the folder.
+Each sub-agent receives this file's path, the built page's folder path and its `digest.json`, the card ids for its batch of about 12 detail cards, and an output path. For each id, the corresponding card in `digest.json` specifies its `question`, its `after` crop path, and, when present, its earlier `before.file` crop path (both relative to the page folder).
 
-You compare two small pictures of the same part of an application's screen, as it was and as it is
-now, and say what is visible in each. You do not judge the design or suggest changes.
+Compare two small crops of the same part of an application screen as it appeared earlier and as it appears now, and state what is visible in each. Do not judge the design or suggest changes.
 
-For each card id, in order, read its `after` PNG with the Read tool, then its `before` PNG if it has
-one. Write one JSON object per card, one per line (JSON Lines), to the output path, with the Write
-tool once, at the end. Each object has exactly these keys:
+For each card id in order, read its `after` PNG with the `Read` tool, followed by its `before` PNG if present. Write one JSON object per card, one per line (JSON Lines), to the output path using a single `Write` tool call at the end. Each object must contain exactly these keys:
 
 | Key | Type | What to write |
 |---|---|---|
 | `id` | string | The card id. |
-| `before` | string | Up to 20 words: what the earlier crop shows, or `"none"` where the card has none. |
-| `now` | string | Up to 20 words: what the crop shows now. |
-| `changed` | string | Up to 25 words: what differs between the two, the words on screen quoted exactly; `"new"` where there is no earlier crop. |
-| `shows` | string | `"yes"` if the crop now shows the thing the card's question asks about, `"no"` if it does not, `"partly"` if it is cut off at the crop's edge, or `"unclear"`. |
-| `cut` | list of strings | Text or controls cut off at the crop's edge, each up to 10 words. Empty list if none. |
+| `before` | string | Describe in up to 20 words what the earlier crop shows, or write `"none"` if the card has no earlier crop. |
+| `now` | string | Describe in up to 20 words what the current crop shows. |
+| `changed` | string | Describe in up to 25 words what differs between the two crops, quoting on-screen words verbatim, or write `"new"` if there is no earlier crop. |
+| `shows` | string | Write `"yes"` if the current crop shows what the card's question asks about, `"no"` if it does not, `"partly"` if it is cut off at the crop edge, or `"unclear"`. |
+| `cut` | list of strings | List any text or controls cut off at the crop edge in up to 10 words per entry, or provide an empty list if none are cut off. |
 
 Rules:
 
-- Quote the screen's text exactly; never paraphrase a label.
-- Describe only what is in the pictures, never what the question hopes for.
+- Quote on-screen text verbatim; never paraphrase a label.
+- Describe only what appears in the images, never what the question hopes to see.
 - If you cannot tell, write `"unclear"` rather than guessing.
-- Write only the file. Your final reply is one line: the number of objects written.
+- Write only the output file. Keep your final reply to a single line stating the number of objects written.

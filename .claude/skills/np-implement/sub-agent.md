@@ -1,17 +1,14 @@
 # A sub-agent item
 
-`wp.md` beside this file sends a session here when an item's **Executor** names a sub-agent
-(§8.2.16 R6, R11). Under `/np-carry`, a helper hands the start back as `WORKER` (`helper.md`).
+`wp.md` beside this file directs the session here when an item's **Executor** names a sub-agent (§8.2.16 R6, R11). Under `/np-carry`, a helper hands the launch back as `WORKER` (`helper.md`).
 
-Give the item to a new agent of the type and model its **Executor** names (Agent tool). Give it:
+Assign the item to a new agent of the type and model named in its **Executor** using the `Agent` tool, and provide it with:
 
 - the item's text and its done-criterion;
 - the plan's *Implementation details* for the item;
-- the clauses the item cites;
-- `wp.md`'s *How the work lands*.
+- the clauses cited by the item;
+- the *How the work lands* section of `wp.md`.
 
-- The worker edits, runs the item's checks and commits. It replies with the commit and the checks it
-  ran, and nothing more. This session ticks the item.
-- Before the next item, run the item's check again yourself. If it fails, revert the commit and give
-  the item to a new worker once, then to the next model.
+- The worker edits the files, runs the item's checks, commits, and replies with only the commit and the checks it ran; this session then ticks the item in the plan.
+- Before starting the next item, run the item's checks again yourself; if they fail, revert the commit and retry the item once with a new worker before escalating to the next model.
 - Do not read the worker's files into this session.

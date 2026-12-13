@@ -1,128 +1,150 @@
 # Project: nanopnp
 
-Open-source Python reimplementation of the **ePNP-NS** framework for biological nanopores
-(Willems et al., *Nanoscale* **12**, 16775–16795, 2020), replacing a COMSOL workflow.
-2D-axisymmetric steady state; structure → mesh → solve → analyse. Python 3.12–3.14, developed on 3.14.
+`nanopnp` is an open-source Python reimplementation of the **ePNP-NS** framework for biological
+nanopores (Willems *et al.*, *Nanoscale* **12**, 16775–16795, 2020), replacing a manual COMSOL
+workflow. It solves 2D-axisymmetric steady-state transport across a `structure → mesh → solve →
+analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
 
 ## Before doing anything
 
 - **Read `knowledge/index.md`**, the verified knowledge base.
-- **`SPECIFICATION.md` is normative** (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`): the map
-  to `specification/` and the dated rulings in `specification/history/`, read on demand.
-  `uv run .claude/scripts/clause.py <ID>` prints a clause. Cite the identifier you implement or test.
-  A change to specified behaviour changes the specification in the same commit.
-- **Never web-search the model equations, correction functions or parameters**: popular summaries are
-  wrong. §4 of `SPECIFICATION.md` governs the equations, backed by `knowledge/01-physics-epnpns/`;
-  where sources disagree, the COMSOL model report governs (§1.6). Web search is fine for library
-  versions and APIs (prefer Context7) and for literature newer than the knowledge base.
-- **Rules by path.** `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`,
-  `.claude/rules/tests.md` and `.claude/rules/user-docs.md` load when you read or edit a file they
-  cover; the second governs prose in code (§8.4.2), and the fourth governs every direct user-facing
-  Markdown file (`README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`,
-  `docs/getting-started.md`, `docs/guide/**`, `docs/examples/**`, `docs/reference/**`,
-  `docs/model/**`, `docs/project/{index,contributing,citing,licence}.md`, `examples/*/README.md`,
-  `notebooks/*/README.md`). Agents that do not auto-load `.claude/rules/` by path must read
-  `.claude/rules/user-docs.md` explicitly before editing any of those files. A session that writes
-  only internal Markdown reads the first three explicitly where it writes what code, physics or
-  tests must do: a plan's decisions and items, the specification, the knowledge base. One that
-  writes only workflow text, records or a pull request's body does not (RUL-p821-2).
+- **Treat `SPECIFICATION.md` as normative** (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`).
+  It maps to the `specification/` files and the dated rulings in `specification/history/`, which you
+  can read on demand.
+  - Run `uv run .claude/scripts/clause.py <ID>` to print a clause with its NOTEs and rulings.
+  - Cite the identifier you implement or test.
+  - Whenever you change specified behaviour, update the specification in the same commit.
+- **Never web-search model equations, correction functions, or parameters.** Popular summaries are
+  often wrong. §4 of `SPECIFICATION.md` governs the equations, backed by
+  `knowledge/01-physics-epnpns/`; where sources disagree, the COMSOL model report governs (§1.6).
+  Web search is fine for library versions and APIs (prefer Context7) and for literature newer than
+  the knowledge base.
+- **Follow path-scoped rules:**
+  - `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, `.claude/rules/tests.md`, and
+    `.claude/rules/user-docs.md` load automatically when you read or edit matching files.
+  - `.claude/rules/python.md` governs prose in code (§8.4.2).
+  - `.claude/rules/user-docs.md` governs every direct user-facing Markdown file (`README.md`,
+    `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`, `docs/getting-started.md`, `docs/guide/**`,
+    `docs/examples/**`, `docs/reference/**`, `docs/model/**`,
+    `docs/project/{index,contributing,citing,licence}.md`, `examples/*/README.md`,
+    `notebooks/*/README.md`). Agents that do not auto-load `.claude/rules/` by path must read
+    `.claude/rules/user-docs.md` explicitly before editing any of those files.
+  - Sessions that write internal Markdown specifying what code, physics, or tests must do (plans,
+    specification clauses, or knowledge base notes) must read the first three rule files explicitly.
+    Sessions that write only workflow text, records, or PR descriptions do not need to load them
+    (RUL-p821-2).
 
 ## Setup
 
-`uv` owns the environment: no `pip`, no manual `activate`, no bare `python` or `pytest`; `uv run
-<anything>` is the only way to run code.
+`uv` owns the Python environment. Never use `pip`, manual `activate`, or bare `python`/`pytest`—always
+run tools through `uv run <command>`.
 
-- `uv sync --all-extras` creates or refreshes `.venv` from `uv.lock`; in a session with a stale
-  `.venv`, add `--frozen` to install `uv.lock` as it is. The gate and CI fail on a stale lock.
-- `uv add [--group dev] <pkg>` adds a dependency. After a hand edit of `pyproject.toml`, run `uv lock`.
-  An update of one follows `docs/project/updating-a-dependency.md`.
+- Run `uv sync --all-extras` to create or refresh `.venv` from `uv.lock`. If `.venv` is stale in a
+  session and you do not want to update `uv.lock`, add `--frozen`. Both the gate and CI fail on a
+  stale lock.
+- Run `uv add [--group dev] <pkg>` to add a dependency. After editing `pyproject.toml` by hand, run
+  `uv lock`. Updating an existing dependency follows `docs/project/updating-a-dependency.md`.
 
 ## Commands
 
 | Command | Purpose |
 |---|---|
-| `uv run pytest` | Default: Tiers 1–2 without `nightly` and `slow` tests |
-| `uv run pytest --nightly` / `--slow` | Add the `nightly` walks / `slow` tests, which no `-m` selects without the flag; a test marked both needs `--slow` alone; naming a `nightly` test's file runs it without the flag |
-| `uv run pytest -n auto --dist loadfile` | Parallel; set `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` to 1 |
-| `uv run pytest -m tier1` / `-m tier3` / `--slow -m slow` | Unit / reference comparison / benchmarks (the last two not gated) |
-| `uv run pytest -m "(tier1 or tier2) and not ci"` | The push gate's tests: the browser tests and the heaviest Tier 2 benchmarks, marked `ci`, run in CI |
-| `uv run ruff check . && uv run ruff format .`; `uv run mypy src/` | Lint and format; strict types |
-| `uv run nanopnp --env` | Resolved environment and data locations |
-| `uv run just docs` | Strict documentation build with CI's `docs` checks (VER-45) |
-| `uv run just` | Lists the recipes; none commits or pushes |
+| `uv run pytest` | Default suite: Tiers 1–2 excluding `nightly` and `slow` tests |
+| `uv run pytest --nightly` / `--slow` | Include `nightly` walks or `slow` tests (`-m` will not select them without the flag; a test marked both needs `--slow` alone; naming a `nightly` test file directly runs it without the flag) |
+| `uv run pytest -n auto --dist loadfile` | Parallel run; set `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1` |
+| `uv run pytest -m tier1` / `-m tier3` / `--slow -m slow` | Unit tests / reference comparisons / benchmarks (the last two are not gated) |
+| `uv run pytest -m "(tier1 or tier2) and not ci"` | Push-gate test selection: excludes browser tests and the heaviest Tier 2 benchmarks (marked `ci`), which run in CI |
+| `uv run ruff check . && uv run ruff format .`; `uv run mypy src/` | Lint and format; strict type checking |
+| `uv run nanopnp --env` | Print resolved environment and data locations |
+| `uv run just docs` | Run the strict documentation build and CI's `docs` checks (VER-45) |
+| `uv run just` | List available recipes (none of them commits or pushes) |
 
-**The gate.** The commit hook, `.claude/hooks/gate.sh`, runs lint, format, the records' check and
-types before each `git commit` Claude Code makes, and no test (RUL-p822-1). Do not run them by hand
-first: a manual run writes no stamp, so the hook repeats them. A push needs `gate.sh run` to pass on
-its tree: the per-push selection less the `ci` tests, the browser tests and the heaviest Tier 2
-benchmarks, which CI's pull-request legs run (RUL-p822-2). A main session runs it through `just land`,
-and a helper of `/np-carry` only commits (§8.2.56 BF11; `.claude/workflow/core.md`, *Gate and push*). A
-change confined to Markdown and `.claude/`, but `.claude/scripts/decisions.py`, runs only ruff, the
-decisions check and, at the push gate, the `records` tests (`.github/scripts/prose-only.sh`).
+**The gate.**
+- Before every `git commit` made by Claude Code, `.claude/hooks/gate.sh` runs lint, format, the
+  records check, and type checking—no tests (RUL-p822-1). Do not run those checks manually first:
+  manual runs write no stamp, so the hook will repeat them.
+- Before pushing, `gate.sh run` must pass on the exact commit tree. It runs the per-push test
+  selection excluding `ci`-marked tests (browser tests and the heaviest Tier 2 benchmarks, which run
+  on pull-request CI legs, RUL-p822-2).
+- A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
+  `.claude/workflow/core.md`, *Gate and push*).
+- Changes confined to Markdown and `.claude/` (except `.claude/scripts/decisions.py`) run only ruff,
+  the decisions check, and—at the push gate—the `records` tests (`.github/scripts/prose-only.sh`).
 
 ## Project structure
 
-`src/nanopnp/` has one subpackage per module of SPECIFICATION.md §5.1, whose table says what each
-holds: read it before placing new code. `io/` is the base layer and imports only `core` at run
-time; `api/` sits above `sweep/`; `cli/` and `gui/` are thin shells that hold no physics. Outside
-it: `data/corrections/*.yaml` (fitted parameters, shipped in the wheel) and `docs/plans/`
-(planning, not requirements; `SPECIFICATION.md` wins).
+`src/nanopnp/` has one subpackage per module listed in `SPECIFICATION.md` §5.1—check that table
+before placing new code.
 
-A stage takes typed inputs and emits a typed, serialisable artefact that carries a content hash.
-Every stage stays independently invocable, cancellable and introspectable (FR-27).
+- `io/` is the base layer and imports only `core` at runtime.
+- `api/` sits above `sweep/`.
+- `cli/` and `gui/` are thin shells that hold no physics.
+- Outside `src/`: `data/corrections/*.yaml` holds fitted electrolyte parameters (shipped in the
+  wheel), and `docs/plans/` holds planning documents (not normative requirements; `SPECIFICATION.md`
+  always wins).
+
+Every pipeline stage takes typed inputs and emits a typed, serialisable artefact with a content hash.
+Each stage must remain independently invocable, cancellable, and introspectable (FR-27).
 
 ## Testing
 
-The tiers, the test scope and how a test is named are in `.claude/rules/tests.md` (*Rules by path*).
+Test tiers, scope, and naming rules are defined in `.claude/rules/tests.md` (*Rules by path*).
 
 ## Provenance and reproducibility
 
 The case file (`schema: nanopnp/case/v0.8`) is the unit of reproducibility. Every artefact carries a
-content hash over its payload and producing parameters: its cache key. Every result carries a
-manifest (FR-25, §5.3.3) holding the input hashes, library versions, mesh hash, solver settings,
-stabilisation mode, correction file versions and **every switch set away from the validated
-default**. A result whose manifest cannot reconstruct the run is not a result.
+content hash over its payload and producing parameters as its cache key. Every result carries a
+manifest (FR-25, §5.3.3) recording input hashes, library versions, mesh hash, solver settings,
+stabilisation mode, correction file versions, and **every switch set away from the validated
+default**. A result whose manifest cannot reconstruct the run is not a valid result.
 
 ## Implementation workflow
 
-One work package per PR, green on Tiers 1–2 before the next one in its stream; up to three streams,
-one phase each, each with its position page `docs/plans/phase-<n>/current.md`. §8.4.4 holds the
-workflow's rules and pauses; §8.4.5 the agents, the models and the kept scripts. A choice put to the
-author follows `.claude/workflow/author.md`.
+Deliver one work package per PR, green on Tiers 1–2 before starting the next package in its stream.
+Up to three streams may run concurrently (one per phase), each tracked by its position page at
+`docs/plans/phase-<n>/current.md`. §8.4.4 defines workflow rules and pause points; §8.4.5 defines
+agents, models, and maintained scripts. Any choice presented to the author follows
+`.claude/workflow/author.md`.
 
-- `/np-plan`, `/np-implement`, `/np-ship` and `/np-carry` plan, build, ship and carry a work
-  package; each skill says how, and `.claude/workflow/core.md` holds what they share.
-- `/np-chore <what>` makes one change no package owns, in its own session, as a `chore:` PR the
-  author merges. `/np-adopt <pr> [take]` reviews an outside PR (code, tests and one note) without
-  checking it out; with `take`, a chore cherry-picks its reviewed commits and adds the records.
+- `/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` plan, build, ship, and carry a work
+  package. Each skill documents its steps, and `.claude/workflow/core.md` holds shared rules.
+- `/np-chore <what>` makes a standalone change not owned by a work package in its own session as a
+  `chore:` PR for the author to merge.
+- `/np-adopt <pr> [take]` reviews an external PR (code, tests, and one review note) without checking
+  it out; with `take`, a chore cherry-picks its reviewed commits and updates the records.
 
-**Models:** by role, fixed in `.claude/agents/` and the core's *Models and executors* (§8.4.5).
-Every session and agent names its effort. A scoped item goes to a Sonnet 5.5 sub-agent; Haiku 5.5
-takes only mechanical, repetitive, fully specified work under 100k tokens of context.
+**Models:** Fixed by role in `.claude/agents/` and `.claude/workflow/core.md` (*Models and
+executors*, §8.4.5). Every session and agent states its effort level. Delegate scoped items to a
+Sonnet 5.5 sub-agent; reserve Haiku 5.5 for mechanical, repetitive, fully specified work under 100k
+tokens of context.
 
 ## Git
 
-- Conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), with the identifier in the
-  body (`VER-03`).
-- A version is a git tag, never a number in `pyproject.toml` or the package (§2.7). The repository
-  tags each merge; a session tags nothing (§8.4.1; `CONTRIBUTING.md`, *Versions and releases*).
-- `main` keeps a linear history. Rebase a branch on `main`, never merge `main` into it, and push a
-  rebased branch with `--force-with-lease` (`.claude/workflow/land.md`, step 7).
+- Use conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`) and cite the relevant
+  identifier in the commit body (`VER-03`).
+- Package versions come exclusively from git tags—never hard-code a version number in
+  `pyproject.toml` or `src/` (§2.7). The repository tags each merge automatically; sessions never
+  create tags (§8.4.1; `CONTRIBUTING.md`, *Versions and releases*).
+- Keep `main` linear: rebase feature branches onto `main` rather than merging `main` into them, and
+  push rebased branches with `--force-with-lease` (`.claude/workflow/land.md`, step 7).
 
 ## Durable learnings
 
-Write a durable fact, with its source, as a concept in the relevant `knowledge/` directory, new or
-existing, by `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`: it says where the
-concept goes, how each claim is marked and how its log line is written. A `[tested: <test>]` mark
-names a test in scope.
+Record durable facts—with their sources—as new or updated concept notes in the relevant `knowledge/`
+directory following `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`, which
+specifies placement, claim tags, and log entries. A `[tested: <test>]` tag must name an in-scope
+test.
 
 ## Do NOT
 
-- Import `gmsh` on the default path. It is GPLv2+ and an optional backend only (CON-10, ADR-002).
-- Depend on Triangle, MeshPy or TetGen (CON-12).
-- Use PyQt, or a front-end dependency under a licence CON-09 does not allow (CON-09).
-- Add anything to the end-user path that needs a C++ compiler, a source build or a JIT (CON-07).
-- Write the weak forms twice, or put backend-specific constructs in `physics/` (QR-13).
-- Hard-code correction coefficients, `ε_protein` or any fitted parameter in Python.
-- Add COMSOL import or export (N7), transient solves (N3), 3D (N4) or off-axis analytes (N5). The
-  architecture must not preclude them. 3D is solved in Phase 6's benchmarks alone (CON-01's NOTE).
+- Import `gmsh` on the default import path; it is GPLv2+ and must remain an optional backend only
+  (CON-10, ADR-002).
+- Depend on Triangle, MeshPy, or TetGen (CON-12).
+- Use PyQt, or add any front-end dependency whose licence violates CON-09 (CON-09).
+- Add anything to the end-user install path that requires a C++ compiler, a source build, or a JIT
+  (CON-07).
+- Duplicate weak forms or place backend-specific constructs inside `physics/` (QR-13).
+- Hard-code correction coefficients, `ε_protein`, or any fitted parameter in Python.
+- Implement COMSOL import/export (N7), transient solves (N3), 3D simulations (N4), or off-axis
+  analytes (N5), though the architecture must not preclude adding them later. (3D is solved only in
+  Phase 6 benchmarks; see CON-01's NOTE.)

@@ -6,8 +6,6 @@ argument-hint: "[wp n | phase n]"
 
 # Ship: `$ARGUMENTS`
 
-1. An argument other than `wp <n>` (`54` or `5.01`), `phase <n>` or none: print `Usage: /np-ship [wp n | phase n]`
-   and stop.
-2. Read the core, `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
-3. `wp <n>`, or no argument: read `${CLAUDE_SKILL_DIR}/wp.md`, beside this file, and follow it.
-   `phase <n>`: read `${CLAUDE_SKILL_DIR}/phase.md` and follow it; it runs `wp.md` too.
+1. If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01`) or `phase <n>`, print `Usage: /np-ship [wp n | phase n]` and stop.
+2. Read the workflow core at `${CLAUDE_SKILL_DIR}/../../workflow/core.md` (`.claude/workflow/core.md`).
+3. If `wp <n>` or no argument is given, read `${CLAUDE_SKILL_DIR}/wp.md` beside this file and follow its instructions; if `phase <n>` is given, read `${CLAUDE_SKILL_DIR}/phase.md` and follow it instead (it runs `wp.md` as well).

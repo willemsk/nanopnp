@@ -38,30 +38,31 @@ spacing:
 ---
 
 <!-- DERIVED FILE. Generated from docs/design/tokens.css by
-     .claude/scripts/gui/design_md.py. Do not edit by hand:
-     change tokens.css and run the script again. -->
+     .claude/scripts/gui/design_md.py. Do not edit by hand;
+     update tokens.css and re-run the script. -->
 
 # Design System: nanopnp workbench
 
 ## Overview
 
-This file is derived. It exists so the `impeccable:impeccable` plugin's checks
-can read the tokens (§8.2.34 AJ6). It is not the authority.
+This derived file exposes the design tokens for checks run by the
+`impeccable:impeccable` plugin (§8.2.34 AJ6); it is not an authority.
 
-- `docs/design/workbench.md` and `docs/design/tokens.css` are the authority
-  on the workbench's design.
-- The rulings (§8.2, the WB register in `docs/design/workbench.md`) win over
-  the plugin's rules. Inter is the ruled typeface (WB-21: one sans shipped with
-  the application, numbers in a monospace with tabular figures). A plugin
-  finding against Inter, or against any other ruling, is answered by citing
-  the ruling.
+- `docs/design/workbench.md` and `docs/design/tokens.css` are the authoritative
+  sources for the workbench design.
+- Workbench rulings (§8.2 and the WB register in `docs/design/workbench.md`)
+  take precedence over the plugin's rules. Inter is the required UI typeface
+  (WB-21: one bundled sans-serif font for UI text, paired with a monospace
+  font with tabular figures for numbers). Answer any plugin finding against
+  Inter or another ruling by citing that ruling.
 
-Light is the default theme. Dark applies under `prefers-color-scheme: dark`
+Light is the default theme; dark applies under `prefers-color-scheme: dark`
 or `data-theme="dark"`.
 
 ## Colors
 
-Light values are in the frontmatter. A token with no dark value keeps its light value.
+Light values are listed in the frontmatter; tokens without a dark override
+keep their light value.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
@@ -85,8 +86,8 @@ Light values are in the frontmatter. A token with no dark value keeps its light 
 | `--canvas-plot` | `#ffffff` | `#1c2027` |  |
 | `--canvas-plot-ink` | `#16181d` | `#e8eaef` |  |
 
-One accent (`--accent`) marks selection, the primary action, focus and links
-(WB-20). Semantic colours are always paired with a glyph and a word.
+A single accent colour (`--accent`) marks selection, primary actions, focus,
+and links (WB-20). Semantic colours are always paired with a glyph and a word.
 
 ## Typography
 
@@ -103,7 +104,7 @@ One accent (`--accent`) marks selection, the primary action, focus and links
 | `xl` | 22px |
 | `2xl` | 28px |
 
-At compact density the body size is 12.5px.
+At compact density, the body font size is 12.5px.
 
 ## Layout
 
@@ -115,21 +116,21 @@ At compact density the body size is 12.5px.
 | `--radius` | 6px | 3px |
 | `--target-min` | 24px | same |
 
-Spacing is a user setting beside density (WB-31).
+Spacing is configured independently alongside density as a user setting (WB-31).
 
 ## Shapes
 
-Corners are 6px by default and
+Corner radius is 6px by default and
 3px at compact density.
 
 ## Motion
 
-`--motion-fast` 120ms,
-`--motion-base` 180ms,
-easing `cubic-bezier(0.2, 0, 0, 1)`. Motion is functional only, under 200 ms,
-and none under reduced motion (WB-23).
+Transition durations are `120ms` (`--motion-fast`) and
+`180ms` (`--motion-base`), using easing
+`cubic-bezier(0.2, 0, 0, 1)`. Motion is strictly functional, stays under 200 ms,
+and is disabled under reduced motion (WB-23).
 
 ## Focus
 
-A 2px ring offset by 2px,
-in `--focus` (WB-24).
+Focus indicators use a 2px `--focus` ring offset by
+2px (WB-24).

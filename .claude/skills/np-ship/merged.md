@@ -1,21 +1,13 @@
 # After the merge
 
-`wp.md` §0 sends a merged package's PR here, and `phase.md` a closed phase's.
+`wp.md` §0 directs a merged package's PR here, and `phase.md` directs a closed phase's PR here.
 
-`.github/workflows/tag.yml` tags the merged commit and starts its release; this session pushes and
-dispatches nothing.
+`.github/workflows/tag.yml` tags the merged commit and triggers its release; this session neither pushes commits nor dispatches workflows.
 
-1. `git fetch origin main --tags`. The merged commit is the PR's `merge_commit_sha`, or under a
-   rebase merge its last commit on `main`.
-2. Report the lowest tag `git tag --contains <merged commit>` lists, with its `tag.yml` run and the
-   `release.yml` run it started. A cancelled run is tagged at the next push, on that push's commit:
-   say so.
-3. Where the package added `changelog.d/wp<n>.md` and no tag holds the commit, or a run failed,
-   report it with the run's link and the author's repair, `<tag>` from
-   `.github/scripts/next_tag.sh <merged commit>`:
+1. Run `git fetch origin main --tags`. Identify the merged commit from the PR's `merge_commit_sha`, or from its last commit on `main` under a rebase merge.
+2. Report the lowest tag listed by `git tag --contains <merged commit>`, together with its `tag.yml` run and the `release.yml` run it triggered. If a run was cancelled, explain that the commit will be tagged on the next push to `main`.
+3. If the package added `changelog.d/wp<n>.md` and either no tag holds the commit or a run failed, report the failure with the run's link and provide the author's repair command (computing `<tag>` from `.github/scripts/next_tag.sh <merged commit>`), then stop:
 
    ```bash
    gh workflow run tag.yml --ref main -f tag=<tag> -f sha=<merged commit>
    ```
-
-   Then stop.
