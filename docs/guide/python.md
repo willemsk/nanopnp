@@ -333,8 +333,8 @@ from nanopnp.io.results import ComparisonNode, MapGroup, ResultsFile, RunNode
 from nanopnp.io.variables import Variable
 
 project = Project.open("my-project")
-first, second = project.runs.newest_first("charged-tube")[:2]
-pair = tuple(run.relative_to(project.root).as_posix() for run in (first, second))
+newer, older = project.runs.newest_first("charged-tube")[:2]
+pair = tuple(run.relative_to(project.root).as_posix() for run in (newer, older))
 project.results.write(
     ResultsFile(
         data=[
@@ -349,7 +349,7 @@ project.results.set_definition("scaled", Variable(expression="c_Na*k*r", unit="m
 
 r_nm, z_nm = np.linspace(0.0, 2.0, 50), np.zeros(50)
 [shown] = project.results.values("shown", "scaled", r_nm, z_nm)
-before, after = project.results.values("two-biases", "scaled", r_nm, z_nm)
+at_newer, at_older = project.results.values("two-biases", "scaled", r_nm, z_nm)
 print(project.results.problems())
 ```
 

@@ -527,11 +527,12 @@ def check_written(name: str, variable: Variable) -> None:
     Raises
     ------
     DefinitionError
-        A name off the rule or reserved, a unit the units library does not know, or an expression
-        off the grammar.
+        A name off the rule, reserved or taken by every run (``r``, ``z`` and ``F``), a unit the
+        units library does not know, or an expression off the grammar.
     """
     site = _Site(name, {})
-    _reserved(name, {}, site)
+    # The names every run takes, whatever its fields.
+    _reserved(name, {"r": "the point's r", "z": "the point's z", "F": "the library's F"}, site)
     _unit_text(variable.unit, site)
     if variable.expression is not None:
         parse(variable.expression, site)

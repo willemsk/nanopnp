@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PureWindowsPath
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, ValidationError, model_validator
 
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
@@ -128,8 +128,8 @@ class Probe(_Strict):
 
     id: _Id
     label: str | None = None
-    r_nm: float
-    z_nm: float
+    r_nm: FiniteFloat
+    z_nm: FiniteFloat
 
 
 class Cut(_Strict):
@@ -138,7 +138,7 @@ class Cut(_Strict):
     id: _Id
     label: str | None = None
     axis: Literal["r", "z"]
-    at_nm: float
+    at_nm: FiniteFloat
 
 
 MapView = Literal["mirrored", "side_by_side", "difference"]
@@ -168,7 +168,7 @@ class MapGroup(_Strict):
     quantity: str = "potential"
     view: MapView | None = None
     colour_map: str | None = None
-    range: tuple[float, float] | None = None
+    range: tuple[FiniteFloat, FiniteFloat] | None = None
     mesh: bool = False
 
     @model_validator(mode="after")
@@ -246,8 +246,9 @@ def _paths(node: RunNode | SweepNode | ComparisonNode | RevolutionNode) -> tuple
 
 
 def _relative(path: str) -> None:
-    parts = PurePosixPath(path)
-    if parts.is_absolute() or Path(path).is_absolute() or ".." in parts.parts:
+    # Read as a Windows path, which parts at either slash, so one file is checked alike on both.
+    windows = PureWindowsPath(path)
+    if windows.anchor or ".." in windows.parts:
         raise ValueError(f"A folder is named relative to the project. {path} is not.")
 
 
