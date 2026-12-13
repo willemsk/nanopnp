@@ -5,10 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.results import RunData
 from nanopnp.io.project import read_project
 from nanopnp.io.results import (
     RESULTS_FILENAME,
@@ -117,6 +119,8 @@ def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_
     copy.runs.set_comparison("side", view="maps", range=[-0.1, 0.1], colour_map="viridis")
     folder = copy.root / "comparisons"
     target = copy.root / RESULTS_FILENAME
+    # Another test may have written the original's results; this one starts with none.
+    target.unlink(missing_ok=True)
 
     reopened = Project.open(copy.root)
     assert sorted(path.name for path in folder.iterdir()) == ["side.yaml", "tube-bias.yaml"]
@@ -153,6 +157,59 @@ def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_
     assert held_by.count("comparison/listed") == 1
 
 
+def _same(actual: np.ndarray, expected: np.ndarray) -> None:
+    np.testing.assert_array_equal(np.isnan(actual), np.isnan(expected))
+    held = ~np.isnan(expected)
+    assert held.any()
+    np.testing.assert_allclose(actual[held], expected[held], rtol=1e-12, atol=0.0)
+
+
+def test_ver109_c_a_definition_of_the_file_is_evaluated_and_a_refused_one_is_named(
+    solved: _Solved,
+) -> None:
+    project = Project.open(solved.root)
+    project.results.write(
+        ResultsFile(
+            data=[
+                RunNode(id="named", study=solved.study, run=solved.relative(solved.first)),
+                ComparisonNode(
+                    id="tube-bias",
+                    runs=(solved.relative(solved.first), solved.relative(solved.second)),
+                ),
+            ]
+        )
+    )
+    project.results.set_definition("k", Variable(value=2.0, unit="1/nm"))
+    project.results.set_definition("bowl", Variable(expression="k*r**2 + z", unit="nm"))
+    project.results.set_definition("sodium", Variable(expression="c_Na*k*r", unit="mol/m^3"))
+    project.results.set_definition("potassium", Variable(expression="c_K", unit="mol/m^3"))
+
+    fields = RunData.open(solved.first).fields(write=True)
+    assert fields is not None
+    points_nm = fields.whole[0] * 1e9
+    generator = np.random.default_rng(109)
+    r = generator.uniform(points_nm[:, 0].min(), points_nm[:, 0].max(), 1_000)
+    z = generator.uniform(points_nm[:, 1].min(), points_nm[:, 1].max(), 1_000)
+
+    [bowl] = project.results.values("named", "bowl", r, z)
+    _same(bowl, 2.0 * r**2 + z)
+    first, second = project.results.values("tube-bias", "sodium", r, z)
+    for run, found in ((solved.first, first), (solved.second, second)):
+        located = RunData.open(run).fields()
+        assert located is not None
+        _same(found, located.locate(r, z).read("c_Na+_mol_m3") * 2.0 * r)
+    # The membrane's points hold no fluid field.
+    assert np.isnan(first).any()
+    assert not np.array_equal(first, second, equal_nan=True)
+
+    definitions, problems = project.results.definitions(solved.first)
+    assert [problem.where for problem in problems] == ["potassium"]
+    assert "c_K" in problems[0].message
+    assert {"k", "bowl", "sodium"} <= set(definitions.names)
+    with pytest.raises(ProjectError, match="c_K"):
+        project.results.values("named", "potassium", r, z)
+
+
 def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_opens(
     solved: _Solved, tmp_path: Path
 ) -> None:
@@ -166,6 +223,8 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
     with pytest.raises(ProjectError, match=r"v0\.1") as refused:
         reopened.results.write(ResultsFile())
     assert refused.value.file == str(target)
+    with pytest.raises(ProjectError, match=r"v0\.1"):
+        reopened.results.set_definition("k", Variable(value=1.0, unit="1/nm"))
     with pytest.raises(ProjectError, match=r"v0\.1"):
         reopened.results.read()
     assert (target.read_bytes(), waiting.read_bytes()) == held

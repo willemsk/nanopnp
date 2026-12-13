@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import yaml
 from pydantic import ValidationError
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
 from nanopnp.api.project.runs import ProjectRuns
+from nanopnp.api.results import RunData
 from nanopnp.core.errors import NanopnpError
 from nanopnp.io.project import FOLDERS, ComparisonFile, item_reference, valid_name
 from nanopnp.io.results import (
@@ -25,8 +28,13 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.runs import held_record
+from nanopnp.io.variables import Variable
+from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
 from nanopnp.sweep.collect import read_members
 from nanopnp.sweep.plan import PLAN_FILENAME
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
 
 __all__ = ["ProjectResults", "ResultsProblem"]
 
@@ -140,6 +148,103 @@ class ProjectResults:
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
 
+    def set_definition(self, name: str, variable: Variable | None) -> Path:
+        """Set one of the user's definitions, checked as written with no run; None removes it.
+
+        Raises
+        ------
+        ProjectError
+            If the name, the unit or the expression is refused, or the file held is not one this
+            release reads; nothing is written.
+        """
+        if variable is not None:
+            try:
+                check_written(name, variable)
+            except DefinitionError as error:
+                raise ProjectError(error.message, rule=error.rule) from None
+        results = self.read()
+        own = dict(results.definitions.own)
+        if variable is None:
+            own.pop(name, None)
+        else:
+            own[name] = variable
+        definitions = results.definitions.model_copy(update={"own": own})
+        return self.write(results.model_copy(update={"definitions": definitions}))
+
+    def definitions(
+        self, run: str | Path, *, names: Mapping[str, str] | None = None
+    ) -> tuple[Definitions, tuple[ResultsProblem, ...]]:
+        """Return the file's definitions checked over one run, and each the run refuses.
+
+        A definition the run refuses, and each that reads it, is a problem naming it; the others
+        are returned with the library's. The run's fields file is written where it is not.
+
+        Parameters
+        ----------
+        run
+            The run's folder, absolute or relative to the project.
+        names
+            The names the run's fields are read by; the run's own where None. Over two runs
+            compared, the second is read under the first's.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no record, or its fields cannot be written.
+        ProjectError
+            If the results file is not one this release reads.
+        """
+        folder = Path(run) if Path(run).is_absolute() else self._folder.root / run
+        data = RunData.open(folder)
+        data.fields(write=True)
+        own = self.read().definitions.own
+        uses = reads(own)
+        problems: list[ResultsProblem] = []
+        for name in own:
+            needed = _closure(name, uses)
+            try:
+                data.definitions({key: own[key] for key in own if key in needed}, names=names)
+            except DefinitionError as error:
+                problems.append(ResultsProblem(name, error.message))
+        refused = {problem.where for problem in problems}
+        kept = {key: variable for key, variable in own.items() if key not in refused}
+        return data.definitions(kept, names=names), tuple(problems)
+
+    def values(
+        self, entry: str, name: str, r_nm: np.ndarray, z_nm: np.ndarray
+    ) -> tuple[np.ndarray, ...]:
+        """Return a definition at the points ``(r_nm, z_nm)``, one array for each run of an entry.
+
+        Over two runs compared the second run is read under the first run's names. A point
+        outside the run's fields, or where a field read has no value, reads NaN.
+
+        Raises
+        ------
+        ProjectError
+            If the entry reads no run, or a run's definitions lack the name; it gives the reason.
+        """
+        runs = self.runs_of(entry)
+        if not runs:
+            raise ProjectError(f"The entry {entry} reads no run yet. Run its study first.")
+        compared = isinstance(self._node(entry), ComparisonNode)
+        found = []
+        for index, run in enumerate(runs):
+            names = RunData.open(runs[0]).names() if compared and index == 1 else None
+            definitions, problems = self.definitions(run, names=names)
+            if name not in definitions.names:
+                said = next((p.message for p in problems if p.where == name), None)
+                raise ProjectError(
+                    said or f"{name} is no definition of the run {run.name}. Define it first."
+                )
+            fields = RunData.open(run).fields()
+            if fields is None:
+                raise ProjectError(f"The run {run.name} holds no fields. Run its study again.")
+            found.append(definitions.at(name, fields.locate(r_nm, z_nm)))
+        return tuple(found)
+
+    def _node(self, entry: str) -> DataNode | None:
+        return next((node for node in self.read().data if node.id == entry), None)
+
     def runs_of(self, entry: str) -> tuple[Path, ...]:
         """Return the run folders a data entry reads, in order.
 
@@ -229,3 +334,15 @@ def _taken(
         if name not in held_data and name not in held_groups:
             return node, group
         count += 1
+
+
+def _closure(name: str, uses: Mapping[str, frozenset[str]]) -> set[str]:
+    # The name and every name it reads, directly or through another.
+    found = {name}
+    waiting = [name]
+    while waiting:
+        for used in uses.get(waiting.pop(), frozenset()):
+            if used not in found:
+                found.add(used)
+                waiting.append(used)
+    return found
