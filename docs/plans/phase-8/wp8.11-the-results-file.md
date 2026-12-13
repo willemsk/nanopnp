@@ -276,7 +276,7 @@ plan's entry, the stream's page and this plan's Outcome.
 - [x] 4. `check_written` and `reads` in `src/nanopnp/post/definitions.py`; `set_definition`, `definitions` and
   `values` in the facade (D5); done when `tests/tier1/test_project_results.py`, part (c),
   `tests/tier1/test_definitions.py` and `tests/tier1/test_results.py` pass. **Executor:** main
-- [ ] 5. The records of *Implementation details*, item 5; done when `uv run just docs`,
+- [x] 5. The records of *Implementation details*, item 5; done when `uv run just docs`,
   `uv run .claude/scripts/decisions.py --check` and the land's push gate pass. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
 
