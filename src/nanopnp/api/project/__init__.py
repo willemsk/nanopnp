@@ -97,7 +97,8 @@ class Project:
                 f"{root} is not empty. A project cannot be created in it. Use an empty folder."
             )
         root.mkdir(parents=True, exist_ok=True)
-        for sub in (*FOLDERS.values(), INPUTS_FOLDER):
+        # Comparisons are kept in the results file; a new project has no folder for them.
+        for sub in (*(FOLDERS[kind] for kind in FOLDERS if kind != "comparison"), INPUTS_FOLDER):
             (root / sub).mkdir(parents=True, exist_ok=True)
         document = ProjectFile(name=name if name is not None else root.name or "project")
         project = cls(root, document)
