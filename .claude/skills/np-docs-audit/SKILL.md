@@ -15,8 +15,9 @@ editing any user-facing Markdown file.
    before writing or revising prose.
 2. **Apply `.claude/rules/user-docs.md`.**
    - Rewrite terse, inverted specification phrasing into natural, active scientific English.
-   - Remove leaked internal IDs (`FR-`, `QR-`, `CON-`, `VER-`, `VAL-`, `RUL-`, `REV-`, `WPn`,
-     `§8.2.x`, `P1`/`P2`) outside the allowlisted pages (`docs/model/index.md`, `CONTRIBUTING.md`).
+   - Remove leaked internal IDs (`FR-`, `QR-`, `CON-`, `VER-`, `VAL-`, `WB-`, `RUL-`, `REV-`, `WPn`,
+     `§8.x`, or `P1`/`P2` user-persona labels) outside the allowlisted pages (`docs/model/index.md`,
+     `CONTRIBUTING.md`).
    - Enforce British spelling in prose and Unicode superscripts (`10⁻⁸`) instead of `$...$` math on
      MkDocs pages.
    - Never restate governing equations or quote unasserted result numbers.

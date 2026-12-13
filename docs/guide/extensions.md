@@ -135,7 +135,7 @@ geometry:
 | Membrane exterior | `membrane_outer` |
 | `cis` or `trans` exterior | `cis` or `trans` |
 
-The extension is responsible for distinguishing `wall` from `membrane` faces—`nanopnp` validates
+The extension is responsible for distinguishing `wall` from `membrane` edges—`nanopnp` validates
 that names match adjacent faces, but cannot detect a pore wall mislabelled as `membrane`.
 
 ### Analytic charge forms

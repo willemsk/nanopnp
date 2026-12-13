@@ -39,9 +39,10 @@ internal shorthand:
 ### No internal identifiers or process jargon
 
 - Do **not** cite internal specification, requirement, review, ruling, or work-package identifiers
-  (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, `RUL-`, `REV-`, `WPn`, `§8.2.x`, `P1`/`P2`)
-  in user-facing prose. Link to the normative page in [`docs/model/index.md`](../../docs/model/index.md)
-  or the relevant guide page instead.
+  (`FR-`, `QR-`, `CON-`, `PHY-`, `NUM-`, `VER-`, `VAL-`, `WB-`, `RUL-`, `REV-`, `WPn`, `§8.x`, or
+  `P1`/`P2` user-persona labels; `P1`/`P2` finite-element orders are fine) in user-facing prose.
+  Link to the normative page in [`docs/model/index.md`](../../docs/model/index.md) or the relevant
+  guide page instead.
 - Narrow exceptions: `docs/model/index.md` (which maps case keys to specification clauses) and
   `CONTRIBUTING.md` (when explaining commit/test identifier conventions to contributors).
 - `.claude/scripts/user_docs_lint.py` checks this automatically in `uv run just docs` and CI.
@@ -51,10 +52,10 @@ internal shorthand:
 - Use **British spelling** consistently in prose: `licence` (noun; `licensed` verb), `modelling`,
   `idealised`, `stabilisation`, `colour`, `analyse`, `factorisation`, `centre`, `visualisation`,
   `parallelise`. Leave code identifiers, HTML attributes, URLs, and published BibTeX titles intact.
-- **No `$...$` LaTeX math in MkDocs pages.** `mkdocs.yml` does not enable `arithmatex`, so raw
-  `$...$` renders literally. Use Unicode superscripts/subscripts (`10⁻⁸`, `C₁₂`, `Na⁺`) instead
-  (except when explicitly documenting KaTeX strings rendered inside the workbench UI, as in
-  `docs/guide/plugins.md`).
+- **No raw `$...$` or `$$` LaTeX math in MkDocs pages.** `mkdocs.yml` does not enable `arithmatex`,
+  so unquoted `$...$` renders literally. Use Unicode superscripts/subscripts (`10⁻⁸`, `C₁₂`, `Na⁺`)
+  instead, and wrap literal KaTeX syntax examples (as in `docs/guide/plugins.md`) in backticks or
+  code fences.
 - Format Python code fences cleanly (`uv run ruff format --check .` checks Python blocks inside
   Markdown files too, at 100-character line length).
 
