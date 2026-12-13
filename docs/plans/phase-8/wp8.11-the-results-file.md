@@ -248,7 +248,7 @@ plan's entry, the stream's page and this plan's Outcome.
 - [x] 1. `src/nanopnp/io/results.py`, new: the models, `read_results`, `write_results` (D1); done when
   `tests/tier1/test_project_results.py`, new, part (a)'s round trip and part (d)'s refused read, and
   `tests/tier1/test_layering.py` pass. **Executor:** main
-- [ ] 2. `src/nanopnp/api/project/results.py`, new: `ResultsProblem`, `ProjectResults.read`, `write`, `runs_of`
+- [x] 2. `src/nanopnp/api/project/results.py`, new: `ResultsProblem`, `ProjectResults.read`, `write`, `runs_of`
   and `problems`; `ProjectRuns.newest_first` in `src/nanopnp/api/project/runs.py`, called by
   `src/nanopnp/gui/web/study.py` and `src/nanopnp/gui/web/analysis.py`; `Project.results`, `PUBLIC` and its
   mirror; the export's copy in `src/nanopnp/api/project/transfer.py` (D2, D6); done when
