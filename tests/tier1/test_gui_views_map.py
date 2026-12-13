@@ -216,6 +216,36 @@ def _wait_probe(page: Page, view: str, test: str, argument: Any = None) -> None:
     )
 
 
+def _settled(page: Page, view: str) -> dict[str, Any]:
+    """Return the map's probe once its camera, plot box and vertices have held for several frames.
+
+    A write redraws the map, and a map fitted before it may fit again once the scene is read back;
+    a pointer pressed in that gap lands where the mark no longer is, pans the plane and writes
+    nothing, so a drag aims only at a probe that has stopped moving.
+    """
+    page.wait_for_function(
+        """(id) => new Promise((resolve) => {
+          const key = () => {
+            const p = window.__nanopnp.state().probes[id];
+            return JSON.stringify([p.camera, p.plot, p.vertices, p.pending, p.outline]);
+          };
+          let last = key();
+          let held = 0;
+          const tick = () => {
+            const now = key();
+            held = now === last ? held + 1 : 0;
+            last = now;
+            if (held >= 5) resolve(true);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        })""",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    return _probe(page, view)
+
+
 def _pixel(probe: dict[str, Any], r: float, z: float) -> tuple[float, float]:
     """Return the page's pixel of a point of the plane, from the map's camera and plot box."""
     camera, plot = probe["camera"], probe["plot"]
@@ -324,7 +354,7 @@ def test_ver103_d_a_cut_moved_by_a_typed_value_an_arrow_and_a_drag_stands_where_
         page.mouse.up()
         _wait_probe(page, view, "probe.cuts[0].at_nm !== 1.34")
         stands(_probe(page, view)["cuts"][0]["at_nm"])
-        probe = _probe(page, view)
+        probe = _settled(page, view)
         x, y = _pixel(probe, probe["cuts"][0]["at_nm"], LUMEN_NM[1])
         _drag(page, (x, y), (x + 57, y + 3))
         _wait_probe(page, view, "probe.cuts[0].at_nm !== argument", probe["cuts"][0]["at_nm"])
@@ -359,6 +389,7 @@ def test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and
             assert centre == pytest.approx(_pixel(probe, *point), abs=0.5)
 
         before = stored()
+        read_before = _probe(page, view)["scene"]
         _focus(page, view)
         page.keyboard.press("]")
         page.keyboard.press("]")
@@ -369,8 +400,11 @@ def test_ver103_e_an_outlines_vertex_moved_by_an_arrow_and_a_drag_is_written_and
         assert stored()[0] == moved
         drawn(0, moved)
         page.keyboard.press("Escape")
+        # The corner's write has the scene read again, and a map fitted to its window fits again
+        # to the one read back: the drag aims at the camera that read leaves.
+        _wait_probe(page, view, "probe.scene > argument", read_before)
 
-        probe = _probe(page, view)
+        probe = _settled(page, view)
         start = _pixel(probe, *before[1])
         end = (start[0] - 40, start[1] + 25)
         _drag(page, start, end)
@@ -611,7 +645,7 @@ def test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along
         assert clicked == pytest.approx(_plane(probe, x, y)[1], abs=HUNDREDTH)
         page.keyboard.press("Escape")
 
-        probe = _probe(page, view)
+        probe = _settled(page, view)
         start = grip("edge")
         end = (start[0] - 30, start[1] + 20)
         _drag(page, start, end)

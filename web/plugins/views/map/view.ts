@@ -248,6 +248,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // A mark held under the pointer: each pixel keeps its point through a resize till the release, so that the
   // readout growing as the press chooses the mark neither fits the map again nor moves the mark from under it.
   let holding = false;
+  // The pointer is over the plot: the readout below it changes height as it reads out, and the map must
+  // not move under the pointer for that.
+  let hovering = false;
   // While a vertex is dragged, and until the scene is read again after its write, the marks draw the
   // outline's edges and the scene's layer that draws it is hidden.
   let reshaping: { layer: string | null; settling: boolean } | null = null;
@@ -289,7 +292,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     // The note of a scene with no layer stands in the plot's frame, clear of the axes and the column.
     Furniture.place(empty, at.plot);
     drawing.resize(at.plot.width, at.plot.height);
-    if (holding && camera !== null) {
+    if ((holding || hovering) && camera !== null) {
       // The plot keeps its top left corner as it resizes: each pixel keeps its point, so the held mark stays
       // under the pointer rather than moving by half the readout's new line.
       const { centre, scale } = camera;
@@ -1025,6 +1028,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     hover(x, y) {
       if (camera === null) return;
+      hovering = true;
       const hit = hitAt(x, y);
       root.style.cursor =
         tool === "pan"
@@ -1047,6 +1051,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     leave() {
       root.style.cursor = "";
+      if (hovering) {
+        hovering = false;
+        if (fitted) {
+          fit();
+          schedule();
+        }
+      }
     },
   });
   // The pointer's readout stays while the pointer moves onto it, and clears once it leaves the view
@@ -1286,6 +1297,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
         probes: marks?.probes ?? [],
         cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
+        scene: sceneDraws,
         vertices: marks?.vertices?.points ?? null,
         handles: marks?.handles?.map(({ id, axis, at_nm, span_nm }) => ({ id, axis, at_nm, span_nm })) ?? [],
         chosen,
