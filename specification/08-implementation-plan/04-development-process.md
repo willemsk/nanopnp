@@ -96,8 +96,12 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   as `PUBLISH`, since a helper has no artifact tool (RUL-8.06-4), reads by default a digest's marks
   for a helper that handed back `MARKS`, once the author says they are in, and passes the round's
   rows on unchanged (RUL-8.06-5), and measures. It keeps the task list, which the two share, a task
-  per stage and per work item; a helper sets its own items' tasks and may add tasks for steps of its
-  stretch (RUL-p808-1). No session watches a pull request: none subscribes to its activity or
+  per stage, per work item and per step it serves outside the plan, with the review, CI and merge
+  after the items, and aligns it before it serves each hand-back; a helper sets its own items' tasks
+  and may add tasks for steps of its stretch (RUL-p808-1; RUL-p855-2). Before a plan's pull request
+  goes to the author, the main session runs `code-review` at medium on its head, in a context that
+  did not write the plan, and a fresh `np-planner`, on the model the author picks for a plan's later
+  helper, fixes the findings (RUL-p855-1). No session watches a pull request: none subscribes to its activity or
   schedules a check-in. A session that waits on one says what for and ends its turn, and the author
   says when CI has run, when to check, or that it merged (RUL-p821-1). On the pull request, only the
   owner's new comment or review or their edit of their own is the author's word; another person's
@@ -111,14 +115,15 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   same turn, so that no turn of it ends on a helper's edits or on unpushed commits, which the
   environment's stop hook turns into another turn;
   it opens a pull request a helper wrote once the land has pushed, so that its first CI runs on the
-  landed head (RUL-p817-1). Each agent it starts that may commit works in a worktree of its own,
+  landed head, and ticks its gate box (RUL-p817-1; RUL-p855-2). Each agent it starts that may commit works in a worktree of its own,
   based on the main checkout's head, and the main session cherry-picks its commits into that
   checkout before it lands them and removes the worktree, so the checkout stays clean while an agent
   runs, in the foreground or not (RUL-p817-2). The main session edits nothing and
   commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
   the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
-  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; `.claude/skills/np-carry/`)
+  RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; RUL-p855-1, RUL-p855-2;
+  `.claude/skills/np-carry/`)
 * Beside them, `/np-chore <what>` makes one change that no package owns: a branch from `origin/main`, the
   change, a review, `just land` and a `chore:` pull request that the author merges, and that nothing tags.
   Its content has no limit and it is no stream; a change that is not Markdown alone is reviewed once by
@@ -297,9 +302,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each
   finding, gates and pushes again, and ends with a summary for the person who approves the plan,
-  written for a reader who does not code. A work-package plan's review is a fixed self-check, which
-  its writer also runs before the commit; another level's is `/code-review medium --fix`. (§8.2.33
-  AI2, AI3; §8.2.56 BF3, BF9; `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
+  written for a reader who does not code. Every level's review is `/code-review medium --fix`, run in
+  a context that did not write the plan; a work-package plan's writer also runs a fixed self-check
+  before the commit. (§8.2.33 AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1;
+  `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
 * A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
   with no em dash, and the author approves the plan by merging it; the merge claims the package on
   `main`, and the build opens the package's own pull request from `main`. A requirement identifier the
@@ -348,9 +354,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   `/np-plan` and its review run on Fable 5.2 at high effort, or on Opus 5.5 at `xhigh` where the
   author picks it when asked at the plan's start, for when Fable's quota is spent. Under `/np-carry`
   that model runs the plan's helpers until its draft is committed; each later one, which goes on
-  from its note and writes, self-checks or changes the plan, runs on Sonnet 5.5, Opus 5.5 or Fable 5.2
+  from its note and writes, self-checks or changes the plan or fixes its review's findings, runs on Sonnet 5.5, Opus 5.5 or Fable 5.2
   at high, as the author picks just before it starts, on the main session's recommendation from the
-  work left (RUL-p683-1). Opus 5.5 at high effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
+  work left (RUL-p683-1; RUL-p855-1). Opus 5.5 at high effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
   (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
   Of a red CI the ship fixes only format and lint and reruns a flaky runner once; every other failure,

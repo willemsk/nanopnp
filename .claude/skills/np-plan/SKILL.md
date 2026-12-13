@@ -23,8 +23,8 @@ argument-hint: <project | phase n | amend n | wp n> [review]
 4. Read the level's file at `${CLAUDE_SKILL_DIR}/<level>.md`. For `project`, `phase`, and `amend`,
    also read `round.md` and `rulings.md` in the same directory.
 5. If `review` is omitted, follow the level's file, which ends with *The pause*. If `review` is
-   present, follow *The review* in `${CLAUDE_SKILL_DIR}/review.md`, which covers the self-check
-   (`self-check.md`) and the manager's summary (`summary.md`).
+   present, follow *The review* in `${CLAUDE_SKILL_DIR}/review.md`, which runs `code-review` at
+   medium in a fresh context and ends with the manager's summary (`summary.md`; RUL-p855-1).
 
 ## The pause
 

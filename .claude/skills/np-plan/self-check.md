@@ -1,12 +1,13 @@
 # The self-check of a plan
 
-The plan's writer runs this checklist before committing (*Finishing* in `write.md`), and *The
-review* in `review.md` runs it as the review for a work package plan (§8.2.56 BF3).
+The plan's writer runs this checklist before committing (*Finishing* in `write.md`; §8.2.56 BF3).
+It does not replace the review: `code-review` at medium then reads the committed plan in a context
+that did not write it (*The review* in `review.md`; RUL-p855-1).
 
 The session or helper holding the plan runs this fixed list against the plan as committed or about
 to be committed. Read all referenced code at the current head, and run no tests. Every item must
-either pass, be fixed immediately, or be recorded as a finding for step 3 of *The review* in
-`review.md`.
+either pass or be fixed before the commit; a fix that would change an author's ruling is put to the
+author first (*Putting a choice to the author* in `.claude/workflow/author.md`).
 
 1. Every claim in `### Grounding` holds at the current head: each named symbol exists and behaves as
    described.
