@@ -363,8 +363,10 @@ print(project.results.problems())
 - `definitions(run)` returns the checked definitions over one run and the definitions that run cannot
   evaluate, each with its reason. One a run refuses, such as an expression naming a species the run
   does not hold, is reported by name while the others still evaluate.
-- `problems()` lists each entry whose run cannot be read by this version and each sweep entry whose
-  folder is gone; these never stop the project from opening.
+- `problems()` lists each entry whose run cannot be read by this version, each sweep entry whose
+  folder is gone, and each run entry naming a study the project does not hold; these never stop the
+  project from opening. An entry following a study you have not run yet is not a problem: it shows
+  no run until you run the study.
 
 The first time a project's results are read, any comparisons saved by the classic workbench's
 Comparison screen move into the file, each as a comparison entry and a map group with its runs,

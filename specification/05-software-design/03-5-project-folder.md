@@ -84,8 +84,9 @@ none, and moves the waiting comparisons first, which wait while the project's fo
 nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
 raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar
 with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
-`Project.problems`, each entry whose run holds no record this version reads and each sweep entry whose folder holds no
-sweep. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
+`Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
+sweep and each run entry naming a study the project does not index, and none for a run entry following a study not
+yet run, which reads no run until it is run. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
 on a definition over a solved run). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
