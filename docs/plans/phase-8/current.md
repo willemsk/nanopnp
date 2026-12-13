@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.10 delivered and merged; the rebuild
-planned as WP8.03 to WP8.19; WP8.11 is built, its pull request waiting for its review.** Navigation; `SPECIFICATION.md` governs; an unmerged
+planned as WP8.03 to WP8.19; WP8.11 is reviewed, its pull request waiting for CI and the merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
@@ -19,8 +19,9 @@ the tree of results, the next step, reads the file.
 **What could go wrong.** The tree's design round may reshape how the file lists runs; the file holds only what is
 already ruled, and the next step adds to it. A move of comparisons is one way.
 
-**Your call.** None yet: the review runs next, then the merge is yours. *Recommendation:* merge once the review and
-its checks pass.
+**Your call.** The merge. The review fixed eleven of fifteen findings; three are left for you (REV-8.11-1 to
+REV-8.11-3), and one was refuted. *Recommendation:* merge once the checks pass, then pull in REV-8.11-1 (which runs a
+followed entry may take) with WP8.12.
 
 ## Position
 
@@ -42,5 +43,6 @@ its checks pass.
 - **WP8.11, the results file, is built** ([its plan](wp8.11-the-results-file.md);
   [RUL-8.11-1](../../../specification/history/wp8.11-the-results-file.md)): `Project.results` over `results.yaml`,
   VER-109 passing, the comparisons moved at the results' first read.
-- **Next:** WP8.11's ship, `/np-ship wp 8.11`: the review, CI, then the merge; then `/np-plan wp 8.12`.
-- **Waiting on the author:** nothing until the review's findings and the merge.
+  [The review](../../code_reviews/wp8.11.md) fixed eleven findings; REV-8.11-1 to REV-8.11-3 are open.
+- **Next:** the merge of WP8.11's pull request (#850) once CI is green; then `/np-plan wp 8.12`.
+- **Waiting on the author:** the merge, and REV-8.11-1 and REV-8.11-2, which move §5.3.5's sentences.
