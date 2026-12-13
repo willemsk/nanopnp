@@ -64,9 +64,9 @@ $ nanopnp project import case.yaml <project-folder>
 ### Rebuilt workbench vs classic workbench
 
 `nanopnp gui` launches the rebuilt workbench rolling out through `v0.9`—currently featuring the
-**Physics**, **Continuum**, **Molecular**, **Meso**, and **Study** suites. Suites still being
-migrated display a notice pointing to the classic six-suite workbench, which remains available at
-any time:
+**Physics**, **Continuum**, **Molecular**, **Meso**, and **Study** suites. Until **Analysis**
+finishes migrating, its view displays a notice pointing to the classic six-suite workbench, which
+remains available at any time:
 
 ```console
 $ nanopnp gui --classic
@@ -141,11 +141,12 @@ band highlighting.
 
 **Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
 values** guide you from raw structure files (local browse or browser upload up to 64 MB) to
-protonated pore variants. **Prepare structure** previews pore orientation and membrane leaflets
-with *Estimate*, *Flip*, and *Save prepared structure*. Clicking residues in the shared 3D Mol*
-viewer or searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises with the
-filterable *Titratable groups* table. **Charge edit** stages per-residue overrides before saving a
-linked or independent variant.
+protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore
+axis and membrane leaflets (*Estimate*, *Flip*, and *Save prepared structure*). The remaining
+molecular tools share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge edit**,
+and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
+searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
+**Charge edit** stages per-residue overrides before saving a linked or independent variant.
 
 ### Meso
 

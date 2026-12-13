@@ -257,9 +257,10 @@ print(definitions.at("speed", located))
 print(definitions.hidden)
 ```
 
-`run.fields(write=True)` generates `<run>/fields.npz` from the store if it does not exist yet, and
-`definitions.at(name, located)` evaluates any defined quantity at the located `(r, z)` points in
-its declared units.
+`run.fields()` reads `<run>/fields.npz` and returns `None` if the file has not been written yet or
+was generated from a different solve; pass `write=True` to build it from the store first.
+`definitions.at(name, located)` then evaluates any defined quantity at the located `(r, z)` points
+in its declared units.
 
 Inside expressions:
 - Scalar fields and run quantities drop their unit suffixes (`phi`, `p`, `c_Na`, `c_Cl`, `bias`,

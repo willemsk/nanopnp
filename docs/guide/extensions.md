@@ -93,8 +93,9 @@ extension point:
 | `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None)` | Rebuilt workbench front-end + Python plugin ([Plugins](plugins.md)) | Loaded by workbench |
 
 Duplicate names are rejected. Every `KernelTerm` added via `variant()` includes a `Term` display
-record so the workbench can render it in the equations view, and custom variants run with
-`numerics.continuation: none` (the built-in continuation ladder applies only to the standard models).
+record so the workbench can render it in the equations view. Cases using a custom variant must set
+`numerics.continuation: none`—otherwise validation rejects the case (the built-in continuation
+ladder applies only to the standard models).
 
 Set `verified_by` on each `KernelTerm` to point to an analytic test (closed form, manufactured
 solution, or published benchmark) that fails if the term is omitted. Terms without `verified_by`
@@ -134,13 +135,16 @@ geometry:
 | Membrane exterior | `membrane_outer` |
 | `cis` or `trans` exterior | `cis` or `trans` |
 
+The extension is responsible for distinguishing `wall` from `membrane` faces—`nanopnp` validates
+that names match adjacent faces, but cannot detect a pore wall mislabelled as `membrane`.
+
 ### Analytic charge forms
 
 `charge_form` registers `builder(r_nm, z_nm, parameters)` returning an SI charge-density array
 indexed `[i_z, i_r]`, selected via `inputs.charge.form` ([Case files](case-files.md)). Passing
 `charge_parameter` names the parameter carrying total charge in elementary charges (checked for
-sign consistency with `q_net_e`). Extension charge forms are selected directly in case files rather
-than standalone field documents.
+sign consistency with `q_net_e`). Extension charge forms must be declared directly inside a case
+file; a standalone field document naming an installed extension form is rejected.
 
 ### Global pipeline stages
 

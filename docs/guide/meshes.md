@@ -75,8 +75,9 @@ numerics:
 
 Here `maxh_nm` sets the global element size and `wall_h_nm` sets the mesh spacing along the pore
 wall (or `auto` to scale with the Debye length). These two options apply only to generated meshes
-and are rejected alongside an external `inputs.mesh`; per-part sizing overrides (below) do not
-apply to `geometry.pore`. In the generated mesh, the pore lumen is tagged `electrolyte`, the
+and are rejected alongside an external `inputs.mesh`. Per-part sizing overrides
+(`numerics.mesh.sizes`) and `numerics.mesh.backend: gmsh` are rejected (exit code `3`) when
+combined with `geometry.pore`. In the generated mesh, the pore lumen is tagged `electrolyte`, the
 reservoirs `cis` and `trans`, and the pore entrances `interface`. The default sizes are chosen for
 fast exploratory runs rather than mesh-converged predictions.
 
@@ -130,7 +131,8 @@ features are naturally bounded by their own width.
 
 ## Choosing the mesher of a generated mesh
 
-By default, `nanopnp` meshes generated regions with **Netgen**. To use **Gmsh** instead, set:
+For cases that generate their mesh from `inputs.profile` or a `structure:` section, `nanopnp` uses
+**Netgen** by default. To use **Gmsh** instead (not supported with `geometry.pore`), set:
 
 ```yaml
 numerics:

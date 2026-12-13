@@ -81,24 +81,32 @@ indices and timestamps are recorded in the artefact summary.
 
 ## Detecting and gating the pore axis
 
-By default (`symmetry.axis: auto`), `nanopnp` locates the pore axis by finding the rigid-body
-rotation that superposes each subunit chain onto its cyclic neighbour. Unlike principal axes of
-inertia—which can wobble noticeably between trajectory frames—the cyclic-symmetry axis averages out
-asymmetric chain fluctuations and stays steady across frames.
+By default (`symmetry.axis: auto`), `nanopnp` locates the pore axis differently depending on the
+point group:
 
-The detected axis is gated automatically: chains must be evenly spaced azimuthally within a quarter
-of `360° / n`, and the fitted rotation angle must lie within `1°` of `360° / n`. Because `C1` has
-no rotational symmetry, `axis: auto` is rejected for `C1` assemblies.
+- **For `C2` and higher (`n ≥ 2`):** `nanopnp` finds the rigid-body rotation that superposes each
+  subunit chain (or chain group) onto its cyclic neighbour. Unlike principal axes of inertia—which
+  can wobble noticeably between trajectory frames—the cyclic-symmetry axis averages out asymmetric
+  chain fluctuations and stays steady across frames. The detected axis is gated automatically:
+  chains must be evenly spaced azimuthally within a quarter of `360° / n`, and the fitted rotation
+  angle must lie within `1°` of `360° / n`.
+- **For `C1`:** because there is no rotational symmetry, `axis: auto` falls back automatically to
+  **channel-cavity detection**—tracing the line through the widest enclosed space across axial
+  slices of the pore.
 
-**Orientation comes from your input file.** A symmetry axis is undirected, so `nanopnp` signs it to
+You can also select `symmetry.axis: cavity` explicitly for *any* symmetry group to use
+channel-cavity detection without imposing cyclic chain-matching rules.
+
+**Orientation comes from your input file.** A detected axis is undirected, so `nanopnp` signs it to
 match the input file's `+z` direction, where **`+z` must point from *trans* to *cis***. If the
 detected axis tilts more than `10°` away from the file's z-axis, stage 1 aborts rather than risking
 an inverted pore. Raw crystal structures from the Protein Data Bank often fail this gate until
 oriented—[example 06](../_generated/examples/06-pdb-to-mesh.md) demonstrates this exact workflow.
 
-If your structure is already aligned to the z-axis, set `symmetry.axis: z`. For `n ≥ 2`, stage 1
-still cross-checks the file's z-axis against the detected symmetry axis and aborts if they diverge
-by more than 0.01 nm anywhere along the protein's C-alpha span.
+If your structure is already aligned to the z-axis, set `symmetry.axis: z`. Stage 1 still
+cross-checks the file's z-axis against the applicable detected axis (cyclic symmetry for `n ≥ 2`,
+or the channel axis for `C1`) and aborts if they diverge past tolerance along the protein's C-alpha
+span.
 
 ## The aligned coordinate frame
 

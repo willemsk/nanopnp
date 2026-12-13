@@ -138,10 +138,9 @@ pipelines, YAML case format, Python API, CLI, sweep engine, provenance system, a
 workbench are all implemented and covered by automated tests.
 
 A preliminary end-to-end comparison against the published ClyA-AS results from Willems *et al.*
-(2020) was completed in `v0.8.0`, showing agreement within ~1.2 % on ionic current and conductance
-across 0.05–3 M NaCl. Full, gated validation against the published datasets and experimental
-measurements is scheduled for `v0.13`. Until `v1.0`, the case schema and Python API may still
-evolve.
+(2020) was recorded in [`v0.8.0`](CHANGELOG.md#080). Full, gated validation against the published
+datasets and experimental measurements is scheduled for `v0.13`. Until `v1.0`, the case schema and
+Python API may still evolve.
 
 | Version | Focus | Status |
 |---|---|---|
