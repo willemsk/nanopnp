@@ -295,12 +295,12 @@ def write_results(folder: str | Path, results: ResultsFile) -> Path:
     Raises
     ------
     ResultsFormatError
-        If the text written would not read back as ``results``.
+        If the text written does not read back as ``results``.
     """
     target = Path(folder) / RESULTS_FILENAME
     text = yaml.safe_dump(results.model_dump(by_alias=True, mode="json"), sort_keys=False)
     if _parsed(yaml.safe_load(text), target) != results:
-        raise ResultsFormatError("The file would not read back as written.", file=str(target))
+        raise ResultsFormatError("The file does not read back as written.", file=str(target))
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_bytes(target, text.encode("utf-8"))
     return target
