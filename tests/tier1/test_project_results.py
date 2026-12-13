@@ -119,6 +119,34 @@ def test_ver109_a_the_following_entry_passes_over_a_walk_stopped_before_its_solv
     assert copy.results.problems() == ()
 
 
+def test_ver109_a_a_run_entry_naming_no_study_of_the_project_is_one_problem(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    copy.results.write(
+        ResultsFile(
+            data=[
+                RunNode(id="shown", study=solved.study),
+                RunNode(id="lost", study="no-such-study"),
+            ]
+        )
+    )
+    [problem] = copy.results.problems()
+    assert problem.where == "lost"
+    assert "no-such-study" in problem.message
+
+
+def test_ver109_a_a_run_entry_following_a_study_not_yet_run_is_no_problem(
+    solved: _Solved, tmp_path: Path, cylindrical_pore_case: Path
+) -> None:
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    fresh = copy.import_case(Case.load(cylindrical_pore_case), "fresh")
+    assert copy.runs.of(fresh) == ()
+    copy.results.write(ResultsFile(data=[RunNode(id="waiting", study=fresh)]))
+    assert copy.results.problems() == ()
+    assert copy.results.runs_of("waiting") == ()
+
+
 def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_opening(
     solved: _Solved, tmp_path: Path
 ) -> None:

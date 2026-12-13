@@ -289,10 +289,23 @@ class ProjectResults:
         return self._runs_of(self.read(), entry)
 
     def problems(self) -> tuple[ResultsProblem, ...]:
-        """Return each entry whose run holds no record this version reads, and each lost sweep."""
+        """Return each entry whose run, sweep or study is lost.
+
+        An entry is listed where its run holds no record this version reads, where its sweep's
+        folder holds no sweep, and where it is a run entry naming a study the project does not
+        hold. A study not yet run is no problem: an entry following it reads no run until it is run.
+        """
         results = self.read()
+        studies = set(self._folder.names("study"))
         found: list[ResultsProblem] = []
         for node in results.data:
+            if isinstance(node, RunNode) and node.study not in studies:
+                found.append(
+                    ResultsProblem(
+                        node.id, f"The project holds no study {node.study}. Name one it holds."
+                    )
+                )
+                continue
             if isinstance(node, SweepNode):
                 plan = self._folder.root / node.sweep / PLAN_FILENAME
                 if not plan.is_file():
