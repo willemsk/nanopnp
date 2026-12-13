@@ -245,7 +245,7 @@ plan's entry, the stream's page and this plan's Outcome.
 
 ### Work items
 
-- [ ] 1. `src/nanopnp/io/results.py`, new: the models, `read_results`, `write_results` (D1); done when
+- [x] 1. `src/nanopnp/io/results.py`, new: the models, `read_results`, `write_results` (D1); done when
   `tests/tier1/test_project_results.py`, new, part (a)'s round trip and part (d)'s refused read, and
   `tests/tier1/test_layering.py` pass. **Executor:** main
 - [ ] 2. `src/nanopnp/api/project/results.py`, new: `ResultsProblem`, `ProjectResults.read`, `write`, `runs_of`
