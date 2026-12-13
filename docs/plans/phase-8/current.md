@@ -1,23 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5 and 6 December; WP8.01 to WP8.10 delivered and merged; the rebuild
-planned as WP8.03 to WP8.19; WP8.11 is next to plan.** Navigation; `SPECIFICATION.md` governs; an unmerged
+planned as WP8.03 to WP8.19; WP8.11 is planned, its plan waiting for its merge.** Navigation; `SPECIFICATION.md` governs; an unmerged
 branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff Rules* of [the streams'
 page](../current.md).
 
 ## In brief
 
-**What changes.** Study, the fifth suite of the new workbench, is merged: Overview, Study setup, Sweep and Runs under a
-study, the study drawn as a graph of buttons, every run listed once, a running run followed, a sweep's points in Runs
-as a group of their own, and a plus at the head of Studies makes a study. The next package plans the results file: the
-library's record of what a run produced, which the tree of results after it will show.
+**What changes.** The results file is planned. The library will keep a project's results in one readable file beside
+the project file: the runs you look at, two runs compared, the constants and formulas you define, probes, cuts, the
+quantities listed and the plots drawn. Nothing shows on screen with it: the tree of results, the step after, reads
+it. As you ruled, your saved comparisons move into the file only when a project's results are first opened, so
+today's workbench keeps its Comparison screen.
 
-**Cost.** Planning is one session; the build, a carried session.
+**Cost.** One carried session, about three agent hours; your touches are the plan's merge and the package's.
 
-**What could go wrong.** Nothing waits on you. One item stays open from Study's review: a sweep of hundreds of points
-may make Runs slow to refresh, which has not been measured (REV-8.10-5).
+**What could go wrong.** The tree's design round may reshape how the file lists runs; the file holds only what is
+already ruled. A move of comparisons is one way: the old files are deleted once their content is saved, and one that
+cannot be read is left and reported.
 
-**Your call.** Plan WP8.11, the results file? *Recommendation:* yes; it is the next step of the stream.
+**Your call.** Merge the plan of the results file? *Recommendation:* yes; the tree of results stands on it.
 
 ## Position
 
@@ -36,5 +38,9 @@ may make Runs slow to refresh, which has not been measured (REV-8.10-5).
   digest ruled; [the review](../../code_reviews/wp8.10.md) fixed seven findings, and the two left to the author,
   REV-8.10-3 and REV-8.10-4, are fixed on RUL-8.10-6, and [the review of that fix](../../code_reviews/wp8.10-2.md)'s
   finding left to the author on RUL-8.10-7; [the review of that](../../code_reviews/wp8.10-3.md) left REV-8.10-5.
-- **Next:** plan WP8.11, the results file, `/np-plan`.
-- **Waiting on the author:** nothing.
+- **WP8.11, the results file, is planned** ([its plan](wp8.11-the-results-file.md);
+  [RUL-8.11-1](../../../specification/history/wp8.11-the-results-file.md)): a library package, VER-109 new, the
+  comparisons moved at the results' first read; it depends on nothing unmerged.
+- **Next:** `/np-plan wp 8.11 review`, which `/np-carry`'s plan helper has run; the plan's pull request merged;
+  then the build, `/np-carry wp 8.11`.
+- **Waiting on the author:** the merge of WP8.11's plan.
