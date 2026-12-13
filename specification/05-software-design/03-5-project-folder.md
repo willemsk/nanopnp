@@ -47,7 +47,7 @@ readable files: the project file, the items, `inputs/` with each input at its pa
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records. The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
-`store=True`. An input the project cannot find, and two inputs that take one path in the copy, are
+`store=True`, and keeps the original record's time, by which a study's newest run is found. An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
 Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`) holds `name`, `runs` (two run
@@ -80,10 +80,10 @@ project; a view is set on a group that draws two runs compared (`mirrored`, `sid
 other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
 `side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
 by another takes `<stem>-2`, then `-3`. `Project.results.read` reads the file, an empty one where the project holds
-none, and moves the waiting comparisons first; `write` replaces it only once the text reads back equal, and moves
+none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
 nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
 raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar
-with no run before writing it. `runs_of` gives an entry's run folders; `problems` lists, apart from
+with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
 `Project.problems`, each entry whose run holds no record this version reads and each sweep entry whose folder holds no
 sweep. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
 on a definition over a solved run). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's

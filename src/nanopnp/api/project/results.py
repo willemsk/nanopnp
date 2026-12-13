@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,6 +39,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 __all__ = ["ProjectResults", "ResultsProblem"]
 
+_LOG = logging.getLogger(__name__)
+
 _VIEWS: dict[str, tuple[MapView, bool]] = {
     "difference": ("difference", False),
     "maps": ("side_by_side", False),
@@ -59,6 +62,7 @@ class ProjectResults:
     """A project's results file: what the tree of results shows, kept beside the project file."""
 
     def __init__(self, folder: ProjectFolder, runs: ProjectRuns) -> None:
+        """Keep the results of the project in ``folder``, its runs found by ``runs``."""
         self._folder = folder
         self._runs = runs
 
@@ -66,7 +70,8 @@ class ProjectResults:
         """Return the results file; an empty one where the project holds none.
 
         Each comparison file of the project is read into the results first, as a comparison
-        entry and a map group, and removed; one its reader refuses stays where it is.
+        entry and a map group, and removed; one its reader refuses stays where it is, and all
+        stay while the project's folder cannot be written.
 
         Raises
         ------
@@ -74,7 +79,14 @@ class ProjectResults:
             If the file is not a results file of this release; it names the file.
         """
         try:
-            self._move_comparisons()
+            try:
+                self._move_comparisons()
+            except OSError as error:
+                _LOG.warning(
+                    "The comparisons stay in their files: %s cannot be written (%s).",
+                    error.filename,
+                    error.strerror,
+                )
             found = read_results(self._folder.root)
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
@@ -97,6 +109,9 @@ class ProjectResults:
                 continue
             try:
                 taken = _taken(data, groups, path.stem, comparison)
+                if taken is not None:
+                    # A comparison the results file refuses stays an item, not a refused file.
+                    ResultsFile(data=[*data, taken[0]], plot_groups=[*groups, taken[1]])
             except ValidationError:
                 continue
             if taken is not None:
@@ -106,16 +121,16 @@ class ProjectResults:
         if not moved:
             return
         if len(data) != len(results.data):
-            # Written before any file goes: a crash between the two leaves both, and the next read
-            # finds each comparison held and adds none twice.
+            # Written before any file goes, and the index before the files: a stop between any two
+            # steps leaves files the next opening indexes and the next read finds held, equal.
             write_results(
                 self._folder.root, results.model_copy(update={"data": data, "plot_groups": groups})
             )
+        self._forget({path.stem for path in moved})
         for path in moved:
             path.unlink()
         if not any(folder.iterdir()):
             folder.rmdir()
-        self._forget({path.stem for path in moved})
 
     def _forget(self, names: set[str]) -> None:
         file = self._folder.file
@@ -125,11 +140,17 @@ class ProjectResults:
         opened = [reference for reference in file.open if reference not in references]
         if kept == indexed and opened == file.open and file.current not in references:
             return
+        held = list(indexed), list(file.open), file.current
         indexed[:] = kept
         file.open[:] = opened
         if file.current in references:
             file.current = None
-        self._folder.write()
+        try:
+            self._folder.write()
+        except OSError:
+            # The index held in memory stays the one on disk, so the next read forgets again.
+            indexed[:], file.open[:], file.current = held
+            raise
 
     def write(self, results: ResultsFile) -> Path:
         """Write the results file once it reads back as ``results``; return its path.
@@ -192,12 +213,17 @@ class ProjectResults:
         MissingFileError
             The run's folder holds no record, or its fields cannot be written.
         ProjectError
-            If the results file is not one this release reads.
+            If the results file is not one this release reads, or the run refuses its own fields
+            under ``names``.
         """
         folder = Path(run) if Path(run).is_absolute() else self._folder.root / run
         data = RunData.open(folder)
         data.fields(write=True)
         own = self.read().definitions.own
+        try:
+            data.definitions({}, names=names)
+        except DefinitionError as error:
+            raise ProjectError(error.message, file=str(folder), rule=error.rule) from None
         uses = reads(own)
         problems: list[ResultsProblem] = []
         for name in own:
@@ -208,7 +234,10 @@ class ProjectResults:
                 problems.append(ResultsProblem(name, error.message))
         refused = {problem.where for problem in problems}
         kept = {key: variable for key, variable in own.items() if key not in refused}
-        return data.definitions(kept, names=names), tuple(problems)
+        try:
+            return data.definitions(kept, names=names), tuple(problems)
+        except DefinitionError as error:
+            raise ProjectError(error.message, file=str(folder), rule=error.rule) from None
 
     def values(
         self, entry: str, name: str, r_nm: np.ndarray, z_nm: np.ndarray

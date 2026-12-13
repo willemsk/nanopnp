@@ -112,7 +112,12 @@ def test_ver109_a_each_entry_reads_its_runs_and_a_lost_sweep_is_one_problem(
 def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_opening(
     solved: _Solved, tmp_path: Path
 ) -> None:
-    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    original = Project.open(solved.root)
+    copy = Project.open(original.export(tmp_path / "copy"))
+    # A following entry of the copy follows the run the original's does: each record keeps its time.
+    for run in original.runs.of(solved.study):
+        copied = copy.root / solved.relative(run) / "run.json"
+        assert copied.stat().st_mtime_ns == (run / "run.json").stat().st_mtime_ns
     first, second = copy.runs.of(solved.study)
     copy.runs.new_comparison("tube-bias", first, second)
     copy.runs.new_comparison("side", second, first)
