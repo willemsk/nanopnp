@@ -100,9 +100,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   after the items, and aligns it before it serves each hand-back; a helper sets its own items' tasks
   and may add tasks for steps of its stretch (RUL-p808-1; RUL-p855-2). Before a plan's pull request
   goes to the author, the main session runs `code-review` at medium on its head, in a context that
-  did not write the plan, and a fresh `np-planner`, on the model the author picks for a plan's later
-  helper, fixes the findings (RUL-p855-1). No session watches a pull request: none subscribes to its activity or
-  schedules a check-in. A session that waits on one says what for and ends its turn, and the author
+  did not write the plan, reporting only; a fresh `np-planner`, on the model the author picks for a
+  plan's later helper, fixes the findings and ticks the pull request's review box, which the main
+  session ticks itself when the review finds nothing (RUL-p855-1). No session watches a pull
+  request: none subscribes to its activity or schedules a check-in. A session that waits on one says what for and ends its turn, and the author
   says when CI has run, when to check, or that it merged (RUL-p821-1). On the pull request, only the
   owner's new comment or review or their edit of their own is the author's word; another person's
   new comment or review and `conflicts.yml`'s comment are told to the author and start nothing, and
@@ -118,9 +119,10 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   landed head, and ticks its gate box (RUL-p817-1; RUL-p855-2). Each agent it starts that may commit works in a worktree of its own,
   based on the main checkout's head, and the main session cherry-picks its commits into that
   checkout before it lands them and removes the worktree, so the checkout stays clean while an agent
-  runs, in the foreground or not (RUL-p817-2). The main session edits nothing and
-  commits only what `just land` commits itself. The stage is read from the branch's commit subjects,
-  the plan's ticks and the note, so the three commands stay the way back. A phase, an amendment or a
+  runs, in the foreground or not (RUL-p817-2). The main session edits no file of the checkout,
+  only the boxes of a pull request's body named above, and commits only what `just land` commits
+  itself. The stage is read from the branch's commit subjects, the plan's ticks, the note and the
+  plan's review box, so the three commands stay the way back. A phase, an amendment or a
   ruling round is not carried. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1, BF2, BF11; RUL-8.06-4, RUL-8.06-5;
   RUL-p808-1 to RUL-p808-4; RUL-p817-1, RUL-p817-2; RUL-p821-1; RUL-p855-1, RUL-p855-2;
   `.claude/skills/np-carry/`)
