@@ -50,6 +50,8 @@ exclude_docs: |
 
 theme:
   name: material
+  logo: assets/logo-header.svg
+  favicon: assets/logo.svg
   # The site-wide pre-alpha banner (WP16 D2) is the `announce` block of this
   # override; a template, not a build hook.
   custom_dir: docs/overrides
