@@ -1,10 +1,10 @@
-<div align="center">
+<h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg" />
-    <img alt="nanopnp — Continuum simulation of biological nanopores in Python" src="docs/assets/banner-light.svg" width="840" />
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-animated-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-animated-light.svg" />
+    <img alt="nanopnp — Multiscale nanopore simulation and design in Python" src="docs/assets/banner-animated-light.svg" width="840" />
   </picture>
-</div>
+</h1>
 
 <div align="center">
 
