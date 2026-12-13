@@ -1,6 +1,12 @@
-# nanopnp
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg" />
+    <img alt="nanopnp — Continuum simulation of biological nanopores in Python" src="docs/assets/banner-light.svg" width="840" />
+  </picture>
+</div>
 
-**Open-source continuum simulation of biological nanopores in Python.**
+<div align="center">
 
 [![CI](https://github.com/willemsk/nanopnp/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/willemsk/nanopnp/actions/workflows/ci.yml?query=branch%3Amain)
 [![Documentation](https://img.shields.io/readthedocs/nanopnp?label=docs)](https://nanopnp.readthedocs.io/)
@@ -10,6 +16,8 @@
 [![Licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-blue)](LICENSE)
 [![Paper DOI](https://img.shields.io/badge/paper-10.1039%2FD0NR03114C-b31b1b)](https://doi.org/10.1039/D0NR03114C)
 [![Open in GitHub Codespaces](https://img.shields.io/badge/Codespaces-open-181717?logo=github)](https://codespaces.new/willemsk/nanopnp)
+
+</div>
 
 `nanopnp` is a Python package for simulating ion transport and electro-osmotic flow through
 biological nanopores. It implements the extended Poisson–Nernst–Planck / Navier–Stokes
