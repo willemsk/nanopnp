@@ -19,15 +19,21 @@ analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
   where sources disagree, the COMSOL model report governs (§1.6). Web search is fine for library
   versions and APIs (prefer Context7) and for literature newer than the knowledge base.
 - **Rules by path.**
-  - `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, `.claude/rules/tests.md`, and
-    `.claude/rules/user-docs.md` load automatically when you read or edit matching files.
+  - `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, `.claude/rules/tests.md`,
+    `.claude/rules/user-docs.md`, and `.claude/rules/internal-docs.md` load automatically when you
+    read or edit matching files.
   - `.claude/rules/python.md` governs prose in code (§8.4.2).
   - `.claude/rules/user-docs.md` governs every direct user-facing Markdown file (`README.md`,
     `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`, `docs/getting-started.md`, `docs/guide/**`,
     `docs/examples/**`, `docs/reference/**`, `docs/model/**`,
     `docs/project/{index,contributing,citing,licence}.md`, `examples/*/README.md`,
-    `notebooks/*/README.md`). Agents that do not auto-load `.claude/rules/` by path must read
-    `.claude/rules/user-docs.md` explicitly before editing any of those files.
+    `notebooks/*/README.md`).
+  - `.claude/rules/internal-docs.md` governs internal instructions, workflows, skills, plans, and
+    living design docs (`CLAUDE.md`, `SPECIFICATION.md`, `knowledge/index.md`, `.claude/**`,
+    `docs/design/{workbench,kernel}.md`, `docs/plans/**`).
+  - Agents that do not auto-load `.claude/rules/` by path must read `.claude/rules/user-docs.md`
+    before editing user-facing Markdown and `.claude/rules/internal-docs.md` before editing
+    internal instructions, workflows, skills, plans, or design docs.
   - Sessions that write internal Markdown specifying what code, physics, or tests must do (plans,
     specification clauses, or knowledge base notes) must read the first three rule files explicitly.
     Sessions that write only workflow text, records, or PR descriptions do not need to load them
@@ -120,7 +126,9 @@ tokens of context.
 ## Git
 
 - Use conventional commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`) and cite the relevant
-  identifier in the commit body (`VER-03`).
+  identifier in the commit body (`VER-03`). When a commit message or PR body contains `$`, `$$`, or
+  backticks, pass it through a single-quoted heredoc (`git commit -F - <<'EOF'`) rather than a
+  double-quoted `-m` argument so the shell does not expand variables or PIDs.
 - Package versions come exclusively from git tags—never hard-code a version number in
   `pyproject.toml` or `src/` (§2.7). The repository tags each merge automatically; sessions never
   create tags (§8.4.1; `CONTRIBUTING.md`, *Versions and releases*).
