@@ -117,8 +117,9 @@ the library first and the workbench follows it (§8.2.53 BC11); the increments a
 NOTE (the desktop wrapper, v0.6). The browser shell SHALL NOT preclude a desktop wrapper, such as
 Electron, that spawns its server and loads its address; no wrapper is built before 1.0 (§8.2.17 S12;
 §8.2.30 AF1). The front end SHALL reach its server only through relative URLs, SHALL fetch nothing
-from a network at run time, and SHALL choose a file or folder through the server rather than by a
-browser upload. `nanopnp gui --no-browser --port 0` SHALL start the server on the loopback interface,
+from a network at run time, and SHALL offer each file or folder through the server, beside which it
+MAY take a file chosen on the browser's computer as an upload that the server copies into the project
+(WB-40; RUL-P8.4-15). `nanopnp gui --no-browser --port 0` SHALL start the server on the loopback interface,
 write one ready line naming its address to standard output, and stop its builds and their child
 processes when its standard input closes or it receives an interrupt or termination signal. The server
 SHALL refuse a request whose `Host` is not a loopback name, and one that carries neither the
@@ -228,8 +229,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
 - **Built in Phase 8, on the author's ask (RUL-P8.4-1, RUL-P8.4-10):** a Python console beside the workbench and
   notebooks opened from it, each running in a process of its own and changing a project only through
   `nanopnp.api`, the workbench following each file they change; a script that reproduces a view; the export of a
-  view's figure and data; and a structure fetched by its PDB ID from the RCSB databank, which the server alone
-  requests, on the user's command and only once the user has enabled it.
+  view's figure and data; and a structure fetched by its PDB ID from the RCSB databank, which the library, the
+  command line or the server requests and the page never does, on the user's command and, in the workbench, only
+  once the user has enabled it.
 
 The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's. The
 packaging NOTE's clause on the shipped renderer is the field viewer's, `webgui` under the LGPL, which

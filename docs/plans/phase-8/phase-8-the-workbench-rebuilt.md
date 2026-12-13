@@ -4,8 +4,9 @@
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
-to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13): WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18
-amended, by Opus 5.5 at `xhigh` effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
+WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
+5.5 at `xhigh` effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -18,7 +19,7 @@ before the tree of results. After today's workbench leaves come plugins that can
 experimental data and figure export, a Python console with notebooks, a second pass of each suite, sweep generators
 with a cluster script, then speed, the audit, the guided route and the composer.
 
-**Cost.** About 17 more sessions: Phase 8 is now about 39 sessions, 155 to 285 agent hours and about 225 times you
+**Cost.** About 18 more sessions: Phase 8 is now about 40 sessions, 155 to 285 agent hours and about 225 times you
 act, a verdict on each new step's screens among them. The release and validation move back by as much.
 
 **What could go wrong.** The frame's step is large and may take three sessions. Each new step could slip and delay
@@ -62,8 +63,9 @@ against the code at `b4703a0`; [the ledger](audit-ledger.md)):
   `FRAME_DEFAULTS` 240 and 280 px panes, and a folded tree adds a 44 px strip (`App.tsx`).
 - **A mark on Continuum's mesh sends every triangle again**: `suites/continuum.py` `mesh` never passes `plane.py`'s
   `mesh_held`, and `views/map/draw.ts` deletes no vtk.js object but the window, renderer and context.
-- **A molecule's camera resets at every look change**: `views/molecule/view.ts` `load` reads
-  `keepCamera: key === shownKey` before it sets `shownKey`.
+- **A molecule's camera resets at every look change**: `web/plugins/views/molecule/view.ts` calls `load` only
+  when the scene's key, its document and files, differs from `shownKey`, so `load`'s
+  `keepCamera: key === shownKey` is always false.
 - **A plugin's server side is handed four things**, `project`, `topics`, `look` and `changed()`
   (`gui/workbench/interface.py` `Context`), and eight lists name the suites and their kinds (`commands.ts`,
   `Rail.tsx`, `io/project.py` and five more).
@@ -166,9 +168,10 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106; REV-8.06-2, REV-8.07-1; QR-13; C3;
   RUL-P8.4-7, RUL-P8.4-8). `views:map`: the value under the pointer and a ruler's Δr, Δz and distance, each read
   from the server; the palette, the range and a log or symmetric-log scale on every layer (REV-8.07-1); a pan by the
-  middle button; a legend as wide as its text; *Move* (WB-105). `views:plot`: zoom, pan and reset, drawn for approval
-  and built (WB-85; REV-8.06-2), a legend entry that hides or isolates its series, and a test that pins its redraw on
-  a change of theme. `views:table`: sorting, tabular figures, the scroll kept over a read, sub-header rows (WB-106).
+  middle button; a legend as wide as its text; *Move* (WB-105); the probe's `clear` write sent when a probe is
+  cleared. `views:plot`: zoom, pan and reset, drawn for approval and built (WB-85; REV-8.06-2), a legend entry that
+  hides or isolates its series, and a test that pins its redraw on a change of theme. `views:table`: sorting, tabular
+  figures, the scroll kept over a read, sub-header rows (WB-106).
   `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
   and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: an empty strip
   hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* on its strip.
@@ -196,13 +199,14 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.23 — The plugin interface opened** (RUL-P8.2-5, RUL-P8.3-6; K9, K10; RUL-P8.4-1). Suites, item kinds, their
   icons and their tree actions registered through `Registrar.workbench_plugin`, in place of the eight lists that name
   them in `web/src/frame/` and `io/project.py`; a plugin's server side handed the queue's cancellable jobs, a stream
-  of its own, multipart uploads in place of base64, and doors to Settings and the glossary; the bottom panel's tabs,
+  of its own, multipart uploads in place of base64 (RUL-P8.4-15), and doors to Settings and the glossary; the bottom panel's tabs,
   the title bar's and context menus, an event bus between views, a view's own tab title, and the form's slider,
   range, multi-select, code and colour fields open to plugins; `Command.group`'s `view` served or removed. Each
   break listed in `CHANGELOG.md` with its migration, the guide's page and `examples/plugin/` with it. Criterion 19.
 - **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
   its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
-  cut between two points; averages and integrals over a cross-section, the current through it among them; sets of
+  cut between two points; averages and integrals over a cross-section, the current through it by the indicator form
+  with its band at the section (NUM-24), never a cross-section integral of the CG flux (FR-23); sets of
   runs overlaid on a cut or a sweep's plot; the relative difference beside the absolute and the mirrored; a strip of
   the quantities' differences; experimental datasets in `results.yaml`, a CSV's columns mapped with their units and
   error bars, and their residuals. Then their screens, and the export: a figure as SVG, PDF or PNG at 300 or 600 dpi,
@@ -222,7 +226,7 @@ WP8.13 a library change that moves a screen is made in both shells.
   the trajectory's file picker, and a scrubber in Ensemble with the frames' RMSD from the library; Charge edit's
   residue found by typing, with the change of the net charge across the copies from the library; Protonation's pKa
   spread over the frames and the averaged net charge against pH (PHY-16 step 3's NOTE; criterion 18), each step
-  leading to its residue in Charge edit; a drop zone on an empty molecule; the fetch by PDB ID, the library and the
+  leading to its residue in Charge edit; a drop zone on an empty molecule (RUL-P8.4-15); the fetch by PDB ID, the library and the
   command line first, off until enabled (WB-109); a pane's read that writes no state; the audit's wording.
 - **WP8.26 — Meso's outline editor and charge probe** (WB-49, WB-95, WB-105, WB-107; RUL-P8.4-7). The outline:
   Ctrl+Z through WP8.22's history; *Move*; box and span selection; smoothing, and a snap to the isocontour or an
@@ -242,9 +246,10 @@ WP8.13 a library change that moves a screen is made in both shells.
   domain of *Conditions* opening its value; *Variable names* kept on an unrelated error, with units and suffixes; the
   redundant note gone; one-sided bounds and more units in *Exposing*; picks kept per tab; a term with no verifying
   case marked unverified on *Equations* (`docs/design/kernel.md`; FR-45).
-- **WP8.28 — Study's runs and graph** (WB-98, WB-99, WB-102; REV-8.10-5; RUL-8.10-7). *Runs* filtered, sorted and
-  virtualised, a sweep's points under its foldable row, each still listed (RUL-8.10-7); an ended point's cells kept
-  by its record's time (REV-8.10-5); sweeps found on disk after a restart; repaints throttled and the live region
+- **WP8.28 — Study's runs and graph** (WB-98, WB-99, WB-102; REV-8.10-5; RUL-8.10-7, RUL-P8.4-16). *Runs* filtered, sorted and
+  virtualised; a sweep's points folded under its row, each a row when unfolded and its queue line unfolding it, and
+  sweeps found on disk listed after a restart (RUL-P8.4-16); an ended point's cells kept by its record's time
+  (REV-8.10-5); repaints throttled and the live region
   quiet; *Cancel sweep*, *Retry failed*, a manifest's inspector and *Diff two runs*. The graph: each box's state and
   overrides, a model swapped in place, *Clone study*, the physics edge routed clear, *Outputs* as checkboxes in two
   columns, and a pre-flight summary under it.
@@ -368,15 +373,19 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     review item on the author's word.
 15. **The views get the width** (WB-103): at 1280 × 800, with the tree and properties at their default widths, the
     view area is at least 760 px wide (676 px at the audit), and at least 1,200 px in focus mode, measured by
-    `render_workbench.py --kit` on `frame.states.json` (WP8.20). Predicted: 802 px and 1,228 px.
+    `render_workbench.py --kit` on a 1280 × 800 state that WP8.20 adds to `frame.states.json`, with the view area's
+    width a measure WP8.20 adds to `kit.cjs`'s frame phase (WP8.20). Predicted: 802 px and 1,228 px.
 16. **A mark moves without the mesh**: a probe, a cut or a pick on Continuum's mesh of 100,000 triangles sends no
-    triangle again, by the bytes of its reads (WP8.15); a molecule keeps its camera through a change of its look, by a
-    kept test (WP8.21). Predicted: both pass once the mesh is held and the camera's key is read after it is set.
+    triangle again, by the bytes of its reads on a state of that size that WP8.15 adds to `continuum.states.json`
+    (WP8.15); a molecule keeps its camera through a change of its look, and not through a change of its files, by a
+    kept test (WP8.21). Predicted: both pass once the mesh is held and the camera is kept while the files are
+    unchanged.
 17. **Undo restores**: an undone edit restores a project's files byte for byte, and a redone one restores the edit,
     Tier 1 (WP8.22). Predicted: passes.
 18. **Each new library number is tested**, Tier 1: streamlines of an analytic axisymmetric flow within 10⁻⁶,
     relative, of its closed form, the integrator's tolerance set below it (WP8.24); the current through every
-    cross-section equal to the run's within the tolerance of the library's conservation check (WP8.24); residuals
+    cross-section, by the indicator form with its band there (NUM-24), equal to the run's within the tolerance of the
+    library's conservation check (WP8.24); residuals
     against a made-up dataset within 10⁻¹² of their hand values, as C3's exact reads (WP8.24); the averaged net
     charge against pH within 10⁻¹² of PHY-16 step 3's NOTE, each group's fraction rounding to the solve's charge
     (WP8.14); a sampled sweep planned again identically from its seed (WP8.29). Predicted: each passes; a miss of the

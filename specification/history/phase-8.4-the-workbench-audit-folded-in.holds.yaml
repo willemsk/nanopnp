@@ -11,3 +11,7 @@ RUL-P8.4-10: 'ADR-004''s NOTE (the front end rebuilt); WB-37, WB-109; open: WP8.
 RUL-P8.4-11: '§8.1''s Phase 8 row and estimate; §8.3; RSK-15; WB-85; the Phase 8 plan; open: each package'
 RUL-P8.4-12: 'the Phase 8 plan''s criteria 14 to 20; open: each package that registers a mark'
 RUL-P8.4-13: 'the Phase 8 plan''s WP8.19 and open decision 12; open: WP8.19, then /np-plan project'
+RUL-P8.4-14: 'the Phase 8 plan''s status'
+RUL-P8.4-15: 'ADR-004''s NOTE on the desktop wrapper; open: WP8.14, WP8.20, WP8.23'
+RUL-P8.4-16: 'WB-98; open: WP8.28'
+RUL-P8.4-17: '§8.1''s Phase 8 row and estimate; §8.3; RSK-15'

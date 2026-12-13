@@ -44,7 +44,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-13 | *Changed only* drops tables; an empty pane's check ignores tables, notes and actions | Holds | WP8.20 | open |
 | 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20 | open |
 | 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | open |
-| 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 | open |
+| 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | ruled |
 | 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | open |
 | 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | open |
 | 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | open |
@@ -124,8 +124,8 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
 | 4.5-1 | Each ended point's record read three times a tick | Holds | WP8.28 (REV-8.10-5) | open |
-| 4.5-2 | *Runs* filtered, sorted, virtualised, sweeps grouped | Holds; partly for the grouping | WP8.28 | open |
-| 4.5-3 | Sweeps lost at a restart | Holds | WP8.28 | open |
+| 4.5-2 | *Runs* filtered, sorted, virtualised, sweeps grouped | Holds; partly for the grouping | WP8.28 (RUL-P8.4-16) | ruled |
+| 4.5-3 | Sweeps lost at a restart | Holds | WP8.28 (RUL-P8.4-16) | ruled |
 | 4.5-4 | Repaints throttled, the live region quiet | Holds | WP8.28 | open |
 | 4.5-5 | *Cancel sweep*, *Retry failed*, a manifest's inspector, *Diff two runs* | Holds: absent | WP8.28 | open |
 | 4.5-6 | The graph's states, a model swapped, *Clone study*, its routing, *Outputs*, a pre-flight summary | Holds; partly for *Outputs* | WP8.28 | open |
