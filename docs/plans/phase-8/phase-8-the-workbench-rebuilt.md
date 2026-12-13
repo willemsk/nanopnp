@@ -2,7 +2,7 @@
 
 **Status: in progress. Delivered: WP8.01 to WP8.10. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
-delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Written by Fable 5.2 at high effort
+delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Written by Fable 5.2 at high effort
 (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
 Release: v0.9 (`v0.9.0`).**
 
@@ -120,9 +120,9 @@ WP8.13 a library change that moves a screen is made in both shells.
   variable evaluated by the library. Tier 1.
 - **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63; REV-267, REV-268, REV-273's point 1, REV-275's
   point 2, REV-7.18-1). Opens with its design round; then Analysis as a plugin.
-- **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1). The list of what it does, each line present or
-  dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with their
-  tests, and VER-78 is restated.
+- **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
+  present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
+  their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
 
 ### Phase 5's residuals, and the composer
 

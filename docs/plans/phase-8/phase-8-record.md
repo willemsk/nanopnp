@@ -294,3 +294,14 @@ the look's reference, and its row on a moved suite's verdict read:
 > Each moves one suite's tools into a plugin over its view-models, fixes the review items named, and ends with
 > the author's comparison digest (RUL-P8.3-5). A design wish from a digest is a review item for WP8.16. Until
 > WP8.13 a library change that moves a screen is made in both shells.
+
+## Amended 13 December 2026 (RUL-8.11-1)
+
+With `/np-plan wp 8.11`, the author ruled that a project's comparisons move into the results file when its results
+are first opened, so that today's workbench keeps its Comparison screen, the comparison item and `Project.runs`'
+three comparison methods until it leaves ([the record](../../../specification/history/wp8.11-the-results-file.md)).
+WP8.13's entry read:
+
+> - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1). The list of what it does, each line present or
+>   dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with their
+>   tests, and VER-78 is restated.
