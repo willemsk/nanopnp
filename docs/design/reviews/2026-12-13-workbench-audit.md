@@ -90,6 +90,40 @@ across light, dark, and compact modes:
 - **`[Small]` Biome CSS specificity warnings:** `uv run just web` currently logs 9
   `lint/style/noDescendingSpecificity` warnings in `web/src/frame/frame.css:1952-2099`.
 
+### Captured screens (`nanopnp gui --state solved`, `1440 × 900`)
+
+<details>
+<summary>View all 9 captured screenshots (Molecular, Meso, Continuum, Physics, Study, Dark Compact, Command Palette)</summary>
+
+**Molecular (`Prepare structure`, light)** — `"From this computer…"` overflows Properties; duplicated PQR note; blank 3D viewport:
+![Molecular Prepare structure in light mode](2026-12-13-workbench-audit/01-molecular-light.png)
+
+**Meso (`Density`, light)** — Large empty `Residues` panel (`0 rows`) and repeated `"stages 2 to 4"` note in narrow right strip:
+![Meso Density in light mode](2026-12-13-workbench-audit/02-meso-light.png)
+
+**Continuum (`Mesh`, light)** — `"Continuum"` clipped on ActivityBar; blue `(i)` on `Quality gate passed`; cramped `Mesh parts` rows; `Mesh quality` hidden in background tab:
+![Continuum Mesh in light mode](2026-12-13-workbench-audit/03-continuum-mesh-light.png)
+
+**Physics (`Equations`, light)** — Clean KaTeX equations beside tautological `"The study uses this model."` card and contradictory ON switches:
+![Physics Equations in light mode](2026-12-13-workbench-audit/04-physics-equations-light.png)
+
+**Physics (`Electrolyte`, light)** — Purple ON switches contradicting `none ▼` dropdowns, repeated warnings, and blank `0..2` right canvas:
+![Physics Electrolyte in light mode](2026-12-13-workbench-audit/05-physics-electrolyte-light.png)
+
+**Study (`Study setup`, light)** — Clean DAG above ~65% empty white space; checkboxless `Outputs` list:
+![Study Setup DAG in light mode](2026-12-13-workbench-audit/06-study-setup-light.png)
+
+**Study (`Runs`, light normal)** — Truncated `, charged-tube` tab titles; clipped `Conducta` and `3.14e-13 ≤`; overlapping rung labels:
+![Study Runs in light normal mode](2026-12-13-workbench-audit/07-study-runs-light.png)
+
+**Study (`Runs`, dark compact)** — Zero table truncation in compact mode, while Plotly stays white `#ffffff` under dynamic dark theme:
+![Study Runs in dark compact mode](2026-12-13-workbench-audit/08-study-runs-dark-compact.png)
+
+**Command Palette (`Ctrl+K`, light)** — `"Go to a suite"` clips past the bottom modal border; internal plumbing commands exposed:
+![Command Palette in light mode](2026-12-13-workbench-audit/10-palette-light.png)
+
+</details>
+
 ---
 
 ## 3. Shell, layout, and interaction fluency
