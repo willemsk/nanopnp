@@ -225,6 +225,11 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   a script or an assistant that drives the workbench, so every action SHALL be a named command; a view
   hosted in a Jupyter notebook; the desktop wrapper of its NOTE; the exchange of files with other tools;
   and 3D views with animation, which wait for a 3D case the library solves for a user (N4).
+- **Built in Phase 8, on the author's ask (RUL-P8.4-1, RUL-P8.4-10):** a Python console beside the workbench and
+  notebooks opened from it, each running in a process of its own and changing a project only through
+  `nanopnp.api`, the workbench following each file they change; a script that reproduces a view; the export of a
+  view's figure and data; and a structure fetched by its PDB ID from the RCSB databank, which the server alone
+  requests, on the user's command and only once the user has enabled it.
 
 The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's. The
 packaging NOTE's clause on the shipped renderer is the field viewer's, `webgui` under the LGPL, which

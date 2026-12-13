@@ -4,7 +4,7 @@ title: The workbench's layouts tuned across screen sizes and resolutions
 area: interface
 severity: low
 status: deferred
-ruling: 'a design wish from WP8.10''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1)'
+ruling: 'a design wish from WP8.10''s digest, a review item for WP8.16 (RUL-P8.3-5; RUL-8.04-1); moved by RUL-P8.4-11 to WP8.20'
 ---
 
 # REV-8.10-2: The workbench's layouts tuned across screen sizes and resolutions
@@ -21,3 +21,5 @@ shot at 1440 by 900, at 2560 by 1440 and, from WP8.10, once at 600 px, and no la
 **Deferred** to WP8.16: one pass over every suite's layouts at the sizes and the pixel densities a user meets, from
 a narrow page to a large screen, each shot and judged by the author on a digest; the stacking and the tabs stand
 until then.
+
+**Moved** (RUL-P8.4-11, 13 December 2026): WP8.20, the frame tightened and made robust, where the workbench audit of that day repeats it ([the ledger](../../plans/phase-8/audit-ledger.md)).

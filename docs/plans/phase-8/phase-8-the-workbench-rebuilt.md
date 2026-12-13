@@ -2,31 +2,32 @@
 
 **Status: in progress. Delivered: WP8.01 to WP8.11. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
-delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Written by Fable 5.2 at high effort
-(RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
-Release: v0.9 (`v0.9.0`).**
+delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
+(RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
+to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-12): WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18
+amended, by Opus 5.5 at `xhigh` effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
 
-**What changes.** The trial is done: the new foundation carried the hardest screen, and you chose how maps are
-drawn. The workbench is now rebuilt on it in sixteen steps. Three lay the foundations: the build and the plugin
-loader, the frame every suite sits in, and the shared views for maps, plots and the molecule. Five move the
-suites, each fixing its screens' known faults. Then come the results file, the tree of
-results, the removal of today's workbench, the structure's layers, speed, an audit of the whole, the guided
-route with the full guide, and the composer's tool. From the frame's step the workbench command opens the new
-one, growing suite by suite; today's stays one flag away until removed. The workbench then installs
-from a release's ready-made package, not the source. Others can write plugins from a guide page.
+**What changes.** The rebuilt workbench now holds every suite but the results. An audit on 13 December found a cramped
+frame, repetitive forms, a camera that resets, a mesh resent at every click and missing tools; you asked for all of it. Phase 8 now does so in ten more steps among the eight left. First the frame is
+tightened: a slim icon bar carries the tree's counts, the properties pane folds, a focus mode clears the screen, and a
+lost connection recovers. Better maps, plots and tables and undo for every edit follow,
+before the tree of results. After today's workbench leaves come plugins that can add suites, streamlines,
+experimental data and figure export, a Python console with notebooks, a second pass of each suite, sweep generators
+with a cluster script, then speed, the audit, the guided route and the composer.
 
-**Cost.** About 20 sessions, 70 to 130 agent hours and about 130 times you act: three design rounds, a verdict
-on each step's new screens, beside the old ones for a suite, and the merges. A user who installs from the
-source needs a build tool for the new workbench.
+**Cost.** About 17 more sessions: Phase 8 is now about 39 sessions, 155 to 285 agent hours and about 225 times you
+act, a verdict on each new step's screens among them. The release and validation move back by as much.
 
-**What could go wrong.** For about nine steps the default workbench lacks suites; the flag opens the complete
-one. A ruling at the tree's round could rework the frame. Outside plugins break while the interface settles;
-each is refused by name. The zoom on a graphics card may be unmeasurable by this test; the report says so.
+**What could go wrong.** The frame's step is large and may take three sessions. Each new step could slip and delay
+the release; any later step can be dropped by an amendment. The console and notebooks run your code beside the
+workbench, and change a project only through the library. The structure fetch reaches the internet only once you
+switch it on.
 
-**Your call.** Will you merge this plan, so the first step can be planned? *Recommendation:* yes, as reviewed;
-each later step stays yours to change.
+**Your call.** Will you merge this amendment, so the frame's step can be planned? *Recommendation:* yes, as
+reviewed; each step stays yours to change or drop.
 
 ## Context
 
@@ -54,10 +55,27 @@ True of the codebase today:
   `gui/web/states.py`, and `solved` for Analysis.
 - **The trial's interface is a page, not code**: `docs/design/trial/plugin-interface.md`, with its eight gaps.
 
-Risks: RSK-20, Lumino's maintainers, stays open; QR-13 and the close's audit hold RSK-15. Excluded: a remote or
-shared server, views in notebooks, a desktop application, a 3D case and a stable plugin interface, each when the
-author asks (RUL-P8.2-5 to RUL-P8.2-7; RUL-P8.3-6); the mutator, the sketcher and the analyte's forces, Phases 9
-to 11.
+True of the rebuilt workbench at the audit ([the audit](../../design/reviews/2026-12-13-workbench-audit.md), checked
+against the code at `b4703a0`; [the ledger](audit-ledger.md)):
+
+- **The left chrome takes 604 px**: `web/src/frame/frame.css`'s grid holds a 76 px suite bar, `store.ts`'s
+  `FRAME_DEFAULTS` 240 and 280 px panes, and a folded tree adds a 44 px strip (`App.tsx`).
+- **A mark on Continuum's mesh sends every triangle again**: `suites/continuum.py` `mesh` never passes `plane.py`'s
+  `mesh_held`, and `views/map/draw.ts` deletes no vtk.js object but the window, renderer and context.
+- **A molecule's camera resets at every look change**: `views/molecule/view.ts` `load` reads
+  `keepCamera: key === shownKey` before it sets `shownKey`.
+- **A plugin's server side is handed four things**, `project`, `topics`, `look` and `changed()`
+  (`gui/workbench/interface.py` `Context`), and eight lists name the suites and their kinds (`commands.ts`,
+  `Rail.tsx`, `io/project.py` and five more).
+- **A lost connection goes unsaid**: `platform/server.ts` handles no error or reopening of its event stream, and
+  `Opened.switch` (`gui/workbench/opened.py`) keeps one queue across projects without its lock.
+
+Risks: RSK-20, Lumino's maintainers, stays open, and no other dock is tried (RUL-P8.4-12); QR-13 and the close's
+audit hold RSK-15, which the audit's ten packages raise (RUL-P8.4-1). Excluded: a remote or shared server, views in
+notebooks, a desktop application, a 3D case and a stable plugin interface, each when the author asks (RUL-P8.2-5 to
+RUL-P8.2-7; RUL-P8.3-6); the mutator, the sketcher and the analyte's forces, Phases 9 to 11; the audit's multiscale
+workflow, its trajectory datasets, inverse design and a trial of Dockview, to
+[the project re-plan's input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1).
 
 ## Design decisions
 
@@ -74,6 +92,15 @@ to 11.
 | The plugin interface | Documented for others with a working example; may change until v1.0, each break listed | RUL-P8.3-6 |
 | Smoothness on a card | The drag gates at 33 ms, the zoom where an empty page meets 33 ms | RUL-P8.3-7 |
 | A repair | A library's own options, else a patch sent upstream | RUL-P8.2-9 |
+| The audit of 13 December | Every finding inside v1's scope, with the plugin interface opened, undo and redo, a console and notebooks; the multiscale workflow, inverse design and another dock to the project's re-plan | RUL-P8.4-1 |
+| Its packages | Ten new, WP8.20 to WP8.29, the frame and its robustness first and in one, in the order of *Work packages* | RUL-P8.4-2, RUL-P8.4-11 |
+| Undo | Every edit, in one history per project for the session | RUL-P8.4-3; WB-107 |
+| The frame | Wireframe A: a 52 px suite bar of icons carrying the folded tree's marks, a folding properties pane, a focus mode; a drawer from 768 to 960 px | RUL-P8.4-4 to RUL-P8.4-6; WB-103, WB-104 |
+| A chosen mark moved by clicks | A *Move* mode; a click on empty canvas deselects | RUL-P8.4-7; WB-105 |
+| Mesh's part sizes | One table, the groups its sub-headers | RUL-P8.4-8; WB-106 |
+| The averaged net charge against pH | Drawn in Phase 8 for display alone, its physics PHY-16 step 3's NOTE | RUL-P8.4-9 |
+| Reaching the internet | One fetch by PDB ID, off until the user enables it | RUL-P8.4-10; WB-109 |
+| The audit's corrections | Thirteen, each keeping a standing rule | RUL-P8.4-12 |
 
 ## Conventions established by earlier phases
 
@@ -86,7 +113,11 @@ to 11.
 
 ## Work packages
 
-Each is carried (`/np-carry wp <n>`), takes `v0.9.0-alpha.N` in merge order and is built in this order.
+Each is carried (`/np-carry wp <n>`) and takes `v0.9.0-alpha.N` in merge order. They are built in the order of the
+sections below (RUL-P8.4-11): WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to
+WP8.29, WP8.15 to WP8.18, and WP8.19 last; the packages added on 13 December keep the numbers from WP8.20 on. Every
+finding of the audit has its line in [the ledger](audit-ledger.md), which its package ticks and the close walks
+(criterion 14). A package that builds a screen ends with its digest (§8.4.4).
 
 ### Delivered
 
@@ -114,26 +145,126 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.10 — Study and the runs.** Delivered 12 December 2026, [the plan](wp8.10-study-and-the-runs.md). Live: the host's `app:show-tool` and `app:ask`, a write's `tool`, version 0; a run's place one count (RUL-8.10-6); a sweep's point a row of Runs of its own (RUL-8.10-7); REV-8.10-2 waits for WP8.16; REV-8.10-5, a nit of the review of the second fix, is open (accepted unless a long sweep is slow).
 - **WP8.11 — The results file.** Delivered 13 December 2026, [the plan](wp8.11-the-results-file.md). Live: `results.yaml` under `nanopnp/results/v0.9` and `Project.results`, which WP8.12's tree reads and extends, each new key with a default; a project's comparisons move at the first read of its results, and today's Comparison screen stays until WP8.13 (RUL-8.11-1); `ProjectRuns.newest_first` is the one rule of a study's newest run; a write moves no comparison.
 
+### The frame and the views, again (from the audit)
+
+- **WP8.20 — The frame tightened and made robust** (QR-16; WB-13, WB-22, WB-65, WB-68, WB-73, WB-103, WB-104;
+  REV-8.07-2, REV-8.10-2; RUL-P8.2-9; RUL-P8.4-4 to RUL-P8.4-6, RUL-P8.4-11). Wireframe A: the 52 px suite bar of
+  icons, the folded models tree's counts and states on them and a folded results tree hidden; the properties pane
+  folding; one breadcrumb head; a sticky footer with the tool's verdict and its primary action; *Focus*
+  (Ctrl+Shift+F); a view area of at least 420 px, and Wireframe A's widths at 1280 px; `frame.css`'s sizes on the
+  density and spacing tokens, its nine lint warnings gone; the drawer from 768 to 960 px. The frame's faults: the
+  palette's internal commands hidden, its areas and its clipping fixed, a setting found by its keywords; a tab's
+  model named only when two models are open; a passed gate in the `ok` tone; the eight form and chrome faults of the
+  audit's §3.3; a number typed in scientific notation or with its unit, read by the server; a model's creation,
+  clone, rename and deletion in the tree; the dock's close-view (Ctrl+Alt+W), next group and tab-bar actions, its
+  patches of Lumino cut (RUL-P8.2-9). Its robustness: the event stream's loss said, and every topic read again on its
+  return; each read guarded by its generation, one read per write, the tree's states in one request a suite, the
+  frame's problem walks run once an edit; `Opened.switch` locked and the queue kept per project (REV-8.07-2); the
+  bottom panel's progress bars, its several jobs, *Clear finished*, *Cancel all* and *Retry*, and a log virtualised,
+  searched and copied. Criterion 15, and the audit marks on every screen (criterion 4). Two to three sessions.
+- **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106; REV-8.06-2, REV-8.07-1; QR-13; C3;
+  RUL-P8.4-7, RUL-P8.4-8). `views:map`: the value under the pointer and a ruler's Δr, Δz and distance, each read
+  from the server; the palette, the range and a log or symmetric-log scale on every layer (REV-8.07-1); a pan by the
+  middle button; a legend as wide as its text; *Move* (WB-105). `views:plot`: zoom, pan and reset, drawn for approval
+  and built (WB-85; REV-8.06-2), a legend entry that hides or isolates its series, and a test that pins its redraw on
+  a change of theme. `views:table`: sorting, tabular figures, the scroll kept over a read, sub-header rows (WB-106).
+  `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
+  and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: an empty strip
+  hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* on its strip.
+  C3 extends to a hover value; criterion 16's camera.
+- **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
+  served write, an item's creation, rename and deletion, and an outline's edit, Meso's own history merged into it;
+  Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu and the palette; a reset with no dialog; an undone value
+  marks its builds stale. Criterion 17.
+
 ### The results, and today's shell
 
-- **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63; REV-267, REV-268, REV-273's point 1, REV-275's
-  point 2, REV-7.18-1). Opens with its design round; then Analysis as a plugin.
+- **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63, WB-103; REV-267, REV-268, REV-273's point 1, REV-275's
+  point 2, REV-7.18-1, REV-8.09-1; RUL-P8.4-4). Opens with its design round, the audit's Wireframe B and its
+  grouping of *Data* among the boards; then Analysis as a plugin: *Data* grouped by the shown run, the project's runs
+  and sweeps, comparisons and revolutions (REV-273's point 1, at the round); a plot group for every output a run
+  registers (WB-62); arrows, and the revolution with a quarter cut away (WB-56); axial and radial cuts; a sweep
+  scrubber on a locked scale; a comparison mirrored, side by side or as a difference, named by what differs (WB-63);
+  a current–voltage plot that never joins unrelated runs into one line. A folded results tree hides (WB-103).
 - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
   present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
   their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
 
-### Phase 5's residuals, and the composer
+### The platform and the results extended (from the audit)
 
-- **WP8.14 — The structure's layers** (WB-49; REV-240's variation view, REV-243, REV-265, REV-274's points 1
-  and 3).
+- **WP8.23 — The plugin interface opened** (RUL-P8.2-5, RUL-P8.3-6; K9, K10; RUL-P8.4-1). Suites, item kinds, their
+  icons and their tree actions registered through `Registrar.workbench_plugin`, in place of the eight lists that name
+  them in `web/src/frame/` and `io/project.py`; a plugin's server side handed the queue's cancellable jobs, a stream
+  of its own, multipart uploads in place of base64, and doors to Settings and the glossary; the bottom panel's tabs,
+  the title bar's and context menus, an event bus between views, a view's own tab title, and the form's slider,
+  range, multi-select, code and colour fields open to plugins; `Command.group`'s `view` served or removed. Each
+  break listed in `CHANGELOG.md` with its migration, the guide's page and `examples/plugin/` with it. Criterion 19.
+- **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
+  its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
+  cut between two points; averages and integrals over a cross-section, the current through it among them; sets of
+  runs overlaid on a cut or a sweep's plot; the relative difference beside the absolute and the mirrored; a strip of
+  the quantities' differences; experimental datasets in `results.yaml`, a CSV's columns mapped with their units and
+  error bars, and their residuals. Then their screens, and the export: a figure as SVG, PDF or PNG at 300 or 600 dpi,
+  on white at a journal's 85 or 175 mm, with the manifest's hashes; the data as CSV, NPZ or VTU. Each new key of
+  `results.yaml` has its default (RUL-8.11-1's rule for the file).
+- **WP8.25 — Python beside the workbench** (WB-10, WB-108; ADR-004's NOTE; CON-09; RUL-P8.4-1). *Copy Python*, a
+  `nanopnp.api` script that reproduces the shown view; *Open in Marimo*, a reactive notebook in the project's
+  `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that
+  publishes a changed file's topics; a console docked in the bottom panel through WP8.23's tabs. The console's and a
+  notebook's code run in processes of their own and change a project only through `nanopnp.api`. Criterion 20.
+
+### Each suite's second pass, Phase 5's residuals, and the composer
+
+- **WP8.14 — The structure's layers and Molecular's second pass** (WB-49, WB-109; FR-37, FR-38, FR-43's display;
+  REV-240's variation view, REV-243, REV-265, REV-274's points 1 and 3; RUL-P8.4-9, RUL-P8.4-10). The structure's
+  layers; Prepare's view following its draft (REV-243); a `.pdb.gz` or `.cif.gz` read and any other `.gz` refused;
+  the trajectory's file picker, and a scrubber in Ensemble with the frames' RMSD from the library; Charge edit's
+  residue found by typing, with the change of the net charge across the copies from the library; Protonation's pKa
+  spread over the frames and the averaged net charge against pH (PHY-16 step 3's NOTE; criterion 18), each step
+  leading to its residue in Charge edit; a drop zone on an empty molecule; the fetch by PDB ID, the library and the
+  command line first, off until enabled (WB-109); a pane's read that writes no state; the audit's wording.
+- **WP8.26 — Meso's outline editor and charge probe** (WB-49, WB-95, WB-105, WB-107; RUL-P8.4-7). The outline:
+  Ctrl+Z through WP8.22's history; *Move*; box and span selection; smoothing, and a snap to the isocontour or an
+  axis, both the library's; a table of the vertices to copy and paste; *Zoom to* the constriction or a failed check;
+  vertex marks scaled with the zoom; the vertex tools apart from *Save* and *Discard*. Charge map: a probe with the
+  local charge density and its ranked residues from the library; the molecule's camera on a picked residue; the
+  isolevel's preview contour, drawn by the server. The faults: overlay's Reset, a probe placed at negative r kept
+  where it was placed, the deployed charge's progress and *Cancel*; the audit's wording. REV-8.05-2's constraint
+  solver stays Phase 10's.
+- **WP8.27 — Continuum and Physics, a second pass** (WB-41, WB-42, WB-87, WB-88, WB-106; CON-10; PHY-10;
+  FR-45; RUL-P8.4-8). Continuum: *Mesh quality* beside *Mesh*, its histogram whatever the colouring, a bar that picks
+  its elements, the ten worst elements with *Zoom to* each, a wireframe switch; Region's grip for the membrane's
+  centre, *Fit region*, a grip's label and value agreeing, a picked domain highlighted; *Mesh parts* one table
+  (WB-106); whether `gmsh` is installed (CON-10); the audit's wording. Physics: the electrolyte's parameter file
+  chosen, or cloned and edited, its species' parameters summarised, and presets; a control the model does not read
+  muted, REV-249's mark of a new model staying WP8.17's; the wall factor drawn before a concentration is typed (PHY-10); a click on a boundary or a solid
+  domain of *Conditions* opening its value; *Variable names* kept on an unrelated error, with units and suffixes; the
+  redundant note gone; one-sided bounds and more units in *Exposing*; picks kept per tab; a term with no verifying
+  case marked unverified on *Equations* (`docs/design/kernel.md`; FR-45).
+- **WP8.28 — Study's runs and graph** (WB-98, WB-99, WB-102; REV-8.10-5; RUL-8.10-7). *Runs* filtered, sorted and
+  virtualised, a sweep's points under its foldable row, each still listed (RUL-8.10-7); an ended point's cells kept
+  by its record's time (REV-8.10-5); sweeps found on disk after a restart; repaints throttled and the live region
+  quiet; *Cancel sweep*, *Retry failed*, a manifest's inspector and *Diff two runs*. The graph: each box's state and
+  overrides, a model swapped in place, *Clone study*, the physics edge routed clear, *Outputs* as checkboxes in two
+  columns, and a pre-flight summary under it.
+- **WP8.29 — The sweep's generators and the cluster script** (FR-25, FR-39; CON-07; RUL-P8.4-12). Library and
+  command line first: linear, logarithmic and symmetric steps; Latin hypercube and Sobol samples, each with its seed
+  in the sweep file (criterion 18); a CSV of points through `Axis.assignments`; the axis's origin, the workers and
+  each point's warm start shown; a wall-time estimate from the project's run times; a command that writes a Slurm or
+  shell array over `nanopnp sweep run --index`, with no scheduler dependency. Then Sweep's form.
 - **WP8.15 — The performance package** (WB-23; REV-258; RUL-P8.3-7). The speed marks on every (r, z) view; the
-  server's cold reads; on the T4, the control, then the map and the charge map's redraw.
-- **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5). The audit marks on the whole
-  workbench; the wording; the digests' wishes.
-- **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's
-  points 1 and 2, REV-249; AW3).
-- **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first,
-  with its Tier 1 test.
+  server's cold reads; on the T4, the control, then the map and the charge map's redraw. From the audit: the mesh
+  sent once and a map's marks on a topic of their own (criterion 16), every vtk.js object deleted, the grid drawn as
+  a texture, no array made per triangle, a hidden suite's graphics contexts released, the molecule's text kept by
+  its hash and frame, and Meso's pick and probe sending no grid.
+- **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3). The audit
+  marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
+  (criterion 14).
+- **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's points 1
+  and 2, REV-249, REV-8.08-1, REV-8.08-3; AW3). From the audit: an empty or unbuilt state with its next action in every
+  suite, and the route led for an experimental user first.
+- **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first, with its
+  Tier 1 test. From the audit: *Equations*' terms as chips that show and switch a term and lead to its slot.
 
 ### WP8.19 — The close
 
@@ -153,13 +284,18 @@ report, folds the notes and sets the release; its pull request is a draft until 
 | 6 | REV-262's two questions | **Settled by the author, 8 December 2026** (RUL-8.06-2, RUL-8.06-3) |
 | 7 | The composer's tool, its screens and what it may compose | The author, at WP8.18's design round |
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
+| 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch and the corrections | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-12) |
+| 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | The author, at WP8.12's design round, with decision 4 |
+| 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
+| 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The next `/np-plan project`, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) |
 
 ## What the author supplies
 
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | Verdicts at three design rounds (AJ8) | WP8.04, WP8.12, WP8.18 | The package waits |
-| A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14, WP8.16 to WP8.18 | The package waits |
+| A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14, WP8.16 to WP8.18, WP8.20 to WP8.29 | The package waits |
+| A measured current–voltage file, if the author wants one beside the paper's measured currents already kept | WP8.24 | The paper's measured currents serve, and a made-up file tests the residuals |
 | A ruling on each thing today's shell does that the rebuilt one lacks | WP8.13 | Today's shell stays |
 | The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | WP8.15 | The software marks gate alone; the card's measure is carried (REV-258) |
 | Merges | Each package | It waits |
@@ -176,6 +312,11 @@ uv run just docs
 | WP8.03 | 1 | The loader's kept test (K9, K10) |
 | WP8.04 to WP8.13 | 1 | VER-78 on each workbench; FR-32's tests (WP8.11, WP8.12) |
 | WP8.17, WP8.18 | 1 | FR-36's smoke test; FR-40's content hash |
+| WP8.20 to WP8.29 | 1 | VER-78 on the rebuilt workbench; each package's own claims |
+| WP8.22 | 1 | An undone edit restores the files (criterion 17) |
+| WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
+| WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
+| WP8.25 | 1 | A change from the console or a notebook reaches the workbench (criterion 20) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -219,6 +360,28 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 12. **The guide is whole**: each suite, the route, the composer, the install and the plugin page, in the strict
     build (VER-45).
 13. **Tiers 1 and 2 pass on Linux, macOS and Windows** on the close's own run (AY4).
+14. **The audit is folded in** (RUL-P8.4-1): each finding of [the ledger](audit-ledger.md) is fixed in its package or
+    dropped by the author's ruling, walked by review at WP8.16 and at the close. A line still open is carried as a
+    review item on the author's word.
+15. **The views get the width** (WB-103): at 1280 × 800, with the tree and properties at their default widths, the
+    view area is at least 760 px wide (676 px at the audit), and at least 1,200 px in focus mode, measured by
+    `render_workbench.py --kit` on `frame.states.json` (WP8.20). Predicted: 802 px and 1,228 px.
+16. **A mark moves without the mesh**: a probe, a cut or a pick on Continuum's mesh of 100,000 triangles sends no
+    triangle again, by the bytes of its reads (WP8.15); a molecule keeps its camera through a change of its look, by a
+    kept test (WP8.21). Predicted: both pass once the mesh is held and the camera's key is read after it is set.
+17. **Undo restores**: an undone edit restores a project's files byte for byte, and a redone one restores the edit,
+    Tier 1 (WP8.22). Predicted: passes.
+18. **Each new library number is tested**, Tier 1: streamlines of an analytic axisymmetric flow within 10⁻⁶,
+    relative, of its closed form, the integrator's tolerance set below it (WP8.24); the current through every
+    cross-section equal to the run's within the tolerance of the library's conservation check (WP8.24); residuals
+    against a made-up dataset within 10⁻¹² of their hand values, as C3's exact reads (WP8.24); the averaged net
+    charge against pH within 10⁻¹² of PHY-16 step 3's NOTE, each group's fraction rounding to the solve's charge
+    (WP8.14); a sampled sweep planned again identically from its seed (WP8.29). Predicted: each passes; a miss of the
+    streamlines is fixed in the integrator, not argued.
+19. **The plugin interface is open**: a plugin built apart adds a suite, an item kind, a bottom-panel tab and a queue
+    job, by the kept test on `examples/plugin/` (K9, K10) (WP8.23). Predicted: passes.
+20. **Python reaches the workbench through the library**: a change made in the console or a notebook goes through
+    `nanopnp.api` and the workbench shows it, Tier 1 (WP8.25). Predicted: passes.
 
 ## End-of-phase report
 
@@ -233,5 +396,7 @@ The close fills it, each number run again on its own tree by the kept scripts:
 - the front end's hand-written lines, the host's and each plugin's, each built size and the wheel's;
 - the plugin interface's version and its breaks since WP8.03;
 - the author's verdicts: the three design rounds, the five comparison digests and the other screens' digests;
+- the audit's ledger: each finding fixed, dropped or carried, with its package or ruling;
+- criteria 14 to 20, each with its number, machine and test;
 - the platform legs' tests and times;
 - the phase's cost, from the pull requests' **Measured** lines, against the estimate.

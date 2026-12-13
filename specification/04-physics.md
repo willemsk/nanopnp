@@ -311,6 +311,23 @@ ensemble is measured at Tier 3 rather than accommodated.
 NOTE (PHY-16 step 3): protonation runs per frame before the density (validated default
 `geometry.density.atoms: protonated`); the tool-level contract is §5.2's NOTEs on stage 7.
 
+NOTE (PHY-16 step 3, the averaged net charge against pH, a display; FR-43; RUL-P8.4-9): for a frame `f`
+whose step 3 set each titratable group `g` from its PROPKA pKa `pK_{g,f}` at the case's pH `pH₀`, the
+averaged net charge at a pH, in units of e, is
+
+`Q̄_f(pH) = Q_f^fix + Σ_{g ∈ B} 1/(1 + 10^(pH − pK_{g,f})) − Σ_{g ∈ A} 1/(1 + 10^(pK_{g,f} − pH))`,
+
+with `A` and `B` the frame's groups of PROPKA's acid and base types (`charge/protonation.py`'s
+`ACID_GROUPS` and `BASE_GROUPS`), less every group whose state the user pinned or whose charge an edit
+changed (FR-38). Each group titrates independently, its pKa held at the frame's value. The charge of
+the frame's other atoms and of the groups left out is
+`Q_f^fix = Q_net,f − Σ_{g ∈ B} [pH₀ < pK_{g,f}] + Σ_{g ∈ A} [pH₀ ≥ pK_{g,f}]`, with `[·]` one where its
+condition holds and zero elsewhere. Rounding each group's fraction to its nearer state, an acid at
+`pH = pK` to its charged state and a base to its neutral one, gives the whole charges step 3 assigns, so
+`Q̄_f(pH₀)` and `Q_net,f` differ by the groups' fractional parts alone. The workbench draws `Q̄_f` for each
+frame, with the frames' mean and range, and marks `Q_net,f` at `pH₀`. No solve reads `Q̄_f`: step 3's
+whole charges stand until FR-43's switch.
+
 NOTE (PHY-16 steps 4–6, the deposition as run; WP28): the closed form of
 step 5 SHALL be evaluated on the export lattice of step 6, whose spacing is
 `charge.smearing.grid_spacing_nm` and which carries a node on `r = 0`. Each atom's kernel is cut
