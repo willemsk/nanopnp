@@ -19,9 +19,8 @@ the tree of results, the next step, reads the file.
 **What could go wrong.** The tree's design round may reshape how the file lists runs; the file holds only what is
 already ruled, and the next step adds to it. A move of comparisons is one way.
 
-**Your call.** The merge. The review fixed eleven of fifteen findings; three are left for you (REV-8.11-1 to
-REV-8.11-3), and one was refuted. *Recommendation:* merge once the checks pass, then pull in REV-8.11-1 (which runs a
-followed entry may take) with WP8.12.
+**Your call.** The merge. The review fixed eleven of fifteen findings and one was refuted; the three left for you
+(REV-8.11-1 to REV-8.11-3) were pulled in and fixed. *Recommendation:* merge once the checks pass.
 
 ## Position
 
@@ -43,6 +42,6 @@ followed entry may take) with WP8.12.
 - **WP8.11, the results file, is built** ([its plan](wp8.11-the-results-file.md);
   [RUL-8.11-1](../../../specification/history/wp8.11-the-results-file.md)): `Project.results` over `results.yaml`,
   VER-109 passing, the comparisons moved at the results' first read.
-  [The review](../../code_reviews/wp8.11.md) fixed eleven findings; REV-8.11-1 to REV-8.11-3 are open.
+  [The review](../../code_reviews/wp8.11.md) fixed eleven findings; REV-8.11-1 to REV-8.11-3 were pulled in and are fixed.
 - **Next:** the merge of WP8.11's pull request (#850) once CI is green; then `/np-plan wp 8.12`.
-- **Waiting on the author:** the merge, and REV-8.11-1 and REV-8.11-2, which move §5.3.5's sentences.
+- **Waiting on the author:** the merge.
