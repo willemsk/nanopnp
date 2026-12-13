@@ -1,8 +1,18 @@
 # WP8.11 — The results file
 
-**Status: planned, not started.** Drafted and grounded at `4b3976d` on 13 December 2026 by Fable 5.2 at high
-effort; finished on the author's answer at `815cc23` the same day by the same helper, resumed. Lanes where they pay,
-by the author: serial (D8).
+**Status: delivered, 13 December 2026.** Drafted and grounded at `4b3976d` on 13 December 2026 by Fable 5.2 at high
+effort; finished on the author's answer at `815cc23` the same day by the same helper, resumed; built the same day by
+an Opus 5.5 helper at high effort. Lanes where they pay, by the author: serial (D8).
+
+**Delivered.** `io/results.py` types `results.yaml` under `nanopnp/results/v0.9` (D1); `Project.results`
+(`ProjectResults`) reads, writes, resolves each entry's runs, lists the results' own problems and evaluates the file's
+definitions over a run, one a run refuses named while the others evaluate (D2, D5, D6). A project's comparisons move
+into the file at the first read of its results, never at its opening (D3, D4; RUL-8.11-1); a new project has no
+`comparisons/` folder. `ProjectRuns.newest_first` is the one rule of a study's newest run, called by both shells.
+VER-109 (a) to (d) pass in `tests/tier1/test_project_results.py`; the export test of `tests/tier1/test_project.py`
+holds the copy's `results.yaml` byte-equal. Records: §5.3.5 and §3.1's NOTE; the guide's *A project's results file*;
+`changelog.d/wp8.11.md`; REV-268 built in part. Live: WP8.12 adds the tree's other plot types to the file, each new
+key with a default; WP8.13 removes the comparison item.
 
 Inherits the Phase 8 plan's entry, [WP7.05's definitions over a run](../phase-7/wp7.05-the-definitions.md),
 [WP7.03's run record](../phase-7/wp7.03-the-run-record-and-the-quantity-catalogue.md) and
@@ -194,6 +204,10 @@ definition's name) and `message`. `ProjectResults(folder: ProjectFolder, runs: P
   None; a `ResultsFormatError` is raised as `ProjectError` with its `file`. Nothing is written by a read that
   moves nothing.
 - `write(file: ResultsFile) -> Path`: `read()` first, so a refused file raises before anything is written.
+
+> **Outcome — a write checks and does not move.** `write` reads the file held without the move of item 3: a file
+> built whole and written after a comparison was made would otherwise take the comparison in and drop it, its file
+> removed. A comparison waiting is read in at the next `read`; VER-109 (d) holds either way. §5.3.5 says so.
 - `runs_of(id) -> tuple[Path, ...]`, absolute: a run entry's `root / run`, or the first of
   `runs.newest_first(study)`, none where the study has no run; a sweep's members that hold a `directory`, joined
   to the sweep's folder where relative; a comparison's two; a revolution's `runs_of(of)`. An id the file lacks

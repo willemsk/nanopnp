@@ -316,3 +316,59 @@ for path in run.export():
 By default files are written to `<run>/export` (pass a target directory to write elsewhere, and
 `store=` if the run used a non-default store). See [Exported fields](outputs.md#exported-fields)
 for details on formats and attributes.
+
+## A project's results file {#a-projects-results-file}
+
+A workbench project keeps what you look at in its results in one readable file, `results.yaml`, beside
+the project file. It lists the data you show (a run, which can follow its study's newest run, a sweep's
+runs, two runs compared, or a run revolved about the axis), your own constants and expressions, probes,
+cuts, the quantities listed in order, and the map groups drawn. It holds no physics. Read and write it
+through `Project.results`:
+
+```python
+import numpy as np
+
+from nanopnp import Project
+from nanopnp.io.results import ComparisonNode, MapGroup, ResultsFile, RunNode
+from nanopnp.io.variables import Variable
+
+project = Project.open("my-project")
+first, second = project.runs.newest_first("charged-tube")[:2]
+pair = tuple(run.relative_to(project.root).as_posix() for run in (first, second))
+project.results.write(
+    ResultsFile(
+        data=[
+            RunNode(id="shown", study="charged-tube"),
+            ComparisonNode(id="two-biases", runs=pair),
+        ],
+        plot_groups=[MapGroup(id="two-biases", data="two-biases", view="mirrored")],
+    )
+)
+project.results.set_definition("k", Variable(value=2.0, unit="1/nm"))
+project.results.set_definition("scaled", Variable(expression="c_Na*k*r", unit="mol/m^3"))
+
+r_nm, z_nm = np.linspace(0.0, 2.0, 50), np.zeros(50)
+[shown] = project.results.values("shown", "scaled", r_nm, z_nm)
+before, after = project.results.values("two-biases", "scaled", r_nm, z_nm)
+print(project.results.problems())
+```
+
+- `RunNode` without `run=` follows the study's newest run; name a run's folder, relative to the
+  project, to keep one.
+- `set_definition` checks the name, the unit and the expression's grammar before it writes the file;
+  pass `None` to remove a definition. Expressions follow the rules of
+  [custom field expressions](#custom-field-expressions-rundata).
+- `values` evaluates a definition at your points for each run of an entry, one array per run. Over two
+  runs compared, the second run is read under the first run's field names.
+- `definitions(run)` returns the checked definitions over one run and the definitions that run cannot
+  evaluate, each with its reason. One a run refuses, such as an expression naming a species the run
+  does not hold, is reported by name while the others still evaluate.
+- `problems()` lists each entry whose run cannot be read by this version and each sweep entry whose
+  folder is gone; these never stop the project from opening.
+
+The first time a project's results are read, any comparisons saved by the classic workbench's
+Comparison screen move into the file, each as a comparison entry and a map group with its runs,
+quantity, view, colour map and range, and their files are removed. Opening a project moves nothing,
+and writing the file moves nothing either, so a file you build whole never drops a comparison waiting
+to move. A results file of another version is never written over: each call raises an error naming
+the file, and the project still opens. Exporting a project copies `results.yaml` unchanged.

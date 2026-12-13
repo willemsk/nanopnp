@@ -231,7 +231,9 @@ another dimension and a base with a unit under an exponent that varies SHALL be 
 definition. The evaluation, at the located points of the run's fields (the NOTE above), refuses nothing:
 a point where an operation has no finite value, or where a field it reads has none, reads NaN, and the
 result is in the declared unit. The library's list holds the Faraday constant `F`, the flow speed, the
-space charge `F Σ z_i c_i` and the size of each species' current density (RUL-7.05-2).
+space charge `F Σ z_i c_i` and the size of each species' current density (RUL-7.05-2). A definition of a
+project's results file (§5.3.5) is checked over each run with the definitions it reads, directly or through another:
+one a run refuses, and each that reads it, is a problem of that run alone, naming it, and the others are evaluated.
 
 A species' current density is sampled with the run's fields: `z_i F` times the flux of PHY-04 as the
 residual's own bracket assembles it (QR-13), every term in force in it, set at the nodes of the

@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.10. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.11. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Written by Fable 5.2 at high effort
 (RUL-P8.1-1 to RUL-P8.1-9; RUL-P8.2-1 to RUL-P8.2-14).
@@ -112,12 +112,10 @@ today's is no fault of the move for that alone, and a poorly designed part of to
 WP8.13 a library change that moves a screen is made in both shells.
 
 - **WP8.10 — Study and the runs.** Delivered 12 December 2026, [the plan](wp8.10-study-and-the-runs.md). Live: the host's `app:show-tool` and `app:ask`, a write's `tool`, version 0; a run's place one count (RUL-8.10-6); a sweep's point a row of Runs of its own (RUL-8.10-7); REV-8.10-2 waits for WP8.16; REV-8.10-5, a nit of the review of the second fix, is open (accepted unless a long sweep is slow).
+- **WP8.11 — The results file.** Delivered 13 December 2026, [the plan](wp8.11-the-results-file.md). Live: `results.yaml` under `nanopnp/results/v0.9` and `Project.results`, which WP8.12's tree reads and extends, each new key with a default; a project's comparisons move at the first read of its results, and today's Comparison screen stays until WP8.13 (RUL-8.11-1); `ProjectRuns.newest_first` is the one rule of a study's newest run; a write moves no comparison.
 
 ### The results, and today's shell
 
-- **WP8.11 — The results file** (FR-32; §5.3.5; WB-58, WB-60; REV-268; RUL-P7.1-1). A library package:
-  `results.yaml`, `nanopnp/results/v0.9`, and its facade; a project's `comparisons/` read once; a definition's
-  variable evaluated by the library. Tier 1.
 - **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63; REV-267, REV-268, REV-273's point 1, REV-275's
   point 2, REV-7.18-1). Opens with its design round; then Analysis as a plugin.
 - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
