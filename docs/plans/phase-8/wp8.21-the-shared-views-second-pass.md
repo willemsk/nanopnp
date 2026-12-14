@@ -1,6 +1,6 @@
 # WP8.21 — The shared views' second pass
 
-**Status: in progress, items 1 to 10 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: in progress, items 1 to 12 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
@@ -307,9 +307,16 @@ gallery; each lane's helpers stay in its own test file.
   > **Outcome — no conflict.** From the fan-out to each lane's last commit: lane A 27 minutes, lane B 61, against
   > D12's 780 minutes serial and 585 in lanes.
 - [x] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. The measures (D11): `views.states.json`, `exact.py`, a `RUN`, K4's walk, a miss fixed or put to the author
+- [x] 12. The measures (D11): `views.states.json`, `exact.py`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.21.json` holds them and the land's push gate and
   `test_gui_views_linked.py` pass. **Executor:** main
+
+  > **Outcome — every mark met, two faults fixed and one measure corrected.** The `RUN` at `07a1eedc` met K1, K2,
+  > C1 to C3, K7 and P1 to P3; C3's hover compares the map's value at each of 20 points with `field_at`, relative
+  > error 0. K3 missed in Molecular and Study, a sorting head's button left half outside its scrolled table by
+  > Chromium, and K4's walk found a copy's *Copied* said only in the hidden tooltip; both fixed at `2cedc60c`. K11
+  > counted a strip's separators as the dock's, which the kit no longer does. One look, an inverted colour range
+  > taken as typed, goes to the digest ([the walk](../../design/audit/wp8.21-criteria.md)).
 - [ ] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
