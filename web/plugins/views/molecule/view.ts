@@ -4,11 +4,17 @@
 // or its files' names changed. Arrows turn the molecule 10°, Shift and the arrows pan, + and - zoom, 0
 // fits; the strip's buttons do the same. The scene's residues `picked` are drawn selected, a residue
 // clicked is written with its key, the scene's bar and its key stand under the canvas, and its switches
-// are toggle buttons of a second strip, each press written and drawn as the scene read back says.
+// are toggle buttons at the end of the strip, each press written and drawn as the scene read back says.
+// The camera stays where it is while the scene's `framing`, and the camera its document places, do not change,
+// and stands where the document says once either does.
+// *Front*, *Top (cis)* and *Bottom (trans)* look along the scene's `axis`; *Link* pins the view, and
+// pinned molecules share the camera moved in any (WB-06); *Save PNG* saves the canvas as shown (WB-112).
+// A scene with no structure says its `empty` sentence in place of the canvas.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout, strip } from "../chrome";
+import { isPinned, moved, pin, unpin } from "../cameras";
+import { fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -28,7 +34,14 @@ interface Stream<T> {
 }
 
 interface Canvas3D {
-  camera: { getSnapshot(): CameraSnapshot; setState(snapshot: CameraSnapshot, durationMs?: number): void };
+  /**
+   * Commit the scene's changes, at once where `isSynchronous`. Mol* fits a camera reset asked for only here, so a
+   * reset asked for stands until the next commit.
+   */
+  commit(isSynchronous?: boolean): void;
+  camera: { getSnapshot(): CameraSnapshot; setState(snapshot: Partial<CameraSnapshot>, durationMs?: number): void };
+  props: { camera: { mode: "perspective" | "orthographic"; manualReset?: boolean }; sceneRadiusFactor?: number };
+  boundingSphere: { radius: number };
   identify(target: [number, number]): { id: unknown } | undefined;
   getLoci(id: unknown): { loci: unknown };
   didDraw: Stream<unknown>;
@@ -75,7 +88,9 @@ interface Viewer {
         hover: Stream<{ current: { loci: unknown } }>;
       };
     };
+    helpers: { viewportScreenshot?: { getImageDataUri(): Promise<string> } };
     managers: {
+      camera: { focusLoci(loci: unknown, options?: { durationMs?: number }): void };
       structure: {
         selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
         hierarchy: { current: { structures: { cell: { obj?: { data: unknown } } }[] } };
@@ -152,6 +167,12 @@ const RULES = `
 .np-views-molecule-swatch {
   width: 10px; height: 10px; border: 1px solid var(--canvas-plot-ink); border-radius: 2px;
 }
+/* A scene with no structure says so in place of the canvas. */
+.np-views-molecule-empty {
+  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: var(--pad);
+  color: var(--muted); text-align: center; background: var(--panel);
+}
+.np-views-molecule-empty[hidden] { display: none; }
 `;
 
 /** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
@@ -160,6 +181,22 @@ const FRONT_A = 1.0;
 const FRONT_GRID = 17;
 
 let canvasesSeen = 0;
+
+/** A camera in figures to a millionth of an ångström: two views whose cameras say the same stand alike. */
+const cameraKey = (camera: CameraSnapshot): string =>
+  [...Array.from(camera.position), ...Array.from(camera.target), ...Array.from(camera.up)]
+    .map((value) => value.toFixed(6))
+    .join(",");
+
+/** A data address's bytes as a blob, decoded from base64. */
+function blobOf(address: string): Blob {
+  const comma = address.indexOf(",");
+  const type = address.slice("data:".length, comma).split(";")[0] || "image/png";
+  const text = atob(address.slice(comma + 1));
+  const bytes = new Uint8Array(text.length);
+  for (let k = 0; k < text.length; k += 1) bytes[k] = text.charCodeAt(k);
+  return new Blob([bytes], { type });
+}
 
 const vec = (value: ArrayLike<number>): Vec3 => [value[0], value[1], value[2]];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -188,6 +225,21 @@ function swapped(document: unknown, addresses: Map<string, string>): unknown {
     return Object.fromEntries(Object.entries(document).map(([key, value]) => [key, swapped(value, addresses)]));
   }
   return document;
+}
+
+/** The document's own camera, its first `camera` node's parameters, or null where it names none. */
+function cameraOf(document: unknown): unknown {
+  if (Array.isArray(document)) {
+    for (const each of document) {
+      const found = cameraOf(each);
+      if (found !== null) return found;
+    }
+    return null;
+  }
+  if (!document || typeof document !== "object") return null;
+  const node = document as { kind?: unknown; params?: unknown; children?: unknown; root?: unknown };
+  if (node.kind === "camera") return node.params ?? null;
+  return cameraOf(node.children ?? node.root ?? null);
 }
 
 const once = <T>(stream: Stream<T>, test: (value: T) => boolean): Promise<void> =>
@@ -224,7 +276,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const host = document.createElement("div");
   host.className = "np-views-molecule-viewer";
   holder.append(host);
-  body.append(holder);
+  // What the view says in place of the canvas where the scene has no structure.
+  const empty = document.createElement("p");
+  empty.className = "np-views-molecule-empty";
+  empty.dataset.empty = "";
+  empty.hidden = true;
+  body.append(holder, empty);
 
   rules("molecule", RULES);
   sheet(workbench.plugin.asset("molstar/molstar.css"));
@@ -245,6 +302,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let canvasCreated = 0;
   let viewer: Viewer | null = null;
   let shownKey: string | null = null;
+  // The camera is kept while this is unchanged: the scene's framing, else its files' names.
+  let shownFraming: string | null = null;
+  // The camera last seen drawn, which a linked view passes on once it changes.
+  let cameraSeen = "";
   let blobs: string[] = [];
   let loading: Promise<void> = Promise.resolve();
   // The scenes read and not yet shown: the probe's `busy` while a file is read, parsed and drawn.
@@ -262,6 +323,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     viewer = made;
     made.plugin.canvas3d?.didDraw.subscribe(() => {
       draws += 1;
+      // A pinned view passes its camera on to the other pinned molecules once it has moved.
+      const canvas3d = made.plugin.canvas3d;
+      if (!canvas3d || !isPinned(context.id)) return;
+      const camera = canvas3d.camera.getSnapshot();
+      const key = cameraKey(camera);
+      if (key === cameraSeen) return;
+      cameraSeen = key;
+      moved("molecule", context.id, camera);
     });
     // The residue under the pointer is named in the readout, which says the picked residues again once it
     // leaves the molecule.
@@ -326,12 +395,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // Select the residues of `keys`, each `<chain>:<number><insertion code>`; none clears the selection.
   const select = (made: Viewer, keys: string[]): void => {
     picked = [...keys];
+    tools.able("focus", picked.length > 0);
     const selection = made.plugin.managers.structure.selection;
+    const loci = lociOf(made, keys);
+    if (loci === null) selection.clear();
+    else selection.fromLoci("set", loci);
+  };
+
+  // The residues of `keys` as Mol*'s loci, or null where there are none or no structure.
+  const lociOf = (made: Viewer, keys: string[]): unknown => {
     const structure = made.plugin.managers.structure.hierarchy.current.structures[0]?.cell.obj?.data;
-    if (keys.length === 0 || !structure) {
-      selection.clear();
-      return;
-    }
+    if (keys.length === 0 || !structure) return null;
     const wanted = new Set(keys);
     // A residue picked by a form is named from the structure, as a hover or a click names it.
     const query = lib.Queries.generators.atoms({
@@ -342,7 +416,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         return true;
       },
     });
-    selection.fromLoci("set", lib.StructureSelection.toLociWithSourceUnits(query(new lib.QueryContext(structure))));
+    return lib.StructureSelection.toLociWithSourceUnits(query(new lib.QueryContext(structure)));
   };
 
   // `theme` is the page's plot canvas, read again as the theme changes.
@@ -400,38 +474,32 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     keys.hidden = false;
   };
 
-  // The scene's switches: a strip of toggle buttons, built again where their ids or labels change.
-  let switchStrip: ReturnType<typeof strip> | null = null;
+  // The scene's switches: toggle buttons at the strip's end, the strip built again where their ids or labels change.
   let switchesKey = "";
   const showSwitches = (given: MoleculeScene["switches"]): void => {
     const listed = given ?? [];
     const key = JSON.stringify(listed.map((each) => [each.id, each.label]));
     if (key !== switchesKey) {
       switchesKey = key;
-      switchStrip?.element.remove();
-      switchStrip = null;
-      if (listed.length > 0) {
-        switchStrip = strip(
-          "Molecule switches",
-          listed.map((each) => ({
-            id: each.id,
-            label: each.label,
-            pressed: each.on,
-            run: () => {
-              const write = scene?.writes?.switch;
-              const now = scene?.switches?.find((found) => found.id === each.id)?.on ?? false;
-              if (!write) return;
-              void workbench.server
-                .write(write, { ...(scene?.context ?? {}), id: each.id, on: !now })
-                .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
-            },
-          })),
-        );
-        switchStrip.element.dataset.switches = "";
-        top.append(switchStrip.element);
-      }
+      switchTools = listed.map(
+        (each, index): StripTool => ({
+          id: each.id,
+          label: each.label,
+          pressed: each.on,
+          separator: index === 0,
+          run: () => {
+            const write = scene?.writes?.switch;
+            const now = scene?.switches?.find((found) => found.id === each.id)?.on ?? false;
+            if (!write) return;
+            void workbench.server
+              .write(write, { ...(scene?.context ?? {}), id: each.id, on: !now })
+              .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+          },
+        }),
+      );
+      rebuild();
     }
-    for (const each of listed) switchStrip?.set(each.id, each.on);
+    for (const each of listed) tools.set(each.id, each.on);
   };
 
   // The document's first cut, a plane: its point and its normal, in Å.
@@ -499,9 +567,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     showKeys(next.keys);
     showSwitches(next.switches);
     const key = JSON.stringify([next.document, Object.keys(next.files).sort()]);
-    // The same document over the same files is drawn again with no file read.
+    // A document that places the camera itself, as a side view onto a cut, is framed anew where that changes.
+    const framing = JSON.stringify([next.framing ?? Object.keys(next.files).sort(), cameraOf(next.document)]);
+    // The same document over the same files and framing is drawn again with no file read; a document drawn again
+    // over the same framing keeps the camera where it is. A new framing is loaded afresh, its camera the scene's,
+    // as Mol*'s own fit keeps the camera's direction.
     const first = shownKey === null;
-    if (key !== shownKey) await load(made, next, key);
+    if (key !== shownKey || framing !== shownFraming) await load(made, next, key, framing === shownFraming);
+    shownFraming = framing;
+    showEmpty(next.empty ?? null);
+    for (const id of ["front", "top", "bottom"]) tools.able(id, Boolean(next.axis) && !next.empty);
     const canvas3d = made.plugin.canvas3d;
     const before = picked;
     select(made, next.picked ?? []);
@@ -517,8 +592,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     workbench.drawn(context.id);
   };
 
-  const load = async (made: Viewer, scene: MoleculeScene, key: string): Promise<void> => {
+  const load = async (made: Viewer, scene: MoleculeScene, key: string, keep: boolean): Promise<void> => {
     loads += 1;
+    const kept = keep ? made.plugin.canvas3d?.camera.getSnapshot() : undefined;
+    // Mol* fits its camera to a scene drawn anew once its old drawing is gone, after the document has placed it:
+    // the camera stands where the document puts it, or where it was while it is kept.
+    const manual = made.plugin.canvas3d?.props.camera.manualReset ?? false;
+    made.plugin.canvas3d?.setProps({ camera: { manualReset: true } });
     const addresses = new Map<string, string>();
     try {
       // Every read settles before a failure is thrown, so each address made is revoked below.
@@ -534,13 +614,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (disposed) throw new Error("The molecule's view was closed while its files were read.");
       await made.loadMvsData(JSON.stringify(swapped(scene.document, addresses)), "mvsj", {
         replaceExisting: true,
-        keepCamera: key === shownKey,
+        keepCamera: keep,
       });
       await once(made.plugin.behaviors.state.isBusy, (busy) => !busy);
       shownKey = key;
+      const canvas3d = made.plugin.canvas3d;
+      if (canvas3d) {
+        // Every change is committed now, with no fit; the camera's reach is the scene's, as Mol* sets it.
+        canvas3d.commit(true);
+        if (kept !== undefined) canvas3d.camera.setState({ ...kept }, MOVE_MS);
+        const radius = canvas3d.boundingSphere.radius;
+        if (radius > 0) canvas3d.camera.setState({ radiusMax: radius * (canvas3d.props.sceneRadiusFactor ?? 1) }, 0);
+      }
     } catch (error) {
       for (const address of addresses.values()) URL.revokeObjectURL(address);
       throw error;
+    } finally {
+      made.plugin.canvas3d?.setProps({ camera: { manualReset: manual } });
     }
     const canvas3d = made.plugin.canvas3d;
     for (const old of blobs) URL.revokeObjectURL(old);
@@ -592,6 +682,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       position = scale(away, 1 / ZOOM);
     } else if (key === "0") {
       viewer?.plugin.canvas3d?.requestCameraReset({ durationMs: MOVE_MS });
+      viewer?.plugin.canvas3d?.commit(true);
       viewer?.plugin.canvas3d?.requestDraw(true);
       return true;
     } else {
@@ -602,8 +693,78 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return true;
   };
 
-  // The keys' moves by single presses, for a pointer that cannot drag (WCAG 2.2 2.5.7).
-  const tools = strip("Molecule tools", [
+  // Look along the scene's axis from the cis side, from the trans side, or across it, the axis upright: the
+  // target the axis's middle, the camera's distance kept. Across, the camera looks from the side a cut opens.
+  const look = (where: "front" | "top" | "bottom"): void => {
+    const canvas3d = viewer?.plugin.canvas3d;
+    const axis = scene?.axis;
+    if (!canvas3d || !axis) return;
+    const snapshot = canvas3d.camera.getSnapshot();
+    const away = sub(vec(snapshot.position), vec(snapshot.target));
+    const distance = Math.hypot(...away);
+    const target: Vec3 = [0, 0, (axis[0] + axis[1]) / 2];
+    let position: Vec3;
+    let up: Vec3 = [0, 1, 0];
+    if (where === "top") position = [0, 0, target[2] + distance];
+    else if (where === "bottom") position = [0, 0, target[2] - distance];
+    else {
+      const cut = cutOf(scene?.document ?? null);
+      const across = cut === null ? away : scale(cut.normal, -1);
+      const flat: Vec3 = Math.hypot(across[0], across[1]) > 0 ? unit([across[0], across[1], 0]) : [0, -1, 0];
+      position = add(target, scale(flat, distance));
+      up = [0, 0, 1];
+    }
+    canvas3d.camera.setState({ ...snapshot, position, target, up }, MOVE_MS);
+    canvas3d.requestDraw(true);
+  };
+
+  const toggleOrthographic = (): void => {
+    const canvas3d = viewer?.plugin.canvas3d;
+    if (!canvas3d) return;
+    const mode = canvas3d.props.camera.mode === "orthographic" ? "perspective" : "orthographic";
+    canvas3d.setProps({ camera: { mode } });
+    canvas3d.requestDraw(true);
+    tools.set("orthographic", mode === "orthographic");
+  };
+
+  const focusPicked = (): void => {
+    if (!viewer) return;
+    const loci = lociOf(viewer, picked);
+    if (loci !== null) viewer.plugin.managers.camera.focusLoci(loci, { durationMs: MOVE_MS });
+  };
+
+  // Pin the view or unpin it: a pinned view takes the camera last moved in a pinned molecule.
+  const toggleLink = (): void => {
+    if (isPinned(context.id)) unpin(context.id);
+    else {
+      const now = viewer?.plugin.canvas3d?.camera.getSnapshot();
+      cameraSeen = now === undefined ? "" : cameraKey(now);
+      pin("molecule", context.id, (camera) => {
+        const canvas3d = viewer?.plugin.canvas3d;
+        if (!canvas3d) return;
+        const taken = camera as CameraSnapshot;
+        cameraSeen = cameraKey(taken);
+        canvas3d.camera.setState({ ...taken }, MOVE_MS);
+        canvas3d.requestDraw(true);
+      });
+    }
+    tools.set("link", isPinned(context.id));
+  };
+
+  // The canvas as shown, on its own background.
+  const savePicture = async (): Promise<void> => {
+    const helper = viewer?.plugin.helpers.viewportScreenshot;
+    if (!helper) return;
+    try {
+      saveFile(blobOf(await helper.getImageDataUri()), fileName(context.subject.title ?? "Molecule", "png"));
+    } catch (error) {
+      workbench.notify(`The molecule's picture was not saved: ${reasonOf(error)}`);
+    }
+  };
+
+  // The keys' moves by single presses, for a pointer that cannot drag (WCAG 2.2 2.5.7), the views along the
+  // axis, the camera's mode, the focus, the link and the picture, then the scene's switches.
+  const ownTools = (): StripTool[] => [
     { id: "turn-left", icon: "turn-left", label: "Turn left", keys: "←", run: () => move("ArrowLeft", false) },
     { id: "turn-right", icon: "turn-right", label: "Turn right", keys: "→", run: () => move("ArrowRight", false) },
     { id: "turn-up", icon: "turn-up", label: "Turn up", keys: "↑", run: () => move("ArrowUp", false) },
@@ -611,8 +772,74 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     { id: "zoom-in", icon: "zoom-in", label: "Zoom in", keys: "+", run: () => move("+", false) },
     { id: "zoom-out", icon: "zoom-out", label: "Zoom out", keys: "−", run: () => move("-", false) },
     { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => move("0", false) },
-  ]);
+    {
+      id: "front",
+      icon: "front",
+      label: "Front",
+      hint: "across the axis, upright",
+      separator: true,
+      disabled: !scene?.axis,
+      run: () => look("front"),
+    },
+    {
+      id: "top",
+      icon: "top",
+      label: "Top (cis)",
+      hint: "along the axis from the cis side",
+      disabled: !scene?.axis,
+      run: () => look("top"),
+    },
+    {
+      id: "bottom",
+      icon: "bottom",
+      label: "Bottom (trans)",
+      hint: "along the axis from the trans side",
+      disabled: !scene?.axis,
+      run: () => look("bottom"),
+    },
+    {
+      id: "orthographic",
+      icon: "orthographic",
+      label: "Orthographic",
+      hint: "parallel lines stay parallel",
+      pressed: viewer?.plugin.canvas3d?.props.camera.mode === "orthographic",
+      run: toggleOrthographic,
+    },
+    { id: "focus", icon: "focus", label: "Focus picked", disabled: picked.length === 0, run: focusPicked },
+    {
+      id: "link",
+      icon: "link",
+      label: "Link",
+      hint: "pinned molecules share the camera moved in any",
+      pressed: isPinned(context.id),
+      run: toggleLink,
+    },
+    {
+      id: "save-png",
+      icon: "save-png",
+      label: "Save PNG",
+      hint: "the picture as shown",
+      run: () => void savePicture(),
+    },
+  ];
+  let switchTools: StripTool[] = [];
+  let tools = strip("Molecule tools", ownTools());
   top.append(tools.element);
+  // The strip again, with the scene's switches at its end.
+  function rebuild(): void {
+    const made = strip("Molecule tools", [...ownTools(), ...switchTools]);
+    if (switchTools.length > 0) made.element.dataset.switches = "";
+    made.enable(!scene?.empty);
+    tools.element.replaceWith(made.element);
+    tools = made;
+  }
+
+  const showEmpty = (said: string | null): void => {
+    empty.textContent = said ?? "";
+    empty.hidden = said === null;
+    holder.style.visibility = said === null ? "" : "hidden";
+    tools.enable(said === null);
+  };
 
   holder.addEventListener("keydown", (event) => {
     if (move(event.key, event.shiftKey)) event.preventDefault();
@@ -635,7 +862,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       viewer.plugin.canvas3d?.requestDraw(true);
     },
     probe() {
+      const camera = viewer?.plugin.canvas3d?.camera.getSnapshot();
       return {
+        camera:
+          camera === undefined
+            ? null
+            : { position: Array.from(camera.position), target: Array.from(camera.target), up: Array.from(camera.up) },
+        mode: viewer?.plugin.canvas3d?.props.camera.mode ?? null,
+        linked: isPinned(context.id),
+        empty: empty.hidden ? null : empty.textContent,
         builds,
         busy: pending > 0,
         canvases: host.querySelectorAll("canvas").length,
@@ -652,6 +887,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     dispose() {
       disposed = true;
+      unpin(context.id);
       stopTheme();
       source.dispose();
       viewer?.dispose();
