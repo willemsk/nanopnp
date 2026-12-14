@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.11. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.11 and WP8.20. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -150,21 +150,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### The frame and the views, again (from the audit)
 
-- **WP8.20 — The frame tightened and made robust** (QR-16; WB-13, WB-22, WB-65, WB-68, WB-73, WB-103, WB-104;
-  REV-8.07-2, REV-8.10-2; RUL-P8.2-9; RUL-P8.4-4 to RUL-P8.4-6, RUL-P8.4-11). Wireframe A: the 52 px suite bar of
-  icons, the folded models tree's counts and states on them and a folded results tree hidden; the properties pane
-  folding; one breadcrumb head; a sticky footer with the tool's verdict and its primary action; *Focus*
-  (Ctrl+Shift+F); a view area of at least 420 px, and Wireframe A's widths at 1280 px; `frame.css`'s sizes on the
-  density and spacing tokens, its nine lint warnings gone; the drawer from 768 to 960 px. The frame's faults: the
-  palette's internal commands hidden, its areas and its clipping fixed, a setting found by its keywords; a tab's
-  model named only when two models are open; a passed gate in the `ok` tone; the eight form and chrome faults of the
-  audit's §3.3; a number typed in scientific notation or with its unit, read by the server; a model's creation,
-  clone, rename and deletion in the tree; the dock's close-view (Ctrl+Alt+W), next group and tab-bar actions, its
-  patches of Lumino cut (RUL-P8.2-9). Its robustness: the event stream's loss said, and every topic read again on its
-  return; each read guarded by its generation, one read per write, the tree's states in one request a suite, the
-  frame's problem walks run once an edit; `Opened.switch` locked and the queue kept per project (REV-8.07-2); the
-  bottom panel's progress bars, its several jobs, *Clear finished*, *Cancel all* and *Retry*, and a log virtualised,
-  searched and copied. Criterion 15, and the audit marks on every screen (criterion 4). Two to three sessions.
+- **WP8.20 — The frame tightened and made robust.** Delivered 14 December 2026, [the plan](wp8.20-the-frame-tightened-and-made-robust.md). Live: the panes at 188 and 230 px, narrowed to keep the views 420 px and grown above 1440 px (WB-103); the drawer from 768 to 960 px (WB-104); a tree's level set in by 12 px; `ProjectModels.rename` and `delete`, and `typed_number`, for every later screen that names or types; a number field's `set` and a served write receive the text typed, and a served tool's `states` answers for every item, plugin interface version 0; a queue per project (REV-8.07-2); `Command.hidden` and a note's `verdict`.
 - **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106; REV-8.06-2, REV-8.07-1; QR-13; C3;
   RUL-P8.4-7, RUL-P8.4-8). `views:map`: the value under the pointer and a ruler's Δr, Δz and distance, each read
   from the server; the palette, the range and a log or symmetric-log scale on every layer (REV-8.07-1); a pan by the

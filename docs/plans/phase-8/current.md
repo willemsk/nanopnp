@@ -1,25 +1,24 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6 and 13 December; WP8.01 to WP8.11 delivered and merged; the
-audit folded in on 13 December; WP8.20 built to its records, its digest next.** Navigation;
+audit folded in on 13 December; WP8.20 built and its digest marked, its review next.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The frame tightened and made robust is built and measured. The suite bar is a slim column of
-icons, both side panes fold, Focus mode clears the screen, and at 1280 pixels the views get 802 pixels. Each tool's
-main button and its checks' result stay in view. The tree makes, clones, renames and deletes models; a lost
-connection is said and recovered; the bottom panel has progress bars, Retry and a searchable log. Every screen was
-measured again and passes the accessibility marks.
+**What changes.** The frame tightened and made robust is built, measured and judged. The suite bar is a slim column
+of icons, both side panes fold, Focus mode clears the screen, and at 1280 pixels the views get 802 pixels. On a wide
+screen the tree and settings now grow with the window, and the tree's sub-items sit closer to their parents, as you
+marked. Each tool's main button and its checks' result stay in view. The tree makes, clones, renames and deletes
+models; a lost connection is said and recovered; the bottom panel has progress bars, Retry and a searchable log.
 
-**Cost.** What remains is the digest, one touch for you, then the review and the merge.
+**Cost.** What remains is the review and the merge, one touch for you.
 
-**What could go wrong.** Two looks pass every mark but may not please you: a long model name broken across lines
-in the narrow tree, and the pane's head cut short at its default width. The digest shows both.
+**What could go wrong.** The review may find a fault in a part this large; the fix would then take another short
+session before the merge.
 
-**Your call.** None until the digest: you mark its cards at five window widths. *Recommendation:* judge the two
-looks there, since only you can say whether they read well.
+**Your call.** None until the merge. *Recommendation:* merge once the review and the checks pass.
 
 ## Position
 
@@ -38,6 +37,7 @@ looks there, since only you can say whether they read well.
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **Building:** [WP8.20, the frame tightened and made robust](wp8.20-the-frame-tightened-and-made-robust.md)
   ([RUL-8.20-1 to RUL-8.20-3](../../../specification/history/wp8.20-the-frame-tightened-and-made-robust.md)), its plan
-  merged; items 1 to 14 done, REV-8.07-2 and REV-8.10-2 fixed.
-- **Next:** WP8.20's item 15, the digest at 700, 900, 1280, 1440 and 2560 px; then its review and ship.
-- **Waiting on the author:** the digest's marks.
+  merged; all 15 items done, REV-8.07-2 and REV-8.10-2 fixed, the digest's marks applied
+  ([the review](../../design/reviews/2026-12-14-frame.md)).
+- **Next:** WP8.20's review and ship (`/np-ship wp 8.20`); then WP8.21.
+- **Waiting on the author:** the merge of WP8.20's pull request.
