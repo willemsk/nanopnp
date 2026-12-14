@@ -329,8 +329,8 @@ def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
     UnknownNameError
         If the text is no number, its unit is unknown, or ``path`` is no numeric case path.
     InvalidValueError
-        If the unit is of another dimension than the field's, or an integer field is given a
-        fraction.
+        If the unit is of another dimension than the field's, an integer field is given a
+        fraction, or the number is out of a float's range.
     """
     written = text.strip()
     if not written:
@@ -343,6 +343,11 @@ def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
             "100 mM.",
             case_paths=paths,
         )
+    # Checked before the exact number is made: an exponent such as 1e-99999999 builds an integer
+    # of that many digits, and a number past a float's range cannot be stored.
+    exponent = (found.group(3) or "e0")[1:].lstrip("+-").lstrip("0")
+    if len(exponent) > 3 or not math.isfinite(float(found.group(1))):
+        raise _out_of_range(written, paths)
     number, unit = Fraction(found.group(1)), found.group(4).strip()
     kind: Literal["int", "float"] = "float"
     target = _DIMENSIONLESS
@@ -370,7 +375,19 @@ def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
         if number.denominator != 1:
             raise InvalidValueError(f"{written} is not a whole number.", case_paths=paths)
         return int(number)
+    try:
+        float(number)
+    except OverflowError:
+        raise _out_of_range(written, paths) from None
     return number
+
+
+def _out_of_range(written: str, paths: tuple[str, ...]) -> InvalidValueError:
+    return InvalidValueError(
+        f"{written} is out of the range a number can hold. Write a power of ten between -300 "
+        "and 300.",
+        case_paths=paths,
+    )
 
 
 def _check_unit(unit: str, where: _Where) -> None:

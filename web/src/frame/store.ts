@@ -1,6 +1,6 @@
 // The frame's store: what the frame's plugin on the server reads, kept here and read again when a write
 // names its topic. The page polls nothing: it reads once at the start, after each topic, and once the writes' events
-// are heard again after their stream was lost. Of two reads of one name, the later one's answer is kept.
+// are heard again after their stream was lost. Of two reads of one name, the later one's answer is kept once it comes.
 
 import { useSyncExternalStore } from "react";
 import { notices } from "../platform/notices";
@@ -253,14 +253,18 @@ function set(patch: Partial<FrameState>): void {
 const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
   server.read<T>(OWNER, name, parameters);
 
-// Each read name's latest read, counted: an answer that a later read of the name overtook is dropped.
+// Each read name's reads, counted, and the count of the newest answer taken: an answer older than the one taken is
+// dropped, and one whose later read has not answered is taken, so that a later read failing leaves the newest answer.
 const generations = new Map<string, number>();
+const taken = new Map<string, number>();
 
 async function latest<T>(name: string, take: (value: T) => void): Promise<void> {
   const generation = (generations.get(name) ?? 0) + 1;
   generations.set(name, generation);
   const value = await read<T>(name);
-  if (generations.get(name) === generation) take(value);
+  if (generation <= (taken.get(name) ?? 0)) return;
+  taken.set(name, generation);
+  take(value);
 }
 
 /** What the notice says while the writes' events are not heard. */

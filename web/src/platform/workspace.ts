@@ -223,9 +223,13 @@ function idsOf(tree: SavedArea): string[] {
   return "tabs" in tree ? tree.tabs : tree.children.flatMap(idsOf);
 }
 
-/** Dispose each view that neither the dock shows nor a kept arrangement names. */
+/**
+ * Dispose each view that neither the dock shows nor a kept arrangement names; while an area is maximised, the other
+ * areas' views wait in the arrangement before it and are kept.
+ */
 function prune(): void {
-  const named = new Set([...kept.values()].flatMap(idsOf));
+  const trees = maximised === null ? [...kept.values()] : [...kept.values(), maximised.tree];
+  const named = new Set(trees.flatMap(idsOf));
   for (const [id, widget] of [...views]) if (!inDock(widget) && !named.has(id)) widget.dispose();
 }
 
@@ -251,7 +255,9 @@ function graft(
     if ("tabs" in at) {
       const tabs = at.tabs.filter((id) => !out(id));
       if (tabs.length === 0) return null;
-      return { tabs, current: Math.max(0, tabs.indexOf(at.tabs[at.current] ?? "")) };
+      // The tab shown stays shown; else the one that took its place, as the project's own deletion keeps it.
+      const before = at.tabs.slice(0, at.current).filter((id) => !out(id)).length;
+      return { tabs, current: Math.min(before, tabs.length - 1) };
     }
     const children: SavedArea[] = [];
     const sizes: number[] = [];
