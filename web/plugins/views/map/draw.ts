@@ -1,5 +1,5 @@
 // The map's drawing in vtk.js (D4): one poly data and mapper per coloured layer through its bar's
-// lookup table or its own cells' colours, line actors for lines, contours and regions' rings over
+// lookup table over the bar's span, its values in the bar's coordinate, or its own cells' colours, line actors for lines, contours and regions' rings over
 // their fills, and a parallel camera that keeps one nanometre equal on both axes. No interactor of
 // vtk's: the view moves the camera itself.
 
@@ -48,6 +48,9 @@ interface Drawn {
   direct?: vtkPolyData;
   /** A region's fill, under its rings. */
   fill?: vtkActor;
+  /** The values a bar's table colours, as the layer was given them, and the mapper's range over them. */
+  values?: Float32Array;
+  mapper?: vtkMapper;
 }
 
 /** A layer of cells. */
@@ -327,6 +330,34 @@ export class Drawing {
     return total;
   }
 
+  /** Each coloured layer's values as drawn and the range its table spans, by the layer's id. */
+  coloured(): Record<string, { values: number[]; range: [number, number] }> {
+    const found: Record<string, { values: number[]; range: [number, number] }> = {};
+    for (const each of this.drawn) {
+      if (each.values === undefined || each.bar === null) continue;
+      const bar = this.scene?.head.bars[each.bar];
+      const range = each.mapper?.getScalarRange() ?? (bar ? spanOf(bar) : [0, 1]);
+      found[each.id] = { values: Array.from(each.values), range: [range[0], range[1]] };
+    }
+    return found;
+  }
+
+  /**
+   * Draw once at `scale` times the canvas's CSS size and return the picture as a PNG's data address, the canvas
+   * given back its size after.
+   */
+  async capture(scale: number): Promise<string> {
+    const [width, height] = this.size;
+    this.gl.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+    try {
+      const [image] = this.window.captureImages("image/png");
+      if (image === undefined) throw new Error("The map's canvas gave no picture.");
+      return await image;
+    } finally {
+      this.resize(width, height);
+    }
+  }
+
   /** The number of cells a band outlines, each drawn edged over the wash. */
   outlined(): number {
     const scene = this.scene;
@@ -364,7 +395,7 @@ export class Drawing {
         const contour = linesActor(lifted(lines, z + STEP_Z / 2), lineCells(lines.length / 2, true));
         contour.getProperty().setOpacity(CONTOUR_OPACITY);
         contour.getProperty().setLineWidth(devicePixelRatio);
-        return { id: layer.id, actors: [surface, contour], bar: layer.bar, table };
+        return { id: layer.id, actors: [surface, contour], bar: layer.bar, table, values, mapper };
       }
       case "cells": {
         const points = scene.points(layer.points);
@@ -376,9 +407,11 @@ export class Drawing {
         let table: vtkLookupTable | null = null;
         const category = !(layer.bar && barOf(scene, layer));
         const direct = category || Boolean(layer.focus) || Boolean(layer.outlined);
+        let mapped: vtkMapper | undefined;
         if (layer.bar && !direct) {
           data.getCellData().setScalars(scalars(values));
           ({ mapper, table } = coloured(data, scene, layer.bar));
+          mapped = mapper;
         } else {
           // The cells' colours are set by `restyle`, which follows the theme.
           mapper = vtkMapper.newInstance();
@@ -412,6 +445,8 @@ export class Drawing {
           actors,
           bar: layer.bar ?? null,
           table,
+          ...(category ? {} : { values }),
+          ...(mapped ? { mapper: mapped } : {}),
           ...(direct ? { direct: data } : {}),
         };
       }
@@ -441,7 +476,7 @@ export class Drawing {
         data.getCellData().setScalars(scalars(values));
         const { mapper, table } = coloured(data, scene, layer.bar);
         mapper.setScalarModeToUseCellData();
-        return { id: layer.id, actors: [actorOf(mapper)], bar: layer.bar, table };
+        return { id: layer.id, actors: [actorOf(mapper)], bar: layer.bar, table, values, mapper };
       }
       case "lines": {
         const points = scene.points(layer.points);
@@ -488,7 +523,13 @@ function linesActor(points: Float32Array, cells: vtkCellArray): vtkActor {
   return actorOf(mapper);
 }
 
-/** A mapper through its bar's lookup table, over the bar's range. */
+/** The range a bar's table spans, in its coordinate: its span, one wide where its ends meet. */
+function spanOf(bar: MapScene["head"]["bars"][string]): [number, number] {
+  const [low, high] = bar.span;
+  return [low, high === low ? low + 1 : high];
+}
+
+/** A mapper through its bar's lookup table, over the bar's span: the layer's values are in its coordinate. */
 function coloured(data: vtkPolyData, scene: MapScene, barName: string): { mapper: vtkMapper; table: vtkLookupTable } {
   const bar = scene.head.bars[barName];
   if (bar === undefined) throw new Error(`The map's layer names a bar it does not hold: ${barName}.`);
@@ -497,7 +538,7 @@ function coloured(data: vtkPolyData, scene: MapScene, barName: string): { mapper
   mapper.setInputData(data);
   mapper.setLookupTable(table);
   mapper.setUseLookupTableScalarRange(false);
-  mapper.setScalarRange(bar.low, bar.high === bar.low ? bar.low + 1 : bar.high);
+  mapper.setScalarRange(...spanOf(bar));
   mapper.setColorModeToMapScalars();
   return { mapper, table };
 }
@@ -514,7 +555,7 @@ function over(colour: Colour, under: Colour, share: number): Colour {
   return colour.map((channel, k) => share * channel + (1 - share) * under[k]) as Colour;
 }
 
-/** Each cell's RGBA through a bar's table over `[low, high]`; a value that is not finite takes `blank`. */
+/** Each cell's RGBA through a bar's table over its span `[low, high]`; a value that is not finite takes `blank`. */
 function mapped(values: Float32Array, table: Uint8Array, low: number, high: number, blank: Colour): Uint8Array {
   const rows = table.length / 4;
   const span = high === low ? 1 : high - low;
@@ -539,7 +580,7 @@ function cellColours(scene: MapScene, layer: CellsLayer, look: Look): Uint8Array
   const values = scene.values(layer.values);
   const bar = barOf(scene, layer);
   const out = bar
-    ? mapped(values, scene.table(look.theme === "dark" ? bar.dark : bar.light), bar.low, bar.high, look.background)
+    ? mapped(values, scene.table(look.theme === "dark" ? bar.dark : bar.light), ...spanOf(bar), look.background)
     : categories(values, layer.palette ?? [], look);
   // A band's cells keep their own colours over a focus, as the classic view fills them again.
   const own = out.slice();

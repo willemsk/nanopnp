@@ -156,15 +156,51 @@
   height: 1px;
   background: var(--colourbar-outline);
 }
+/* Each end is a button to its box in the properties: drawn as its text, the pointer's and the focus's alone marked. */
 .np-map-bar-end {
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   font-family: var(--font-num);
+  text-align: start;
   overflow-wrap: anywhere;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.np-map-bar-end:hover .np-map-bar-text {
+  text-decoration: underline;
+}
+.np-map-bar-end:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 1px;
 }
 /* A unit stays whole: an end breaks between its number and its unit, and within its number only where nothing else
    fits. */
 .np-map-bar-unit {
   white-space: nowrap;
+}
+/* A log scale's ticks: a mark on the strip's edge and the server's text beside it, one that would cross an end's
+   text or another tick's hidden. */
+.np-map-bar-tick {
+  position: absolute;
+  right: 0;
+  width: 4px;
+  height: 1px;
+  background: var(--colourbar-outline);
+}
+.np-map-bar-tick-text {
+  position: absolute;
+  left: 20px;
+  transform: translateY(50%);
+  font-family: var(--font-num);
+  white-space: nowrap;
+}
+.np-map-bar-tick-hidden {
+  visibility: hidden;
 }
 .np-map-bar-high {
   margin-top: -0.5lh;
@@ -193,6 +229,18 @@
   top: 0;
   width: 1px;
   height: 4px;
+}
+.np-map-column-below .np-map-bar-tick {
+  top: auto;
+  right: auto;
+  bottom: 0;
+  width: 1px;
+  height: 4px;
+}
+.np-map-column-below .np-map-bar-tick-text {
+  top: 18px;
+  left: auto;
+  transform: translateX(-50%);
 }
 .np-map-column-below .np-map-bar-end {
   flex: 0 1 auto;

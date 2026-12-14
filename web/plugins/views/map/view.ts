@@ -6,7 +6,8 @@
 
 import type { Hovered, Marks, MarkWrites } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout, type StripTool, strip } from "../chrome";
+import { isPinned, moved, pin, unpin } from "../cameras";
+import { fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
 import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
@@ -45,15 +46,25 @@ const ROLES: Record<string, [string, number]> = {
   mesh: ["--muted", 0.5],
 };
 
-/** The colour maps a field's bar offers, the server's choice first. */
+/** The colour maps a bar offers, the scene's own first. */
 const PALETTES: { value: string; label: string }[] = [
-  { value: "", label: "The field's own" },
+  { value: "", label: "The map's own" },
   { value: "viridis", label: "Viridis" },
   { value: "cividis", label: "Cividis" },
   { value: "diverging", label: "Diverging" },
   { value: "diverging_r", label: "Diverging, reversed" },
   { value: "magma", label: "Magma" },
 ];
+
+/** The scales a bar offers. */
+const SCALES: { value: BarKept["scale"] & string; label: string }[] = [
+  { value: "linear", label: "Linear" },
+  { value: "log", label: "Log" },
+  { value: "symlog", label: "Symmetric log" },
+];
+
+/** A saved picture is drawn at this many times the view's CSS pixels. */
+const PICTURE_SCALE = 2;
 
 const HIT_CUT_PX = 6;
 const HIT_LINE_PX = 6;
@@ -209,11 +220,44 @@ function toSegment(x: number, y: number, ax: number, ay: number, bx: number, by:
   return Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
 }
 
-/** The map's kept settings in the tab: each layer's shown state, and a field's colour map and range. */
+/** A bar's colours as the user set them: each the scene's own where absent. */
+interface BarKept {
+  palette?: string;
+  scale?: "linear" | "log" | "symlog";
+  low?: number;
+  high?: number;
+  width?: number;
+}
+
+/** The map's kept settings in the tab: each layer's shown state, each bar's colours, and whether it is linked. */
 interface Kept {
   layers?: Record<string, boolean>;
-  read?: { palette?: string; low?: number; high?: number };
+  bars?: Record<string, BarKept>;
+  linked?: boolean;
 }
+
+/** Run `look` with the page in its light theme, and give the theme back before anything is painted. */
+function inLight<T>(look: () => T): T {
+  const page = document.documentElement;
+  const before = page.dataset.theme;
+  page.dataset.theme = "light";
+  try {
+    return look();
+  } finally {
+    if (before === undefined) delete page.dataset.theme;
+    else page.dataset.theme = before;
+  }
+}
+
+/** The look of `element` with every role's colour read now, so that it holds once the theme is given back. */
+function frozenLook(element: HTMLElement, theme: "light" | "dark"): Look {
+  const live = lookOf(element, theme);
+  const roles = new Map(Object.keys(ROLES).map((role) => [role, live.role(role)]));
+  const other = live.role("");
+  return { ...live, role: (role) => roles.get(role) ?? other };
+}
+
+const css = (colour: Colour): string => `rgb(${colour.map((channel) => Math.round(channel * 255)).join(", ")})`;
 
 /** A map's source: its subject's read, with the colour map and range the user set over it. */
 class MapSource extends Source<"arrays"> {
@@ -502,6 +546,21 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         run: () => zoomAbout(1 / ZOOM_STEP, ...centre()),
       },
       { id: "fit", icon: "fit", label: "Fit", keys: "0", run: () => act({ kind: "fit" }) },
+      {
+        id: "link",
+        icon: "link",
+        label: "Link",
+        hint: "linked maps share the view last moved",
+        pressed: isPinned(context.id),
+        run: () => link(!isPinned(context.id)),
+      },
+      {
+        id: "save-png",
+        icon: "save-png",
+        label: "Save PNG",
+        hint: "a picture of the map on white, at twice its size",
+        run: () => void savePicture(),
+      },
     );
     tools = strip("Map tools", listed);
     tools.enable(!blank);
@@ -709,10 +768,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     placed = null;
   }
 
+  // A camera the user moved is passed to the maps linked with this one.
+  const cameraMoved = (): void => {
+    if (camera !== null && isPinned(context.id)) moved("map", context.id, structuredClone(camera));
+  };
   const panBy = (dr: number, dz: number): void => {
     if (camera === null) return;
     camera = { centre: [camera.centre[0] + dr, camera.centre[1] + dz], scale: camera.scale };
     fitted = false;
+    cameraMoved();
     schedule();
   };
   const panShare = (dr: number, dz: number): void => {
@@ -726,8 +790,71 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const applied = scale / camera.scale;
     camera = { centre: [r - (r - camera.centre[0]) / applied, z - (z - camera.centre[1]) / applied], scale };
     fitted = false;
+    cameraMoved();
     schedule();
   };
+
+  // *Link* pins the map: linked maps share the camera last moved in any of them.
+  function link(on: boolean): void {
+    if (on) {
+      pin("map", context.id, (given) => {
+        const shared = given as Camera;
+        camera = { centre: [shared.centre[0], shared.centre[1]], scale: shared.scale };
+        fitted = false;
+        schedule();
+      });
+      cameraMoved();
+    } else unpin(context.id);
+    kept.linked = on || undefined;
+    keep();
+    tools?.set("link", on);
+    line.set(on ? "Linked: linked maps share the view last moved." : "Unlinked.");
+  }
+
+  // A picture of the map: the drawing at twice its size in the light look, and the axes, bars, key, labels and
+  // marks painted over it as laid out, on white; the page's look is given back after.
+  let saving = false;
+  async function savePicture(): Promise<void> {
+    const shownScene = scene;
+    if (shownScene === null || camera === null || saving) return;
+    saving = true;
+    try {
+      const light = inLight(() => frozenLook(root, "light"));
+      drawing.restyle(light);
+      drawing.look(camera);
+      const address = await drawing.capture(PICTURE_SCALE);
+      const image = new Image();
+      image.src = address;
+      await image.decode();
+      const box = root.getBoundingClientRect();
+      const picture = document.createElement("canvas");
+      picture.width = Math.round(box.width * PICTURE_SCALE);
+      picture.height = Math.round(box.height * PICTURE_SCALE);
+      const painter = picture.getContext("2d");
+      if (painter === null) throw new Error("The browser gave no canvas to draw the picture on.");
+      painter.scale(PICTURE_SCALE, PICTURE_SCALE);
+      inLight(() => {
+        if (camera !== null) {
+          furniture.draw(shownScene, light, at, camera, shown);
+          drawMarks();
+        }
+        painter.fillStyle = css(light.background);
+        painter.fillRect(0, 0, box.width, box.height);
+        painter.drawImage(image, at.plot.left, at.plot.top, at.plot.width, at.plot.height);
+        furniture.paint(painter, root.getBoundingClientRect(), (name) => shownScene.table(name));
+      });
+      const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));
+      if (blob === null) throw new Error("The browser drew no picture.");
+      saveFile(blob, fileName(shownScene.head.title || "map", "png"));
+      line.set("The picture is saved.");
+    } catch (error) {
+      line.set(`The picture was not saved: ${reasonOf(error)}`);
+    } finally {
+      saving = false;
+      drawing.restyle(look);
+      schedule();
+    }
+  }
 
   // The ruler's ends measured by the server, its texts said in the readout and its distance drawn beside it.
   function measure(): void {
@@ -807,6 +934,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     );
     camera = { centre: [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2], scale };
     fitted = false;
+    cameraMoved();
     schedule();
   }
 
@@ -871,6 +999,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         return true;
       case "fit":
         fit();
+        cameraMoved();
         schedule();
         return true;
       case "start": {
@@ -1093,6 +1222,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (tool === "pan") {
         camera = { centre: [r, z], scale: camera.scale };
         fitted = false;
+        cameraMoved();
         line.set(`Centred at r = ${nm(r)}, z = ${nm(z)}.`);
         schedule();
         return;
@@ -1371,57 +1501,78 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         }),
       ),
     });
-    // A field's bar takes a colour map and a typed range: its read's `palette`, `low` and `high`.
+    // Each bar takes a colour map, a scale and a range, and a symmetric log a linear width: its read's
+    // `<bar>.palette`, `.scale`, `.low` with `.high`, and `.width`.
+    const named = new Set<string>();
     for (const layer of scene.head.layers) {
-      if (layer.kind !== "surface") continue;
-      const bar = scene.head.bars[layer.bar];
+      if (!("bar" in layer) || !layer.bar || named.has(layer.bar)) continue;
+      named.add(layer.bar);
+      const name = layer.bar;
+      const bar = scene.head.bars[name];
       if (bar === undefined) continue;
-      const read = kept.read ?? {};
-      const typed = read.low !== undefined && read.high !== undefined;
-      const setRange = (end: "low" | "high", value: number): void => {
-        kept.read = { ...read, low: read.low ?? bar.low, high: read.high ?? bar.high, [end]: value };
+      const own = kept.bars?.[name] ?? {};
+      const setBar = (next: BarKept): void => {
+        kept.bars = { ...(kept.bars ?? {}), [name]: next };
         reread();
       };
-      const resetRange = (): void => {
-        const { low: _low, high: _high, ...rest } = read;
-        kept.read = rest;
-        reread();
-      };
-      sections.push({
-        title: `Colours of ${bar.quantity}`,
-        fields: [
-          {
-            id: `bar:${layer.bar}:palette`,
-            label: "Colour map",
-            kind: "choice",
-            value: read.palette ?? "",
-            choices: PALETTES,
-            default: "",
-            changed: read.palette ? "value" : undefined,
-            set: (value) => {
-              kept.read = { ...read, palette: String(value) || undefined };
-              reread();
-            },
-            reset: () => {
-              kept.read = { ...read, palette: undefined };
-              reread();
-            },
+      const typed = own.low !== undefined && own.high !== undefined;
+      const scale = own.scale ?? bar.scale;
+      const fields: Field[] = [
+        {
+          id: `bar:${name}:palette`,
+          label: "Colour map",
+          kind: "choice",
+          value: own.palette ?? "",
+          choices: PALETTES,
+          default: "",
+          changed: own.palette ? "value" : undefined,
+          set: (value) => setBar({ ...own, palette: String(value) || undefined }),
+          reset: () => setBar({ ...own, palette: undefined }),
+        },
+        {
+          id: `bar:${name}:scale`,
+          label: "Scale",
+          kind: "choice",
+          value: scale,
+          choices: SCALES,
+          changed: own.scale !== undefined ? "value" : undefined,
+          help: "A log scale draws a value at or below its low end in the low end's colour.",
+          set: (value) => setBar({ ...own, scale: SCALES.find((each) => each.value === value)?.value }),
+          reset: () => setBar({ ...own, scale: undefined, width: undefined }),
+        },
+        ...(["low", "high"] as const).map(
+          (end): Field => ({
+            id: `bar:${name}:${end}`,
+            label: end === "low" ? "Colours from" : "Colours to",
+            kind: "number",
+            unit: bar.unit || undefined,
+            value: end === "low" ? bar.low : bar.high,
+            changed: typed ? "value" : undefined,
+            help: "Values beyond the range take its end's colour.",
+            set: (value) =>
+              setBar({ ...own, low: own.low ?? bar.low, high: own.high ?? bar.high, [end]: plainNumber(value) }),
+            reset: () => setBar({ ...own, low: undefined, high: undefined }),
+          }),
+        ),
+      ];
+      if (scale === "symlog") {
+        fields.push({
+          id: `bar:${name}:width`,
+          label: "Linear within ±",
+          kind: "number",
+          unit: bar.unit || undefined,
+          value: own.width ?? null,
+          changed: own.width !== undefined ? "value" : undefined,
+          hint: "Empty: a thousandth of the larger end's magnitude.",
+          set: (value) => {
+            const width = plainNumber(value);
+            if (!(width > 0)) throw new Error("The linear width is above zero: write a number > 0.");
+            setBar({ ...own, width });
           },
-          ...(["low", "high"] as const).map(
-            (end): Field => ({
-              id: `bar:${layer.bar}:${end}`,
-              label: end === "low" ? "Colours from" : "Colours to",
-              kind: "number",
-              unit: bar.unit || undefined,
-              value: end === "low" ? bar.low : bar.high,
-              changed: typed ? "value" : undefined,
-              help: "Values beyond the range take its end's colour.",
-              set: (value) => setRange(end, plainNumber(value)),
-              reset: resetRange,
-            }),
-          ),
-        ],
-      });
+          reset: () => setBar({ ...own, width: undefined }),
+        });
+      }
+      sections.push({ title: `Colours of ${bar.quantity}`, fields });
     }
     if (marks?.writes.cut && marks.cuts.length > 0) {
       sections.push({
@@ -1461,12 +1612,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const over = (): Parameters => {
-    const read = kept.read ?? {};
     const found: Parameters = {};
-    if (read.palette) found.palette = read.palette;
-    if (read.low !== undefined && read.high !== undefined) {
-      found.low = read.low;
-      found.high = read.high;
+    for (const [name, own] of Object.entries(kept.bars ?? {})) {
+      if (own.palette) found[`${name}.palette`] = own.palette;
+      if (own.scale) found[`${name}.scale`] = own.scale;
+      if (own.low !== undefined && own.high !== undefined) {
+        found[`${name}.low`] = own.low;
+        found[`${name}.high`] = own.high;
+      }
+      const scale = own.scale ?? scene?.head.bars[name]?.scale;
+      if (own.width !== undefined && scale === "symlog") found[`${name}.width`] = own.width;
     }
     return found;
   };
@@ -1523,6 +1678,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   });
   observer.observe(root);
   refreshStrip();
+  // A bar's end shows its box in the properties pane.
+  furniture.endPressed = (bar, end) =>
+    void workbench.commands.execute("app:show-property", { field: `bar:${bar}:${end}` });
+  if (kept.linked) link(true);
 
   await source.read();
 
@@ -1544,6 +1703,22 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             .filter((layer) => (layer.kind === "lines" || layer.kind === "regions") && layer.role === "picked")
             .map((layer) => layer.id) ?? [],
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
+        bars: Object.fromEntries(
+          Object.entries(scene?.head.bars ?? {}).map(([name, bar]) => [
+            name,
+            {
+              scale: bar.scale,
+              span: bar.span,
+              ticks: bar.ticks,
+              low: bar.low,
+              high: bar.high,
+              low_text: bar.low_text,
+              high_text: bar.high_text,
+            },
+          ]),
+        ),
+        coloured: drawing.coloured(),
+        linked: isPinned(context.id),
         probes: marks?.probes ?? [],
         hovered,
         ruler: ruler === null ? null : { ends: ruler.ends, texts: ruler.texts },
@@ -1569,6 +1744,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     dispose() {
       disposed = true;
+      unpin(context.id);
       window.clearTimeout(resting);
       if (frameAsked) cancelAnimationFrame(frameAsked);
       if (dragged?.kind === "cut") moving(dragged.id, null);
