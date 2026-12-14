@@ -302,7 +302,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let canvasCreated = 0;
   let viewer: Viewer | null = null;
   let shownKey: string | null = null;
-  // The camera is kept while this is unchanged: the scene's framing, else its files' names.
+  // The camera is kept while this is unchanged: the scene's framing, else its files' names, and the
+  // document's own camera.
   let shownFraming: string | null = null;
   // The camera last seen drawn, which a linked view passes on once it changes.
   let cameraSeen = "";

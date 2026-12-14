@@ -286,7 +286,10 @@ export interface MoleculeScene {
   /** A residue clicked sends `{...context, key}` to `pick`; a switch pressed `{...context, id, on}` to `switch`. */
   writes?: { pick?: string; switch?: string };
   context?: Record<string, string>;
-  /** The view keeps its camera while this is unchanged, and fits again once it changes; the files' names where absent. */
+  /**
+   * The view keeps its camera while this, and the `camera` node the document places, are unchanged, and stands
+   * where the document says once either changes; the files' names where absent.
+   */
   framing?: string | null;
   /** The structure's ends along z in Å, cis the high, which *Top (cis)* and *Bottom (trans)* look along. */
   axis?: [number, number] | null;
