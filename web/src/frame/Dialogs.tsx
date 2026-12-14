@@ -610,9 +610,48 @@ const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   file: ChooseFile,
 };
 
+// The last focus outside a dialog and a menu. React Aria gives the focus back to what held it when a dialog opened;
+// a dialog a menu's item opens finds that item gone, so the focus goes back to the menu's button, held here, and
+// after a rename to the row then selected (WCAG 2.2 2.4.3).
+let before: HTMLElement | null = null;
+
+function useFocusBack(open: boolean): void {
+  useEffect(() => {
+    const held = (event: FocusEvent): void => {
+      const at = event.target;
+      if (at instanceof HTMLElement && !at.closest(".np-Overlay, .np-Popover, [role='menu'], [role='dialog']")) {
+        before = at;
+      }
+    };
+    document.addEventListener("focusin", held, true);
+    return () => document.removeEventListener("focusin", held, true);
+  }, []);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open) {
+      opener.current = before;
+      return;
+    }
+    const back = opener.current;
+    opener.current = null;
+    if (back === null) return;
+    const inRail = back.closest("[data-region='rail']") !== null;
+    const frame = requestAnimationFrame(() => {
+      const at = document.activeElement;
+      if (at !== null && at !== document.body) return;
+      const row = inRail
+        ? document.querySelector<HTMLElement>("[data-region='rail'] [role='row'][aria-selected='true']")
+        : null;
+      (back.isConnected ? back : row)?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+}
+
 export function Dialogs() {
   const { dialog } = useFrame();
   const Shown = dialog ? DIALOGS[dialog] : undefined;
+  useFocusBack(Shown !== undefined);
   return (
     <ModalOverlay
       className="np-Overlay"
