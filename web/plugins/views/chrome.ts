@@ -212,6 +212,28 @@ const NOT_COPIED = "The browser did not let the page copy. Select the text and c
 // Each button's own tooltip, put back once it has said *Copied* for a while.
 const saying = new WeakMap<HTMLElement, number>();
 
+// Each view's polite status of what a copy did, within the view's landmark: the tooltip is hidden from assistive
+// technology (WCAG 2.2 4.1.3).
+const copiedIn = new WeakMap<HTMLElement, HTMLElement>();
+
+function sayCopied(from: HTMLElement, text: string): void {
+  const host = from.closest<HTMLElement>(".np-views") ?? document.body;
+  let element = copiedIn.get(host);
+  if (element === undefined || !element.isConnected) {
+    element = document.createElement("p");
+    element.className = "sr-only";
+    element.setAttribute("role", "status");
+    host.append(element);
+    copiedIn.set(host, element);
+  }
+  const status = element;
+  // Emptied first, so that a second copy alike is said again.
+  status.textContent = "";
+  window.setTimeout(() => {
+    status.textContent = text;
+  }, 50);
+}
+
 /**
  * Copy `text` to the clipboard. Given the button that asked, its tooltip says *Copied* for a while, or the
  * browser's refusal; the promise says whether the text was copied.
@@ -230,6 +252,7 @@ export async function copyText(text: string, from?: HTMLElement): Promise<boolea
     const said = done ? "Copied" : NOT_COPIED;
     window.clearTimeout(saying.get(from));
     showTip(from, said, 0);
+    sayCopied(from, done ? "Copied." : NOT_COPIED);
     saying.set(
       from,
       window.setTimeout(() => {

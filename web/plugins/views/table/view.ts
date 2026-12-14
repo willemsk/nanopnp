@@ -17,6 +17,9 @@ import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 
+// A button scrolled into view keeps its focus ring, 2 px wide and 1 px off it, inside the table.
+const RING_PX = 4;
+
 const RULES = `
 /* The body is the container a name's cell measures its room against. */
 .np-views-table-body { overflow: auto; container-type: inline-size; }
@@ -459,6 +462,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     const row = target.closest<HTMLTableRowElement>("tr[data-key]");
     if (row && !(event.target as HTMLElement).closest("button")) pick(row);
+  });
+  // A head's button sits in a sticky cell, which Chromium leaves partly out of the scrolled table when it takes the
+  // focus, its middle under the area's edge (WCAG 2.2 2.4.11): the table scrolls it into view along the row.
+  body.addEventListener("focusin", (event) => {
+    const target = event.target as HTMLElement;
+    if (!target.matches("thead button, tr.np-views-group button")) return;
+    const box = target.getBoundingClientRect();
+    const left = body.getBoundingClientRect().left + body.clientLeft;
+    const right = left + body.clientWidth;
+    if (box.left < left) body.scrollLeft -= left - box.left + RING_PX;
+    else if (box.right > right) body.scrollLeft += box.right - right + RING_PX;
   });
   // The arrows move between the rows kept, from the region or a row; Enter picks the row focused.
   body.addEventListener("keydown", (event) => {
