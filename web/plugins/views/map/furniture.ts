@@ -562,11 +562,13 @@ export class Furniture {
       words.append(number);
       if (at >= 0) words.append(document.createElement("wbr"), made("span", "np-map-bar-unit", text.slice(at + 1)));
       element.append(words);
+      // A reversed bar's lesser end, at its foot, is its Colours to.
+      const box = (which === "low") !== bar.reversed ? "low" : "high";
       element.setAttribute(
         "aria-label",
-        `${bar.clipped ? beyond : ""}${text}: ${which === "low" ? "Colours from" : "Colours to"}`,
+        `${bar.clipped ? beyond : ""}${text}: ${box === "low" ? "Colours from" : "Colours to"}`,
       );
-      element.addEventListener("click", () => this.endPressed?.(name, which === "low" ? "low" : "high"));
+      element.addEventListener("click", () => this.endPressed?.(name, box));
       return element;
     };
     // The sign is held to its number by a narrow no-break space.
@@ -575,7 +577,12 @@ export class Furniture {
     const body = made("div", "np-map-bar-body");
     body.append(strip, high, low, ...tickTexts);
     figure.append(body);
-    figure.setAttribute("aria-label", `${title}: from ${bar.low_text} to ${bar.high_text}`);
+    figure.setAttribute(
+      "aria-label",
+      bar.reversed
+        ? `${title}: from ${bar.high_text} to ${bar.low_text}, the colour map reversed`
+        : `${title}: from ${bar.low_text} to ${bar.high_text}`,
+    );
     return figure;
   }
 

@@ -87,7 +87,7 @@
       "steps": ["@reset", { "execute": "gallery:molecule" }, { "drawn": "views:molecule?source=gallery%2Fmolecule" }, "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"] button[data-tool=\"top\"]", { "wait": 800 }]
     },
     { "id": "molecule-empty", "server": "solved", "steps": ["@reset", { "execute": "gallery:molecule-empty" }, { "drawn": "views:molecule?empty=1&source=gallery%2Fmolecule" }] },
-    { "id": "map-inverted", "server": "solved", "steps": ["@map", { "fill": "[data-region=\"properties\"] [data-field=\"bar:field:low\"] input", "value": "100" }, { "press": "Enter" }, { "wait": 800 }] }
+    { "id": "map-inverted", "server": "solved", "steps": ["@map", { "fill": "[data-region=\"properties\"] [data-field=\"bar:field:low\"] input", "value": "50" }, { "press": "Enter" }, { "wait": 800 }, { "fill": "[data-region=\"properties\"] [data-field=\"bar:field:high\"] input", "value": "-50" }, { "press": "Enter" }, { "wait": 800 }] }
   ],
   "dock": { "server": "solved", "steps": ["@map-and-cut"] },
   "keys": {

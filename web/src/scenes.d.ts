@@ -21,7 +21,7 @@
 export interface Bar {
   quantity: string;
   unit: string;
-  /** The ends as values, in the display unit. */
+  /** The ends as values, in the display unit, `low` the lesser. */
   low: number;
   high: number;
   low_text: string;
@@ -37,6 +37,11 @@ export interface Bar {
   span: [number, number];
   /** Where each tick stands in the bar's coordinate, and its value's text; none on a linear scale. */
   ticks: { at: number; text: string }[];
+  /**
+   * The range was typed from its greater end: `low` is still the lesser and stands at the bar's foot, but the tables
+   * run from the colour map's last colour to its first, so *Colours from* holds `high` and *Colours to* `low`.
+   */
+  reversed: boolean;
   /** The arrays of its light and its dark theme's colour table. */
   light: string;
   dark: string;

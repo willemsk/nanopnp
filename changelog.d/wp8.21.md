@@ -8,7 +8,7 @@ RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
   (R), moves the chosen cut, vertex or grip to the next click with *Move* (M), clears its marks, and pans with the
   middle button in every mode. Every colour bar takes its colour map, a linear, log or symmetric log scale, its range
   and a symmetric log's linear width in the properties pane, each with its reset; a bar's ends are buttons that focus
-  their boxes, and its column fits its content.
+  their boxes, and its column fits its content. *Colours from* typed above *Colours to* reverses the colour map.
 - **Added**: a plot zooms to a dragged box, pans with *Pan* or Shift and a drag, zooms with the wheel and fits back
   with *Fit* or a double click; each panel keeps its range through a read and takes one typed in the properties. A
   legend entry hides its series, and a double click leaves it alone shown.
@@ -32,6 +32,6 @@ RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
   `<bar>.width`, `<bar>` the bar's name, in place of `palette`, `low` and `high`; `scenes.field` takes them as
   `colours=scenes.colours_of(parameters)` in place of `typed=` and `palette=`, and `scenes.from_plane` takes the same
   `colours=`. A map scene's values and contour levels are in their bar's coordinate, the value itself on a linear
-  scale, and `scenes.d.ts`'s `Bar` gains `scale`, `span` and `ticks`.
+  scale, and `scenes.d.ts`'s `Bar` gains `scale`, `span`, `ticks` and `reversed`, its `low` always the lesser end.
 - **Changed**: a click on a map's empty canvas with a mark chosen lets the mark go rather than moving it there;
   *Move* (M) moves it (WB-105).

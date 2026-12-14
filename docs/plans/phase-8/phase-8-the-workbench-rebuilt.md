@@ -252,7 +252,8 @@ WP8.13 a library change that moves a screen is made in both shells.
   sent once and a map's marks on a topic of their own (criterion 16), every vtk.js object deleted, the grid drawn as
   a texture, no array made per triangle, a hidden suite's graphics contexts released, the molecule's text kept by
   its hash and frame, and Meso's pick and probe sending no grid.
-- **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3). The audit
+- **WP8.16 — The audit and polish** (QR-16; WB-52; REV-269, REV-274's point 5, REV-8.06-1, REV-8.06-3, REV-8.21-1,
+  REV-8.21-2). The audit
   marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
   (criterion 14).
 - **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's points 1

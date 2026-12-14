@@ -39,6 +39,8 @@ the design does not say what it should draw.
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **Building:** [WP8.21, the shared views' second pass](wp8.21-the-shared-views-second-pass.md)
   ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)), its plan
-  merged; items 1 to 13 done, REV-8.06-2 and REV-8.07-1 fixed. WP8.22 follows it.
-- **Next:** WP8.21's item 14, the digest; then its review and ship.
-- **Waiting on the author:** the digest's marks.
+  merged; items 1 to 14 done, REV-8.06-2 and REV-8.07-1 fixed, and the digest's marks collected
+  ([the record](../../design/reviews/2026-12-14-views.md)), two wishes deferred to WP8.16 (REV-8.21-1, REV-8.21-2).
+  WP8.22 follows it.
+- **Next:** WP8.21's review and ship.
+- **Waiting on the author:** nothing until the package's pull request asks for its merge.
