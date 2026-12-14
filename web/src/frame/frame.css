@@ -2282,3 +2282,19 @@ code {
   flex-direction: column;
   gap: 2px;
 }
+
+/* A model row's menu, at the row's end: where a pointer hovers, shown on the row hovered, selected or focused. */
+.np-RowMenu {
+  margin-left: auto;
+}
+
+@media (hover: hover) {
+  .np-RowMenu:not([data-focus-visible], [aria-expanded="true"]) {
+    opacity: 0;
+  }
+
+  [role="row"]:is([data-hovered], [data-selected], [data-focus-visible]) .np-RowMenu,
+  [role="row"]:hover .np-RowMenu {
+    opacity: 1;
+  }
+}

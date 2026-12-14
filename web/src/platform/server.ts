@@ -60,24 +60,63 @@ export function decodeArrays(body: ArrayBuffer): Arrays {
 }
 
 const topics = new Map<string, Set<() => void>>();
+const lostHeard = new Set<(lost: boolean) => void>();
 let events: EventSource | null = null;
 let heard = 0;
+/** Whether the stream failed and has not opened since. */
+let lost = false;
 
+/** How long a stream the browser closed waits before it is opened again, in milliseconds. */
+const REOPEN_MS = 1000;
+
+function run(topic: string): void {
+  for (const listener of [...(topics.get(topic) ?? [])]) {
+    try {
+      listener();
+    } catch (error) {
+      console.error(`a listener of the topic ${topic} failed`, error);
+    }
+  }
+}
+
+function say(now: boolean): void {
+  if (now === lost) return;
+  lost = now;
+  for (const listener of [...lostHeard]) {
+    try {
+      listener(now);
+    } catch (error) {
+      console.error("a listener of the connection failed", error);
+    }
+  }
+}
+
+// The writes' events. A stream that ends is opened again by the browser after its `retry:` time; one the browser
+// closes, refused by a status, is opened again here. While it is lost no topic is heard, so once it opens each
+// topic's listeners run once and read again what changed meanwhile.
 function listen(): void {
   if (events) return;
-  events = new EventSource(address("api/events"));
-  events.addEventListener("changed", (event) => {
+  const source = new EventSource(address("api/events"));
+  events = source;
+  source.addEventListener("open", () => {
+    if (!lost) return;
+    say(false);
+    for (const topic of [...topics.keys()]) run(topic);
+  });
+  source.addEventListener("error", () => {
+    say(true);
+    if (source.readyState !== EventSource.CLOSED) return;
+    source.close();
+    window.setTimeout(() => {
+      if (events !== source) return;
+      events = null;
+      listen();
+    }, REOPEN_MS);
+  });
+  source.addEventListener("changed", (event) => {
     const { topics: changed } = JSON.parse((event as MessageEvent<string>).data) as Changed;
     heard += 1;
-    for (const topic of changed) {
-      for (const listener of [...(topics.get(topic) ?? [])]) {
-        try {
-          listener();
-        } catch (error) {
-          console.error(`a listener of the topic ${topic} failed`, error);
-        }
-      }
-    }
+    for (const topic of changed) run(topic);
   });
 }
 
@@ -99,6 +138,15 @@ export const server = {
   },
 
   async write<T>(owner: string, name: string, values: Record<string, unknown> = {}): Promise<T> {
+    return (await server.send<T>(owner, name, values)).value;
+  },
+
+  /** Call a write, and answer its value with the topics it changed, whose events follow. */
+  async send<T>(
+    owner: string,
+    name: string,
+    values: Record<string, unknown> = {},
+  ): Promise<{ value: T; topics: string[] }> {
     const response = await answer(
       await fetch(route("write", owner, name), {
         method: "POST",
@@ -106,7 +154,8 @@ export const server = {
         body: JSON.stringify(values),
       }),
     );
-    return ((await response.json()) as { value: T }).value;
+    const body = (await response.json()) as { value: T; topics?: unknown };
+    return { value: body.value, topics: Array.isArray(body.topics) ? body.topics.map(String) : [] };
   },
 
   /** Listen for the topic of a write; returns the function that stops listening. */
@@ -116,6 +165,12 @@ export const server = {
     topics.set(topic, listeners);
     listeners.add(listener);
     return () => void topics.get(topic)?.delete(listener);
+  },
+
+  /** Listen for the stream of the writes' events lost, with true, and opened again, with false. */
+  onLost(listener: (lost: boolean) => void): () => void {
+    lostHeard.add(listener);
+    return () => void lostHeard.delete(listener);
   },
 
   /** How many writes' topics the page has heard. */

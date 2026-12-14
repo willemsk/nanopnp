@@ -4,7 +4,8 @@
 // label drops the item's name while every view shown is of one item. Each suite keeps its own arrangement
 // (WB-13): the dock shows the shown suite's, and keeps the others' as saved trees, their views unparented but
 // alive. An area maximised fills the dock until the areas are restored; the arrangement saved meanwhile is the
-// whole one, the maximised area's views in its place.
+// whole one, the maximised area's views in its place. A model renamed or deleted takes its views with it, from every
+// suite's arrangement.
 
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
@@ -232,15 +233,22 @@ const saveDock = (): SavedArea | null =>
   saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
 
 /**
- * `tree` with the area at `path` replaced by `area`, and each view `area` holds taken out of the others; an area
- * left empty is left out, and a split left with one area is that area.
+ * `tree` with the area at `path` replaced by `area`, and each view `area` holds taken out of the others, or with a
+ * null `path` each view `taken` names taken out; an area left empty is left out, and a split left with one area is
+ * that area.
  */
-function graft(tree: SavedArea, path: number[], area: SavedArea | null): SavedArea | null {
-  const taken = new Set(area === null ? [] : idsOf(area));
+function graft(
+  tree: SavedArea,
+  path: number[] | null,
+  area: SavedArea | null,
+  taken?: (id: string) => boolean,
+): SavedArea | null {
+  const held = new Set(area === null ? [] : idsOf(area));
+  const out = taken ?? ((id: string) => held.has(id));
   const walk = (at: SavedArea, rest: number[] | null): SavedArea | null => {
     if (rest !== null && rest.length === 0) return area;
     if ("tabs" in at) {
-      const tabs = at.tabs.filter((id) => !taken.has(id));
+      const tabs = at.tabs.filter((id) => !out(id));
       if (tabs.length === 0) return null;
       return { tabs, current: Math.max(0, tabs.indexOf(at.tabs[at.current] ?? "")) };
     }
@@ -614,6 +622,22 @@ export const workspace = {
     if (others.length === 0) return false;
     for (const other of others) other.close();
     return true;
+  },
+
+  /**
+   * Close every view of the project item `item`, `<kind>/<name>`, in each suite's arrangement, as a model renamed or
+   * deleted leaves the project; an area or an arrangement left with no view goes too.
+   */
+  forget(item: string): void {
+    const gone = (id: string): boolean => parseViewId(id).subject.item === item;
+    if (maximised !== null && idsOf(maximised.tree).some(gone)) restoreAreas();
+    for (const [suite, tree] of [...kept]) {
+      const left = graft(tree, null, null, gone);
+      if (left === null) kept.delete(suite);
+      else kept.set(suite, left);
+    }
+    for (const widget of [...views.values()]) if (inDock(widget) && itemOf(widget) === item) widget.close();
+    prune();
   },
 
   /** Make the view shown by the area whose tab bar holds `element` the active one; false where none holds it. */

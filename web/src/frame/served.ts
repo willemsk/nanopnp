@@ -1,6 +1,7 @@
 // A tool's form as the properties pane draws it: its pane's, or a served tool's, what its plugin's read returns,
 // with a function for each value, reset and action, each sent through the tool's write naming the project this page
-// laid out. The read's JSON writes an unset member as null; the form holds it as absent, but a field's value.
+// laid out. The read's JSON writes an unset member as null; the form holds it as absent, but a field's value. A
+// write is followed by one read of the form.
 
 import { useEffect, useState } from "react";
 import { commands } from "../platform/commands";
@@ -27,14 +28,16 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const owner = toolbox.owner(tool.id) ?? tool.id.split(":")[0];
   // A write that answers `{select}` names the item it made, as a variant saved: the tree selects it; one that names
   // `tool` beside it shows that tool's suite and its row under the item.
+  // The form is read again once a write is answered, unless the write names one of the tool's topics, whose event
+  // reads it again.
   const write = async (values: Raw): Promise<void> => {
-    const answer = await server.write<unknown>(owner, served.write, {
+    const { value: answer, topics } = await server.send<unknown>(owner, served.write, {
       root: store.laidOut(),
       item,
       tool: tool.id,
       ...values,
     });
-    written();
+    if (!topics.some((topic) => tool.topics?.includes(topic))) written();
     const select = (answer as Raw | null)?.select;
     const shows = (answer as Raw | null)?.tool;
     if (typeof select === "string" && select.includes("/")) {
