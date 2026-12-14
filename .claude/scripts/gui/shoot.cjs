@@ -216,7 +216,8 @@ function checkPage() {
     }
     return null;
   };
-  const SELECTED = "[aria-selected=true], [aria-pressed=true], [aria-current]:not([aria-current=false])";
+  // A toggle group's single choice is a radio group: its checked button is its selected item.
+  const SELECTED = "[aria-selected=true], [aria-pressed=true], [role=radio][aria-checked=true], [aria-current]:not([aria-current=false])";
   const edged = "input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea, button, [role=switch]";
   for (const element of document.body.querySelectorAll(edged)) {
     if (!visible(element)) continue;
@@ -230,7 +231,7 @@ function checkPage() {
     if (line) nontextFinding(element, "edge", over(line, back), back);
     else if (filled) nontextFinding(element, "fill", over(fill, back), back);
   }
-  // A selected item (aria-selected, aria-pressed or aria-current) is told apart by a marker: its
+  // A selected item (aria-selected, aria-pressed, a checked radio or aria-current) is told apart by a marker: its
   // edge or its fill, whichever reaches 3:1 against the surface behind it. A selected item with
   // neither drawn is told apart by weight or text alone, which 1.4.11 does not accept.
   for (const element of document.body.querySelectorAll(SELECTED)) {

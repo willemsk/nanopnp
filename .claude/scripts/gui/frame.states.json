@@ -1,5 +1,5 @@
 {
-  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press} or {execute, args}; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects. A state's `viewport`, [width, height], replaces 1440 x 900; kit.cjs gives each state's view area's width (criterion 15 at `frame-1280` and `focus-1280`), and render_workbench.py's boards leave such a state to the kit.",
+  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press} or {execute, args}; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects. A state's `viewport`, [width, height], replaces 1440 x 900; kit.cjs gives each state's view area's width (criterion 15 at `frame-1280` and `focus-1280`), and render_workbench.py's boards leave such a state to the kit. The keys unfold the tree again last, since a folded tree draws nothing to reach in the rail (WB-103).",
   "servers": {
     "charged-tube": { "state": "charged-tube", "recent": true },
     "uncharged": { "state": "uncharged", "recent": true },
@@ -75,7 +75,8 @@
       "run-rebound",
       "unbind",
       "run-unbound",
-      "suite-back"
+      "suite-back",
+      "toggle-rail"
     ],
     "actions": {
       "palette-open-views": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the field map and the cut" }, { "wait": 200 }, { "press": "Enter" }],

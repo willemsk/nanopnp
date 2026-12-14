@@ -192,6 +192,8 @@ code {
    action. */
 .np-Properties:has(> .np-Footer) {
   padding-bottom: 0;
+  /* The footer's height, kept by `Properties.tsx`, so that a field reached by Tab scrolls clear of it (2.4.11). */
+  scroll-padding-bottom: var(--footer-height, 0);
 }
 
 .np-Footer {
@@ -607,6 +609,18 @@ code {
   flex: 1 1 0;
   width: 0;
   min-width: 0;
+}
+
+/* A field's box keeps room for a few figures and a target's width (2.5.8): in a narrow pane a long unit beside it
+   wraps under the box rather than squeezing it. */
+.np-FieldHead .np-Number,
+.np-FieldHead .np-Text {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.np-FieldHead .np-Input {
+  min-width: 3em;
 }
 
 .np-Unit {
@@ -1570,9 +1584,11 @@ code {
   gap: 2px;
 }
 
+/* The chosen scope is told apart by an accent bar along its foot, its border and one pixel more (1.4.11). */
 .np-ScopeChoice [data-selected] {
   background: var(--sel);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 /* A table in the settings or the help starts at its section's title: its first column has no inset (WB-86). */
