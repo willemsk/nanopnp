@@ -342,7 +342,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
   `test_gui_frame.py`'s (j) and (r) pass. **Executor:** main
 - [x] 11. `BottomPanel.tsx`, `frame.css` (D12); done when `test_gui_frame.py`'s (r) passes. **Executor:** main
 - [x] 12. Compaction checkpoint. **Executor:** main
-- [ ] 13. The measures (D13): `frame.states.json`, `kit.cjs`, a `RUN`, K4's walk, a miss fixed or put to the
+- [x] 13. The measures (D13): `frame.states.json`, `kit.cjs`, a `RUN`, K4's walk, a miss fixed or put to the
   author (RUL-P7.1-8); done when `docs/design/audit/wp8.20.json` holds them and the land's push gate passes.
   **Executor:** main
 - [ ] 14. Records: the ledger, REV-8.07-2, REV-8.10-2, `changelog.d/` (the interface's breaks),
