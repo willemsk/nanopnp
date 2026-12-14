@@ -6,6 +6,7 @@ import filecmp
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 import pytest
 import yaml
@@ -447,6 +448,131 @@ def test_fr38_a_linked_variant_follows_its_parent_and_a_copy_does_not(tmp_path: 
         "pore-d21n.yaml",
         "pore.yaml",
     ]
+
+
+def _view(kind: str, item: str) -> str:
+    # A view's id as the page's `viewId` writes it: its subject's keys sorted and encoded.
+    return f"{kind}?item={quote(item, safe='')}&title={quote('Mesh, x', safe='')}"
+
+
+def _named_project(tmp_path: Path) -> Project:
+    # The charged tube imported, `pore` with a linked and a copied variant, a pairing, the open
+    # items and a saved dock whose areas show each kind of model.
+    project = Project.create(tmp_path / "project")
+    project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
+    (project.root / "models" / "molecular" / "pore.yaml").write_text(MOLECULAR, encoding="utf-8")
+    project = Project.open(project.root)
+    edits = [{"residue": "ASP 21", "state": "neutral"}]
+    project.models.save_variant("pore", "pore-d21n", edits)
+    project.models.save_variant("pore", "pore-copy", edits, copy=True)
+    project.models.set_built_with("charged-tube", "charged-tube")
+    for item in ("continuum/charged-tube", "molecular/charged-tube", "molecular/pore"):
+        project.window.open_item(item)
+    shown = DockTabs(
+        tabs=[_view("structure", "molecular/charged-tube"), _view("mesh", "continuum/x")],
+        current=0,
+    )
+    alone = DockTabs(tabs=[_view("structure", "molecular/charged-tube")])
+    split = DockSplit(split="horizontal", children=[shown, alone], sizes=[0.5, 0.5])
+    pore = DockTabs(tabs=[_view("structure", "molecular/pore")])
+    project.window.save_workspace(Workspace(dock={"molecular": split, "meso": pore}))
+    return project
+
+
+def _names(project: Project) -> str:
+    # Every file that may name a model, as text.
+    files = [project.root / PROJECT_FILENAME, *(project.root / "studies").glob("*.yaml")]
+    files += (project.root / "models").rglob("*.yaml")
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(files))
+
+
+def test_ver110_a_a_renamed_model_is_named_by_its_new_name_everywhere_and_by_its_old_nowhere(
+    tmp_path: Path,
+) -> None:
+    project = _named_project(tmp_path)
+    before = project.studies.case("charged-tube").model_dump(mode="json")
+    project.models.rename("molecular", "charged-tube", "tube-atoms")
+    project.models.rename("continuum", "charged-tube", "tube-mesh")
+    project.models.rename("molecular", "pore", "barrel")
+    project = Project.open(project.root)
+
+    assert project.items("molecular") == ("tube-atoms", "barrel", "pore-d21n", "pore-copy")
+    study = yaml.safe_load(project.path("study", "charged-tube").read_text("utf-8"))
+    assert study["models"]["molecular"] == "../models/molecular/tube-atoms.yaml"
+    assert study["models"]["continuum"] == "../models/continuum/tube-mesh.yaml"
+    for variant in ("pore-d21n", "pore-copy"):
+        body = yaml.safe_load(project.path("molecular", variant).read_text("utf-8"))
+        assert body["variant_of"]["model"] == "barrel.yaml", variant
+    file = read_project(project.root)
+    assert file.built_with == {"tube-mesh": "tube-atoms"}
+    assert file.open == ["continuum/tube-mesh", "molecular/tube-atoms", "molecular/barrel"]
+    assert file.current == "molecular/barrel"
+    assert file.workspace.dock == {
+        "molecular": DockSplit(
+            split="horizontal",
+            children=[DockTabs(tabs=[_view("mesh", "continuum/x")])],
+            sizes=[0.5],
+        )
+    }, "the renamed model's views close; an area and a suite left empty go"
+    assert yaml.safe_load(project.path("molecular", "tube-atoms").read_text("utf-8"))["name"] == (
+        "tube-atoms"
+    )
+    assert not project.path("molecular", "charged-tube").exists()
+    assert not project.path("molecular", "pore").exists()
+    text = _names(project)
+    for old in ("molecular/charged-tube", "continuum/charged-tube", "pore.yaml", "name: pore\n"):
+        assert old not in text, old
+
+    after = project.studies.case("charged-tube").model_dump(mode="json")
+    assert after == before, "the study resolves to the case it did"
+    assert project.models.build_case("molecular", "pore-d21n").charge.edits
+
+    project.models.derive("physics", "charged-tube", "physics-copy", {})
+    parent = yaml.safe_load(project.path("physics", "charged-tube").read_text("utf-8"))
+    clone = yaml.safe_load(project.path("physics", "physics-copy").read_text("utf-8"))
+    assert clone == {**parent, "name": "physics-copy"}, "a clone holds its parent's own values"
+
+
+def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no_name(
+    tmp_path: Path,
+) -> None:
+    project = _named_project(tmp_path)
+    project.models.derive("continuum", "charged-tube", "spare", {})
+    project.models.set_built_with("spare", "pore-copy")
+    files = {path: path.read_bytes() for path in project.root.rglob("*") if path.is_file()}
+
+    refusals = {
+        ("molecular", "charged-tube"): (
+            "charged-tube is used by the study charged-tube and the continuum model charged-tube."
+        ),
+        ("physics", "charged-tube"): "charged-tube is used by the study charged-tube.",
+        ("molecular", "pore"): "pore is used by the linked variant pore-d21n.",
+        ("molecular", "pore-copy"): "pore-copy is used by the continuum model spare.",
+    }
+    for (kind, name), said in refusals.items():
+        with pytest.raises(ProjectError) as refused:
+            project.models.delete(kind, name)  # type: ignore[arg-type]
+        assert refused.value.message == f"{said} Choose another model there first."
+    after = {path: path.read_bytes() for path in project.root.rglob("*") if path.is_file()}
+    assert after == files, "a refused deletion writes nothing"
+
+    project.models.delete("continuum", "spare")
+    project.models.delete("molecular", "pore-d21n")
+    project.models.delete("molecular", "pore")
+    project = Project.open(project.root)
+    assert project.items("continuum") == ("charged-tube",)
+    assert project.items("molecular") == ("charged-tube", "pore-copy")
+    for kind, name in (("continuum", "spare"), ("molecular", "pore-d21n"), ("molecular", "pore")):
+        assert not project.path(kind, name).exists(), name  # type: ignore[arg-type]
+    copied = yaml.safe_load(project.path("molecular", "pore-copy").read_text("utf-8"))
+    assert "variant_of" not in copied and copied["charge"]["ph"] == 7.5
+    assert project.models.build_case("molecular", "pore-copy").charge.edits
+    file = read_project(project.root)
+    assert file.built_with == {"charged-tube": "charged-tube"}
+    assert file.open == ["continuum/charged-tube", "molecular/charged-tube"]
+    assert file.current is None
+    assert file.workspace.dock.keys() == {"molecular"}, "the deleted model's views close"
+    assert "molecular/pore" not in _names(project)
 
 
 GEOMETRY = ("structure", "density", "symmetry", "contour", "region", "mesh")

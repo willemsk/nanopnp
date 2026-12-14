@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import builtins
 import copy
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -12,11 +13,11 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.io import variables
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.io.case import CaseValidationError, FieldValue, dumps_case
-from nanopnp.io.variables import field_unit, numeric_paths, resolve
+from nanopnp.io.variables import field_unit, numeric_paths, resolve, typed_number
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import SweepPlanError, build_plan
 
@@ -349,3 +350,27 @@ def test_fr39_the_forecast_reads_the_members_the_plan_resolved(
     monkeypatch.setattr(plans, "resolve", refuse)
     found = forecast(plan, store=Session(tmp_path / "store", write=False).store)
     assert len(found.points) == len(plan.points)
+
+
+def test_ver110_c_a_number_typed_with_its_unit_is_read_exactly_in_its_fields_unit() -> None:
+    # A typed unit dropped, a float's rounding, or an integer field given a fraction would store
+    # a value other than the one typed.
+    thickness, salt, valence = (
+        "geometry.membrane.thickness_nm",
+        "electrolyte.concentration_M",
+        "electrolyte.species.1.z",
+    )
+    assert typed_number("1e-6") == Fraction(1, 10**6)
+    assert typed_number("2 Å", thickness) == Fraction(1, 5)
+    assert typed_number("100 mM", salt) == Fraction(1, 10)
+    assert typed_number(" 4 ", thickness) == Fraction(4)
+    whole = typed_number("2", valence)
+    assert whole == 2 and type(whole) is int
+    assert typed_number("", thickness) is None
+    with pytest.raises(InvalidValueError, match=r"^2\.5 is not a whole number\.$"):
+        typed_number("2.5", valence)
+    with pytest.raises(InvalidValueError, match=r"^3 V is not in nm\.$") as other:
+        typed_number("3 V", thickness)
+    assert type(other.value) is InvalidValueError and other.value.case_paths == (thickness,)
+    with pytest.raises(UnknownNameError, match=r"^v is not a number"):
+        typed_number("v")

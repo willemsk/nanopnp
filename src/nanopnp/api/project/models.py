@@ -7,6 +7,9 @@ from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qsl
+
+import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project.folder import (
@@ -35,6 +38,7 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
+from nanopnp.io.project import DockSplit, DockTabs, Workspace, item_reference
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import declaration
@@ -285,6 +289,111 @@ class ProjectModels:
         self._folder.write()
         return location
 
+    def rename(self, kind: ModelKind, old: str, new: str) -> Path:
+        """Rename a model, and every name of it the project holds; return its new file.
+
+        Each study's ``models.<kind>`` and each variant's ``variant_of`` that names the model
+        follows it, as do its pairing, its place among the open items and the current one. Its
+        views leave the saved dock. Every file is read before any is written.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, the new name is refused, or a file that may name
+            the model cannot be read.
+        """
+        folder = self._folder
+        if old not in folder.names(kind):
+            raise ProjectError(f"The project holds no {kind} model {old!r}.")
+        folder.free_name(kind, new)
+        source = folder.path(kind, old)
+        body = {key: (new if key == "name" else item) for key, item in _read(source).items()}
+        followers: list[tuple[Path, dict[str, Any]]] = []
+        for location, other, holder, key in self._naming(kind, old):
+            holder[key] = _renamed(holder[key], new)
+            followers.append((location, other))
+        # The new file first and the old last: a stop between any two writes leaves both files,
+        # which the next opening indexes, and no name of a missing one.
+        target = folder.path(kind, new)
+        target.write_text(_text(body), encoding="utf-8")
+        for location, other in followers:
+            location.write_text(_text(other), encoding="utf-8")
+        file = folder.file
+        names = folder.names(kind)
+        names[names.index(old)] = new
+        file.built_with = {
+            (new if kind == "continuum" and key == old else key): (
+                new if kind == "molecular" and value == old else value
+            )
+            for key, value in file.built_with.items()
+        }
+        before, after = item_reference(kind, old), item_reference(kind, new)
+        file.open[:] = [after if entry == before else entry for entry in file.open]
+        if file.current == before:
+            file.current = after
+        file.workspace = _without_views(file.workspace, before)
+        folder.write()
+        source.unlink()
+        return target
+
+    def delete(self, kind: ModelKind, name: str) -> None:
+        """Delete a model that nothing in the project names: its file and its index entry.
+
+        Its own pairing goes, a copied variant of it keeps its values without its
+        ``variant_of``, and it leaves the open items, the current one and the saved dock.
+
+        Raises
+        ------
+        ProjectError
+            If the project holds no such model, or a study, a linked variant or a continuum
+            model's pairing names it; the refusal names each, and nothing is written.
+        """
+        folder = self._folder
+        if name not in folder.names(kind):
+            raise ProjectError(f"The project holds no {kind} model {name!r}.")
+        studies: list[str] = []
+        linked: list[str] = []
+        copies: list[tuple[Path, dict[str, Any]]] = []
+        for location, other, holder, _ in self._naming(kind, name):
+            if holder is other.get("models"):
+                studies.append(location.stem)
+            elif holder.get("linked") is True:
+                linked.append(location.stem)
+            else:
+                copies.append((location, other))
+        file = folder.file
+        paired = (
+            [key for key, value in file.built_with.items() if value == name]
+            if kind == "molecular"
+            else []
+        )
+        users = [
+            words
+            for words in (
+                _named("the study", "the studies", studies),
+                _named("the linked variant", "the linked variants", linked),
+                _named("the continuum model", "the continuum models", paired),
+            )
+            if words
+        ]
+        if users:
+            raise ProjectError(
+                f"{name} is used by {_and(users)}. Choose another model there first."
+            )
+        for location, other in copies:
+            del other["variant_of"]
+            location.write_text(_text(other), encoding="utf-8")
+        folder.names(kind).remove(name)
+        if kind == "continuum":
+            file.built_with.pop(name, None)
+        reference = item_reference(kind, name)
+        file.open[:] = [entry for entry in file.open if entry != reference]
+        if file.current == reference:
+            file.current = None
+        file.workspace = _without_views(file.workspace, reference)
+        folder.write()
+        folder.path(kind, name).unlink(missing_ok=True)
+
     def set_value(self, kind: ModelKind, name: str, path: str, value: FieldValue) -> None:
         """Set one value of a model, or with ``None`` remove it; nothing is written if refused.
 
@@ -520,6 +629,40 @@ class ProjectModels:
                 found.append(other)
         return found
 
+    def _naming(
+        self, kind: ModelKind, name: str
+    ) -> list[tuple[Path, dict[str, Any], dict[str, Any], str]]:
+        # Each study and variant that names the model: its file, its body, and the mapping and
+        # key that hold the name, so that a caller may rewrite it in place.
+        folder = self._folder
+        target = folder.path(kind, name).resolve()
+        found: list[tuple[Path, dict[str, Any], dict[str, Any], str]] = []
+        for study in folder.names("study"):
+            location = folder.path("study", study)
+            if not location.is_file():
+                continue
+            body = _read(location)
+            named = body.get("models")
+            if (
+                isinstance(named, dict)
+                and isinstance(named.get(kind), str)
+                and folder.resolved("study", named[kind]) == target
+            ):
+                found.append((location, body, named, kind))
+        for other in folder.names(kind):
+            location = folder.path(kind, other)
+            if other == name or not location.is_file():
+                continue
+            body = _read(location)
+            link = body.get("variant_of")
+            if (
+                isinstance(link, dict)
+                and isinstance(link.get("model"), str)
+                and folder.resolved(kind, link["model"]) == target
+            ):
+                found.append((location, body, link, "model"))
+        return found
+
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
         # Staged beside the item, where a linked variant finds its parent, and moved into place
         # only once it reads as a model and, for a kind built alone, as a case.
@@ -551,6 +694,63 @@ class ProjectModels:
 def own_outline(body: Mapping[str, Any]) -> str | None:
     """Return the value of :data:`OWN_OUTLINE` a continuum model's body sets, or None."""
     return next((path for path in OWN_OUTLINE if _holds(body, path)), None)
+
+
+def _read(location: Path) -> dict[str, Any]:
+    try:
+        return _body(location)
+    except yaml.YAMLError:
+        raise ProjectError(
+            f"{location.name} cannot be read as YAML, so whether it names the model is unknown. "
+            "Repair the file first.",
+            file=str(location),
+        ) from None
+
+
+def _renamed(value: str, new: str) -> str:
+    # The path keeps its folder and takes the new name as its file's.
+    return f"{value[: len(value) - len(Path(value).name)]}{new}.yaml"
+
+
+def _named(one: str, many: str, names: list[str]) -> str:
+    if not names:
+        return ""
+    return f"{one if len(names) == 1 else many} {_and(names)}"
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
+
+
+def _without_views(workspace: Workspace, item: str) -> Workspace:
+    # A view's id is `<kind>?<key>=<value>&...`, its subject's `item` the item it shows; an area
+    # or a suite left with no view goes too.
+    def shows(view: str) -> bool:
+        return dict(parse_qsl(view.partition("?")[2], keep_blank_values=True)).get("item") == item
+
+    def kept(node: DockTabs | DockSplit) -> DockTabs | DockSplit | None:
+        if isinstance(node, DockTabs):
+            tabs = [view for view in node.tabs if not shows(view)]
+            if not tabs:
+                return None
+            # The tab shown stays shown; else the one that took its place.
+            before = sum(1 for view in node.tabs[: node.current] if not shows(view))
+            return DockTabs(tabs=tabs, current=min(before, len(tabs) - 1))
+        left = [
+            (found, size)
+            for child, size in zip(node.children, node.sizes, strict=True)
+            if (found := kept(child)) is not None
+        ]
+        if not left:
+            return None
+        return DockSplit(
+            split=node.split,
+            children=[child for child, _ in left],
+            sizes=[size for _, size in left],
+        )
+
+    dock = {suite: found for suite, area in workspace.dock.items() if (found := kept(area))}
+    return workspace.model_copy(update={"dock": dock})
 
 
 def _exposes(entry: object, path: str) -> bool:
