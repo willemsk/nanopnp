@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Callable, Hashable
 from pathlib import Path
 from typing import Literal, cast
@@ -350,6 +351,15 @@ def _steps(entry: Entry) -> Steps | None:
     return None if rung is None else Steps(done=rung.index + 1, of=rung.total)
 
 
+# How long a kept answer of problems or changes serves, in seconds: long enough for the frame's
+# reads after one write, short enough that a file the stamps do not cover (a structure under
+# `inputs/`, a linked file, a run folder) changed with no event is read again soon by itself.
+_KEPT_S = 3.0
+
+# The clock a kept answer's age is measured by.
+_clock = time.monotonic
+
+
 def _stamps(project: Project) -> Hashable:
     # What the project's problems and changes are worked out from: the project file and every
     # item file, each by its name, time and size; a stat each.
@@ -408,22 +418,23 @@ class FrameSide:
         self.events = events
         self.places = QueuePlaces()
         self._kept_lock = threading.Lock()
-        self._kept: dict[str, tuple[Hashable, object]] = {}
+        self._kept: dict[str, tuple[Hashable, float, object]] = {}
 
     def _once(self, what: str, work: Callable[[], object]) -> object:
-        # Kept until an event is sent or a file of the project changes: the frame's reads after
-        # one write ask for the same problems and changes three times.
+        # Kept until an event is sent, a file of the project changes or ``_KEPT_S`` passes: the
+        # frame's reads after one write ask for the same problems and changes three times.
         project = self.opened.bench.project
         if self.events is None or project is None:
             return work()
         key = (self.events.published, project.root, id(self.opened.bench), _stamps(project))
+        now = _clock()
         with self._kept_lock:
             kept = self._kept.get(what)
-        if kept is not None and kept[0] == key:
-            return kept[1]
+        if kept is not None and kept[0] == key and now - kept[1] < _KEPT_S:
+            return kept[2]
         found = work()
         with self._kept_lock:
-            self._kept[what] = (key, found)
+            self._kept[what] = (key, now, found)
         return found
 
     def _problems(self) -> tuple[ProblemView, ...]:
