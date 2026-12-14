@@ -1,39 +1,51 @@
 # WP8.20 hand-off
 
-**Step:** implement, item 13 (the measures, D13) done and ticked; item 14 (records) is next, then item 15 (the
-digest).
+**Step:** implement, item 14 (the records) done and ticked; item 15 (the digest, `/np-gui publish`) is next, then the
+finish (`.claude/skills/np-implement/finish.md`).
 
 **Done:**
-- `5cfee43` fix: the focus kept off the page's body and a log search said, from the criteria's walk (WP8.20 item 13).
-- `3fce639` docs: WP8.20's measures and the criteria's walk (WP8.20 item 13).
-- `9050bc0` docs: tick WP8.20 item 13, the measures.
+- `374282a` docs: WP8.20's records: the ledger's lines, two review items, the changelog, the plugin guide and a
+  knowledge note (WP8.20 item 14).
+- `5e3e4c3` docs: tick WP8.20 item 14, the records.
 
 **Measured:**
-- The second RUN at `b1bd7d8` (`<git common dir>/wp8.20/kit2/`, every file exit 0, no page error): K1 0 of 208
-  runs failing; K2 0 of 416; K3 144 of 144 actions in each theme; K11 met in all seven files; the view area 802 px at
-  `frame-1280`, 1,228 at `focus-1280`, 848 at `drawer-900`, 700 at `stack-700`.
-- K4 (`docs/design/audit/wp8.20-criteria.md`): 40 pass, 0 fail, 15 not applicable (A 23/0/8, AA 17/0/7).
-- After `5cfee43`: the frame's and suites' browser tests, 138 passed (browser required); `--only k3,k11` over
-  `frame.states.json`: dark 20 of 20, light 18 of 20 (`suite`, `theme-dark`: the run-order artefact recorded at
-  `8afb0a3`, not seen in the full RUN), K11 met.
-- The two looks: a level-2 tree label 51 px wide at 188 px ("charged-tube" needs 86), a tool's 69 px; the head's parts
-  61 of 86 px and 78 of 110 px at 230 px.
+- The ledger: 32 lines marked fixed (2-1 to 2-3, 2-5, 2-6, 2-8, 2-9, 3-1 to 3-7, 3-9 to 3-17, 3-19, 3-21 to 3-27,
+  4.3-7); 4.1-10 stays open for WP8.14, its footer fixed.
+- The static Tier 1 checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`): 38 passed. `pytest -m
+  records`: 3 passed. `uv run just docs`: exit 0.
+- The kit's second RUN at `b1bd7d8` (`<git common dir>/wp8.20/kit2/<set>/shots/`, sets `frame`, `views`, `physics`,
+  `continuum`, `molecular`, `meso`, `study`): 104 light shots, each set's `index.json` beside them.
 
 **Decided:**
-- The hand-off's two looks fail no criterion (each letter drawn, the names whole in the rows' and heading's names,
-  whole at 320 × 256 and 720 × 450) and stand on rulings (RUL-P8.4-6's 188 and 230 px, WB-103's one-line head,
-  WB-83's indent), so they are not RUL-P7.1-8 misses. Item 15's digest shows them on its 1280 and 1440 px cards for the
-  author's marks, quoting these widths. The head now carries its whole text as a title.
-- Ctrl+Alt+W acts on the focused tab's view: a focused tab makes its view the active one (`workspace.ts`).
-  `workspace:close-view` and `workspace:next-group` now have `enabled`, so the palette greys them where they do not
-  apply, and their chords no longer throw a page error.
-- `5cfee43`'s focus moves are WCAG 2.4.3 fixes with no specification clause; item 14 may name them in the knowledge
-  note.
+- REV-8.07-2 and REV-8.10-2 are `fixed`. REV-8.10-2's text says the digest's five widths are the author's
+  judgement, and a card the author marks becomes an item of its own.
+- The changelog names two breaks at interface version 0: a number field's `set` and a served write receive the
+  text typed, null for an emptied box; `states` with no item answers for every item. `docs/guide/plugins.md` says
+  both, plus `ok`, `verdict` and `Command.hidden`.
+- The knowledge note is `knowledge/07-software-stack/the-workbench-frame-tightened-and-made-robust.md`, its log
+  `knowledge/log.d/2026-12-14-wp8.20.md`.
+- `current.md` now says WP8.20 is being built, with the digest next. Its open REV list drops REV-8.07-2 and
+  REV-8.10-2.
+- The kit2 shots can serve the digest: `git diff b1bd7d8 HEAD -- web/` changes only focus moves, a `title`
+  attribute, a screen-reader status and a CSS comment, none of which shows in a still image.
 
 **Open:** none.
 
-**Next:** item 14, the records, by `/np-implement` (`.claude/skills/np-implement/wp.md`), starting with the ledger
-lines the plan's *Scope* lists in `docs/plans/phase-8/audit-ledger.md`, then REV-8.07-2 and REV-8.10-2
-(`docs/project/review/`), `changelog.d/` for the plugin interface's breaks (`web/src/workbench-api.d.ts`,
-`examples/plugin/src/workbench-api.d.ts`), `docs/guide/plugins.md`, a knowledge note, and
-`docs/plans/phase-8/current.md`. On a fresh worktree run `uv run just web` first.
+**Next:** item 15, `/np-gui publish frame` (round 2; `.claude/skills/np-gui/publish.md`), topic `frame`, with
+`earlier` from `docs/design/frame/round-1/` and the suites' `docs/design/<suite>/round-1/`:
+
+1. The seven sets' shot ids all start with `frame-` and collide: `electrolyte`, `equations`, `exposed` (three sets),
+   `log`, `mesh`, `new-study` and `outline`. Before `digest.py`, copy each set's shots and `index.json` into
+   `<scratchpad>/gui-render/wp8.20/<set>/` with ids renamed `<set>-<state>-<scheme>` (rewriting each entry's `id`
+   and `file`). Do not re-render.
+2. Run `uv run python .claude/scripts/gui/digest.py similar <the seven index.json>`. For the describers (step 2),
+   hand back `WORKER` (Haiku, `describe.md` brief 1), one batch of about 14 light shots per hand-back, or pick the
+   cards by eye if the stretch is short.
+3. Use at most 4 feel cards and 12 change cards. Put feel cards at 1280 (`frame-1280`), 1440, 2560
+   (`conditions-2560` or `runs-2560`) and 900 (`drawer-900`), and cover 700 (`stack-700`) by a card or `stands_for`.
+   Change cards cover D1 to D3, D5, D7, D8 and D12. Quote the two looks in their cards' hints: the tree's level-2
+   label is 51 px wide at 188 px, where "charged-tube" needs 86; the head's parts are 61 of 86 px and 78 of 110 px
+   at 230 px. Use `*-dark` as `unjudged`.
+4. Build (step 5), check the crops (step 6), commit `docs/design/frame/round-2/` (step 9), and hand back `PUBLISH`.
+
+On a fresh worktree run `uv run just web` first.
