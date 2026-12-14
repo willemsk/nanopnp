@@ -78,7 +78,8 @@ Forms consist of sections containing:
   file fields provide both server-side *Browse…* and browser upload *From this computer…* up to
   64 MB);
 - **Tables** (optionally foldable, with labelled rows, inline fields, toggle rows via `pressed`,
-  and icon/link actions); and
+  icon/link actions, and rows gathered by `group` under a header that folds them; a link to a
+  field in a folded group unfolds it); and
 - **Actions** (supporting `primary` emphasis, `held` disabled reasons, and `confirm` dialogs).
 
 When a user commits a change, the workbench calls the field's `set` handler. A number field passes
@@ -194,11 +195,45 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 
 | View kind | Scene helper | What it displays |
 |---|---|---|
-| `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, and editable outline vertices |
-| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with a companion data table and optional live cutline tracking (`follows=`) |
-| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, and toolbar switches |
+| `views:map` | `scenes.field(...)` or `scenes.from_plane(...)` | Interactive 2D `(r, z)` field, mesh, or geometry map with optional probes, cutlines, draggable handles, selectable layers, editable outline vertices, a ruler, the value under the pointer (`values=`), and colour bars the user can rescale (`colours=`) |
+| `views:plot` | `scenes.plot(chart, ...)` | 1D charts (`Chart`, `Panel`, `Axis`, `Series`, `Band`, `Rule`) with box zoom, pan, legend toggling, a companion data table, and optional live cutline tracking (`follows=`) |
+| `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, and a sentence shown when there is nothing to draw (`empty=`) |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
-| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, optional row grouping (`groups=`), and header tooltips (`tips=`) |
+| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), and columns sorted by the numbers in `values=` (otherwise by their text) |
+
+Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
+LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be
+linked so that pinned views of the same kind share their camera.
+
+A map's colour bars take a colour map, a linear, log or symmetric-log scale, and a range that the user
+sets in the properties pane. The map sends them to your read as parameters named after the bar
+(`<bar>.palette`, `<bar>.scale`, `<bar>.low`, `<bar>.high` and `<bar>.width`), so pass your read's
+parameters through `scenes.colours_of`. To show the value under the pointer, name a second read with
+`values=`; it receives the map's parameters plus `r_nm` and `z_nm` as text, and answers with
+`scenes.hovered(value, text)`, using `None` for no value:
+
+```python
+import math
+
+from nanopnp.gui.workbench import scenes
+
+
+def potential(context, **view):
+    return scenes.field(
+        solved_fields(context),
+        "potential",
+        look=context.look,
+        colours=scenes.colours_of(view),
+        values="example/potential-at",
+    )
+
+
+def potential_at(context, r_nm, z_nm, **view):
+    value = potential_in_mv(context, float(r_nm), float(z_nm))
+    if not math.isfinite(value):
+        return scenes.hovered(None, "outside the field")
+    return scenes.hovered(value, context.look.text(value, "mV"))
+```
 
 Renderers are lazy-loaded on first use, and numeric formatting automatically respects user
 preferences via `context.look.text(value, unit)`. Here is the example plugin's Debye-length plot

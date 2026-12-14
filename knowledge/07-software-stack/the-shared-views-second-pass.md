@@ -1,0 +1,101 @@
+---
+type: Library Behaviour
+title: The workbench's shared views, second pass (WP8.21)
+description: What Mol* 5.13.1, Plotly 4.3.1, vtk.js 38.2.13 and Chromium did as WP8.21 gave the shared views a kept camera, zoom and pan, colour scales, copies and pictures, and how the map's value under the pointer and its colour scales are served.
+tags:
+- software
+- library-behaviour
+- gui
+- accessibility
+sources:
+- id: wp8.21-plan
+  resource: docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md
+  title: WP8.21 plan, D1 to D12, its Grounding, and the Outcomes of items 5 to 12
+- id: wp8.21-measures
+  resource: docs/design/audit/wp8.21.json
+  title: The record of WP8.21's measures, K1 to K3, K7, K11, C1 to C3 and P1 to P3
+- id: wp8.21-walk
+  resource: docs/design/audit/wp8.21-criteria.md
+  title: K4's walk of the shared views' second pass against WCAG 2.2 A and AA
+verified:
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_w_a_molecule_fits_again_once_its_framing_changes
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_shift_and_a_drag_pans_the_plot
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_a_double_click_gives_back_the_scenes_range
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_map.py::test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_map.py::test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value
+  at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back
+  at: '2026-12-14T00:00:00Z'
+generated:
+  by: claude-code/0.9.0-alpha.9
+  at: '2026-12-14T00:00:00Z'
+---
+
+## The workbench's shared views, second pass (WP8.21)
+
+WP8.21 gave the shared views the tools the workbench audit of 13 December 2026 found missing
+([The workbench's shared views, drawn by vtk.js and Plotly](the-shared-views-drawn-by-vtk-and-plotly.md) holds
+WP8.05's first pass). The libraries under them did the following, and each view carries what it needs around
+them.[^plan] [verified]
+
+### What the libraries do
+
+- **Mol* runs a camera reset only at its next commit.** In Mol* 5.13.1 as vendored
+  (`src/nanopnp/gui/web/assets/molstar/molstar.js`, `Canvas3D`'s `commit` and `reset`), a reset asked by
+  `requestCameraReset`, or by Mol* itself when a scene is drawn anew, waits for the next `Canvas3D.commit`, and
+  `commit(true)` runs it at once. `props.camera.manualReset` stops Mol*'s own resets and its updates of
+  `radiusMax`, so each load holds it on, commits at once and sets the reach to `boundingSphere.radius ×
+  sceneRadiusFactor` itself. Mol*'s fit keeps the camera's direction. The view keeps its camera while the scene's
+  `framing` and the document's own `camera` node are both unchanged: Molecular's clip adds a side-view `camera` node
+  with the same `framing`, and a key on `framing` alone left the camera in front of the cut.
+  [tested: test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing] and
+  [tested: test_ver103_w_a_molecule_fits_again_once_its_framing_changes]
+- **Plotly pans with Shift under `dragmode: "zoom"`.** In Plotly 4.3.1, a drag with Shift held pans with no code of
+  the view's, and `doubleClick: "reset"` with `plotly_doubleclick` gives back every panel's range. Plotly's layout
+  holds a log axis's range in log10 and a square-root axis's in roots, so the view keeps each panel's range in the
+  axis's own values and converts it at each draw. [tested: test_ver103_u_shift_and_a_drag_pans_the_plot] and
+  [tested: test_ver103_u_a_double_click_gives_back_the_scenes_range]
+- **Plotly's `toImage` at `scale: 2` doubles an SVG too.** `Plotly.toImage({format: "svg", scale: 2})` gives an SVG
+  whose `width` and `height` are twice the plot's, as the PNG's pixels are.
+  [tested: test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels]
+- **vtk.js captures asynchronously.** `renderWindow.captureImages()` returns promises of the canvas alone, with no
+  axes, bars or key, which are HTML and SVG over it. *Save PNG* sets `data-theme="light"` on the root, captures, and
+  restores the theme in the same task, so a dark map shows its light drawing for about one frame; the furniture is
+  painted onto a 2D canvas over the capture. [tested: test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels]
+- **Chromium leaves a focused button in a sticky table head partly scrolled away.** A column's head is a button in a
+  `position: sticky` cell; on Shift+Tab, Chromium 158 scrolled the table so the button stood half outside it, its
+  middle under the area's edge (WCAG 2.2 2.4.11), in Molecular's and Study's tables. The table scrolls a focused head's
+  or group's button into view along the row itself, its 4 px focus ring inside (`table/view.ts`'s `focusin`).[^walk]
+  [verified]
+- **A tooltip says nothing to a screen reader.** The views' tooltips are hidden from assistive technology, so a
+  copy's *Copied*, or the browser's refusal, is also said by a polite `status` in the view (`chrome.ts`'s
+  `sayCopied`), emptied first so that a second copy is said again (WCAG 2.2 4.1.3).[^walk] [verified]
+
+### The value under the pointer and the colour scales
+
+A map whose head names a `values` read asks it at the pointer with the view's parameters and `r_nm`, `z_nm`, one
+read in flight and only the newest waiting; a value shows only while it names the point last read, and a probe within
+8 px still wins. On the gallery's field the value at each of 20 points equals `post/fields.py:field_at`'s, relative
+error 0 (C3).[^measures] [tested: test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z]
+
+A colour bar's colours are its read's parameters `<bar>.palette`, `.scale`, `.low` with `.high`, and `.width`
+(`scenes.py:colours_of`). The server sends the values, the contour levels and the ticks in the bar's coordinate as
+WB-111 defines it, the levels evenly spaced in it and each text the value's, so the page draws a log or symmetric log
+scale as it draws a linear one. A log scale asked of a bar with no value above zero is drawn linear, and the scene
+says so. [tested: test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value] and
+[tested: test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back]
+
+[^plan]: `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`, the Grounding of D6, D8 and D10 and the
+    Outcomes of items 5 to 9.
+[^walk]: `docs/design/audit/wp8.21-criteria.md`, the two faults fixed at `2cedc60c`.
+[^measures]: `docs/design/audit/wp8.21.json`, C3's hover at the `RUN` of `07a1eedc`.

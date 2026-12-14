@@ -21,7 +21,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 2-4 | Correction switches show on beside *none*, a note repeated under each, a blank chart | Partly: a held note per field, no muting | WP8.27; REV-249's mark of a new model stays WP8.17's | open |
 | 2-5 | A passed quality gate shows an info icon | Holds: `FormNote` has no `ok` tone | WP8.20 | fixed |
 | 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | fixed |
-| 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | open |
+| 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | fixed |
 | 2-8 | Compact density ends the tables' truncation | A finding to keep, no fault | WP8.20, the tokens | fixed |
 | 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20 | fixed |
 
@@ -77,7 +77,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
 | 4.2-1 | Ctrl+Z and Ctrl+Shift+Z in the outline editor | Partly: the buttons exist | WP8.26, through WP8.22 | open |
-| 4.2-2 | A click on empty canvas moves the chosen vertex | Refuted as a fault: WCAG 2.2 2.5.7's path | WP8.21, a *Move* mode (WB-105) | open |
+| 4.2-2 | A click on empty canvas moves the chosen vertex | Refuted as a fault: WCAG 2.2 2.5.7's path | WP8.21, a *Move* mode (WB-105) | fixed |
 | 4.2-3 | Box selection, smoothing, a snap, a vertex table, *Zoom to* | Holds: absent | WP8.26 | open |
 | 4.2-4 | Vertex marks of a fixed size | Holds | WP8.26 | open |
 | 4.2-5 | The vertex tools mixed with *Save* and *Discard* | Holds | WP8.26 | open |
@@ -97,7 +97,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.3-1 | *Mesh quality* beside *Mesh*, its histogram always, a bar that picks, the worst elements, a wireframe switch | Partly for the tab; holds for the rest | WP8.27 | open |
 | 4.3-2 | A mark on the mesh sends every triangle again | Holds: `mesh_held` unused | WP8.15 (criterion 16) | open |
 | 4.3-3 | Old vtk.js objects are not deleted | Holds | WP8.15 | open |
-| 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | open |
+| 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | fixed |
 | 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27 | open |
 | 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106) | open |
 | 4.3-7 | A passed gate in green | Holds | WP8.20 | fixed |
@@ -138,20 +138,20 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.6-1 | The value under the pointer on a map | Partly: r and z alone | WP8.21, read from the server | open |
-| 4.6-2 | A ruler | Holds: absent | WP8.21, read from the server | open |
-| 4.6-3 | Colour controls and a log scale on every layer | Holds: surfaces alone | WP8.21 (REV-8.07-1) | open |
-| 4.6-4 | A pan by the middle button | Holds | WP8.21 | open |
-| 4.6-5 | A legend fixed at 120 px | Holds | WP8.21 | open |
+| 4.6-1 | The value under the pointer on a map | Partly: r and z alone | WP8.21, read from the server | fixed |
+| 4.6-2 | A ruler | Holds: absent | WP8.21, read from the server | fixed |
+| 4.6-3 | Colour controls and a log scale on every layer | Holds: surfaces alone | WP8.21 (REV-8.07-1) | fixed |
+| 4.6-4 | A pan by the middle button | Holds | WP8.21 | fixed |
+| 4.6-5 | A legend fixed at 120 px | Holds | WP8.21 | fixed |
 | 4.6-6 | A grid drawn as quads; arrays made per triangle | Holds | WP8.15 | open |
 | 4.6-7 | vtk.js objects never deleted | Holds | WP8.15 | open |
-| 4.6-8 | The molecule's camera resets at every look change | Holds | WP8.21 (criterion 16) | open |
-| 4.6-9 | Camera presets, one strip of switches, an empty state | Holds | WP8.21 | open |
-| 4.6-10 | A plot's zoom, pan and legend toggling | Partly: zoom off, hover on | WP8.21 (WB-85; REV-8.06-2) | open |
-| 4.6-11 | A table's sorting, tabular figures and kept scroll | Holds; render for the scroll | WP8.21 | open |
-| 4.6-12 | Empty strips shown | Holds | WP8.21 | open |
-| 4.6-13 | Cameras linked between two views | Holds: absent | WP8.21 | open |
-| 4.6-14 | *Copy CSV*, *Copy LaTeX* and *Save PNG* | Holds: absent | WP8.21 | open |
+| 4.6-8 | The molecule's camera resets at every look change | Holds | WP8.21 (criterion 16) | fixed |
+| 4.6-9 | Camera presets, one strip of switches, an empty state | Holds | WP8.21 | fixed |
+| 4.6-10 | A plot's zoom, pan and legend toggling | Partly: zoom off, hover on | WP8.21 (WB-85; REV-8.06-2) | fixed |
+| 4.6-11 | A table's sorting, tabular figures and kept scroll | Holds; render for the scroll | WP8.21 | fixed |
+| 4.6-12 | Empty strips shown | Holds | WP8.21 | fixed |
+| 4.6-13 | Cameras linked between two views | Holds: absent | WP8.21 | fixed |
+| 4.6-14 | *Copy CSV*, *Copy LaTeX* and *Save PNG* | Holds: absent | WP8.21 | fixed |
 
 ## §5 Analysis
 
@@ -163,7 +163,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12 | open |
 | 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12 | open |
 | 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18) | open |
-| 5-7 | A log or symmetric-log colour scale | Partly: a matplotlib panel alone | WP8.21 | open |
+| 5-7 | A log or symmetric-log colour scale | Partly: a matplotlib panel alone | WP8.21 | fixed |
 | 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12; WP8.24 | open |
 | 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18) | open |
 | 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12 | open |

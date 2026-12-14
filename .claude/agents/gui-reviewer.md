@@ -22,7 +22,7 @@ Report each finding with the shot id, the screen region, a severity (`blocking`,
   3. **Form row layout (WB-82):** Place each form row's label, input box, unit (to the right of the box), and reset icon on one line; provide a reset button for every editable name; render small row actions as icons with a tooltip and an accessible name; and run explanatory text across the panel's width.
   4. **Tree hierarchy (WB-83):** Indent each tree child row under its parent with a guide line so that it never reads as a sibling.
   5. **Table truncation and typography (WB-84):** Keep long names in a table on one line truncated with an ellipsis, show the full name in a tooltip, and render all other table text in the UI font.
-  6. **Plot legends and controls (WB-85):** Include a legend key in each panel for every plot with more than one series; record any plot lacking zoom, pan, and reset controls against REV-8.06-2 (rather than as a new finding) until WP8.16 builds them.
+  6. **Plot legends and controls (WB-85):** Include a legend key in each panel for every plot with more than one series; report any interactive plot lacking zoom, pan, and reset-to-full-range controls, and any legend entry that does not hide its series when clicked, as a finding (WP8.21 built them in `views:plot`).
   7. **Section alignment and borders (WB-86):** Align each section's title with the edge of its content, and align titles over boxes with the box border; indenting a group's items one level under its heading with a guide line is permitted and is not a breach.
 
 Separate confirmed findings from doubts, and state what you could not check. Never soften a finding to be agreeable.
