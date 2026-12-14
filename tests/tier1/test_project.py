@@ -15,12 +15,13 @@ from test_models import split_case
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.session import Session
-from nanopnp.io.artefact import CaseArtefact
+from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.project import (
     PROJECT_FILENAME,
     PROJECT_SCHEMA,
     STORE_FOLDER,
+    SWEEPS_FOLDER,
     DockSplit,
     DockTabs,
     FrameSizes,
@@ -32,6 +33,7 @@ from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, RunNode
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
+from nanopnp.sweep.document import load_sweep
 from nanopnp.validation.charged_tube import write_charged_tube
 
 if TYPE_CHECKING:
@@ -457,7 +459,8 @@ def _view(kind: str, item: str) -> str:
 
 def _named_project(tmp_path: Path) -> Project:
     # The charged tube imported, `pore` with a linked and a copied variant, a pairing, the open
-    # items and a saved dock whose areas show each kind of model.
+    # items, a saved dock whose areas show each kind of model, and the study's sweep naming a
+    # continuum model by `values` and molecular models by `assignments`.
     project = Project.create(tmp_path / "project")
     project.import_case(Case.load(write_charged_tube(tmp_path / "tube")))
     (project.root / "models" / "molecular" / "pore.yaml").write_text(MOLECULAR, encoding="utf-8")
@@ -476,12 +479,38 @@ def _named_project(tmp_path: Path) -> Project:
     split = DockSplit(split="horizontal", children=[shown, alone], sizes=[0.5, 0.5])
     pore = DockTabs(tabs=[_view("structure", "molecular/pore")])
     project.window.save_workspace(Workspace(dock={"molecular": split, "meso": pore}))
+    sweep = {
+        "schema": SWEEP_SCHEMA,
+        "name": "charged-tube",
+        "base": "../studies/charged-tube.yaml",
+        "axes": [
+            {
+                "name": "mesh",
+                "path": "models.continuum",
+                "values": ["../models/continuum/charged-tube.yaml"],
+            },
+            {
+                "name": "atoms",
+                "assignments": [
+                    {"models.molecular": "../models/molecular/charged-tube.yaml"},
+                    {"models.molecular": "../models/molecular/pore-copy.yaml"},
+                ],
+            },
+        ],
+    }
+    (project.root / SWEEPS_FOLDER).mkdir()
+    _sweep(project).write_text(yaml.safe_dump(sweep, sort_keys=False), encoding="utf-8")
     return project
+
+
+def _sweep(project: Project) -> Path:
+    return project.root / SWEEPS_FOLDER / "charged-tube.sweep.yaml"
 
 
 def _names(project: Project) -> str:
     # Every file that may name a model, as text.
     files = [project.root / PROJECT_FILENAME, *(project.root / "studies").glob("*.yaml")]
+    files += (project.root / SWEEPS_FOLDER).glob("*.yaml")
     files += (project.root / "models").rglob("*.yaml")
     return "\n".join(path.read_text(encoding="utf-8") for path in sorted(files))
 
@@ -503,6 +532,14 @@ def test_ver110_a_a_renamed_model_is_named_by_its_new_name_everywhere_and_by_its
     for variant in ("pore-d21n", "pore-copy"):
         body = yaml.safe_load(project.path("molecular", variant).read_text("utf-8"))
         assert body["variant_of"]["model"] == "barrel.yaml", variant
+    sweep = load_sweep(_sweep(project))
+    assert [axis.points() for axis in sweep.axes] == [
+        ({"models.continuum": "../models/continuum/tube-mesh.yaml"},),
+        (
+            {"models.molecular": "../models/molecular/tube-atoms.yaml"},
+            {"models.molecular": "../models/molecular/pore-copy.yaml"},
+        ),
+    ], "the sweep's values and assignments follow the renamed models"
     file = read_project(project.root)
     assert file.built_with == {"tube-mesh": "tube-atoms"}
     assert file.open == ["continuum/tube-mesh", "molecular/tube-atoms", "molecular/barrel"]
@@ -543,11 +580,19 @@ def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no
 
     refusals = {
         ("molecular", "charged-tube"): (
-            "charged-tube is used by the study charged-tube and the continuum model charged-tube."
+            "charged-tube is used by the study charged-tube, the sweep of the study charged-tube "
+            "and the continuum model charged-tube."
+        ),
+        ("continuum", "charged-tube"): (
+            "charged-tube is used by the study charged-tube and the sweep of the study "
+            "charged-tube."
         ),
         ("physics", "charged-tube"): "charged-tube is used by the study charged-tube.",
         ("molecular", "pore"): "pore is used by the linked variant pore-d21n.",
-        ("molecular", "pore-copy"): "pore-copy is used by the continuum model spare.",
+        ("molecular", "pore-copy"): (
+            "pore-copy is used by the sweep of the study charged-tube and the continuum model "
+            "spare."
+        ),
     }
     for (kind, name), said in refusals.items():
         for check in (True, False):
@@ -574,7 +619,8 @@ def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no
     assert file.open == ["continuum/charged-tube", "molecular/charged-tube"]
     assert file.current is None
     assert file.workspace.dock.keys() == {"molecular"}, "the deleted model's views close"
-    assert "molecular/pore" not in _names(project)
+    # The sweep still names the copied variant, whose name the deleted model's begins.
+    assert "molecular/pore" not in _names(project).replace("molecular/pore-copy", "")
 
 
 GEOMETRY = ("structure", "density", "symmetry", "contour", "region", "mesh")

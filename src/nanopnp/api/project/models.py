@@ -6,7 +6,7 @@ import copy
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import parse_qsl
 
 import yaml
@@ -38,7 +38,13 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import DockSplit, DockTabs, Workspace, item_reference
+from nanopnp.io.project import (
+    SWEEPS_FOLDER,
+    DockSplit,
+    DockTabs,
+    Workspace,
+    item_reference,
+)
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -55,6 +61,13 @@ BUILD_LAYER: Mapping[str, Any] = {
     },
     "boundary_conditions": {"bias_V": 0.0},
 }
+
+# A study's sweep is kept in the sweeps folder under the study's name and this suffix.
+_SWEEP_SUFFIX = ".sweep.yaml"
+
+# What names a model: its file, its body, the mapping or list and the key holding the name, and
+# whether the file is a study, a study's sweep or a variant.
+type _Naming = tuple[Path, dict[str, Any], Any, str | int, Literal["study", "sweep", "variant"]]
 
 # The last stage a model of each kind builds alone; a kind without a row is built by its studies.
 BUILD_UPTO: Mapping[ModelKind, str] = {"molecular": "protonation", "continuum": "mesh"}
@@ -293,9 +306,10 @@ class ProjectModels:
     def rename(self, kind: ModelKind, old: str, new: str) -> Path:
         """Rename a model, and every name of it the project holds; return its new file.
 
-        Each study's ``models.<kind>`` and each variant's ``variant_of`` that names the model
-        follows it, as do its pairing, its place among the open items and the current one. Its
-        views leave the saved dock. Every file is read before any is written.
+        Each study's ``models.<kind>``, each value of a study's sweep over it and each variant's
+        ``variant_of`` that names the model follows it, as do its pairing, its place among the
+        open items and the current one. Its views leave the saved dock. Every file is read
+        before any is written.
 
         Raises
         ------
@@ -309,15 +323,15 @@ class ProjectModels:
         folder.free_name(kind, new)
         source = folder.path(kind, old)
         body = {key: (new if key == "name" else item) for key, item in _read(source).items()}
-        followers: list[tuple[Path, dict[str, Any]]] = []
-        for location, other, holder, key in self._naming(kind, old):
+        followers: dict[Path, dict[str, Any]] = {}
+        for location, other, holder, key, _ in self._naming(kind, old):
             holder[key] = _renamed(holder[key], new)
-            followers.append((location, other))
+            followers[location] = other
         # The new file first and the old last: a stop between any two writes leaves both files,
         # which the next opening indexes, and no name of a missing one; each write is whole.
         target = folder.path(kind, new)
         atomic_write_bytes(target, _text(body).encode("utf-8"))
-        for location, other in followers:
+        for location, other in followers.items():
             atomic_write_bytes(location, _text(other).encode("utf-8"))
         file = folder.file
         names = folder.names(kind)
@@ -347,18 +361,23 @@ class ProjectModels:
         Raises
         ------
         ProjectError
-            If the project holds no such model, or a study, a linked variant or a continuum
-            model's pairing names it; the refusal names each, and nothing is written.
+            If the project holds no such model, or a study, a study's sweep, a linked variant
+            or a continuum model's pairing names it; the refusal names each, and nothing is written.
         """
         folder = self._folder
         if name not in folder.names(kind):
             raise ProjectError(f"The project holds no {kind} model {name!r}.")
         studies: list[str] = []
+        sweeps: list[str] = []
         linked: list[str] = []
         copies: list[tuple[Path, dict[str, Any]]] = []
-        for location, other, holder, _ in self._naming(kind, name):
-            if holder is other.get("models"):
+        for location, other, holder, _, role in self._naming(kind, name):
+            if role == "study":
                 studies.append(location.stem)
+            elif role == "sweep":
+                study = location.name.removesuffix(_SWEEP_SUFFIX)
+                if study not in sweeps:
+                    sweeps.append(study)
             elif holder.get("linked") is True:
                 linked.append(location.stem)
             else:
@@ -373,6 +392,7 @@ class ProjectModels:
             words
             for words in (
                 _named("the study", "the studies", studies),
+                _named("the sweep of the study", "the sweeps of the studies", sweeps),
                 _named("the linked variant", "the linked variants", linked),
                 _named("the continuum model", "the continuum models", paired),
             )
@@ -633,26 +653,36 @@ class ProjectModels:
                 found.append(other)
         return found
 
-    def _naming(
-        self, kind: ModelKind, name: str
-    ) -> list[tuple[Path, dict[str, Any], dict[str, Any], str]]:
-        # Each study and variant that names the model: its file, its body, and the mapping and
-        # key that hold the name, so that a caller may rewrite it in place.
+    def _naming(self, kind: ModelKind, name: str) -> list[_Naming]:
+        # Each study, study's sweep and variant that names the model: its file, its body, the
+        # mapping or list and the key that hold the name, so that a caller may rewrite it in
+        # place, and which of the three it is.
         folder = self._folder
         target = folder.path(kind, name).resolve()
-        found: list[tuple[Path, dict[str, Any], dict[str, Any], str]] = []
+        path = f"models.{kind}"
+        found: list[_Naming] = []
         for study in folder.names("study"):
             location = folder.path("study", study)
-            if not location.is_file():
+            if location.is_file():
+                body = _read(location)
+                named = body.get("models")
+                if (
+                    isinstance(named, dict)
+                    and isinstance(named.get(kind), str)
+                    and folder.resolved("study", named[kind]) == target
+                ):
+                    found.append((location, body, named, kind, "study"))
+            sweep = folder.root / SWEEPS_FOLDER / f"{study}{_SWEEP_SUFFIX}"
+            if not sweep.is_file():
                 continue
-            body = _read(location)
-            named = body.get("models")
-            if (
-                isinstance(named, dict)
-                and isinstance(named.get(kind), str)
-                and folder.resolved("study", named[kind]) == target
-            ):
-                found.append((location, body, named, kind))
+            body = _read(sweep)
+            # A sweep's model files are named from beside its base, the study.
+            base = body.get("base")
+            beside = (sweep.parent / base).parent if isinstance(base, str) else location.parent
+            for holder, key in _sweep_names(body, path):
+                value = Path(holder[key])
+                if (value if value.is_absolute() else beside / value).resolve() == target:
+                    found.append((sweep, body, holder, key, "sweep"))
         for other in folder.names(kind):
             location = folder.path(kind, other)
             if other == name or not location.is_file():
@@ -664,7 +694,7 @@ class ProjectModels:
                 and isinstance(link.get("model"), str)
                 and folder.resolved(kind, link["model"]) == target
             ):
-                found.append((location, body, link, "model"))
+                found.append((location, body, link, "model", "variant"))
         return found
 
     def _checked_write(self, kind: ModelKind, name: str, body: Mapping[str, Any]) -> Path:
@@ -714,6 +744,26 @@ def _read(location: Path) -> dict[str, Any]:
 def _renamed(value: str, new: str) -> str:
     # The path keeps its folder and takes the new name as its file's.
     return f"{value[: len(value) - len(Path(value).name)]}{new}.yaml"
+
+
+def _sweep_names(body: Mapping[str, Any], path: str) -> list[tuple[Any, str | int]]:
+    # Each place a sweep's axes set the path to a file: a value of the single-path form, by its
+    # list and index, or an assignment, by its mapping and the path.
+    found: list[tuple[Any, str | int]] = []
+    axes = body.get("axes")
+    for axis in axes if isinstance(axes, list) else []:
+        if not isinstance(axis, dict):
+            continue
+        values = axis.get("values")
+        if axis.get("path") == path and isinstance(values, list):
+            found.extend(
+                (values, index) for index, value in enumerate(values) if isinstance(value, str)
+            )
+        assignments = axis.get("assignments")
+        for assignment in assignments if isinstance(assignments, list) else []:
+            if isinstance(assignment, dict) and isinstance(assignment.get(path), str):
+                found.append((assignment, path))
+    return found
 
 
 def _named(one: str, many: str, names: list[str]) -> str:
