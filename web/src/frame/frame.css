@@ -214,7 +214,8 @@ code {
   font-size: var(--text-sm);
 }
 
-/* The properties' head: `<icon> item › tool` on one line, a long name cut with its end marked. */
+/* The properties' head: `<icon> item › tool` on one line, a long name cut with its end marked and whole in the
+   head's title. */
 .np-HeadItem {
   display: flex;
   align-items: center;

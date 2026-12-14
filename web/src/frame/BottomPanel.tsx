@@ -183,7 +183,12 @@ function QueueActions() {
       <Button
         className="np-Button np-Quiet"
         isDisabled={!finished}
-        onPress={() => quietly(store.write("clear-finished"))}
+        onPress={(event) => {
+          // Pressed, the button is held or gone with the rows it cleared: the focus goes to the queue's tab, never
+          // to the page (WCAG 2.2 2.4.3).
+          event.target.closest(".np-Bottom")?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+          quietly(store.write("clear-finished"));
+        }}
       >
         Clear finished
       </Button>
@@ -372,6 +377,12 @@ function Log() {
         </SearchField>
         <CopyButton text={lines.map(saidLine).join("\n")} name="Copy the lines shown" />
       </div>
+      {/* The lines a search finds, counted as they change (WCAG 2.2 4.1.3). */}
+      <p role="status" className="sr-only">
+        {words.length === 0
+          ? ""
+          : `${lines.length === 0 ? "No" : lines.length} ${lines.length === 1 ? "line holds" : "lines hold"} the words typed.`}
+      </p>
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: LOG_ROW_PX }} shouldObserveItemSize>
         <GridList
           ref={setList}

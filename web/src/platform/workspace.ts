@@ -7,6 +7,7 @@
 // whole one, the maximised area's views in its place. A model renamed or deleted takes its views with it, from every
 // suite's arrangement.
 
+import { MessageLoop } from "@lumino/messaging";
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
 import { Dock, restoreTree, type SavedArea, saveTree } from "./dock";
@@ -298,6 +299,8 @@ function restoreAreas(): void {
 
 // The view's tab in its area's bar, focused as the dock's own moves focus a tab.
 function focusTab(bar: TabBar<Widget>): void {
+  // The bar draws its tabs on its next update: drawn now, a tab just closed is not the one focused.
+  MessageLoop.sendMessage(bar, Widget.Msg.UpdateRequest);
   const tab = bar.contentNode.children[bar.currentIndex];
   if (tab instanceof HTMLElement) tab.focus();
 }
@@ -339,6 +342,12 @@ export const workspace = {
     dock.node.addEventListener("focusin", (event) => {
       for (const widget of views.values()) {
         if (widget.node.contains(event.target as Node)) setActive(widget.context.id);
+      }
+      // A focused tab makes its view the active one, so that a key acting on the active view acts on the tab's.
+      for (const bar of dock.areas()) {
+        const at = [...bar.contentNode.children].findIndex((tab) => tab.contains(event.target as Node));
+        const owner = at < 0 ? undefined : bar.titles[at]?.owner;
+        if (owner instanceof ViewWidget) setActive(owner.context.id);
       }
     });
   },
@@ -569,12 +578,25 @@ export const workspace = {
     if (!widget || !found) return false;
     const focused = widget.node.contains(document.activeElement) || found.bar.node.contains(document.activeElement);
     widget.close();
-    const next = found.bar.isDisposed ? undefined : found.bar.currentTitle?.owner;
-    if (next instanceof ViewWidget) {
+    // A view alone in its area takes its area with it: the focus goes to the first area left, never to the page.
+    const bar = found.bar.isDisposed ? dock.areas()[0] : found.bar;
+    const next = bar?.currentTitle?.owner;
+    if (bar && next instanceof ViewWidget) {
       setActive(next.context.id);
-      if (focused) focusTab(found.bar);
+      if (focused) focusTab(bar);
     }
     return true;
+  },
+
+  /** Whether a view is active in the dock, which `closeActive` closes. */
+  canClose(): boolean {
+    const widget = views.get(active ?? "");
+    return widget !== undefined && inDock(widget);
+  },
+
+  /** How many areas the dock shows. */
+  areaCount(): number {
+    return dock.areas().length;
   },
 
   /**

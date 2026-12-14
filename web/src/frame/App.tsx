@@ -174,6 +174,18 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
     if (!drawer) setOpened(false);
   }, [drawer]);
   const folded = folds(frame);
+  // A pane folded over the focus gives it to the views, so that it is never left on the page's body (WCAG 2.2
+  // 2.4.3): the views' tab shown, else the area itself.
+  const hides = useRef(folded);
+  useEffect(() => {
+    const was = hides.current;
+    hides.current = folded;
+    const more = (folded.rail && !was.rail) || (folded.properties && !was.properties) || (folded.bottom && !was.bottom);
+    const at = document.activeElement;
+    if (!more || (at instanceof HTMLElement && at !== document.body && at.checkVisibility())) return;
+    const views = document.querySelector<HTMLElement>("[data-region='views']");
+    (views?.querySelector<HTMLElement>(".lm-TabBar-tab.lm-mod-current") ?? views)?.focus();
+  }, [folded]);
   const [rail, properties] = drawnWidths(
     width,
     folded.rail ? null : frame.rail_px,

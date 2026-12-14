@@ -308,7 +308,8 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
     const viewForm = viewShown && <ViewForm view={view} form={form} labelled={tool !== undefined} />;
     empty = tool === undefined && !viewShown;
     title = (
-      <span className="np-HeadItem">
+      // The head is one line (WB-103): a part it cuts stands whole in its title, as a cut tab's name does.
+      <span className="np-HeadItem" title={tool === undefined ? name : `${name} › ${tool.title}`}>
         <KindIcon kind={kind} />
         <span className="np-HeadName">{name}</span>
         {tool !== undefined && (

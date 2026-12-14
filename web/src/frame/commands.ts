@@ -406,13 +406,22 @@ const WORKSPACE: Command[] = [
     id: "workspace:close-view",
     label: "Close the view",
     group: "workspace",
+    // A chord that does not apply is left unrun, never thrown from the key's handler as the palette's refusal is.
+    enabled: () => workspace.canClose(),
     keys: ["Accel Alt W"],
-    run: () => refuse(workspace.closeActive(), "no view is active"),
+    run: () => {
+      refuse(workspace.closeActive(), "no view is active");
+      // The last view closed leaves no tab: the focus goes to the suite's button, never to the page.
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("[data-region='suites'] [aria-current='page']")?.focus();
+      }
+    },
   },
   {
     id: "workspace:next-group",
     label: "Go to the next area",
     group: "workspace",
+    enabled: () => workspace.areaCount() > 1,
     keys: ["Accel Alt G"],
     run: () => refuse(workspace.nextGroup(), "the workspace has one area"),
   },
