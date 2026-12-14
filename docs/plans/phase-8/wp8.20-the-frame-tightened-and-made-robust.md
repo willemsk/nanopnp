@@ -180,6 +180,14 @@ closes. Playwright's `page.route` sees only later requests.
 - `workbench/frame.py:FrameSide`'s `project`, `problems` and `changes` walk the problems three times and list the
   changes twice for `served.FILE_TOPICS`.
 
+> **Outcome — the stream, the reads and the tree's models (item 9).** A *Delete* is checked before it is asked:
+> `delete-model` takes `check`, and `ProjectModels.delete(..., check=True)` refuses as the deletion would and writes
+> nothing, so a model in use is refused in a notice naming its users and never asked about. The lost stream's notice
+> stays until it is withdrawn (`notices.notify(..., stays)`, `notices.withdraw`); `server.send` answers a write's
+> value with its topics. Beside the dialogs' `workspace.forget`, a project read that no longer lists an item closes
+> its views, so another tab follows a rename or a deletion. The tab-label test's `new-model` had named no `root`
+> and was refused; it now names it.
+
 **D11.**
 - `opened.py:Opened.switch` builds a `Workbench` over the same queue, unlocked; `pump` calls `queue.tick()` on the
   loop while writes call `Queue.add` and `BuiltModel.build` in the thread pool, and `builds.refusals` iterates
@@ -311,7 +319,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 7. `dock.ts`, `workspace.ts`, `ViewArea.tsx`, `commands.ts`, `meso.states.json`, `molecular.states.json` (D5,
   D8); done when `test_gui_frame.py`'s (c) and (q) pass. **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. `server.ts`, `store.ts`, `served.ts`, `Rail.tsx`, `Dialogs.tsx`, `notices.ts`, `workspace.ts` (D7, D9, D10);
+- [x] 9. `server.ts`, `store.ts`, `served.ts`, `Rail.tsx`, `Dialogs.tsx`, `notices.ts`, `workspace.ts` (D7, D9, D10);
   done when `test_gui_frame.py`'s (r) passes. **Executor:** main
 - [ ] 10. `Form.tsx`, `ChangedOnly.tsx`, `Properties.tsx`, `Dialogs.tsx`, `Palette.tsx`, `TitleBar.tsx`,
   `Settings.tsx`, `main.tsx`, `frame.css`, the example's and the fixture's `set_value` (D5, D6); done when
