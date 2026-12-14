@@ -1,9 +1,20 @@
 # WP8.21 — The shared views' second pass
 
-**Status: in progress, items 1 to 14 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: delivered, 14 December 2026.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
+
+**Delivered.** The shared views' second pass (WB-26, WB-85, WB-105, WB-106, WB-111, WB-112; RUL-P8.4-7, RUL-P8.4-8,
+RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3): a map reads the value under the pointer from its opener's `values` read and
+measures with a *Ruler* through `views/ruler`, pans with the middle button, moves a chosen mark by *Move* and sends
+`clear`; every colour bar takes its colour map, a linear, log or symmetric-log scale and a range in the properties,
+served in the bar's coordinate, a range typed from its greater end reversing the colours (REV-8.07-1). Plots zoom, pan
+and fit (REV-8.06-2); tables sort, fold their groups and keep their scroll; the molecule keeps its camera by `framing`
+and looks along its `axis`; maps and molecules link; copies as CSV and LaTeX, pictures as PNG and SVG. VER-103 (j), (q)
+to (x) and VER-102 (s) pass; K1 to K4, C1 to C3 and P1 to P3 met ([the walk](../../design/audit/wp8.21-criteria.md));
+the digest's marks in [the review](../../design/reviews/2026-12-14-views.md), REV-8.21-1 and REV-8.21-2 waiting for
+WP8.16. Plugin interface still version 0, its breaks in the changelog.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.21 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
