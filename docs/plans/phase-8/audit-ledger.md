@@ -15,47 +15,47 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 2-1 | *Continuum* clips against the suite bar's edge | Render; the bar is 76 px | WP8.20 (WB-103, 52 px icons) | open |
-| 2-2 | *From this computer…* overflows the properties pane | Partly: the buttons wrap, and the render touches the edge | WP8.20 | open |
-| 2-3 | The palette clips its last group and lists internal commands | Holds for the commands; render for the clip | WP8.20 | open |
+| 2-1 | *Continuum* clips against the suite bar's edge | Render; the bar is 76 px | WP8.20 (WB-103, 52 px icons) | fixed |
+| 2-2 | *From this computer…* overflows the properties pane | Partly: the buttons wrap, and the render touches the edge | WP8.20 | fixed |
+| 2-3 | The palette clips its last group and lists internal commands | Holds for the commands; render for the clip | WP8.20 | fixed |
 | 2-4 | Correction switches show on beside *none*, a note repeated under each, a blank chart | Partly: a held note per field, no muting | WP8.27; REV-249's mark of a new model stays WP8.17's | open |
-| 2-5 | A passed quality gate shows an info icon | Holds: `FormNote` has no `ok` tone | WP8.20 | open |
-| 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | open |
+| 2-5 | A passed quality gate shows an info icon | Holds: `FormNote` has no `ok` tone | WP8.20 | fixed |
+| 2-6 | Every tab title ends with its model's name | Holds: five plugins append it | WP8.20 | fixed |
 | 2-7 | A plot stays white after a change to the dark theme | Refuted: `plot/view.ts` redraws on `theme` | WP8.21: a test pins it (RUL-P8.4-12) | open |
-| 2-8 | Compact density ends the tables' truncation | A finding to keep, no fault | WP8.20, the tokens | open |
-| 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20 | open |
+| 2-8 | Compact density ends the tables' truncation | A finding to keep, no fault | WP8.20, the tokens | fixed |
+| 2-9 | Nine lint warnings of descending specificity in `frame.css` | Holds: nine | WP8.20 | fixed |
 
 ## §3 The shell, its layout and its fluency
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 3-1 | Wireframe A: the left chrome cut from 604 px | Holds: 76 + 240 + 4 + 280 + 4 px | WP8.20 (WB-103; criterion 15) | open |
-| 3-2 | The properties pane folds; *Focus* mode; the view area kept at 420 px | Holds: no fold, no floor | WP8.20 | open |
-| 3-3 | The 44 px folded strip repeats the suite bar | Partly: it shows four item kinds, not the suites | WP8.20 (WB-103) | open |
-| 3-4 | One breadcrumb head; a sticky footer with the verdict and the primary action | Holds: three heads stacked | WP8.20 | open |
-| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20 | open |
-| 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | open |
-| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note | open |
+| 3-1 | Wireframe A: the left chrome cut from 604 px | Holds: 76 + 240 + 4 + 280 + 4 px | WP8.20 (WB-103; criterion 15) | fixed |
+| 3-2 | The properties pane folds; *Focus* mode; the view area kept at 420 px | Holds: no fold, no floor | WP8.20 | fixed |
+| 3-3 | The 44 px folded strip repeats the suite bar | Partly: it shows four item kinds, not the suites | WP8.20 (WB-103) | fixed |
+| 3-4 | One breadcrumb head; a sticky footer with the verdict and the primary action | Holds: three heads stacked | WP8.20 | fixed |
+| 3-5 | `frame.css` honours the density and spacing tokens | Holds: five uses of the tokens | WP8.20 | fixed |
+| 3-6 | Close-view, next group and tab-bar actions in the dock | Holds: none | WP8.20 (Ctrl+Alt+W, RUL-P8.4-12) | fixed |
+| 3-7 | `dock.ts` patches Lumino's private members | Holds | WP8.20 (RUL-P8.2-9); a trial of Dockview to the re-plan note | fixed |
 | 3-8 | A hidden suite's views keep their graphics contexts | Holds | WP8.15 | open |
-| 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | open |
-| 3-10 | An optional number cannot be cleared | Holds | WP8.20 | open |
-| 3-11 | Enter then leaving a box writes twice; Escape does not revert | Holds | WP8.20 | open |
-| 3-12 | A field's label is not tied to its box | Holds | WP8.20 | open |
-| 3-13 | *Changed only* drops tables; an empty pane's check ignores tables, notes and actions | Holds | WP8.20 | open |
-| 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20 | open |
-| 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | open |
-| 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | ruled |
-| 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | open |
+| 3-9 | Below 960 px a drawer rather than the stack | Holds: the stack | WP8.20 (WB-104) | fixed |
+| 3-10 | An optional number cannot be cleared | Holds | WP8.20 | fixed |
+| 3-11 | Enter then leaving a box writes twice; Escape does not revert | Holds | WP8.20 | fixed |
+| 3-12 | A field's label is not tied to its box | Holds | WP8.20 | fixed |
+| 3-13 | *Changed only* drops tables; an empty pane's check ignores tables, notes and actions | Holds | WP8.20 | fixed |
+| 3-14 | The palette's internal commands, areas, clipping and settings' keywords | Holds; only `app:ask` falls under Help | WP8.20 | fixed |
+| 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | fixed |
+| 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | fixed |
+| 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | fixed |
 | 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | open |
-| 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | open |
+| 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | fixed |
 | 3-20 | A reset needs no dialog once undo exists | Holds | WP8.22 | open |
-| 3-21 | A lost event stream is not said, and nothing is read again on its return | Holds | WP8.20 | open |
-| 3-22 | Reads have no generation guard; a write is read twice | Holds | WP8.20 | open |
-| 3-23 | The tree reads each item's states apart at every topic | Holds | WP8.20 | open |
-| 3-24 | A model's creation, clone, rename and deletion in the tree | Holds: absent | WP8.20 | open |
-| 3-25 | An edit runs the problems' walk three times and the changes' twice | Holds | WP8.20 | open |
-| 3-26 | `Opened.switch` unlocked; one queue across projects | Holds | WP8.20 (REV-8.07-2) | open |
-| 3-27 | The bottom panel's progress bars, several jobs, clearing, cancelling, retrying, a searchable log | Holds: absent | WP8.20 | open |
+| 3-21 | A lost event stream is not said, and nothing is read again on its return | Holds | WP8.20 | fixed |
+| 3-22 | Reads have no generation guard; a write is read twice | Holds | WP8.20 | fixed |
+| 3-23 | The tree reads each item's states apart at every topic | Holds | WP8.20 | fixed |
+| 3-24 | A model's creation, clone, rename and deletion in the tree | Holds: absent | WP8.20 | fixed |
+| 3-25 | An edit runs the problems' walk three times and the changes' twice | Holds | WP8.20 | fixed |
+| 3-26 | `Opened.switch` unlocked; one queue across projects | Holds | WP8.20 (REV-8.07-2) | fixed |
+| 3-27 | The bottom panel's progress bars, several jobs, clearing, cancelling, retrying, a searchable log | Holds: absent | WP8.20 | fixed |
 
 ## §4.1 Molecular
 
@@ -70,7 +70,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | open |
 | 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15 | open |
 | 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | open |
-| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer WP8.20) | open |
+| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer fixed by WP8.20) | open |
 
 ## §4.2 Meso
 
@@ -100,7 +100,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 4.3-4 | The probe's `clear` write is never called | Holds | WP8.21 | open |
 | 4.3-5 | A grip for the membrane's centre, *Fit region*, a grip's label and value, a picked domain | Holds; partly for *Fit* | WP8.27 | open |
 | 4.3-6 | *Mesh parts* in one table | Holds: three | WP8.27 (WB-106) | open |
-| 4.3-7 | A passed gate in green | Holds | WP8.20 | open |
+| 4.3-7 | A passed gate in green | Holds | WP8.20 | fixed |
 | 4.3-8 | Whether `gmsh` is installed | Holds: not said | WP8.27 | open |
 | 4.3-9 | *Built over* | Holds | WP8.27 | open |
 
