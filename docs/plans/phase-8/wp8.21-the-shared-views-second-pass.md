@@ -350,6 +350,13 @@ gallery; each lane's helpers stay in its own test file.
   > it. Two notes on kept cards are review items for WP8.16: REV-8.21-1, *One subunit* as an icon, and REV-8.21-2,
   > one *Export* button.
 
+  > **Outcome — the review found three faults and fixed them.** [The report](../../code_reviews/wp8.21-2.md): a map
+  > mounted already linked lost the shared camera to its first fit; a log scale's tick loop overflowed for a typed high
+  > end of 1e308 or more; a log bar marked both ends clipped (`Bar.clipped_ends` now says which); *Copy CSV* and
+  > *Copy LaTeX* copied rows a fold hides; hidden ticks widened the bar's column. One test outside the scope was
+  > dropped. Open: none. Measured (`usage.py --summary`): 6.8 agent hours, 7 touches, 20 sub-agents, against the
+  > planned 8 to 14 agent hours.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
