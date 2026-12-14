@@ -1192,6 +1192,19 @@ def test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_se
             "?.dataset.field === 'bar:cells:low'",
             timeout=WRITTEN_WAIT_MS,
         )
+        # Colours from typed above Colours to reverses the colour map; the bar's foot, its lesser
+        # end, is then Colours to's.
+        high = _probe(page, view)["bars"]["cells"]["high"]
+        _type(page, "bar:cells:low", f"{high + 1.0:g}")
+        _wait_probe(page, view, "probe.bars.cells?.reversed === true")
+        reversed_bar = _probe(page, view)["bars"]["cells"]
+        assert reversed_bar["low"] < reversed_bar["high"]
+        page.locator(f"[data-view-id='{view}'] [data-bar='cells'] .np-map-bar-low").click()
+        page.wait_for_function(
+            "() => document.activeElement?.closest('[data-region=\"properties\"] [data-field]')"
+            "?.dataset.field === 'bar:cells:high'",
+            timeout=WRITTEN_WAIT_MS,
+        )
 
         field_map = _opened_map(page)
         _wait_probe(page, field_map, "Object.keys(probe.coloured).length === 1")

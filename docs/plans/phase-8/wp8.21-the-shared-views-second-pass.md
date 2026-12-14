@@ -1,6 +1,6 @@
 # WP8.21 — The shared views' second pass
 
-**Status: in progress, items 1 to 13 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: in progress, items 1 to 14 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
@@ -319,14 +319,19 @@ gallery; each lane's helpers stay in its own test file.
   > taken as typed, goes to the digest ([the walk](../../design/audit/wp8.21-criteria.md)).
 - [x] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
-  > **Outcome — the digest built, its marks awaited.** Round 2 of the topic `views` ([its cards](../../design/views/round-2/picks.json)),
+  > **Outcome — twelve cards kept, the inverted range reversed.** Round 2 of the topic `views` ([its cards](../../design/views/round-2/picks.json)),
   > against WP8.05's round 1: one feel card and twelve change cards, the D-rows on screen and item 12's inverted
   > range, which asks keep, refuse or swap. Shot at `ef93a910` by `render_workbench.py --kit <r> --states
   > views.states.json --only k1 --shots <r>/shots` (K1 0 of 40 runs failing), the states file gaining
   > `map-inverted`. The saved map's card sets the screen's map (its `.np-map`, 932 × 709 px) beside the picture
   > *Save PNG* wrote, scaled to the same size; the two agree but for thinner contours.
+  > [The record](../../design/reviews/2026-12-14-views.md): twelve of 13 cards `keep`, `range-inverted` `change`.
+  > A range typed from its greater end now reverses the colour map, the bar keeping its lesser end at its foot
+  > (`Bar.reversed`; WB-111 and VER-103 (t) amended), and `map-inverted` types 50 to −50 mV so that the shot shows
+  > it. Two notes on kept cards are review items for WP8.16: REV-8.21-1, *One subunit* as an icon, and REV-8.21-2,
+  > one *Export* button.
 
 ### Verification
 

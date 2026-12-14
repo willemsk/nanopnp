@@ -128,8 +128,10 @@ class Tick(_Head):
 class Bar(_Head):
     """A colour bar: its quantity, its ends and their texts, its scale and its two tables' arrays.
 
-    ``low`` and ``high`` are values; ``span`` is their coordinate on the bar's ``scale``, the ends
-    its tables span, and each of ``ticks`` stands at a coordinate (WB-111).
+    ``low`` and ``high`` are values, ``low`` the lesser; ``span`` is their coordinate on the bar's
+    ``scale``, the ends its tables span, and each of ``ticks`` stands at a coordinate (WB-111).
+    ``reversed`` is a range typed from the greater end: its tables run from the colour map's last
+    colour to its first, so that *Colours from* is the greater end's.
     """
 
     quantity: str
@@ -142,6 +144,7 @@ class Bar(_Head):
     scale: ScaleKind = "linear"
     span: tuple[float, float]
     ticks: list[Tick] = Field(default_factory=list)
+    reversed: bool = False
     light: str
     dark: str
 
@@ -161,10 +164,15 @@ class BarColours:
 
     @property
     def typed(self) -> tuple[float, float] | None:
-        """The typed ``(low, high)``, None where the ends are the scene's own."""
+        """The typed ends, the lesser first, None where the ends are the scene's own."""
         if self.low is None or self.high is None:
             return None
-        return self.low, self.high
+        return min(self.low, self.high), max(self.low, self.high)
+
+    @property
+    def reversed(self) -> bool:
+        """Whether *Colours from* was typed above *Colours to*, which reverses the colour map."""
+        return self.low is not None and self.high is not None and self.low > self.high
 
 
 class Contours(_Head):
@@ -667,7 +675,7 @@ def hovered(value: float | None, text: str) -> dict[str, Any]:
     return _checked(Hovered, value=number, text=text).model_dump(mode="json")
 
 
-def _bar(
+def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
     name: str,
     quantity: str,
     unit: str,
@@ -677,8 +685,11 @@ def _bar(
     tables: tuple[np.ndarray, np.ndarray],
     look: Look,
     arrays: dict[str, Any],
+    reversed_: bool = False,
 ) -> Bar:
-    arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = tables
+    # A range typed from its greater end runs the colour map from its last colour (WB-111).
+    light, dark = (table[::-1].copy() for table in tables) if reversed_ else tables
+    arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = light, dark
     ticks = [
         {"at": float(scale.coordinate(value)), "text": look.text(value, unit)}
         for value in scale.ticks()
@@ -695,6 +706,7 @@ def _bar(
         scale=scale.kind,
         span=scale.span,
         ticks=ticks,
+        reversed=reversed_,
         light=f"bar.{name}.light",
         dark=f"bar.{name}.dark",
     )
@@ -742,8 +754,8 @@ def field(
     The values are the field's own nodes on the linear triangles of its cells, in the display unit,
     drawn in the bar's coordinate. The bar spans :func:`~nanopnp.plot.data.map_scale` over the
     nodes, or the ends ``colours["field"]`` types, on its scale; its colour map is the one chosen,
-    else a signed one's by ``look``'s charge colours. The contour levels are evenly spaced in the
-    coordinate.
+    else a signed one's by ``look``'s charge colours, reversed where the range is typed from its
+    greater end. The contour levels are evenly spaced in the coordinate.
 
     Parameters
     ----------
@@ -787,6 +799,7 @@ def field(
         tables=(lookup_table(light), lookup_table(dark_palette(light))),
         look=look,
         arrays=arrays,
+        reversed_=chosen.reversed,
     )
     low, high = scale.span
     levels = [low + (i + 0.5) * (high - low) / CONTOUR_LEVELS for i in range(CONTOUR_LEVELS)]
@@ -1005,6 +1018,7 @@ def _plane_layer(
             tables=_tables(chosen, (_stops_table(layer["palette"]), _stops_table(dark))),
             look=look,
             arrays=arrays,
+            reversed_=chosen.reversed,
         )
         return CellsLayer(
             **common,
@@ -1040,6 +1054,7 @@ def _plane_layer(
             tables=_tables(chosen, own),
             look=look,
             arrays=arrays,
+            reversed_=chosen.reversed,
         )
         return GridLayer(
             **common,

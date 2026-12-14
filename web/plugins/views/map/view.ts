@@ -1546,9 +1546,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             label: end === "low" ? "Colours from" : "Colours to",
             kind: "number",
             unit: bar.unit || undefined,
-            value: end === "low" ? bar.low : bar.high,
+            // A reversed bar's lesser end is its Colours to.
+            value: (end === "low") !== bar.reversed ? bar.low : bar.high,
             changed: typed ? "value" : undefined,
-            help: "Values beyond the range take its end's colour.",
+            help: "Values beyond the range take its end's colour. Colours from above Colours to reverses the colour map.",
             set: (value) =>
               setBar({ ...own, low: own.low ?? bar.low, high: own.high ?? bar.high, [end]: plainNumber(value) }),
             reset: () => setBar({ ...own, low: undefined, high: undefined }),
@@ -1714,6 +1715,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               high: bar.high,
               low_text: bar.low_text,
               high_text: bar.high_text,
+              reversed: bar.reversed,
             },
           ]),
         ),

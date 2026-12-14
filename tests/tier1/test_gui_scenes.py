@@ -306,6 +306,33 @@ def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
     assert typed.head["bars"]["field"]["span"][1] == math.log10(1.0 + linear.high / 0.5)
 
 
+def test_scenes_a_range_typed_from_its_greater_end_reverses_the_colours_not_one_colour(
+    fields: SolutionFields,
+) -> None:
+    # Ends taken as typed clip every value to one end and draw the map in one colour; ends
+    # swapped with the tables left alone drop the reversal the user typed.
+    look = Look()
+    shown = field_values(fields, "potential")[2] * DISPLAY["potential"].per_SI
+    low, high = float(np.percentile(shown, 25)), float(np.percentile(shown, 75))
+    ascending = field(
+        fields, "potential", look=look, colours=colours_of({"field.low": low, "field.high": high})
+    )
+    flipped = field(
+        fields, "potential", look=look, colours=colours_of({"field.low": high, "field.high": low})
+    )
+    bar, reversed_bar = ascending.head["bars"]["field"], flipped.head["bars"]["field"]
+    assert (bar["reversed"], reversed_bar["reversed"]) == (False, True)
+    assert (reversed_bar["low"], reversed_bar["high"]) == (low, high)
+    assert reversed_bar["span"] == bar["span"]
+    assert np.array_equal(flipped.arrays["field.values"], ascending.arrays["field.values"])
+    for theme in ("light", "dark"):
+        assert np.array_equal(
+            flipped.arrays[reversed_bar[theme]], ascending.arrays[bar[theme]][::-1]
+        )
+    logged = colours_of({"field.scale": "log", "field.low": "10", "field.high": "1"})["field"]
+    assert (logged.typed, logged.reversed) == ((1.0, 10.0), True)
+
+
 def test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back() -> None:
     # A cells' or a grid's bar that ignores the chosen scale or colour map, or a log bar over
     # values none of which is above zero drawn with no word of why, misleads the reader.
