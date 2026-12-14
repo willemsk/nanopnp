@@ -340,7 +340,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 10. `Form.tsx`, `ChangedOnly.tsx`, `Properties.tsx`, `Dialogs.tsx`, `Palette.tsx`, `TitleBar.tsx`,
   `Settings.tsx`, `main.tsx`, `frame.css`, the example's and the fixture's `set_value` (D5, D6); done when
   `test_gui_frame.py`'s (j) and (r) pass. **Executor:** main
-- [ ] 11. `BottomPanel.tsx`, `frame.css` (D12); done when `test_gui_frame.py`'s (r) passes. **Executor:** main
+- [x] 11. `BottomPanel.tsx`, `frame.css` (D12); done when `test_gui_frame.py`'s (r) passes. **Executor:** main
 - [ ] 12. Compaction checkpoint. **Executor:** main
 - [ ] 13. The measures (D13): `frame.states.json`, `kit.cjs`, a `RUN`, K4's walk, a miss fixed or put to the
   author (RUL-P7.1-8); done when `docs/design/audit/wp8.20.json` holds them and the land's push gate passes.
