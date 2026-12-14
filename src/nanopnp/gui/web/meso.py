@@ -639,12 +639,13 @@ class Scene:
     """A Meso molecule's MolViewSpec document, and the addresses of the files it names.
 
     ``ring`` says whether the structure holds two chains or more, of which one may be drawn
-    alone.
+    alone; ``extent_a`` is the side view's lowest and highest z, in Å.
     """
 
     document: dict[str, Any]
     files: tuple[str, ...]
     ring: bool = False
+    extent_a: tuple[float, float] | None = None
 
 
 Address = Callable[[str, Mapping[str, str]], str]
@@ -691,6 +692,7 @@ def scene(model: MesoModel, look: MesoLook, address: Address) -> Scene | None:
         overlaid(drawn, volumes, wedge),
         (f"{structure_url}{joiner}frame=0", annotation_url, *(volume.url for volume in volumes)),
         ring=seen.chain is not None,
+        extent_a=seen.extent_a,
     )
 
 

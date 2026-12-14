@@ -11,6 +11,7 @@ from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
+from nanopnp.gui.workbench.suites.views import ViewsSide
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.plugins import Handler
@@ -38,6 +39,7 @@ SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
         "molecular": MolecularSide,
         "physics": PhysicsSide,
         "study": StudySide,
+        "views": ViewsSide,
     }
 )
 """What builds each own plugin's Python side over the project, by the plugin's folder's name."""

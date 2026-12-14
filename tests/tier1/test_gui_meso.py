@@ -87,6 +87,23 @@ MAP_POINTS = """async (model) => {
 """Read the map's scene from the page and return its layers and each points array, decoded."""
 
 
+GRID_ARRAYS = """async (model) => {
+  const answer = await fetch(`api/read/meso/map?model=${encodeURIComponent(model)}`);
+  const buffer = await answer.arrayBuffer();
+  const length = new DataView(buffer).getUint32(0, true);
+  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
+  const start = Math.ceil((4 + length) / 8) * 8;
+  const found = { head: meta.head };
+  for (const each of meta.arrays) {
+    if (!["density.r", "density.z", "density.values"].includes(each.name)) continue;
+    const count = each.shape.reduce((a, b) => a * b, 1);
+    found[each.name] = Array.from(new Float32Array(buffer, start + each.offset, count));
+  }
+  return found;
+}"""
+"""Read the density map's scene from the page and return its head and its grid's arrays."""
+
+
 @pytest.fixture(scope="module")
 def pore_served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
     with served(tmp_path_factory, PORE) as found:
@@ -1217,3 +1234,28 @@ def test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_its
     assert len(loop) == 4
     assert loop == supplied
     assert errors == []
+
+
+def test_meso_the_value_under_the_pointer_is_the_density_maps_own_and_none_outside_it(
+    shown: Shown, pore_served: Served
+) -> None:
+    # A value read from another picture than the map's, its axes swapped or a quad off by one,
+    # says a number the map does not draw under the pointer.
+    _show(shown, "density")
+    found = shown.page.evaluate(GRID_ARRAYS, PORE)
+    assert found["head"]["values"] == "meso/value"
+    r, z = found["density.r"], found["density.z"]
+    values = np.asarray(found["density.values"], dtype=np.float64).reshape(len(z) - 1, len(r) - 1)
+    k, i = np.unravel_index(int(np.nanargmax(values)), values.shape)
+    centre = (0.5 * (r[i] + r[i + 1]), 0.5 * (z[k] + z[k + 1]))
+
+    def value(r_nm: float, z_nm: float) -> dict[str, Any]:
+        query = urllib.parse.urlencode({"model": PORE, "r_nm": r_nm, "z_nm": z_nm})
+        answer: dict[str, Any] = _asked(pore_served, f"api/read/meso/value?{query}")["value"]
+        return answer
+
+    inside = value(*centre)
+    (bar,) = found["head"]["bars"].values()
+    assert math.isclose(inside["value"], float(values[k, i]), rel_tol=1e-6)
+    assert inside["text"].startswith(bar["quantity"])
+    assert value(r[-1] + 10.0, centre[1]) == {"value": None, "text": "No value here."}

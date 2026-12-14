@@ -34,6 +34,7 @@ from nanopnp.gui.web.molview import (
     COLOURINGS,
     REPRESENTATIONS,
     annotation,
+    extent_a,
     frame_count,
     residues,
     scene,
@@ -78,7 +79,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["FILE_MOST_BYTES", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
+__all__ = ["EMPTY_MOLECULE", "FILE_MOST_BYTES", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
 
 NAME = "molecular"
 """The plugin Molecular's front end reads and writes through."""
@@ -106,6 +107,7 @@ PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no st
 LINKED_HELD = "A linked variant reads this value from its parent: change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
+EMPTY_MOLECULE = "No structure yet: choose its file in Prepare structure."
 UNBUILT_GROUPS = "The protonation is not built yet: build it to see the titratable groups."
 PQR_GROUPS = "This model reads its charges from a PQR file: it has no titratable groups."
 PQR_BUILT = "Nothing to build: this model reads its atoms and charges from a PQR file."
@@ -283,7 +285,12 @@ class MolecularSide:
             background = self.background(context, look)
             if not text:
                 return scenes.molecule(
-                    _empty(), {}, background=background, topics=SCENE_TOPICS, context=where
+                    _empty(),
+                    {},
+                    background=background,
+                    topics=SCENE_TOPICS,
+                    context=where,
+                    empty=EMPTY_MOLECULE,
                 )
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
@@ -331,6 +338,8 @@ class MolecularSide:
                 bar=_bar(positive) if charged else None,
                 pick=f"{NAME}/pick",
                 context=where,
+                framing=stamp,
+                axis=extent_a(shown),
             )
 
     def picked(self, model: MolecularModel, look: dict[str, Any]) -> list[str]:
@@ -386,10 +395,22 @@ class MolecularSide:
             )
             for row in rows
         ]
+        values = [
+            [
+                None,
+                None,
+                _number(row["pka"]),
+                _number(row["applied_e"]),
+                _number(row["expected_e"]),
+                None,
+            ]
+            for row in rows
+        ]
         return scenes.table(
             f"Titratable groups, {shown.name}",
             GROUP_COLUMNS,
             cells,
+            values=values,
             notes=[] if rows else [UNBUILT_GROUPS if shown.has_structure() else PQR_GROUPS],
             topics=SCENE_TOPICS,
             keys=[str(row["key"]) for row in rows],

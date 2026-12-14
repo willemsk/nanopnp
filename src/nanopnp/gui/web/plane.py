@@ -84,6 +84,7 @@ __all__ = [
     "ion_text",
     "material_names",
     "mesh_element_at",
+    "mesh_material",
     "mesh_quality",
     "mesh_stored",
     "palette_stops",
@@ -882,6 +883,19 @@ def mesh_element_at(model: ContinuumModel, r_nm: float, z_nm: float) -> int | No
     inside = (s >= -BARYCENTRIC_TOL) & (t >= -BARYCENTRIC_TOL) & (s + t <= 1.0 + BARYCENTRIC_TOL)
     found = np.flatnonzero(inside)
     return int(found[0]) if found.size else None
+
+
+def mesh_material(model: ContinuumModel, element: int) -> str | None:
+    """Return the name the map's key gives the material of the built mesh's ``element``.
+
+    None where the mesh is not built.
+    """
+    held = model.artefacts()
+    if "mesh" not in held:
+        return None
+    elements = _elements(held["mesh"])
+    name = elements.materials[int(elements.material[element])]
+    return DOMAINS.get(name, name.capitalize())
 
 
 QUALITY_TITLES = {"sicn": "SICN", "gamma": "Gamma"}

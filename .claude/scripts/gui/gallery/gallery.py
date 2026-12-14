@@ -8,13 +8,16 @@ The front end's commands open each view; this module's reads build each scene wi
 ``nanopnp.gui.workbench.scenes`` over the open project's newest run, or, where
 ``NANOPNP_GALLERY_FIXTURE`` names the trial's fixture folder (``fixture.sh``), over its ``run``.
 
-Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's marks; ``cut``, the
-plot along a cut; ``plane``, the Conditions view's drawing, and ``plane-marks``, its pick;
-``outline``, an outline whose vertices move; ``chart``, ``electrolyte`` or ``iv``; ``molecule``;
-``equations``; ``table``, a table alone. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
+Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's marks; ``value``,
+the field's value under the pointer; ``cut``, the plot along a cut; ``plane``, the Conditions
+view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose vertices move;
+``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte`` or ``iv``;
+``molecule``; ``equations``; ``table``, a table alone. A map's reads take each bar's colours as
+the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
 ``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``widen-outline``, the outline's window
-grown; ``switch``, a molecule's switch; ``clear``; ``pick``, a boundary of the plane. The writes
-keep the marks in memory, rounded to 0.01 nm, and each names ``gallery:marks``.
+grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
+``pick``, a boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
+each names ``gallery:marks``.
 """
 
 from __future__ import annotations
@@ -94,6 +97,15 @@ BAR = {
 }
 """The molecule's bar: a charge from blue to red."""
 
+AXIS_A = (-20.0, 20.0)
+"""The molecule's ends along z, in Å, which its scene names as its axis."""
+
+EMPTY = "No structure yet: choose its file in Prepare structure."
+"""What the molecule says in place of its canvas when it is read with ``empty``."""
+
+SPECIAL = 'a, "b" _^~\\{}'
+"""A cell holding a comma, quotes and every character LaTeX escapes, for the copies' checks."""
+
 STEP_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 STEP_COUNTS = (1.0, 4.0, 9.0, 6.0, 2.0, None)
 """A histogram's edges and counts, the last edge closing the last bin."""
@@ -136,6 +148,8 @@ class Gallery:
         self.residues: list[str] = []
         self.row: str | None = None
         self.background = "#ffffff"
+        self.representation = "cartoon"
+        self.framing = 0
 
     # The run and its fields.
 
@@ -180,25 +194,36 @@ class Gallery:
 
     # The map.
 
-    def field(
-        self,
-        context: Context,
-        quantity: str = "potential",
-        palette: str = "",
-        low: str = "",
-        high: str = "",
-    ) -> Arrays:
-        """Return a field's map, its marks the gallery's."""
+    def field(self, context: Context, quantity: str = "potential", **view: str) -> Arrays:
+        """Return a field's map, its marks and the value under the pointer the gallery's."""
         from nanopnp.gui.workbench import scenes
 
-        chosen = {"field.palette": palette, "field.low": low, "field.high": high}
         return scenes.field(
             self.fields(context),
             quantity,
             look=context.look,
-            colours=scenes.colours_of(chosen if low and high else {"field.palette": palette}),
+            colours=scenes.colours_of(view),
             marks=f"{NAME}/marks",
+            values=f"{NAME}/value",
         )
+
+    def value(
+        self, context: Context, r_nm: str, z_nm: str, quantity: str = "potential", **_view: str
+    ) -> object:
+        """Return the field's value at ``(r_nm, z_nm)`` in the display unit, as a probe's."""
+        import numpy as np
+
+        from nanopnp.gui.workbench import scenes
+        from nanopnp.gui.workbench.scenes import display_of
+        from nanopnp.post.fields import field_at
+
+        r, z = float(r_nm), float(z_nm)
+        unit, factor = display_of(quantity)
+        found = float(field_at(self.fields(context), quantity, np.array([r]), np.array([z]))[0])
+        value = found * factor
+        if not math.isfinite(value):
+            return scenes.hovered(None, "outside the field")
+        return scenes.hovered(value, context.look.text(value, unit))
 
     def marks(self, context: Context, quantity: str = "potential", **_view: str) -> object:
         """Return the probes with the field's value at each, the cuts and the outline's vertices.
@@ -290,7 +315,7 @@ class Gallery:
         )
         return scenes.plot(chart, look=context.look, topics=[TOPIC], follows=(cut, "r_nm"))
 
-    def plane(self, context: Context, mesh: str = "") -> Arrays:
+    def plane(self, context: Context, mesh: str = "", **view: str) -> Arrays:
         """Return the Conditions view's drawing as a map: the fixture's run, else the first study.
 
         Under the trial's fixture it draws the run's ``case.yaml`` over the fixture's store, the
@@ -327,10 +352,15 @@ class Gallery:
             resolved, stored_stages(resolved, store), pick=picked, mesh=mesh in ("1", "true")
         )
         return scenes.from_plane(
-            drawn, look=context.look, title=title, marks=f"{NAME}/plane-marks", topics=[TOPIC]
+            drawn,
+            look=context.look,
+            title=title,
+            colours=scenes.colours_of(view),
+            marks=f"{NAME}/plane-marks",
+            topics=[TOPIC],
         )
 
-    def outline(self, context: Context) -> Arrays:
+    def outline(self, context: Context, **view: str) -> Arrays:
         """Return an outline whose vertices the marks move, over the fluid's boundary."""
         from nanopnp.gui.web.analysis import pore_window
         from nanopnp.gui.web.plane import Plane
@@ -372,12 +402,67 @@ class Gallery:
         )
         plane = Plane("model", scenes.AXES, window, layers)
         return scenes.from_plane(
-            plane, look=context.look, title="Outline", marks=f"{NAME}/marks", topics=[TOPIC]
+            plane,
+            look=context.look,
+            title="Outline",
+            colours=scenes.colours_of(view),
+            marks=f"{NAME}/marks",
+            topics=[TOPIC],
+        )
+
+    def scales(self, context: Context, **view: str) -> Arrays:
+        """Return a cells layer with a bar and a grid, each to be drawn on a log or a symlog scale.
+
+        Eight triangles valued from 10⁻³ to 10², and a grid of 8 by 8 quads valued r·z, which
+        crosses zero.
+        """
+        import numpy as np
+
+        from nanopnp.gui.web.plane import Plane
+        from nanopnp.gui.workbench import scenes
+
+        vertices = [0.0, 0.0, 2.0, 0.0, 4.0, 0.0, 6.0, 0.0, 8.0, 0.0]
+        vertices += [0.0, 2.0, 2.0, 2.0, 4.0, 2.0, 6.0, 2.0, 8.0, 2.0]
+        triangles = []
+        for k in range(4):
+            triangles += [k, k + 1, k + 5, k + 1, k + 6, k + 5]
+        values = [1e-3, 1e-2, 1e-1, 1.0, 10.0, 30.0, 60.0, 100.0]
+        layers = (
+            {
+                "id": "cells",
+                "kind": "mesh",
+                "title": "Cells",
+                "vertices_nm": vertices,
+                "triangles": triangles,
+                "values": values,
+                "palette": ["#440154", "#21918c", "#fde725"],
+                "scale": [values[0], values[-1]],
+                "categorical": False,
+                "bar": {"quantity": "Cells' value", "unit": ""},
+            },
+            {
+                "id": "grid",
+                "kind": "image",
+                "title": "Grid",
+                "scale": [-26.25, 26.25],
+                "bar": {"quantity": "r·z", "unit": "nm²"},
+            },
+        )
+        edges_r, edges_z = np.linspace(0.0, 8.0, 9), np.linspace(-4.0, 4.0, 9)
+        r_mid, z_mid = 0.5 * (edges_r[1:] + edges_r[:-1]), 0.5 * (edges_z[1:] + edges_z[:-1])
+        grid = scenes.Grid(edges_r, edges_z, np.outer(z_mid, r_mid))
+        plane = Plane("model", scenes.AXES, (0.0, 8.0, -4.0, 4.0), layers)
+        return scenes.from_plane(
+            plane,
+            look=context.look,
+            grids={"grid": grid},
+            title="Scales",
+            colours=scenes.colours_of(view),
         )
 
     # The handles' map: two regions, a handle along each axis.
 
-    def regions(self, context: Context) -> Arrays:
+    def regions(self, context: Context, **view: str) -> Arrays:
         """Return two filled regions, each picked by a click or by keys, and the handles' marks."""
         from nanopnp.gui.web.plane import Plane
         from nanopnp.gui.workbench import scenes
@@ -403,6 +488,7 @@ class Gallery:
             plane,
             look=context.look,
             title="Handles",
+            colours=scenes.colours_of(view),
             marks=f"{NAME}/handle-marks",
             topics=[TOPIC],
         )
@@ -487,15 +573,33 @@ class Gallery:
             raise InvalidValueError(f"The gallery's charts are electrolyte and iv, not {which!r}.")
         return scenes.plot(chart, look=context.look)
 
-    def molecule(self, context: Context) -> object:
-        """Return the molecule's scene: the gallery's small structure, as a cartoon."""
+    def molecule(self, context: Context, representation: str = "", empty: str = "") -> object:
+        """Return the molecule's scene: the gallery's small structure, as a cartoon.
+
+        ``representation`` draws it otherwise, else the one ``molecule-look`` holds; ``empty``
+        draws no structure and says so. ``refile`` renews its framing.
+        """
         from nanopnp.gui.web.molview import scene
         from nanopnp.gui.workbench import scenes
 
-        document = scene(None, structure_url=STRUCTURE, annotation_url=None)
         with self.lock:
             picked, background = list(self.residues), self.background
             on = self.switches["one"]
+            drawn, framing = representation or self.representation, self.framing
+        if empty:
+            return scenes.molecule(
+                {"metadata": {"version": "1.4"}, "root": {"kind": "root", "children": []}},
+                {},
+                background=background,
+                topics=[TOPIC],
+                empty=EMPTY,
+            )
+        document = scene(
+            None,
+            structure_url=STRUCTURE,
+            annotation_url=None,
+            representation=drawn,  # type: ignore[arg-type]
+        )
         return scenes.molecule(
             document,
             {f"{STRUCTURE}?frame=0": STRUCTURE_ADDRESS},
@@ -511,6 +615,8 @@ class Gallery:
                 {"text": "Negative", "colour": "#b2182b"},
             ],
             switch=f"{NAME}/switch",
+            framing=f"tiny-{framing}",
+            axis=AXIS_A,
         )
 
     def equations(self, context: Context) -> object:
@@ -543,19 +649,30 @@ class Gallery:
         return [(f"${each.tex}$", each.meaning, each.unit) for each in symbols_in(texts)]
 
     def table(self, context: Context) -> object:
-        """Return a table alone: the symbols of the project's first study's equations."""
+        """Return a table alone: the symbols of the project's first study's equations.
+
+        Each row's *Order* is a number out of the rows' order, a column to sort by; the rows
+        stand in two groups, and a last row's meaning holds :data:`SPECIAL`.
+        """
         from nanopnp.gui.workbench import scenes
 
         blocks = self.equations(context)
         assert isinstance(blocks, dict)
         texts = [each["latex"] for each in blocks["blocks"]]
-        rows = self.symbols(texts)
+        symbols = [*self.symbols(texts), ("$q$", SPECIAL, "1")]
+        count = len(symbols)
+        orders = [float((7 * k + 3) % (count + 1)) for k in range(count)]
+        rows = [
+            (*row, context.look.text(order, "")) for row, order in zip(symbols, orders, strict=True)
+        ]
         with self.lock:
             row = self.row
         return scenes.table(
             "Symbols",
-            ("Symbol", "Meaning", "Unit"),
+            ("Symbol", "Meaning", "Unit", "Order"),
             rows,
+            values=[[None, None, None, order] for order in orders],
+            groups=["First" if k < count // 2 else "Second" for k in range(count)],
             notes=["Each symbol the equations use."],
             topics=[TOPIC],
             keys=[f"s{k}" for k in range(len(rows))],
@@ -696,14 +813,26 @@ class Gallery:
         return key
 
     def molecule_look(
-        self, context: Context, background: str = "#ffffff", picked: str = ""
+        self,
+        context: Context,
+        background: str = "#ffffff",
+        picked: str = "",
+        representation: str = "cartoon",
     ) -> object:
-        """Set the molecule's background and the residues it draws picked, comma separated."""
+        """Set the molecule's background, how it is drawn and the residues drawn picked."""
         with self.lock:
             self.background = background
             self.residues = [each for each in picked.split(",") if each]
+            self.representation = representation
         context.changed(TOPIC)
         return None
+
+    def refile(self, context: Context) -> object:
+        """Renew the molecule's framing, as a structure read again does."""
+        with self.lock:
+            self.framing += 1
+        context.changed(TOPIC)
+        return self.framing
 
     @staticmethod
     def _ours(source: str) -> None:
@@ -718,6 +847,7 @@ class Gallery:
             self.residues = []
             self.row = None
             self.background = "#ffffff"
+            self.representation = "cartoon"
             self.probes.clear()
             self.cuts = {"c1": ("r", 0.0)}
             self.picked = None
@@ -759,9 +889,24 @@ def plane(context: Context, **parameters: str) -> Arrays:
     return HELD.plane(context, **parameters)
 
 
-def outline(context: Context) -> Arrays:
+def outline(context: Context, **parameters: str) -> Arrays:
     """Return the outline's map."""
-    return HELD.outline(context)
+    return HELD.outline(context, **parameters)
+
+
+def value(context: Context, **parameters: str) -> object:
+    """Return the field's value under the pointer."""
+    return HELD.value(context, **parameters)
+
+
+def scales(context: Context, **parameters: str) -> Arrays:
+    """Return the scales' map."""
+    return HELD.scales(context, **parameters)
+
+
+def refile(context: Context) -> object:
+    """Renew the molecule's framing."""
+    return HELD.refile(context)
 
 
 def chart(context: Context, **parameters: str) -> object:
@@ -769,9 +914,9 @@ def chart(context: Context, **parameters: str) -> object:
     return HELD.chart(context, **parameters)
 
 
-def molecule(context: Context) -> object:
+def molecule(context: Context, **parameters: str) -> object:
     """Return the molecule's scene."""
-    return HELD.molecule(context)
+    return HELD.molecule(context, **parameters)
 
 
 def equations(context: Context) -> object:
@@ -839,9 +984,9 @@ def clear(context: Context) -> object:
     return HELD.clear(context)
 
 
-def regions(context: Context) -> Arrays:
+def regions(context: Context, **parameters: str) -> Arrays:
     """Return the handles' map."""
-    return HELD.regions(context)
+    return HELD.regions(context, **parameters)
 
 
 def handle_marks(context: Context, **parameters: str) -> object:
@@ -874,9 +1019,11 @@ def pick_row(context: Context, key: str, source: str = "") -> object:
     return HELD.pick_row(context, key, source)
 
 
-def molecule_look(context: Context, background: str = "#ffffff", picked: str = "") -> object:
-    """Set the molecule's background and picks."""
-    return HELD.molecule_look(context, background, picked)
+def molecule_look(
+    context: Context, background: str = "#ffffff", picked: str = "", representation: str = "cartoon"
+) -> object:
+    """Set the molecule's background, look and picks."""
+    return HELD.molecule_look(context, background, picked, representation)
 
 
 def register(registrar: Registrar) -> None:
@@ -901,6 +1048,8 @@ def register(registrar: Registrar) -> None:
             "regions": regions,
             "handle-marks": handle_marks,
             "steps": steps,
+            "value": value,
+            "scales": scales,
         },
         writes={
             "place": place,
@@ -918,5 +1067,6 @@ def register(registrar: Registrar) -> None:
             "pick-residue": pick_residue,
             "pick-row": pick_row,
             "molecule-look": molecule_look,
+            "refile": refile,
         },
     )

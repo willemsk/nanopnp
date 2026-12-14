@@ -35,6 +35,7 @@ __all__ = [
     "annotation",
     "chain_rows",
     "charge_rows",
+    "extent_a",
     "first_frame_pdb",
     "has_backbone",
     "moved_rows",
@@ -499,7 +500,8 @@ def _residue_charges(
     return totals
 
 
-def _extent_a(model: MolecularModel) -> tuple[float, float] | None:
+def extent_a(model: MolecularModel) -> tuple[float, float] | None:
+    """Return the aligned structure's lowest and highest z, in Å; None before stage 1 aligns it."""
     ensemble = _ensemble(model)
     if ensemble is None:
         return None
@@ -736,7 +738,7 @@ def scene(
         }
         for frame in frames
     ]
-    extent = _extent_a(model) if model is not None else None if side is None else side.extent_a
+    extent = extent_a(model) if model is not None else None if side is None else side.extent_a
     if extent is not None:
         low, high = extent
         children.append(

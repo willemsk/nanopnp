@@ -7,6 +7,7 @@ it reads or writes a model's file, so that Physics' side and Continuum's call th
 
 from __future__ import annotations
 
+import math
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -44,6 +45,7 @@ __all__ = [
     "file_changed",
     "none_exposed",
     "number_typed",
+    "point_nm",
     "project_of",
     "range_text",
     "refused",
@@ -134,6 +136,26 @@ def file_changed(context: Context, topic: str) -> None:
     """Name the suite's ``topic`` and the frame's, as a write of a model's file does."""
     for each in (topic, *FILE_TOPICS):
         context.changed(each)
+
+
+def point_nm(r_nm: object, z_nm: object) -> tuple[float, float]:
+    """Return a point a read was sent, ``(r, z)`` in nm, each a number the page wrote as text.
+
+    Raises
+    ------
+    InvalidValueError
+        If either is not a finite number.
+    """
+    found = []
+    for axis, value in (("r", r_nm), ("z", z_nm)):
+        try:
+            number = float(value)  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            number = math.nan
+        if not math.isfinite(number):
+            raise InvalidValueError(f"A point's {axis} is a finite number in nm, not {value}.")
+        found.append(number)
+    return found[0], found[1]
 
 
 def default(path: str) -> Any:  # noqa: ANN401 - whatever the schema declares

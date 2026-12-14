@@ -136,3 +136,37 @@ def test_continuum_side_a_probe_says_the_qualities_of_the_element_holding_it(
     want = f"Element {element}: SICN {sicn[element]:.3f}, gamma {gamma[element]:.3f}"
     assert probe["text"] == want
     bench.side.clear(bench.context(), bench.root, bench.name)
+
+
+def test_continuum_side_the_value_under_the_pointer_is_the_probes_and_names_the_material(
+    bench: Bench,
+) -> None:
+    # A value read from another element than the probe's, or from a quality the map does not
+    # colour by, shows a number the map does not draw.
+    context = bench.context()
+    drawn = bench.side.mesh(context, bench.name)
+    assert isinstance(drawn, Arrays)
+    assert drawn.head["values"] == "continuum/value"
+    (cells,) = [layer for layer in drawn.head["layers"] if layer["kind"] == "cells"]
+    at = ("3.0", "0.4")
+    by_material = bench.side.value(context, bench.name, *at)
+    assert isinstance(by_material, dict)
+    assert by_material["value"] is None
+    assert by_material["text"] in cells["legend"]
+    key = (bench.root, bench.name)
+    bench.side.colour[key] = "gamma"
+    try:
+        bench.side.probe(context, bench.root, bench.name, 3.0, 0.4)
+        marks = bench.side.marks(context, bench.name, tool="mesh")
+        assert isinstance(marks, dict)
+        (probe,) = marks["probes"]
+        hovered = bench.side.value(context, bench.name, *at)
+        assert hovered == {
+            "value": probe["value"],
+            "text": f"Gamma {context.look.text(probe['value'], '')}",
+        }
+        outside = bench.side.value(context, bench.name, "1000", "1000")
+        assert outside == {"value": None, "text": "No element here."}
+    finally:
+        del bench.side.colour[key]
+        bench.side.clear(context, bench.root, bench.name)

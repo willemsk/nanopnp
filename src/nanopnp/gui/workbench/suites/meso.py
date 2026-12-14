@@ -40,7 +40,15 @@ from nanopnp.gui.web.meso import (
     MesoModel,
 )
 from nanopnp.gui.web.molview import MOVED_COLOURS, REPRESENTATIONS
-from nanopnp.gui.web.plane import IMAGES, STAGE_THREE, Plane, _picture, charge_ends
+from nanopnp.gui.web.plane import (
+    IMAGE_BARS,
+    IMAGES,
+    STAGE_THREE,
+    Plane,
+    _picture,
+    charge_ends,
+    unit_text,
+)
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -63,11 +71,12 @@ from nanopnp.gui.workbench.suites.continuum import (
     _held_reason,
     _value_of,
 )
-from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, _bar, _empty
+from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, EMPTY_MOLECULE, _bar, _empty
 from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
     every_state,
     file_changed,
+    point_nm,
     project_of,
     refused,
     typed,
@@ -105,6 +114,7 @@ POLL_S = 0.25
 TITLES = {"density": "Density", "outline": "Outline", "charge": "Charge map"}
 LAYER_TITLES = {"lattice": "Lattice map", "deployed": "Deployed on the mesh"}
 MINUS = "\N{MINUS SIGN}"
+NO_VALUE = "No value here."
 VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
 SKETCHER_LATER = (
     "Later: the pore's (r, z) domain drawn by hand, with lines, arcs and booleans, comes with the "
@@ -276,7 +286,12 @@ class MesoSide:
             drawn = meso.scene(shown, look, address)
             if drawn is None:
                 return scenes.molecule(
-                    _empty(), {}, background=background, topics=SCENE_TOPICS, context=where
+                    _empty(),
+                    {},
+                    background=background,
+                    topics=SCENE_TOPICS,
+                    context=where,
+                    empty=EMPTY_MOLECULE,
                 )
             colour, _ = meso.colouring(shown, look)
             found = meso.group(shown, look.tool, look.residue)
@@ -314,6 +329,9 @@ class MesoSide:
                 else None,
                 keys=keys or None,
                 switch=f"{NAME}/switch",
+                # The atoms drawn, and whether one subunit stands alone, frame the camera.
+                framing=meso.scene_key(shown) + ("-alone" if look.subunit and drawn.ring else ""),
+                axis=drawn.extent_a,
             )
 
     def file(  # noqa: PLR0913 - a scene's file names one of these
@@ -356,7 +374,7 @@ class MesoSide:
             f"A Meso molecule's file is its structure, its colours or a volume, not {what}."
         )
 
-    def map(self, context: Context, model: str, **_view: str) -> object:
+    def map(self, context: Context, model: str, **view: str) -> object:
         """Return the map of the tool shown: Density's or Outline's picture, or the charge."""
         shown = self.model(context, model)
         with shown.keyed_once():
@@ -369,9 +387,27 @@ class MesoSide:
                 look=context.look,
                 grids=_grids(shown, look, drawn),
                 title=f"{TITLES[look.tool]}, {shown.name}",
+                colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
+                values=f"{NAME}/value",
                 topics=SCENE_TOPICS,
             )
+
+    def value(
+        self, context: Context, model: str, r_nm: object, z_nm: object, **_view: str
+    ) -> object:
+        """Return the value under the pointer on the map: the shown picture's at the point, said."""
+        r, z = point_nm(r_nm, z_nm)
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            look = self.look(context, shown)
+            identifier = _shown_picture(look)
+            grid = None if identifier is None else _grid(shown, look, identifier)
+            found = None if grid is None or identifier is None else grid.at(r, z)
+            if found is None or identifier is None:
+                return scenes.hovered(None, NO_VALUE)
+            quantity, unit = _picture_words(shown, identifier)
+            return scenes.hovered(found, f"{quantity} {context.look.text(found, unit)}")
 
     def marks(self, context: Context, model: str, **_view: str) -> object:
         """Return the map's marks: the outline's vertices, Density's point or the charge's probe."""
@@ -431,10 +467,15 @@ class MesoSide:
             ]
             for row in found.rows
         ]
+        values = [
+            [None if isinstance(cell, str) else float(cell) for cell in row.cells]
+            for row in found.rows
+        ]
         return scenes.table(
             f"Residues, {shown.name}",
             found.columns,
             rows,
+            values=values,
             notes=[found.note] if found.note else [],
             topics=SCENE_TOPICS,
             keys=[row.key for row in found.rows],
@@ -575,6 +616,7 @@ class MesoSide:
             "file": self.file,
             "map": self.map,
             "marks": self.marks,
+            "value": self.value,
             "residues": self.residues,
         }
 
@@ -1420,25 +1462,50 @@ class _MesoForm(_Form):
 
 
 def _grids(model: MesoModel, look: MesoLook, drawn: Plane) -> dict[str, scenes.Grid]:
-    stored = model.artefacts()
     grids: dict[str, scenes.Grid] = {}
     for layer in drawn.layers:
         identifier = str(layer["id"])
-        if layer["kind"] != "image":
-            continue
-        if identifier in IMAGES:
-            artefact = stored["density" if identifier == "density" else "symmetry"]
-            grids[identifier] = meso.kept(
-                ("grid", identifier, artefact.hash), partial(_section, artefact, identifier)
-            )
-        elif identifier == "lattice":
-            shown, charge = model.charge_map(), stored.get("charge")
-            if shown is not None and charge is not None:
-                grids[identifier] = meso.kept(
-                    ("lattice", charge.hash, look.positive),
-                    partial(_lattice, shown.image, blue=look.positive == "blue"),
-                )
+        if layer["kind"] == "image" and (grid := _grid(model, look, identifier)) is not None:
+            grids[identifier] = grid
     return grids
+
+
+def _grid(model: MesoModel, look: MesoLook, identifier: str) -> scenes.Grid | None:
+    # Each grid is kept by its artefact's hash, so the map and the value under the pointer read
+    # one copy.
+    stored = model.artefacts()
+    if identifier in IMAGES:
+        artefact = stored.get("density" if identifier == "density" else "symmetry")
+        if artefact is None:
+            return None
+        return meso.kept(
+            ("grid", identifier, artefact.hash), partial(_section, artefact, identifier)
+        )
+    if identifier == "lattice":
+        shown, charge = model.charge_map(), stored.get("charge")
+        if shown is not None and charge is not None:
+            return meso.kept(
+                ("lattice", charge.hash, look.positive),
+                partial(_lattice, shown.image, blue=look.positive == "blue"),
+            )
+    return None
+
+
+def _shown_picture(look: MesoLook) -> str | None:
+    # The picture the map draws: Density's and Outline's chosen one, the charge's lattice.
+    if look.tool != "charge":
+        return look.picture
+    return None if look.layer == "deployed" else "lattice"
+
+
+def _picture_words(model: MesoModel, identifier: str) -> tuple[str, str]:
+    # The quantity and unit the picture's bar names, as the map's plane writes them.
+    if identifier in IMAGE_BARS:
+        return IMAGE_BARS[identifier]
+    shown = model.charge_map()
+    if shown is None:
+        return identifier, ""
+    return shown.quantity.replace("_", " ").capitalize(), unit_text(shown.units)
 
 
 def _section(artefact: Artefact, picture: str) -> scenes.Grid:
