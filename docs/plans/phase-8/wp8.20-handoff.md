@@ -1,46 +1,39 @@
 # WP8.20 hand-off
 
-**Step:** implement, item 13 (the measures, D13), in progress. The RUN at `fc683c5` was read, its misses fixed and
-checked by `--only`/`--state-ids`; a second `RUN` over the seven states files is handed back, because the fixes touch
-the form every suite draws. K4's walk and `docs/design/audit/wp8.20.json` remain; item 13 stays unticked.
+**Step:** implement, item 13 (the measures, D13) done and ticked; item 14 (records) is next, then item 15 (the
+digest).
 
 **Done:**
-- `840d84f` fix: the kit's misses at fc683c5's RUN: a field kept clear of the footer, a number box's width, the
-  scope's marker (WP8.20 item 13).
+- `5cfee43` fix: the focus kept off the page's body and a log search said, from the criteria's walk (WP8.20 item 13).
+- `3fce639` docs: WP8.20's measures and the criteria's walk (WP8.20 item 13).
+- `9050bc0` docs: tick WP8.20 item 13, the measures.
 
-**Measured:** the RUN at `fc683c5` (`<git common dir>/wp8.20/kit/`, every file exit 0, no page error):
-- K1: 0 failing in every file (frame 60 runs, views 24, continuum 22, physics 22, molecular 26, meso 28, study 26).
-- K2: frame 8 of 120 failing (the settings' scope choice, a 1.2:1 fill, states `settings` and `settings-keys`); meso
-  4 of 56 (`charge-deployed`, Map range's box 18 px wide); the other five 0.
-- K3: views, physics and study met. Frame: the regions walk missed the rail (the keys left the tree folded).
-  Continuum, molecular, meso: a focused field under the footer (`div.np-Footer`), not topmost. Meso: also 4 of 24
-  actions (Map range typed as its default, 30.7, is no write).
-- K11: met in all seven. The view area in `frame.json`: 802 px at `frame-1280`, 1,228 at `focus-1280`.
-After `840d84f`, by the kit at the worktree's tree:
-- K3: continuum 17 of 17 and molecular 22 of 22 in both themes with no unringed focus; meso 24 of 24 in both, the
-  walk 37 and 40 presses; frame dark 20 of 20, the walk reaching the rail.
-- K2: frame `settings`, `settings-keys` 0 of 8 failing; meso `charge-deployed` 0 of 4.
-- `test_error_base.py`, `test_layering.py`, `test_public_api.py`, `test_gui_frame.py` (browser required): 103 passed;
-  `test_gui_{meso,continuum,physics,study}.py` (browser required): 55 passed.
+**Measured:**
+- The second RUN at `b1bd7d8` (`<git common dir>/wp8.20/kit2/`, every file exit 0, no page error): K1 0 of 208
+  runs failing; K2 0 of 416; K3 144 of 144 actions in each theme; K11 met in all seven files; the view area 802 px at
+  `frame-1280`, 1,228 at `focus-1280`, 848 at `drawer-900`, 700 at `stack-700`.
+- K4 (`docs/design/audit/wp8.20-criteria.md`): 40 pass, 0 fail, 15 not applicable (A 23/0/8, AA 17/0/7).
+- After `5cfee43`: the frame's and suites' browser tests, 138 passed (browser required); `--only k3,k11` over
+  `frame.states.json`: dark 20 of 20, light 18 of 20 (`suite`, `theme-dark`: the run-order artefact recorded at
+  `8afb0a3`, not seen in the full RUN), K11 met.
+- The two looks: a level-2 tree label 51 px wide at 188 px ("charged-tube" needs 86), a tool's 69 px; the head's parts
+  61 of 86 px and 78 of 110 px at 230 px.
 
 **Decided:**
-- Frame K3 by `--only k3` failed `suite` and `theme-dark` in light only, in five of five runs, also with `840d84f`'s
-  Properties and CSS reverted: with K3 first in the run, `move-tab` leaves the focus on the cut's *Quantity*, then
-  *Cut position z*, a text field, where a Ctrl+Alt chord is left to the field by design (WB-70,
-  `platform/commands.ts`). In the full RUN, after K1 and K2, light passed 19 of 19. It is an artefact of the run's
-  order, not a fault; if the second RUN shows it, make the keys' `close-view` step end on the body
-  (`frame.states.json`), not the frame.
-- shoot.cjs counts `[role=radio][aria-checked=true]` (React Aria's toggle group of one choice) as a selected item.
+- The hand-off's two looks fail no criterion (each letter drawn, the names whole in the rows' and heading's names,
+  whole at 320 × 256 and 720 × 450) and stand on rulings (RUL-P8.4-6's 188 and 230 px, WB-103's one-line head,
+  WB-83's indent), so they are not RUL-P7.1-8 misses. Item 15's digest shows them on its 1280 and 1440 px cards for the
+  author's marks, quoting these widths. The head now carries its whole text as a title.
+- Ctrl+Alt+W acts on the focused tab's view: a focused tab makes its view the active one (`workspace.ts`).
+  `workspace:close-view` and `workspace:next-group` now have `enabled`, so the palette greys them where they do not
+  apply, and their chords no longer throw a page error.
+- `5cfee43`'s focus moves are WCAG 2.4.3 fixes with no specification clause; item 14 may name them in the knowledge
+  note.
 
 **Open:** none.
 
-**Next:** the main session runs this `RUN` and passes its log's path. The next helper reads
-`<git common dir>/wp8.20/kit2/<file>.json` and `.exit` for each file (K1, K2, K3, K11; `view_area` in `frame.json`),
-fixes any miss as before, then walks K4 over what WP8.20 changed into `docs/design/audit/wp8.20-criteria.md` in the
-form of `wp8.10-criteria.md` (or hands back `WORKER` for `np-reviewer` to walk it). The walk judges the hand-off's two
-looks: at 188 px the tree breaks a model's name inside a word ("charge" / "d-tube", `.np-RowLabel`'s `overflow-wrap:
-anywhere`), and the properties' head truncates both parts, "charge… › Prepare st…" (1.4.10; RUL-P7.1-8). It writes
-`docs/design/audit/wp8.20.json` in the form of `wp8.10.json` (K1 to K4, K11, criterion 15's two widths, the faults
-fixed at `840d84f`), commits, ticks item 13 in its own commit and hands back `land: yes`. On a fresh worktree run
-`uv run just web` and `(cd .claude/scripts/gui && npm ci)` first; run the kit with
-`NODE_PATH=/opt/node22/lib/node_modules` and `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+**Next:** item 14, the records, by `/np-implement` (`.claude/skills/np-implement/wp.md`), starting with the ledger
+lines the plan's *Scope* lists in `docs/plans/phase-8/audit-ledger.md`, then REV-8.07-2 and REV-8.10-2
+(`docs/project/review/`), `changelog.d/` for the plugin interface's breaks (`web/src/workbench-api.d.ts`,
+`examples/plugin/src/workbench-api.d.ts`), `docs/guide/plugins.md`, a knowledge note, and
+`docs/plans/phase-8/current.md`. On a fresh worktree run `uv run just web` first.
