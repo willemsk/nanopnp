@@ -1,5 +1,5 @@
 {
-  "about": "Meso's states, keys and measures (WP8.09's item 10), over the pore's whole project (pore.py: chains A to L of 2WCD, the continuum model pore walked to its charge over pore-prepared) and the charged tube: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1), and frames.cjs --states C1 and C2 on Charge map's Map and P2 on a vertex of an edit held on Outline's (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are molecular.states.json's; a write may be `unless` a selector finds an element, as a toggle the state's run in the other theme turned on. What Meso shows (a point, an edit, a range, a layer, the overlay, the subunit, a pick) is the server's, so each state that writes has a server of its own and writes alike in each theme. The states: each tool; a point probed; an edit held with its first vertex chosen; an edit measured with its last vertex on the axis; a build blocked at an isolevel of 0.02; the charge map at its default range (the 99th percentile when the digest's round 1 was shot, the 90th since) and typed at 30.7 C/m^2, the 90th; the deployed charge; the overlay whole and as one subunit's wedge; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. P1 is `measures.molecule`: Density's Structure opened, made the active view, split off, joined again, hidden behind Residues and shown again by Outline's row, built once on one canvas; the Residues table's first draw timed from the row's click. C1 runs from the press of Charge map's row to the frame after its map first draws the lattice.",
+  "about": "Meso's states, keys and measures (WP8.09's item 10), over the pore's whole project (pore.py: chains A to L of 2WCD, the continuum model pore walked to its charge over pore-prepared) and the charged tube: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1), and frames.cjs --states C1 and C2 on Charge map's Map and P2 on a vertex of an edit held on Outline's (render_workbench.py --frames <out> --states <this file> --marks c1,c2,p2). The steps, servers, checks and as-booted macro are molecular.states.json's; a write may be `unless` a selector finds an element, as a toggle the state's run in the other theme turned on. What Meso shows (a point, an edit, a range, a layer, the overlay, the subunit, a pick) is the server's, so each state that writes has a server of its own and writes alike in each theme. The states: each tool; a point probed; an edit held with its first vertex chosen; an edit measured with its last vertex on the axis; a build blocked at an isolevel of 0.02; the charge map at its default range (the 99th percentile when the digest's round 1 was shot, the 90th since) and typed at 30.7 C/m^2, the 90th; the deployed charge; the overlay whole and as one subunit's wedge; a residue picked; the charged tube's supplied outline; Charge map at 2560 x 1440. The keys type a map range of 25, not the default's 30.7, since a value typed as shown is no change and is not written. P1 is `measures.molecule`: Density's Structure opened, made the active view, split off, joined again, hidden behind Residues and shown again by Outline's row, built once on one canvas; the Residues table's first draw timed from the row's click. C1 runs from the press of Charge map's row to the frame after its map first draws the lattice.",
   "servers": {
     "pore": {
       "project": "pore",
@@ -752,7 +752,7 @@
           "press": "Control+a"
         },
         {
-          "type": "30.7"
+          "type": "25"
         },
         {
           "press": "Enter"
@@ -849,7 +849,7 @@
       "discard": "(s) => s.dialog !== null",
       "confirm-discard": "(s) => s.dialog === null && s.actions.includes('edit')",
       "charge-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['continuum/pore#meso:charge']) && (s.probes[V.residues]?.rows ?? 0) > 0 && 'map.range' in s.fields && s.actions.includes('unlink')",
-      "map-range": "(s) => s.fields['map.range'] === '30.7' && Math.abs((s.probes[V.map]?.range?.[0]?.[1] ?? 0) - 30.7) < 1e-9",
+      "map-range": "(s) => s.fields['map.range'] === '25' && Math.abs((s.probes[V.map]?.range?.[0]?.[1] ?? 0) - 25) < 1e-9",
       "deployed": "(s) => s.fields['look.layer'] === 'Deployed on the mesh' && (s.probes[V.map]?.layers || []).includes('deployed')",
       "lattice": "(s) => s.fields['look.layer'] === 'Lattice map' && (s.probes[V.map]?.layers || []).includes('lattice')",
       "overlay": "(s) => 'overlay.revolved' in s.fields",
@@ -859,7 +859,7 @@
       "unlink": "(s) => s.actions.includes('link')",
       "link": "(s) => s.actions.includes('unlink')",
       "range-reset": "(s) => s.dialog !== null",
-      "confirm-reset": "(s) => s.dialog === null && s.fields['map.range'] !== '30.7'"
+      "confirm-reset": "(s) => s.dialog === null && s.fields['map.range'] !== '25'"
     }
   },
   "measures": {

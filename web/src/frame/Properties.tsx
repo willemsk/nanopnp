@@ -208,6 +208,21 @@ function ToolSection({ tool, titled }: { tool: Tool; titled: boolean }) {
 }
 
 /**
+ * The pane keeps the footer's height as its scroll padding, so that a field reached by Tab scrolls clear of the footer
+ * rather than under it (WCAG 2.2's 2.4.11).
+ */
+function footerKept(footer: HTMLDivElement | null): (() => void) | undefined {
+  const pane = footer?.parentElement;
+  if (!footer || !pane) return undefined;
+  const kept = new ResizeObserver(() => pane.style.setProperty("--footer-height", `${footer.offsetHeight}px`));
+  kept.observe(footer);
+  return () => {
+    kept.disconnect();
+    pane.style.removeProperty("--footer-height");
+  };
+}
+
+/**
  * The footer under an item's tool (WB-103): the tool's checks' result, each note its suite marks `verdict`, two lines
  * shown and the rest under *Details*, else the tool's state as its row in the tree shows it; then its main action.
  */
@@ -216,7 +231,7 @@ function Footer({ tool, item, found }: { tool: Tool; item: string; found: ToolFo
   const state = useRowState(item, tool.id);
   if (primary === undefined && verdicts.length === 0 && state === undefined) return null;
   return (
-    <div className="np-Footer" data-tool={tool.id}>
+    <div className="np-Footer" data-tool={tool.id} ref={footerKept}>
       {verdicts.length > 0
         ? verdicts.map((note) => <FormNoteView key={note.id} note={note} shown={2} />)
         : state !== undefined && (

@@ -250,7 +250,9 @@ function focusOf() {
   const box = el.getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
   const topmost = Boolean(hit && (hit === el || el.contains(hit)));
-  return { kept: true, ring, topmost, tag: focused.tagName.toLowerCase(), role: focused.getAttribute("role"), label: focused.getAttribute("aria-label") };
+  // What covers it, when something does: its tag and class, and the region it is in.
+  const over = topmost || !hit ? undefined : `${hit.tagName.toLowerCase()}.${[...hit.classList].join(".")} in ${hit.closest("[data-region]")?.getAttribute("data-region") ?? "none"}`;
+  return { kept: true, ring, topmost, over, tag: focused.tagName.toLowerCase(), role: focused.getAttribute("role"), label: focused.getAttribute("aria-label") };
 }
 
 async function act(p, action) {
@@ -846,11 +848,12 @@ async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
   // An action that opens a view, or that a states file names `slow` as one that redraws a large scene, waits for
   // the draw.
   const wait = /^open-/.test(action) || (keys.slow ?? []).includes(action) ? DRAW_MS : 4000;
-  let after = null;
+  let after = null, last = null;
   if (!error) {
     const deadline = Date.now() + wait;
     for (;;) {
       const s = await p.evaluate(frameSnap);
+      last = s;
       try {
         if (holds(s, before)) {
           after = s;
@@ -867,7 +870,9 @@ async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
   const focus = await p.evaluate(focusOf);
   // An action that ends with the page's focus on its body (a dialog closed, a view closed) holds the
   // focus mark where the next Tab lands on a ring of the frame.
-  return { action, ok: Boolean(after), error, focus, good: Boolean(after) && (!focus.kept || (focus.ring && focus.topmost)) };
+  // A check that did not hold keeps the form's values it last read, to tell why.
+  const seen = !after && last ? { fields: last.fields, dialog: last.dialog } : undefined;
+  return { action, ok: Boolean(after), error, focus, seen, good: Boolean(after) && (!focus.kept || (focus.ring && focus.topmost)) };
 }
 
 async function frameRegions(p, regions) {
