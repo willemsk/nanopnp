@@ -345,7 +345,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 13. The measures (D13): `frame.states.json`, `kit.cjs`, a `RUN`, K4's walk, a miss fixed or put to the
   author (RUL-P7.1-8); done when `docs/design/audit/wp8.20.json` holds them and the land's push gate passes.
   **Executor:** main
-- [ ] 14. Records: the ledger, REV-8.07-2, REV-8.10-2, `changelog.d/` (the interface's breaks),
+- [x] 14. Records: the ledger, REV-8.07-2, REV-8.10-2, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
 - [ ] 15. The digest at 700, 900, 1280, 1440 and 2560 px (`/np-gui publish`); done when its marks are collected.
   **Executor:** main
