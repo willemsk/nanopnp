@@ -1,6 +1,6 @@
 # WP8.21 — The shared views' second pass
 
-**Status: in progress.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: in progress, items 1 to 10 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
@@ -251,17 +251,61 @@ gallery; each lane's helpers stay in its own test file.
 - [x] 3. `chrome.ts`, `icons.ts`, `cameras.ts` new, `commands.ts` (D3, D9, D10); done when
   `uv run just web` builds with no warning and `test_gui_views_map.py`'s (a) passes. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `map/gestures.ts`, `map/view.ts`, `map/furniture.ts` (D1, D2, D4, D5); done when
+- [x] 5. `map/gestures.ts`, `map/view.ts`, `map/furniture.ts` (D1, D2, D4, D5); done when
   `tests/tier1/test_gui_views_map.py` passes. **Executor:** np-builder, lane A
-- [ ] 6. `map/view.ts`, `map/furniture.ts`, `map/draw.ts`, `map/map.css` (D3, D9, D10); done when
+
+  > **Outcome — as planned, with the readout and the ruler settled.** The readout says `r = … nm, z = … nm,
+  > <server text>`; a probe within 8 px still wins, and a value shows only while it names the point last read. The
+  > ruler's clicks take the raw pointer point; its keys start at the centre rounded to 0.01 nm and step 0.01 nm
+  > (0.1 nm with Shift); Escape drops a half-set ruler, and in no mode a set one; *Clear marks* drops it too. *Move*
+  > is disabled until a cut, vertex or grip is chosen, and the mark stays chosen after its move. A middle press
+  > alone is never a click. The column is its one-line width, ticks included, held between 96 px and a third of the
+  > map, so the potential's map at 1440 px is about 300 px wide. For item 13's changelog: a click on empty canvas
+  > with a mark chosen now lets it go instead of moving it there; *Move* (M) moves it (WB-105).
+- [x] 6. `map/view.ts`, `map/furniture.ts`, `map/draw.ts`, `map/map.css` (D3, D9, D10); done when
   `test_gui_views_map.py` passes. **Executor:** np-builder, lane A
-- [ ] 7. `plot/view.ts`, `plot/plot.css` (D6, D10); done when `tests/tier1/test_gui_views_others.py` passes.
+
+  > **Outcome — as planned.** Each bar's fields are `bar:<bar>:{palette,scale,low,high,width}`, an end's button
+  > runs `app:show-property` on `bar:<bar>:low` or `:high`, and resetting *Scale* drops the width. A log tick's text
+  > that crosses another is hidden but kept in the page. *Save PNG* reads the light look by setting
+  > `data-theme="light"` on the root and restoring it in the same task; vtk.js's capture is asynchronous, so a dark
+  > map shows its light drawing for about one frame. *Link* passes a camera on a pan, zoom, fit, centre or a handle
+  > brought into view, not on a resize; the tab keeps the pin as `kept.linked`, dropped when the view closes.
+  > `probe()` gains `hovered`, `ruler`, `readout`, `bars`, `coloured` and `linked`.
+- [x] 7. `plot/view.ts`, `plot/plot.css` (D6, D10); done when `tests/tier1/test_gui_views_others.py` passes.
   **Executor:** np-builder, lane B
-- [ ] 8. `table/view.ts`, `equations/view.ts`, `FormTable.tsx`, `frame.css`, the frame test's fixture (D7, D10);
+
+  > **Outcome — as planned.** A double click fits every panel; each panel's range is kept in the axis's own values
+  > under `plot:<view id>`. Plotly 4.3.1, checked by (u) and (x): with `dragmode: "zoom"`, Shift and a drag pans
+  > unaided, and `toImage` at `scale: 2` gives an SVG twice the plot's size. The gallery holds no plot of two
+  > series, so the legend tests reroute the I-V chart's read (`page.route`) to add one; a gallery chart of two
+  > series would let a later package drop the reroute.
+- [x] 8. `table/view.ts`, `equations/view.ts`, `FormTable.tsx`, `frame.css`, the frame test's fixture (D7, D10);
   done when `test_gui_views_others.py` and `tests/tier1/test_gui_frame.py`'s VER-102 (s) pass. **Executor:**
   np-builder, lane B
-- [ ] 9. `molecule/view.ts` (D8 to D10); done when `test_gui_views_others.py` passes. **Executor:** np-builder, lane B
-- [ ] 10. Join lanes A and B (D12); done when both lanes' commits are on the branch and it lands. **Executor:** main
+
+  > **Outcome — as planned.** *Copy CSV* and *Copy LaTeX* copy the rows shown, sorted and filtered, the CSV
+  > without `$`; the equations' *Copy LaTeX* joins blocks with a blank line. The frame test's fixture gains a
+  > table `parts` with groups, served by `panes:served` at `panes.parts`.
+- [x] 9. `molecule/view.ts` (D8 to D10); done when `test_gui_views_others.py` passes. **Executor:** np-builder, lane B
+
+  > **Outcome — the document's own `camera` node counts as framing.** Taken literally, D8 broke Molecular's
+  > VER-106 (m): its clip adds a side-view `camera` node without changing `framing`, so the camera stayed in front
+  > of the cut. The view keys its framing on both, and `scenes.d.ts` and `scenes.py` say so. *Front* looks from the
+  > side a cut opens, else across the axis; *Top (cis)* and *Bottom (trans)* aim at the axis's middle, keep the
+  > distance and take (0, 1, 0) as up. A pinned view passes its camera on once it moves by more than 10⁻⁶ Å, and
+  > the empty view disables its strip. For item 13's knowledge note, Mol* 5.13.1 as vendored
+  > (`src/nanopnp/gui/web/assets/molstar/molstar.js`, Canvas3D's commit and reset): a reset asked by
+  > `requestCameraReset`, or by Mol* when a scene is drawn anew, runs only at the next `Canvas3D.commit`, and
+  > `commit(true)` runs it at once; `props.camera.manualReset` stops Mol*'s own resets and its `radiusMax`
+  > updates, so each load holds it on, commits at once and sets the reach as `boundingSphere.radius ×
+  > sceneRadiusFactor`; Mol*'s fit keeps the camera's direction. Tested by (w)'s two camera tests. The taller
+  > strip moved Meso's canvas by about 3.5 px, so VER-107 (f)'s first click picked the uncharged `A:117`; the
+  > join made `_click_a_residue` take only a pick with a row in the residues table.
+- [x] 10. Join lanes A and B (D12); done when both lanes' commits are on the branch and it lands. **Executor:** main
+
+  > **Outcome — no conflict.** From the fan-out to each lane's last commit: lane A 27 minutes, lane B 61, against
+  > D12's 780 minutes serial and 585 in lanes.
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures (D11): `views.states.json`, `exact.py`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.21.json` holds them and the land's push gate and
