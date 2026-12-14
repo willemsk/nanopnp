@@ -336,11 +336,12 @@ class ProjectModels:
         source.unlink()
         return target
 
-    def delete(self, kind: ModelKind, name: str) -> None:
+    def delete(self, kind: ModelKind, name: str, *, check: bool = False) -> None:
         """Delete a model that nothing in the project names: its file and its index entry.
 
         Its own pairing goes, a copied variant of it keeps its values without its
-        ``variant_of``, and it leaves the open items, the current one and the saved dock.
+        ``variant_of``, and it leaves the open items, the current one and the saved dock. With
+        ``check``, the model is refused as its deletion would be, and nothing is deleted.
 
         Raises
         ------
@@ -380,6 +381,8 @@ class ProjectModels:
             raise ProjectError(
                 f"{name} is used by {_and(users)}. Choose another model there first."
             )
+        if check:
+            return
         for location, other in copies:
             del other["variant_of"]
             location.write_text(_text(other), encoding="utf-8")

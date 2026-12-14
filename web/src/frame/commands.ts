@@ -29,6 +29,22 @@ export const SUITE_KINDS: Record<string, string> = {
   study: "study",
 };
 
+// The project's items as the last read listed them. An item a read no longer lists was renamed or deleted, here or in
+// another tab: its views close, as its own tab closed them (WB-110). An item new to a read closes nothing, so a view
+// opened before the read that lists its item stays.
+let listed: Set<string> = new Set();
+let read: unknown = null;
+store.subscribe(() => {
+  const { project } = store.get();
+  if (project === read) return;
+  read = project;
+  const now = new Set(
+    Object.entries(project?.items ?? {}).flatMap(([kind, items]) => items.map((item) => `${kind}/${item.name}`)),
+  );
+  for (const item of listed) if (!now.has(item)) workspace.forget(item);
+  listed = now;
+});
+
 /** The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's. */
 export function suiteFor(item: string): string {
   const [kind] = item.split("/");

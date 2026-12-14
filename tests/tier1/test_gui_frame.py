@@ -24,7 +24,7 @@ from nanopnp.gui.web.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Browser, Page, Route
 
 READY_WAIT_MS = 90_000
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
@@ -1463,7 +1463,8 @@ def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
     assert held == [1, 1]
     assert drawer["left"] < views["right"]
     assert drawer["right"] > views["left"]
-    assert tree["right"] <= form["left"]
+    # Compared in Chromium's layout unit, 1/64 px: a box's float edges differ below it.
+    assert round(tree["right"] * 64) <= round(form["left"] * 64)
     assert (tree["width"], form["width"]) == (188, 230)
     assert all(kept)
     assert back
@@ -1524,6 +1525,17 @@ def _areas(page: Page) -> list[tuple[tuple[str, ...], float, float, float, float
         (tuple(b["views"]), b["left"], b["top"], b["width"], b["height"])
         for b in _state(page)["boxes"]
     )
+
+
+def _new_model(page: Page, kind: str, name: str) -> None:
+    made = page.evaluate(
+        "async ([kind, name]) => { const project = await (await fetch('api/read/frame/project'))"
+        ".json(); return (await fetch('api/write/frame/new-model', {method: 'POST', headers: "
+        "{'content-type': 'application/json'}, body: JSON.stringify({kind, name, root: "
+        "project.value.root})})).ok; }",
+        [kind, name],
+    )
+    assert made, f"the {kind} model {name} was not made"
 
 
 def test_ver102_c_a_pressed_tab_turns_current_on_its_release_and_not_after_escape(
@@ -1638,11 +1650,7 @@ def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_it
 ) -> None:
     page = browser.new_page(viewport=WIDE)
     _at_defaults(page, tight.url)
-    page.evaluate(
-        "async () => await fetch('api/write/frame/new-model', {method: 'POST', headers: "
-        "{'content-type': 'application/json'}, body: JSON.stringify({kind: 'physics', "
-        "name: 'second'})})"
-    )
+    _new_model(page, "physics", "second")
     for n in ("a", "b"):
         _execute(page, "panes:open", {"n": n, "item": STUDY})
     page.wait_for_function(
@@ -1673,3 +1681,244 @@ def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_it
         "Pane b, charged-tube": "Pane b, charged-tube",
         "Pane c, second": "Pane c, second",
     }
+
+
+@pytest.fixture(scope="module")
+def robust(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    # The fixture's values and the project's models are written to this server alone; no two of its
+    # tests write one model.
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        yield served
+
+
+LOST = "The connection to the workbench's server is lost."
+NOTICE_SAYS = (
+    "(text) => [...document.querySelectorAll('.np-Notice')]"
+    ".some((e) => e.textContent.includes(text))"
+)
+COUNT = f"{_field('panes.count')} input"
+WAIT_MS = 10_000
+
+
+def _api(url: str) -> str:
+    path = urlsplit(url).path
+    return path[path.index("/api/") + 1 :] if "/api/" in path else ""
+
+
+def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    cut: dict[str, int] = {"on": 1, "asked": 0}
+
+    def events(route: Route) -> None:
+        # The first stream opens and ends at once; the browser asks again, refused while cut.
+        cut["asked"] += 1
+        if cut["asked"] == 1:
+            route.fulfill(
+                status=200,
+                headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"},
+                body="retry: 200\n: listening\n\n",
+            )
+        elif cut["on"]:
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route("**/api/events*", events)
+    reads: list[str] = []
+    page.on("request", lambda request: reads.append(_api(request.url)))
+    _served(page, robust.url)
+    page.wait_for_function(NOTICE_SAYS, arg=LOST, timeout=WAIT_MS)
+    root = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    written = page.evaluate(
+        "async (root) => (await fetch('api/write/panes/set', {method: 'POST', headers: "
+        "{'content-type': 'application/json'}, body: JSON.stringify({root, item: "
+        "'study/charged-tube', tool: 'panes:served', field: 'panes.count', value: 7})})).ok",
+        root,
+    )
+    time.sleep(SETTLE_S)
+    while_cut = page.locator(COUNT).input_value()
+    said = page.evaluate(NOTICE_SAYS, LOST)
+    before = len(reads)
+    cut["on"] = 0
+    page.wait_for_function(
+        f"() => document.querySelector(`{COUNT}`)?.value === '7'", timeout=WAIT_MS
+    )
+    page.wait_for_function(f"(text) => !({NOTICE_SAYS})(text)", arg=LOST, timeout=WAIT_MS)
+    again = set(reads[before:])
+    page.close()
+    assert written
+    assert while_cut != "7", "the stream was not cut"
+    assert said
+    frame = {f"api/read/frame/{name}" for name in ("project", "problems", "changes", "queue")}
+    assert frame <= {read.split("?")[0] for read in again}
+    assert "api/read/panes/form" in again
+
+
+def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_once_a_suite(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, robust.url)
+    time.sleep(SETTLE_S)
+    reads: list[str] = []
+    page.on("request", lambda request: reads.append(_api(request.url)))
+    count = page.locator(COUNT)
+    count.fill("4")
+    count.press("Enter")
+    page.wait_for_function(
+        f"() => document.querySelector(`{SERVED} [data-note='counted']`)"
+        "?.textContent.includes('The count is 4 nm.')",
+        timeout=WAIT_MS,
+    )
+    time.sleep(SETTLE_S)
+    page.close()
+    writes = [n for n, read in enumerate(reads) if read == "api/write/panes/set"]
+    after = reads[writes[0] :] if writes else []
+    states = [read for read in after if read.startswith("api/read/") and read.endswith("/states")]
+    assert len(writes) == 1
+    assert after.count("api/read/panes/form") == 1
+    assert "api/read/panes/states" in states
+    assert sorted(states) == sorted(set(states)), states
+
+
+def test_ver102_r_continuum_and_physics_models_hold_a_plus_and_molecular_models_none(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    heads = page.evaluate(
+        "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
+        "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
+    )
+    page.close()
+    assert heads == [None, "New continuum model", "New physics model", "New study"]
+
+
+def _root(page: Page) -> Path:
+    return Path(
+        page.evaluate(
+            "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+        )
+    )
+
+
+def _selected(page: Page, item: str) -> None:
+    page.wait_for_function(
+        "(item) => window.__nanopnp.state().selection === item", arg=item, timeout=WAIT_MS
+    )
+
+
+def test_ver102_r_the_plus_makes_a_physics_model_which_the_tree_selects(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(robust.url)
+    _ready(page)
+    page.get_by_role("button", name="New physics model", exact=True).click()
+    dialog = page.locator("[role=dialog]")
+    title = dialog.get_by_role("heading").inner_text()
+    dialog.get_by_role("textbox", name="Name").fill("made")
+    dialog.get_by_role("button", name="Create", exact=True).click()
+    _selected(page, "physics/made")
+    page.wait_for_selector("[data-item='physics/made']", timeout=WAIT_MS)
+    row = page.locator("[data-item='physics/made']").count()
+    root = _root(page)
+    page.close()
+    assert title == "New physics model"
+    assert row == 1
+    assert (root / "models" / "physics" / "made.yaml").is_file()
+
+
+def _model_menu(page: Page, item: str, entry: str) -> None:
+    page.locator(f"[data-item='{item}']").hover()
+    page.locator(f"[data-model-menu='{item}']").click()
+    page.get_by_role("menuitem", name=entry, exact=True).click()
+
+
+def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follows(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(robust.url)
+    _ready(page)
+    kept = _pane("kept", "continuum/charged-tube")
+    _execute(page, "panes:open", {"n": "kept", "item": "continuum/charged-tube"})
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().groups.some((g) => g.views.includes(id))", arg=kept
+    )
+    _model_menu(page, "physics/charged-tube", "Clone…")
+    dialog = page.locator("[role=dialog]")
+    filled = dialog.get_by_role("textbox", name="Name").input_value()
+    dialog.get_by_role("textbox", name="Name").fill("cloned")
+    dialog.get_by_role("button", name="Clone", exact=True).click()
+    _selected(page, "physics/cloned")
+    page.wait_for_selector("[data-item='physics/cloned']", timeout=WAIT_MS)
+    cloned = page.locator("[data-item='physics/cloned']").count()
+    _model_menu(page, "continuum/charged-tube", "Rename…")
+    dialog.get_by_role("textbox", name="Name").fill("renamed")
+    dialog.get_by_role("button", name="Rename", exact=True).click()
+    _selected(page, "continuum/renamed")
+    page.wait_for_selector("[data-item='continuum/charged-tube']", state="detached")
+    views = [view for group in _state(page)["groups"] for view in group["views"]]
+    root = _root(page)
+    page.close()
+    study = yaml.safe_load((root / "studies" / "charged-tube.yaml").read_text(encoding="utf-8"))
+    assert filled == "charged-tube-copy"
+    assert cloned == 1
+    assert Path(study["models"]["continuum"]).stem == "renamed"
+    assert kept not in views
+
+
+def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(robust.url)
+    _ready(page)
+    _model_menu(page, "physics/charged-tube", "Delete…")
+    refusal = "charged-tube is used by the study charged-tube."
+    page.wait_for_function(NOTICE_SAYS, arg=refusal, timeout=WAIT_MS)
+    asked = page.get_by_role("alertdialog").count()
+    root = _root(page)
+    page.close()
+    assert asked == 0
+    assert (root / "models" / "physics" / "charged-tube.yaml").is_file()
+
+
+SETTING = (
+    "async (value) => (await fetch('api/write/frame/setting', {method: 'POST', headers: "
+    "{'content-type': 'application/json'}, body: JSON.stringify({id: 'confirm', value})})).ok"
+)
+
+
+def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_questions_off(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(robust.url)
+    _ready(page)
+    _new_model(page, "physics", "spare")
+    off = page.evaluate(SETTING, False)
+    try:
+        page.reload()
+        _ready(page)
+        _model_menu(page, "physics/spare", "Delete…")
+        dialog = page.get_by_role("alertdialog")
+        dialog.wait_for(timeout=WAIT_MS)
+        title = dialog.get_by_role("heading").inner_text()
+        focused = page.evaluate("() => document.activeElement?.textContent ?? null")
+        dialog.get_by_role("button", name="Delete", exact=True).click()
+        page.wait_for_selector("[data-item='physics/spare']", state="detached", timeout=WAIT_MS)
+        root = _root(page)
+    finally:
+        page.evaluate(SETTING, None)
+        page.close()
+    assert off
+    assert title == "Delete the physics model spare?"
+    assert focused == "Cancel"
+    assert not (root / "models" / "physics" / "spare.yaml").exists()

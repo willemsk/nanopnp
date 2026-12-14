@@ -550,11 +550,13 @@ def test_ver110_b_a_model_in_use_is_refused_deletion_and_an_unused_one_leaves_no
         ("molecular", "pore-copy"): "pore-copy is used by the continuum model spare.",
     }
     for (kind, name), said in refusals.items():
-        with pytest.raises(ProjectError) as refused:
-            project.models.delete(kind, name)  # type: ignore[arg-type]
-        assert refused.value.message == f"{said} Choose another model there first."
+        for check in (True, False):
+            with pytest.raises(ProjectError) as refused:
+                project.models.delete(kind, name, check=check)  # type: ignore[arg-type]
+            assert refused.value.message == f"{said} Choose another model there first.", check
+    project.models.delete("continuum", "spare", check=True)
     after = {path: path.read_bytes() for path in project.root.rglob("*") if path.is_file()}
-    assert after == files, "a refused deletion writes nothing"
+    assert after == files, "a refused deletion, or one only checked, writes nothing"
 
     project.models.delete("continuum", "spare")
     project.models.delete("molecular", "pore-d21n")

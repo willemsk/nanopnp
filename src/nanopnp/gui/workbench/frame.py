@@ -758,12 +758,16 @@ class FrameSide:
         self._move(current, kind, old, name)
         return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}")
 
-    def delete_model(self, context: Context, item: str, root: str | None = None) -> object:
-        """Delete a model that nothing in the project names."""
+    def delete_model(
+        self, context: Context, item: str, root: str | None = None, check: bool = False
+    ) -> object:
+        """Delete a model that nothing in the project names; with ``check``, refuse it alone."""
         current = _project(context, root)
         kind, name = _model_item(current, item)
         _idle(self.opened.bench.queue, item, "delete")
-        current.models.delete(kind, name)
+        current.models.delete(kind, name, check=check)
+        if check:
+            return None
         self._move(current, kind, name, None)
         self._model_changed(context, f"deleted {item}", None)
         return None

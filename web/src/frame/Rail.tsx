@@ -1,21 +1,36 @@
 // The project rail: the project's items by kind as a tree, each with its kind's icon, its changed and
 // blocked marks, and the open item marked; under each item of the shown suite's kind, a row per tool of the
-// suite (WB-75); the head of Studies holds a + that opens *New study*. Folded, it is hidden, and the suites' bar
-// shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of results, not a
-// project item (WB-54).
+// suite (WB-75); the heads of Studies, Continuum models and Physics models hold a + that opens the frame's dialog
+// making one, and each model's row a menu that clones, renames or deletes it (WB-110). Folded, it is hidden, and the
+// suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
+// results, not a project item (WB-54).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Button, Tooltip, TooltipTrigger, Tree, TreeItem, TreeItemContent } from "react-aria-components";
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Tooltip,
+  TooltipTrigger,
+  Tree,
+  TreeItem,
+  TreeItemContent,
+} from "react-aria-components";
 import { commands } from "../platform/commands";
+import { notices } from "../platform/notices";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import { reasonOf } from "../platform/words";
+import { workspace } from "../platform/workspace";
 import type { Tool, ToolState } from "../workbench-api";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { SUITE_KINDS, selectItem } from "./commands";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
-import { useFrame } from "./store";
+import { Stale, store, useFrame } from "./store";
 
 export const KINDS: [string, string][] = [
   ["molecular", "Molecular models"],
@@ -23,6 +38,83 @@ export const KINDS: [string, string][] = [
   ["physics", "Physics models"],
   ["study", "Studies"],
 ];
+
+/** The kinds of model, each as a sentence names one. */
+export const MODEL_WORDS: Record<string, string> = {
+  molecular: "molecular model",
+  continuum: "continuum model",
+  physics: "physics model",
+};
+
+/** The branches whose head holds a +, with what it makes: a study, or a continuum or physics model (WB-110). */
+const ADDS: Record<string, { label: string; run: () => void }> = {
+  study: { label: "New study", run: () => void commands.execute("app:new-study").catch(() => undefined) },
+  continuum: { label: "New continuum model", run: () => store.set({ dialog: "new-model", opening: "continuum" }) },
+  physics: { label: "New physics model", run: () => store.set({ dialog: "new-model", opening: "physics" }) },
+};
+
+/**
+ * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
+ * is refused before the question, its refusal naming what uses it (WB-110). Its views close once it is deleted.
+ */
+async function deleteModel(item: string): Promise<void> {
+  const said = (error: unknown): void => {
+    if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
+  };
+  try {
+    await store.write("delete-model", { item, check: true });
+  } catch (error) {
+    said(error);
+    return;
+  }
+  const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
+  store.set({
+    dialog: "confirm",
+    asking: {
+      title: `Delete the ${MODEL_WORDS[kind] ?? "model"} ${name}?`,
+      text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
+      action: "Delete",
+      always: true,
+      run: () =>
+        store.write("delete-model", { item }).then(() => {
+          workspace.forget(item);
+          if (state.selection() === item) state.select(null);
+        }, said),
+    },
+  });
+}
+
+/** A model row's menu: *Clone…* and *Rename…* open the frame's dialog, *Delete…* asks first. */
+function ModelMenu({ item, name }: { item: string; name: string }) {
+  return (
+    <MenuTrigger>
+      <Button className="np-HeadAdd np-RowMenu" aria-label={`Clone, rename or delete ${name}`} data-model-menu={item}>
+        <Icon name="more" size={14} />
+      </Button>
+      <Popover className="np-Popover" placement="bottom end">
+        <Menu
+          className="np-Menu"
+          aria-label={`The model ${name}`}
+          onAction={(key) => {
+            if (key === "clone") store.set({ dialog: "clone-model", opening: item });
+            else if (key === "rename") store.set({ dialog: "rename-model", opening: item });
+            else if (key === "delete") void deleteModel(item);
+          }}
+        >
+          <MenuItem id="clone" className="np-MenuItem">
+            Clone…
+          </MenuItem>
+          <MenuItem id="rename" className="np-MenuItem">
+            Rename…
+          </MenuItem>
+          <MenuItem id="delete" className="np-MenuItem">
+            Delete…
+          </MenuItem>
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
 
 export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   return <Icon name={kind} size={size} className="np-KindIcon" />;
@@ -191,18 +283,14 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                   </Button>
                   {title}
                   <span className="np-Count">{itemsOf(kind).length}</span>
-                  {kind === "study" && (
-                    // A study is made in the frame's dialog, from the head of its branch (D10).
+                  {ADDS[kind] && (
+                    // A study or a model is made in the frame's dialog, from the head of its branch.
                     <TooltipTrigger delay={300}>
-                      <Button
-                        className="np-HeadAdd"
-                        aria-label="New study"
-                        onPress={() => void commands.execute("app:new-study").catch(() => undefined)}
-                      >
+                      <Button className="np-HeadAdd" aria-label={ADDS[kind].label} onPress={ADDS[kind].run}>
                         <Icon name="add" size={14} />
                       </Button>
                       <Tooltip className="np-Tooltip" placement="end" offset={6}>
-                        New study
+                        {ADDS[kind].label}
                       </Tooltip>
                     </TooltipTrigger>
                   )}
@@ -244,6 +332,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                             <span className="sr-only">, blocked</span>
                           </span>
                         )}
+                        {kind in MODEL_WORDS && <ModelMenu item={id} name={item.name} />}
                       </span>
                     </TreeItemContent>
                     {rows.map((each) => {

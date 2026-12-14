@@ -35,16 +35,25 @@ export function NoticeLink({ link }: { link: NonNullable<Notice["link"]> }) {
   );
 }
 
+/** The notices shown, less the one `id` names. */
+const without =
+  (id: number) =>
+  (now: Notice[]): Notice[] =>
+    now.filter((notice) => notice.id !== id);
+
 export function Notices() {
   const [shown, setShown] = useState<Notice[]>([]);
   const [held, setHeld] = useState(false);
+  const close = (id: number): void => setShown(without(id));
   useEffect(() => notices.on((notice) => setShown((now) => [...now, notice])), []);
+  useEffect(() => notices.onWithdrawn((id) => setShown(without(id))), []);
+  // The first notice that does not stay goes after a while; one that stays waits to be withdrawn or closed.
+  const going = shown.find((notice) => !notice.stays);
   useEffect(() => {
-    if (held || shown.length === 0) return;
-    const timer = window.setTimeout(() => setShown((now) => now.slice(1)), SHOWN_MS);
+    if (held || going === undefined) return;
+    const timer = window.setTimeout(() => setShown(without(going.id)), SHOWN_MS);
     return () => window.clearTimeout(timer);
-  }, [held, shown]);
-  const close = (id: number): void => setShown((now) => now.filter((notice) => notice.id !== id));
+  }, [held, going]);
   return (
     <section
       className="np-Notices"

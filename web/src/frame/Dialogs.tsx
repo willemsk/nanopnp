@@ -1,5 +1,5 @@
 // The dialogs: open a project, with the recent ones first; a new project, with its name; a new study, over one
-// model of each kind; import a case,
+// model of each kind; a new continuum or physics model, a model's clone and its new name; import a case,
 // its inputs copied or linked (FR-32), into the project open or a new one; export, with or without the
 // store; a file for a form's file field; and the quit's question. The server lists the folders: the page
 // reads no disk of its own.
@@ -26,8 +26,10 @@ import {
 import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { reasonOf } from "../platform/words";
+import { workspace } from "../platform/workspace";
 import { plainEntry } from "./BottomPanel";
 import { selectItem } from "./commands";
+import { MODEL_WORDS } from "./Rail";
 import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -371,6 +373,51 @@ function NewStudy() {
   );
 }
 
+/**
+ * A model's name: a new continuum or physics model's, a clone's, or a model's new name. The tree selects the model
+ * once it is written; a model renamed takes its views with it (WB-110).
+ */
+function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
+  const making = dialog === "new-model";
+  const kind = making ? opening : opening.slice(0, opening.indexOf("/"));
+  const model = making ? "" : opening.slice(opening.indexOf("/") + 1);
+  const [name, setName] = useState(dialog === "rename-model" ? model : dialog === "clone-model" ? `${model}-copy` : "");
+  const words = MODEL_WORDS[kind] ?? "model";
+  const [title, action] =
+    dialog === "rename-model"
+      ? [`Rename the ${words} ${model}`, "Rename"]
+      : dialog === "clone-model"
+        ? [`Clone the ${words} ${model}`, "Clone"]
+        : [`New ${words}`, "Create"];
+  return (
+    <Ask
+      title={title}
+      action={action}
+      ready={name !== "" && name !== model}
+      why={name === "" ? "Name the model." : "Type a new name."}
+      act={async () => {
+        const answer = making
+          ? await store.write<{ select: string }>("new-model", { kind, name })
+          : await store.write<{ select: string }>(dialog ?? "", { item: opening, name });
+        if (dialog === "rename-model") workspace.forget(opening);
+        selectItem(answer.select);
+      }}
+    >
+      {dialog === "clone-model" && <p className="np-Muted">The clone holds a copy of {model}'s own values.</p>}
+      <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
+        <Label className="np-Label">Name</Label>
+        <Input className="np-Input" placeholder={`my-${kind}`} />
+      </TextField>
+    </Ask>
+  );
+}
+
+// Each model and kind named opens the dialog afresh, its name box filled for it.
+function ModelDialog() {
+  const { dialog, opening } = useFrame();
+  return <NameModel key={`${dialog}\n${opening}`} dialog={dialog} opening={opening} />;
+}
+
 function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => void }) {
   return (
     <RadioGroup className="np-Radios" value={link ? "link" : "copy"} onChange={(value) => setLink(value === "link")}>
@@ -495,7 +542,10 @@ function ChooseFile() {
   );
 }
 
-/** The question before a reset, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off. */
+/**
+ * The question before a reset or a deletion, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off,
+ * but for a question asked always.
+ */
 function Confirm() {
   const { asking } = useFrame();
   if (asking === null) return null;
@@ -514,10 +564,12 @@ function Confirm() {
         {asking.title}
       </Heading>
       <p id="np-confirm-text">{asking.text}</p>
-      <p className="np-Muted">
-        The setting <em>Ask before resetting or quitting</em>, under Keyboard and editing guards, turns this question
-        off.
-      </p>
+      {!asking.always && (
+        <p className="np-Muted">
+          The setting <em>Ask before resetting or quitting</em>, under Keyboard and editing guards, turns this question
+          off.
+        </p>
+      )}
       <div className="np-DialogActions">
         <Button className="np-Button" onPress={close} autoFocus>
           Cancel
@@ -534,6 +586,9 @@ const DIALOGS: Partial<Record<Exclude<Which, null>, () => ReactNode>> = {
   "open-project": OpenProject,
   "new-project": NewProject,
   "new-study": NewStudy,
+  "new-model": ModelDialog,
+  "clone-model": ModelDialog,
+  "rename-model": ModelDialog,
   "import-case": ImportCase,
   export: Export,
   quit: Quit,

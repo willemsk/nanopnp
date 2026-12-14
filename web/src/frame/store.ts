@@ -1,5 +1,6 @@
 // The frame's store: what the frame's plugin on the server reads, kept here and read again when a write
-// names its topic. The page polls nothing: it reads once at the start and after each topic.
+// names its topic. The page polls nothing: it reads once at the start, after each topic, and once the writes' events
+// are heard again after their stream was lost. Of two reads of one name, the later one's answer is kept.
 
 import { useSyncExternalStore } from "react";
 import { notices } from "../platform/notices";
@@ -121,6 +122,9 @@ export type Dialog =
   | "open-project"
   | "new-project"
   | "new-study"
+  | "new-model"
+  | "clone-model"
+  | "rename-model"
   | "import-case"
   | "export"
   | "quit"
@@ -138,6 +142,8 @@ export interface Asking {
   asked?: boolean;
   /** Called where the question is cancelled, so that a caller waiting on the answer hears it. */
   cancel?: () => void;
+  /** Whether it is asked whatever the setting `confirm` says, as before a model is deleted. */
+  always?: boolean;
 }
 
 /** What the `file` dialog chooses for a form's file field: its label, its suffixes, its folder and what takes the path. */
@@ -167,7 +173,10 @@ export interface FrameState {
   asking: Asking | null;
   /** The file field the `file` dialog chooses for. */
   choosing: Choosing | null;
-  /** The settings' search, the palette's text, or the help's section and term (`glossary#<id>`), a dialog opens with. */
+  /**
+   * The settings' search, the palette's text, the help's section and term (`glossary#<id>`), the kind of model *New
+   * model* makes, or the model, `<kind>/<name>`, that *Clone* or *Rename* names, a dialog opens with.
+   */
   opening: string;
 }
 
@@ -193,7 +202,19 @@ export const folds = (frame: FrameSizes): { rail: boolean; properties: boolean; 
 const OWNER = "frame";
 
 /** The frame's writes that act on the project open: each names the project this page laid out, by its folder. */
-const PROJECT_WRITES = new Set(["setting", "workspace", "import-case", "new-study", "export", "reset", "open-item"]);
+const PROJECT_WRITES = new Set([
+  "setting",
+  "workspace",
+  "import-case",
+  "new-study",
+  "export",
+  "reset",
+  "open-item",
+  "new-model",
+  "clone-model",
+  "rename-model",
+  "delete-model",
+]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
 // The server holds one project for every tab, and refuses a project's write from a page that laid out another.
@@ -226,6 +247,20 @@ function set(patch: Partial<FrameState>): void {
 const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
   server.read<T>(OWNER, name, parameters);
 
+// Each read name's latest read, counted: an answer that a later read of the name overtook is dropped.
+const generations = new Map<string, number>();
+
+async function latest<T>(name: string, take: (value: T) => void): Promise<void> {
+  const generation = (generations.get(name) ?? 0) + 1;
+  generations.set(name, generation);
+  const value = await read<T>(name);
+  if (generations.get(name) === generation) take(value);
+}
+
+/** What the notice says while the writes' events are not heard. */
+const LOST =
+  "The connection to the workbench's server is lost. The page reconnects by itself, then reads again what changed.";
+
 /** A project's write refused because the server holds another project than the page laid out; a notice told why. */
 export class Stale extends Refused {}
 
@@ -245,21 +280,22 @@ export const store = {
   },
 
   async project(): Promise<void> {
-    const project = await read<ProjectView>("project");
-    if (laidOut === undefined) laidOut = project.root;
-    set({ project });
+    await latest<ProjectView>("project", (project) => {
+      if (laidOut === undefined) laidOut = project.root;
+      set({ project });
+    });
   },
 
   /** The folder of the project this page laid out, null where it laid out none. */
   laidOut: (): string | null => laidOut ?? null,
   async problems(): Promise<void> {
-    set({ problems: await read<Problem[]>("problems") });
+    await latest<Problem[]>("problems", (problems) => set({ problems }));
   },
   async changes(): Promise<void> {
-    set({ changes: await read<ChangedItem[]>("changes") });
+    await latest<ChangedItem[]>("changes", (changes) => set({ changes }));
   },
   async queue(): Promise<void> {
-    set({ queue: await read<QueueView>("queue") });
+    await latest<QueueView>("queue", (queue) => set({ queue }));
   },
   async log(): Promise<void> {
     const { lines } = await read<{ lines: Line[]; next: number }>("log", { after: current.log.length });
@@ -268,10 +304,10 @@ export const store = {
     if (fresh.length > 0) set({ log: [...current.log, ...fresh] });
   },
   async settings(): Promise<void> {
-    set({ settings: await read<SettingView[]>("settings") });
+    await latest<SettingView[]>("settings", (settings) => set({ settings }));
   },
   async glossary(): Promise<void> {
-    set({ glossary: await read<GlossaryTerm[]>("glossary") });
+    await latest<GlossaryTerm[]>("glossary", (glossary) => set({ glossary }));
   },
 
   /** Read everything once, then again on each topic a write names. */
@@ -287,6 +323,15 @@ export const store = {
     for (const [topic, again] of Object.entries(topics)) {
       server.on(topic, () => void again().catch((error: unknown) => console.error(`${topic} failed`, error)));
     }
+    // A notice says the stream is lost until it opens again, when every topic is read again.
+    let said: number | null = null;
+    server.onLost((lost) => {
+      if (lost && said === null) said = notices.notify(OWNER, LOST, undefined, true).id;
+      if (!lost && said !== null) {
+        notices.withdraw(said);
+        said = null;
+      }
+    });
     await Promise.all([...Object.values(topics).map((each) => each()), store.glossary()]);
   },
 
