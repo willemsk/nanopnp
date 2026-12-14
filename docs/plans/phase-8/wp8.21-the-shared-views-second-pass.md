@@ -245,7 +245,7 @@ gallery; each lane's helpers stay in its own test file.
 
 - [x] 1. `plot/data.py`, `scenes.py`, `forms.py`, the `.d.ts` files and the example's copy (D1, D3, D7, D8); done
   when `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 2. `suites/*.py`, `suites/views.py` new, the gallery (D1 to D3, D7, D8); done when `test_gui_scenes.py`,
+- [x] 2. `suites/*.py`, `suites/views.py` new, the gallery (D1 to D3, D7, D8); done when `test_gui_scenes.py`,
   `tests/tier1/test_gui_continuum_side.py`, the land's push gate and, `ci`, `test_gui_views_map.py`,
   `test_gui_views_others.py` and `tests/tier1/test_gui_meso.py` pass. **Executor:** main
 - [ ] 3. `chrome.ts`, `icons.ts`, `cameras.ts` new, `commands.ts` (D3, D9, D10); done when
