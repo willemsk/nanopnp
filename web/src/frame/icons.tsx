@@ -1,7 +1,7 @@
 // The frame's icons: Lucide's (ISC; lucide-static, pinned in web/), one per suite, each the icon of its items'
-// kind too, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a tree's chevron and
-// a pane's menu, drawn in the text's colour and hidden from assistive technology: the button that holds one is
-// named by its label. Only the icons named here are bundled.
+// kind too, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a
+// tree's chevron, a pane's menu and the drawer's button, drawn in the text's colour and hidden from assistive
+// technology: the button that holds one is named by its label. Only the icons named here are bundled.
 
 import {
   Atom,
@@ -15,6 +15,7 @@ import {
   FlaskConical,
   Keyboard,
   Layers,
+  PanelLeftOpen,
   Plus,
   RotateCcw,
   Sigma,
@@ -49,6 +50,7 @@ export const CONTROL_ICONS: Record<string, string> = {
   unbind: Unlink,
   stop: Square,
   more: Ellipsis,
+  drawer: PanelLeftOpen,
   chevron: ChevronRight,
   up: ChevronUp,
   down: ChevronDown,

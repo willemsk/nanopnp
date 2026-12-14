@@ -1,6 +1,7 @@
 // The suites' bar (WB-103): a slim column of icons, Build's four suites over Use's two, each named with its title
 // and its chord, the one shown marked. While the project tree is folded, the four suites whose items the tree lists
-// carry its branch's count and state, so that the fold leaves no strip of its own.
+// carry its branch's count and state, so that the fold leaves no strip of its own. From 768 to 960 px its head holds
+// the drawer's button (WB-104).
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Separator, Toolbar, Tooltip, TooltipTrigger } from "react-aria-components";
@@ -61,13 +62,14 @@ function SuiteButton({
   );
 }
 
-export function ActivityBar() {
+export function ActivityBar({ head }: { head?: ReactNode }) {
   useChords();
   const { suite, project, frame } = useFrame();
   const folded = folds(frame).rail && project?.name != null;
   const groups = (["Build", "Use"] as const).map((group) => SUITES.filter((each) => each.group === group));
   return (
     <nav className="np-ActivityBar" data-region="suites" aria-label="Suites">
+      {head}
       <Toolbar orientation="vertical" aria-label="Suites" className="np-SuitesToolbar">
         {groups.map((group, index) => [
           index > 0 && <Separator key={`-${group[0].id}`} orientation="horizontal" className="np-SuiteSeparator" />,

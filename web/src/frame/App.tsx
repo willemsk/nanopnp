@@ -1,13 +1,16 @@
 // The frame (WB-65, WB-103): the title bar, the suites' bar, then the project tree, the properties and the view
 // area side by side, and the bottom panel, with their separators; then the palette, the settings, the help and the
 // dialogs. A folded pane takes no width, its separator gone, and the panes are drawn narrower where the window
-// would leave the views under their least width. It draws no view of its own.
+// would leave the views under their least width. From 768 to 960 px the tree and the properties are drawn in a
+// drawer over the views instead (WB-104). It draws no view of its own.
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { Button, Dialog, DialogTrigger, Modal, ModalOverlay, Tooltip, TooltipTrigger } from "react-aria-components";
 import { ActivityBar } from "./ActivityBar";
 import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
 import { Help } from "./Help";
+import { Icon } from "./icons";
 import { Notices } from "./Notices";
 import { Palette } from "./Palette";
 import { LIMITS } from "./PaneHead";
@@ -37,6 +40,58 @@ export function drawnWidths(width: number, rail: number | null, properties: numb
   if (properties !== null && over() > 0) p = Math.max(LIMITS.properties_px[0], p - over());
   if (rail !== null && over() > 0) r = Math.max(LIMITS.rail_px[0], r - over());
   return [r, p];
+}
+
+/** The widths at which the tree and the properties are drawn in the drawer (WB-104). */
+const DRAWER_WIDTHS = "(768px <= width < 960px)";
+
+function useMedia(query: string): boolean {
+  const [matched, setMatched] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const list = window.matchMedia(query);
+    const changed = (): void => setMatched(list.matches);
+    changed();
+    list.addEventListener("change", changed);
+    return () => list.removeEventListener("change", changed);
+  }, [query]);
+  return matched;
+}
+
+/**
+ * The drawer's button at the suites' bar's head and the drawer it opens over the views: the tree and the properties,
+ * at the widths the frame would draw them. Focus stays among them while it is open and goes back to the button.
+ */
+function Drawer({
+  open,
+  onOpenChange,
+  widths,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  widths: [number, number];
+}) {
+  const name = "Project and properties";
+  const style = { "--np-rail": `${widths[0]}px`, "--np-properties": `${widths[1]}px` } as CSSProperties;
+  return (
+    <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
+      <TooltipTrigger delay={300}>
+        <Button className="np-Suite np-DrawerButton" data-drawer="" aria-label={name}>
+          <Icon name="drawer" size={20} />
+        </Button>
+        <Tooltip className="np-Tooltip" placement="end" offset={6}>
+          {name}
+        </Tooltip>
+      </TooltipTrigger>
+      <ModalOverlay className="np-DrawerOverlay" isDismissable>
+        <Modal className="np-Drawer" style={style}>
+          <Dialog className="np-DrawerDialog" aria-label={name}>
+            <Rail />
+            <Properties />
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </DialogTrigger>
+  );
 }
 
 function useWindowWidth(): number {
@@ -112,6 +167,12 @@ function Separator({
 export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => void }) {
   const { frame } = useFrame();
   const width = useWindowWidth();
+  const drawer = useMedia(DRAWER_WIDTHS);
+  const [opened, setOpened] = useState(false);
+  // A window grown or narrowed past the drawer's widths closes it, so that it never comes back open.
+  useEffect(() => {
+    if (!drawer) setOpened(false);
+  }, [drawer]);
   const folded = folds(frame);
   const [rail, properties] = drawnWidths(
     width,
@@ -134,11 +195,24 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
       data-focus={frame.focus || undefined}
     >
       <TitleBar />
-      <ActivityBar />
-      <Rail hidden={folded.rail} />
-      {!folded.rail && <Separator size="rail_px" label="Resize the project tree" vertical sign={1} />}
-      <Properties hidden={folded.properties} />
-      {!folded.properties && <Separator size="properties_px" label="Resize the properties" vertical sign={1} />}
+      <ActivityBar
+        head={
+          drawer && (
+            <Drawer
+              open={opened}
+              onOpenChange={setOpened}
+              widths={drawnWidths(width, frame.rail_px, frame.properties_px)}
+            />
+          )
+        }
+      />
+      {/* Hidden, a pane is still drawn so that its reads go on; open, the drawer draws it alone. */}
+      {!(drawer && opened) && <Rail hidden={drawer || folded.rail} />}
+      {!drawer && !folded.rail && <Separator size="rail_px" label="Resize the project tree" vertical sign={1} />}
+      {!(drawer && opened) && <Properties hidden={drawer || folded.properties} />}
+      {!drawer && !folded.properties && (
+        <Separator size="properties_px" label="Resize the properties" vertical sign={1} />
+      )}
       <ViewArea onWorkspace={onWorkspace} />
       {!folded.bottom && <Separator size="bottom_px" label="Resize the bottom panel" vertical={false} sign={-1} />}
       <BottomPanel />

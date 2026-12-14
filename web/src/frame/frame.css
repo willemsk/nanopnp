@@ -75,7 +75,7 @@ code {
   align-items: center;
   gap: var(--gap);
   padding: 0 var(--pad) 0 12px;
-  min-height: 40px;
+  min-height: calc(var(--row) + 10px);
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -139,7 +139,7 @@ code {
   justify-content: center;
   gap: 1px;
   padding: 4px 0;
-  min-height: 40px;
+  min-height: calc(var(--row) + 10px);
 }
 
 /* A folded tree's branch on its suite's icon (WB-103): a muted count under it, a state's mark at its corner. */
@@ -254,7 +254,7 @@ code {
   font-size: var(--text-sm);
   font-weight: 600;
   margin: 0;
-  padding: 10px 12px 6px;
+  padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px) var(--gap);
 }
 
 .np-SubHead {
@@ -328,7 +328,7 @@ code {
   background: var(--panel);
   border: 1px solid var(--control-edge);
   border-radius: var(--radius);
-  min-height: 28px;
+  min-height: calc(var(--row) - 2px);
   padding: 0 10px;
   display: inline-flex;
   align-items: center;
@@ -387,7 +387,7 @@ code {
   background: var(--panel);
   border: 1px solid var(--control-edge);
   border-radius: var(--radius);
-  height: 28px;
+  height: calc(var(--row) - 2px);
   padding: 0 8px;
   width: 100%;
   min-width: 0;
@@ -553,8 +553,8 @@ code {
 /* The form */
 .np-Field {
   display: grid;
-  gap: 4px;
-  padding: 4px 12px;
+  gap: calc(var(--gap) - 2px);
+  padding: calc(var(--gap) - 2px) calc(var(--pad) + 4px);
 }
 
 .np-Label {
@@ -667,7 +667,7 @@ code {
   align-items: center;
   gap: 14px;
   padding: 0 6px;
-  min-height: 30px;
+  min-height: var(--row);
 }
 
 .np-BottomTabs {
@@ -888,8 +888,8 @@ code {
 .np-ToolHead {
   font-size: var(--text-sm);
   font-weight: 600;
-  margin: 14px 12px 0;
-  padding-top: 10px;
+  margin: calc(var(--pad) + 6px) calc(var(--pad) + 4px) 0;
+  padding-top: calc(var(--pad) + 2px);
   border-top: 1px solid var(--line);
 }
 
@@ -916,12 +916,6 @@ code {
 .np-Pairs > .np-Beside,
 .np-Ask .np-Pairs > .np-Text.np-Beside {
   display: contents;
-}
-
-.np-Pairs > .np-Beside > .np-SelectButton,
-.np-Ask .np-Pairs > .np-Text.np-Beside > .np-Input {
-  width: 100%;
-  justify-content: space-between;
 }
 
 /* The title bar's menus and the changed count (WB-03, WB-09, WB-28). */
@@ -1593,11 +1587,78 @@ code {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-/* The stacked frame, below 960 px wide (WB-73; WCAG 2.2 1.4.10): one column, the title bar, the suites as a row,
+/* The drawer, from 768 to 960 px wide (WB-104): the suites' bar beside the views, the tree and the properties drawn
+   in the drawer its head's button opens over the views, as `App.tsx` places them. Each grid selector is repeated to
+   match the specificity of the one it overrides. */
+@media (768px <= width < 960px) {
+  .np-Frame,
+  .np-Frame:has(> [data-region="properties"][data-empty]) {
+    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-areas:
+      "title title"
+      "suites views"
+      "suites bsep"
+      "suites bottom";
+  }
+}
+
+.np-DrawerOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(0 0 0 / 0.25);
+}
+
+/* The drawer keeps a strip of the views beside it, where a press closes it. */
+.np-Drawer {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  max-width: calc(100vw - 48px);
+  display: flex;
+  background: var(--panel);
+  border-right: 1px solid var(--control-edge);
+  box-shadow: 16px 0 40px rgb(0 0 0 / 0.25);
+}
+
+.np-Drawer[data-entering] {
+  animation: np-drawer-in var(--motion-base) var(--ease);
+}
+
+@keyframes np-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+.np-DrawerDialog {
+  outline: none;
+  display: grid;
+  grid-template-columns: var(--np-rail) var(--np-properties);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "rail properties";
+  min-width: 0;
+}
+
+.np-DrawerDialog > .np-Rail {
+  border-right: 1px solid var(--line);
+}
+
+.np-DrawerButton {
+  width: 100%;
+}
+
+.np-DrawerButton + .np-SuitesToolbar {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+
+/* The stacked frame, below 768 px wide (WB-73; WCAG 2.2 1.4.10): one column, the title bar, the suites as a row,
    the tree, the properties, the views at a height of their own and the bottom panel; the page scrolls down and
    nothing lies past its right edge. Last, so that it overrides the rules above; each grid selector is repeated
    to match the specificity of the one it overrides. */
-@media (width < 960px) {
+@media (width < 768px) {
   body {
     overflow: auto;
   }
@@ -1959,11 +2020,20 @@ code {
   width: 4.5em;
 }
 
+.np-TableCell .np-Number > .np-Input,
+.np-TableCell .np-Text > .np-Input {
+  min-width: 2.5em;
+}
+
 /* The first field of a row of several keeps its own width: its box 7em, its choice its value. */
 .np-TableStack .np-TableCell .np-Text > .np-Input,
 .np-TableStack .np-TableCell .np-Number > .np-Input {
   flex: none;
   width: 7em;
+}
+
+.np-TableLabel {
+  overflow-wrap: anywhere;
 }
 
 /* A row's label breaks inside a word only where the word alone is wider than its column. */
@@ -1980,11 +2050,6 @@ code {
 .np-TableCell .np-Number,
 .np-TableCell .np-Text {
   min-width: 0;
-}
-
-.np-TableCell .np-Number > .np-Input,
-.np-TableCell .np-Text > .np-Input {
-  min-width: 2.5em;
 }
 
 .np-TableCell .np-Select {
@@ -2016,10 +2081,6 @@ code {
 .np-Field-compact .np-Switch {
   min-height: 24px;
   min-width: 26px;
-}
-
-.np-TableLabel {
-  overflow-wrap: anywhere;
 }
 
 .np-TableToggle {
@@ -2113,6 +2174,13 @@ code {
   white-space: nowrap;
 }
 
+/* A dialog's pair fills its column; after the tables' and the field heads' boxes and choices, which it outranks. */
+.np-Pairs > .np-Beside > .np-SelectButton,
+.np-Ask .np-Pairs > .np-Text.np-Beside > .np-Input {
+  width: 100%;
+  justify-content: space-between;
+}
+
 /* An icon alone as a button, as a field's reset or a row's small action: a target of --icon-button (WB-82). */
 .np-IconButton {
   display: inline-grid;
@@ -2202,6 +2270,10 @@ code {
   .np-ToolBar {
     animation: none;
     background: var(--accent);
+  }
+
+  .np-Drawer[data-entering] {
+    animation: none;
   }
 }
 
