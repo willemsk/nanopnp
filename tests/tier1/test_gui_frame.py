@@ -102,6 +102,14 @@ def form(context, item, tool):
                  actions=[Action(id="pick:two", label="Pick")]),
     ]
     table = FormTable(id="rows", title="Rows", columns=["Row"], rows=rows)
+    parts = [
+        TableRow(id=name, label=name.title(), group=group, fields=[
+            FormField(id=f"panes.parts.{name}", label=f"{name.title()} size", kind="number",
+                      value=1, unit="nm"),
+        ])
+        for name, group in (("alpha", "Domains"), ("beta", "Domains"), ("gamma", "Boundaries"))
+    ]
+    grouped = FormTable(id="parts", title="Parts", columns=["Part", "Size"], rows=parts)
     actions = [
         Action(id="build", label="Build", primary=True),
         Action(id="cancel", label="Cancel", held="Nothing is building."),
@@ -121,7 +129,7 @@ def form(context, item, tool):
         notes.append(FormNote(id="counted", tone="info", title="Counted",
                               lines=[f"The count is {count} nm.", "A second line."]))
     section = FormSection(
-        title="Values", notes=notes, fields=fields, tables=[table], actions=actions
+        title="Values", notes=notes, fields=fields, tables=[table, grouped], actions=actions
     )
     return ServedForm(sections=[section]).model_dump(mode="json")
 
@@ -218,7 +226,7 @@ PANES_MODULE = """export default {
         ),
     });
     for (const [noun, title, paths] of [
-      ["served", "Served", ["panes.count", "panes.held", "panes.mode"]],
+      ["served", "Served", ["panes.count", "panes.held", "panes.mode", "panes.parts"]],
       ["other", "Other", ["panes.label"]],
       ["file", "File", ["panes.file"]],
     ]) {
@@ -751,6 +759,74 @@ def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_t
     assert sent[2] == {**common, "action": "undo"}
     assert sent[3] == {**common, "field": "panes.count", "value": "-5"}
     assert refused == "A count is not negative."
+
+
+PARTS = f"{SERVED} [data-table='parts']"
+GROUPS = (
+    "(table) => [...table.querySelectorAll('[data-group]')].map((group) => ({"
+    "group: group.dataset.group, folded: group.dataset.folded !== undefined,"
+    "expanded: group.querySelector('[data-fold]').getAttribute('aria-expanded'),"
+    "rows: [...group.querySelectorAll('[data-row]')]"
+    ".filter((row) => row.offsetParent !== null).map((row) => row.dataset.row)}))"
+)
+
+
+def _groups(page: Page) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = page.locator(PARTS).evaluate(GROUPS)
+    return found
+
+
+def _fold(page: Page, group: str, expanded: str) -> None:
+    page.locator(f"{PARTS} [data-group='{group}'] [data-fold]").click()
+    page.wait_for_selector(
+        f"{PARTS} [data-group='{group}'] [data-fold][aria-expanded='{expanded}']", timeout=10_000
+    )
+
+
+def test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    groups = _groups(page)
+    page.close()
+    assert groups == [
+        {"group": "Domains", "folded": False, "expanded": "true", "rows": ["alpha", "beta"]},
+        {"group": "Boundaries", "folded": False, "expanded": "true", "rows": ["gamma"]},
+    ]
+
+
+def test_ver102_s_a_groups_header_pressed_folds_its_rows_and_shows_them_again(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    _fold(page, "Domains", "false")
+    folded = _groups(page)
+    _fold(page, "Domains", "true")
+    shown = _groups(page)
+    page.close()
+    assert folded[0] == {"group": "Domains", "folded": True, "expanded": "false", "rows": []}
+    assert folded[1]["rows"] == ["gamma"]
+    assert shown[0]["rows"] == ["alpha", "beta"]
+
+
+def test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, charged.url)
+    _fold(page, "Boundaries", "false")
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.parts.gamma"})
+    page.wait_for_function(f"() => ({FOCUSED})() === 'panes.parts.gamma'", timeout=10_000)
+    groups = _groups(page)
+    page.close()
+    assert groups[1] == {
+        "group": "Boundaries",
+        "folded": False,
+        "expanded": "true",
+        "rows": ["gamma"],
+    }
 
 
 FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"

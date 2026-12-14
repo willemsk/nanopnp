@@ -805,3 +805,193 @@ def test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels(page: Page) -> N
     )
     assert background is not None
     assert "rgb(255, 255, 255)" in (background.get("style") or "")
+
+
+# The table's sort, folds and copies (WB-106, WB-112), and the equations' copy.
+
+ORDER = 3
+SPECIAL = 'a, "b" _^~\\{}'
+SCROLLED_PX = 40
+SHORT_BODY = "flex: none; height: 120px;"
+TABLE_BODY = f"{_panel(TABLE)} .np-views-table-body"
+
+
+def _bodies(page: Page) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((body) => {
+          const header = body.querySelector('tr.np-views-group');
+          const rows = [...body.querySelectorAll('tr:not(.np-views-group)')];
+          return {
+            group: header?.dataset.header ?? null,
+            headerShown: header ? !header.hidden && header.offsetParent !== null : null,
+            expanded: header?.querySelector('button').getAttribute('aria-expanded') ?? null,
+            keys: rows.map((row) => row.dataset.key),
+            shown: rows.filter((row) => row.offsetParent !== null).map((row) => row.dataset.key),
+          };
+        })""",
+        f"{_panel(TABLE)} tbody",
+    )
+    return found
+
+
+def _table_probe(page: Page) -> dict[str, Any]:
+    return _probe(page, TABLE)
+
+
+def _head(page: Page, column: int) -> None:
+    page.locator(f"{_panel(TABLE)} thead th[data-column='{column}'] button").click()
+
+
+def _group(page: Page, group: str) -> None:
+    page.locator(f"{_panel(TABLE)} tr[data-header='{group}'] button").click()
+
+
+def _as_read(page: Page) -> dict[str, Any]:
+    # A folded group's rows stand in the page, hidden.
+    execute(page, "gallery:table")
+    _drawn(page, TABLE)
+    page.wait_for_selector(
+        f"{_panel(TABLE)} tbody tr[data-key]", state="attached", timeout=DRAWN_WAIT_MS
+    )
+    for _ in range(2):
+        if _table_probe(page)["sort"] is not None:
+            _head(page, _table_probe(page)["sort"]["column"])
+    for group in _table_probe(page)["folded"]:
+        _group(page, group)
+    page.locator(f"{_panel(TABLE)} [data-filter]").fill("")
+    scene: dict[str, Any] = read(page, "gallery/table")
+    return scene
+
+
+def _by_group(scene: dict[str, Any], key: Any = None) -> list[list[str]]:  # noqa: ANN401
+    runs: list[list[tuple[int, str]]] = []
+    last = object()
+    for index, (each, group) in enumerate(zip(scene["keys"], scene["groups"], strict=True)):
+        if group != last:
+            runs.append([])
+            last = group
+        runs[-1].append((index, each))
+    return [[each for _, each in (sorted(run, key=key) if key else run)] for run in runs]
+
+
+def test_ver103_v_a_column_head_sorts_each_group_by_the_scenes_values_then_as_read(
+    page: Page,
+) -> None:
+    scene = _as_read(page)
+    values = [row[ORDER] for row in scene["values"]]
+    order = []
+    for _ in range(3):
+        _head(page, ORDER)
+        order.append([body["keys"] for body in _bodies(page)])
+    sorts = page.evaluate(
+        "(selector) => document.querySelector(selector).getAttribute('aria-sort')",
+        f"{_panel(TABLE)} thead th[data-column='{ORDER}']",
+    )
+    assert order[0] == _by_group(scene, key=lambda pair: values[pair[0]])
+    assert order[1] == _by_group(scene, key=lambda pair: -values[pair[0]])
+    assert order[2] == _by_group(scene)
+    assert sorts is None
+
+
+def test_ver103_v_a_groups_header_folds_its_rows_and_shows_them_again(page: Page) -> None:
+    _as_read(page)
+    _group(page, "First")
+    folded = _bodies(page)
+    _group(page, "First")
+    shown = _bodies(page)
+    assert folded[0]["shown"] == []
+    assert folded[0]["expanded"] == "false"
+    assert folded[0]["headerShown"] is True
+    assert folded[1]["shown"] == folded[1]["keys"]
+    assert shown[0]["shown"] == shown[0]["keys"]
+    assert shown[0]["expanded"] == "true"
+
+
+def test_ver103_v_the_sort_a_fold_and_the_scroll_stand_through_a_read(page: Page) -> None:
+    _as_read(page)
+    _head(page, ORDER)
+    _group(page, "Second")
+    page.evaluate(
+        """([selector, style, top]) => {
+          const body = document.querySelector(selector);
+          body.style.cssText = style;
+          body.scrollTop = top;
+          document.activeElement?.blur();
+        }""",
+        [TABLE_BODY, SHORT_BODY, SCROLLED_PX],
+    )
+    before = _bodies(page)
+    draws = _table_probe(page)["draws"]
+    _write(page, "gallery/clear", {})
+    page.wait_for_function(
+        "([id, n]) => window.__nanopnp.state().probes[id].draws > n",
+        arg=[TABLE, draws],
+        timeout=DRAWN_WAIT_MS,
+    )
+    after = _bodies(page)
+    scrolled = page.evaluate(
+        """(selector) => {
+          const body = document.querySelector(selector);
+          const top = body.scrollTop;
+          body.style.cssText = '';
+          return top;
+        }""",
+        TABLE_BODY,
+    )
+    _as_read(page)
+    assert after == before
+    assert after[1]["shown"] == []
+    assert scrolled == SCROLLED_PX
+
+
+def test_ver103_v_a_filter_neither_unfolds_a_folded_group_nor_hides_its_header_while_a_row_holds_it(
+    page: Page,
+) -> None:
+    scene = _as_read(page)
+    first = scene["groups"].index("First")
+    word = scene["rows"][first][1].split()[0]
+    _group(page, "First")
+    page.locator(f"{_panel(TABLE)} [data-filter]").fill(word)
+    filtered = _bodies(page)
+    _as_read(page)
+    assert filtered[0]["shown"] == []
+    assert filtered[0]["expanded"] == "false"
+    assert filtered[0]["headerShown"] is True
+
+
+def test_ver103_x_a_tables_copy_csv_holds_its_columns_and_quotes_a_field_as_rfc_4180_says(
+    page: Page,
+) -> None:
+    scene = _as_read(page)
+    text = _copied(page, TABLE, "copy-csv")
+    rows = list(csv.reader(io.StringIO(text, newline="")))
+    expected = [[cell.replace("$", "") for cell in row] for row in scene["rows"]]
+    assert rows[0] == scene["columns"]
+    assert sorted(rows[1:]) == sorted(expected)
+    assert '"a, ""b"" _^~\\{}"' in text
+    assert text.endswith("\r\n")
+
+
+def test_ver103_x_a_tables_copy_latex_escapes_latexs_special_characters_outside_dollars(
+    page: Page,
+) -> None:
+    scene = _as_read(page)
+    text = _copied(page, TABLE, "copy-latex")
+    lines = text.strip().split("\n")
+    special = next(row for row in scene["rows"] if row[1] == SPECIAL)
+    assert lines[1] == " & ".join(scene["columns"]) + " \\\\"
+    assert (
+        f'$q$ & a, "b" \\_\\textasciicircum{{}}\\textasciitilde{{}}\\textbackslash{{}}\\{{\\}} & '
+        f"{special[2]} & {special[3]} \\\\"
+    ) in lines
+    assert sorted(lines[3:-1]) == sorted(
+        " & ".join(_latex(cell) for cell in row) + " \\\\" for row in scene["rows"]
+    )
+
+
+def test_ver103_x_the_equations_copy_latex_holds_each_blocks_latex(page: Page) -> None:
+    execute(page, "gallery:equations")
+    _drawn(page, EQUATIONS)
+    text = _copied(page, EQUATIONS, "copy-latex")
+    scene = read(page, "gallery/equations")
+    assert text == "\n\n".join(each["latex"] for each in scene["blocks"]) + "\n"

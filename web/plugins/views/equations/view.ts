@@ -1,10 +1,10 @@
 // The equations: the workbench's mathematics writes each block of the scene, the LaTeX of the model's terms in
 // force, as HTML with MathML beside it for a reader that cannot see it (D8). A block's notes are sentences whose
-// mathematics stands between `$` signs.
+// mathematics stands between `$` signs. *Copy LaTeX* copies each block's LaTeX, a blank line between two (WB-112).
 
 import type { EquationBlock, EquationsScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout } from "../chrome";
+import { copyText, frame, readout, strip } from "../chrome";
 import { rules } from "../molecule/assets";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -101,7 +101,7 @@ async function tabled(workbench: WorkbenchApi, each: EquationsScene["tables"][nu
 }
 
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
-  const { body, bottom } = frame(element, "equations");
+  const { body, top, bottom } = frame(element, "equations");
   const line = readout();
   bottom.append(line.element);
   body.classList.add("np-views-equations-body");
@@ -117,6 +117,18 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   rules("equations", RULES);
 
   let blocks = 0;
+  let latex: string[] = [];
+  const tools = strip("Equations tools", [
+    {
+      id: "copy-latex",
+      icon: "copy-latex",
+      label: "Copy LaTeX",
+      hint: "each equation's LaTeX, a blank line between two",
+      run: (button) => void copyText(`${latex.join("\n\n")}\n`, button),
+    },
+  ]);
+  tools.enable(false);
+  top.append(tools.element);
   // A scene read while an earlier one is still being set waits its turn, so the last read is the one drawn.
   let drawing = Promise.resolve();
   const draw = async (scene: EquationsScene): Promise<void> => {
@@ -127,6 +139,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     ]);
     list.replaceChildren(...parts);
     blocks = scene.blocks.length;
+    latex = scene.blocks.map((each) => each.latex);
+    tools.enable(blocks > 0);
     line.set(`${blocks} ${blocks === 1 ? "equation" : "equations"}`);
     workbench.drawn(context.id);
   };
