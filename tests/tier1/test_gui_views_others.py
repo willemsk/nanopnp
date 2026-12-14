@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import math
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
+from xml.etree import ElementTree
 
 import numpy as np
 import pytest
 from gui_views import Served, browser, drawn_points, execute, opened, read, served, still
+from PIL import Image
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.scenes import display_of
@@ -439,3 +443,365 @@ def test_ver103_o_the_molecules_keys_stand_under_its_canvas(page: Page) -> None:
     assert canvas is not None
     assert box is not None
     assert box["y"] >= canvas["y"] + canvas["height"] - 1
+
+
+# The plot's zoom, pan, key, copies and saves (WB-85, WB-112).
+
+IV = _id("views:plot", source="gallery/chart", which="iv")
+# The I-V chart, read through the page with a second series beside its first and the gallery's
+# topic, so that a key stands over two entries and a write makes the view read again.
+IV_READ = "**/api/read/gallery/chart?which=iv*"
+SECOND = {"id": "iv-twice", "label": "Twice the current", "colour": "#d62728"}
+DRAG_STEPS = 8
+WHEEL_DELTA_PX = -240
+
+
+def _keyed(page: Page) -> None:
+    if getattr(page, "_keyed", False):
+        return
+
+    def twice(route: Any) -> None:  # noqa: ANN401 - Playwright's route
+        answer = route.fetch()
+        body = answer.json()
+        scene = body["value"]
+        (first,) = scene["series"]
+        doubled = [None if y is None else 2 * y for y in first["y"]]
+        scene["series"].append({**first, **SECOND, "y": doubled})
+        scene["topics"] = ["gallery:marks"]
+        route.fulfill(response=answer, json=body)
+
+    page.route(IV_READ, twice)
+    page._keyed = True  # type: ignore[attr-defined]
+
+
+def _plot_probe(page: Page, view: str) -> dict[str, Any]:
+    return _probe(page, view)
+
+
+def _drew(page: Page, view: str, draws: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => (window.__nanopnp.state().probes[id]?.draws ?? 0) > n",
+        arg=[view, draws],
+        timeout=DRAWN_WAIT_MS,
+    )
+
+
+def _tool(page: Page, view: str, tool: str) -> None:
+    draws = _plot_probe(page, view)["draws"]
+    page.locator(f"{_panel(view)} .np-views-strip button[data-tool='{tool}']").click()
+    _drew(page, view, draws)
+
+
+def _laid_out(page: Page, view: str, axis: str = "xaxis") -> list[float]:
+    found: list[float] = page.evaluate(
+        """([id, axis]) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          return [...panel.querySelector('.js-plotly-plot')._fullLayout[axis].range];
+        }""",
+        [view, axis],
+    )
+    return found
+
+
+def _area(page: Page, view: str) -> dict[str, float]:
+    found: dict[str, float] = page.evaluate(
+        """(id) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          const graph = panel.querySelector('.js-plotly-plot');
+          const box = graph.getBoundingClientRect();
+          const x = graph._fullLayout.xaxis;
+          const y = graph._fullLayout.yaxis;
+          return {left: box.left + x._offset, top: box.top + y._offset,
+            width: x._length, height: y._length};
+        }""",
+        view,
+    )
+    return found
+
+
+def _fitted(page: Page, view: str) -> tuple[list[float], list[float]]:
+    execute(page, "gallery:cut" if view == CUT else "gallery:iv")
+    _drawn(page, view)
+    _tool(page, view, "fit")
+    _tool(page, view, "zoom-box")
+    return _laid_out(page, view), _laid_out(page, view, "yaxis")
+
+
+def _drag(page: Page, start: tuple[float, float], end: tuple[float, float]) -> None:
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(*end, steps=DRAG_STEPS)
+    page.mouse.up()
+
+
+def _kept(page: Page, view: str, axis: str = "xaxis") -> None:
+    page.wait_for_function(
+        "([id, axis]) => window.__nanopnp.state().probes[id]?.ranges?.[axis] !== undefined",
+        arg=[view, axis],
+        timeout=DRAWN_WAIT_MS,
+    )
+
+
+def test_ver103_u_a_drag_across_a_plot_zooms_its_panel_to_the_box_drawn(page: Page) -> None:
+    x0, y0 = _fitted(page, CUT)
+    area = _area(page, CUT)
+    left, right = area["left"] + 0.3 * area["width"], area["left"] + 0.6 * area["width"]
+    high, low = area["top"] + 0.25 * area["height"], area["top"] + 0.75 * area["height"]
+    _drag(page, (left, high), (right, low))
+    _kept(page, CUT, "yaxis")
+    x1, y1 = _laid_out(page, CUT), _laid_out(page, CUT, "yaxis")
+    kept = _plot_probe(page, CUT)["ranges"]
+    pixel_x = (x0[1] - x0[0]) / area["width"]
+    pixel_y = (y0[1] - y0[0]) / area["height"]
+    assert x1[0] == pytest.approx(x0[0] + 0.3 * (x0[1] - x0[0]), abs=pixel_x)
+    assert x1[1] == pytest.approx(x0[0] + 0.6 * (x0[1] - x0[0]), abs=pixel_x)
+    assert y1[1] == pytest.approx(y0[1] - 0.25 * (y0[1] - y0[0]), abs=pixel_y)
+    assert y1[0] == pytest.approx(y0[1] - 0.75 * (y0[1] - y0[0]), abs=pixel_y)
+    assert kept["xaxis"] == x1
+    assert kept["yaxis"] == y1
+
+
+def test_ver103_u_shift_and_a_drag_pans_the_plot(page: Page) -> None:
+    x0, _y0 = _fitted(page, CUT)
+    area = _area(page, CUT)
+    middle = area["top"] + 0.5 * area["height"]
+    start = area["left"] + 0.6 * area["width"]
+    page.keyboard.down("Shift")
+    _drag(page, (start, middle), (start - 0.2 * area["width"], middle))
+    page.keyboard.up("Shift")
+    _kept(page, CUT)
+    x1 = _laid_out(page, CUT)
+    pixel = (x0[1] - x0[0]) / area["width"]
+    assert x1[1] - x1[0] == pytest.approx(x0[1] - x0[0], rel=1e-9)
+    assert x1[0] == pytest.approx(x0[0] + 0.2 * (x0[1] - x0[0]), abs=pixel)
+
+
+def test_ver103_u_the_wheel_zooms_the_plot(page: Page) -> None:
+    x0, _y0 = _fitted(page, CUT)
+    area = _area(page, CUT)
+    page.mouse.move(area["left"] + 0.5 * area["width"], area["top"] + 0.5 * area["height"])
+    page.mouse.wheel(0, WHEEL_DELTA_PX)
+    _kept(page, CUT)
+    x1 = _laid_out(page, CUT)
+    assert x0[0] < x1[0] < x1[1] < x0[1]
+
+
+def test_ver103_u_a_read_keeps_the_plots_zoom(page: Page) -> None:
+    x0, _y0 = _fitted(page, CUT)
+    _tool(page, CUT, "zoom-in")
+    zoomed = _laid_out(page, CUT)
+    draws = _plot_probe(page, CUT)["draws"]
+    _write(page, "gallery/clear", {})
+    _drew(page, CUT, draws)
+    after = _laid_out(page, CUT)
+    assert zoomed[1] - zoomed[0] < x0[1] - x0[0]
+    assert after == zoomed
+
+
+def test_ver103_u_fit_gives_back_the_scenes_range(page: Page) -> None:
+    x0, y0 = _fitted(page, CUT)
+    _tool(page, CUT, "zoom-in")
+    _tool(page, CUT, "fit")
+    assert (_laid_out(page, CUT), _laid_out(page, CUT, "yaxis")) == (x0, y0)
+    assert _plot_probe(page, CUT)["ranges"] == {}
+
+
+def test_ver103_u_a_double_click_gives_back_the_scenes_range(page: Page) -> None:
+    x0, y0 = _fitted(page, CUT)
+    _tool(page, CUT, "zoom-in")
+    area = _area(page, CUT)
+    draws = _plot_probe(page, CUT)["draws"]
+    page.mouse.dblclick(area["left"] + 0.5 * area["width"], area["top"] + 0.5 * area["height"])
+    _drew(page, CUT, draws)
+    page.wait_for_function(
+        "(id) => Object.keys(window.__nanopnp.state().probes[id].ranges).length === 0",
+        arg=CUT,
+        timeout=DRAWN_WAIT_MS,
+    )
+    assert (_laid_out(page, CUT), _laid_out(page, CUT, "yaxis")) == (x0, y0)
+
+
+def _visible(page: Page, view: str) -> list[Any]:
+    found: list[Any] = page.evaluate(
+        """(id) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          return panel.querySelector('.js-plotly-plot').data.map((trace) => trace.visible ?? true);
+        }""",
+        view,
+    )
+    return found
+
+
+def _shown_again(page: Page) -> None:
+    _keyed(page)
+    execute(page, "gallery:iv")
+    _drawn(page, IV)
+    page.wait_for_selector(f"{_panel(IV)} .legend .traces", timeout=DRAWN_WAIT_MS)
+    if any(each != True for each in _visible(page, IV)):  # noqa: E712 - Plotly's visible is true or a word
+        page.locator(f"{_panel(IV)} .legend .traces").first.dblclick()
+        page.wait_for_function(
+            "(id) => window.__nanopnp.state().probes[id].hidden.length === 0",
+            arg=IV,
+            timeout=DRAWN_WAIT_MS,
+        )
+
+
+def test_ver103_u_a_legend_entry_clicked_hides_its_series_which_a_read_keeps_hidden(
+    page: Page,
+) -> None:
+    _shown_again(page)
+    page.locator(f"{_panel(IV)} .legend .traces").nth(1).click()
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id].hidden.length === 1",
+        arg=IV,
+        timeout=DRAWN_WAIT_MS,
+    )
+    draws = _plot_probe(page, IV)["draws"]
+    _write(page, "gallery/clear", {})
+    _drew(page, IV, draws)
+    hidden = _plot_probe(page, IV)["hidden"]
+    visible = _visible(page, IV)
+    _shown_again(page)
+    assert hidden == [SECOND["id"]]
+    assert visible == [True, "legendonly"]
+
+
+def test_ver103_u_a_legend_entry_double_clicked_leaves_its_series_alone_shown(page: Page) -> None:
+    _shown_again(page)
+    page.locator(f"{_panel(IV)} .legend .traces").nth(1).dblclick()
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().probes[id].hidden.length === 1",
+        arg=IV,
+        timeout=DRAWN_WAIT_MS,
+    )
+    hidden = _plot_probe(page, IV)["hidden"]
+    visible = _visible(page, IV)
+    _shown_again(page)
+    assert hidden == ["iv"]
+    assert visible == ["legendonly", True]
+
+
+def test_ver103_u_after_the_dark_theme_the_plot_draws_on_the_dark_canvas(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    _write(page, "frame/setting", {"id": "theme", "value": "dark"})
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
+    dark = _canvas_plot(page)
+    page.wait_for_function(
+        """([id, colour]) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          const layout = panel.querySelector('.js-plotly-plot').layout;
+          return layout.paper_bgcolor.toLowerCase() === colour;
+        }""",
+        arg=[CUT, dark],
+        timeout=DRAWN_WAIT_MS,
+    )
+    _write(page, "frame/setting", {"id": "theme", "value": None})
+    page.wait_for_function("() => document.documentElement.dataset.theme !== 'dark'")
+    assert dark != _canvas_plot(page)
+
+
+def _copied(page: Page, view: str, tool: str) -> str:
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.evaluate("() => navigator.clipboard.writeText('')")
+    page.locator(f"{_panel(view)} .np-views-strip button[data-tool='{tool}']").click()
+    page.wait_for_function("async () => (await navigator.clipboard.readText()) !== ''")
+    text: str = page.evaluate("() => navigator.clipboard.readText()")
+    return text
+
+
+def test_ver103_x_a_plots_copy_csv_holds_its_columns_and_each_value_whole(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    text = _copied(page, CUT, "copy-csv")
+    scene = read(page, "gallery/cut", {"quantity": "potential", "cut": "c1"})
+    head, *rows = list(csv.reader(io.StringIO(text, newline="")))
+    assert text.endswith("\r\n")
+    assert head == scene["table"]["columns"]
+    assert len(rows) == len(scene["table"]["rows"])
+    for row, cells in zip(rows, scene["table"]["rows"], strict=True):
+        for field, cell in zip(row, cells, strict=True):
+            assert (float(field) if cell["value"] is not None else field) == (
+                cell["value"] if cell["value"] is not None else cell["text"]
+            )
+
+
+def test_ver103_x_a_plots_copy_latex_holds_a_table_of_the_servers_texts(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    text = _copied(page, CUT, "copy-latex")
+    scene = read(page, "gallery/cut", {"quantity": "potential", "cut": "c1"})
+    lines = text.strip().split("\n")
+    columns = scene["table"]["columns"]
+    assert lines[0] == "\\begin{tabular}{" + "l" * len(columns) + "}"
+    assert lines[1] == " & ".join(_latex(each) for each in columns) + " \\\\"
+    assert lines[2] == "\\hline"
+    assert lines[3:-1] == [
+        " & ".join(_latex(cell["text"]) for cell in row) + " \\\\" for row in scene["table"]["rows"]
+    ]
+    assert lines[-1] == "\\end{tabular}"
+
+
+# LaTeX's special characters outside mathematics, as a text writes each.
+LATEX = {
+    "\\": "\\textbackslash{}",
+    "^": "\\textasciicircum{}",
+    "~": "\\textasciitilde{}",
+    **{each: f"\\{each}" for each in "{}&%#_"},
+}
+
+
+def _latex(sentence: str) -> str:
+    parts = sentence.split("$")
+    return "".join(
+        f"${part}$" if index % 2 else "".join(LATEX.get(each, each) for each in part)
+        for index, part in enumerate(parts)
+    )
+
+
+def _saved(page: Page, view: str, tool: str) -> tuple[bytes, dict[str, int]]:
+    size: dict[str, int] = page.evaluate(
+        """(id) => {
+          const panel = [...document.querySelectorAll("[data-view-id]")]
+            .find((node) => node.dataset.viewId === id);
+          const layout = panel.querySelector('.js-plotly-plot')._fullLayout;
+          return {width: layout.width, height: layout.height};
+        }""",
+        view,
+    )
+    with page.expect_download() as info:
+        page.locator(f"{_panel(view)} .np-views-strip button[data-tool='{tool}']").click()
+    path = info.value.path()
+    return Path(path).read_bytes(), size
+
+
+WHITE = (255, 255, 255)
+
+
+def test_ver103_x_a_plots_save_png_is_white_at_twice_its_pixels(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    data, size = _saved(page, CUT, "save-png")
+    image = Image.open(io.BytesIO(data)).convert("RGB")
+    assert image.size == (2 * size["width"], 2 * size["height"])
+    assert image.getpixel((0, 0)) == WHITE
+    assert image.getpixel((image.width - 1, image.height - 1)) == WHITE
+
+
+def test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels(page: Page) -> None:
+    execute(page, "gallery:cut")
+    _drawn(page, CUT)
+    data, size = _saved(page, CUT, "save-svg")
+    root = ElementTree.fromstring(data)
+    background = root.find(".//{http://www.w3.org/2000/svg}rect")
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert (float(root.get("width", "0")), float(root.get("height", "0"))) == (
+        2 * size["width"],
+        2 * size["height"],
+    )
+    assert background is not None
+    assert "rgb(255, 255, 255)" in (background.get("style") or "")

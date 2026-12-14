@@ -2,12 +2,17 @@
 // off, with the scene's table of values beside it (D8). A plot that follows a cut reads its source again
 // while the cut is dragged, at the pointer's place (D6). Every number shown as text is the
 // server's; the page computes the positions and the axis ticks alone (D3).
+//
+// A drag draws a zoom box, *Pan* or Shift with a drag moves the plot, the wheel zooms about the pointer, and a
+// double click or *Fit* gives back the scene's range. Each panel's range, and the series its key hides, are kept
+// for the browser tab through every read until *Fit* (WB-85). The plot copies as CSV and LaTeX and saves as PNG
+// and SVG, drawn on white at twice its size (WB-112).
 
 import type { Data, Layout } from "plotly.js-dist-min";
 import Plotly from "plotly.js-dist-min";
 import type { Cell, PlotAxis, PlotScene } from "../../../src/scenes";
-import type { Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { frame, readout, strip } from "../chrome";
+import type { Field, Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
+import { copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -19,12 +24,31 @@ const CURVE_WIDTH = 2;
 const SQRT_TICKS = 5;
 const BAND_ALPHA = 0.12;
 const CHOSEN_PX = 10;
+/** How far one press of *Zoom in* or *Zoom out* zooms, as the map's. */
+const ZOOM_STEP = 1.25;
+/** A saved picture's pixels per CSS pixel of the view. */
+const SAVED_SCALE = 2;
+/** The colours a saved picture is drawn in: ink on white, whatever the theme (WB-26). */
+const SAVED_COLOURS = { background: "#ffffff", ink: "#16181d", grid: "#d9dce3" };
+
+/** An axis's name in Plotly's layout, `xaxis`, `yaxis2`, …, for a panel's `x` or `y`. */
+type AxisKey = string;
+/** Each axis's kept range, in its own values, by its name in the layout. */
+type Ranges = Record<AxisKey, [number, number]>;
 
 /** Where an axis of `scale` places a value: its root on a square-root axis, the value itself otherwise. */
 const placed = (value: number | null, scale: PlotAxis["scale"]): number | null => {
   if (value === null || !Number.isFinite(value)) return null;
   return scale === "sqrt" ? Math.sign(value) * Math.sqrt(Math.abs(value)) : value;
 };
+
+/** The value an axis of `scale` stands at a position of Plotly's: the inverse of `placed`, log10 on a log axis. */
+const unplaced = (position: number, scale: PlotAxis["scale"]): number =>
+  scale === "sqrt" ? Math.sign(position) * position * position : scale === "log" ? 10 ** position : position;
+
+/** A position of Plotly's for a value of an axis of `scale`, a log axis's in log10. */
+const positioned = (value: number, scale: PlotAxis["scale"]): number =>
+  scale === "log" ? Math.log10(value) : (placed(value, scale) ?? 0);
 
 /** A tick's text in two figures, with a true minus. */
 const tickText = (value: number): string => String(value === 0 ? 0 : Number(value.toPrecision(2))).replace("-", "−");
@@ -93,8 +117,10 @@ function bandLabels(scene: PlotScene, width: number, keyed: boolean): boolean[] 
   });
 }
 
+type Colours = { background: string; ink: string; grid: string; font: string };
+
 /** The colours of the plot from the theme's tokens. */
-function colours(): { background: string; ink: string; grid: string; font: string } {
+function colours(): Colours {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   return {
@@ -105,16 +131,27 @@ function colours(): { background: string; ink: string; grid: string; font: strin
   };
 }
 
-/** One axis's layout: a square-root axis plots the root, ticked at the roots in the axis's own values. */
-function axisLayout(axis: PlotAxis, values: (number | null)[], ink: string, grid: string): Record<string, unknown> {
+/**
+ * One axis's layout: a square-root axis plots the root, ticked at the roots in the axis's own values. `kept` is the
+ * range the user zoomed or typed, in the axis's own values, which stands over the scene's.
+ */
+function axisLayout(
+  own: PlotAxis,
+  values: (number | null)[],
+  ink: string,
+  grid: string,
+  kept: [number, number] | undefined,
+): Record<string, unknown> {
+  const axis: PlotAxis = kept === undefined ? own : { ...own, range: kept };
   const base: Record<string, unknown> = {
     title: { text: axis.label },
     color: ink,
     gridcolor: grid,
     linecolor: ink,
     zeroline: false,
-    fixedrange: true,
+    fixedrange: false,
     automargin: true,
+    ...(axis.range ? { autorange: false } : {}),
   };
   if (axis.scale === "log") {
     return {
@@ -125,7 +162,7 @@ function axisLayout(axis: PlotAxis, values: (number | null)[], ink: string, grid
     };
   }
   if (axis.scale === "sqrt") {
-    const span = axis.range ?? extent(values) ?? [0, 1];
+    const span = own.range ?? extent(values) ?? [0, 1];
     const given = axis.ticks.length > 0;
     const ticks = given ? axis.ticks : sqrtTicks(span[0], span[1]);
     return {
@@ -180,14 +217,26 @@ function textsOf(scene: PlotScene, series: number, sample: number): [string, str
   return [text(row?.[1]), text(row?.[2])];
 }
 
-/** The plot's Plotly figure: its traces and its layout, at the body's size. */
+/** What the user set over the scene: each axis's kept range, the series hidden, and how a drag moves. */
+interface Over {
+  ranges: Ranges;
+  hidden: Set<string>;
+  mode: "zoom" | "pan";
+}
+
+/**
+ * The plot's Plotly figure: its traces and its layout, at the body's size, in the theme's colours or those
+ * `painted` gives.
+ */
 function figure(
   scene: PlotScene,
   width: number,
   height: number,
   chosen: { series: number; sample: number } | null,
+  over: Over,
+  painted?: Colours,
 ): { data: Data[]; layout: Partial<Layout> } {
-  const { background, ink, grid, font } = colours();
+  const { background, ink, grid, font } = painted ?? colours();
   const panels = scene.panels;
   // Each panel has its own key beside it, and a series of one label, colour and dash is keyed once in it.
   const keyed = panels.map(() => new Set<string>());
@@ -220,6 +269,8 @@ function figure(
       marker: { color: each.colour },
       connectgaps: false,
       hoverinfo: "none",
+      // A series its key hid stays hidden, its entry still in the key.
+      visible: over.hidden.has(each.id) ? "legendonly" : true,
     };
   });
   const shapes: Record<string, unknown>[] = [];
@@ -299,7 +350,7 @@ function figure(
     font: { color: ink, family: font },
     // A plot of two series or more keys them in each of its panels, a panel of one series too (WB-85).
     showlegend: keys,
-    dragmode: false,
+    dragmode: over.mode,
     hovermode: "closest",
     shapes,
   };
@@ -316,6 +367,7 @@ function figure(
         mine.flatMap((each) => each.x),
         ink,
         grid,
+        over.ranges[`xaxis${end}`],
       ),
       anchor: `y${end}`,
     };
@@ -325,13 +377,15 @@ function figure(
         mine.flatMap((each) => each.y),
         ink,
         grid,
+        over.ranges[`yaxis${end}`],
       ),
       anchor: `x${end}`,
       domain: [Math.max(0, top - tall), top],
     };
     layout[`legend${end}`] = {
-      itemclick: false,
-      itemdoubleclick: false,
+      // A click hides or shows the entry's series, a double click shows it alone (WB-85).
+      itemclick: "toggle",
+      itemdoubleclick: "toggleothers",
       x: 1.02,
       xanchor: "left",
       y: top,
@@ -371,6 +425,62 @@ function table(scene: PlotScene): HTMLTableElement {
   return element;
 }
 
+/** One axis of the plot: its name in the layout, the scene's axis, its panel and its letter. */
+interface AxisOf {
+  key: AxisKey;
+  axis: PlotAxis;
+  panel: number;
+  letter: "x" | "y";
+}
+
+/** The plot's axes, each panel's x then its y. */
+function axesOf(scene: PlotScene): AxisOf[] {
+  return scene.panels.flatMap((panel, index) =>
+    (["x", "y"] as const).map((letter) => ({
+      key: `${letter}axis${suffix(index)}`,
+      axis: panel[letter],
+      panel: index,
+      letter,
+    })),
+  );
+}
+
+/** The key's entries: in each panel, the series of one label, colour and dash, which the key names once. */
+function entriesOf(scene: PlotScene): { ids: string[]; label: string; panel: number }[] {
+  const found = new Map<string, { ids: string[]; label: string; panel: number }>();
+  for (const each of scene.series) {
+    const key = `${each.panel}\u0000${each.label}\u0000${each.colour}\u0000${each.dash.join(",")}`;
+    const entry = found.get(key) ?? { ids: [], label: each.label, panel: each.panel };
+    entry.ids.push(each.id);
+    found.set(key, entry);
+  }
+  return [...found.values()];
+}
+
+/** A data address's bytes as a blob: decoded from base64 where it says so, else from its escaped text. */
+function blobOf(address: string): Blob {
+  const comma = address.indexOf(",");
+  const head = address.slice("data:".length, comma);
+  const body = address.slice(comma + 1);
+  const type = head.split(";")[0] || "application/octet-stream";
+  if (!head.endsWith(";base64")) return new Blob([decodeURIComponent(body)], { type });
+  const text = atob(body);
+  const bytes = new Uint8Array(text.length);
+  for (let k = 0; k < text.length; k += 1) bytes[k] = text.charCodeAt(k);
+  return new Blob([bytes], { type });
+}
+
+/** A typed number: the text the user committed, refused in words where it is not a finite number. */
+function plainNumber(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const number = typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  if (!Number.isFinite(number)) throw new Error("Write a number, as 2.5 or 1e-3.");
+  return number;
+}
+
+/** A value in six figures, as a range's box shows it. */
+const shown = (value: number): number => Number(value.toPrecision(6));
+
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "plot");
   const line = readout();
@@ -380,7 +490,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   chart.tabIndex = 0;
   chart.setAttribute("role", "application");
   chart.setAttribute("aria-roledescription", "plot");
-  chart.title = "Arrows choose a point: left and right along a curve, up and down between curves";
+  chart.title =
+    "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves; + and − zoom about it, 0 fits";
   const notes = document.createElement("p");
   notes.className = "np-views-notes";
   const holder = document.createElement("div");
@@ -393,6 +504,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let tableShown = workbench.state.get(saved) === true;
   holder.hidden = !tableShown;
   body.append(chart, notes, holder);
+
+  // Each panel's range and the series hidden, kept for the browser tab through every read until *Fit* (WB-85).
+  const keptKey = `plot:${context.id}`;
+  const stored = workbench.state.get(keptKey) as { ranges?: Ranges; hidden?: string[] } | undefined;
+  const over: Over = { ranges: { ...(stored?.ranges ?? {}) }, hidden: new Set(stored?.hidden ?? []), mode: "zoom" };
+  const keep = (): void => {
+    workbench.state.set(keptKey, { ranges: { ...over.ranges }, hidden: [...over.hidden] });
+    workbench.views.changed(context.id);
+  };
 
   let scene: PlotScene | null = null;
   let chosen: { series: number; sample: number } | null = null;
@@ -415,18 +535,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const draw = () => {
     if (!scene) return;
-    const shown = scene;
+    const shownScene = scene;
     const width = chart.clientWidth || 640;
     const height = chart.clientHeight || 360;
     size = { width, height };
-    const { data, layout } = figure(shown, width, height, chosen);
+    const { data, layout } = figure(shownScene, width, height, chosen, over);
     plotted = plotted
       .then(() =>
         Plotly.react(chart, data, layout, {
           displayModeBar: false,
           displaylogo: false,
-          doubleClick: false,
-          scrollZoom: false,
+          // A double click gives back the scene's range, as *Fit* does: `plotly_doubleclick` fits every panel.
+          doubleClick: "reset",
+          scrollZoom: true,
           responsive: false,
         }),
       )
@@ -441,23 +562,148 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       });
   };
 
+  /** An axis's range as Plotly laid it out, in its positions, or null before a draw. */
+  const laidOut = (key: AxisKey): [number, number] | null => {
+    const full = (chart as unknown as { _fullLayout?: Record<string, { range?: unknown } | undefined> })._fullLayout;
+    const range = full?.[key]?.range;
+    if (!Array.isArray(range) || range.length !== 2) return null;
+    const [a, b] = range.map(Number);
+    return Number.isFinite(a) && Number.isFinite(b) ? [a, b] : null;
+  };
+
+  /** An axis's range in its own values: the one kept, else the one drawn. */
+  const rangeOf = ({ key, axis }: AxisOf): [number, number] | null => {
+    const kept = over.ranges[key];
+    if (kept !== undefined) return kept;
+    const range = laidOut(key);
+    return range === null ? null : [unplaced(range[0], axis.scale), unplaced(range[1], axis.scale)];
+  };
+
+  const fit = (): void => {
+    over.ranges = {};
+    keep();
+    draw();
+  };
+
+  // Zoom each panel about its middle, or the chosen point's panel about it, by `factor`.
+  const zoomBy = (factor: number): void => {
+    if (!scene) return;
+    const at = chosen === null ? null : scene.series[chosen.series];
+    for (const each of axesOf(scene)) {
+      if (at !== null && each.panel !== at.panel) continue;
+      const range = laidOut(each.key);
+      if (range === null) continue;
+      let centre = (range[0] + range[1]) / 2;
+      if (at !== null && chosen !== null) {
+        const value = each.letter === "x" ? at.x[chosen.sample] : at.y[chosen.sample];
+        if (value !== null && Number.isFinite(value) && !(each.axis.scale === "log" && value <= 0)) {
+          centre = positioned(value, each.axis.scale);
+        }
+      }
+      const [low, high] = range.map((end) => centre + (end - centre) / factor);
+      over.ranges[each.key] = [unplaced(low, each.axis.scale), unplaced(high, each.axis.scale)];
+    }
+    keep();
+    draw();
+  };
+
+  const setMode = (mode: Over["mode"]): void => {
+    over.mode = mode;
+    tools.set("zoom-box", mode === "zoom");
+    tools.set("pan", mode === "pan");
+    draw();
+  };
+
+  // The table's columns and each value whole, else its text (RFC 4180).
+  const asCsv = (): string =>
+    scene === null
+      ? ""
+      : csv([scene.table.columns, ...scene.table.rows.map((row) => row.map((cell) => cell.value ?? cell.text))]);
+  const asLatex = (): string =>
+    scene === null
+      ? ""
+      : tabular(
+          scene.table.columns,
+          scene.table.rows.map((row) => row.map((cell) => cell.text)),
+        );
+
+  // A picture of the plot as shown, its ranges and hidden series kept, drawn on white at twice its size (WB-112).
+  const save = async (format: "png" | "svg"): Promise<void> => {
+    if (scene === null) return;
+    const { width, height } = size;
+    const painted = { ...SAVED_COLOURS, font: colours().font };
+    const { data, layout } = figure(scene, width, height, null, over, painted);
+    try {
+      const address = await Plotly.toImage(
+        { data, layout, config: { displayModeBar: false, displaylogo: false } },
+        { format, width, height, scale: SAVED_SCALE },
+      );
+      saveFile(blobOf(address), fileName(scene.label, format));
+    } catch (error) {
+      workbench.notify(`The plot was not saved: ${reasonOf(error)}`);
+    }
+  };
+
   const tools = strip("Plot tools", [
+    {
+      id: "zoom-box",
+      icon: "zoom-box",
+      label: "Zoom box",
+      hint: "a drag zooms to the box it draws, Shift and a drag pans",
+      pressed: true,
+      run: () => setMode("zoom"),
+    },
+    {
+      id: "pan",
+      icon: "pan",
+      label: "Pan",
+      hint: "a drag moves the plot, Shift and a drag zooms to a box",
+      pressed: false,
+      run: () => setMode("pan"),
+    },
+    { id: "zoom-in", icon: "zoom-in", label: "Zoom in", keys: "+", run: () => zoomBy(ZOOM_STEP) },
+    { id: "zoom-out", icon: "zoom-out", label: "Zoom out", keys: "−", run: () => zoomBy(1 / ZOOM_STEP) },
+    { id: "fit", icon: "fit", label: "Fit", keys: "0", hint: "a double click fits too", run: fit },
     {
       id: "table",
       icon: "table",
       label: "Table",
       pressed: tableShown,
+      separator: true,
       run: () => toggleTable(!tableShown),
     },
+    {
+      id: "copy-csv",
+      icon: "copy-csv",
+      label: "Copy CSV",
+      hint: "the table's columns, each value whole",
+      separator: true,
+      run: (button) => void copyText(asCsv(), button),
+    },
+    {
+      id: "copy-latex",
+      icon: "copy-latex",
+      label: "Copy LaTeX",
+      hint: "the table as LaTeX's tabular",
+      run: (button) => void copyText(asLatex(), button),
+    },
+    {
+      id: "save-png",
+      icon: "save-png",
+      label: "Save PNG",
+      hint: "on white, at twice the size",
+      run: () => void save("png"),
+    },
+    { id: "save-svg", icon: "save-svg", label: "Save SVG", hint: "on white", run: () => void save("svg") },
   ]);
   top.append(tools.element);
 
-  const toggleTable = (shown: boolean) => {
-    tableShown = shown;
-    workbench.state.set(saved, shown);
-    tools.set("table", shown);
-    holder.hidden = !shown;
-    if (shown) showTable();
+  const toggleTable = (shownNow: boolean) => {
+    tableShown = shownNow;
+    workbench.state.set(saved, shownNow);
+    tools.set("table", shownNow);
+    holder.hidden = !shownNow;
+    if (shownNow) showTable();
     else holder.replaceChildren();
     draw();
     workbench.views.changed(context.id);
@@ -479,17 +725,54 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let hooked = false;
   const hook = () => {
     if (hooked) return;
-    const graph = chart as unknown as { on?: (event: string, listener: (found: unknown) => void) => void };
+    const graph = chart as unknown as {
+      on?: (event: string, listener: (found: unknown) => void) => void;
+      data?: { visible?: unknown }[];
+    };
     if (typeof graph.on !== "function") return;
     hooked = true;
     graph.on("plotly_hover", (found) => {
       const point = (found as { points?: { curveNumber: number; pointNumber: number }[] }).points?.[0];
       if (point) name({ series: point.curveNumber, sample: point.pointNumber });
     });
+    // A zoom box, a pan or the wheel: each axis it moved keeps its range, an axis given back to its whole range none.
+    graph.on("plotly_relayout", (event) => {
+      if (!scene || typeof event !== "object" || event === null) return;
+      const changed = event as Record<string, unknown>;
+      const touched = new Set<string>();
+      for (const key of Object.keys(changed)) {
+        const found = /^([xy]axis\d*)\.(range|autorange)/.exec(key);
+        if (found) touched.add(found[1]);
+      }
+      if (touched.size === 0) return;
+      for (const each of axesOf(scene)) {
+        if (!touched.has(each.key)) continue;
+        const range = laidOut(each.key);
+        if (changed[`${each.key}.autorange`] === true || range === null) delete over.ranges[each.key];
+        else over.ranges[each.key] = [unplaced(range[0], each.axis.scale), unplaced(range[1], each.axis.scale)];
+      }
+      keep();
+    });
+    // A key's entry clicked or double-clicked: the series it hid stay hidden through every read.
+    graph.on("plotly_restyle", () => {
+      if (!scene) return;
+      const traces = graph.data ?? [];
+      over.hidden = new Set(
+        scene.series.filter((_each, index) => traces[index]?.visible === "legendonly").map((each) => each.id),
+      );
+      keep();
+    });
+    graph.on("plotly_doubleclick", () => fit());
   };
 
   chart.addEventListener("keydown", (event) => {
     if (!scene || scene.series.length === 0) return;
+    if (event.key === "+" || event.key === "=" || event.key === "-" || event.key === "0") {
+      event.preventDefault();
+      if (event.key === "0") fit();
+      else zoomBy(event.key === "-" ? 1 / ZOOM_STEP : ZOOM_STEP);
+      return;
+    }
     const at = chosen ?? { series: 0, sample: 0 };
     const count = samplesOf(scene.series[at.series]);
     const step = event.shiftKey ? 10 : 1;
@@ -529,6 +812,35 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const moving = follows ? movingAt(follows.cut) : undefined;
   if (follows && moving !== undefined) void source.read({ [follows.parameter]: moving });
 
+  // An axis's two boxes: each end typed in the axis's own values, the other end kept as drawn.
+  const axisFields = (each: AxisOf): Field[] => {
+    const range = rangeOf(each);
+    const setEnd = (end: 0 | 1, value: number): void => {
+      if (each.axis.scale === "log" && value <= 0) throw new Error("A log axis holds values above zero: value > 0.");
+      const now = rangeOf(each);
+      if (now === null) return;
+      const next: [number, number] = end === 0 ? [value, now[1]] : [now[0], value];
+      if (!(next[0] < next[1])) throw new Error("The axis runs from a lower value to a higher: from < to.");
+      over.ranges[each.key] = next;
+      keep();
+      draw();
+    };
+    return ([0, 1] as const).map((end) => ({
+      id: `axis:${each.key}:${end === 0 ? "low" : "high"}`,
+      label: `${each.axis.label}, ${end === 0 ? "from" : "to"}`,
+      kind: "number",
+      value: range === null ? null : shown(range[end]),
+      changed: over.ranges[each.key] === undefined ? undefined : "value",
+      help: "The range the plot shows along this axis; a zoom, a pan and the wheel set it too.",
+      set: (value) => setEnd(end, plainNumber(value)),
+      reset: () => {
+        delete over.ranges[each.key];
+        keep();
+        draw();
+      },
+    }));
+  };
+
   return {
     resize() {
       const width = chart.clientWidth;
@@ -542,27 +854,63 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         points: scene?.series.reduce((total, each) => total + each.x.length, 0) ?? 0,
         follows: scene?.follows?.cut ?? null,
         table: tableShown,
+        mode: over.mode,
+        ranges: { ...over.ranges },
+        hidden: [...over.hidden],
       };
     },
     properties(): Form {
-      return {
-        sections: [
-          {
-            title: "Plot",
-            fields: [
-              {
-                id: "table",
-                label: "Table of values",
-                kind: "toggle",
-                value: tableShown,
-                default: false,
-                help: "Show the plotted values beside the plot, as the server writes them.",
-                set: (value) => toggleTable(value === true),
+      const sections: Form["sections"] = [
+        {
+          title: "Plot",
+          fields: [
+            {
+              id: "table",
+              label: "Table of values",
+              kind: "toggle",
+              value: tableShown,
+              default: false,
+              help: "Show the plotted values beside the plot, as the server writes them.",
+              set: (value) => toggleTable(value === true),
+            },
+          ],
+        },
+      ];
+      if (scene === null) return { sections };
+      const many = scene.panels.length > 1;
+      const entries = entriesOf(scene);
+      if (entries.length > 0) {
+        sections.push({
+          title: "Series",
+          fields: entries.map(
+            (entry): Field => ({
+              id: `series:${entry.ids[0]}`,
+              label: many ? `${entry.label}, panel ${entry.panel + 1}` : entry.label,
+              kind: "toggle",
+              value: !entry.ids.every((id) => over.hidden.has(id)),
+              default: true,
+              help: "Show the series in the plot; its key's entry, clicked, hides it too.",
+              set: (value) => {
+                for (const id of entry.ids) {
+                  if (value === true) over.hidden.delete(id);
+                  else over.hidden.add(id);
+                }
+                keep();
+                draw();
               },
-            ],
-          },
-        ],
-      };
+            }),
+          ),
+        });
+      }
+      for (const [index] of scene.panels.entries()) {
+        sections.push({
+          title: many ? `Axes, panel ${index + 1}` : "Axes",
+          fields: axesOf(scene)
+            .filter((each) => each.panel === index)
+            .flatMap(axisFields),
+        });
+      }
+      return { sections };
     },
     dispose() {
       stopMoving();
