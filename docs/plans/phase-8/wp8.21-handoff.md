@@ -1,47 +1,37 @@
 # WP8.21 hand-off
 
-**Step:** implement, item 14 done: the digest's marks collected and acted on, the item ticked. Every work item is
-ticked; what remains of implement is `.claude/skills/np-implement/finish.md` (*Keeping the record straight* and
-*Finishing*). VER-106 (m) still fails in a whole-file run (task 22), untouched by this step.
+**Step:** implement, finished: *Keeping the record straight* and *Finishing* of `.claude/skills/np-implement/finish.md`
+done. The package is ready for `/np-ship` once the main session lands this commit and opens the PR from the files
+below. VER-106 (m) still fails in a whole-file run (task 22), untouched by this step and named in the PR's *Deliberately
+not done* for the review.
 
 **Done:**
-- `5193880b` feat: a colour range typed upside down reverses the colour map (WP8.21 item 14): the record
-  `docs/design/reviews/2026-12-14-views.md`; `scenes.py` (`BarColours.typed` ordered, `.reversed`; `Bar.reversed`;
-  `_bar` flips the tables), `scenes.d.ts`, `map/furniture.ts` and `map/view.ts`; WB-111 and VER-103 (t) amended; the
-  changelog note; `map-inverted` in `views.states.json` types 50 to −50 mV; REV-8.21-1 and REV-8.21-2 (deferred to
-  WP8.16, listed in its phase-plan entry); item 14 ticked with its Outcome; `current.md`.
-- This note's commit.
+- This step's commit, `docs: WP8.21 hand-off, implement finished`: the plan's **Status** line `delivered, 14 December
+  2026` and its delivered summary; the phase plan's **Status** line, WP8.21's section cut to its *Delivered* line with
+  `Live:`, and an Outcome under criterion 16 (the camera keyed on `framing` and the document's `camera` node, not the
+  files); `current.md` (In brief and Position); this note.
+- The PR's title and body, written to `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md` for the main
+  session to open after the land (title `feat: WP8.21 — the shared views' second pass`; In brief 275 words; its
+  *Verification* says the review awaits `/np-ship`).
 
 **Measured:**
-- `map-inverted` shot again alone (`render_workbench.py --kit <r> --states views.states.json --only k1 --state-ids
-  map-inverted --shots <r>/shots`): K1 0 of 2 runs failing. The shots are kept in `<git common dir>/wp8.21/digest/after/`.
-- `tests/tier1/test_gui_scenes.py`: 11 of 11 passed. `tests/tier1/test_gui_views_map.py` with the browser required:
-  27 of 27 passed in 70 s. A first whole-file run failed (j) once while a render ran beside it; (j) passed alone and
-  in the second whole-file run.
+- The package's test files with the browser required (`NANOPNP_REQUIRE_BROWSER=1`, `-n 4 --dist loadfile`):
+  `test_gui_views_others.py`, `test_gui_views_map.py`, `test_gui_views_linked.py`, `test_gui_scenes.py`,
+  `test_gui_continuum_side.py`, `test_gui_frame.py`: 151 of 151 passed in 134 s.
+- `tests/tier1/test_gui_molecular.py` as a whole file, serial, the browser required: 13 passed and VER-106 (m) failed,
+  `front["ahead"]` 7 atoms in front of the cut where 0 is asserted, in 138 s.
 - `pytest -m records`: 3 of 3 passed.
 
 **Decided:**
-- The author's direction for `range-inverted`, "reverse the color map once the values flip", is built as asked:
-  *Colours from* keeps the colour map's first colour, so a range typed from its greater end runs the colours
-  backwards. The bar keeps its lesser end at its foot, and the foot's button focuses *Colours to*. The fields' help
-  says "Colours from above Colours to reverses the colour map." No ruling was asked: the mark is the author's answer,
-  and WB-111 records it.
-- The author's question on other programs is answered in the record from memory, said there to be unchecked.
-- The two notes on kept cards are review items `deferred` to WP8.16, following the phase plan's rule that a design
-  wish from a digest is WP8.16's; neither note named a package.
-- The round's shots in `docs/design/views/round-2/` stay as the author judged them; the new shots are not committed.
-- The worktree needed `npm ci` in `.claude/scripts/gui/` before `render_workbench.py --kit` would run (axe-core),
-  and `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`,
-  since Playwright's own browser (1255) is absent.
-- Observed, not acted on: rendered alone, `map-inverted` shows the molecular model's form above the map's properties,
-  where the round's batch render showed the map's properties alone. No web file changed between them.
+- `changelog.d/wp8.21.md` and `knowledge/log.d/2026-12-14-wp8.21.md` already held the package's entries (item 13,
+  amended at item 14); neither `CHANGELOG.md` nor `knowledge/log.md` is touched.
+- REV-8.21-1 and REV-8.21-2 are named in the delivered summary and the phase plan's `Live:` line, not in
+  `current.md`'s list of merged packages' open items, since WP8.21 is not merged.
+- Tag on merge: the next `v0.9.0-alpha.N` in merge order after WP8.20's; the repository assigns it.
 
 **Open:** none.
 
-**Next:** the next helper follows `.claude/skills/np-implement/finish.md` from *Keeping the record straight*: the
-delivered summary under the plan's **Status** line, both plans' **Status** lines, the phase plan's WP8.21 section cut to
-its *Delivered* line, `current.md`, the knowledge-log note in `knowledge/log.d/`, then *Finishing*'s checks. No
-package pull request is open (only the plan's, 862, merged), so it writes the PR's title to
-`$(git rev-parse --git-common-dir)/np-pr-title` and its body to `np-pr.md` there by `.claude/workflow/finish.md`'s *PR
-contract*, its *Verification* saying the review awaits `/np-ship`, and hands back `DONE` with `land: yes`. Model: Opus 5.5
-at high effort.
+**Next:** the main session lands this commit, opens the PR from `np-pr-title` and `np-pr.md` in the git common
+directory against `main`, and starts `/np-ship wp 8.21` (Sonnet 5.5 at medium effort, §8.2.56 BF1) from the PR,
+whose first action is the review (`np-ship/wp.md`). The review should look at VER-106 (m) in
+`tests/tier1/test_gui_molecular.py` (task 22) before the merge.

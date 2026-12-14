@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.11 and WP8.20. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.11, WP8.20 and WP8.21. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -151,20 +151,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 ### The frame and the views, again (from the audit)
 
 - **WP8.20 — The frame tightened and made robust.** Delivered 14 December 2026, [the plan](wp8.20-the-frame-tightened-and-made-robust.md). Live: the panes at 188 and 230 px, narrowed to keep the views 420 px and grown above 1440 px (WB-103); the drawer from 768 to 960 px (WB-104); a tree's level set in by 12 px; `ProjectModels.rename` and `delete`, and `typed_number`, for every later screen that names or types; a number field's `set` and a served write receive the text typed, and a served tool's `states` answers for every item, plugin interface version 0; a queue per project (REV-8.07-2); `Command.hidden` and a note's `verdict`.
-- **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106, WB-111, WB-112; REV-8.06-2,
-  REV-8.07-1; QR-13; C3; RUL-P8.4-7, RUL-P8.4-8; RUL-8.21-1 to RUL-8.21-3). Planned 14 December 2026,
-  [the plan](wp8.21-the-shared-views-second-pass.md). `views:map`: the value under the pointer and a ruler's Δr, Δz
-  and distance, each read from the server; the palette, the range and a log or symmetric-log scale on every layer,
-  set in the properties pane (REV-8.07-1; RUL-8.21-2); a pan by the middle button; a legend as wide as its text;
-  *Move* (WB-105); the probe's `clear` write sent when a probe is cleared. `views:plot`: zoom, pan and reset, a drag
-  drawing a zoom box (WB-85; REV-8.06-2; RUL-8.21-1), a legend entry that hides or isolates its series, and a test
-  that pins its redraw on a change of theme. `views:table`: sorting, tabular figures, the scroll kept over a read,
-  sub-header rows (WB-106).
-  `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
-  and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: tools on its
-  strip, none left empty; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and
-  *Save PNG* where it has their content, and a plot's *Save SVG* (RUL-8.21-3). C3 extends to a hover value;
-  criterion 16's camera.
+- **WP8.21 — The shared views' second pass.** Delivered 14 December 2026, [the plan](wp8.21-the-shared-views-second-pass.md). Live: a map read's colours from `scenes.colours_of`, a bar asked by `<bar>.palette`, `.scale`, `.low` with `.high` and `.width`, its values and levels in the bar's coordinate and a range typed from its greater end reversing the colours (WB-111); a map's `values` read answered by `scenes.hovered`, for every later map, WP8.26's charge map among them; the shared read `views/ruler`; a table scene's `values`, a form row's `group`; a molecule scene's `framing`, `axis` and `empty`; *Link* for maps and molecules; *Copy CSV*, *Copy LaTeX*, *Save PNG* and a plot's *Save SVG* (WB-26, WB-112), all plugin interface version 0. REV-8.21-1 and REV-8.21-2 wait for WP8.16.
 - **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
   served write, an item's creation, rename and deletion, and an outline's edit, Meso's own history merged into it;
   Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu and the palette; a reset with no dialog; an undone value
@@ -370,6 +357,10 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     (WP8.15); a molecule keeps its camera through a change of its look, and not through a change of its files, by a
     kept test (WP8.21). Predicted: both pass once the mesh is held and the camera is kept while the files are
     unchanged.
+
+    > **Outcome (WP8.21) — the molecule's half passes, keyed on its framing, not its files.** A change of look renames
+    > the colours' file, so the camera is kept while the scene's `framing` and the document's own `camera` node are
+    > unchanged; VER-103 (w)'s two camera tests pass ([the plan](wp8.21-the-shared-views-second-pass.md), item 9).
 17. **Undo restores**: an undone edit restores a project's files byte for byte, and a redone one restores the edit,
     Tier 1 (WP8.22). Predicted: passes.
 18. **Each new library number is tested**, Tier 1: streamlines of an analytic axisymmetric flow within 10⁻⁶,
