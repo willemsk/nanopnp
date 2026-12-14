@@ -29,7 +29,9 @@
 // order, the servers' side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer than the
 // CPUs, at most 3), and a state's fixed waits ended once its page is still; K3 its keys' actions,
 // keys alone (Tab to an element, never a click), then 200 presses of Tab and of Shift+Tab, each
-// focus ringed and topmost, reaching its regions; K11 the dock's structure on its dock state.
+// focus ringed and topmost, reaching its regions; K11 the dock's structure on its dock state. With
+// K1 or K2, `view_area` gives each state's view area's width once its steps are played, the Phase 8
+// plan's criterion 15 at its 1280 x 800 states (WP8.20's D13).
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
 // after and before over `V`, its views' ids, and adds C3, a probe at each of exact.py's points
@@ -648,6 +650,8 @@ async function frameLooks(browser, spec) {
   const queue = [...chains.values()];
   const found = states.map(() => ({ light: null, dark: null }));
   const taken = states.map(() => []);
+  // The view area's width in CSS px once the state's steps are played, before any shot or check.
+  const widths = states.map((s) => ({ state: s.id, viewport: s.viewport ?? [VIEWPORT.width, VIEWPORT.height], width: null }));
 
   // A theme's shot of the state, taken before any check: K2 focuses each control and switches the
   // density, which scrolls a form.
@@ -706,6 +710,7 @@ async function frameLooks(browser, spec) {
           ctx = made.ctx;
           const p = made.page;
           await frameSteps(p, s.steps, true);
+          widths[index].width = await p.evaluate(() => document.querySelector('[data-region="views"]')?.getBoundingClientRect().width ?? null);
           await picture(s, p, "light", seen);
           await scheme(p, "dark");
           await picture(s, p, "dark", seen);
@@ -732,7 +737,7 @@ async function frameLooks(browser, spec) {
     for (const list of taken) shot.push(...list.filter((each) => each.scheme === theme));
   }
   const audits = runs.flatMap((r) => r.audits), checks = runs.flatMap((r) => r.checks);
-  const judged = {};
+  const judged = { view_area: widths };
   if (wants("k1")) judged.k1 = { runs: audits.length, failing: audits.filter((a) => a.violations.length).length, met: audits.length > 0 && audits.every((a) => a.violations.length === 0), audits };
   if (wants("k2")) {
     const found = (c) => c.contrast.length || c.nontext.length || c.targets.length;
@@ -1154,6 +1159,7 @@ async function frameMain() {
     else if (r) say(`K3 keyboard (${theme})`, `${r.actions.filter((a) => a.good).length} of ${r.actions.length} good${r.actions.filter((a) => !a.good).map((a) => ` x${a.action}`).join("")}: ${mark(r.met)}`);
   }
   if (result.k11) say("K11", `${mark(result.k11.met)} ${JSON.stringify({ ...result.k11, met: undefined })}`);
+  for (const w of result.view_area ?? []) if (w.viewport[0] !== VIEWPORT.width || w.viewport[1] !== VIEWPORT.height) say(`views ${w.state}`, `${w.width} px wide at ${w.viewport.join(" x ")}`);
   if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${JSON.parse(fs.readFileSync(flag("--points"), "utf8")).length}; ${result.c3.cuts?.length ?? 0} cuts`);
   for (const m of ["p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined })}`);
   say("origins", result.origins.join(", "));
