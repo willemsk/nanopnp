@@ -2073,3 +2073,37 @@ def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) ->
     page.close()
     assert open_dialogs == 0
     assert (root / "models" / "continuum" / "entered.yaml").is_file()
+
+
+LOG_ROWS = (
+    "() => [...document.querySelectorAll('[data-region=bottom] .np-LogLine')]"
+    ".map((e) => e.textContent.trim())"
+)
+# The page's clipboard, kept in the page: a copy writes its text there to be read back.
+CLIPBOARD = (
+    "window.__copied = [];"
+    "Object.defineProperty(navigator, 'clipboard', {configurable: true, value: "
+    "{writeText: async (text) => { window.__copied.push(text); }}});"
+)
+
+
+def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(CLIPBOARD)
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:show-log")
+    page.wait_for_selector("[data-region=bottom] .np-LogLine", timeout=WAIT_MS)
+    every = page.evaluate(LOG_ROWS)
+    page.get_by_role("searchbox", name="Find in the log").fill("queued")
+    page.wait_for_function(f"(n) => ({LOG_ROWS})().length < n", arg=len(every), timeout=WAIT_MS)
+    found = page.evaluate(LOG_ROWS)
+    page.get_by_role("button", name="Copy the lines shown").click()
+    page.wait_for_function("() => window.__copied.length === 1", timeout=WAIT_MS)
+    copied = page.evaluate("() => window.__copied[0]").split("\n")
+    page.close()
+    assert found
+    assert all("queued" in row.lower() for row in found)
+    assert copied == found

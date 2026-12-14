@@ -66,6 +66,10 @@ export interface Entry {
   result: string;
   /** The tool, `<plugin>:<noun>`, the entry's line opens under its item; empty where the line selects the item alone. */
   tool: string;
+  /** A running run's rung, of its rungs; null where it reports none, as a build does. */
+  steps?: { done: number; of: number } | null;
+  /** Whether *Retry* can queue the failed entry's work again. */
+  again?: boolean;
 }
 
 export interface QueueView {

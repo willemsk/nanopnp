@@ -1,12 +1,20 @@
 // The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
-// status line stays, each state with its glyph, its word and its colour (WB-20, WB-42).
+// status line stays, each state with its glyph, its word and its colour (WB-20, WB-42). The queue draws a running
+// entry's progress, clears its ended entries, cancels them all and queues a failed one again; the log is drawn as
+// far as it is seen, searched by typed words and copied as shown (WB-23).
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
+  GridList,
+  GridListItem,
+  Input,
   ListBox,
   ListBoxItem,
+  ListLayout,
   Popover,
+  ProgressBar,
+  SearchField,
   Select,
   SelectValue,
   Tab,
@@ -15,6 +23,7 @@ import {
   Tabs,
   ToggleButton,
   ToggleButtonGroup,
+  Virtualizer,
 } from "react-aria-components";
 import { commands } from "../platform/commands";
 import type { Notice } from "../platform/notices";
@@ -126,68 +135,152 @@ function StateMark({ status, count }: { status: string; count?: number }) {
   );
 }
 
+/** How far a running entry is: a run's rung of its rungs, else a bar that moves while it runs, as a build's. */
+function Progress({ entry }: { entry: Entry }) {
+  const steps = entry.steps ?? null;
+  const name = plainEntry(entry.label);
+  return (
+    <ProgressBar
+      className="np-Progress"
+      value={steps === null ? undefined : steps.done}
+      minValue={0}
+      maxValue={steps === null ? 100 : Math.max(steps.of, 1)}
+      isIndeterminate={steps === null}
+      valueLabel={steps === null ? undefined : `rung ${steps.done} of ${steps.of}`}
+      aria-label={`Progress of ${name}`}
+    >
+      {({ percentage }) => (
+        <>
+          {steps !== null && (
+            <span className="np-Muted np-Num">
+              rung {steps.done} of {steps.of}
+            </span>
+          )}
+          <span className="np-ProgressTrack" aria-hidden="true">
+            {steps === null ? (
+              <span className="np-ProgressFill" data-unknown />
+            ) : (
+              <span className="np-ProgressFill" style={{ width: `${percentage ?? 0}%` }} />
+            )}
+          </span>
+        </>
+      )}
+    </ProgressBar>
+  );
+}
+
+/** Whether an entry has ended: done, failed, blocked or dropped. */
+const ended = (entry: Entry): boolean => entry.status !== "waiting" && entry.status !== "running";
+
+const quietly = (write: Promise<unknown>): void => void write.catch(() => undefined);
+
+function QueueActions() {
+  const { queue } = useFrame();
+  const finished = queue.entries.some(ended);
+  const going = queue.entries.some((entry) => !ended(entry));
+  return (
+    <div className="np-QueueActions">
+      <Button
+        className="np-Button np-Quiet"
+        isDisabled={!finished}
+        onPress={() => quietly(store.write("clear-finished"))}
+      >
+        Clear finished
+      </Button>
+      <Button
+        className="np-Button np-Quiet"
+        isDisabled={!going}
+        onPress={() =>
+          store.askFirst({
+            title: "Cancel every entry?",
+            text: "Each waiting entry is dropped, and each running one is stopped before it finishes.",
+            action: "Cancel all",
+            run: () => quietly(store.write("cancel-all")),
+          })
+        }
+      >
+        Cancel all…
+      </Button>
+    </div>
+  );
+}
+
 function Queue() {
   const { queue } = useFrame();
   if (queue.entries.length === 0) return <p className="np-Empty">Nothing is queued.</p>;
   return (
-    <table className="np-Table">
-      <thead>
-        <tr>
-          <th scope="col">State</th>
-          <th scope="col">Entry</th>
-          <th scope="col">Last news</th>
-          <th scope="col">
-            <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {queue.entries.map((entry) => (
-          <tr key={entry.number} data-entry={entry.number}>
-            <td>
-              <StateMark status={stateOf(entry)} />
-            </td>
-            <td>
-              <span className="np-Num np-Muted">{entry.number}.</span>{" "}
-              {entry.item ? (
-                <Button
-                  className="np-Link"
-                  onPress={() =>
-                    entry.tool
-                      ? void commands
-                          .execute("app:show-tool", { item: entry.item, tool: entry.tool, entry: entry.number })
-                          .catch(() => openField(entry.item))
-                      : openField(entry.item)
-                  }
-                  aria-label={`${plainEntry(entry.label)}: go to ${itemName(entry.item).name}`}
-                >
-                  {plainEntry(entry.label)}
-                </Button>
-              ) : (
-                plainEntry(entry.label)
-              )}
-              {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
-              {entry.result && (
-                <span className="np-Muted">
-                  {" "}
-                  — its result in <code>{entry.result}</code>
-                </span>
-              )}
-            </td>
-            <td className="np-Num np-Muted">{entry.time === null ? "" : <time>{time(entry.time)}</time>}</td>
-            <td>
-              {(entry.status === "waiting" || entry.status === "running") && (
-                <IconButton
-                  icon={entry.status === "waiting" ? "remove" : "stop"}
-                  name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry.label)}`}
-                  onPress={() => void store.write("drop", { entry: entry.number }).catch(() => undefined)}
-                />
-              )}
-            </td>
+    <>
+      <QueueActions />
+      <table className="np-Table">
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col">Entry</th>
+            <th scope="col">Last news</th>
+            <th scope="col">
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {queue.entries.map((entry) => (
+            <tr key={entry.number} data-entry={entry.number}>
+              <td>
+                <StateMark status={stateOf(entry)} />
+              </td>
+              <td>
+                <span className="np-Num np-Muted">{entry.number}.</span>{" "}
+                {entry.item ? (
+                  <Button
+                    className="np-Link"
+                    onPress={() =>
+                      entry.tool
+                        ? void commands
+                            .execute("app:show-tool", { item: entry.item, tool: entry.tool, entry: entry.number })
+                            .catch(() => openField(entry.item))
+                        : openField(entry.item)
+                    }
+                    aria-label={`${plainEntry(entry.label)}: go to ${itemName(entry.item).name}`}
+                  >
+                    {plainEntry(entry.label)}
+                  </Button>
+                ) : (
+                  plainEntry(entry.label)
+                )}
+                {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
+                {entry.result && (
+                  <span className="np-Muted">
+                    {" "}
+                    — its result in <code>{entry.result}</code>
+                  </span>
+                )}
+                {entry.status === "running" && <Progress entry={entry} />}
+              </td>
+              <td className="np-Num np-Muted">{entry.time === null ? "" : <time>{time(entry.time)}</time>}</td>
+              <td>
+                {(entry.status === "waiting" || entry.status === "running") && (
+                  <IconButton
+                    icon={entry.status === "waiting" ? "remove" : "stop"}
+                    name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry.label)}`}
+                    onPress={() => quietly(store.write("drop", { entry: entry.number }))}
+                  />
+                )}
+                {entry.status === "failed" && entry.again === true && (
+                  <Button
+                    className="np-Button np-Quiet"
+                    data-retry={entry.number}
+                    aria-label={`Retry ${plainEntry(entry.label)}`}
+                    onPress={() => quietly(store.write("retry", { entry: entry.number }))}
+                  >
+                    Retry
+                  </Button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -200,23 +293,55 @@ const plainLine = (text: string): string => {
 /** An entry as the log's filter and the queue name it: its number, then its label in plain words. */
 const entryName = (entry: Entry): string => `${entry.number}. ${plainEntry(entry.label)}`;
 
+/** A log's line or a notice of this tab, as the log shows and copies it. */
+type Said = Line | Notice;
+
+/** A line's words after its time: its entry's number, then what it says in the queue's words. */
+const saidText = (line: Said): string =>
+  "owner" in line ? line.text : `${line.entry !== null ? `${line.entry}. ` : ""}${plainLine(line.text)}`;
+
+/** A row of the log as words: its time, then what it says. */
+const saidLine = (line: Said): string => `${time(line.time)} ${saidText(line)}`;
+
+// A row's estimated height in pixels, a line of the panel's text; a row that wraps is measured as drawn.
+const LOG_ROW_PX = 22;
+
 function Log() {
   const { log, queue } = useFrame();
   const sent = useNotices();
   // The entry whose lines are shown, or "every" (REV-275's point 3: the log filtered by run).
   const [shown, setShown] = useState<string>("every");
-  if (log.length === 0 && sent.length === 0) return <p className="np-Empty">The log is empty.</p>;
+  const [search, setSearch] = useState("");
+  // Whether the list is scrolled to its end, where new lines keep it; scrolled up, it stays where it is.
+  const atEnd = useRef(true);
+  const [list, setList] = useState<HTMLDivElement | null>(null);
   const said = queue.entries.filter((entry) => log.some((line) => line.entry === entry.number));
   const picked = said.some((entry) => String(entry.number) === shown) ? shown : "every";
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   // The server's lines and the tab's notices, in the order they were said; a filter by entry shows no notice.
-  const lines: (Line | Notice)[] =
+  const lines: Said[] = (
     picked === "every"
       ? [...log, ...sent].sort((a, b) => a.time - b.time)
-      : log.filter((line) => String(line.entry) === picked);
+      : log.filter((line) => String(line.entry) === picked)
+  ).filter((line) => words.every((word) => saidLine(line).toLowerCase().includes(word)));
+  const last = lines.length === 0 ? "" : keyOf(lines[lines.length - 1]);
+  useEffect(() => {
+    if (list === null) return;
+    const scrolled = (): void => {
+      atEnd.current = list.scrollTop + list.clientHeight >= list.scrollHeight - LOG_ROW_PX / 2;
+    };
+    list.addEventListener("scroll", scrolled);
+    return () => list.removeEventListener("scroll", scrolled);
+  }, [list]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new last line scrolls a list kept at its end
+  useLayoutEffect(() => {
+    if (list !== null && atEnd.current) list.scrollTop = list.scrollHeight;
+  }, [last, list]);
+  if (log.length === 0 && sent.length === 0) return <p className="np-Empty">The log is empty.</p>;
   return (
-    <>
-      {said.length > 1 && (
-        <div className="np-LogFilter">
+    <div className="np-LogPane">
+      <div className="np-LogFilter">
+        {said.length > 1 && (
           <Select
             className="np-Select"
             selectedKey={picked}
@@ -241,25 +366,40 @@ function Log() {
               </ListBox>
             </Popover>
           </Select>
-        </div>
-      )}
-      <ol className="np-Log" aria-label="Log lines">
-        {lines.map((line) =>
-          "owner" in line ? (
-            <li key={`notice-${line.id}`}>
-              <time className="np-Num np-Muted">{time(line.time)}</time> {line.text}{" "}
-              {line.link && <NoticeLink link={line.link} />}
-            </li>
-          ) : (
-            <li key={line.number}>
-              <time className="np-Num np-Muted">{time(line.time)}</time>{" "}
-              {line.entry !== null && <span className="np-Num np-Muted">{line.entry}.</span>} {plainLine(line.text)}
-            </li>
-          ),
         )}
-      </ol>
-    </>
+        <SearchField className="np-LogSearch" value={search} onChange={setSearch} aria-label="Find in the log">
+          <Input className="np-Input" placeholder="Find in the log" />
+        </SearchField>
+        <CopyButton text={lines.map(saidLine).join("\n")} name="Copy the lines shown" />
+      </div>
+      <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: LOG_ROW_PX }} shouldObserveItemSize>
+        <GridList
+          ref={setList}
+          className="np-Log"
+          aria-label="Log lines"
+          items={lines.map((line) => ({ key: keyOf(line), line }))}
+          renderEmptyState={() => <p className="np-Empty">No line holds the words typed.</p>}
+        >
+          {({ key, line }) => (
+            <GridListItem id={key} className="np-LogLine" textValue={saidLine(line)}>
+              <time className="np-Num np-Muted">{time(line.time)}</time> {saidText(line)}
+              {"owner" in line && line.link && (
+                <>
+                  {" "}
+                  <NoticeLink link={line.link} />
+                </>
+              )}
+            </GridListItem>
+          )}
+        </GridList>
+      </Virtualizer>
+    </div>
   );
+}
+
+/** A row's key: a notice's and a line's numbers are counted apart. */
+function keyOf(line: Said): string {
+  return "owner" in line ? `notice-${line.id}` : `line-${line.number}`;
 }
 
 /** A problem's message without the file and the case path its line already names. */
@@ -471,20 +611,21 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
     .map((status) => [status, queue.entries.filter((entry) => stateOf(entry) === status).length] as const)
     .filter(([, count]) => count > 0);
   if (counts.length === 0) return <span className="np-Muted">Queue idle</span>;
-  // The running entry's stage and rung, which the folded line carries (REV-275's point 3); the spoken status
-  // leaves it out, so that a rung's move is not read aloud.
-  const running = stage ? queue.entries.find((entry) => entry.status === "running" && entry.progress) : undefined;
+  // Each running entry's stage and rung, which the folded line carries (REV-275's point 3); the spoken status
+  // leaves them out, so that a rung's move is not read aloud.
+  const running = stage ? queue.entries.filter((entry) => entry.status === "running") : [];
   return (
     <span className="np-Summary">
       Queue:
       {counts.map(([status, count]) => (
         <StateMark key={status} status={status} count={count} />
       ))}
-      {running && (
-        <span className="np-Muted">
-          — {entryName(running)}, {running.progress}
+      {running.map((entry) => (
+        <span key={entry.number} className="np-Muted np-Running" data-running={entry.number}>
+          — {entryName(entry)}
+          {entry.progress && `, ${entry.progress}`}
         </span>
-      )}
+      ))}
     </span>
   );
 }

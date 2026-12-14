@@ -538,13 +538,11 @@ code {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
 }
 
 .np-Recent,
 .np-Folders,
-.np-Problems,
-.np-Log {
+.np-Problems {
   list-style: none;
   margin: 0;
   padding: 0 12px;
@@ -699,6 +697,66 @@ code {
   overflow: auto;
   flex: 1;
   padding: 4px 0;
+}
+
+/* The log fills its tab: its search and copy above, its lines scrolled below them as far as they are seen. */
+.np-TabPanel:has(> .np-LogPane) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.np-LogPane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.np-LogFilter {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 4px 12px;
+}
+
+.np-LogSearch {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.np-LogSearch .np-Input {
+  width: 100%;
+}
+
+.np-Log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+.np-LogLine {
+  padding: 2px 12px;
+  outline: none;
+}
+
+.np-LogLine[data-focus-visible] {
+  box-shadow: inset 3px 0 0 var(--accent);
+  background: var(--sel);
+}
+
+/* The queue's actions over its table, and each running entry apart in the folded line. */
+.np-QueueActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--gap);
+  padding: 0 12px 4px;
+}
+
+.np-Summary .np-Running + .np-Running {
+  margin-left: 8px;
 }
 
 .np-Table {
@@ -2356,8 +2414,13 @@ code {
   opacity: 0.7;
 }
 
-/* In a narrow pane a file's buttons stand a line each, under its name. */
+/* In a narrow pane a file's field stands under its label, and its buttons a line each under its name, so that
+   neither runs past the pane. */
 @container (width < 280px) {
+  .np-FieldHead:has(.np-File) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .np-File > .np-Button {
     flex-basis: 100%;
   }
@@ -2383,4 +2446,10 @@ code {
   [role="row"]:hover .np-RowMenu {
     opacity: 1;
   }
+}
+
+/* A running entry's bar under its name. */
+td > .np-Progress {
+  max-width: 320px;
+  margin-top: 2px;
 }

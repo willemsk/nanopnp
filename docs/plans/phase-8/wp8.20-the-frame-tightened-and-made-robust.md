@@ -210,6 +210,12 @@ closes. Playwright's `page.route` sees only later requests.
   `builds.py:BuiltModel.build` or `runs.py:_queued`.
 - `BottomPanel.tsx:Log` draws every line; React Aria 1.23.0 exports `Virtualizer`, `ListLayout` and `ProgressBar`.
 
+> **Outcome — the bottom panel (item 11).** The log's `Virtualizer` lays out a `GridList`, not a `ListBox`: a
+> notice's line holds its link, a button, which a list box's option cannot hold. A line that wraps is measured as
+> drawn (`estimatedRowSize`, `shouldObserveItemSize`), so a long line is never cut. The folded line names each
+> running entry. Molecular's structure file showed *From this computer…* running past the pane at 1280 px, as its
+> buttons stood in the label's column; under 280 px a file field now stands under its label.
+
 **D13.**
 - `.claude/scripts/gui/frame.states.json` holds 26 states; a state's `viewport` is honoured by `kit.cjs`'s
   `frameLooks`; `kit.cjs --phase frame` records no width of the view area.
