@@ -194,7 +194,8 @@ def build_app(token: str, bench: Workbench, *, classic: bool = False) -> Guard:
         if shell is not None:
             shell.queue.stop()
         if opened is not None:
-            opened.bench.queue.stop()
+            for queue in opened.every_queue():
+                queue.stop()
         _stop_children()
 
     app = FastAPI(title="nanopnp workbench", lifespan=lifespan)

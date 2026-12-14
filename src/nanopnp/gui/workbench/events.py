@@ -14,9 +14,12 @@ class Events:
     def __init__(self) -> None:
         self._queues: set[asyncio.Queue[tuple[str, ...] | None]] = set()
         self._closed = False
+        self.published = 0
+        """How many events were sent: a read worked out once keeps until the next."""
 
     def publish(self, topics: Sequence[str]) -> None:
         """Send one ``changed`` event of ``topics`` to every page listening."""
+        self.published += 1
         for each in self._queues:
             each.put_nowait(tuple(topics))
 

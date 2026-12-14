@@ -42,6 +42,7 @@ __all__ = [
     "draft",
     "edit_text",
     "estimate",
+    "move_drafts",
     "prepare_choices",
     "save_prepared",
 ]
@@ -115,6 +116,18 @@ class Draft:
 _DRAFTS: dict[tuple[Path, str], Draft] = {}
 # Edits staged on each model that is no variant, until they are saved as one or removed.
 _STAGED: dict[tuple[Path, str], list[dict[str, Any]]] = {}
+
+
+def move_drafts(root: Path, name: str, new: str | None) -> None:
+    """Hold a molecular model's draft and staged edits under its new name; None drops them."""
+    draft = _DRAFTS.pop((root, name), None)
+    staged = _STAGED.pop((root, name), None)
+    if new is not None and draft is not None:
+        _DRAFTS[(root, new)] = draft
+    if new is not None and staged is not None:
+        _STAGED[(root, new)] = staged
+
+
 # A structure file's chains, by its path and modification time: reading them loads the file.
 _CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
 

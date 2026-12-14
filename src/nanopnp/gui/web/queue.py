@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from nanopnp.core.errors import EXIT_CASE, EXIT_GATE
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
 
-__all__ = ["Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
+__all__ = ["LOCK", "Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
 
 Status = Literal["waiting", "running", "done", "failed"]
 Cause = Literal["refused", "fault", "dropped"]
@@ -22,6 +23,10 @@ Cause = Literal["refused", "fault", "dropped"]
 _GLYPH = {"waiting": "○", "running": "▶", "done": "✓", "failed": "✕"}
 
 logger = logging.getLogger(__name__)
+
+LOCK = threading.RLock()
+"""Held by each change of a queue, and by each read of the builds it moves: the pump ticks on the
+server's loop while writes add entries and poll builds in worker threads."""
 
 
 def cause_of(exit_code: int) -> Cause:
@@ -71,6 +76,12 @@ class Entry:
     point
         Whether the entry is a sweep's point, which Study's *Runs* lists apart from the study's
         runs, by its label and uncounted.
+    again
+        Queues the entry's work again from the files as they are now, as *Retry* does; None where
+        the work cannot be queued again.
+    cleared
+        Whether *Clear finished* hid the ended entry from the queue's list; Study's *Runs* still
+        lists it.
     """
 
     number: int
@@ -91,6 +102,8 @@ class Entry:
     queued: float = field(default_factory=time.time)
     counted: bool = False
     point: bool = False
+    again: Callable[[], None] | None = field(default=None, repr=False)
+    cleared: bool = False
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
@@ -150,31 +163,36 @@ class Queue:
         after: tuple[Entry, ...] = (),
     ) -> Entry:
         """Append an entry and say so in the log; one with ``start`` waits for :meth:`pump`."""
-        entry = Entry(len(self.entries) + 1, label, status, suite, start, poll, cancel, run, after)
-        self.entries.append(entry)
-        self.say(f"queued {label}", entry)
-        return entry
+        with LOCK:
+            entry = Entry(
+                len(self.entries) + 1, label, status, suite, start, poll, cancel, run, after
+            )
+            self.entries.append(entry)
+            self.say(f"queued {label}", entry)
+            return entry
 
     def set(self, entry: Entry, status: Status, cause: Cause = "fault") -> None:
         """Move an entry to a status and say so in the log; one that ends calls its ``then``.
 
         ``cause`` says why a failed entry ended; it is kept for that status alone.
         """
-        ended = entry.ended
-        entry.status = status
-        entry.cause = cause if status == "failed" else None
-        self.say(f"{status} {entry.label}", entry)
-        if entry.ended and not ended and entry.then is not None:
-            entry.then()
+        with LOCK:
+            ended = entry.ended
+            entry.status = status
+            entry.cause = cause if status == "failed" else None
+            self.say(f"{status} {entry.label}", entry)
+            if entry.ended and not ended and entry.then is not None:
+                entry.then()
 
     def say(self, line: str, entry: Entry | None = None) -> None:
         """Add a line to the log, about ``entry`` where one is given."""
-        now = time.time()
-        self.log.append(line)
-        self.lines.append(Line(now, None if entry is None else entry.number, line))
-        if entry is not None:
-            entry.said = now
-        self.moved += 1
+        with LOCK:
+            now = time.time()
+            self.log.append(line)
+            self.lines.append(Line(now, None if entry is None else entry.number, line))
+            if entry is not None:
+                entry.said = now
+            self.moved += 1
 
     def running(self) -> int:
         """Return how many entries run now."""
@@ -186,9 +204,13 @@ class Queue:
         An entry whose earlier entries in ``after`` have not all ended keeps waiting; the
         entries after it may start. Return the entries started.
         """
+        with LOCK:
+            return self._pump()
+
+    def _pump(self) -> tuple[Entry, ...]:
         started: list[Entry] = []
         free = self.limit - self.running()
-        for entry in self.entries:
+        for entry in list(self.entries):
             if free <= 0:
                 break
             if entry.status != "waiting" or entry.start is None:
@@ -211,29 +233,55 @@ class Queue:
 
     def tick(self) -> None:
         """Read what each running entry has said, then start what the freed slots allow."""
-        for entry in self.entries:
-            if entry.status == "running" and entry.poll is not None:
-                entry.poll()
-        self.pump()
+        with LOCK:
+            for entry in list(self.entries):
+                if entry.status == "running" and entry.poll is not None:
+                    entry.poll()
+            self.pump()
 
     def drop(self, entry: Entry) -> None:
         """End a waiting entry unstarted, or ask a running one to stop."""
-        if entry.status == "waiting":
-            entry.start = None
-            self.set(entry, "failed", "dropped")
-            self.say(f"cancelled {entry.label}", entry)
-        elif entry.status == "running" and entry.cancel is not None:
-            entry.cancel()
+        with LOCK:
+            if entry.status == "waiting":
+                entry.start = None
+                self.set(entry, "failed", "dropped")
+                self.say(f"cancelled {entry.label}", entry)
+            elif entry.status == "running" and entry.cancel is not None:
+                entry.cancel()
 
     def stop(self) -> None:
         """Drop every waiting and running entry, as the server does when it stops."""
-        for entry in self.entries:
-            self.drop(entry)
+        with LOCK:
+            for entry in list(self.entries):
+                self.drop(entry)
+
+    def clear_finished(self) -> None:
+        """Hide every ended entry from the queue's list; the entries themselves are kept."""
+        with LOCK:
+            for entry in self.entries:
+                if entry.ended:
+                    entry.cleared = True
+            self.moved += 1
+
+    def retry(self, entry: Entry) -> None:
+        """Queue a failed entry's work again, as a new entry, from the files as they are now.
+
+        Raises
+        ------
+        InvalidValueError
+            If the entry has not failed, or its work cannot be queued again.
+        """
+        if entry.status != "failed" or entry.again is None:
+            raise InvalidValueError(
+                f"{entry.label} cannot be queued again. Only a failed build or run can."
+            )
+        entry.again()
 
     def status_line(self) -> str:
-        """Return the one line the frame always shows."""
-        if not self.entries:
+        """Return the one line the frame always shows, of the entries not cleared."""
+        listed = [entry for entry in self.entries if not entry.cleared]
+        if not listed:
             return "Queue empty"
-        counts = {name: sum(e.status == name for e in self.entries) for name in _GLYPH}
+        counts = {name: sum(e.status == name for e in listed) for name in _GLYPH}
         shown = [f"{counts[name]} {name}" for name in _GLYPH if counts[name]]
         return "Queue: " + ", ".join(shown)

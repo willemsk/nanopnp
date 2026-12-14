@@ -151,6 +151,11 @@ def queue_run(
         queue, f"{study} run" if upto is None else f"{study} to {upto}", request, study=study
     )
     entry.counted = upto is None
+
+    def again() -> None:
+        queue_run(queue, project, study, threads=threads, upto=upto)
+
+    entry.again = again
     queue.pump()
     return entry
 
@@ -177,6 +182,11 @@ def queue_rebuild(
         rebuild=str(run),
     )
     entry = _queued(queue, f"{study}: solve {run.name[:12]} again", request, study=study)
+
+    def again() -> None:
+        queue_rebuild(queue, project, run, threads=threads, study=study)
+
+    entry.again = again
     queue.pump()
     return entry
 
@@ -256,16 +266,27 @@ def queue_sweep(
         queue.say(f"collected {study} sweep into {directory.relative_to(project.root)}")
 
     total = len(plan.points)
-    for point in plan.points:
-        after = tuple(e for wave, held in earlier.items() if wave < point.wave for e in held)
-        request = _request(project, plan_file, threads=threads, plan=plan_file, index=point.index)
-        label = sweep_label(study, point.index, total)
+
+    def member(index: int, after: tuple[Entry, ...]) -> Entry:
+        request = _request(project, plan_file, threads=threads, plan=plan_file, index=index)
+        label = sweep_label(study, index, total)
         entry = _queued(queue, label, request, after=after, then=gather, study=study)
         entry.point = True
         entries.append(entry)
-        earlier.setdefault(point.wave, []).append(entry)
+
+        def again() -> None:
+            # The point alone, again, over the plan written; the sweep is collected once it ends.
+            member(index, ())
+            queue.pump()
+
+        entry.again = again
+        return entry
+
+    for point in plan.points:
+        after = tuple(e for wave, held in earlier.items() if wave < point.wave for e in held)
+        earlier.setdefault(point.wave, []).append(member(point.index, after))
     queue.pump()
-    return tuple(entries)
+    return tuple(entries[:total])
 
 
 def _silence(band: Band) -> str:

@@ -123,7 +123,8 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
         headers={"Cookie": cookie, "Content-Type": "application/json"},
     )
     written = writing.getresponse()
-    assert written.status == 200 and json.loads(written.read()) == {"value": "touched"}
+    assert written.status == 200
+    assert json.loads(written.read()) == {"value": "touched", "topics": ["studies"]}
     writing.close()
     lines: list[bytes] = []
     while len(lines) < 2:

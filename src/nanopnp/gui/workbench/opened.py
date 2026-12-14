@@ -7,10 +7,12 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Hashable, Iterable
+from pathlib import Path
 
 from nanopnp.api.project import Project
 from nanopnp.core.paths import remember_project
 from nanopnp.gui.web import settings
+from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.states import Workbench, cap_store
 from nanopnp.gui.workbench.events import Events
@@ -33,7 +35,8 @@ Later = Callable[[], Iterable[str] | None]
 class Opened:
     """What the workbench has open; a project opened or created swaps it whole.
 
-    Every read and write of a plugin is handed the project held when it is called.
+    Every read and write of a plugin is handed the project held when it is called. Each project
+    opened keeps its own queue and log, by its folder, for the server's life.
     """
 
     def __init__(self, bench: Workbench) -> None:
@@ -41,6 +44,9 @@ class Opened:
         self.settings = self._settings()
         self._lock = threading.Lock()
         self._later: dict[Hashable, tuple[float, Later]] = {}
+        self.queues: dict[Path, Queue] = (
+            {} if bench.project is None else {bench.project.root: bench.queue}
+        )
 
     @property
     def project(self) -> Project | None:
@@ -58,11 +64,47 @@ class Opened:
         return self.settings
 
     def switch(self, project: Project) -> None:
-        """Hold ``project`` in place of the one open, with the same queue, and remember it."""
-        self.bench = Workbench(project.name, project=project, queue=self.bench.queue)
+        """Hold ``project`` in place of the one open, with its own queue, and remember it.
+
+        A project opened before takes back its queue; the first opened after none takes the
+        queue held without one.
+        """
+        with self._lock:
+            held = self.bench
+            queue = self.queues.get(project.root)
+            if queue is None:
+                queue = held.queue if held.project is None else Queue()
+                self.queues[project.root] = queue
+            self.bench = Workbench(project.name, project=project, queue=queue)
         remember_project(project.root)
         cap_store(project)
         self.reload_settings()
+
+    def every_queue(self) -> tuple[Queue, ...]:
+        """Return each project's queue, the open one's among them."""
+        with self._lock:
+            found = list(self.queues.values())
+            # A queue is compared by its identity: two queues with equal entries are two queues.
+            if all(queue is not self.bench.queue for queue in found):
+                found.append(self.bench.queue)
+            return tuple(found)
+
+    def tick(self, limit: int) -> None:
+        """Move each project's queue on, with ``limit`` entries running at once over them all.
+
+        Each queue may start what the others' running entries leave of the limit; the limits are
+        set again once every queue has moved, for the writes that start entries between ticks.
+        """
+        queues = self.every_queue()
+
+        def share(queue: Queue) -> int:
+            return max(limit - sum(other.running() for other in queues if other is not queue), 0)
+
+        for queue in queues:
+            queue.limit = share(queue)
+            queue.tick()
+        for queue in queues:
+            queue.limit = share(queue)
 
     def later(self, key: Hashable, delay_s: float, call: Later) -> None:
         """Run ``call`` once ``delay_s`` seconds have passed, in place of the call ``key`` held.
@@ -95,19 +137,19 @@ class Opened:
 
 
 async def pump(opened: Opened, events: Events) -> None:
-    """Move the queue on every :data:`PUMP_S`, run the calls due, and name the topics changed.
+    """Move every queue on each :data:`PUMP_S`, run the calls due, and name the topics changed.
 
-    The calls' topics are named as they return, the queue's when the queue or its log moved.
-    Runs on the server's loop until cancelled; a tick that fails is logged and the next one runs.
+    The calls' topics are named as they return, the queue's when the open project's queue or its
+    log moved. Runs on the server's loop until cancelled; a tick that fails is logged and the
+    next one runs.
     """
     seen = opened.bench.queue.moved
     while True:
-        queue = opened.bench.queue
         try:
-            queue.limit = int(str(opened.settings.value("solves_at_once")))
-            queue.tick()
+            opened.tick(int(str(opened.settings.value("solves_at_once"))))
         except Exception:
             logger.exception("the queue's tick failed")
+        queue = opened.bench.queue
         # A call due may resolve a case and start a build: off the loop, as a write runs.
         changed = await asyncio.to_thread(opened.run_due)
         if changed:
