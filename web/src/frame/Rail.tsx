@@ -169,6 +169,8 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
           selectionMode="single"
           // A pointer opens a row on its release over it, not on the press (WCAG 2.5.2).
           shouldSelectOnPressUp
+          // The selection is the frame's, never emptied here: Escape passes on, so it closes the drawer.
+          escapeKeyBehavior="none"
           selectedKeys={selected}
           expandedKeys={keys.filter((key) => !closed.has(key))}
           onExpandedChange={(open) => setClosed(new Set(keys.filter((key) => !open.has(key))))}

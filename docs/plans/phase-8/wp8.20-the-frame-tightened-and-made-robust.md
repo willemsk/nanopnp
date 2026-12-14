@@ -104,6 +104,14 @@ Facts at `bb6a2f2`.
 1.23.0 exports `Modal`, `ModalOverlay` and `Dialog`, which hold and return focus; the drawer renders `Rail` and
 `Properties` with `head`.
 
+> **Outcome — the drawer (item 6).** React Aria's `Tree` keeps Escape to clear its selection (`escapeKeyBehavior`'s
+> default), so Escape from the tree's selected row left the drawer open; `Rail.tsx`'s tree sets it to `none`, as the
+> frame's selection is never emptied there. The drawer's grid names the areas `rail` and `properties`, which the
+> panes' own `grid-area`s take; unnamed, both panes fell into one implicit cell. The drawer draws the panes at
+> `drawnWidths` of the window; closed, the frame still draws both hidden, so their reads go on. Moving the nine
+> warnings' rules surfaced a tenth, `.np-TableCell`'s boxes' `min-width` after `.np-TableStack`'s widths, now before
+> them; no two of the moved rules set one property on one element, so nothing drawn changes.
+
 **D5.**
 - `Palette.tsx:areaOf` puts every unmatched `app:` id, `app:new-study` and `app:changed-only` among them, under
   *Help*; `workbench-api.d.ts:Command` cannot hide one. `gui/web/settings.py:Setting.keywords` exists;

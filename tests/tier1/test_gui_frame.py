@@ -10,7 +10,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -1223,12 +1223,13 @@ REGION_WIDTH = (
 FOOTER = "[data-region='properties'] .np-Footer"
 
 
-def _at_defaults(page: Page, url: str) -> None:
+def _at_defaults(page: Page, url: str, state: Literal["attached", "visible"] = "visible") -> None:
+    # In the drawer's widths the properties are drawn hidden until the drawer opens.
     page.goto(url)
     _ready(page)
     _execute(page, "workspace:reset-layout", {"asked": True})
     _execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
-    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=10_000)
+    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", state=state, timeout=10_000)
 
 
 def _frame_set(page: Page, test: str) -> None:
@@ -1246,10 +1247,12 @@ def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
     rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
     views = page.evaluate(VIEWS_WIDTH)
     buttons = page.evaluate(SUITE_BUTTONS)
+    drawers = page.locator("[data-drawer]").count()
     page.close()
     assert bar == 52
     assert (rail, properties) == (188, 230)
     assert views >= 760
+    assert drawers == 0
     assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
 
 
@@ -1411,3 +1414,68 @@ def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
     page.close()
     assert tone == "error"
     assert actions == ["see", "dismiss-checks"]
+
+
+DRAWER = "[role=dialog][aria-label='Project and properties']"
+IN_DRAWER = f"() => document.activeElement?.closest(`{DRAWER}`) !== null"
+BOX = (
+    "(selector) => { const b = document.querySelector(selector).getBoundingClientRect();"
+    " return {left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width}; }"
+)
+
+
+def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 900, "height": 800})
+    _at_defaults(page, tight.url, "attached")
+    views = page.evaluate(BOX, "[data-region=views]")
+    shut = [page.locator(f"[data-region={name}]").is_visible() for name in ("rail", "properties")]
+    page.locator("[data-drawer]").click()
+    page.wait_for_selector(DRAWER, timeout=10_000)
+    held = [
+        page.locator(f"{DRAWER} [data-region={name}]").count() for name in ("rail", "properties")
+    ]
+    drawer = page.evaluate(BOX, DRAWER)
+    tree, form = (
+        page.evaluate(BOX, f"{DRAWER} [data-region={name}]") for name in ("rail", "properties")
+    )
+    kept = []
+    for _ in range(12):
+        page.keyboard.press("Tab")
+        kept.append(page.evaluate(IN_DRAWER))
+    # The tree would keep Escape to clear its selection; from its selected row Escape still
+    # closes the drawer.
+    page.locator(f"{DRAWER} [role=row][aria-selected=true]").first.focus()
+    page.keyboard.press("Escape")
+    page.wait_for_selector(DRAWER, state="detached", timeout=10_000)
+    back = page.evaluate("() => document.activeElement?.hasAttribute('data-drawer') ?? false")
+    page.close()
+    assert views["width"] == 900 - 52
+    assert shut == [False, False]
+    assert held == [1, 1]
+    assert drawer["left"] < views["right"]
+    assert drawer["right"] > views["left"]
+    assert tree["right"] <= form["left"]
+    assert (tree["width"], form["width"]) == (188, 230)
+    assert all(kept)
+    assert back
+
+
+def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 700, "height": 800})
+    _at_defaults(page, tight.url)
+    boxes = {
+        name: page.evaluate(BOX, f"[data-region={name}]")
+        for name in ("suites", "rail", "properties", "views")
+    }
+    drawers = page.locator("[data-drawer]").count()
+    wide = page.evaluate("() => document.documentElement.scrollWidth")
+    page.close()
+    assert boxes["suites"]["width"] == 700
+    assert boxes["rail"]["top"] >= boxes["suites"]["bottom"]
+    assert boxes["properties"]["top"] >= boxes["rail"]["bottom"]
+    assert boxes["views"]["top"] >= boxes["properties"]["bottom"]
+    assert boxes["views"]["width"] == 700
+    assert drawers == 0
+    assert wide <= 700
