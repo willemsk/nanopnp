@@ -22,6 +22,7 @@ class ViewsSide:
     """The shared views' reads, which hold no project's state."""
 
     def __init__(self, opened: Opened) -> None:
+        """Keep what the workbench has open, as every suite's side does."""
         self.opened = opened
 
     def ruler(

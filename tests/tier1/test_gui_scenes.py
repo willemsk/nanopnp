@@ -268,6 +268,8 @@ def test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_valu
     low, high = float(shown[shown > 0.0].min()), float(shown.max())
     assert (bar["scale"], bar["low"], bar["high"]) == ("log", low, high)
     assert bar["span"] == [math.log10(low), math.log10(high)]
+    # A log scale clips at its low end alone: its high end is the largest value.
+    assert bar["clipped_ends"] == [bool((shown < low).any()), False]
     expected = np.log10(np.maximum(shown, low)).astype(np.float32)
     assert np.array_equal(scene.arrays["field.values"], expected)
     powers = [k for k in range(-30, 30) if low <= 10.0**k <= high]

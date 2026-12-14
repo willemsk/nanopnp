@@ -229,7 +229,10 @@ export class Furniture {
     const box = this.column.getBoundingClientRect();
     let found = box.width;
     // A tick's text stands out of the flow, beside its strip: the column holds it too.
-    for (const tick of this.column.querySelectorAll<HTMLElement>(".np-map-bar-tick-text")) {
+    // A tick's text hidden for crossing another text takes no room.
+    for (const tick of this.column.querySelectorAll<HTMLElement>(
+      ".np-map-bar-tick-text:not(.np-map-bar-tick-hidden)",
+    )) {
       found = Math.max(found, tick.getBoundingClientRect().right - box.left);
     }
     this.column.style.width = width;
@@ -556,7 +559,8 @@ export class Furniture {
       element.dataset.end = which;
       const at = text.indexOf(UNIT_SPACE);
       const number = made("span", "np-map-bar-number");
-      if (bar.clipped) number.append(made("span", "np-map-bar-beyond", beyond));
+      const clipped = bar.clipped_ends[which === "low" ? 0 : 1];
+      if (clipped) number.append(made("span", "np-map-bar-beyond", beyond));
       number.append(at < 0 ? text : text.slice(0, at + 1));
       const words = made("span", "np-map-bar-text");
       words.append(number);
@@ -566,7 +570,7 @@ export class Furniture {
       const box = (which === "low") !== bar.reversed ? "low" : "high";
       element.setAttribute(
         "aria-label",
-        `${bar.clipped ? beyond : ""}${text}: ${box === "low" ? "Colours from" : "Colours to"}`,
+        `${clipped ? beyond : ""}${text}: ${box === "low" ? "Colours from" : "Colours to"}`,
       );
       element.addEventListener("click", () => this.endPressed?.(name, box));
       return element;
