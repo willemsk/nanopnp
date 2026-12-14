@@ -1,0 +1,517 @@
+{
+ "title": "WP8.21 the shared views, second pass",
+ "lede": "The shared views gain the tools the first round lacked: each view has one strip of icon buttons; a map reads out the value under the pointer, measures with a ruler and takes its colours, scale and range from the properties; a plot zooms, pans and shows its axes' ranges; a table sorts and folds; the molecule gains direction buttons and an empty state. They are opened here over the solved test pore, so the panes beside them belong to its suite. One card asks what a colour range typed upside down should do. Write a note first if you have one, then mark each card.",
+ "round": 2,
+ "label": "Round 2, the shared views' tools",
+ "earlier": {
+  "render": "docs/design/views/round-1/shots",
+  "label": "The first round of the shared views"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-equations-light"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast. The equations view changed only by gaining a copy button, which the strip cards judge.",
+  "members": [
+   "frame-cut-table-dark",
+   "frame-electrolyte-dark",
+   "frame-equations-dark",
+   "frame-equations-light",
+   "frame-iv-dark",
+   "frame-map-and-cut-dark",
+   "frame-map-dark",
+   "frame-map-hover-dark",
+   "frame-map-inverted-dark",
+   "frame-map-marks-dark",
+   "frame-map-ruler-dark",
+   "frame-map-sodium-dark",
+   "frame-mesh-dark",
+   "frame-molecule-dark",
+   "frame-molecule-empty-dark",
+   "frame-molecule-top-dark",
+   "frame-outline-dark",
+   "frame-plane-dark",
+   "frame-plot-zoomed-dark",
+   "frame-scales-log-dark",
+   "frame-table-sorted-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "map-whole",
+   "kind": "feel",
+   "shot": "frame-map-marks-light",
+   "title": "The map view",
+   "question": "With its strip of icons, its marks and its colour bar in a narrower column, does the map view read clearly as a whole?",
+   "hint": "The tree and the properties at the left belong to the test pore's suite.",
+   "stands_for": [
+    "frame-map-light",
+    "frame-map-marks-light",
+    "frame-map-sodium-light",
+    "frame-plane-light",
+    "frame-mesh-light",
+    "frame-outline-light"
+   ],
+   "record": "D4, D9; WB-24, WB-26; ledger 4.6-4, 4.6-5.",
+   "file": "shots/frame-map-marks-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-map-light",
+    "frame-map-marks-light",
+    "frame-map-sodium-light",
+    "frame-mesh-light",
+    "frame-outline-light",
+    "frame-plane-light"
+   ]
+  },
+  {
+   "id": "map-strip",
+   "kind": "detail",
+   "shot": "frame-map-marks-light",
+   "region": [
+    497,
+    86,
+    334,
+    32
+   ],
+   "before": {
+    "shot": "frame-map-marks-light",
+    "region": [
+     623,
+     86,
+     620,
+     32
+    ],
+    "crop": [
+     611,
+     74,
+     644,
+     56
+    ],
+    "file": "cards/map-strip-before.png"
+   },
+   "title": "The map's tools",
+   "question": "The map's row of text buttons became one strip of icons, each named on hover: can you still tell the tools apart?",
+   "hint": "From the left: pan, probe, cut, ruler, move, clear marks, zoom in, zoom out, fit, link, save picture.",
+   "record": "D2, D5, D9, D10; WB-06, WB-105; ledger 4.3-4, 4.6-12, 4.6-13.",
+   "file": "shots/frame-map-marks-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    485,
+    74,
+    358,
+    56
+   ],
+   "after": "cards/map-strip-after.png",
+   "where": "cards/map-strip-where.png",
+   "members": [
+    "frame-map-marks-light"
+   ]
+  },
+  {
+   "id": "map-hover",
+   "kind": "detail",
+   "shot": "frame-map-hover-light",
+   "region": [
+    493,
+    121,
+    940,
+    728
+   ],
+   "title": "The value under the pointer",
+   "question": "Below the map, the line gives r, z and the value at the pointer as it moves: is it easy to find and read?",
+   "hint": "The pointer stood near r = 6 nm, z = 0.7 nm; the picture does not draw it.",
+   "record": "D1; RUL-P8.4-12; C3 extended to the hover.",
+   "file": "shots/frame-map-hover-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    109,
+    959,
+    752
+   ],
+   "after": "cards/map-hover-after.png",
+   "where": "cards/map-hover-where.png",
+   "members": [
+    "frame-map-hover-light"
+   ]
+  },
+  {
+   "id": "map-ruler",
+   "kind": "detail",
+   "shot": "frame-map-ruler-light",
+   "region": [
+    493,
+    380,
+    620,
+    470
+   ],
+   "title": "The ruler",
+   "question": "The ruler joins two points on the map and its distances show below the map: is the drawn ruler easy enough to see?",
+   "hint": "A short ruler of 0.5 nm, near the middle of the picture.",
+   "record": "D2; RUL-P8.4-12.",
+   "file": "shots/frame-map-ruler-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    368,
+    644,
+    494
+   ],
+   "after": "cards/map-ruler-after.png",
+   "where": "cards/map-ruler-where.png",
+   "members": [
+    "frame-map-ruler-light"
+   ]
+  },
+  {
+   "id": "bar-section",
+   "kind": "detail",
+   "shot": "frame-map-hover-light",
+   "region": [
+    244,
+    205,
+    232,
+    310
+   ],
+   "before": {
+    "shot": "frame-map-marks-light",
+    "region": [
+     320,
+     280,
+     282,
+     270
+    ],
+    "crop": [
+     308,
+     268,
+     306,
+     294
+    ],
+    "file": "cards/bar-section-before.png"
+   },
+   "title": "A colour bar's settings",
+   "question": "Each colour bar now has its own section in the properties, with its colour map, its scale and its range: is the section clear?",
+   "record": "D3; REV-8.07-1; WB-111; RUL-8.21-2; ledger 4.6-3, 5-7.",
+   "hint": "The pane is narrow: the range's boxes cut their numbers off (-49.969 shows as -49.96) and the colour map's name is shortened.",
+   "file": "shots/frame-map-hover-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    193,
+    256,
+    334
+   ],
+   "after": "cards/bar-section-after.png",
+   "where": "cards/bar-section-where.png",
+   "members": [
+    "frame-map-hover-light"
+   ]
+  },
+  {
+   "id": "log-scale",
+   "kind": "detail",
+   "shot": "frame-scales-log-light",
+   "region": [
+    500,
+    121,
+    933,
+    710
+   ],
+   "title": "A bar on a log scale",
+   "question": "The upper bar is on a log scale, with a tick at each power of ten, beside a linear one: do both read correctly at a glance?",
+   "hint": "A test map of cells over a grid, each with its own bar.",
+   "record": "D3; WB-111.",
+   "file": "shots/frame-scales-log-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    488,
+    109,
+    952,
+    734
+   ],
+   "after": "cards/log-scale-after.png",
+   "where": "cards/log-scale-where.png",
+   "members": [
+    "frame-scales-log-light"
+   ]
+  },
+  {
+   "id": "range-inverted",
+   "kind": "detail",
+   "shot": "frame-map-inverted-light",
+   "region": [
+    244,
+    121,
+    1190,
+    700
+   ],
+   "title": "A colour range typed upside down",
+   "question": "Colours from was typed above Colours to: the bar turns upside down and the whole map draws in one colour, with no warning. Should such a range be kept as typed, refused, or have its ends swapped?",
+   "hint": "Keep means as shown here; write which you prefer in the note if you mark change.",
+   "verdicts": [
+    "keep",
+    "refuse",
+    "swap",
+    "change"
+   ],
+   "record": "Item 12's walk: an inverted colour range taken as typed (docs/design/audit/wp8.21-criteria.md); WB-111 is silent on it.",
+   "file": "shots/frame-map-inverted-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    109,
+    1208,
+    724
+   ],
+   "after": "cards/range-inverted-after.png",
+   "where": "cards/range-inverted-where.png",
+   "members": [
+    "frame-map-inverted-light"
+   ]
+  },
+  {
+   "id": "saved-map",
+   "kind": "detail",
+   "shot": "saved-map-beside-light",
+   "region": [
+    0,
+    0,
+    1896,
+    741
+   ],
+   "pad": 0,
+   "title": "A map saved as a picture",
+   "question": "Left, the map on screen; right, the picture its save button writes. Is the saved picture faithful enough to use?",
+   "hint": "The saved picture is drawn on white at twice the screen's pixels and is shown here scaled down to the same size.",
+   "record": "D10; WB-112; RUL-8.21-3; the plan's In brief on a saved map picture.",
+   "file": "shots/saved-map-beside-light.png",
+   "size": [
+    1896,
+    741
+   ],
+   "crop": [
+    0,
+    0,
+    1896,
+    741
+   ],
+   "after": "cards/saved-map-after.png",
+   "where": "cards/saved-map-where.png",
+   "members": [
+    "saved-map-beside-light"
+   ]
+  },
+  {
+   "id": "plot-zoom",
+   "kind": "detail",
+   "shot": "frame-plot-zoomed-light",
+   "region": [
+    244,
+    80,
+    1190,
+    760
+   ],
+   "title": "A plot zoomed",
+   "question": "Zoomed in twice, the plot keeps its range, and each axis's range shows in the properties where you can type it: is that clear?",
+   "hint": "Ignore the tooltip left over from the last click.",
+   "record": "D6; WB-85; REV-8.06-2; RUL-8.21-1; ledger 2-7, 4.6-10.",
+   "file": "shots/frame-plot-zoomed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    68,
+    1208,
+    784
+   ],
+   "after": "cards/plot-zoom-after.png",
+   "where": "cards/plot-zoom-where.png",
+   "members": [
+    "frame-plot-zoomed-light"
+   ]
+  },
+  {
+   "id": "plot-strip",
+   "kind": "detail",
+   "shot": "frame-map-and-cut-light",
+   "region": [
+    974,
+    86,
+    324,
+    32
+   ],
+   "title": "The plot's tools",
+   "question": "The plot's strip holds box zoom, pan, zoom in, zoom out and fit, then the table, then copy as CSV, copy as LaTeX, save as PNG and save as SVG. Are the table and copy-as-CSV icons easy enough to tell apart?",
+   "hint": "The table is the first icon after the first gap; copy as CSV is the first after the second.",
+   "stands_for": [
+    "frame-map-and-cut-light",
+    "frame-cut-table-light",
+    "frame-electrolyte-light",
+    "frame-iv-light"
+   ],
+   "record": "D6, D9, D10; WB-26.",
+   "file": "shots/frame-map-and-cut-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    962,
+    74,
+    348,
+    56
+   ],
+   "after": "cards/plot-strip-after.png",
+   "where": "cards/plot-strip-where.png",
+   "members": [
+    "frame-cut-table-light",
+    "frame-electrolyte-light",
+    "frame-iv-light",
+    "frame-map-and-cut-light"
+   ]
+  },
+  {
+   "id": "table",
+   "kind": "detail",
+   "shot": "frame-table-sorted-light",
+   "region": [
+    493,
+    128,
+    480,
+    395
+   ],
+   "title": "A table sorted and folded",
+   "question": "Sorted by its Order column within each group, with the second group folded: are the sort arrow and the fold easy to see?",
+   "record": "D7; WB-106; RUL-P8.4-8; ledger 4.6-11.",
+   "file": "shots/frame-table-sorted-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    481,
+    116,
+    504,
+    419
+   ],
+   "after": "cards/table-after.png",
+   "where": "cards/table-where.png",
+   "members": [
+    "frame-table-sorted-light"
+   ]
+  },
+  {
+   "id": "molecule-strip",
+   "kind": "detail",
+   "shot": "frame-molecule-light",
+   "region": [
+    497,
+    86,
+    545,
+    34
+   ],
+   "before": {
+    "shot": "frame-molecule-light",
+    "region": [
+     623,
+     86,
+     530,
+     32
+    ],
+    "crop": [
+     611,
+     74,
+     554,
+     56
+    ],
+    "file": "cards/molecule-strip-before.png"
+   },
+   "title": "The molecule's tools",
+   "question": "The molecule's strip holds the turns and zooms, then front, top, bottom, orthographic, focus on the picked atom, link and save picture: can you tell them apart?",
+   "hint": "Each is named on hover; the eye is the front view.",
+   "stands_for": [
+    "frame-molecule-light",
+    "frame-molecule-top-light"
+   ],
+   "record": "D8, D9, D10; criterion 16; ledger 4.6-8, 4.6-9.",
+   "file": "shots/frame-molecule-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    485,
+    74,
+    569,
+    58
+   ],
+   "after": "cards/molecule-strip-after.png",
+   "where": "cards/molecule-strip-where.png",
+   "members": [
+    "frame-molecule-light",
+    "frame-molecule-top-light"
+   ]
+  },
+  {
+   "id": "molecule-empty",
+   "kind": "detail",
+   "shot": "frame-molecule-empty-light",
+   "region": [
+    485,
+    80,
+    950,
+    760
+   ],
+   "title": "The molecule with no structure",
+   "question": "With no structure yet, the view says where to choose one and its tools are dimmed: is that what a new user should see?",
+   "record": "D8.",
+   "file": "shots/frame-molecule-empty-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    473,
+    68,
+    967,
+    784
+   ],
+   "after": "cards/molecule-empty-after.png",
+   "where": "cards/molecule-empty-where.png",
+   "members": [
+    "frame-molecule-empty-light"
+   ]
+  }
+ ],
+ "total": 41
+}
