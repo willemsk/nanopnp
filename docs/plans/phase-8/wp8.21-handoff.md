@@ -1,45 +1,35 @@
 # WP8.21 hand-off
 
-**Step:** plan, drafted: the survey, the grounding and the drafted `### Decisions` are in
-[the plan](wp8.21-the-shared-views-second-pass.md); the author's three decisions (D3, D6, D10) are put in one
-round and await answers. The sections after `### Grounding` are not yet written.
+**Step:** plan, finished: the author's three answers recorded, the plan written and self-checked, the specification
+amended. The plan's pull request is not yet open: its title and body are in `<git common dir>/np-pr-title` and
+`<git common dir>/np-pr.md` for the main session to open after the land.
 
 **Done:**
-- `06fab9c docs: WP8.21 plan draft`: the plan's title, status, Execution brief, twelve Decisions and their Grounding at
-  `783f39a`.
-- `docs: WP8.21 hand-off, plan draft`: this note.
+- `06fab9c docs: WP8.21 plan draft` and `1c081e8 docs: WP8.21 hand-off, plan draft`, landed at `f1dca57`.
+- `57c3b24 docs: WP8.21 implementation plan`: the plan's In brief, Implementation details, fourteen work items,
+  Verification, Out of scope and Open questions; D3, D6 and D10 ruled; the ruling record
+  `specification/history/wp8.21-the-shared-views-second-pass.md` with its `.holds.yaml`; WB-85, WB-111 and WB-112;
+  VER-103 (q) to (x) and its Appendix A line; VER-102 (s); the Phase 8 plan's entry and criterion 8, the replaced
+  text in `phase-8-record.md`; `current.md`.
+- `docs: WP8.21 hand-off, plan finish`: this note.
 
 **Measured:**
-- The draft: about 1,690 words; the Decisions table 805, the Grounding about 720.
-- WP8.20, the comparable package: 1 session, 8.0 agent hours, 8 touches (`.claude/measures/`, its last line).
+- The plan: 3,349 words (cap 3,850); 1,648 outside the Grounding and Implementation details (cap 1,650); the
+  Implementation details 952 (cap 1,100); the In brief 261 (cap 275).
+- `current.md`: 386 words, its In brief 159.
+- `uv run .claude/scripts/decisions.py --check`: exit 0.
 
 **Decided:**
-- The author chose Opus 5.5 at `xhigh` for planning and "Lanes where they pay".
-- Lanes, drafted from estimates in minutes: serial items 1 to 3 (the scenes and `plot/data.py` 90, the suites'
-  reads and `views/ruler` 60, the shared strip, icons and camera store 30); lane A the map (210); lane B the plot
-  (90), the tables with `FormTable.tsx` (60) and the molecule with the equations (90); after the join, the measures
-  (75), the records (30) and the digest (45). Serial 780, lanes 585: 195 saved, exactly a quarter, so the split
-  stands only if the drafted items hold these sizes. `icons.ts`, `chrome.ts`, `views.css`, both `.d.ts` files and
-  the gallery belong to the serial items; lane A writes `map/*` and `test_gui_views_map.py`, lane B `plot/*`,
-  `table/*`, `molecule/*`, `equations/*`, `FormTable.tsx`, `frame.css`, `test_gui_views_others.py` and
-  `test_gui_frame.py`.
-- A map's PNG is painted on a 2D canvas: the vtk.js drawing in the light look, then the furniture painted by a new
-  `Furniture.paint`, as the furniture is HTML and SVG that no canvas capture holds.
-- A plot keeps each panel's range in `workbench.state`, passed as the axes' `range` over the scene's, so a read
-  keeps the zoom without relying on Plotly's `uirevision`.
-- The scene interface's additions (`MapHead.values`, `Bar` scale, coordinate range and ticks, per-bar read
-  parameters, `TableScene.values`, `Row.group`, `MoleculeScene.framing`, `axis`, `empty`) are version 0 breaks
-  for the changelog; the gallery's `field` moves from `palette`, `low`, `high` to the per-bar parameters.
-- Amendments expected with the plan, as WP8.20 made them: VER-103's new letters; WB-85 as answered; a new WB row
-  for the views' tools (hover, ruler, scales, link, copy and save, the molecule's directions); the phase plan's
-  criterion 8 naming the hover.
+- The author answered every question with its recommendation: RUL-8.21-1 (a drag draws a zoom box), RUL-8.21-2
+  (properties pane, the bar's ends as buttons), RUL-8.21-3 (where each has content, plus SVG).
+- The finish ran on Opus 5.5 at `xhigh`, the draft helper resumed (RUL-p808-2).
+- The lanes stand: 780 minutes serial and 585 in lanes, 195 saved, exactly a quarter (RUL-p722-2's floor).
+- A view's bar end reaches its box through a new hidden host command, `app:show-property`, built in serial item 3,
+  because no plugin can focus a view's property today.
 
-**Open:** the round's three questions, as handed back:
-- "How should you zoom and pan a plot?"
-- "Where should you set a map's colour scale?"
-- "What should each view's copy and save buttons give?"
+**Open:** none.
 
-**Next:** record the answers as RUL-8.21-1 to RUL-8.21-3 in `specification/history/wp8.21-the-shared-views-second-pass.md`
-with its `.holds.yaml` (`.claude/skills/np-plan/rulings.md`), update D3, D6 and D10's rows and the plan's Status line,
-then write the remaining sections by `.claude/skills/np-plan/write.md`, starting with `## In brief`
-(`.claude/workflow/in-brief.md`) in `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`.
+**Next:** the main session lands, opens the plan's pull request with `gh api repos/{owner}/{repo}/pulls -f
+title="$(cat <git common dir>/np-pr-title)" -f head=<the branch> -f base=main -F body=@<git common dir>/np-pr.md`, and
+runs the fresh-context review of the plan on its landed head (`.claude/skills/np-plan/review.md`, step 2;
+RUL-p855-1), reporting only; a fresh `np-planner` fixes any findings from step 3.
