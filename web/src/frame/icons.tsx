@@ -1,7 +1,7 @@
 // The frame's icons: Lucide's (ISC; lucide-static, pinned in web/), one per suite, each the icon of its items'
 // kind too, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a
-// tree's chevron, a pane's menu and the drawer's button, drawn in the text's colour and hidden from assistive
-// technology: the button that holds one is named by its label. Only the icons named here are bundled.
+// tree's chevron, a pane's and an area's menu and the drawer's button, drawn in the text's colour and hidden from
+// assistive technology: the button that holds one is named by its label. Only the icons named here are bundled.
 
 import {
   Atom,
@@ -56,23 +56,29 @@ export const CONTROL_ICONS: Record<string, string> = {
   down: ChevronDown,
 };
 
+/** A suite's, a kind's or a control's icon as an element, `size` pixels square; null for a name not listed. */
+export function iconNode(name: string, size: number): Element | null {
+  const source = SUITE_ICONS[name] ?? CONTROL_ICONS[name];
+  if (source === undefined) return null;
+  // Lucide's source is laid out on lines: the spaces between its tags would join the text around the icon.
+  const parsed = new DOMParser().parseFromString(
+    source.replace(/>\s+</g, "><").trim(),
+    "image/svg+xml",
+  ).documentElement;
+  const svg = document.importNode(parsed, true);
+  svg.setAttribute("width", String(size));
+  svg.setAttribute("height", String(size));
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  return svg;
+}
+
 /** A suite's, a kind's or a control's icon, `size` pixels square. */
 export function Icon({ name, size, className }: { name: string; size: number; className?: string }) {
   const at = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
-    const source = SUITE_ICONS[name] ?? CONTROL_ICONS[name];
-    if (!at.current || source === undefined) return;
-    // Lucide's source is laid out on lines: the spaces between its tags would join the text around the icon.
-    const parsed = new DOMParser().parseFromString(
-      source.replace(/>\s+</g, "><").trim(),
-      "image/svg+xml",
-    ).documentElement;
-    const svg = document.importNode(parsed, true);
-    svg.setAttribute("width", String(size));
-    svg.setAttribute("height", String(size));
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    at.current.replaceChildren(svg);
+    const svg = iconNode(name, size);
+    if (at.current && svg) at.current.replaceChildren(svg);
   }, [name, size]);
   return <span ref={at} className={className ?? "np-Icon"} aria-hidden="true" data-icon={name} />;
 }

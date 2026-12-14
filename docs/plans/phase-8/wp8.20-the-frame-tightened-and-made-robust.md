@@ -159,6 +159,14 @@ Facts at `bb6a2f2`.
   bar. `tsc` accepts `super.currentIndex` in a subclass; a drag carries `lm-mod-dragging`.
 - `commands.ts:WORKSPACE` holds only split, move, grow, shrink, reset.
 
+> **Outcome — the dock (item 7).** `PressedTabBar` holds a tab's change only while Lumino handles the
+> `pointerdown`, so code that sets the tab during a press is not held; Escape drops the held change, and so does
+> `releaseMouse`, which the dock calls when a tab is dragged out of the bar. While an area is maximised the project
+> file keeps the whole arrangement, with the maximised area's views grafted in place, so a reload brings back every
+> area; nothing waits to be saved. The area menu's button, *Arrange this area*, is a stop of each area after its tab.
+> *Close the other views* closes the area's others, as an editor's tab menu does. The fixture's `panes:open` takes
+> an `item`, so (q)'s labels run on the fixture: Study's *Case* view counts as the study's item.
+
 **D9.** `platform/server.ts:listen` opens one `EventSource`, handling `changed` alone; `server.on` keeps each topic's
 listeners. An `EventSource` whose response ends reconnects after its `retry:` time; one refused by an HTTP status
 closes. Playwright's `page.route` sees only later requests.

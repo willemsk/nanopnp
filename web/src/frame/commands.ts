@@ -381,6 +381,32 @@ const WORKSPACE: Command[] = [
     group: "workspace",
     run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
   },
+  {
+    id: "workspace:close-view",
+    label: "Close the view",
+    group: "workspace",
+    keys: ["Accel Alt W"],
+    run: () => refuse(workspace.closeActive(), "no view is active"),
+  },
+  {
+    id: "workspace:next-group",
+    label: "Go to the next area",
+    group: "workspace",
+    keys: ["Accel Alt G"],
+    run: () => refuse(workspace.nextGroup(), "the workspace has one area"),
+  },
+  {
+    id: "workspace:maximise",
+    label: "Maximise the area, or restore the areas",
+    group: "workspace",
+    run: () => refuse(workspace.maximise(), "the workspace has one area"),
+  },
+  {
+    id: "workspace:close-others",
+    label: "Close the other views of the area",
+    group: "workspace",
+    run: () => refuse(workspace.closeOthers(), "the active view is alone in its area"),
+  },
   ...(
     [
       ["grow", 1],

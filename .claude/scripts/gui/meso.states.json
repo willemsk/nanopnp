@@ -885,13 +885,13 @@
         "[data-tool-row=\"continuum/pore#meso:density\"]"
       ],
       "activate": [
-        ".lm-TabBar-tab:has-text(\"Structure, pore\")",
+        ".lm-TabBar-tab[title=\"Structure, pore\"]",
         {
           "wait": 300
         }
       ],
       "hide": [
-        ".lm-TabBar-tab:has-text(\"Residues, pore\")",
+        ".lm-TabBar-tab[title=\"Residues, pore\"]",
         {
           "wait": 300
         }
