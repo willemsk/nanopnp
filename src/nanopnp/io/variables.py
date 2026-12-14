@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -11,7 +12,7 @@ from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.quantities import UNITS
 from nanopnp.io.case import CaseValidationError, FieldType, FieldValue, said
 from nanopnp.io.case_paths import (
@@ -58,6 +59,7 @@ __all__ = [
     "known_unit",
     "numeric_paths",
     "resolve",
+    "typed_number",
     "unit_symbol",
 ]
 
@@ -310,6 +312,65 @@ def unit_symbol(unit: str) -> str:
     below = [written(name, -int(power)) for name, power in items if power < 0]
     top = "·".join(above) or "1"
     return top if not below else f"{top}/{'·'.join(below)}"
+
+
+# A number as a person types it, then its unit, if any: ``1e-6``, ``100 mM``, ``.5 Å``.
+_TYPED = re.compile(r"^([+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?)\s*(.*)$")
+
+
+def typed_number(text: str, path: str | None = None) -> Fraction | int | None:
+    """Return a number typed with an optional unit, read exactly in ``path``'s unit.
+
+    An empty text is None. Without ``path`` the number is a pure one. An integer field's number
+    is an ``int``; any other is a ``Fraction``, which a caller stores as a float.
+
+    Raises
+    ------
+    UnknownNameError
+        If the text is no number, its unit is unknown, or ``path`` is no numeric case path.
+    InvalidValueError
+        If the unit is of another dimension than the field's, or an integer field is given a
+        fraction.
+    """
+    written = text.strip()
+    if not written:
+        return None
+    paths = () if path is None else (path,)
+    found = _TYPED.match(written)
+    if found is None:
+        raise UnknownNameError(
+            f"{written} is not a number. Write a number, and its unit if it has one, as 1e-6 or "
+            "100 mM.",
+            case_paths=paths,
+        )
+    number, unit = Fraction(found.group(1)), found.group(4).strip()
+    kind: Literal["int", "float"] = "float"
+    target = _DIMENSIONLESS
+    if path is not None:
+        parts = path.split(".")
+        leaf = _numeric_leaf(parts)
+        if leaf is None:
+            raise UnknownNameError(f"{path} is not a number of a case.", case_paths=paths)
+        generic, kind, _ = leaf
+        target = _site_unit(parts, generic)
+    if unit:
+        if not known_unit(unit):
+            raise UnknownNameError(
+                f"{unit} is not a unit that the units library knows. Write another unit.",
+                case_paths=paths,
+            )
+        try:
+            converted = quantity(number, unit).to(registry().parse_units(target)).magnitude
+        except Exception:  # pint raises several types, and its DimensionalityError among them
+            symbol = unit_symbol(target)
+            wanted = f"in {symbol}" if symbol else "a pure number"
+            raise InvalidValueError(f"{written} is not {wanted}.", case_paths=paths) from None
+        number = Fraction(converted)
+    if kind == "int":
+        if number.denominator != 1:
+            raise InvalidValueError(f"{written} is not a whole number.", case_paths=paths)
+        return int(number)
+    return number
 
 
 def _check_unit(unit: str, where: _Where) -> None:
