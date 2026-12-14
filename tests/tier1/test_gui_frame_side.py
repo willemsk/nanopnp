@@ -140,6 +140,8 @@ def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(
 
     monkeypatch.setattr(frame, "_problems", counting("problems", frame._problems))
     monkeypatch.setattr(frame, "listed_changes", counting("changes", frame.listed_changes))
+    now = [0.0]
+    monkeypatch.setattr(frame, "_clock", lambda: now[0])
     events = Events()
     side = FrameSide(opened, _idle, events)
     project = opened.project
@@ -163,6 +165,14 @@ def test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once(
     path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     side.problems(_context(opened))
     assert calls["problems"] == 3, "a file changed with no event is read again"
+    # A file the stamps do not cover, such as a structure under `inputs/` replaced before a page
+    # reload, is read again once the kept answer is a few seconds old.
+    now[0] += frame._KEPT_S / 2
+    side.problems(_context(opened))
+    assert calls["problems"] == 3, "kept within its window"
+    now[0] += frame._KEPT_S
+    side.problems(_context(opened))
+    assert calls["problems"] == 4, "no event and no file changed: worked out again after its window"
 
 
 def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_its_rung(
