@@ -287,7 +287,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
   `test_gui_continuum_side.py`, `test_gui_physics_side.py`, `test_gui_frame.py` and the land's push gate pass.
   **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. `ActivityBar.tsx`, `App.tsx`, `PaneHead.tsx`, `Properties.tsx`, `store.ts`, `commands.ts`, `frame.css`,
+- [x] 5. `ActivityBar.tsx`, `App.tsx`, `PaneHead.tsx`, `Properties.tsx`, `store.ts`, `commands.ts`, `frame.css`,
   `io/project.py` (D1 to D3); done when `test_gui_frame.py`'s (q) and the suites' browser tests,
   `test_gui_{physics,continuum,molecular,meso,study}.py`, pass. **Executor:** main
 - [ ] 6. `App.tsx`, `ActivityBar.tsx`, `frame.css` (D1, D4); done when `test_gui_frame.py`'s (q) passes and
