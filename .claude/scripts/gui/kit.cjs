@@ -14,10 +14,11 @@
 // regions. K5: two pages of one context keep their own selection and view over a reload, send no
 // request for 10 s, and both turn `coarse` solved on `/api/dev/finish`. K6: a split each way, a tab
 // moved, a separator dragged 64 px, a reload: each group's box within 2 px. K11: the dock's tabs,
-// panels, separators and close controls, and a separator moved by its keys. C3: a probe placed by
-// command at each of `--points` (exact.py points); `c3` holds what the page shows. P1: the molecule
-// drawn, split right, moved to the next group, hidden, shown. P3: the volume with the map and the
-// molecule open, moved, hidden, shown and played; the page's WebGL contexts counted.
+// panels, separators (a toolbar's own aside) and close controls, and a separator moved by its keys.
+// C3: a probe placed by command at each of `--points` (exact.py points); `c3` holds what the page
+// shows. P1: the molecule drawn, split right, moved to the next group, hidden, shown. P3: the
+// volume with the map and the molecule open, moved, hidden, shown and played; the page's WebGL
+// contexts counted.
 // failcheck: three plugins that cannot load beside the five (K10): each refused and named, a map
 // opens, no page error; and K1 and K2's seventh state, the refused plugin listed.
 // --shots <dir> writes a PNG of each of K1's states in each theme, `trial-<state>-<theme>.png`, and
@@ -392,7 +393,8 @@ function dockAria(region = '[data-region="workspace"]') {
       return panel && panel.getAttribute("role") === "tabpanel" && tab.id && ids(panel, "aria-labelledby").includes(tab.id);
     }),
   );
-  const separators = [...root.querySelectorAll('[role="separator"]')].filter((el) => el.offsetParent !== null);
+  // A toolbar's separator is a static rule between its groups of tools, not a splitter (WAI-ARIA 1.2's separator).
+  const separators = [...root.querySelectorAll('[role="separator"]')].filter((el) => el.offsetParent !== null && !el.closest('[role="toolbar"]'));
   const goodSeparators = separators.filter((el) => el.tabIndex >= 0 && el.hasAttribute("aria-valuenow") && el.hasAttribute("aria-orientation") && (el.getAttribute("aria-label") || el.getAttribute("aria-labelledby")));
   const closes = tabs.flatMap((tab) => [...tab.querySelectorAll('[class*="lose"], [aria-label^="Close"], [title^="Close"]')]);
   const goodCloses = closes.filter((el) => {
