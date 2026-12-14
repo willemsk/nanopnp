@@ -4,7 +4,10 @@
 
 import { ICONS, type IconName } from "./icons";
 
-/** One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its tooltip. */
+/**
+ * One tool of a view's strip. `pressed` makes it a toggle; `keys` is the key named in its tooltip; `disabled` draws it
+ * disabled until the strip's `able` enables it, as *Move* with nothing chosen. `separator` stands a rule before it.
+ */
 export interface StripTool {
   id: string;
   label: string;
@@ -14,7 +17,10 @@ export interface StripTool {
   /** What the tool does, beyond its label, said in its tooltip. */
   hint?: string;
   pressed?: boolean;
-  run(): void;
+  disabled?: boolean;
+  separator?: boolean;
+  /** Runs the tool; `button` is the strip's button, where a copy says *Copied* beside it. */
+  run(button: HTMLButtonElement): void;
 }
 
 // The tooltip: one for the page, shown after a rest on a tool or at once on the keyboard's focus,
@@ -87,19 +93,36 @@ function iconOf(name: IconName): SVGElement {
   return svg;
 }
 
+/** A view's strip, as `strip` returns it. */
+export interface Strip {
+  element: HTMLElement;
+  /** Draw the tool `id` pressed or not. */
+  set(id: string, pressed: boolean): void;
+  /** Disable every tool, as a view with nothing to act on does, or enable those not disabled on their own. */
+  enable(on: boolean): void;
+  /** Enable or disable the tool `id` on its own, as *Move* while something is chosen and while nothing is. */
+  able(id: string, on: boolean): void;
+}
+
 /**
- * The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End. `enable`
- * disables every tool, as a view with nothing to act on does, and enables them again.
+ * The strip: a toolbar of the view's tools, the focus moved by the arrow keys, Home and End, skipping a disabled
+ * tool. `enable` disables every tool, as a view with nothing to act on does, and enables them again.
  */
-export function strip(
-  title: string,
-  tools: StripTool[],
-): { element: HTMLElement; set(id: string, pressed: boolean): void; enable(on: boolean): void } {
+export function strip(title: string, tools: StripTool[]): Strip {
   const element = document.createElement("div");
   element.className = "np-views-strip";
   element.setAttribute("role", "toolbar");
   element.setAttribute("aria-label", title);
+  const off = new Set(tools.filter((tool) => tool.disabled).map((tool) => tool.id));
+  let all = true;
   const buttons = tools.map((tool, index) => {
+    if (tool.separator) {
+      const rule = document.createElement("span");
+      rule.className = "np-views-separator";
+      rule.setAttribute("role", "separator");
+      rule.setAttribute("aria-orientation", "vertical");
+      element.append(rule);
+    }
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.tool = tool.id;
@@ -113,8 +136,9 @@ export function strip(
     const said = `${tool.label}${tool.keys ? ` (${tool.keys})` : ""}${tool.hint ? `: ${tool.hint}` : ""}`;
     button.dataset.tip = said;
     if (tool.pressed !== undefined) button.setAttribute("aria-pressed", String(tool.pressed));
+    button.disabled = off.has(tool.id);
     button.tabIndex = index === 0 ? 0 : -1;
-    button.addEventListener("click", () => tool.run());
+    button.addEventListener("click", () => tool.run(button));
     button.addEventListener("pointerenter", () => showTip(button, said, SHOW_MS));
     button.addEventListener("pointerleave", () => hideTip());
     button.addEventListener("focus", () => {
@@ -131,24 +155,36 @@ export function strip(
       event.stopPropagation();
       return;
     }
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const live = buttons.filter((each) => !each.disabled);
+    const at = live.indexOf(document.activeElement as HTMLButtonElement);
     if (at < 0) return;
     const to =
       event.key === "ArrowRight"
-        ? (at + 1) % buttons.length
+        ? (at + 1) % live.length
         : event.key === "ArrowLeft"
-          ? (at - 1 + buttons.length) % buttons.length
+          ? (at - 1 + live.length) % live.length
           : event.key === "Home"
             ? 0
             : event.key === "End"
-              ? buttons.length - 1
+              ? live.length - 1
               : -1;
     if (to < 0) return;
     event.preventDefault();
-    buttons[at].tabIndex = -1;
-    buttons[to].tabIndex = 0;
-    buttons[to].focus();
+    for (const button of buttons) button.tabIndex = -1;
+    live[to].tabIndex = 0;
+    live[to].focus();
   });
+  // The tab stop stays on a tool that can take the focus.
+  const settle = (): void => {
+    if (buttons.some((each) => each.tabIndex === 0 && !each.disabled)) return;
+    for (const button of buttons) button.tabIndex = -1;
+    const first = buttons.find((each) => !each.disabled) ?? buttons[0];
+    if (first !== undefined) first.tabIndex = 0;
+  };
+  const draw = (): void => {
+    for (const button of buttons) button.disabled = !all || off.has(button.dataset.tool ?? "");
+    settle();
+  };
   return {
     element,
     set(id, pressed) {
@@ -156,7 +192,13 @@ export function strip(
       button?.setAttribute("aria-pressed", String(pressed));
     },
     enable(on) {
-      for (const button of buttons) button.disabled = !on;
+      all = on;
+      draw();
+    },
+    able(id, on) {
+      if (on) off.delete(id);
+      else off.add(id);
+      draw();
     },
   };
 }
@@ -166,6 +208,110 @@ const COPIED_MS = 2000;
 
 /** What a copy button says where the browser does not let the page copy. */
 const NOT_COPIED = "The browser did not let the page copy. Select the text and copy it.";
+
+// Each button's own tooltip, put back once it has said *Copied* for a while.
+const saying = new WeakMap<HTMLElement, number>();
+
+/**
+ * Copy `text` to the clipboard. Given the button that asked, its tooltip says *Copied* for a while, or the
+ * browser's refusal; the promise says whether the text was copied.
+ */
+export async function copyText(text: string, from?: HTMLElement): Promise<boolean> {
+  let done = false;
+  try {
+    // A page served without a secure context has no clipboard: the throw is caught as a refusal.
+    await navigator.clipboard.writeText(text);
+    done = true;
+  } catch {
+    done = false;
+  }
+  if (from !== undefined) {
+    const own = from.dataset.tip ?? "";
+    const said = done ? "Copied" : NOT_COPIED;
+    window.clearTimeout(saying.get(from));
+    showTip(from, said, 0);
+    saying.set(
+      from,
+      window.setTimeout(() => {
+        if (tip !== null && !tip.hidden && tipOf === from) showTip(from, own, 0);
+      }, COPIED_MS),
+    );
+  }
+  return done;
+}
+
+/** Save `blob` as a file the browser downloads under `name`, as a link to it clicked. */
+export function saveFile(blob: Blob, name: string): void {
+  const address = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = name;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // The download has read the address once the click's task is done.
+  window.setTimeout(() => URL.revokeObjectURL(address), 0);
+}
+
+/** A file's name from a view's title: its words joined by hyphens, with no character a file system refuses. */
+export function fileName(title: string, extension: string): string {
+  const stem = title
+    .normalize("NFKD")
+    .replace(/[^\w\s.-]+/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+  return `${stem || "view"}.${extension}`;
+}
+
+/**
+ * Rows as CSV (RFC 4180): a field that holds a comma, a quote or a line break is quoted, its quotes doubled; a
+ * number is written whole, as JavaScript's shortest text of it that reads back the same; null is empty. Lines end
+ * in CR LF.
+ */
+export function csv(rows: (string | number | null)[][]): string {
+  const field = (value: string | number | null): string => {
+    const text = value === null ? "" : typeof value === "number" ? String(value) : value;
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  };
+  return `${rows.map((row) => row.map(field).join(",")).join("\r\n")}\r\n`;
+}
+
+// LaTeX's special characters outside mathematics, each as a text writes it.
+const LATEX_ESCAPES: Record<string, string> = {
+  "\\": "\\textbackslash{}",
+  "^": "\\textasciicircum{}",
+  "~": "\\textasciitilde{}",
+  "{": "\\{",
+  "}": "\\}",
+  "&": "\\&",
+  "%": "\\%",
+  "#": "\\#",
+  _: "\\_",
+};
+
+/** A sentence as LaTeX's text: its mathematics between `$` signs kept, every special character escaped outside. */
+export function latexText(sentence: string): string {
+  return sentence
+    .split("$")
+    .map((part, index) =>
+      index % 2 === 1 ? `$${part}$` : [...part].map((each) => LATEX_ESCAPES[each] ?? each).join(""),
+    )
+    .join("");
+}
+
+/** A table as LaTeX's `tabular`: its head, a rule, then its rows, each cell a sentence as `latexText` writes it. */
+export function tabular(head: string[], rows: string[][]): string {
+  const line = (cells: string[]): string => `${cells.map(latexText).join(" & ")} \\\\`;
+  return [
+    `\\begin{tabular}{${"l".repeat(Math.max(1, head.length))}}`,
+    line(head),
+    "\\hline",
+    ...rows.map(line),
+    "\\end{tabular}",
+    "",
+  ].join("\n");
+}
 
 /**
  * A button that copies `text`, a name a user types elsewhere: its icon alone, `name` its accessible name and

@@ -41,6 +41,13 @@
 .np-views-strip button[data-worded] {
   padding: 3px 8px;
 }
+/* A rule between the strip's groups of tools, as the molecule's moves and its switches. */
+.np-views-strip .np-views-separator {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 2px;
+  background: var(--line);
+}
 .np-views-strip button svg {
   display: block;
   flex: none;

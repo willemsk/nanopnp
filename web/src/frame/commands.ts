@@ -258,6 +258,19 @@ const APP: Command[] = [
     },
   },
   {
+    id: "app:show-property",
+    label: "Show a view's setting in the properties",
+    group: "app",
+    hidden: true,
+    run: (args) => {
+      const field = typeof args?.field === "string" ? args.field : "";
+      if (field === "") throw new Error("app:show-property takes a field");
+      // A view's own settings stand in the properties pane: it unfolds before its box is focused.
+      if (folds(store.get().frame).properties) frame({ properties_folded: false });
+      void focusField(field);
+    },
+  },
+  {
     id: "app:show-tool",
     label: "Show a tool under an item",
     group: "app",
