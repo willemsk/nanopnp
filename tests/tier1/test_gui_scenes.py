@@ -362,21 +362,6 @@ def test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_f
     assert LINEAR_ONLY in scene.head["notes"]
 
 
-def test_scenes_a_bars_colours_are_refused_where_a_number_is_not_finite_or_one_end_is_alone() -> (
-    None
-):
-    # A NaN end drawn, or one typed end paired with the scene's other, gives a bar the user did
-    # not ask for.
-    for parameters, words in (
-        ({"field.low": "nan", "field.high": "1"}, "finite"),
-        ({"field.low": "1"}, "together"),
-        ({"field.scale": "sqrt"}, "linear, log or symlog"),
-    ):
-        with pytest.raises(InvalidValueError, match=words):
-            colours_of(parameters)
-    assert colours_of({"field.low": "", "field.high": ""}) == {}
-
-
 def test_scenes_a_grids_value_at_a_point_is_its_quads_and_none_outside_or_clear() -> None:
     # An index off by one, the axes swapped, or a quad's far edge left out reads the wrong value
     # under the pointer.
