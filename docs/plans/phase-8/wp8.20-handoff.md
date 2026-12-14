@@ -1,54 +1,43 @@
 # WP8.20 hand-off
 
-**Step:** implement. Items 1 to 12 are built and ticked; item 12, the compaction checkpoint, is ticked. Item 13, the
-measures, comes next.
+**Step:** implement, item 13 (the measures, D13), in progress. The four states and the width measure are built and
+committed; the kit's `RUN` over the seven states files is handed back. Item 13 stays unticked until
+`docs/design/audit/wp8.20.json` holds the marks and K4's walk.
 
 **Done:**
-- `bf11bfd` feat: a number typed with its power or unit, the form's and the chrome's faults fixed (WP8.20 item 10)
-- `33dc6a2` docs: tick WP8.20 item 10, the form's and the chrome's faults
-- `a8ce41f` feat: the bottom panel's progress bars, clearing, cancelling, retrying and a searchable log (WP8.20
-  item 11)
-- `cba1b75` docs: tick WP8.20 item 11, the bottom panel
-- `328d646` docs: tick WP8.20 item 12, the compaction checkpoint
+- `f97bb13` chore: the frame's states at 1280, 900 and 700 px and the view area's width measured (WP8.20 item 13).
+  `frame.states.json` gains the macro `open-boards` (reset, Analysis, `boards:open`) and the states `frame-1280`,
+  `focus-1280` (then `app:focus`), `drawer-900` (then `[data-drawer]` clicked) and `stack-700`, each with its
+  `viewport`. `kit.cjs`'s `frameLooks` returns `view_area`, each state's `[data-region="views"]` width after its
+  steps, and prints it for any state not at 1440 x 900. `render_workbench.py`'s boards skip a state that names a
+  `viewport`, because a board is shot at `SIZES` and `drawer-900`'s click would fail at 1440 px.
 
-**Measured:**
-- `test_gui_frame.py` with `test_gui_frame_side.py`, after item 11: 69 passed in 73 s (`-n 4 --dist load`,
-  `NANOPNP_REQUIRE_BROWSER=1`). Of these, 65 are frame tests, 8 of them new (r) tests from items 10 and 11.
-- After item 10: `test_gui_physics.py` with `test_gui_continuum.py`, 23 passed in 62 s; `test_gui_meso.py` with
-  `test_gui_study.py`, 32 passed in 176 s; `test_gui_molecular.py` with `test_gui_plugins.py`, 23 passed in 96 s;
-  `test_gui_views_map.py`, `test_gui_views_linked.py` and `test_gui_frame_side.py`, 21 passed in 68 s.
-- After item 11: `test_gui_study.py` with `test_gui_molecular.py`, 31 passed in 153 s.
-- `test_error_base.py`, `test_layering.py` and `test_public_api.py`: 38 passed in 28 s.
-- `uv run just web` and `biome ci`: no warning.
+**Measured:** `render_workbench.py --kit <out> --only k1 --state-ids frame-1280,focus-1280,drawer-900,stack-700`
+at `f97bb13`'s tree, 27 s:
+- K1: 0 of 8 runs with a violation.
+- The view area: 802 px at `frame-1280` (criterion 15 asks at least 760), 1,228 px at `focus-1280` (at least
+  1,200), 848 px at `drawer-900` and 700 px at `stack-700`. These match the Phase 8 plan's predictions, 802 and
+  1,228.
 
 **Decided:**
-- Interface: `Field.set` now takes `Value | null`, in both `workbench-api.d.ts`. A number's value is the text
-  typed, and an emptied box is null. Item 14's `changelog.d/` entry must name this break together with
-  `Command.hidden`, the states' shape, tone `ok` and `verdict`. The example plugin's `set_value` now reads the text
-  with `typed_number`, and `docs/guide/plugins.md` must say so.
-- The palette lists settings under *Settings* when a typed word matches. VER-102 (r)'s "finds a setting by a
-  keyword" is read literally, so no clause changed. The settings' own search uses the keywords too, and a test
-  covers each.
-- The fixture plugin gains *Salt* (`panes.salt`, in M, read as `electrolyte.concentration_M`). (l) now finds the
-  held reason by the id named in `aria-describedby` (`<useId>-cancel-held`).
-- `FrameSide.setting` reads a number setting's text as a plain number.
-- The rest is recorded in the plan's Outcomes for items 10 and 11 (under D6 and D12).
+- The kit's result key is `view_area`, not `views`, because a states file's `views` already names its view ids.
+- The new states open no tree row: at 900 px the tree is drawn hidden until the drawer opens, so a row's click
+  would fail there.
+- For K4's walk, the shots show two looks to judge: at the default 188 px the tree breaks a model's name inside a
+  word ("charge" / "d-tube", `.np-RowLabel`'s `overflow-wrap: anywhere` with the row's icon, mark and menu), and
+  the properties' head truncates both parts, "charge… › Prepare st…". Neither loses content, so 1.4.10 may still
+  pass; decide whether each is a small fix (RUL-P7.1-8).
 
 **Open:** none.
 
-**Next:** the main session lands these commits and prints the checkpoint's resumption prompt:
-
-```text
-/compact
-WP8.20: items 1 to 12 are done; resume at item 13, the measures (D13), on Opus 5.5 at high.
-Resume with `/np-implement wp 8.20`.
-```
-
-The next helper starts item 13. It first reads the plan's *Item 13* details, D13 and its Grounding, and runs
-`uv run .claude/scripts/clause.py VER-102` for the marks K1 to K4 and K11. It then reads
-`.claude/scripts/gui/frame.states.json`, `kit.cjs`'s `frameLooks`, and `render_workbench.py --kit`'s usage
-(`.claude/scripts/gui/render_workbench.py`, its docstring). It adds the four states `frame-1280`, `focus-1280`,
-`drawer-900` and `stack-700`, records `[data-region="views"]`'s width in `frameLooks`, and hands back `RUN` for the
-kit over `frame.states.json`, `gallery/views.states.json` and the five suites' files. On a fresh worktree, run
-`uv run just web` first (it runs `npm ci`). Run browser tests with `NANOPNP_REQUIRE_BROWSER=1` and
-`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+**Next:** the main session runs this `RUN` and passes its log's path. The next helper reads
+`<git common dir>/wp8.20/kit/<file>.json` for each of `frame`, `views`, `continuum`, `physics`, `molecular`,
+`meso` and `study` (K1, K2, K3 and K11; `view_area` in `frame.json`) and `<file>.exit`, the shots under
+`<git common dir>/wp8.20/kit/<file>/shots`. It fixes any miss (or puts one beyond a small edit to the author,
+RUL-P7.1-8), walks K4 over what WP8.20 changed into `docs/design/audit/wp8.20-criteria.md` in the form of
+`wp8.10-criteria.md`, writes `docs/design/audit/wp8.20.json` in the form of `wp8.10.json` (the marks K1 to K4 and
+K11, and criterion 15's two widths), runs `test_error_base.py`, `test_layering.py` and `test_public_api.py`, commits,
+ticks item 13 in its own commit and hands back `land: yes`. A miss fixed in the frame means the affected states file
+is measured again, by `--state-ids` where under four minutes, or by another `RUN`. On a fresh worktree run
+`uv run just web` and `(cd .claude/scripts/gui && npm ci)` first; run the kit with
+`NODE_PATH=/opt/node22/lib/node_modules` and `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
