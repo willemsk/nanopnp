@@ -13,7 +13,15 @@ from nanopnp.core.quantities import DISPLAY
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Look
-from nanopnp.gui.workbench.scenes import CONTOUR_LEVELS, Grid, field, from_plane
+from nanopnp.gui.workbench.scenes import (
+    CONTOUR_LEVELS,
+    LINEAR_ONLY,
+    BarColours,
+    Grid,
+    colours_of,
+    field,
+    from_plane,
+)
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.plot.data import fluid_outline_nm, map_scale
 from nanopnp.post.export import SolutionFields, fields_of
@@ -85,7 +93,9 @@ def test_scenes_a_signed_fields_tables_follow_the_users_charge_colours(
 def test_scenes_a_head_that_holds_no_finite_number_is_refused(fields: SolutionFields) -> None:
     # A NaN sent as a bar's end draws a blank bar the user reads as a range.
     with pytest.raises(InvalidValueError, match="finite"):
-        field(fields, "potential", look=Look(), typed=(math.nan, 1.0))
+        field(
+            fields, "potential", look=Look(), colours={"field": BarColours(low=math.nan, high=1.0)}
+        )
 
 
 def _plane() -> Plane:
@@ -242,3 +252,114 @@ def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_an
     assert np.array_equal(arrays[mesh["outlined"]], np.array([0, 2], dtype=np.uint32))
     assert mesh["bar"] == "mesh"
     assert scene.encode()
+
+
+def test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value(
+    fields: SolutionFields,
+) -> None:
+    # A scale applied twice, the values left linear under a log bar, a low end taken from a
+    # value at or below zero, or a tick's text written from its coordinate in place of its value
+    # each moves one of these numbers.
+    look = Look()
+    factor = DISPLAY["concentration"].per_SI
+    shown = field_values(fields, "c_Na+_mol_m3")[2] * factor
+    scene = field(fields, "c_Na+_mol_m3", look=look, colours=colours_of({"field.scale": "log"}))
+    bar = scene.head["bars"]["field"]
+    low, high = float(shown[shown > 0.0].min()), float(shown.max())
+    assert (bar["scale"], bar["low"], bar["high"]) == ("log", low, high)
+    assert bar["span"] == [math.log10(low), math.log10(high)]
+    expected = np.log10(np.maximum(shown, low)).astype(np.float32)
+    assert np.array_equal(scene.arrays["field.values"], expected)
+    powers = [k for k in range(-30, 30) if low <= 10.0**k <= high]
+    assert [tick["at"] for tick in bar["ticks"]] == [float(k) for k in powers]
+    unit = bar["unit"]
+    assert [tick["text"] for tick in bar["ticks"]] == [look.text(10.0**k, unit) for k in powers]
+    contours = scene.head["layers"][0]["contours"]
+    assert contours["texts"] == [look.text(10.0**level, unit) for level in contours["levels"]]
+
+
+def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
+    fields: SolutionFields,
+) -> None:
+    # A width taken from the smaller end, a sign lost, or ticks left past nine would draw the
+    # potential's two signs unevenly or crowd the bar.
+    look = Look()
+    shown = field_values(fields, "potential")[2] * DISPLAY["potential"].per_SI
+    linear = map_scale(shown, (float(shown.min()), float(shown.max())))
+    scene = field(fields, "potential", look=look, colours=colours_of({"field.scale": "symlog"}))
+    bar = scene.head["bars"]["field"]
+    assert (bar["low"], bar["high"]) == linear.ends
+    width = 1e-3 * max(abs(linear.low), abs(linear.high))
+    expected = np.sign(shown) * np.log10(1.0 + np.abs(shown) / width)
+    assert np.array_equal(scene.arrays["field.values"], expected.astype(np.float32))
+    ticks = bar["ticks"]
+    assert 0 < len(ticks) <= 9
+    values = [np.sign(t["at"]) * width * (10.0 ** abs(t["at"]) - 1.0) for t in ticks]
+    for tick, value in zip(ticks, values, strict=True):
+        assert tick["text"] == look.text(float(value), bar["unit"])
+    typed = field(
+        fields,
+        "potential",
+        look=look,
+        colours=colours_of({"field.scale": "symlog", "field.width": "0.5"}),
+    )
+    assert typed.head["bars"]["field"]["span"][1] == math.log10(1.0 + linear.high / 0.5)
+
+
+def test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back() -> None:
+    # A cells' or a grid's bar that ignores the chosen scale or colour map, or a log bar over
+    # values none of which is above zero drawn with no word of why, misleads the reader.
+    plane = _plane()
+    layers = [dict(layer) for layer in plane.layers]
+    mesh = next(layer for layer in layers if layer["id"] == "mesh")
+    mesh.update(categorical=False, values=[-4.0], scale=[-4.0, -1.0])
+    # The layer's own range is the log scale's high end; its low end, 0, is not above zero.
+    next(layer for layer in layers if layer["id"] == "density")["scale"] = [0.0, 10.0]
+    grid = Grid(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), np.array([[1e-3, 10.0]]))
+    chosen = colours_of(
+        {"density.scale": "log", "density.palette": "magma", "mesh.scale": "log", "view": "x"}
+    )
+    scene = from_plane(
+        Plane(plane.frame, plane.axes, plane.extent_nm, tuple(layers)),
+        look=Look(),
+        grids={"density": grid},
+        colours=chosen,
+    )
+    bars = scene.head["bars"]
+    assert (bars["density"]["scale"], bars["density"]["span"]) == ("log", [-3.0, 1.0])
+    assert np.array_equal(scene.arrays["density.values"], np.array([[-3.0, 1.0]], np.float32))
+    assert np.array_equal(scene.arrays[bars["density"]["light"]], lookup_table("magma"))
+    assert bars["mesh"]["scale"] == "linear"
+    assert LINEAR_ONLY in scene.head["notes"]
+
+
+def test_scenes_a_bars_colours_are_refused_where_a_number_is_not_finite_or_one_end_is_alone() -> (
+    None
+):
+    # A NaN end drawn, or one typed end paired with the scene's other, gives a bar the user did
+    # not ask for.
+    for parameters, words in (
+        ({"field.low": "nan", "field.high": "1"}, "finite"),
+        ({"field.low": "1"}, "together"),
+        ({"field.scale": "sqrt"}, "linear, log or symlog"),
+    ):
+        with pytest.raises(InvalidValueError, match=words):
+            colours_of(parameters)
+    assert colours_of({"field.low": "", "field.high": ""}) == {}
+
+
+def test_scenes_a_grids_value_at_a_point_is_its_quads_and_none_outside_or_clear() -> None:
+    # An index off by one, the axes swapped, or a quad's far edge left out reads the wrong value
+    # under the pointer.
+    grid = Grid(
+        np.array([0.0, 1.0, 3.0]),
+        np.array([-1.0, 0.0, 2.0]),
+        np.array([[1.0, 2.0], [3.0, math.nan]]),
+    )
+    assert grid.at(0.5, -0.5) == 1.0
+    assert grid.at(2.0, -0.5) == 2.0
+    assert grid.at(0.5, 1.0) == 3.0
+    assert grid.at(0.0, 2.0) == 3.0
+    assert grid.at(2.5, 1.5) is None
+    assert grid.at(3.5, 0.0) is None
+    assert grid.at(0.5, -1.5) is None

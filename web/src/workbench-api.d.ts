@@ -138,6 +138,11 @@ export interface Row {
    */
   pressed?: boolean;
   actions?: Action[];
+  /**
+   * The group the row stands in: a header that folds its rows away and shows them again stands over each run of
+   * rows of one group, and a field's link unfolds it. A row in none where absent.
+   */
+  group?: string | null;
 }
 
 /** A table the form draws as one box of rows, its columns' heads above them. */

@@ -191,13 +191,12 @@ class Gallery:
         """Return a field's map, its marks the gallery's."""
         from nanopnp.gui.workbench import scenes
 
-        typed = (float(low), float(high)) if low and high else None
+        chosen = {"field.palette": palette, "field.low": low, "field.high": high}
         return scenes.field(
             self.fields(context),
             quantity,
             look=context.look,
-            typed=typed,
-            palette=palette or None,
+            colours=scenes.colours_of(chosen if low and high else {"field.palette": palette}),
             marks=f"{NAME}/marks",
         )
 

@@ -4,33 +4,45 @@
 //
 // A map's scene is a binary read (`Arrays`): its head is a `MapHead`, and every string a layer or a
 // bar holds where an array is meant names one of the read's arrays. Points are float32 pairs (r, z) in
-// nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in the display unit, NaN drawn clear; a
-// colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's, the equations' and the table's scenes
+// nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in their bar's coordinate (the display unit on a
+// linear scale), NaN drawn clear; a colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's, the equations' and the table's scenes
 // are JSON.
 //
 // Every number a view shows as text is the server's, in the user's figures and number style: the
 // page computes positions and axis ticks alone.
 
 /**
- * What a map's colour bar shows: its quantity, its ends and their texts, and its two tables. A
- * `surface` layer's bar offers the user its colour map and range, which the map sends as its source
- * read's parameters `palette`, `low` and `high`.
+ * What a map's colour bar shows: its quantity, its ends and their texts, its scale and its two tables. Every bar
+ * offers the user its colour map, scale, range and a symmetric log's linear width, which the map sends as its
+ * source read's parameters `<bar>.palette`, `<bar>.scale` (`linear`, `log` or `symlog`), `<bar>.low` with
+ * `<bar>.high`, and `<bar>.width`, `<bar>` the bar's name in `MapHead.bars`; the server answers with the scene
+ * they ask for.
  */
 export interface Bar {
   quantity: string;
   unit: string;
+  /** The ends as values, in the display unit. */
   low: number;
   high: number;
   low_text: string;
   high_text: string;
   /** Values beyond an end take the end's colour. */
   clipped: boolean;
+  /**
+   * The scale the colours are spread evenly over: the value itself, log10 of it, or sign(v)·log10(1 + |v|/w) for
+   * `symlog`. The layer's values, its contour levels and the ticks are in this coordinate.
+   */
+  scale: "linear" | "log" | "symlog";
+  /** The ends in the bar's coordinate, which its tables span from first entry to last. */
+  span: [number, number];
+  /** Where each tick stands in the bar's coordinate, and its value's text; none on a linear scale. */
+  ticks: { at: number; text: string }[];
   /** The arrays of its light and its dark theme's colour table. */
   light: string;
   dark: string;
 }
 
-/** A field's contour lines: each level in the display unit, and its text. */
+/** A field's contour lines: each level in its bar's coordinate, and its text. */
 export interface Contours {
   levels: number[];
   texts: string[];
@@ -121,9 +133,20 @@ export interface MapHead {
    * absent where the map has none.
    */
   marks?: string;
+  /**
+   * The read, `<plugin>/<name>`, that gives the value under the pointer as a `Hovered`, called with the view's own
+   * parameters and `r_nm` and `z_nm`; absent where the map reads none.
+   */
+  values?: string | null;
   /** The topics whose writes make the view read its scene again. */
   topics: string[];
   notes: string[];
+}
+
+/** The answer of a map's `values` read: the value at the point in the display unit, null for none, and its text. */
+export interface Hovered {
+  value: number | null;
+  text: string;
 }
 
 /** The probes, cuts, an outline's vertices and the handles of a map, and the writes that move them. */
@@ -263,6 +286,12 @@ export interface MoleculeScene {
   /** A residue clicked sends `{...context, key}` to `pick`; a switch pressed `{...context, id, on}` to `switch`. */
   writes?: { pick?: string; switch?: string };
   context?: Record<string, string>;
+  /** The view keeps its camera while this is unchanged, and fits again once it changes; the files' names where absent. */
+  framing?: string | null;
+  /** The structure's ends along z in Å, cis the high, which *Top (cis)* and *Bottom (trans)* look along. */
+  axis?: [number, number] | null;
+  /** A sentence shown in place of the canvas, where there is no structure to draw. */
+  empty?: string | null;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */
@@ -311,4 +340,6 @@ export interface TableScene {
   groups?: (string | null)[] | null;
   /** Each row's head's tooltip, null for none. */
   tips?: (string | null)[] | null;
+  /** Each row's cells' numbers, null for a cell that holds none: a column's head sorts its rows by them. */
+  values?: (number | null)[][] | null;
 }
