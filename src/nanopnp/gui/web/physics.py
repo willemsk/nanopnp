@@ -67,6 +67,7 @@ __all__ = [
     "PhysicsModel",
     "corrections_in_force",
     "field_tex",
+    "move_chosen",
 ]
 
 MODEL = "physics.model"
@@ -94,6 +95,13 @@ FIELD_WORDS = {
 # The change of model last made and the values it changed, by project and model, which Undo
 # writes back; kept across the pages that show the change.
 _CHOSEN: dict[tuple[Path, str], tuple[str, dict[str, Any]]] = {}
+
+
+def move_chosen(root: Path, name: str, new: str | None) -> None:
+    """Hold a physics model's last change of model under its new name, or with None forget it."""
+    found = _CHOSEN.pop((root, name), None)
+    if found is not None and new is not None:
+        _CHOSEN[(root, new)] = found
 
 
 @dataclass(frozen=True)

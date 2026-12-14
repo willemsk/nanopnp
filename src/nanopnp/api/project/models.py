@@ -39,6 +39,7 @@ from nanopnp.io.models import (
     read_model_file,
 )
 from nanopnp.io.project import DockSplit, DockTabs, Workspace, item_reference
+from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
 from nanopnp.physics.registry import declaration
@@ -313,11 +314,11 @@ class ProjectModels:
             holder[key] = _renamed(holder[key], new)
             followers.append((location, other))
         # The new file first and the old last: a stop between any two writes leaves both files,
-        # which the next opening indexes, and no name of a missing one.
+        # which the next opening indexes, and no name of a missing one; each write is whole.
         target = folder.path(kind, new)
-        target.write_text(_text(body), encoding="utf-8")
+        atomic_write_bytes(target, _text(body).encode("utf-8"))
         for location, other in followers:
-            location.write_text(_text(other), encoding="utf-8")
+            atomic_write_bytes(location, _text(other).encode("utf-8"))
         file = folder.file
         names = folder.names(kind)
         names[names.index(old)] = new
@@ -385,7 +386,7 @@ class ProjectModels:
             return
         for location, other in copies:
             del other["variant_of"]
-            location.write_text(_text(other), encoding="utf-8")
+            atomic_write_bytes(location, _text(other).encode("utf-8"))
         folder.names(kind).remove(name)
         if kind == "continuum":
             file.built_with.pop(name, None)

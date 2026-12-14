@@ -264,18 +264,30 @@ class Queue:
             self.moved += 1
 
     def retry(self, entry: Entry) -> None:
-        """Queue a failed entry's work again, as a new entry, from the files as they are now.
+        """Queue a failed entry's work again, once, as a new entry, from the files as they are.
 
         Raises
         ------
         InvalidValueError
-            If the entry has not failed, or its work cannot be queued again.
+            If the entry has not failed, was queued again before, or its work cannot be queued
+            again.
         """
-        if entry.status != "failed" or entry.again is None:
-            raise InvalidValueError(
-                f"{entry.label} cannot be queued again. Only a failed build or run can."
-            )
-        entry.again()
+        with LOCK:
+            again = entry.again
+            if entry.status != "failed" or again is None:
+                raise InvalidValueError(
+                    f"{entry.label} cannot be queued again. Only a failed build or run can, once."
+                )
+            # Taken before the work is queued: a second press, or a press before the page reads
+            # the queue again, queues nothing more.
+            entry.again = None
+        try:
+            again()
+        except BaseException:
+            # Nothing was queued: the entry may be retried once its files are put right.
+            with LOCK:
+                entry.again = again
+            raise
 
     def status_line(self) -> str:
         """Return the one line the frame always shows, of the entries not cleared."""

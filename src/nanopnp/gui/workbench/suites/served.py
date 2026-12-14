@@ -176,8 +176,11 @@ def number_typed(text: str, path: str) -> int | float | None:
 
     Raises
     ------
+    UnknownNameError
+        If the text is no number or its unit is unknown; Study reads such text as an expression.
     InvalidValueError
-        If the text is no number, or its unit is unknown or of another dimension.
+        If the unit is of another dimension, an integer field is given a fraction, or the number
+        is out of a float's range.
     """
     try:
         number = typed_number(text, path)

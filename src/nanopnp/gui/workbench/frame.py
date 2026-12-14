@@ -24,7 +24,8 @@ from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown
-from nanopnp.gui.web.queue import Entry, Queue
+from nanopnp.gui.web.physics import move_chosen
+from nanopnp.gui.web.queue import LOCK, Entry, Queue
 from nanopnp.gui.web.study import QueuePlaces
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import Context, Look
@@ -791,12 +792,19 @@ class FrameSide:
         return None
 
     def _move(self, project: Project, kind: ModelKind, name: str, new: str | None) -> None:
-        # What the server holds of the model in memory goes with its file.
+        # What the server holds of the model in memory goes with its file. A failed build's
+        # Retry would build the old name again, so it is taken from the model's entries.
         move_held(project.root, kind, name, new)
         if kind == "molecular":
             move_drafts(project.root, name, new)
         if kind == "continuum":
             move_edits(project.root, name, new)
+        if kind == "physics":
+            move_chosen(project.root, name, new)
+        with LOCK:
+            for entry in self.opened.bench.queue.entries:
+                if entry.item == f"{kind}/{name}":
+                    entry.again = None
 
     def _model_changed(self, context: Context, line: str, select: str | None) -> object:
         self.opened.bench.queue.say(line)
