@@ -1,0 +1,796 @@
+{
+ "title": "WP8.20 the frame, tightened",
+ "lede": "The frame of the rebuilt workbench after its second pass: an icon bar for the suites, narrower panes with one head each and a footer that keeps the form's action and verdict, a drawer for narrow windows, and a fuller bottom panel. Four cards judge the whole screen at 1280, 1440, 2560 and 900 pixels wide (the 900 card also stands for 700 and 600); twelve cards judge one change each, most beside the same part from the first round. Write a note first if you have one, then mark each card.",
+ "round": 2,
+ "label": "Round 2, the frame tightened",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/wp8.20/digest/earlier",
+  "label": "The first round of the frame and of each suite"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-*",
+   "views-*",
+   "physics-*",
+   "continuum-*",
+   "molecular-*",
+   "meso-*",
+   "study-*"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast. The other light screens show the suites' own content and the dialogs, which this round did not change; the frame around them is the one judged on the cards.",
+  "members": [
+   "continuum-exposed-dark",
+   "continuum-exposed-light",
+   "continuum-mesh-2560-dark",
+   "continuum-mesh-band-dark",
+   "continuum-mesh-band-light",
+   "continuum-mesh-dark",
+   "continuum-mesh-light",
+   "continuum-mesh-part-dark",
+   "continuum-mesh-part-light",
+   "continuum-refused-dark",
+   "continuum-refused-light",
+   "continuum-region-blocked-dark",
+   "continuum-region-blocked-light",
+   "continuum-region-dark",
+   "continuum-region-domain-dark",
+   "continuum-region-domain-light",
+   "continuum-region-grip-dark",
+   "continuum-region-grip-light",
+   "continuum-region-light",
+   "continuum-region-typed-dark",
+   "continuum-region-typed-light",
+   "frame-changes-dark",
+   "frame-changes-light",
+   "frame-changes-table-dark",
+   "frame-changes-table-light",
+   "frame-export-dark",
+   "frame-export-light",
+   "frame-help-dark",
+   "frame-help-glossary-dark",
+   "frame-help-glossary-light",
+   "frame-help-light",
+   "frame-import-case-dark",
+   "frame-import-case-light",
+   "frame-new-from-case-dark",
+   "frame-new-from-case-light",
+   "frame-new-project-dark",
+   "frame-new-project-light",
+   "frame-new-study-dark",
+   "frame-new-study-light",
+   "frame-not-moved-dark",
+   "frame-not-moved-light",
+   "frame-open-project-dark",
+   "frame-open-project-light",
+   "frame-problems-dark",
+   "frame-queue-dark",
+   "frame-quit-dark",
+   "frame-quit-light",
+   "frame-reset-layout-dark",
+   "frame-reset-layout-light",
+   "frame-settings-dark",
+   "frame-settings-keys-dark",
+   "frame-settings-keys-light",
+   "frame-settings-light",
+   "frame-start-dark",
+   "frame-start-first-dark",
+   "frame-start-first-light",
+   "frame-start-light",
+   "meso-charge-2560-dark",
+   "meso-charge-90-dark",
+   "meso-charge-90-light",
+   "meso-charge-dark",
+   "meso-charge-deployed-dark",
+   "meso-charge-deployed-light",
+   "meso-charge-light",
+   "meso-charge-overlay-dark",
+   "meso-charge-overlay-light",
+   "meso-charge-picked-dark",
+   "meso-charge-picked-light",
+   "meso-charge-wedge-dark",
+   "meso-charge-wedge-light",
+   "meso-density-dark",
+   "meso-density-light",
+   "meso-density-probed-dark",
+   "meso-density-probed-light",
+   "meso-outline-blocked-dark",
+   "meso-outline-blocked-light",
+   "meso-outline-dark",
+   "meso-outline-edit-dark",
+   "meso-outline-edit-light",
+   "meso-outline-light",
+   "meso-outline-measured-dark",
+   "meso-outline-measured-light",
+   "meso-tube-outline-dark",
+   "meso-tube-outline-light",
+   "molecular-edit-staged-dark",
+   "molecular-edit-staged-light",
+   "molecular-ensemble-dark",
+   "molecular-ensemble-light",
+   "molecular-exposed-dark",
+   "molecular-exposed-light",
+   "molecular-file-dialog-dark",
+   "molecular-file-dialog-light",
+   "molecular-pqr-dark",
+   "molecular-pqr-light",
+   "molecular-prepare-blocked-dark",
+   "molecular-prepare-blocked-light",
+   "molecular-prepare-dark",
+   "molecular-prepare-estimated-dark",
+   "molecular-prepare-estimated-light",
+   "molecular-prepare-light",
+   "molecular-protonation-2560-dark",
+   "molecular-protonation-dark",
+   "molecular-protonation-light",
+   "molecular-protonation-picked-dark",
+   "molecular-protonation-picked-light",
+   "molecular-view-clipped-dark",
+   "molecular-view-clipped-light",
+   "molecular-view-dark",
+   "molecular-view-light",
+   "physics-conditions-2560-dark",
+   "physics-conditions-dark",
+   "physics-conditions-light",
+   "physics-conditions-picked-dark",
+   "physics-conditions-picked-light",
+   "physics-electrolyte-dark",
+   "physics-electrolyte-light",
+   "physics-equations-dark",
+   "physics-equations-light",
+   "physics-exposed-dark",
+   "physics-exposed-light",
+   "physics-link-followed-dark",
+   "physics-link-followed-light",
+   "physics-model-chosen-dark",
+   "physics-model-chosen-light",
+   "physics-names-dark",
+   "physics-names-light",
+   "physics-switches-refused-dark",
+   "physics-switches-refused-light",
+   "physics-value-refused-dark",
+   "physics-value-refused-light",
+   "study-log-dark",
+   "study-log-light",
+   "study-new-study-dark",
+   "study-new-study-light",
+   "study-overview-dark",
+   "study-overview-light",
+   "study-picked-dark",
+   "study-picked-light",
+   "study-running-dark",
+   "study-running-light",
+   "study-runs-2560-dark",
+   "study-runs-dark",
+   "study-setup-dark",
+   "study-setup-light",
+   "study-solver-dark",
+   "study-solver-light",
+   "study-sweep-dark",
+   "study-sweep-light",
+   "study-variable-dark",
+   "study-variable-light",
+   "study-whole-dark",
+   "study-whole-light",
+   "views-cut-table-dark",
+   "views-cut-table-light",
+   "views-electrolyte-dark",
+   "views-electrolyte-light",
+   "views-equations-dark",
+   "views-equations-light",
+   "views-iv-dark",
+   "views-iv-light",
+   "views-map-and-cut-dark",
+   "views-map-and-cut-light",
+   "views-map-dark",
+   "views-map-light",
+   "views-map-marks-dark",
+   "views-map-marks-light",
+   "views-map-sodium-dark",
+   "views-map-sodium-light",
+   "views-mesh-dark",
+   "views-mesh-light",
+   "views-molecule-dark",
+   "views-molecule-light",
+   "views-outline-dark",
+   "views-outline-light",
+   "views-plane-dark",
+   "views-plane-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "feel-1280",
+   "kind": "feel",
+   "shot": "frame-frame-1280-light",
+   "title": "The frame at 1280 by 800",
+   "question": "With the icon bar, the 188 px tree and the 230 px form, does the frame leave the view enough room at 1280 by 800?",
+   "hint": "The view keeps at least 420 px. Judge the frame, not the stand-in plot.",
+   "stands_for": [
+    "frame-frame-1280-*"
+   ],
+   "record": "D1; REV-8.10-2; RUL-P8.4-4, RUL-P8.4-6; WB-22, WB-103.",
+   "file": "shots/frame-frame-1280-light.png",
+   "size": [
+    1280,
+    800
+   ],
+   "members": [
+    "frame-frame-1280-dark",
+    "frame-frame-1280-light"
+   ]
+  },
+  {
+   "id": "feel-1440",
+   "kind": "feel",
+   "shot": "frame-layout-a-light",
+   "title": "The frame at 1440 by 900",
+   "question": "Tree, form and two views side by side: does the tightened frame read well at 1440 by 900?",
+   "hint": "Compare with the first round's layout you kept: the suites' names became icons and both panes are narrower.",
+   "stands_for": [
+    "frame-layout-a-*",
+    "frame-uncharged-*"
+   ],
+   "record": "D1, D2; REV-8.10-2; WB-22, WB-103.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-layout-a-dark",
+    "frame-layout-a-light",
+    "frame-uncharged-dark",
+    "frame-uncharged-light"
+   ]
+  },
+  {
+   "id": "feel-2560",
+   "kind": "feel",
+   "shot": "physics-conditions-2560-light",
+   "title": "The frame at 2560 by 1440",
+   "question": "On a wide screen the tree and form keep their 188 and 230 px: is that right, or should they grow?",
+   "hint": "The view takes all the rest. The form's long boundary list scrolls in its narrow pane.",
+   "stands_for": [
+    "*-2560-light"
+   ],
+   "record": "D1; REV-8.10-2; WB-103.",
+   "file": "shots/physics-conditions-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "continuum-mesh-2560-light",
+    "meso-charge-2560-light",
+    "molecular-protonation-2560-light",
+    "physics-conditions-2560-light",
+    "study-runs-2560-light"
+   ]
+  },
+  {
+   "id": "feel-900",
+   "kind": "feel",
+   "shot": "frame-drawer-900-light",
+   "title": "A narrow window: the drawer",
+   "question": "From 768 to 960 px wide the tree and form open over the views in a drawer: is that the right way to reach them?",
+   "hint": "A button at the head of the icon bar opens the drawer. Below 768 px the tree, the form and the views stack instead, one under the other (the 700 px and 600 px screens this card stands for).",
+   "stands_for": [
+    "frame-drawer-900-*",
+    "frame-stack-700-*",
+    "study-runs-600-*"
+   ],
+   "record": "D4; REV-8.10-2; RUL-P8.4-5; WB-73.",
+   "file": "shots/frame-drawer-900-light.png",
+   "size": [
+    900,
+    800
+   ],
+   "members": [
+    "frame-drawer-900-dark",
+    "frame-drawer-900-light",
+    "frame-stack-700-dark",
+    "frame-stack-700-light",
+    "study-runs-600-dark",
+    "study-runs-600-light"
+   ]
+  },
+  {
+   "id": "suite-bar",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    0,
+    44,
+    52,
+    270
+   ],
+   "before": {
+    "shot": "workbench-layout-a-light",
+    "region": [
+     0,
+     44,
+     76,
+     370
+    ],
+    "crop": [
+     0,
+     32,
+     88,
+     394
+    ],
+    "file": "cards/suite-bar-before.png"
+   },
+   "title": "The suite bar",
+   "question": "Are the suites clear as icons alone, without their names under them?",
+   "hint": "Hovering an icon names its suite and its key. The bar is 52 px wide; the first round's was 76.",
+   "record": "D1; RUL-P8.4-4; WB-22.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    32,
+    64,
+    294
+   ],
+   "after": "cards/suite-bar-after.png",
+   "where": "cards/suite-bar-where.png",
+   "members": [
+    "frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "suite-bar-folded",
+   "kind": "detail",
+   "shot": "frame-rail-folded-light",
+   "region": [
+    0,
+    44,
+    52,
+    262
+   ],
+   "title": "The suite bar with the tree folded",
+   "question": "With the tree folded, do the count and mark on each suite's icon tell you enough about its models?",
+   "hint": "Each count is the suite's models; the cross marks a model whose file does not load, the diamond one with changed values. Focus folds both panes and the bottom panel the same way.",
+   "stands_for": [
+    "frame-rail-folded-*",
+    "frame-focus-1280-*"
+   ],
+   "record": "D1; RUL-P8.4-6; WB-22.",
+   "file": "shots/frame-rail-folded-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    32,
+    64,
+    286
+   ],
+   "after": "cards/suite-bar-folded-after.png",
+   "where": "cards/suite-bar-folded-where.png",
+   "members": [
+    "frame-focus-1280-dark",
+    "frame-focus-1280-light",
+    "frame-rail-folded-dark",
+    "frame-rail-folded-light"
+   ]
+  },
+  {
+   "id": "tree-width",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    52,
+    44,
+    190,
+    300
+   ],
+   "before": {
+    "shot": "workbench-layout-a-light",
+    "region": [
+     76,
+     44,
+     240,
+     270
+    ],
+    "crop": [
+     64,
+     32,
+     264,
+     294
+    ],
+    "file": "cards/tree-width-before.png"
+   },
+   "title": "The narrower tree",
+   "question": "At 188 px the models' names break inside the word: is the narrower tree still worth it?",
+   "hint": "A second-level label gets 51 px, where “charged-tube” needs 86 px. The first round's tree was 240 px wide.",
+   "record": "D1; WB-103.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    32,
+    214,
+    324
+   ],
+   "after": "cards/tree-width-after.png",
+   "where": "cards/tree-width-where.png",
+   "members": [
+    "frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "tree-add",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    52,
+    146,
+    190,
+    95
+   ],
+   "title": "Adding and changing models in the tree",
+   "question": "Is the + beside a kind of model clear as the way to add one, and the ⋯ on a model's row as the way to change it?",
+   "hint": "The ⋯ menu holds Clone, Rename and Delete. A deletion is always asked, and refused while a study still uses the model.",
+   "record": "D7; RUL-8.20-1, RUL-8.20-2.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    134,
+    214,
+    119
+   ],
+   "after": "cards/tree-add-after.png",
+   "where": "cards/tree-add-where.png",
+   "members": [
+    "frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "pane-head",
+   "kind": "detail",
+   "shot": "physics-conditions-2560-light",
+   "region": [
+    244,
+    44,
+    232,
+    30
+   ],
+   "before": {
+    "shot": "physics-conditions-2560-light",
+    "region": [
+     320,
+     44,
+     282,
+     90
+    ],
+    "crop": [
+     308,
+     32,
+     306,
+     114
+    ],
+    "file": "cards/pane-head-before.png"
+   },
+   "title": "The form's one head",
+   "question": "When the head cuts both names short, can you still tell which model and tool the form shows?",
+   "hint": "At 230 px the head gives “charged-tube” 61 of the 86 px it needs, and “Conditions” 78 of 110 px. The first round's head took three lines.",
+   "record": "D2; WB-103.",
+   "file": "shots/physics-conditions-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "crop": [
+    232,
+    32,
+    256,
+    54
+   ],
+   "after": "cards/pane-head-after.png",
+   "where": "cards/pane-head-where.png",
+   "members": [
+    "physics-conditions-2560-light"
+   ]
+  },
+  {
+   "id": "runs-pane",
+   "kind": "detail",
+   "shot": "study-runs-light",
+   "region": [
+    244,
+    44,
+    232,
+    290
+   ],
+   "before": {
+    "shot": "study-runs-light",
+    "region": [
+     320,
+     44,
+     282,
+     300
+    ],
+    "crop": [
+     308,
+     32,
+     306,
+     324
+    ],
+    "file": "cards/runs-pane-before.png"
+   },
+   "title": "The head, the verdict and the action",
+   "question": "Is the run's verdict, a tick and “solved” just above Run study, easy to see?",
+   "hint": "The head names the study and its tool on one line; the verdict and the action sit at the foot of the form.",
+   "record": "D2, D3; RUL-8.20-3; WB-103.",
+   "file": "shots/study-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    32,
+    256,
+    314
+   ],
+   "after": "cards/runs-pane-after.png",
+   "where": "cards/runs-pane-where.png",
+   "members": [
+    "study-runs-light"
+   ]
+  },
+  {
+   "id": "footer",
+   "kind": "detail",
+   "shot": "frame-queue-light",
+   "region": [
+    244,
+    440,
+    232,
+    175
+   ],
+   "title": "The footer that stays",
+   "question": "With the bottom panel open, the form scrolls and Build region stays at its foot: is that where you expect it?",
+   "hint": "The footer holds the form's first action and, once there is one, its verdict.",
+   "record": "D2; WB-103.",
+   "file": "shots/frame-queue-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    428,
+    256,
+    199
+   ],
+   "after": "cards/footer-after.png",
+   "where": "cards/footer-where.png",
+   "members": [
+    "frame-queue-light"
+   ]
+  },
+  {
+   "id": "refused",
+   "kind": "detail",
+   "shot": "frame-problems-light",
+   "region": [
+    244,
+    222,
+    236,
+    393
+   ],
+   "title": "A model that does not load",
+   "question": "Do the note in the form and the line under the greyed Build region say clearly what is wrong and what to do?",
+   "hint": "Look at the note's first line: the setting's name in the file runs past the note's right edge.",
+   "record": "D3; RUL-8.20-3.",
+   "file": "shots/frame-problems-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    210,
+    260,
+    417
+   ],
+   "after": "cards/refused-after.png",
+   "where": "cards/refused-where.png",
+   "members": [
+    "frame-problems-light"
+   ]
+  },
+  {
+   "id": "tabs",
+   "kind": "detail",
+   "shot": "study-runs-light",
+   "region": [
+    484,
+    44,
+    956,
+    32
+   ],
+   "before": {
+    "shot": "study-runs-light",
+    "region": [
+     610,
+     44,
+     830,
+     32
+    ],
+    "crop": [
+     606,
+     40,
+     834,
+     40
+    ],
+    "file": "cards/tabs-before.png"
+   },
+   "title": "The views' tabs",
+   "question": "With one study open, the tabs drop its name: are they clearer?",
+   "hint": "A tab names its item again as soon as the views show more than one item.",
+   "record": "D5; RUL-P8.4-12.",
+   "pad": 4,
+   "file": "shots/study-runs-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    480,
+    40,
+    960,
+    40
+   ],
+   "after": "cards/tabs-after.png",
+   "where": "cards/tabs-where.png",
+   "members": [
+    "study-runs-light"
+   ]
+  },
+  {
+   "id": "palette",
+   "kind": "detail",
+   "shot": "frame-palette-light",
+   "region": [
+    441,
+    72,
+    559,
+    720
+   ],
+   "title": "The command palette",
+   "question": "Can you find each command, the new ones to close a view, go to the next area and maximise an area among them?",
+   "hint": "The commands are grouped by area. The ⋯ at the right end of each tab bar also splits the area, maximises it or closes its other views.",
+   "stands_for": [
+    "frame-palette-*"
+   ],
+   "record": "D5, D8; RUL-P8.4-12, RUL-P8.2-9.",
+   "file": "shots/frame-palette-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    429,
+    60,
+    583,
+    744
+   ],
+   "after": "cards/palette-after.png",
+   "where": "cards/palette-where.png",
+   "members": [
+    "frame-palette-dark",
+    "frame-palette-light",
+    "frame-palette-query-dark",
+    "frame-palette-query-light"
+   ]
+  },
+  {
+   "id": "queue",
+   "kind": "detail",
+   "shot": "frame-queue-light",
+   "region": [
+    52,
+    620,
+    1388,
+    150
+   ],
+   "before": {
+    "shot": "workbench-queue-light",
+    "region": [
+     76,
+     620,
+     1364,
+     110
+    ],
+    "crop": [
+     72,
+     616,
+     1368,
+     118
+    ],
+    "file": "cards/queue-before.png"
+   },
+   "title": "The queue",
+   "question": "Do Clear finished, Cancel all and the linked entries make the queue easier to use?",
+   "hint": "Each entry links to its item and says when it last changed. A running build shows a moving bar, a run counts its rungs.",
+   "record": "D11, D12; REV-8.07-2; WB-23.",
+   "pad": 4,
+   "file": "shots/frame-queue-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    48,
+    616,
+    1392,
+    158
+   ],
+   "after": "cards/queue-after.png",
+   "where": "cards/queue-where.png",
+   "members": [
+    "frame-queue-light"
+   ]
+  },
+  {
+   "id": "log",
+   "kind": "detail",
+   "shot": "frame-log-light",
+   "region": [
+    52,
+    620,
+    1388,
+    180
+   ],
+   "title": "The log",
+   "question": "Is the log's row of a filter, a search box and a copy button clear?",
+   "hint": "The log keeps every entry, scrolls without slowing, and copies what it shows. A notice, such as the stand-in picture's, is also written into the log.",
+   "stands_for": [
+    "frame-log-*",
+    "frame-notice-*"
+   ],
+   "record": "D9, D12; WB-23.",
+   "pad": 4,
+   "file": "shots/frame-log-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    48,
+    616,
+    1392,
+    188
+   ],
+   "after": "cards/log-after.png",
+   "where": "cards/log-where.png",
+   "members": [
+    "frame-log-dark",
+    "frame-log-light",
+    "frame-notice-dark",
+    "frame-notice-light"
+   ]
+  }
+ ],
+ "total": 208
+}
