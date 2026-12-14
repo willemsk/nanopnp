@@ -8,7 +8,7 @@ import tempfile
 import time
 import urllib.parse
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -613,12 +613,16 @@ def test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_
     assert shown.errors == []
 
 
-def _click_a_residue(shown: Shown, before: list[str]) -> tuple[list[str], tuple[float, float]]:
+def _click_a_residue(
+    shown: Shown, before: list[str], charged: Callable[[str], bool]
+) -> tuple[list[str], tuple[float, float]]:
     page = shown.page
     still(page, shown.structure)
     canvas = page.locator(f"[data-view-id='{shown.structure}'] canvas").first.bounding_box()
     assert canvas is not None
-    # The pore fills the middle of the fitted view: the first point on a charged residue picks.
+    # The pore fills the middle of the fitted view. An uncharged residue picks too but has no row
+    # to follow, so the first point whose pick is a charged residue is taken.
+    seen = before
     for ring in range(1, 10):
         for dx, dy in [(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)]:
             at = (
@@ -629,8 +633,11 @@ def _click_a_residue(shown: Shown, before: list[str]) -> tuple[list[str], tuple[
             for _ in range(CLICK_SETTLE_POLLS):
                 page.wait_for_timeout(100)
                 picked: list[str] = probe(page, shown.structure)["picked"]
-                if picked and picked != before:
-                    return picked, at
+                if picked and picked != seen:
+                    if charged(picked[0]):
+                        return picked, at
+                    seen = picked
+                    break
     pytest.fail("no click on the molecule picked a charged residue")
 
 
@@ -652,7 +659,11 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
         for key, name, charge_e, copies in listed
     ]
 
-    picked, at = _click_a_residue(shown, [])
+    def charged(key: str) -> bool:
+        with model.keyed_once():
+            return charges.group(key) in keys
+
+    picked, at = _click_a_residue(shown, [], charged)
     with model.keyed_once():
         clicked = charges.group(picked[0])
         markers = charges.markers(clicked)

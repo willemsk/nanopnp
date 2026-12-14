@@ -446,8 +446,9 @@ class MoleculeScene(_Head):
     ``background`` is ``#rrggbb`` or ``theme``, the page's plot canvas. ``picked`` holds the
     residues drawn selected, each ``<chain>:<number><insertion code>``. ``switches`` are toggle
     buttons of the molecule's strip, and ``keys`` a key beside the bar. The view keeps its camera
-    while ``framing`` is unchanged; ``axis`` holds the structure's ends along z in Å, cis the high;
-    ``empty`` is the sentence shown in place of the canvas where there is no structure.
+    while ``framing`` and the document's ``camera`` node are unchanged; ``axis`` holds the
+    structure's ends along z in Å, cis the high; ``empty`` is the sentence shown in place of the
+    canvas where there is no structure.
     """
 
     document: dict[str, Any]
@@ -1241,8 +1242,9 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     residue clicked is sent to, with ``context`` and its key. ``switches`` are the strip's
     toggle buttons, each ``{id, label, on}``, whose press is sent to ``switch`` with ``context``,
     its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
-    The view keeps its camera while ``framing`` is unchanged; ``axis`` gives the structure's ends
-    along z in Å, cis the high, and ``empty`` the sentence shown where there is no structure.
+    The view keeps its camera while ``framing`` and the document's ``camera`` node are unchanged;
+    ``axis`` gives the structure's ends along z in Å, cis the high, and ``empty`` the sentence
+    shown where there is no structure.
     """
     if background != "theme" and _HEX.fullmatch(background) is None:
         raise InvalidValueError(
