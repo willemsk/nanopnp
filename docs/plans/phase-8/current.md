@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13 and 14 December; WP8.01 to WP8.11 and WP8.20 delivered
-and merged; the audit folded in on 13 December; WP8.21 planned.** Navigation; `SPECIFICATION.md` governs; an
+**Status: planned on 4 December 2026 and amended on 5, 6, 13 and 14 December; WP8.01 to WP8.11 and WP8.20 delivered and
+merged; the audit folded in on 13 December; WP8.21 planned and reviewed.** Navigation; `SPECIFICATION.md` governs; an
 unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its word target is in the *Handoff
 Rules* of [the streams' page](../current.md).
 
@@ -17,7 +17,7 @@ its camera through a change of look and gains view buttons. Views can be linked,
 **What could go wrong.** The value under the pointer asks the server often, so on a large mesh it may trail the
 pointer; a saved map picture may differ slightly from the screen.
 
-**Your call.** Will you merge the plan's pull request once its fresh review is done? *Recommendation:* yes, as your
+**Your call.** Will you merge the plan's pull request, its fresh review's fixes in? *Recommendation:* yes, as your
 three answers are built as chosen.
 
 ## Position
@@ -38,5 +38,6 @@ three answers are built as chosen.
 - **Planned:** [WP8.21, the shared views' second pass](wp8.21-the-shared-views-second-pass.md)
   ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)); it depends on
   nothing unmerged, and WP8.22 follows it.
-- **Next:** `/np-plan wp 8.21 review`, the plan's fresh review; then the plan's merge and `/np-implement wp 8.21`.
-- **Waiting on the author:** the merge of WP8.21's plan once its review is done.
+- **Next:** the plan's merge, its fresh review's fourteen findings fixed ([the report](../../code_reviews/wp8.21.md));
+  then `/np-implement wp 8.21`.
+- **Waiting on the author:** the merge of WP8.21's plan.

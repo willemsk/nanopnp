@@ -1,35 +1,32 @@
 # WP8.21 hand-off
 
-**Step:** plan, finished: the author's three answers recorded, the plan written and self-checked, the specification
-amended. The plan's pull request is not yet open: its title and body are in `<git common dir>/np-pr-title` and
-`<git common dir>/np-pr.md` for the main session to open after the land.
+**Step:** plan, reviewed: the main session's fresh-context review of the plan at `484ffef` reported fourteen findings
+(eight important, six nits); a fresh `np-planner` on Opus 5.5 at high, the author's choice, fixed all fourteen. The
+pull request is #862; its body is updated, and its *Fresh-context review* box is left for the main session to tick
+once the fixes land.
 
 **Done:**
-- `06fab9c docs: WP8.21 plan draft` and `1c081e8 docs: WP8.21 hand-off, plan draft`, landed at `f1dca57`.
-- `57c3b24 docs: WP8.21 implementation plan`: the plan's In brief, Implementation details, fourteen work items,
-  Verification, Out of scope and Open questions; D3, D6 and D10 ruled; the ruling record
-  `specification/history/wp8.21-the-shared-views-second-pass.md` with its `.holds.yaml`; WB-85, WB-111 and WB-112;
-  VER-103 (q) to (x) and its Appendix A line; VER-102 (s); the Phase 8 plan's entry and criterion 8, the replaced
-  text in `phase-8-record.md`; `current.md`.
-- `docs: WP8.21 hand-off, plan finish`: this note.
+- `docs: WP8.21 implementation plan, review fixes`: the report `docs/code_reviews/wp8.21.md`; the plan's fixes;
+  VER-103 (j), (u), (v) and (x) amended; WB-85, WB-87, WB-111 and WB-112 amended; the Phase 8 entry's empty strip
+  reworded; `current.md`; this note.
 
 **Measured:**
-- The plan: 3,349 words (cap 3,850); 1,648 outside the Grounding and Implementation details (cap 1,650); the
-  Implementation details 952 (cap 1,100); the In brief 261 (cap 275).
-- `current.md`: 386 words, its In brief 159.
-- `uv run .claude/scripts/decisions.py --check`: exit 0.
+- The plan: 3,702 words (cap 3,850); 1,648 outside the Grounding and Implementation details (cap 1,650); the
+  Implementation details 1,098 (cap 1,100); the In brief 242 (cap 275).
+- `current.md`: 381 words.
 
 **Decided:**
-- The author answered every question with its recommendation: RUL-8.21-1 (a drag draws a zoom box), RUL-8.21-2
-  (properties pane, the bar's ends as buttons), RUL-8.21-3 (where each has content, plus SVG).
-- The finish ran on Opus 5.5 at `xhigh`, the draft helper resumed (RUL-p808-2).
-- The lanes stand: 780 minutes serial and 585 in lanes, 195 saved, exactly a quarter (RUL-p722-2's floor).
-- A view's bar end reaches its box through a new hidden host command, `app:show-property`, built in serial item 3,
-  because no plugin can focus a view's property today.
+- No finding changed an author's ruling. WB-87's "moved by clicking" now reads "by a click under *Move*", following
+  RUL-P8.4-7 (WB-105), which already ruled that a click on empty canvas deselects; RUL-8.07-1 is otherwise unchanged.
+- The scales' coordinates and ticks moved from item 1 into WB-111, both to make them normative and to fit the caps.
+- The twelve decisions stand. The package spans five views and fifteen ledger lines, and each row settles a different
+  view's behaviour (D1 to D10) or the package's verification and lanes (D11, D12); merging rows would hide a choice
+  the implementer must not re-decide (§8.2.15 Q1; `np-plan/wp.md`, *The caps*).
+- A test's saved file is received through `page.expect_download()`; the gallery gains the read `scales` (a cells
+  layer with a bar and a grid layer) and a table cell `a, "b" _^~\{}` for the CSV and LaTeX checks.
 
 **Open:** none.
 
-**Next:** the main session lands, opens the plan's pull request with `gh api repos/{owner}/{repo}/pulls -f
-title="$(cat <git common dir>/np-pr-title)" -f head=<the branch> -f base=main -F body=@<git common dir>/np-pr.md`, and
-runs the fresh-context review of the plan on its landed head (`.claude/skills/np-plan/review.md`, step 2;
-RUL-p855-1), reporting only; a fresh `np-planner` fixes any findings from step 3.
+**Next:** the main session lands, ticks #862's *Fresh-context review* box with the landed head, and puts the plan to
+the author for merge; after the merge, `/np-implement wp 8.21` starts at item 1 of
+`docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`.

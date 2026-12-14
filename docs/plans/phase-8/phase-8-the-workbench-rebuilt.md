@@ -161,9 +161,10 @@ WP8.13 a library change that moves a screen is made in both shells.
   that pins its redraw on a change of theme. `views:table`: sorting, tabular figures, the scroll kept over a read,
   sub-header rows (WB-106).
   `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
-  and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: an empty strip
-  hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* where it
-  has their content, and a plot's *Save SVG* (RUL-8.21-3). C3 extends to a hover value; criterion 16's camera.
+  and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: tools on its
+  strip, none left empty; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and
+  *Save PNG* where it has their content, and a plot's *Save SVG* (RUL-8.21-3). C3 extends to a hover value;
+  criterion 16's camera.
 - **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
   served write, an item's creation, rename and deletion, and an outline's edit, Meso's own history merged into it;
   Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu and the palette; a reset with no dialog; an undone value
