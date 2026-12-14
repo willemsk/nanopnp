@@ -297,6 +297,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const names = new Map<string, string>();
   let shownBackground = "";
   let scene: MoleculeScene | null = null;
+  // The scene the canvas draws: `scene` is set as a scene starts to show, and its files may still be loading.
+  let drawnScene: MoleculeScene | null = null;
   let contextLost = 0;
   let canvas: HTMLCanvasElement | null = null;
   let canvasCreated = 0;
@@ -521,10 +523,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   // What a 17 by 17 grid over the canvas picks: how many points pick an atom, and how many of those
-  // atoms stand over 1 Å on the camera's side of the document's cut.
+  // atoms stand over 1 Å on the camera's side of the drawn document's cut.
   const front = (): { picks: number; ahead: number; cut: boolean } => {
     const canvas3d = viewer?.plugin.canvas3d;
-    const cut = cutOf(scene?.document ?? null);
+    const cut = cutOf(drawnScene?.document ?? null);
     const box = holder.getBoundingClientRect();
     let picks = 0;
     let ahead = 0;
@@ -553,10 +555,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return { picks, ahead, cut: cut !== null };
   };
 
-  // The measures poll the probe: the grid is picked again only once the canvas has drawn since.
-  let frontKept: { draws: number; found: ReturnType<typeof front> } | null = null;
+  // The measures poll the probe: the grid is picked again only once the canvas has drawn since, or drawn another scene.
+  let frontKept: { draws: number; drawn: MoleculeScene | null; found: ReturnType<typeof front> } | null = null;
   const frontNow = (): ReturnType<typeof front> => {
-    if (frontKept === null || frontKept.draws !== draws) frontKept = { draws, found: front() };
+    if (frontKept === null || frontKept.draws !== draws || frontKept.drawn !== drawnScene) {
+      frontKept = { draws, drawn: drawnScene, found: front() };
+    }
     return frontKept.found;
   };
 
@@ -589,6 +593,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       canvas3d.requestDraw(true);
       await drawn;
     }
+    drawnScene = next;
     holder.setAttribute("aria-label", "Molecule");
     workbench.drawn(context.id);
   };

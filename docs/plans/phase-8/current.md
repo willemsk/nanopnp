@@ -41,7 +41,7 @@ checks pass, since every mark and every card you judged is met.
 - **Delivered, unmerged:** [WP8.21, the shared views' second pass](wp8.21-the-shared-views-second-pass.md)
   ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)): items 1 to 14
   done, REV-8.06-2 and REV-8.07-1 fixed, the digest's marks acted on ([the record](../../design/reviews/2026-12-14-views.md)),
-  REV-8.21-1 and REV-8.21-2 deferred to WP8.16. VER-106 (m) fails in a whole-file run of its file, for the review.
+  REV-8.21-1 and REV-8.21-2 deferred to WP8.16. VER-106 (m)'s whole-file failure fixed: its probe read the clip's plane before the clipped scene was drawn.
   WP8.22 follows it.
 - **Next:** WP8.21's review and ship.
 - **Waiting on the author:** nothing until the package's pull request asks for its merge.

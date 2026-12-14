@@ -330,6 +330,12 @@ gallery; each lane's helpers stay in its own test file.
   > taken as typed, goes to the digest ([the walk](../../design/audit/wp8.21-criteria.md)).
 - [x] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
+
+  > **Outcome — VER-106 (m)'s whole-file failure was its probe's.** After (e), (f) or (h) the restored dock mounts six
+  > molecule views, and the clipped scene took 2.2 s to draw, longer than `still`'s 1 s; `front` took its cut from the
+  > scene being loaded and picked the unclipped drawing still on the canvas, 7 atoms in front of the plane. It now takes
+  > the cut from the scene last shown, and the whole file passed three runs in a row. The knowledge note records Mol*'s
+  > part: the old scene stands while `loadMvsData` builds, and `didDraw` replays its last frame.
 - [x] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
   > **Outcome — twelve cards kept, the inverted range reversed.** Round 2 of the topic `views` ([its cards](../../design/views/round-2/picks.json)),
