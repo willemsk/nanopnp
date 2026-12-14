@@ -26,12 +26,13 @@ until then.
 
 **Fixed** by WP8.20 (D1, D4, D13). The frame now has three layouts by the window's width. From 960 px Wireframe A
 stands: a 52 px suite bar, the panes opening at 188 and 230 px and drawn narrower, the properties to 200 px and then
-the tree to 160 px, so that the views keep 420 px; either pane folds, and *Focus* folds both and the bottom panel.
+the tree to 160 px, so that the views keep 420 px, and wider than 1440 px growing with the window, 334 and 409 px at
+2560 px, as the author marked the digest's wide screen; either pane folds, and *Focus* folds both and the bottom panel.
 From 768 to 960 px a button at the suite bar's head opens the tree and the properties in a drawer over the views
 (RUL-P8.4-5), and below 768 px the regions stack as before (WB-73), where Runs' views still open as tabs (WB-96).
 Every size is in CSS pixels, so a screen of higher pixel density draws the layout of its width in CSS pixels; a
 2560-pixel screen at twice the density shows the 1280 px layout. The kit's second run at `b1bd7d8` measured the
 view area at 802 px at 1280 by 800, 1,228 px in *Focus*, 848 px in the drawer's layout at 900 px and 700 px stacked
 (`docs/design/audit/wp8.20.json`), with K1 to K3 and K11 met in every suite's states. WP8.20's digest shows each
-suite at 700, 900, 1280, 1440 and 2560 px for the author's judgement, and a card the author marks becomes an item of
-its own.
+suite at 700, 900, 1280, 1440 and 2560 px for the author's judgement; its marks
+([the record](../../design/reviews/2026-12-14-frame.md)) kept the three layouts and grew the panes on a wide screen.

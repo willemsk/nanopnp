@@ -1273,6 +1273,21 @@ def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
     assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
 
 
+def test_ver102_q_at_2560_the_panes_grow_by_their_shares_of_the_window(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 2560, "height": 1440})
+    _at_defaults(page, tight.url)
+    rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
+    views = page.evaluate(VIEWS_WIDTH)
+    kept = page.evaluate("() => window.__nanopnp.state().workspace.frame")
+    page.close()
+    # Each grows by its default's share of the 1120 px past 1440: 188 + 146 and 230 + 179.
+    assert (rail, properties) == (334, 409)
+    assert views == 2560 - 52 - 334 - 4 - 409 - 4
+    assert (kept["rail_px"], kept["properties_px"]) == (188, 230)
+
+
 def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
     tight: Served, browser: Browser
 ) -> None:
@@ -1450,6 +1465,9 @@ def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
     shut = [page.locator(f"[data-region={name}]").is_visible() for name in ("rail", "properties")]
     page.locator("[data-drawer]").click()
     page.wait_for_selector(DRAWER, timeout=10_000)
+    # Measured once the drawer has slid in: a box read under its moving transform is off by a
+    # float's last bits.
+    page.wait_for_selector(".np-Drawer:not([data-entering])", timeout=10_000)
     held = [
         page.locator(f"{DRAWER} [data-region={name}]").count() for name in ("rail", "properties")
     ]

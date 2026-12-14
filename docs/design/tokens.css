@@ -62,7 +62,7 @@
   --icon-button: var(--target-min); /* a row's reset or small action, an icon with a tooltip and a name (WB-82) */
 
   /* Trees (WB-83): each level set in under its parent's name, a guide line down from the parent's icon */
-  --tree-indent: 1.25rem;   /* 20 px */
+  --tree-indent: 0.75rem;   /* 12 px */
   --tree-guide: var(--line);
 
   /* Focus (WB-24) */

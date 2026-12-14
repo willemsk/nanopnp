@@ -39,7 +39,8 @@ stacked tree is the page's width and breaks no word. The properties' head is one
 230 px, "charged-tube" 86 px in 61 and "Prepare structure" 110 in 78, the heading's name whole, "charged-tube ,
 Prepare structure"; at 320 × 256 and 720 × 450 it is whole, and its title now holds it (1.4.12). Neither is a miss
 under RUL-P7.1-8; both stand on the author's rulings, the 188 and 230 px of RUL-P8.4-6 and WB-103's one line, so they
-go to the digest's cards at 1280 and 1440 px for the author's marks (item 15), with these widths.
+go to the digest's cards at 1280 and 1440 px for the author's marks (item 15), with these widths. After the marks (`reviews/2026-12-14-frame.md`) the indent is 12 px, giving a level-2 label 59 px, and above
+1440 px both panes grow with the window.
 
 The walk read the measures of the second `RUN` at `b1bd7d8` ([`wp8.20.json`](wp8.20.json)): K1, axe-core, 0 of 208
 runs failing over the 104 states of the seven states files in both themes; K2, 0 of 416; K3, 144 of 144 key actions

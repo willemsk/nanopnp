@@ -347,7 +347,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
   **Executor:** main
 - [x] 14. Records: the ledger, REV-8.07-2, REV-8.10-2, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 15. The digest at 700, 900, 1280, 1440 and 2560 px (`/np-gui publish`); done when its marks are collected.
+- [x] 15. The digest at 700, 900, 1280, 1440 and 2560 px (`/np-gui publish`); done when its marks are collected.
   **Executor:** main
 
 ### Verification

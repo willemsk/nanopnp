@@ -26,9 +26,10 @@ RUL-P8.4-6, RUL-P8.4-12, RUL-P8.4-15; RUL-8.20-1 to RUL-8.20-3; REV-8.07-2, REV-
   a served write receives the same text, which `typed_number` reads. A served tool's `states`, called with no
   `item`, answers for every item at once, by item, and with `item` that item's alone as before. The example
   plugin's `states` and `set_value` show both.
-- **Changed**: the frame's panes open at 188 and 230 px in place of 240 and 280 px, and the project file's frame
-  gains `properties_folded` and `focus`; saved sizes stand until *Reset the layout*. A tab's label drops its model's
-  name while the views shown name one model.
+- **Changed**: the frame's panes open at 188 and 230 px in place of 240 and 280 px, and grow with a window wider
+  than 1440 px; the project file's frame gains `properties_folded` and `focus`; saved sizes stand until *Reset the
+  layout*. A tree's levels are set in by 12 px in place of 20 px. A tab's label drops its model's name while the
+  views shown name one model.
 - **Changed**: the workbench's server keeps a queue per project, *Solves at once* counting over them all, under one
   lock over the queue and the builds' polls. A lost event stream is said by a notice and, once it reopens, each topic
   is read again. A write is followed by one read of its form, and the tree reads its states once a suite.
