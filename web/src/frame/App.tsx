@@ -1,8 +1,8 @@
 // The frame (WB-65, WB-103): the title bar, the suites' bar, then the project tree, the properties and the view
 // area side by side, and the bottom panel, with their separators; then the palette, the settings, the help and the
-// dialogs. A folded pane takes no width, its separator gone, and the panes are drawn narrower where the window
-// would leave the views under their least width. From 768 to 960 px the tree and the properties are drawn in a
-// drawer over the views instead (WB-104). It draws no view of its own.
+// dialogs. A folded pane takes no width, its separator gone; the panes are drawn wider in a wide window, and
+// narrower where the window would leave the views under their least width. From 768 to 960 px the tree and the
+// properties are drawn in a drawer over the views instead (WB-104). It draws no view of its own.
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay, Tooltip, TooltipTrigger } from "react-aria-components";
@@ -17,7 +17,7 @@ import { LIMITS } from "./PaneHead";
 import { Properties } from "./Properties";
 import { Rail } from "./Rail";
 import { Settings } from "./Settings";
-import { type FrameSizes, folds, store, useFrame } from "./store";
+import { FRAME_DEFAULTS, type FrameSizes, folds, store, useFrame } from "./store";
 import { TitleBar } from "./TitleBar";
 import { ViewArea } from "./ViewArea";
 
@@ -28,14 +28,29 @@ const BAR_PX = 52;
 const SEPARATOR_PX = 4;
 export const VIEWS_MIN_PX = 420;
 
+/** The window's width above which the tree and the properties grow with it (WB-103). */
+const GROW_FROM_PX = 1440;
+
 /**
- * The widths the tree and the properties are drawn at in a window `width` wide: the properties narrowed to their
- * least, then the tree to its, until the view area keeps its least width. The sizes kept are not changed.
+ * A pane's size kept, grown in a window wider than {@link GROW_FROM_PX} by the share of each further pixel that its
+ * default takes of that width, and no wider than its greatest size. The growth is added, so that a drag moves the
+ * pane's edge with the pointer.
+ */
+function grown(size: number, width: number, pane: "rail_px" | "properties_px"): number {
+  const more = Math.round((Math.max(0, width - GROW_FROM_PX) * FRAME_DEFAULTS[pane]) / GROW_FROM_PX);
+  return Math.min(LIMITS[pane][1], size + more);
+}
+
+/**
+ * The widths the tree and the properties are drawn at in a window `width` wide: grown in a wide window, else the
+ * properties narrowed to their least, then the tree to its, until the view area keeps its least width. The sizes
+ * kept are not changed.
  */
 export function drawnWidths(width: number, rail: number | null, properties: number | null): [number, number] {
   const room =
     width - BAR_PX - VIEWS_MIN_PX - (rail === null ? 0 : SEPARATOR_PX) - (properties === null ? 0 : SEPARATOR_PX);
-  let [r, p] = [rail ?? 0, properties ?? 0];
+  let r = rail === null ? 0 : grown(rail, width, "rail_px");
+  let p = properties === null ? 0 : grown(properties, width, "properties_px");
   const over = (): number => r + p - room;
   if (properties !== null && over() > 0) p = Math.max(LIMITS.properties_px[0], p - over());
   if (rail !== null && over() > 0) r = Math.max(LIMITS.rail_px[0], r - over());
