@@ -113,7 +113,8 @@ def register(registrar):
 # The states and their servers, the boards' among them, are `frame.states.json`'s, which `kit.cjs`
 # measures too. Each board's steps open the boards' two views, put the cut in an area of its own
 # beside the map, and open one item of the tree, so that the open item's mark shows beside the
-# active view's form.
+# active view's form. A state that names its own `viewport` is the kit's alone, shot by `kit.cjs
+# --shots` at that size, since a board is shot at the two sizes of `SIZES`.
 STATES_FILE = HERE / "frame.states.json"
 SPEC: dict[str, Any] = json.loads(STATES_FILE.read_text(encoding="utf-8"))
 
@@ -136,7 +137,7 @@ SERVERS: dict[str, tuple[str, bool]] = {
 BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
     (state["id"], state["server"], expand(state["steps"]))
     for state in SPEC["states"]
-    if not state["id"].startswith("layout-")
+    if not state["id"].startswith("layout-") and "viewport" not in state
 ]
 KIT = HERE / "kit.cjs"
 

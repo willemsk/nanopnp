@@ -1,5 +1,5 @@
 {
-  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press} or {execute, args}; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects.",
+  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press} or {execute, args}; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects. A state's `viewport`, [width, height], replaces 1440 x 900; kit.cjs gives each state's view area's width (criterion 15 at `frame-1280` and `focus-1280`), and render_workbench.py's boards leave such a state to the kit.",
   "servers": {
     "charged-tube": { "state": "charged-tube", "recent": true },
     "uncharged": { "state": "uncharged", "recent": true },
@@ -9,6 +9,7 @@
   },
   "macros": {
     "reset": [{ "execute": "workspace:reset-layout", "args": { "asked": true } }],
+    "open-boards": ["@reset", { "execute": "app:suite-analysis" }, { "execute": "boards:open" }],
     "open-split": [
       "@reset",
       { "execute": "app:suite-analysis" },
@@ -44,7 +45,11 @@
     { "id": "start-first", "server": "fresh", "steps": ["@reset"] },
     { "id": "new-project", "server": "empty", "steps": ["@reset", { "execute": "app:new-project" }] },
     { "id": "new-from-case", "server": "fresh", "steps": ["@reset", { "execute": "app:import-case" }] },
-    { "id": "not-moved", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-meso" }] }
+    { "id": "not-moved", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-meso" }] },
+    { "id": "frame-1280", "server": "charged-tube", "viewport": [1280, 800], "steps": ["@open-boards"] },
+    { "id": "focus-1280", "server": "charged-tube", "viewport": [1280, 800], "steps": ["@open-boards", { "execute": "app:focus" }] },
+    { "id": "drawer-900", "server": "charged-tube", "viewport": [900, 800], "steps": ["@open-boards", "[data-drawer]"] },
+    { "id": "stack-700", "server": "charged-tube", "viewport": [700, 800], "steps": ["@open-boards"] }
   ],
   "dock": { "server": "charged-tube", "steps": ["@open-split"] },
   "keys": {
