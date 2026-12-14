@@ -111,7 +111,12 @@ function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>;
 // its tone, its title and its first line, as the answer of work that runs off the queue (WCAG 2.2's 4.1.3).
 const Say = createContext<(words: string) => void>(() => undefined);
 
-const TONE_WORDS: Record<Note["tone"], string> = { info: "Note", warning: "Warning", error: "Error" };
+const TONE_WORDS: Record<Note["tone"], string> = {
+  info: "Note",
+  ok: "Passed",
+  warning: "Warning",
+  error: "Error",
+};
 
 // A sentence's mathematics is read as its source, without the signs that mark it.
 const spoken = (text: string): string => text.replaceAll("$", "").trim();

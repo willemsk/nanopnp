@@ -133,16 +133,20 @@ class FormNote(_Part):
     detail
         Sentences the host shows folded under *Details*, one click away, as a library's full
         message beside the note's own words.
+    verdict
+        Whether the note is the answer of the tool's checks, which the host shows in the
+        properties pane's footer beside the tool's main action; ``ok`` where they passed.
     """
 
     id: str
-    tone: Literal["info", "warning", "error"]
+    tone: Literal["info", "ok", "warning", "error"]
     title: str | None = None
     lines: builtins.list[str] = Field(default_factory=builtins.list)
     list: builtins.list[str] | None = None
     terms: builtins.list[str] | None = None
     actions: builtins.list[Action] = Field(default_factory=builtins.list)
     detail: builtins.list[str] | None = None
+    verdict: bool = False
 
 
 class TableRow(_Part):

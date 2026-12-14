@@ -61,6 +61,7 @@ from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
     Exposing,
     default,
+    every_state,
     file_changed,
     project_of,
     refused,
@@ -248,8 +249,13 @@ class MolecularSide:
             sections = _Form(self, context, model, found).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
-    def states(self, context: Context, item: str) -> object:
-        """Return each tool's state for ``item``, by tool id; none for an item not a molecular's."""
+    def states(self, context: Context, item: str = "") -> object:
+        """Return each tool's state for ``item``, by tool id; none for an item not a molecular's.
+
+        With no item, each molecular model's, by item.
+        """
+        if not item:
+            return every_state(context, NAME, lambda each: self.states(context, each))
         if not item.startswith(f"{NAME}/"):
             return {}
         model = self.model(context, item)
@@ -880,6 +886,7 @@ class _Form:
             lines=lines,
             detail=detail,
             actions=[*links, Action(id="dismiss", label="Dismiss")],
+            verdict=True,
         )
 
     def actions(self, building: bool) -> list[Action]:

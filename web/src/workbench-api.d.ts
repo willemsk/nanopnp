@@ -102,10 +102,15 @@ export interface Action {
   run?(): void | Promise<void>;
 }
 
-/** A note the form shows above its fields: its tone, its title, its sentences, a list and its actions. */
+/**
+ * A note the form shows above its fields: its tone, its title, its sentences, a list and its actions. A note
+ * marked `verdict` is the answer of the tool's checks, shown in the properties pane's footer beside the tool's
+ * main action; `ok` is the tone of checks passed.
+ */
 export interface Note {
   id: string;
-  tone: "info" | "warning" | "error";
+  tone: "info" | "ok" | "warning" | "error";
+  verdict?: boolean;
   title?: string;
   /** Sentences, each with its mathematics between `$` signs. */
   lines: string[];
@@ -213,7 +218,8 @@ export interface Tool {
   pane?(item: string | null): Form | Promise<Form>;
   /**
    * The reads and writes of the plugin's Python side, `<plugin>/<name>`, that serve the form. `states`, where
-   * given, is called with `item` and returns a `ToolState` by tool id; the host reads it again on `topics`.
+   * given, is called with no `item` and returns, by item `<kind>/<name>`, a `ToolState` by tool id for every item
+   * it knows, once a plugin; with `item`, that item's alone. The host reads it again on `topics`.
    * `shown`, where given, is a write the host sends `{root, item, tool}` each time the tool's row is selected, so
    * that views the tools share can follow the tool shown; where the row was selected by `app:show-tool` given an
    * `entry`, as a queue's line does, the next `shown` carries it too, `{root, item, tool, entry}`, the number of the
@@ -264,6 +270,8 @@ export interface Command {
   group?: "view" | "workspace" | "app";
   /** Whether the command applies now; absent means always. */
   enabled?(): boolean;
+  /** Kept out of the command palette, as a command run by a button or a key alone is. */
+  hidden?: boolean;
   run(args?: Record<string, unknown>): unknown;
 }
 

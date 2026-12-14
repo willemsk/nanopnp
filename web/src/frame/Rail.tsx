@@ -124,20 +124,23 @@ function useToolStates(tools: Tool[], items: string[]): Record<string, Record<st
   // biome-ignore lint/correctness/useExhaustiveDependencies: the reads are named by their key alone
   useEffect(() => {
     let live = true;
-    const each = items.flatMap((item) =>
-      reads.map(async (read) => {
-        const [owner, name] = read.split("\n");
-        try {
-          return [item, await server.read<Record<string, ToolState>>(owner, name, { item })] as const;
-        } catch {
-          return [item, {}] as const;
-        }
-      }),
-    );
+    // One read a plugin answers every item's states; a read refused answers none.
+    const each = reads.map(async (read) => {
+      const [owner, name] = read.split("\n");
+      try {
+        return await server.read<Record<string, Record<string, ToolState>>>(owner, name);
+      } catch {
+        return {};
+      }
+    });
     Promise.all(each).then((answers) => {
       if (!live) return;
       const next: Record<string, Record<string, ToolState>> = {};
-      for (const [item, states] of answers) next[item] = { ...next[item], ...states };
+      for (const states of answers) {
+        for (const item of items) {
+          if (states[item]) next[item] = { ...next[item], ...states[item] };
+        }
+      }
       setFound(next);
     });
     return () => {
