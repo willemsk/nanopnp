@@ -151,17 +151,19 @@ WP8.13 a library change that moves a screen is made in both shells.
 ### The frame and the views, again (from the audit)
 
 - **WP8.20 — The frame tightened and made robust.** Delivered 14 December 2026, [the plan](wp8.20-the-frame-tightened-and-made-robust.md). Live: the panes at 188 and 230 px, narrowed to keep the views 420 px and grown above 1440 px (WB-103); the drawer from 768 to 960 px (WB-104); a tree's level set in by 12 px; `ProjectModels.rename` and `delete`, and `typed_number`, for every later screen that names or types; a number field's `set` and a served write receive the text typed, and a served tool's `states` answers for every item, plugin interface version 0; a queue per project (REV-8.07-2); `Command.hidden` and a note's `verdict`.
-- **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106; REV-8.06-2, REV-8.07-1; QR-13; C3;
-  RUL-P8.4-7, RUL-P8.4-8). `views:map`: the value under the pointer and a ruler's Δr, Δz and distance, each read
-  from the server; the palette, the range and a log or symmetric-log scale on every layer (REV-8.07-1); a pan by the
-  middle button; a legend as wide as its text; *Move* (WB-105); the probe's `clear` write sent when a probe is
-  cleared. `views:plot`: zoom, pan and reset, drawn for approval and built (WB-85; REV-8.06-2), a legend entry that
-  hides or isolates its series, and a test that pins its redraw on a change of theme. `views:table`: sorting, tabular
-  figures, the scroll kept over a read, sub-header rows (WB-106).
+- **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106, WB-111, WB-112; REV-8.06-2,
+  REV-8.07-1; QR-13; C3; RUL-P8.4-7, RUL-P8.4-8; RUL-8.21-1 to RUL-8.21-3). Planned 14 December 2026,
+  [the plan](wp8.21-the-shared-views-second-pass.md). `views:map`: the value under the pointer and a ruler's Δr, Δz
+  and distance, each read from the server; the palette, the range and a log or symmetric-log scale on every layer,
+  set in the properties pane (REV-8.07-1; RUL-8.21-2); a pan by the middle button; a legend as wide as its text;
+  *Move* (WB-105); the probe's `clear` write sent when a probe is cleared. `views:plot`: zoom, pan and reset, a drag
+  drawing a zoom box (WB-85; REV-8.06-2; RUL-8.21-1), a legend entry that hides or isolates its series, and a test
+  that pins its redraw on a change of theme. `views:table`: sorting, tabular figures, the scroll kept over a read,
+  sub-header rows (WB-106).
   `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
   and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: an empty strip
-  hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* on its strip.
-  C3 extends to a hover value; criterion 16's camera.
+  hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* where it
+  has their content, and a plot's *Save SVG* (RUL-8.21-3). C3 extends to a hover value; criterion 16's camera.
 - **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
   served write, an item's creation, rename and deletion, and an outline's edit, Meso's own history merged into it;
   Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu and the palette; a reset with no dialog; an undone value
@@ -341,9 +343,9 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 7. **Speed on a Colab T4** (RUL-P8.3-7): the drag within 33 ms; the zoom within 33 ms where the empty page's
    is, else reported; the charge map's redraw within 200 ms (WB-23; REV-258) (WP8.15). Predicted: the drag
    passes; the zoom and the redraw unknown.
-8. **Every number shown is the library's**: a probe, a cut and a table's value equal its read within 10⁻¹²
-   (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table, at each package that shows
-   one; QR-13 by review.
+8. **Every number shown is the library's**: a probe, a cut, a table's and the pointer's value equal its read within
+   10⁻¹² (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table and WP8.21 to the pointer's
+   value, at each package that shows one; QR-13 by review.
 9. **FR-32**: the results file read back equal, a v0.8 project's comparisons read once, a definition's variable
    equal to its closed form at sampled points, Tier 1 (WP8.11); each plot type of the tree reads what the
    library samples (WP8.12).

@@ -386,3 +386,27 @@ The WP8.19 entry ended:
 *What the author supplies* had this row on the digests:
 
 > | A verdict on each package's digest of its screens (§8.4.4), a suite's beside today's (RUL-P8.3-5) | WP8.04 to WP8.10, WP8.12, WP8.14, WP8.16 to WP8.18 | The package waits |
+
+## Amended 14 December 2026 (RUL-8.21-1 to RUL-8.21-3)
+
+With `/np-plan wp 8.21`, the author ruled that a drag across a plot draws a zoom box, that a map's colour scale is
+set in the properties pane, and that each view copies and saves what it has content for, a plot also as SVG
+([the record](../../../specification/history/wp8.21-the-shared-views-second-pass.md)). WP8.21's entry read:
+
+> - **WP8.21 — The shared views' second pass** (WB-26, WB-85, WB-105, WB-106; REV-8.06-2, REV-8.07-1; QR-13; C3;
+>   RUL-P8.4-7, RUL-P8.4-8). `views:map`: the value under the pointer and a ruler's Δr, Δz and distance, each read
+>   from the server; the palette, the range and a log or symmetric-log scale on every layer (REV-8.07-1); a pan by the
+>   middle button; a legend as wide as its text; *Move* (WB-105); the probe's `clear` write sent when a probe is
+>   cleared. `views:plot`: zoom, pan and reset, drawn for approval and built (WB-85; REV-8.06-2), a legend entry that
+>   hides or isolates its series, and a test that pins its redraw on a change of theme. `views:table`: sorting, tabular
+>   figures, the scroll kept over a read, sub-header rows (WB-106).
+>   `views:molecule`: the camera kept through a look change, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*
+>   and *Focus picked*, its switches in one strip, an empty state that says what to load. Every view: an empty strip
+>   hidden; two maps' or two molecules' cameras linked on request; *Copy CSV*, *Copy LaTeX* and *Save PNG* on its strip.
+>   C3 extends to a hover value; criterion 16's camera.
+
+The plan's criterion 8 read:
+
+> 8. **Every number shown is the library's**: a probe, a cut and a table's value equal its read within 10⁻¹²
+>    (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table, at each package that shows
+>    one; QR-13 by review.

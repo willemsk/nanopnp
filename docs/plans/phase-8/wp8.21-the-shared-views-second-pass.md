@@ -1,39 +1,59 @@
 # WP8.21 — The shared views' second pass
 
-**Status: planned, not started; a draft awaiting the author's three answers.** Drafted on 14 December 2026 by
-Opus 5.5 at `xhigh`, the author's choice at the plan's start, with lanes where they pay. Inherits the Phase 8 plan's
+**Status: planned, not started.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, the
+author's choice, after the author's three answers; lanes where they pay. Inherits the Phase 8 plan's
 entry, [the audit's ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md),
 [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md) and [the design document](../../design/workbench.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.21 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
+## In brief
+
+**What changes.** The map, the plot, the table, the molecule and the equations gain the tools the audit found
+missing. On a map the pointer reads out the value under it, a ruler measures distances, every
+colour bar takes its colours, range and a log scale in the settings pane, and a Move button moves the chosen point
+by clicks. A plot zooms to a
+box you drag, pans and fits back; a legend entry hides or isolates its curve. Tables sort by a column, keep their
+place while they refresh and fold their groups. The molecule keeps its camera when you change its look, and gains
+front, top, bottom, orthographic and focus buttons. Two maps or two molecules can move together. Plots, tables and
+equations copy as CSV or LaTeX; maps, plots and molecules save as pictures, plots also as SVG.
+
+**Cost.** About one to two carried sessions and 8 to 14 agent hours, partly in parallel, and three more
+touches: this plan's merge, the digest's marks and the package's merge. No new dependency.
+
+**What could go wrong.** The value under the pointer is asked of the server many times a second; on a large mesh the
+readout may trail the pointer. A saved map picture is drawn by the workbench's own code and may differ slightly from
+the screen; the digest shows one. The package may need a second session.
+
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
+merge: your three answers are built as chosen.
+
 ## Execution brief
 
-**Scope.** The entry's shared views: ledger lines 2-7, 4.2-2, 4.3-4, 4.6-1 to 4.6-5, 4.6-8 to 4.6-14 and 5-7;
-REV-8.06-2 and REV-8.07-1; WB-106's sub-header rows for every table, which WP8.27's *Mesh parts* uses. **Depends on**
-nothing unmerged. **Pointers:** ADR-004's NOTE on the front end rebuilt (*Plugins*; *Renderers*, where a view
-shows the server's texts and colours by its table and range); QR-16; VER-103; WB-06, WB-24, WB-26, WB-67, WB-85, WB-105, WB-106; RUL-P8.4-7, RUL-P8.4-8,
-RUL-P8.4-12; criteria 4, 6, 8 and 16; the marks K1 to K4, C1 to C3, P1 and P3.
+**Scope.** Ledger lines 2-7, 4.2-2, 4.3-4, 4.6-1 to 4.6-5, 4.6-8 to 4.6-14 and 5-7; REV-8.06-2, REV-8.07-1;
+WB-106's sub-header rows for every table. **Depends on** nothing unmerged. **Pointers:** ADR-004's NOTE on the front end rebuilt (*Plugins*, *Renderers*); QR-16; VER-102, VER-103;
+WB-06, WB-24, WB-26, WB-67, WB-85, WB-105, WB-106; RUL-P8.4-7, RUL-P8.4-8, RUL-P8.4-12; criteria 4, 6, 8 and 16;
+the marks K1 to K4, C1 to C3, P1 and P3. **Amended with the plan:** WB-85; WB-111 and WB-112, new; VER-103 (q) to
+(x) and its line in Appendix A; VER-102 (s); the Phase 8 plan's entry and criterion 8; the ruling record
+(RUL-8.21-1 to RUL-8.21-3).
 
 ### Decisions
 
-Twelve decisions, as the entry holds eighteen features over five views; D3, D6 and D10 are **the author's**.
-
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The value under the pointer | A map whose head names a `values` read reads it at the pointer (`r_nm`, `z_nm` and its own parameters), one read in flight and the newest waiting; the readout adds the answer's `text` after r and z. Continuum's *Mesh*, Meso's pictures and lattice and the gallery's field name one; a map that colours no value names none | RUL-P8.4-12; ADR-004's *Renderers*; decided by the plan |
-| D2. The ruler | *Ruler* (key R) on every map: two clicks, or R, the arrows and Enter, set its ends; Δr, Δz and the distance come from `views/ruler`, a read of a new Python side of the plugin `views`. Escape clears it; it is not saved | RUL-P8.4-12; decided by the plan |
-| D3. Colour scales | Every bar, a surface's, cells' or a grid's, takes a colour map, a scale (linear, log, or symmetric log with its linear width) and a range, as the read's parameters per bar, applied in `scenes.py:field` and `from_plane`. `plot/data.py:map_scale` gains the two scales: log starts at the least value above zero, lower values taking its colour; the width defaults to a thousandth of the larger end. The server sends values in the bar's coordinate, with its ticks' texts. Where the user sets them, drafted: a section per bar in the view's properties, the bar's ends buttons that focus their boxes | REV-8.07-1; ledger 4.6-3, 5-7; BC11; **the author's** (question 2) |
+| D1. The value under the pointer | A map whose head names a `values` read reads it at the pointer, one read in flight, the newest waiting; the readout adds its `text` after r and z. Continuum's *Mesh*, Meso's maps and the gallery's field name one | RUL-P8.4-12; ADR-004's *Renderers*; decided by the plan |
+| D2. The ruler | *Ruler* (key R) on every map: two clicks, or the keys, set its ends; Δr, Δz and the distance come from `views/ruler`, a new Python side of the plugin `views`; not saved | RUL-P8.4-12; decided by the plan |
+| D3. Colour scales | Every bar takes a colour map, a scale (linear, log, or symmetric log with its linear width) and a range, as its read's parameters, applied in `scenes.py`. `plot/data.py:map_scale` gains the scales: log starts at the least value above zero, lower values taking its colour; the width defaults to a thousandth of the larger end. The server sends values in the bar's coordinate with its ticks' texts. A section per bar in the properties; the bar's ends are buttons that focus their boxes | REV-8.07-1; ledger 4.6-3, 5-7; BC11; WB-111; ruled by the author (RUL-8.21-2) |
 | D4. Pointer and column | The middle button pans in every mode; the bars' column fits its content, 96 px to a third of the map | Ledger 4.6-4, 4.6-5; decided by the plan |
 | D5. Move and clear | A click on empty canvas deselects; *Move* (key M) moves the chosen vertex, cut or grip to the next click; *Clear marks* sends the marks' `clear` | WB-105; ruled by the author (RUL-P8.4-7); ledger 4.3-4; decided by the plan |
-| D6. A plot's zoom and pan | Drafted: a drag draws a zoom box, *Pan* or Shift and a drag moves, the wheel zooms, *Zoom in*, *Zoom out* and *Fit* as on the map, a double click fits; each panel's range kept for the tab until *Fit*, and typed in the properties. A legend entry hides or isolates its series, each also a toggle in the properties. A kept test pins the redraw on a theme change | WB-85; REV-8.06-2; ledger 2-7, 4.6-10; RUL-P8.4-12; **the author's** (question 1) |
-| D7. Tables | A column's head sorts within each group, by the scene's new `values` where a caller gives them, else by text in natural order; a valued column is right-aligned in tabular figures; the scroll is kept over a read; a group's header folds its rows. A form's table gains `Row.group`, drawn as the same foldable rows | WB-106 (RUL-P8.4-8); ledger 4.6-11; decided by the plan |
-| D8. The molecule | The camera is kept while the scene's new `framing`, the structure's content, is unchanged. One strip: the moves, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic* and *Focus picked*, then the scene's switches; the directions from the scene's new `axis`, disabled without one. A scene's new `empty` sentence stands in for the canvas | Criterion 16; ledger 4.6-8, 4.6-9; decided by the plan |
-| D9. Every view | A strip with no tool is hidden. *Link* on a map's and a molecule's strip pins the view: pinned views of a kind share the camera last moved, kept for the tab | WB-06 (other pairings pinned by the user); ledger 4.6-12, 4.6-13; decided by the plan |
-| D10. Copy and save | Drafted: each view the actions it has content for. A plot: *Copy CSV*, *Copy LaTeX*, *Save PNG*, *Save SVG*; a table: CSV and LaTeX; the equations: LaTeX; a map and a molecule: PNG. A map and a plot save on white at twice the view's pixels, with their axes, bars and key | WB-26; ledger 4.6-14; **the author's** (question 3) |
-| D11. Verification | VER-103 gains a letter per view's claims; C3 extends to the hover by `exact.py`; criterion 16 a kept test; the scales a Tier 1 test of the scenes; K1 to K4, C1 and C2 over the states files; the digest | Criteria 4, 6, 8, 16; §8.2.13 N1; decided by the plan |
-| D12. Lanes | Lanes A (the map) and B (the plot, table and molecule), after the serial items of the scenes and the reads, joined A then B: about 780 minutes serial, 585 in lanes | Ruled by the author (RUL-p722-1) and decided by the plan |
+| D6. A plot's zoom and pan | A drag draws a zoom box; *Pan* or Shift and a drag moves; the wheel zooms; *Zoom in*, *Zoom out* and *Fit* as on the map. Each panel's range is kept until *Fit*, and typed in the properties. A legend entry hides or isolates its series. A kept test pins the redraw on a theme change | WB-85; REV-8.06-2; ledger 2-7, 4.6-10; RUL-P8.4-12; ruled by the author (RUL-8.21-1) |
+| D7. Tables | A column's head sorts within each group, by the scene's new `values` where given, else by text; a valued column takes tabular figures; the scroll stays over a read; a group's header folds its rows. A form's table gains `Row.group`, the same foldable rows | WB-106 (RUL-P8.4-8); ledger 4.6-11; decided by the plan |
+| D8. The molecule | The camera is kept while the scene's new `framing`, the structure's content, is unchanged. One strip: the moves, *Front*, *Top (cis)*, *Bottom (trans)*, *Orthographic*, *Focus picked*, then the switches; the directions from the scene's new `axis`. A scene's new `empty` sentence replaces the canvas | Criterion 16; ledger 4.6-8, 4.6-9; decided by the plan |
+| D9. Every view | A strip with no tool is hidden. *Link* on a map's and a molecule's strip pins the view: pinned views of a kind share the camera last moved | WB-06 (other pairings pinned by the user); ledger 4.6-12, 4.6-13; decided by the plan |
+| D10. Copy and save | A plot: *Copy CSV*, *Copy LaTeX*, *Save PNG*, *Save SVG*; a table: CSV and LaTeX; the equations: LaTeX; a map and a molecule: PNG. A map and a plot save on white at twice the view's pixels, with axes, bars and key | WB-26, WB-112; ledger 4.6-14; ruled by the author (RUL-8.21-3) |
+| D11. Verification | VER-103 (q) to (x), VER-102 (s); C3 extended to the hover; criterion 16 is VER-103 (w); a Tier 1 test of the scales; K1 to K4, C1, C2; the digest | Criteria 4, 6, 8, 16; §8.2.13 N1; decided by the plan |
+| D12. Lanes | Lanes A (items 5 and 6) and B (items 7 to 9), joined A then B | 780 minutes serial, 585 in lanes: 195 saved, a quarter; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
@@ -62,6 +82,9 @@ figures and style.
   No suite calls `field`; the gallery's `field` does.
 - `plot/data.py:map_scale(values, nodal, typed=)` returns `MapScale(low, high, clipped, signed)`, linear alone;
   `gui/web/analysis.py:map_palette` and `dark_palette` choose the tables.
+- `web/src/frame/commands.ts:focusField(path)` focuses `[data-region="properties"] [data-field=…]`, unfolding a
+  folded table; only `app:show-field`, for a tool's case path, reaches it. A plugin runs a host command through
+  `WorkbenchApi.commands.execute`.
 - `map/draw.ts` maps a surface through `mapper.setScalarRange(bar.low, bar.high)` and cells by
   `mapped(values, table, bar.low, bar.high, …)`; `furniture.ts:bar` places each contour level at
   `(level − low) / (high − low)` and writes the ends' texts.
@@ -87,7 +110,8 @@ name it; `refreshStrip` lists *Pan*, *Probe*, *Cut*, the zooms and *Fit*, and no
 - `table/view.ts:drawn` stands a group's header `tr.np-views-group` in its own `tbody`; the source's draw calls
   `body.replaceChildren`, which loses the scroll.
 - `forms.py:TableRow` and `workbench-api.d.ts:Row` hold no group; `frame/FormTable.tsx` draws rows as `li` items, a
-  folding table's title a button whose hidden rows a field's link unfolds.
+  folding table's title a button whose hidden rows a field's link unfolds. `test_gui_frame.py`'s fixture form holds one
+  `FormTable`, `rows`, of two rows.
 
 **D8.**
 - `molecule/view.ts:show` loads where the document or its files' names changed; `load` passes
@@ -112,3 +136,135 @@ promises of data URLs (Context7). A plot's `table` cells hold `value` and `text`
 `test_gui_views_linked.py` over the gallery (`gui_views.py:served`), each marked `ci` by `tests/tier1/conftest.py`;
 `test_gui_scenes.py` tests the builders with no browser. `exact.py check` compares a page's probes with `field_at`
 at 10⁻¹². `views.states.json` is the measures' contract.
+
+### Implementation details
+
+**Item 1.** `plot/data.py:MapScale` gains `kind` (`linear`, `log`, `symlog`) and `width`, with `coordinate(values)`
+(log `log10(max(v, low))`; symlog `sign(v)·log10(1 + |v|/width)`; NaN kept), `value_of(c)` its inverse and `ticks()`
+(log each power of ten within the ends, symlog 0 and ±width·10^k within them; at most nine, every other dropped
+until they fit; linear none). `map_scale(values, nodal, *, typed=None, kind="linear", width=None)`: log's low is
+`typed[0]` where above zero, else the least value above zero, `clipped` where a value lies below it; with none above
+zero the scale stays linear and the scene notes "No value is above zero: the colours are linear."; symlog's ends
+follow the linear rule. `scenes.py`: `BarColours(palette, kind, low, high, width)`; `colours_of(parameters)` reads
+`<bar>.palette`, `.scale`, `.low` with `.high`, `.width`, refusing another scale in words. `Bar` gains `scale`,
+`span` (the coordinate's ends the table spans) and `ticks` (`{at, text}`, `at` a coordinate). `field(…,
+colours=None)` replaces `typed` and `palette`; `from_plane(…, colours=None, values="")`; every drawn array, contour
+level and bar is in the coordinate, levels evenly spaced in it and texted by `value_of`; a user's palette takes
+`lookup_table(name)` and `lookup_table(dark_palette(name))`. `Grid.at(r_nm, z_nm)` by `searchsorted`, None outside or
+NaN. `MapHead.values`; `hovered(value, text)` through a model. `TableScene.values`, `table(…, values=)` checked per
+row. `MoleculeScene.framing`, `axis` (the z ends in Å, cis the high), `empty`. `forms.py:TableRow.group`. Both
+`.d.ts` files mirror them.
+
+**Item 2.** `suites/views.py:ViewsSide(opened)`, reads `{"ruler": ruler}`: `ruler(context, r0_nm, z0_nm, r1_nm,
+z1_nm)` answers `{dr, dz, distance}`, each `context.look.text(…, "nm")`; `SIDES["views"]`. Every map read passes
+`colours=scenes.colours_of(view)`. `ContinuumSide.value(context, model, r_nm, z_nm, tool="mesh", **view)`: the
+element by `mesh_element_at`; by SICN or gamma `"SICN 0.82"` through `look.text`; by material its legend's name,
+value null; none, "No element here."; `mesh` names it. `MesoSide.value` reads the shown tool's grid as `_grids` keeps
+it, its body split into `_grid(model, look, identifier)` so that no plane is built, answering
+`"<quantity> <look.text(value, unit)>"`; `map` names it. Molecular's and Meso's molecule scenes pass `framing` (the
+structure's stamp), `axis` (`molview._extent_a`, made public as `extent_a`, where aligned) and, with no structure, `empty` "No structure yet:
+choose its file in Prepare structure.". A `scenes.table` caller that writes a cell from a number passes it in
+`values`. The gallery: per-bar colours on `field`; `value` by `field_at`, as `marks`; `molecule` takes
+`representation` and `empty`, its `framing` bumped by a new write `refile`, `axis` `(-20.0, 20.0)`; `table` gives
+`values` and two groups.
+
+**Item 3.** `views.css` hides `.np-views-top:not(:has(*))`. `chrome.ts`: `copyText(text)`, `saveFile(blob, name)`
+(an `<a download>` on a blob address), a tool's `disabled`. `icons.ts`: Lucide's ruler, move, eraser, link,
+square-dashed, sheet, sigma, image-down and file-code, each checked against `lucide-static` 1.89.0 (else the nearest
+it holds). `cameras.ts`: `pin(kind, id, apply)`, `moved(kind, id, camera)`, `unpin(id)`, as `marks.ts`. The host's
+hidden `app:show-property {field}` unfolds the properties pane and calls `focusField(field)`.
+
+**Item 5.** `gestures.ts:down` takes `button === 1` as a pan from any hit. `view.ts`: the hover read, one in flight,
+the newest waiting, its value in `probe()` as `hovered`; tools *Ruler* (R), *Move* (M, disabled with nothing
+chosen), *Clear marks* where `writes.clear`; a ruler is two points drawn by `drawMarks`; with no mode, a click on
+nothing deselects, writing `choose` null for a vertex. `layout` takes the column's measured width.
+
+**Item 6.** `properties` gives each bar a section: *Colour map*, *Scale*, *Colours from*, *Colours to*, *Linear
+within ±* (symlog), each with its reset; `Kept.bars[bar]`, sent by `MapSource.over`. `draw.ts` maps over `bar.span`;
+`furniture.ts:bar` places ticks at `(at − span[0]) / (span[1] − span[0])`, each end a `button` running
+`app:show-property`. *Link* pins through `cameras.ts`. *Save PNG*: the drawing at twice its size in the light look,
+captured by `captureImages()`, then `Furniture.paint(context, …)` draws the axes, bars, key, labels and marks on a 2D
+canvas, `toBlob` saved as `<title>.png`; the look restored.
+
+**Item 7.** `dragmode: "zoom"`, `fixedrange` false, the wheel on, legends `itemclick: "toggle"`, `itemdoubleclick:
+"toggleothers"`; strip *Zoom box* and *Pan* (modes), *Zoom in*, *Zoom out*, *Fit*; `plotly_relayout` keeps each
+panel's range in `workbench.state`, passed as `range`; + and − zoom about the chosen point, 0 fits. Properties:
+*Series*, a toggle each; *Axes*, each axis's from and to. *Copy CSV* the table's columns and each `Cell.value`, else
+its text; *Copy LaTeX* a `tabular` of the texts, `&`, `%`, `_`, `#` escaped outside `$`; *Save PNG* and *Save SVG* by
+`Plotly.toImage` of a figure in the light colours, `scale: 2`.
+
+**Item 8.** A head's `button` sorts by `values`, else `localeCompare(…, {numeric: true})`, within each `tbody`; a
+valued column `.np-views-num` (`text-align: end; font-variant-numeric: tabular-nums`); `scrollTop` and `scrollLeft`
+restored after `replaceChildren`; a group's header a `button` with `aria-expanded`, kept in `workbench.state`. *Copy
+CSV* and *Copy LaTeX* of the texts, `$` dropped in the CSV. `FormTable.tsx`: a run of one `group` under an `li`
+header, its button folding; `focusField` unfolds it as a folded table. The equations' *Copy LaTeX* joins each block's
+`latex`.
+
+**Item 9.** `show` keys the camera by `framing` (else the files' names): `keepCamera` while unchanged. The strip:
+turns, zooms, *Fit*, *Front*, *Top (cis)*, *Bottom (trans)* (from `axis`, the target its middle on the axis, the
+distance kept), *Orthographic* (`camera.mode`), *Focus picked* (`focusLoci` of the selection), *Link*, *Save PNG*
+(`helpers.viewportScreenshot`), then the switches after a `separator`; no second strip. `empty` stands over the
+canvas. *Link* by `cameras.ts` on `didDraw`, a snapshot compared.
+
+**Item 12.** `views.states.json`: a hover, a ruler, a log bar, a zoomed plot, a sorted table, *Top (cis)*;
+`exact.py check` compares `hovered` with `field_at`. `render_workbench.py --kit` over it and the suites' states
+files, handed back as `RUN`.
+
+**The lanes.**
+
+| Lane | Items | Writes | Tests |
+|---|---|---|---|
+| A | 5, 6 | `web/plugins/views/map/*`, `test_gui_views_map.py` | `test_gui_views_map.py` |
+| B | 7 to 9 | `plot/*`, `table/*`, `equations/*`, `molecule/*`, `FormTable.tsx`, `frame.css`, `test_gui_views_others.py`, `test_gui_frame.py` | `test_gui_views_others.py`; `test_gui_frame.py`'s VER-102 (s) |
+
+No lane edits `chrome.ts`, `icons.ts`, `cameras.ts`, `views.css`, `commands.ts`, a `.d.ts`, `gui_views.py` or the
+gallery; each lane's helpers stay in its own test file.
+
+### Work items
+
+- [ ] 1. `plot/data.py`, `scenes.py`, `forms.py`, the `.d.ts` files (D1, D3, D7, D8); done when
+  `tests/tier1/test_gui_scenes.py` passes. **Executor:** main
+- [ ] 2. `suites/*.py`, `suites/views.py` new, the gallery (D1 to D3, D7, D8); done when `test_gui_scenes.py`,
+  `tests/tier1/test_gui_continuum_side.py` and the land's push gate pass. **Executor:** main
+- [ ] 3. `chrome.ts`, `icons.ts`, `cameras.ts` new, `views.css`, `commands.ts` (D3, D9, D10); done when
+  `uv run just web` builds with no warning and `test_gui_views_map.py`'s (a) passes. **Executor:** main
+- [ ] 4. Compaction checkpoint. **Executor:** main
+- [ ] 5. `map/gestures.ts`, `map/view.ts`, `map/furniture.ts` (D1, D2, D4, D5); done when
+  `tests/tier1/test_gui_views_map.py` passes. **Executor:** np-builder, lane A
+- [ ] 6. `map/view.ts`, `map/furniture.ts`, `map/draw.ts`, `map/map.css` (D3, D9, D10); done when
+  `test_gui_views_map.py` passes. **Executor:** np-builder, lane A
+- [ ] 7. `plot/view.ts`, `plot/plot.css` (D6, D10); done when `tests/tier1/test_gui_views_others.py` passes.
+  **Executor:** np-builder, lane B
+- [ ] 8. `table/view.ts`, `equations/view.ts`, `FormTable.tsx`, `frame.css`, the frame test's fixture (D7, D10);
+  done when `test_gui_views_others.py` and `tests/tier1/test_gui_frame.py`'s VER-102 (s) pass. **Executor:**
+  np-builder, lane B
+- [ ] 9. `molecule/view.ts` (D8 to D10); done when `test_gui_views_others.py` passes. **Executor:** np-builder, lane B
+- [ ] 10. Join lanes A and B (D12); done when both lanes' commits are on the branch and it lands. **Executor:** main
+- [ ] 11. Compaction checkpoint. **Executor:** main
+- [ ] 12. The measures (D11): `views.states.json`, `exact.py`, a `RUN`, K4's walk, a miss fixed or put to the author
+  (RUL-P7.1-8); done when `docs/design/audit/wp8.21.json` holds them and the land's push gate and
+  `test_gui_views_linked.py` pass. **Executor:** main
+- [ ] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
+  `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
+- [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/test_gui_scenes.py` | 1 | VER-103's scenes | Its `fields` fixture; the scales' ends, coordinates and ticks' texts against numpy and `Look.text`; `Grid.at` on a hand grid | Exact |
+| `tests/tier1/test_gui_continuum_side.py` | 1 | C3 | Its `bench` fixture, the charged tube's mesh built; `value`'s value against the probe's at one point | Exact |
+| `tests/tier1/test_gui_views_map.py` | 1, `ci` | VER-103 (q), (r), (s), (t); (x) for maps | `gui_views.served`, the gallery over `solved`; the map's `probe()`; `field_at` at the point sent; writes counted by `page.on("request")` | (q) 10⁻¹² of the largest nodal size, as (c); else exact |
+| `tests/tier1/test_gui_views_others.py` | 1, `ci` | VER-103 (u), (v), (w); (x) for plots and molecules | The same gallery; Plotly's laid-out ranges; the rows' order; Mol*'s camera snapshot; the clipboard, granted | Exact; a kept camera's position within 10⁻⁶ Å |
+| `tests/tier1/test_gui_frame.py` | 1, `ci` | VER-102 (s) | The module's fixture plugin, a second table with groups | Exact |
+
+Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`; the marks by kept scripts.
+
+### Out of scope
+
+- *Mesh parts* in one table: WP8.27. The grid sent again, vtk.js's objects deleted: WP8.15. Charge map's probe:
+  WP8.26. The results tree's views: WP8.12.
+
+### Open questions
+
+None.
