@@ -68,8 +68,11 @@ properties pane.
 
 Forms consist of sections containing:
 
-- **Notes** (with severity tones, titles, optional lists/actions, and collapsible *Details* blocks;
-  status updates are announced politely to screen readers);
+- **Notes** (with the tones `info`, `ok`, `warning` and `error`, titles, optional lists/actions, and
+  collapsible *Details* blocks; status updates are announced politely to screen readers). Mark the
+  note that reports a tool's checks with `verdict: true`: the properties pane then shows it in its
+  footer, which stays in view beside the form's first `primary` action, using `ok` for checks that
+  passed;
 - **Fields** (numeric with unit, text, choice, toggle, or file—supporting defaults, changed
   indicators, reset icons, `hint` text, `aside` badges, and `held` disabled states with reasons;
   file fields provide both server-side *Browse…* and browser upload *From this computer…* up to
@@ -78,7 +81,9 @@ Forms consist of sections containing:
   and icon/link actions); and
 - **Actions** (supporting `primary` emphasis, `held` disabled reasons, and `confirm` dialogs).
 
-When a user commits a change, the workbench calls the field's `set` handler; rejecting with
+When a user commits a change, the workbench calls the field's `set` handler. A number field passes
+the text as typed, such as `1e-6` or `100 mM`, and `null` when the user empties the box, so your
+handler reads the number itself; a field with no unit can parse it as a plain number. Rejecting with
 `{refusal}` displays the diagnostic directly on the field (`tone: "blocks"` for errors,
 `tone: "preview"` for warnings). Call `workbench.views.changed(id)` to refresh the form. Inline
 mathematics wrapped in `$...$` inside labels, hints, notes, and table rows is rendered
@@ -103,18 +108,30 @@ models under Physics, and studies under Study).
   project directory) so handlers can reject stale browser tabs cleanly, and may return
   `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
   item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`
-  write also carries `entry` (the queue entry index):
+  write also carries `entry` (the queue entry index).
+- The `states` read is called once per plugin with no `item`, and must then return every item's
+  states keyed by item (`{"study/iv": {"<plugin>:<noun>": state}}`); called with `item`, it returns
+  that item's states alone.
+- A number field's write receives the typed text in `value`, or `None` for an emptied box.
+  `nanopnp.io.variables.typed_number(value)` reads it as a plain number, and
+  `typed_number(value, path)` converts a number typed with its unit into a case path's unit, refusing
+  a unit of another dimension:
 
 ```python
+from nanopnp.io.variables import typed_number
+
+
 def set_value(context, root, item, tool, field=None, value=None, reset=False, action=None):
     project = context.project
     if project is None or str(project.root) != root:
         raise InvalidValueError("This tab shows another project; reload it.")
+    number = typed_number(value) if isinstance(value, str) else value
     ...
     context.changed(TOPIC)
 ```
 
-Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
+A command registered with `hidden: true` stays out of the command palette, for a command that a
+button or a key alone runs. Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
 a modifier key (`Accel`, `Alt`, `Cmd`, `Ctrl`, or `Meta`); plain keys are permitted only when
 scoped to a specific `view`.
 
