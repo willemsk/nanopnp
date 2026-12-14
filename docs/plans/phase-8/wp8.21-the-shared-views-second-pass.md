@@ -1,6 +1,6 @@
 # WP8.21 — The shared views' second pass
 
-**Status: in progress, items 1 to 12 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: in progress, items 1 to 13 done.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
@@ -317,7 +317,7 @@ gallery; each lane's helpers stay in its own test file.
   > Chromium, and K4's walk found a copy's *Copied* said only in the hidden tooltip; both fixed at `2cedc60c`. K11
   > counted a strip's separators as the dock's, which the kit no longer does. One look, an inverted colour range
   > taken as typed, goes to the digest ([the walk](../../design/audit/wp8.21-criteria.md)).
-- [ ] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
+- [x] 13. Records: the ledger, REV-8.06-2 and REV-8.07-1 fixed, `changelog.d/` (the interface's breaks),
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
