@@ -298,7 +298,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 5. `ActivityBar.tsx`, `App.tsx`, `PaneHead.tsx`, `Properties.tsx`, `store.ts`, `commands.ts`, `frame.css`,
   `io/project.py` (D1 to D3); done when `test_gui_frame.py`'s (q) and the suites' browser tests,
   `test_gui_{physics,continuum,molecular,meso,study}.py`, pass. **Executor:** main
-- [ ] 6. `App.tsx`, `ActivityBar.tsx`, `frame.css` (D1, D4); done when `test_gui_frame.py`'s (q) passes and
+- [x] 6. `App.tsx`, `ActivityBar.tsx`, `frame.css` (D1, D4); done when `test_gui_frame.py`'s (q) passes and
   `uv run just web` lints with no warning. **Executor:** main
 - [ ] 7. `dock.ts`, `workspace.ts`, `ViewArea.tsx`, `commands.ts`, `meso.states.json`, `molecular.states.json` (D5,
   D8); done when `test_gui_frame.py`'s (c) and (q) pass. **Executor:** main
