@@ -22,6 +22,8 @@ verified:
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_views_others.py::test_ver103_w_a_molecule_fits_again_once_its_framing_changes
   at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_molecular.py::test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut
+  at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_shift_and_a_drag_pans_the_plot
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_a_double_click_gives_back_the_scenes_range
@@ -60,6 +62,17 @@ them.[^plan] [verified]
   with the same `framing`, and a key on `framing` alone left the camera in front of the cut.
   [tested: test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing] and
   [tested: test_ver103_w_a_molecule_fits_again_once_its_framing_changes]
+- **Mol* draws the old scene while a new one loads, and its `didDraw` replays the last frame.** In Mol* 5.13.1 as
+  vendored, `loadMvsData` builds a scene's objects before it replaces the old ones, and until then the canvas draws,
+  and `Canvas3D.identify` picks, the old scene. With six Molecular views open on one page, the 12-chain test pore's
+  clipped scene took 2.2 s from the view's `show` to its draw (1.1 s reading its file, 1.1 s in `loadMvsData`), longer
+  than the 1 s without a draw that the tests' `still` waits for. `Canvas3D.didDraw` is an RxJS `BehaviorSubject`, so
+  a new subscriber hears the last frame at once, and waiting on it for the next frame returns before any is drawn. A
+  measure of what the view draws therefore reads the scene last shown, not the one loading: the molecule's `front`
+  probe takes its cut from the scene whose `show` has finished. Taking it from the scene being loaded made VER-106 (m)
+  read the unclipped drawing against the clip's plane, 7 atoms in front of it, whenever earlier tests had left five
+  more molecule views in the restored dock; the pick buffer was never stale.
+  [tested: test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut]
 - **Plotly pans with Shift under `dragmode: "zoom"`.** In Plotly 4.3.1, a drag with Shift held pans with no code of
   the view's, and `doubleClick: "reset"` with `plotly_doubleclick` gives back every panel's range. Plotly's layout
   holds a log axis's range in log10 and a square-root axis's in roots, so the view keeps each panel's range in the
