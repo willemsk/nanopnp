@@ -2074,6 +2074,30 @@ code {
   background: var(--bg);
 }
 
+/* A group's rows under its header, which folds them; they share the box's columns as the table's own rows do. */
+.np-TableGroup {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  border-top: 1px solid var(--line);
+}
+
+.np-TableGroup:first-child {
+  border-top: 0;
+}
+
+.np-TableGroupHead {
+  grid-column: 1 / -1;
+  padding: 2px 6px;
+}
+
+.np-TableGroupFold {
+  margin-left: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .np-TableRow[data-pressed] {
   background: var(--sel);
 }

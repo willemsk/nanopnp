@@ -4,9 +4,10 @@
 // none stands under its columns' heads. In a table whose rows hold two fields or more, a row is a small form of
 // its own: its label beside its first field, then its other fields, each named by its column's head, and its
 // actions, on a line that wraps. A table that folds has its title as a button that folds its rows away, which stay
-// in the page, hidden, so that a link to a field finds them and unfolds the table.
+// in the page, hidden, so that a link to a field finds them and unfolds the table. A run of rows of one group stands
+// under a header that folds them the same way, and a link to a field among them unfolds the group (WB-106).
 
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Button, ToggleButton } from "react-aria-components";
 import { inWords } from "../platform/words";
 import type { Row, Table } from "../workbench-api";
@@ -124,6 +125,56 @@ function TableRowView({
   );
 }
 
+/** The table's rows in runs: each run of rows of one group together, a row in none a run of its own. */
+function runsOf(rows: Row[]): { group: string | null; rows: Row[] }[] {
+  const runs: { group: string | null; rows: Row[] }[] = [];
+  for (const row of rows) {
+    const group = row.group ?? null;
+    const last = runs[runs.length - 1];
+    if (group !== null && last !== undefined && last.group === group) last.rows.push(row);
+    else runs.push({ group, rows: [row] });
+  }
+  return runs;
+}
+
+/** A run of one group's rows under its header, a button that folds them away and shows them again. */
+function GroupRun({
+  group,
+  rows,
+  shut,
+  fold,
+  children,
+}: {
+  group: string;
+  rows: Row[];
+  shut: boolean;
+  fold: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <li className="np-TableGroup" data-group={group} data-folded={shut || undefined}>
+      <div className="np-TableGroupHead">
+        <Button
+          className="np-TableFold np-TableGroupFold"
+          aria-expanded={!shut}
+          data-expanded={!shut || undefined}
+          data-fold
+          onPress={fold}
+        >
+          <span className="np-Chevron" aria-hidden="true">
+            <Icon name="chevron" size={14} />
+          </span>
+          {group}
+          {shut && <span className="np-TableCount">{rows.length}</span>}
+        </Button>
+      </div>
+      <ul className="np-TableRows" aria-label={group} hidden={shut}>
+        {children}
+      </ul>
+    </li>
+  );
+}
+
 /** One table of a form's section; its title is left out where the section's says the same. */
 export function FormTableView({ table, section }: { table: Table; section?: string }) {
   const stacked = table.rows.some((row) => row.fields.length > 1);
@@ -134,6 +185,15 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
   if (acted) tracks.push("max-content");
   const titled = table.title && table.title.toLowerCase() !== section?.toLowerCase();
   const [open, setOpen] = useState(!table.folded);
+  // The groups folded, each by its name; every group opens unfolded.
+  const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
+  const foldGroup = (group: string) =>
+    setShut((now) => {
+      const next = new Set(now);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
   const folds = Boolean(table.folds && table.title);
   const shown = open || !folds;
   const title = folds ? (
@@ -180,9 +240,24 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
             </div>
           )}
           <ul className="np-TableRows" aria-label={table.title ?? inWords(table.columns)}>
-            {table.rows.map((row) => (
-              <TableRowView key={row.id} row={row} columns={table.columns} stacked={stacked} acted={acted} />
-            ))}
+            {runsOf(table.rows).map((run) => {
+              const views = run.rows.map((row) => (
+                <TableRowView key={row.id} row={row} columns={table.columns} stacked={stacked} acted={acted} />
+              ));
+              if (run.group === null) return views;
+              const group = run.group;
+              return (
+                <GroupRun
+                  key={`group:${run.rows[0]?.id ?? group}`}
+                  group={group}
+                  rows={run.rows}
+                  shut={shut.has(group)}
+                  fold={() => foldGroup(group)}
+                >
+                  {views}
+                </GroupRun>
+              );
+            })}
           </ul>
         </div>
       )}

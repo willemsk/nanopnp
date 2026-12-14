@@ -5,10 +5,13 @@
 // its key; the rows the scene picks are marked, the first scrolled into view. A filter's words keep the
 // rows that hold each. A row's head, its first cell, a column's head and a short text stay on one line (WB-84).
 // A scene's groups stand each over its rows as a small header, a row's head showing the rest of its path (WB-102).
+// A column's head sorts the rows within each group, ascending, descending and as read, by the scene's values where
+// the column holds them, else by text; a group's header folds its rows (WB-106). The sort, the folds and the scroll
+// stand through every read and the filter. The table copies as CSV and as LaTeX (WB-112).
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, frame, readout } from "../chrome";
+import { copyButton, copyText, csv, frame, readout, strip, tabular } from "../chrome";
 import { rules } from "../molecule/assets";
 import { sentence } from "../sentence";
 import { Source } from "../source";
@@ -32,12 +35,36 @@ const RULES = `
 }
 .np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
+/* A column of numbers: end-aligned, each figure as wide as the next. */
+.np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
+/* A column's head is a button that sorts; its arrow says how. */
+.np-views-sheet thead th > button {
+  display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.np-views-sheet thead th.np-views-num > button { flex-direction: row-reverse; }
+.np-views-sheet thead th > button::after { content: ""; width: 1em; text-align: center; }
+.np-views-sheet thead th[aria-sort="ascending"] > button::after { content: "▲"; font-size: 0.75em; }
+.np-views-sheet thead th[aria-sort="descending"] > button::after { content: "▼"; font-size: 0.75em; }
+.np-views-sheet thead th > button:focus-visible,
+.np-views-sheet tr.np-views-group button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px;
+}
+/* A folded group's rows stand hidden under its header, whatever the filter keeps. */
+.np-views-sheet tbody tr[data-folded] { display: none; }
 .np-views-sheet thead th, .np-views-sheet .np-views-one-line { white-space: nowrap; }
 .np-views-sheet tbody tr:nth-child(even of :not(.np-views-group)) { background: var(--bg); }
 /* A group's header, small and on its rows' left edge; its rows' heads set in under it. */
 .np-views-sheet tr.np-views-group th {
   padding-top: var(--gap); font-size: 0.85em; font-weight: 600; color: var(--muted); white-space: nowrap;
 }
+/* A group's header is a button that folds its rows, its chevron turned while they are shown. */
+.np-views-sheet tr.np-views-group button {
+  display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+}
+.np-views-sheet tr.np-views-group button::before { content: "▸"; display: inline-block; transition: transform 0.1s; }
+.np-views-sheet tr.np-views-group button[aria-expanded="true"]::before { transform: rotate(90deg); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
 /* In a narrow area the cells close up, so that a table of a few short columns fits its area. */
 @container (width < 28rem) {
@@ -51,6 +78,8 @@ const RULES = `
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
 .np-views-sheet tbody tr[data-picked] { background: var(--sel); border-left: 3px solid var(--accent); }
+.np-views-table-top { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
+.np-views-table-top > .np-views-strip { border-bottom: 0; }
 .np-views-filter { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
 /* The display above would show a hidden filter: a table with no row, or none read yet, has none. */
 .np-views-filter[hidden] { display: none; }
@@ -102,6 +131,17 @@ function nameCell(cell: HTMLElement, text: string, column: string, shown = text)
   return cell;
 }
 
+/** The columns that hold a number of the scene's in a row at least: each sorts by them, its cells end-aligned. */
+function valuedColumns(scene: TableScene): Set<number> {
+  const found = new Set<number>();
+  for (const row of scene.values ?? []) {
+    row.forEach((value, index) => {
+      if (value !== null) found.add(index);
+    });
+  }
+  return found;
+}
+
 /** Draw the scene: its table, or its first note where it has no row, then its other notes. */
 async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLElement[]> {
   const parts: HTMLElement[] = [];
@@ -117,12 +157,19 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
     caption.textContent = scene.title;
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
-    for (const column of scene.columns) {
+    const valued = valuedColumns(scene);
+    scene.columns.forEach((column, index) => {
       const cell = document.createElement("th");
       cell.scope = "col";
-      cell.textContent = column;
+      cell.dataset.column = String(index);
+      if (valued.has(index)) cell.classList.add("np-views-num");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = column;
+      button.title = `Sort by ${column}: ascending, descending, then as read`;
+      cell.append(button);
       headRow.append(cell);
-    }
+    });
     head.append(headRow);
     const named = nameColumns(scene);
     const rows = await Promise.all(
@@ -143,6 +190,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
               }
               if (tip !== null) cell.title = tip;
             }
+            if (valued.has(index)) cell.classList.add("np-views-num");
             if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name", shown));
             if (!text.includes("$")) {
               cell.textContent = shown;
@@ -155,6 +203,7 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
           }),
         );
         element.append(...cells);
+        element.dataset.index = String(at);
         if (group !== null) element.dataset.group = group;
         const key = scene.keys?.[at];
         if (typeof key === "string") {
@@ -178,7 +227,11 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
           const cell = document.createElement("th");
           cell.scope = "rowgroup";
           cell.colSpan = scene.columns.length;
-          cell.textContent = group;
+          const fold = document.createElement("button");
+          fold.type = "button";
+          fold.textContent = group;
+          fold.setAttribute("aria-expanded", "true");
+          cell.append(fold);
           header.append(cell);
           body.append(header);
         }
@@ -225,6 +278,50 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The readout's words of the row this table picked, said before the count.
   let said = "";
 
+  // The sort, a column and its way, and the groups folded, kept for the browser tab.
+  type Sort = { column: number; way: "ascending" | "descending" } | null;
+  const sortKey = `table-sort:${context.id}`;
+  const foldKey = `table-folds:${context.id}`;
+  let sort = (workbench.state.get(sortKey) as Sort | undefined) ?? null;
+  const folded = new Set((workbench.state.get(foldKey) as string[] | undefined) ?? []);
+  let draws = 0;
+
+  // The rows' texts as shown: the order the sort gives, the rows the filter keeps.
+  const shownTexts = (): string[][] => {
+    if (scene === null) return [];
+    const rows = scene.rows;
+    return rowsOf()
+      .filter((row) => !row.hidden)
+      .map((row) => rows[Number(row.dataset.index)] ?? []);
+  };
+  const tools = strip("Table tools", [
+    {
+      id: "copy-csv",
+      icon: "copy-csv",
+      label: "Copy CSV",
+      hint: "the rows shown, their mathematics as written",
+      run: (button) =>
+        void copyText(
+          scene === null
+            ? ""
+            : csv([scene.columns, ...shownTexts().map((row) => row.map((text) => text.replaceAll("$", "")))]),
+          button,
+        ),
+    },
+    {
+      id: "copy-latex",
+      icon: "copy-latex",
+      label: "Copy LaTeX",
+      hint: "the rows shown as LaTeX's tabular",
+      run: (button) => void copyText(scene === null ? "" : tabular(scene.columns, shownTexts()), button),
+    },
+  ]);
+  tools.enable(false);
+  const bar = document.createElement("div");
+  bar.className = "np-views-table-top";
+  top.append(bar);
+  bar.append(tools.element);
+
   // The filter: a box in the strip, shown where the scene asks for one, whose words keep the rows that hold each.
   const filter = document.createElement("label");
   filter.className = "np-views-filter";
@@ -238,7 +335,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   count.dataset.count = "";
   count.setAttribute("aria-live", "polite");
   filter.append(box, count);
-  top.append(filter);
+  bar.append(filter);
 
   const rowsOf = (): HTMLTableRowElement[] => [
     ...body.querySelectorAll<HTMLTableRowElement>("tbody tr:not(.np-views-group)"),
@@ -293,13 +390,81 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
   };
 
+  // Order each group's rows by the sort: by the scene's values where both rows hold one, a row with none after,
+  // else by text, figures as numbers; as read where there is no sort.
+  const order = (): void => {
+    if (scene === null) return;
+    const values = scene.values ?? [];
+    for (const cell of body.querySelectorAll<HTMLTableCellElement>("thead th[data-column]")) {
+      const on = sort !== null && Number(cell.dataset.column) === sort.column;
+      if (on && sort !== null) cell.setAttribute("aria-sort", sort.way);
+      else cell.removeAttribute("aria-sort");
+    }
+    for (const group of body.querySelectorAll<HTMLTableSectionElement>("tbody")) {
+      const rows = [...group.querySelectorAll<HTMLTableRowElement>(":scope > tr:not(.np-views-group)")];
+      const index = (row: HTMLTableRowElement): number => Number(row.dataset.index);
+      const sorted = [...rows].sort((a, b) => {
+        if (sort === null) return index(a) - index(b);
+        const { column, way } = sort;
+        const sign = way === "ascending" ? 1 : -1;
+        const va = values[index(a)]?.[column] ?? null;
+        const vb = values[index(b)]?.[column] ?? null;
+        if (va !== null && vb !== null && va !== vb) return sign * (va - vb);
+        if ((va === null) !== (vb === null)) return va === null ? 1 : -1;
+        const ta = a.cells[column]?.textContent ?? "";
+        const tb = b.cells[column]?.textContent ?? "";
+        return sign * ta.localeCompare(tb, undefined, { numeric: true }) || index(a) - index(b);
+      });
+      group.append(...sorted);
+    }
+  };
+
+  // Fold each group's rows as `folded` says, and say so at its header.
+  const fold = (): void => {
+    for (const header of body.querySelectorAll<HTMLTableRowElement>("tbody tr.np-views-group")) {
+      const name = header.dataset.header ?? "";
+      const shut = folded.has(name);
+      header.querySelector("button")?.setAttribute("aria-expanded", String(!shut));
+      for (const row of header.parentElement?.querySelectorAll<HTMLTableRowElement>(":scope > tr") ?? []) {
+        if (row === header) continue;
+        if (shut) row.dataset.folded = "";
+        else delete row.dataset.folded;
+      }
+    }
+  };
+
   body.addEventListener("click", (event) => {
-    const row = (event.target as HTMLElement).closest<HTMLTableRowElement>("tr[data-key]");
+    const target = event.target as HTMLElement;
+    const head = target.closest<HTMLTableCellElement>("thead th[data-column]");
+    if (head && target.closest("button")) {
+      const column = Number(head.dataset.column);
+      sort =
+        sort === null || sort.column !== column
+          ? { column, way: "ascending" }
+          : sort.way === "ascending"
+            ? { column, way: "descending" }
+            : null;
+      workbench.state.set(sortKey, sort);
+      order();
+      return;
+    }
+    const header = target.closest<HTMLTableRowElement>("tr.np-views-group");
+    if (header && target.closest("button")) {
+      const name = header.dataset.header ?? "";
+      if (folded.has(name)) folded.delete(name);
+      else folded.add(name);
+      workbench.state.set(foldKey, [...folded]);
+      fold();
+      return;
+    }
+    const row = target.closest<HTMLTableRowElement>("tr[data-key]");
     if (row && !(event.target as HTMLElement).closest("button")) pick(row);
   });
   // The arrows move between the rows kept, from the region or a row; Enter picks the row focused.
   body.addEventListener("keydown", (event) => {
-    const rows = rowsOf().filter((row) => row.dataset.key !== undefined && !row.hidden);
+    const rows = rowsOf().filter(
+      (row) => row.dataset.key !== undefined && !row.hidden && row.dataset.folded === undefined,
+    );
     const at = rows.indexOf(document.activeElement as HTMLTableRowElement);
     if (event.key === "Enter" && at >= 0) {
       pick(rows[at]);
@@ -322,7 +487,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("tr[data-key]")?.dataset
         .key;
       scene = read;
+      // The scroll stands through the read, as the sort and the folds do.
+      const { scrollTop, scrollLeft } = body;
       body.replaceChildren(...parts);
+      order();
+      fold();
+      body.scrollTop = scrollTop;
+      body.scrollLeft = scrollLeft;
+      tools.enable(read.rows.length > 0);
       body.setAttribute("aria-label", read.title || context.subject.title || "Table");
       if (read.writes?.pick) body.setAttribute("aria-describedby", keys.id);
       else body.removeAttribute("aria-describedby");
@@ -350,6 +522,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           .find((row) => row.dataset.key === focusedKey)
           ?.focus();
       }
+      draws += 1;
       workbench.drawn(context.id);
     });
   });
@@ -357,7 +530,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   return {
     probe() {
-      return { ...shown, picked: [...picked] };
+      return { ...shown, picked: [...picked], draws, sort, folded: [...folded] };
     },
     dispose() {
       source.dispose();
