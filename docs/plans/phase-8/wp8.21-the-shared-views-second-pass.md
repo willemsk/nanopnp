@@ -306,7 +306,7 @@ gallery; each lane's helpers stay in its own test file.
 
   > **Outcome — no conflict.** From the fan-out to each lane's last commit: lane A 27 minutes, lane B 61, against
   > D12's 780 minutes serial and 585 in lanes.
-- [ ] 11. Compaction checkpoint. **Executor:** main
+- [x] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures (D11): `views.states.json`, `exact.py`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.21.json` holds them and the land's push gate and
   `test_gui_views_linked.py` pass. **Executor:** main
