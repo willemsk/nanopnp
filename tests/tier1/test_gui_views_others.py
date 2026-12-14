@@ -995,3 +995,203 @@ def test_ver103_x_the_equations_copy_latex_holds_each_blocks_latex(page: Page) -
     text = _copied(page, EQUATIONS, "copy-latex")
     scene = read(page, "gallery/equations")
     assert text == "\n\n".join(each["latex"] for each in scene["blocks"]) + "\n"
+
+
+# The molecule's camera, its views along the axis, its one strip, its empty sentence, its link and
+# its picture (criterion 16; WB-06, WB-112).
+
+MOLECULE_EMPTY = _id("views:molecule", source="gallery/molecule", empty="1")
+EMPTY_READ = "**/api/read/gallery/molecule?*empty=1*"
+EMPTY_SAID = "No structure yet: choose its file in Prepare structure."
+AXIS_A = (-20.0, 20.0)
+KEPT_A = 1e-6
+
+
+def _camera(page: Page, view: str) -> dict[str, list[float]]:
+    found: dict[str, list[float]] = _probe(page, view)["camera"]
+    return found
+
+
+def _near(a: dict[str, list[float]], b: dict[str, list[float]], within: float = KEPT_A) -> bool:
+    return all(
+        math.dist(a[part], b[part]) <= within * max(1.0, math.hypot(*b[part]))
+        if part == "up"
+        else math.dist(a[part], b[part]) <= within
+        for part in ("position", "target", "up")
+    )
+
+
+def _loaded(page: Page, view: str, loads: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => { const probe = window.__nanopnp.state().probes[id];"
+        " return probe !== undefined && probe.loads > n && !probe.busy; }",
+        arg=[view, loads],
+        timeout=BUILT_WAIT_MS,
+    )
+    still(page, view)
+
+
+def _turned(page: Page, view: str) -> dict[str, list[float]]:
+    page.locator(f"{_panel(view)} .np-views-strip button[data-tool='turn-left']").click()
+    page.locator(f"{_panel(view)} .np-views-strip button[data-tool='turn-up']").click()
+    still(page, view)
+    return _camera(page, view)
+
+
+def test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing(
+    page: Page,
+) -> None:
+    _write(page, "gallery/clear", {})
+    loads = _molecule(page)["loads"]
+    still(page, MOLECULE)
+    turned = _turned(page, MOLECULE)
+    _write(page, "gallery/molecule-look", {"representation": "ball_and_stick"})
+    _loaded(page, MOLECULE, loads)
+    after = _camera(page, MOLECULE)
+    _write(page, "gallery/clear", {})
+    assert _near(after, turned)
+
+
+def test_ver103_w_a_molecule_fits_again_once_its_framing_changes(page: Page) -> None:
+    # The camera a molecule opened afresh stands at is the scene's fit.
+    _close(page, "gallery:molecule", MOLECULE)
+    execute(page, "gallery:molecule")
+    _loaded(page, MOLECULE, 0)
+    fitted = _camera(page, MOLECULE)
+    turned = _turned(page, MOLECULE)
+    _write(page, "gallery/refile", {})
+    page.wait_for_function(
+        """([id, turned]) => {
+          const now = window.__nanopnp.state().probes[id].camera.position;
+          return Math.hypot(...now.map((value, k) => value - turned[k])) > 1e-3;
+        }""",
+        arg=[MOLECULE, turned["position"]],
+        timeout=BUILT_WAIT_MS,
+    )
+    still(page, MOLECULE)
+    after = _camera(page, MOLECULE)
+    assert not _near(after, turned)
+    assert _near(after, fitted, 1e-3)
+
+
+def _tool_of(page: Page, view: str, tool: str) -> None:
+    page.locator(f"{_panel(view)} .np-views-strip button[data-tool='{tool}']").click()
+
+
+def test_ver103_w_top_stands_the_camera_on_the_axis_on_the_cis_side(page: Page) -> None:
+    _molecule(page)
+    still(page, MOLECULE)
+    before = _camera(page, MOLECULE)
+    _tool_of(page, MOLECULE, "top")
+    still(page, MOLECULE)
+    camera = _camera(page, MOLECULE)
+    _tool_of(page, MOLECULE, "fit")
+    middle = sum(AXIS_A) / 2
+    away = math.dist(before["position"], before["target"])
+    assert camera["target"] == pytest.approx([0.0, 0.0, middle], abs=KEPT_A)
+    assert camera["position"][:2] == pytest.approx([0.0, 0.0], abs=KEPT_A)
+    assert camera["position"][2] > middle
+    assert math.dist(camera["position"], camera["target"]) == pytest.approx(away, rel=1e-9)
+
+
+def test_ver103_w_the_scenes_switches_stand_in_the_tools_one_strip(page: Page) -> None:
+    _molecule(page)
+    page.locator(SWITCH).wait_for(timeout=PICK_WAIT_MS)
+    strips = page.evaluate(
+        """(selector) => [...document.querySelectorAll(selector)].map((strip) =>
+          [...strip.children].map((each) =>
+            each.matches('[role=separator]') ? '|' : each.dataset.tool))""",
+        f"{_panel(MOLECULE)} .np-views-strip",
+    )
+    (tools,) = strips
+    assert tools[:7] == [
+        "turn-left",
+        "turn-right",
+        "turn-up",
+        "turn-down",
+        "zoom-in",
+        "zoom-out",
+        "fit",
+    ]
+    assert tools[-2:] == ["|", "one"]
+
+
+def _close(page: Page, command: str, view: str) -> None:
+    if view not in _state(page)["mounts"] or _state(page)["mounts"][view] == 0:
+        return
+    if not page.locator(_panel(view)).count():
+        return
+    execute(page, command)
+    page.wait_for_function("(id) => window.__nanopnp.state().activeView === id", arg=view)
+    execute(page, "workspace:close-view")
+    page.wait_for_selector(_panel(view), state="detached", timeout=DRAWN_WAIT_MS)
+
+
+def test_ver103_w_an_empty_scene_shows_its_sentence_in_place_of_the_canvas(page: Page) -> None:
+    execute(page, "gallery:molecule-empty")
+    _drawn(page, MOLECULE_EMPTY, wait_ms=BUILT_WAIT_MS)
+    said = page.locator(f"{_panel(MOLECULE_EMPTY)} [data-empty]")
+    said.wait_for(timeout=PICK_WAIT_MS)
+    text = said.text_content()
+    canvas = page.locator(f"{_panel(MOLECULE_EMPTY)} canvas").first.is_visible()
+    _close(page, "gallery:molecule-empty", MOLECULE_EMPTY)
+    assert text == EMPTY_SAID
+    assert not canvas
+
+
+def test_ver103_x_two_molecules_pinned_by_link_share_the_camera_moved_in_either(
+    page: Page,
+) -> None:
+    _close(page, "gallery:molecule-empty", MOLECULE_EMPTY)
+
+    def whole(route: Any) -> None:  # noqa: ANN401 - Playwright's route
+        route.continue_(url=route.request.url.replace("empty=1", "empty="))
+
+    # A second molecule: the empty one, read whole.
+    page.route(EMPTY_READ, whole)
+    try:
+        execute(page, "gallery:molecule-empty")
+        _drawn(page, MOLECULE_EMPTY, wait_ms=BUILT_WAIT_MS)
+        still(page, MOLECULE_EMPTY)
+        _tool_of(page, MOLECULE_EMPTY, "link")
+        _molecule(page)
+        still(page, MOLECULE)
+        _tool_of(page, MOLECULE, "link")
+        moved_here = _turned(page, MOLECULE)
+        page.wait_for_function(
+            "([a, b]) => { const p = window.__nanopnp.state().probes;"
+            " return JSON.stringify(p[a].camera) === JSON.stringify(p[b].camera); }",
+            arg=[MOLECULE, MOLECULE_EMPTY],
+            timeout=PICK_WAIT_MS,
+        )
+        followed = _camera(page, MOLECULE_EMPTY)
+        execute(page, "gallery:molecule-empty")
+        moved_there = _turned(page, MOLECULE_EMPTY)
+        execute(page, "gallery:molecule")
+        page.wait_for_function(
+            "([a, b]) => { const p = window.__nanopnp.state().probes;"
+            " return JSON.stringify(p[a].camera) === JSON.stringify(p[b].camera); }",
+            arg=[MOLECULE, MOLECULE_EMPTY],
+            timeout=PICK_WAIT_MS,
+        )
+        back = _camera(page, MOLECULE)
+        _tool_of(page, MOLECULE, "link")
+    finally:
+        _close(page, "gallery:molecule-empty", MOLECULE_EMPTY)
+        page.unroute(EMPTY_READ, whole)
+    assert _near(followed, moved_here)
+    assert _near(back, moved_there)
+
+
+def test_ver103_x_a_molecules_save_png_is_a_picture_of_its_canvas(page: Page) -> None:
+    _molecule(page)
+    still(page, MOLECULE)
+    size = page.evaluate(
+        "(selector) => { const c = document.querySelector(selector); return [c.width, c.height]; }",
+        f"{_panel(MOLECULE)} canvas",
+    )
+    with page.expect_download() as info:
+        _tool_of(page, MOLECULE, "save-png")
+    image = Image.open(info.value.path())
+    assert image.format == "PNG"
+    assert list(image.size) == size
