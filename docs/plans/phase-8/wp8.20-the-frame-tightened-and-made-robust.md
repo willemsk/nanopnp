@@ -141,6 +141,16 @@ Facts at `bb6a2f2`.
 - `examples/plugin/nanopnp_example_plugin/__init__.py:set_value` refuses a valence not `int | float`; the fixture's
   `set_value` compares the value with 0; VER-102 (j) asserts `"value": 3` and `-5`.
 
+> **Outcome — the form's faults and a number typed (item 10).** `Field.set` takes a number's text, or null for an
+> emptied box, in both `workbench-api.d.ts`; the map view's three number fields read it as a plain number, refusing
+> other text at the field. A setting a project may hold is written to the user's file or the project's by a
+> *Set for* choice under it, and a number setting's text is read by `FrameSide.setting` as a plain number. The
+> palette lists a setting under *Settings* once a typed word matches its title, description or keywords, choosing
+> it opening the settings searched for its title, as VER-102 (r) reads; the settings' own search takes the keywords
+> too. A choice's label focuses its button by its own press, as a label's `for` would open the list. The fixture
+> gains *Salt*, a number in M read as `electrolyte.concentration_M`, for `100 mM`. (l) reads the held reason by
+> the id its action names, now prefixed by the form's `useId`.
+
 **D7.**
 - `api/project/models.py:ProjectModels` has `new`, `derive` and `save_variant`, no rename or deletion; `folder.py`
   holds the index. Measured: `new` gives each kind a model with no problem; a new molecular model refuses

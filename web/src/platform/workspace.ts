@@ -522,6 +522,13 @@ export const workspace = {
     return () => void layoutListeners.delete(listener);
   },
 
+  /** Whether the active view shares its area with another view, which a split leaves there. */
+  canSplit(): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget ? barOf(widget) : null;
+    return found?.bar.titles.some((title) => title.owner !== widget) === true;
+  },
+
   /**
    * Move the active view into a new area beside its own, to the right or below, or beside the area of the open view
    * `of`; false where it is alone in its area or none is active.

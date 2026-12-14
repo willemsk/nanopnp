@@ -94,6 +94,8 @@ export interface SettingView {
   choices: Record<string, string> | null;
   /** The ids of the glossary's terms its description uses, each marked where it reads. */
   terms: string[];
+  /** The words the settings' search and the palette find it by, besides its title and description. */
+  keywords: string[];
 }
 
 export interface GlossaryTerm {

@@ -77,8 +77,11 @@ export interface Field {
   aside?: string;
   step?: number;
   digits?: number;
-  /** Take the value the user committed; a served tool's field has none, and its write takes it. */
-  set?(value: Value): void | Promise<void>;
+  /**
+   * Take the value the user committed; a served tool's field has none, and its write takes it. A number is the text
+   * typed, as `1e-6` or `100 mM`, and null where its box is emptied: a served tool's library reads it.
+   */
+  set?(value: Value | null): void | Promise<void>;
   /** Take the value back to its default; the host offers a reset where it is given. */
   reset?(): void | Promise<void>;
   /** Take a file of this computer, its bytes in base64; a served tool's field has none, and its write takes it. */

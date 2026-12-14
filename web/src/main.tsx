@@ -123,7 +123,13 @@ async function start(): Promise<void> {
   workspace.attach(host);
   await store.start();
   applySettings();
-  store.subscribe(applySettings);
+  // The look and the keys are set again only as the settings change, not at every change of the frame's state.
+  let applied = store.get().settings;
+  store.subscribe(() => {
+    if (store.get().settings === applied) return;
+    applied = store.get().settings;
+    applySettings();
+  });
 
   const listing = await server.listing();
   await load(listing.plugins);

@@ -98,7 +98,13 @@ function focusKept(pane: Element): void {
 }
 
 const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
-  form?.sections.some((section) => section.fields.length > 0) === true;
+  form?.sections.some(
+    (section) =>
+      section.fields.length > 0 ||
+      (section.tables?.length ?? 0) > 0 ||
+      (section.notes?.length ?? 0) > 0 ||
+      (section.actions?.length ?? 0) > 0,
+  ) === true;
 
 // A form as the changed values' filter leaves it.
 function Shown({ form, empty }: { form: ReturnType<typeof workspace.properties>; empty: string }) {

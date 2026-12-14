@@ -249,6 +249,7 @@ const APP: Command[] = [
     id: "app:show-field",
     label: "Show a field in its form",
     group: "app",
+    hidden: true,
     run: (args) => {
       const item = typeof args?.item === "string" ? args.item : "";
       const path = typeof args?.path === "string" ? args.path : "";
@@ -260,6 +261,7 @@ const APP: Command[] = [
     id: "app:show-tool",
     label: "Show a tool under an item",
     group: "app",
+    hidden: true,
     run: (args) => {
       const item = typeof args?.item === "string" ? args.item : "";
       const tool = typeof args?.tool === "string" ? args.tool : "";
@@ -272,6 +274,7 @@ const APP: Command[] = [
     id: "app:ask",
     label: "Ask a question first",
     group: "app",
+    hidden: true,
     run: (args) => {
       const question = typeof args?.question === "string" ? args.question : "";
       const label = typeof args?.label === "string" && args.label !== "" ? args.label : "Continue";
@@ -382,6 +385,7 @@ const WORKSPACE: Command[] = [
     id: "workspace:split-right",
     label: "Split the view to the right",
     group: "workspace",
+    enabled: () => workspace.canSplit(),
     keys: ["Accel \\"],
     run: () => refuse(workspace.split("right"), "the active view is alone in its area"),
   },
@@ -389,6 +393,7 @@ const WORKSPACE: Command[] = [
     id: "workspace:split-down",
     label: "Split the view down",
     group: "workspace",
+    enabled: () => workspace.canSplit(),
     run: () => refuse(workspace.split("down"), "the active view is alone in its area"),
   },
   {

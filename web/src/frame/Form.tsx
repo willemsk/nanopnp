@@ -9,8 +9,8 @@ import {
   Label,
   ListBox,
   ListBoxItem,
-  NumberField,
   Popover,
+  ProgressBar,
   Select,
   SelectValue,
   Switch,
@@ -41,16 +41,23 @@ export function IconButton({
   onPress,
   className,
   data,
+  pending = false,
 }: {
   icon: string;
   name: string;
   onPress: () => void;
   className?: string;
   data?: Record<string, string>;
+  pending?: boolean;
 }) {
   return (
     <TooltipTrigger delay={300}>
-      <Button className={`np-Button np-Quiet np-IconButton ${className ?? ""}`.trim()} onPress={onPress} {...data}>
+      <Button
+        className={`np-Button np-Quiet np-IconButton ${className ?? ""}`.trim()}
+        onPress={onPress}
+        isPending={pending}
+        {...data}
+      >
         <Icon name={icon} size={16} />
         <span className="sr-only">{name}</span>
       </Button>
@@ -93,15 +100,18 @@ const COPIED_MS = 2000;
 
 /**
  * Run an action of a form, a note or a row, first asking its `confirm` where it names one; a refusal is told in a
- * notice, which the log keeps too.
+ * notice, which the log keeps too. `busy` hears the run start and end, once it is confirmed.
  */
-export function runAction(action: Action): void {
-  const run = (): Promise<void> =>
-    Promise.resolve()
+export function runAction(action: Action, busy?: (running: boolean) => void): void {
+  const run = (): Promise<void> => {
+    busy?.(true);
+    return Promise.resolve()
       .then(() => action.run?.())
       .catch((error: unknown) => {
         notices.notify("frame", `${action.label}: ${refusalOf(error)}`);
-      });
+      })
+      .finally(() => busy?.(false));
+  };
   if (action.confirm === undefined) {
     void run();
     return;
@@ -137,12 +147,14 @@ function FileControl({
 }: {
   field: FieldSpec;
   commit: (value: Value) => void;
-  send: (file: { name: string; data: string }) => void;
+  send: (file: { name: string; data: string }) => Promise<void>;
   refuse: (text: string) => void;
   described?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const held = Boolean(field.held);
+  // A file read in the browser, its percentage read, then null while the write takes it.
+  const [upload, setUpload] = useState<{ name: string; read: number | null } | null>(null);
+  const held = Boolean(field.held) || upload !== null;
   const path = field.value === null || field.value === "" ? null : String(field.value);
   const take = (file: File): void => {
     if (file.size > FILE_MOST_BYTES) {
@@ -150,11 +162,21 @@ function FileControl({
       return;
     }
     const reader = new FileReader();
+    reader.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        setUpload({ name: file.name, read: Math.round((100 * event.loaded) / event.total) });
+      }
+    };
     reader.onload = () => {
       const url = String(reader.result);
-      send({ name: file.name, data: url.slice(url.indexOf(",") + 1) });
+      setUpload({ name: file.name, read: null });
+      void send({ name: file.name, data: url.slice(url.indexOf(",") + 1) }).finally(() => setUpload(null));
     };
-    reader.onerror = () => refuse(`The browser could not read ${file.name}.`);
+    reader.onerror = () => {
+      setUpload(null);
+      refuse(`The browser could not read ${file.name}.`);
+    };
+    setUpload({ name: file.name, read: 0 });
     reader.readAsDataURL(file);
   };
   return (
@@ -192,8 +214,31 @@ function FileControl({
           if (file) take(file);
         }}
       />
+      {upload !== null && (
+        <ProgressBar
+          className="np-Progress"
+          value={upload.read ?? 100}
+          isIndeterminate={upload.read === null}
+          aria-label={upload.read === null ? `Sending ${upload.name}` : `Reading ${upload.name}`}
+        >
+          <span className="np-ProgressTrack" aria-hidden="true">
+            {upload.read === null ? (
+              <span className="np-ProgressFill" data-unknown />
+            ) : (
+              <span className="np-ProgressFill" style={{ width: `${upload.read}%` }} />
+            )}
+          </span>
+        </ProgressBar>
+      )}
     </div>
   );
+}
+
+/** A number as its box shows it: empty where unset, never 0, and to `digits` decimals at most where given. */
+function shownNumber(value: FieldSpec["value"], digits: number | undefined): string {
+  if (value === null || value === "") return "";
+  if (typeof value !== "number" || digits === undefined) return String(value);
+  return String(Number(value.toFixed(digits)));
 }
 
 function Control({
@@ -201,36 +246,21 @@ function Control({
   commit,
   kept,
   described,
+  inputId,
 }: {
   field: FieldSpec;
-  commit: (value: Value) => void;
+  commit: (value: Value | null) => void;
   kept: () => void;
   described?: string;
+  inputId: string;
 }) {
   const unit = field.unit ? <span className="np-Unit">{field.unit}</span> : null;
   const held = Boolean(field.held);
   switch (field.kind) {
-    case "number":
-      return (
-        <NumberField
-          className="np-Number"
-          // An unset number is drawn empty, never as 0.
-          value={field.value === null || field.value === "" ? Number.NaN : Number(field.value)}
-          step={field.step}
-          isWheelDisabled
-          isDisabled={held}
-          formatOptions={field.digits === undefined ? undefined : { maximumFractionDigits: field.digits }}
-          onChange={(value) => Number.isFinite(value) && commit(value)}
-          aria-label={field.label}
-          aria-describedby={described}
-        >
-          <Input className="np-Input np-Num" />
-          {unit}
-        </NumberField>
-      );
     case "toggle":
       return (
         <Switch
+          id={inputId}
           className="np-Switch"
           isSelected={Boolean(field.value)}
           isDisabled={held}
@@ -245,6 +275,7 @@ function Control({
     case "choice":
       return (
         <Select
+          id={inputId}
           className="np-Select"
           selectedKey={field.value === null ? null : String(field.value)}
           onSelectionChange={(key) => key !== null && commit(String(key))}
@@ -292,48 +323,66 @@ function Control({
         </Select>
       );
     default:
-      return <TextControl field={field} commit={commit} kept={kept} described={described} unit={unit} />;
+      return (
+        <TypedControl field={field} commit={commit} kept={kept} described={described} unit={unit} inputId={inputId} />
+      );
   }
 }
 
-// A text box keeps what is typed and commits it on Enter or on leaving the box, as a number's does: a served
-// write lands only once the form is read again, so a commit per key would lose the keys typed meanwhile. Text typed
-// back to the value the box holds writes nothing, and a refusal of what was typed before no longer stands.
-function TextControl({
+// A text or a number box keeps what is typed and commits it on Enter or on leaving the box: a served write lands only
+// once the form is read again, so a commit per key would lose the keys typed meanwhile. A number is sent as typed,
+// `1e-6` or `100 mM`, for the library to read in the field's unit, and an emptied number as null, which removes it.
+// The text last committed is kept, so leaving the box after Enter writes nothing again; text typed back to the value
+// the box holds writes nothing, and a refusal of what was typed before no longer stands. Escape puts the value back.
+function TypedControl({
   field,
   commit,
   kept,
   described,
   unit,
+  inputId,
 }: {
   field: FieldSpec;
-  commit: (value: Value) => void;
+  commit: (value: Value | null) => void;
   kept: () => void;
   described?: string;
   unit: ReactNode;
+  inputId: string;
 }) {
-  const given = field.value === null ? "" : String(field.value);
+  const number = field.kind === "number";
+  const given = number ? shownNumber(field.value, field.digits) : field.value === null ? "" : String(field.value);
   const [typed, setTyped] = useState(given);
-  useEffect(() => setTyped(given), [given]);
+  const sent = useRef(given);
+  useEffect(() => {
+    setTyped(given);
+    sent.current = given;
+  }, [given]);
   const done = (): void => {
-    if (typed !== given) commit(typed);
-    else kept();
+    if (typed === sent.current) return;
+    sent.current = typed;
+    if (typed === given) kept();
+    else commit(number && typed.trim() === "" ? null : typed);
   };
   return (
     <TextField
-      className="np-Text"
+      id={inputId}
+      className={number ? "np-Text np-Number" : "np-Text"}
       value={typed}
       isDisabled={Boolean(field.held)}
       onChange={setTyped}
       onBlur={done}
       onKeyDown={(event) => {
         if (event.key === "Enter") done();
-        else event.continuePropagation();
+        else if (event.key === "Escape" && typed !== given) {
+          setTyped(given);
+          sent.current = given;
+          kept();
+        } else event.continuePropagation();
       }}
       aria-label={field.label}
       aria-describedby={described}
     >
-      <Input className="np-Input" />
+      <Input className={number ? "np-Input np-Num" : "np-Input"} inputMode={number ? "decimal" : undefined} />
       {unit}
     </TextField>
   );
@@ -383,7 +432,7 @@ export function FieldRow({
     setRefusal(field.refusal ?? null);
     setTone(field.tone);
   }, [field.refusal, field.tone, field.value]);
-  const run = (work: () => void | Promise<void>): void => {
+  const run = (work: () => void | Promise<void>): Promise<void> =>
     Promise.resolve()
       .then(work)
       .then(() => setRefusal(null))
@@ -391,7 +440,6 @@ export function FieldRow({
         setRefusal(refusalOf(error));
         setTone("blocks");
       });
-  };
   // A switch's default in the switch's own words.
   const defaultText =
     field.kind === "toggle" && typeof field.default === "boolean"
@@ -411,8 +459,16 @@ export function FieldRow({
     ]
       .filter(Boolean)
       .join(" ") || undefined;
+  // The label names its box and, pressed, focuses it; a file's group has no box, and a choice's button, which a
+  // label's press would open, is focused by the label's own press.
+  const boxId = `${id}-box`;
   const label = (
-    <Label className={compact ? "np-Label sr-only" : "np-Label"} id={`${id}-label`}>
+    <Label
+      className={compact ? "np-Label sr-only" : "np-Label"}
+      id={`${id}-label`}
+      htmlFor={field.kind === "file" || field.kind === "choice" ? undefined : boxId}
+      onClick={field.kind === "choice" ? () => document.getElementById(boxId)?.focus() : undefined}
+    >
       {field.label}
       {!compact && <Mark field={field} />}
     </Label>
@@ -423,7 +479,7 @@ export function FieldRow({
       {field.kind === "file" ? (
         <FileControl
           field={field}
-          commit={(value) => run(() => field.set?.(value))}
+          commit={(value) => void run(() => field.set?.(value))}
           send={(file) => run(() => field.send?.(file))}
           refuse={(text) => {
             setRefusal(text);
@@ -434,7 +490,8 @@ export function FieldRow({
       ) : (
         <Control
           field={field}
-          commit={(value) => run(() => field.set?.(value))}
+          inputId={boxId}
+          commit={(value) => void run(() => field.set?.(value))}
           kept={() => {
             setRefusal(field.refusal ?? null);
             setTone(field.tone);
@@ -529,9 +586,22 @@ export function FieldRow({
 
 /** Buttons that run a form's actions; `label` names what they act on for a reader. An action with an icon is
  * drawn as the icon alone, its label in a tooltip. The held reason of an action `quiet` names, said above, is for
- * a reader alone. */
+ * a reader alone. An action is pending, its button kept from a second press, while its run has not ended. */
 export function Actions({ actions, label, quiet }: { actions: Action[]; label?: string; quiet?: ReadonlySet<string> }) {
+  const id = useId();
+  const [running, setRunning] = useState<ReadonlySet<string>>(() => new Set());
   if (actions.length === 0) return null;
+  const press = (action: Action): void => {
+    if (running.has(action.id)) return;
+    runAction(action, (on) =>
+      setRunning((now) => {
+        const next = new Set(now);
+        if (on) next.add(action.id);
+        else next.delete(action.id);
+        return next;
+      }),
+    );
+  };
   return (
     <div className="np-Actions" data-actions>
       {actions.map((action) =>
@@ -540,7 +610,8 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
             key={action.id}
             icon={action.icon}
             name={label ? `${action.label}, ${label}` : action.label}
-            onPress={() => runAction(action)}
+            onPress={() => press(action)}
+            pending={running.has(action.id)}
             data={{ "data-action": action.id }}
           />
         ) : action.field ? (
@@ -549,7 +620,7 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
             className="np-Link"
             data-action={action.id}
             data-field-link={action.field}
-            onPress={() => runAction(action)}
+            onPress={() => press(action)}
           >
             {action.label}
           </Button>
@@ -560,14 +631,19 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
               data-action={action.id}
               data-primary={action.primary || undefined}
               isDisabled={Boolean(action.held)}
-              aria-describedby={action.held ? `${action.id}-held` : undefined}
-              onPress={() => runAction(action)}
+              isPending={running.has(action.id)}
+              aria-describedby={action.held ? `${id}-${action.id}-held` : undefined}
+              onPress={() => press(action)}
             >
               {action.label}
               {label && <span className="sr-only"> {label}</span>}
             </Button>
             {action.held && (
-              <p className={quiet?.has(action.id) ? "np-Held sr-only" : "np-Held"} data-held id={`${action.id}-held`}>
+              <p
+                className={quiet?.has(action.id) ? "np-Held sr-only" : "np-Held"}
+                data-held
+                id={`${id}-${action.id}-held`}
+              >
                 {action.held}
               </p>
             )}

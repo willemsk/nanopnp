@@ -34,6 +34,7 @@ from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
+from nanopnp.io.variables import typed_number
 
 __all__ = [
     "NAME",
@@ -244,6 +245,10 @@ class Folders(BaseModel):
     folders: list[str]
     files: list[str]
     project: bool
+
+
+def _numeric(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _project(context: Context, root: str | None) -> Project:
@@ -603,10 +608,23 @@ class FrameSide:
         scope: str = "user",
         root: str | None = None,
     ) -> object:
-        """Set a setting in the user's file or the project's; ``None`` takes the value back."""
+        """Set a setting in the user's file or the project's; ``None`` takes the value back.
+
+        A number setting's value may come as the text its box holds, read as a plain number; an
+        empty text takes the value back.
+        """
         declared = settings.SETTINGS.get(id)
         if declared is None:
             raise UnknownNameError(f"No setting {id!r} is declared.")
+        if isinstance(value, str) and _numeric(declared.default):
+            number = typed_number(value)
+            value = (
+                None
+                if number is None
+                else int(number)
+                if number.denominator == 1
+                else float(number)
+            )
         if scope == "project":
             current = _project(context, root)
             if not declared.per_project:
