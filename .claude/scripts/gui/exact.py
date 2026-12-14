@@ -23,6 +23,13 @@ the plot's first curve along ``r = r_nm`` and its table's rows of text. A cut is
 sides; each row's texts must equal the workbench's text of the library's z and value
 (``interface.Look``'s, at the settings' defaults, which the measured server keeps). The probes'
 texts are compared so too.
+
+A page may hold ``hovers`` (WP8.21's D1): for each point, the value the map read under the pointer,
+``{"r_nm", "z_nm", "value", "text", "readout"}`` at the point the map sent, or null where the page
+never showed one. Each value is compared with ``field_at`` at the point sent within 10⁻¹² of the
+largest nodal magnitude, null where the point is outside the domain; its text must equal the
+workbench's text of the library's value, and the readout must end with that text. A null hover is
+not met.
 """
 
 from __future__ import annotations
@@ -111,6 +118,50 @@ def cut_check(
     }
 
 
+def hover_check(
+    fields: Any,  # noqa: ANN401
+    quantity: str,
+    unit: str,
+    factor: float,
+    largest: float,
+    hovers: list[dict[str, Any] | None],
+) -> dict[str, object]:
+    """Compare the values read under the pointer with ``field_at``'s, as the module says."""
+    import numpy as np
+
+    shown = [h for h in hovers if h is not None]
+    look = default_look()
+    relative: list[float | None] = []
+    agree = len(shown) == len(hovers) and bool(shown)
+    texts_equal = True
+    readouts_end = True
+    for hover in shown:
+        r, z = np.array([float(hover["r_nm"])]), np.array([float(hover["z_nm"])])
+        want = float(field_at(fields, quantity, r, z)[0]) * factor
+        value = hover["value"]
+        if math.isnan(want) or value is None:
+            relative.append(None)
+            agree = agree and math.isnan(want) and value is None
+            continue
+        relative.append(abs(float(value) - want) / largest)
+        texts_equal = texts_equal and hover["text"] == look.text(want, unit)
+        readouts_end = readouts_end and str(hover["readout"]).endswith(f", {hover['text']}")
+    worst = max((d for d in relative if d is not None), default=None)
+    return {
+        "count": len(hovers),
+        "shown": len(shown),
+        "moved_into_plot": sum(1 for h in shown if h.get("moved")),
+        "outside_domain": sum(1 for d in relative if d is None),
+        "relative": relative,
+        "max_relative": worst,
+        "texts_equal": texts_equal,
+        "readouts_end": readouts_end,
+        "met": bool(
+            agree and worst is not None and worst <= TOLERANCE and texts_equal and readouts_end
+        ),
+    }
+
+
 def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
     """Compare the page's values with ``field_at``'s, relative to the largest nodal magnitude."""
     import numpy as np
@@ -164,6 +215,10 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
         )
         found["texts_equal"] = texts_equal
         found["met"] = bool(found["met"]) and texts_equal
+    if "hovers" in page:
+        hovers = hover_check(fields, quantity, unit, factor, largest, page["hovers"])
+        found["hovers"] = hovers
+        found["met"] = bool(found["met"]) and bool(hovers["met"])
     if "cuts" in page:
         cuts = [cut_check(fields, quantity, factor, largest, cut) for cut in page["cuts"]]
         found["cuts"] = cuts

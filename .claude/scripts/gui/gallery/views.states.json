@@ -1,5 +1,5 @@
 {
-  "about": "The shared views' states, keys and measures (WP8.05's item 8), over the gallery's commands: kit.cjs --phase frame measures K1, K2, K3 and K11 and, from `measures`, C3, P1 and P3; frames.cjs --states measures C1, C2, K7 and P2; exact.py check compares C3's probes and the cut's plot and table. render_workbench.py --kit <out> --states <this file> starts the servers and resolves it. A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {drawn: <view id>} or {wait: ms}; \"@<macro>\" stands for the macro's steps. A server is a fixture state, whether its configuration lists two recent projects, and whether the gallery reads the trial's fixture run (fixture.sh) in place of the project's newest. A clip (clips.py) is its server's steps, then a gesture shot each 100 ms: a pointer moved to a view's plane point (`r_nm`, `z_nm`) or to an outline's vertex, displaced by `dr_nm`, `dz_nm`, in `steps`; the pointer down or up; a click on a selector; wheel steps; a hold. A key action's check is a function of the page's state after it and before it, `s` and `b`, each with `views`, the open views' ids, and `dialog`, the open dialog's name.",
+  "about": "The shared views' states, keys and measures (WP8.05's item 8; WP8.21's item 12 adds the pointer's value, the ruler, a log bar, a zoomed plot, a sorted table, the molecule from the top and with no structure, their keys, and C3's value under the pointer), over the gallery's commands: kit.cjs --phase frame measures K1, K2, K3 and K11 and, from `measures`, C3, P1 and P3; frames.cjs --states measures C1, C2, K7 and P2; exact.py check compares C3's values under the pointer, its probes and the cut's plot and table. render_workbench.py --kit <out> --states <this file> starts the servers and resolves it. A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {hover, x, y}, {execute, args}, {drawn: <view id>} or {wait: ms}; \"@<macro>\" stands for the macro's steps. A server is a fixture state, whether its configuration lists two recent projects, and whether the gallery reads the trial's fixture run (fixture.sh) in place of the project's newest. A clip (clips.py) is its server's steps, then a gesture shot each 100 ms: a pointer moved to a view's plane point (`r_nm`, `z_nm`) or to an outline's vertex, displaced by `dr_nm`, `dz_nm`, in `steps`; the pointer down or up; a click on a selector; wheel steps; a hold. A key step is kit.cjs's: {press}, {type}, {wait}, {focus, back?} reached by Tab, {choose} in an open list, or {strip, tool, back?}, a view's tool reached by Tab to its toolbar's one stop and then ArrowRight. A key action's check is a function of the page's state after it and before it, `s` and `b`, each with `views`, the open views' ids, and `dialog`, the open dialog's name.",
   "servers": {
     "solved": { "state": "solved", "recent": true },
     "fixture": { "state": "solved", "recent": true, "fixture": true }
@@ -14,7 +14,10 @@
     "electrolyte": "views:plot?source=gallery%2Fchart&which=electrolyte",
     "iv": "views:plot?source=gallery%2Fchart&which=iv",
     "molecule": "views:molecule?source=gallery%2Fmolecule",
-    "equations": "views:equations?source=gallery%2Fequations"
+    "equations": "views:equations?source=gallery%2Fequations",
+    "scales": "views:map?source=gallery%2Fscales",
+    "table": "views:table?source=gallery%2Ftable",
+    "empty": "views:molecule?empty=1&source=gallery%2Fmolecule"
   },
   "macros": {
     "reset": [
@@ -56,7 +59,34 @@
     { "id": "electrolyte", "server": "solved", "steps": ["@reset", { "execute": "gallery:electrolyte" }, { "drawn": "views:plot?source=gallery%2Fchart&which=electrolyte" }] },
     { "id": "iv", "server": "solved", "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }] },
     { "id": "molecule", "server": "solved", "steps": ["@reset", { "execute": "gallery:molecule" }, { "drawn": "views:molecule?source=gallery%2Fmolecule" }] },
-    { "id": "equations", "server": "solved", "steps": ["@reset", { "execute": "gallery:equations" }, { "drawn": "views:equations?source=gallery%2Fequations" }] }
+    { "id": "equations", "server": "solved", "steps": ["@reset", { "execute": "gallery:equations" }, { "drawn": "views:equations?source=gallery%2Fequations" }] },
+    { "id": "map-hover", "server": "solved", "steps": ["@map", { "wait": 800 }, { "hover": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"] .np-map", "x": 0.35, "y": 0.45 }, { "wait": 800 }] },
+    {
+      "id": "map-ruler",
+      "server": "solved",
+      "steps": ["@map", "@focus-map", { "press": "r" }, { "press": "Enter" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowUp" }, { "press": "Shift+ArrowUp" }, { "press": "Shift+ArrowUp" }, { "press": "Enter" }, { "wait": 600 }]
+    },
+    {
+      "id": "scales-log",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:scales" }, { "drawn": "views:map?source=gallery%2Fscales" }, "[data-region=\"properties\"] [data-field=\"bar:cells:scale\"] button.np-SelectButton", "[role=\"option\"][data-key=\"log\"]", { "wait": 800 }]
+    },
+    {
+      "id": "plot-zoomed",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:iv" }, { "drawn": "views:plot?source=gallery%2Fchart&which=iv" }, "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"zoom-in\"]", "[data-view-id=\"views:plot?source=gallery%2Fchart&which=iv\"] button[data-tool=\"zoom-in\"]", { "wait": 500 }]
+    },
+    {
+      "id": "table-sorted",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:table" }, { "drawn": "views:table?source=gallery%2Ftable" }, "[data-view-id=\"views:table?source=gallery%2Ftable\"] thead th[data-column=\"3\"] button", "[data-view-id=\"views:table?source=gallery%2Ftable\"] tr[data-header=\"Second\"] button", { "wait": 300 }]
+    },
+    {
+      "id": "molecule-top",
+      "server": "solved",
+      "steps": ["@reset", { "execute": "gallery:molecule" }, { "drawn": "views:molecule?source=gallery%2Fmolecule" }, "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"] button[data-tool=\"top\"]", { "wait": 800 }]
+    },
+    { "id": "molecule-empty", "server": "solved", "steps": ["@reset", { "execute": "gallery:molecule-empty" }, { "drawn": "views:molecule?empty=1&source=gallery%2Fmolecule" }] }
   ],
   "dock": { "server": "solved", "steps": ["@map-and-cut"] },
   "keys": {
@@ -73,16 +103,26 @@
       "cut",
       "move-cut",
       "leave",
+      "ruler",
+      "clear-ruler",
+      "bar-scale",
       "open-cut",
       "split-right",
       "resize",
       "typed-cut",
       "table",
+      "zoom-plot",
+      "fit-plot",
+      "clear-marks",
       "open-outline",
       "vertex",
       "move-tab",
       "open-molecule",
       "turn-molecule",
+      "top-molecule",
+      "open-table",
+      "sort-table",
+      "fold-group",
       "close-view"
     ],
     "actions": {
@@ -94,6 +134,9 @@
       "cut": [{ "press": "c" }, { "press": "Shift+ArrowLeft" }, { "press": "Enter" }],
       "move-cut": [{ "press": "]" }, { "press": "Shift+ArrowRight" }],
       "leave": [{ "press": "Escape" }],
+      "ruler": [{ "press": "r" }, { "press": "Enter" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowRight" }, { "press": "Shift+ArrowUp" }, { "press": "Enter" }],
+      "clear-ruler": [{ "press": "Escape" }],
+      "bar-scale": [{ "focus": "[data-region=\"properties\"] [data-field=\"bar:field:scale\"] button.np-SelectButton" }, { "choose": "Symmetric log" }],
       "open-cut": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the plot along the cut" }, { "wait": 200 }, { "press": "Enter" }],
       "split-right": [{ "press": "Control+\\" }],
       "resize": [{ "focus": "[data-region=\"views\"] [role=\"separator\"]" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }, { "press": "ArrowRight" }],
@@ -104,12 +147,19 @@
         { "type": "0.5" },
         { "press": "Enter" }
       ],
-      "table": [{ "focus": "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"] button[data-tool=\"table\"]" }, { "press": "Enter" }],
+      "table": [{ "strip": "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"]", "tool": "table" }, { "press": "Enter" }],
+      "zoom-plot": [{ "strip": "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"]", "tool": "zoom-in" }, { "press": "Enter" }],
+      "fit-plot": [{ "strip": "[data-view-id=\"views:plot?cut=c1&quantity=potential&source=gallery%2Fcut\"]", "tool": "fit" }, { "press": "Enter" }],
+      "clear-marks": [{ "strip": "[data-view-id=\"views:map?quantity=potential&source=gallery%2Ffield\"]", "tool": "clear", "back": true }, { "press": "Enter" }],
       "open-outline": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the outline's map" }, { "wait": 200 }, { "press": "Enter" }],
       "vertex": [{ "focus": "[data-view-id=\"views:map?source=gallery%2Foutline\"] .np-map" }, { "press": "[" }, { "press": "ArrowUp" }],
       "move-tab": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Move the view to the next area" }, { "wait": 200 }, { "press": "Enter" }],
       "open-molecule": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the molecule" }, { "wait": 200 }, { "press": "Enter" }],
       "turn-molecule": [{ "focus": "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"] .np-views-molecule-holder" }, { "press": "ArrowRight" }],
+      "top-molecule": [{ "strip": "[data-view-id=\"views:molecule?source=gallery%2Fmolecule\"]", "tool": "top", "back": true }, { "press": "Enter" }],
+      "open-table": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the table of symbols" }, { "wait": 200 }, { "press": "Enter" }],
+      "sort-table": [{ "focus": "[data-view-id=\"views:table?source=gallery%2Ftable\"] thead th[data-column=\"3\"] button" }, { "press": "Enter" }],
+      "fold-group": [{ "focus": "[data-view-id=\"views:table?source=gallery%2Ftable\"] tr[data-header=\"First\"] button" }, { "press": "Enter" }],
       "close-view": [{ "focus": "[data-region=\"views\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "Delete" }]
     },
     "checks": {
@@ -121,16 +171,26 @@
       "cut": "(s, b) => s.probes[V.map].cuts.length === b.probes[V.map].cuts.length + 1",
       "move-cut": "(s, b) => s.probes[V.map].chosen?.kind === 'cut' && Math.abs(s.probes[V.map].cuts.find((c) => c.id === s.probes[V.map].chosen.id).at_nm - b.probes[V.map].cuts.find((c) => c.id === s.probes[V.map].chosen.id).at_nm - 0.1) < 1e-9",
       "leave": "(s) => s.probes[V.map].chosen === null && s.probes[V.map].pending === null",
+      "ruler": "(s) => s.probes[V.map].ruler?.ends.length === 2 && s.probes[V.map].ruler.texts !== null && s.probes[V.map].readout.startsWith('Ruler:')",
+      "clear-ruler": "(s) => s.probes[V.map].ruler === null",
+      "bar-scale": "(s) => s.probes[V.map].bars.field?.scale === 'symlog'",
       "open-cut": "(s) => s.views.includes(V.cut) && (s.revs[V.cut] || 0) >= 1",
       "split-right": "(s) => s.groups.length === 2",
       "resize": "(s, b) => s.boxes.some((x, i) => b.boxes[i] && Math.abs(x.width - b.boxes[i].width) >= 16)",
       "typed-cut": "(s, b) => s.probes[V.map].cuts.find((c) => c.id === 'c1').at_nm === 0.5 && s.revs[V.cut] > b.revs[V.cut]",
       "table": "(s) => s.probes[V.cut].table === true",
+      "zoom-plot": "(s) => Object.keys(s.probes[V.cut].ranges).length > 0",
+      "fit-plot": "(s) => Object.keys(s.probes[V.cut].ranges).length === 0",
+      "clear-marks": "(s, b) => b.probes[V.map].probes.length > 0 && s.probes[V.map].probes.length === 0",
       "open-outline": "(s) => s.views.includes(V.outline) && (s.revs[V.outline] || 0) >= 1",
       "vertex": "(s, b) => s.probes[V.outline].chosen?.kind === 'vertex' && JSON.stringify(s.probes[V.outline].vertices) !== JSON.stringify(b.probes[V.outline].vertices)",
       "move-tab": "(s, b) => JSON.stringify(s.groups.map((g) => g.views)) !== JSON.stringify(b.groups.map((g) => g.views))",
       "open-molecule": "(s) => s.views.includes(V.molecule) && (s.probes[V.molecule]?.draws || 0) >= 1",
       "turn-molecule": "(s, b) => s.probes[V.molecule].draws > b.probes[V.molecule].draws",
+      "top-molecule": "(s, b) => JSON.stringify(s.probes[V.molecule].camera.position) !== JSON.stringify(b.probes[V.molecule].camera.position)",
+      "open-table": "(s) => s.views.includes(V.table) && (s.revs[V.table] || 0) >= 1",
+      "sort-table": "(s) => s.probes[V.table].sort?.column === 3 && s.probes[V.table].sort.way === 'ascending'",
+      "fold-group": "(s) => s.probes[V.table].folded.includes('First')",
       "close-view": "(s, b) => s.views.length === b.views.length - 1"
     }
   },

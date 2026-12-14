@@ -11,8 +11,9 @@
 // clicked in order once the page is ready, each awaited (30 s) and followed by a short settle, so
 // that a menu, a dialog or a folded rail is open when the page is shot; a step may instead type
 // into a field, `{fill, value}`, click a vertex of the plane's edited outline, `{plane_vertex}`,
-// press a key, `{press}`, run a command of the rebuilt workbench, `{execute, args}`, wait for a view's
-// first draw, `{drawn: <view id>}`, or wait, `{wait: ms}` (`act`).
+// press a key, `{press}`, rest the pointer on a fraction of an element's box, `{hover, x, y}`, run a
+// command of the rebuilt workbench, `{execute, args}`, wait for a view's first draw, `{drawn: <view id>}`,
+// or wait, `{wait: ms}` (`act`).
 // Entries that share a server
 // (the first address of `via`) run in order, since a server's state carries from one shot to the
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
@@ -408,7 +409,8 @@ class Seat {
 // One step of an entry's `click`: a selector, clicked; `{fill, value}`, the field the selector
 // names typed into; `{plane_vertex}`, the vertex of that index of the plane's edited outline,
 // clicked where the canvas draws it, since a vertex has no element of its own; `{press}`, a key
-// pressed, as Playwright names it (`Control+K`); or `{execute, args}`, a command of the rebuilt
+// pressed, as Playwright names it (`Control+K`); `{hover, x, y}`, the pointer rested on the fraction
+// (x, y) of the selector's box, the middle by default; or `{execute, args}`, a command of the rebuilt
 // workbench run through `window.__nanopnp`.
 async function act(page, step) {
   if (typeof step === "string") {
@@ -422,6 +424,13 @@ async function act(page, step) {
   } else if (step.focus !== undefined) {
     await page.waitForSelector(step.focus, { state: "visible", timeout: 30000 });
     await page.focus(step.focus, { timeout: 30000 });
+  } else if (step.hover !== undefined) {
+    // The pointer moved onto the point and rested there, as a map reads the value under a pointer that moves.
+    const element = await page.waitForSelector(step.hover, { state: "visible", timeout: 30000 });
+    const box = await element.boundingBox();
+    const x = box.x + box.width * (step.x ?? 0.5), y = box.y + box.height * (step.y ?? 0.5);
+    await page.mouse.move(x - 3, y);
+    await page.mouse.move(x, y);
   } else if (step.execute !== undefined) {
     await page.evaluate(([id, args]) => window.__nanopnp.execute(id, args), [step.execute, step.args || {}]);
   } else if (step.drawn !== undefined) {
@@ -482,7 +491,7 @@ async function act(page, step) {
     }
   } else {
     throw new Error(
-      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
+      `a click step is a selector, {fill, value}, {plane_vertex}, {press}, {focus}, {hover, x?, y?}, {execute, args}, {drawn}, {wait} or {write, values, refusable?, unless?, reloads?}: ${JSON.stringify(step)}`,
     );
   }
 }
