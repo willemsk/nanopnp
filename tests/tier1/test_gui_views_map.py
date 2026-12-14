@@ -1075,3 +1075,202 @@ def test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writin
         assert errors == []
     finally:
         page.close()
+
+
+SCALES = "views:map?source=gallery%2Fscales"
+
+
+def _property(name: str) -> str:
+    return f"[data-region='properties'] [data-field='{name}']"
+
+
+def _choose(page: Page, name: str, key: str) -> None:
+    page.locator(f"{_property(name)} button.np-SelectButton").click()
+    page.locator(f"[role='option'][data-key='{key}']").click()
+
+
+def _type(page: Page, name: str, value: str) -> None:
+    box = page.locator(f"{_property(name)} input")
+    box.fill(value)
+    box.press("Enter")
+
+
+def _coordinate(values: np.ndarray, kind: str, low: float, high: float, width: float | None) -> Any:  # noqa: ANN401
+    """Return values on a bar's scale as WB-111 defines it, NaN kept."""
+    array = np.asarray(values, dtype=np.float64)
+    if kind == "log":
+        return np.log10(np.maximum(array, low))
+    w = width if width is not None else 1e-3 * max(abs(low), abs(high))
+    return np.sign(array) * np.log10(1.0 + np.abs(array) / w)
+
+
+def _scaled(
+    page: Page,
+    view: str,
+    bar: str,
+    layer: str,
+    kind: str,
+    linear: np.ndarray,
+    after: int,
+    width: float | None = None,
+) -> None:
+    """Check a bar read again on ``kind``: its ends' and ticks' texts and the values it draws."""
+    _wait_probe(
+        page,
+        view,
+        "probe.scene > argument[2] && probe.bars[argument[0]]?.scale === argument[1]"
+        " && probe.coloured[argument[3]] !== undefined",
+        [bar, kind, after, layer],
+    )
+    found = _probe(page, view)
+    shown = found["bars"][bar]
+    # The ends and the ticks the page shows are the server's texts.
+    panel = f"[data-view-id='{view}'] [data-bar='{bar}']"
+    for end in ("low", "high"):
+        text = page.locator(f"{panel} .np-map-bar-{end} .np-map-bar-text").text_content() or ""
+        assert text.endswith(shown[f"{end}_text"]), (text, shown)
+    ticks = page.locator(f"{panel} .np-map-bar-tick-text").all_text_contents()
+    assert ticks == [tick["text"] for tick in shown["ticks"]]
+    assert ticks, shown
+    # The table spans the bar's coordinate, and the values drawn are the linear values on its scale.
+    low, high = shown["low"], shown["high"]
+    expected = _coordinate(linear, kind, low, high, width)
+    assert shown["span"] == pytest.approx(
+        list(_coordinate(np.array([low, high]), kind, low, high, width)), rel=1e-12
+    )
+    drawn = found["coloured"][layer]
+    assert drawn["range"] == pytest.approx(shown["span"], rel=1e-6)
+    values = np.array([np.nan if each is None else each for each in drawn["values"]])
+    scale = np.nanmax(np.abs(expected))
+    np.testing.assert_allclose(values, expected, rtol=1e-5, atol=1e-6 * scale)
+    tick_at = [tick["at"] for tick in shown["ticks"]]
+    tick_values = [float(np.asarray(_back(at, kind, low, high, width))) for at in tick_at]
+    assert _coordinate(np.array(tick_values), kind, low, high, width) == pytest.approx(
+        tick_at, abs=1e-9
+    )
+
+
+def _back(at: float, kind: str, low: float, high: float, width: float | None) -> float:
+    if kind == "log":
+        return float(10.0**at)
+    w = width if width is not None else 1e-3 * max(abs(low), abs(high))
+    return float(np.sign(at) * w * (10.0 ** abs(at) - 1.0))
+
+
+def _linear(page: Page, view: str, layer: str) -> np.ndarray:
+    _wait_probe(page, view, "probe.coloured[argument] !== undefined", layer)
+    values = _probe(page, view)["coloured"][layer]["values"]
+    return np.array([np.nan if each is None else each for each in values], dtype=np.float64)
+
+
+def test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_servers_scale(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        asked: list[str] = []
+        page.on("request", lambda request: asked.append(request.url))
+        execute(page, "gallery:scales")
+        view = _view(page, SCALES)
+        cells, grid = _linear(page, view, "cells"), _linear(page, view, "grid")
+        page.locator(_property("bar:cells:scale")).wait_for(timeout=DRAWN_WAIT_MS)
+        for bar, values in (("cells", cells), ("grid", grid)):
+            for kind in ("log", "symlog"):
+                before = _probe(page, view)["scene"]
+                _choose(page, f"bar:{bar}:scale", kind)
+                _scaled(page, view, bar, bar, kind, values, before)
+                assert any(f"{bar}.scale={kind}" in url for url in asked)
+        before = _probe(page, view)["scene"]
+        _type(page, "bar:grid:width", "1")
+        _scaled(page, view, "grid", "grid", "symlog", grid, before, width=1.0)
+        assert any("grid.scale=symlog" in url and "grid.width=1" in url for url in asked)
+
+        # An end's button shows its box in the properties.
+        page.locator(f"[data-view-id='{view}'] [data-bar='cells'] .np-map-bar-low").click()
+        page.wait_for_function(
+            "() => document.activeElement?.closest('[data-region=\"properties\"] [data-field]')"
+            "?.dataset.field === 'bar:cells:low'",
+            timeout=WRITTEN_WAIT_MS,
+        )
+
+        field_map = _opened_map(page)
+        _wait_probe(page, field_map, "Object.keys(probe.coloured).length === 1")
+        (surface,) = _probe(page, field_map)["coloured"]
+        linear = _linear(page, field_map, surface)
+        page.locator(_property("bar:field:scale")).wait_for(timeout=DRAWN_WAIT_MS)
+        before = _probe(page, field_map)["scene"]
+        _choose(page, "bar:field:scale", "symlog")
+        _scaled(page, field_map, "field", surface, "symlog", linear, before)
+        before = _probe(page, field_map)["scene"]
+        _choose(page, "bar:field:scale", "log")
+        _scaled(page, field_map, "field", surface, "log", linear, before)
+        assert any("field.scale=log" in url for url in asked)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_x_two_maps_linked_share_the_camera_moved_in_either(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        sodium = "views:map?quantity=c_Na%2B_mol_m3&source=gallery%2Ffield"
+        execute(page, "gallery:map-sodium")
+        _view(page, sodium)
+        link = ".np-views-strip button[data-tool='link']"
+        page.locator(f"[data-view-id='{sodium}'] {link}").click()
+        view = _opened_map(page)
+        page.locator(f"[data-view-id='{view}'] {link}").click()
+        assert _probe(page, view)["linked"] and _probe(page, sodium)["linked"]
+        page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='zoom-in']").click()
+        moved = _probe(page, view)["camera"]
+        assert _probe(page, sodium)["camera"] == moved
+
+        execute(page, "gallery:map-sodium")
+        _focus(page, sodium)
+        page.keyboard.press("ArrowLeft")
+        page.keyboard.press("-")
+        back = _probe(page, sodium)["camera"]
+        assert back != moved
+        assert _probe(page, view)["camera"] == back
+        page.locator(f"[data-view-id='{sodium}'] {link}").click()
+        assert not _probe(page, sodium)["linked"]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels(
+    browser: Browser, served: Served
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900}, color_scheme="dark")
+    try:
+        page.goto(served.url)
+        page.wait_for_function(
+            "() => document.body.dataset.ready === 'true'", timeout=DRAWN_WAIT_MS
+        )
+        view = _opened_map(page)
+        probe = _settled(page, view)
+        box = page.locator(f"[data-view-id='{view}'] .np-map").bounding_box()
+        assert box is not None
+        with page.expect_download() as download:
+            page.locator(
+                f"[data-view-id='{view}'] .np-views-strip button[data-tool='save-png']"
+            ).click()
+        picture = Image.open(download.value.path()).convert("RGB")
+        assert download.value.suggested_filename.endswith(".png")
+        assert picture.size == (round(2 * box["width"]), round(2 * box["height"]))
+        pixels = np.asarray(picture, dtype=np.int32)
+        assert tuple(pixels[1, 1]) == (255, 255, 255)
+        plot = probe["plot"]
+        left, top = round(2 * (plot["left"] - box["x"])), round(2 * (plot["top"] - box["y"]))
+        # The field is drawn at the plot's right, beyond the axis, where every point is in it.
+        right = left + round(2 * plot["width"])
+        inside = pixels[top + 4 : top + round(2 * plot["height"]) - 4, right - 20 : right - 4]
+        assert (np.abs(inside - 255).sum(axis=2) > 30).mean() > 0.5
+        # The axes' texts are drawn in the light look's ink.
+        margin = pixels[top : top + round(2 * plot["height"]), : max(left - 8, 1)]
+        assert (margin.sum(axis=2) < 200).any()
+    finally:
+        page.close()
