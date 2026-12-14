@@ -274,7 +274,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 2. `gui/web/queue.py`, `builds.py`, `runs.py`; `gui/workbench/opened.py`, `events.py`, `frame.py`, `app.py`
   (D7, D10 to D12); done when `tests/tier1/test_gui_frame_side.py`, new, and the land's push gate pass.
   **Executor:** main
-- [ ] 3. `forms.py`, `suites/*.py`, the example's and the fixture's `states`; both `workbench-api.d.ts`,
+- [x] 3. `forms.py`, `suites/*.py`, the example's and the fixture's `states`; both `workbench-api.d.ts`,
   `FormNote.tsx`, `Properties.tsx`, `Rail.tsx` (D3, D6, D10); done when `test_gui_frame_side.py`,
   `test_gui_continuum_side.py`, `test_gui_physics_side.py`, `test_gui_frame.py` and the land's push gate pass.
   **Executor:** main
