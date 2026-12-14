@@ -1,32 +1,45 @@
 # WP8.21 hand-off
 
-**Step:** plan, reviewed: the main session's fresh-context review of the plan at `484ffef` reported fourteen findings
-(eight important, six nits); a fresh `np-planner` on Opus 5.5 at high, the author's choice, fixed all fourteen. The
-pull request is #862; its body is updated, and its *Fresh-context review* box is left for the main session to tick
-once the fixes land.
+**Step:** implement. Items 1 to 3 are built and the compaction checkpoint, item 4, is ticked; the next item, 5,
+is the first lane item. No package pull request is open yet: the finish writes it.
 
 **Done:**
-- `docs: WP8.21 implementation plan, review fixes`: the report `docs/code_reviews/wp8.21.md`; the plan's fixes;
-  VER-103 (j), (u), (v) and (x) amended; WB-85, WB-87, WB-111 and WB-112 amended; the Phase 8 entry's empty strip
-  reworded; `current.md`; this note.
+- `0d1f090e` feat: colour scales, hover and table values in the scenes (WP8.21 item 1)
+- `880bab2b` feat: the value under the pointer, the ruler and chosen colours on the server (WP8.21 item 2)
+- `d2fb4536` feat: the views' shared copies, saves, icons and camera store (WP8.21 item 3)
+- The ticks of items 1 to 4, and this note.
 
 **Measured:**
-- The plan: 3,702 words (cap 3,850); 1,648 outside the Grounding and Implementation details (cap 1,650); the
-  Implementation details 1,098 (cap 1,100); the In brief 242 (cap 275).
-- `current.md`: 381 words.
+- `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` and `test_gui_frame.py` on the
+  item 3 tree: 96 passed in 142 s on 4 workers (`--dist loadfile`). The three views files with `test_gui_meso.py`
+  on the item 2 tree: 49 passed in 149 s.
 
 **Decided:**
-- No finding changed an author's ruling. WB-87's "moved by clicking" now reads "by a click under *Move*", following
-  RUL-P8.4-7 (WB-105), which already ruled that a click on empty canvas deselects; RUL-8.07-1 is otherwise unchanged.
-- The scales' coordinates and ticks moved from item 1 into WB-111, both to make them normative and to fit the caps.
-- The twelve decisions stand. The package spans five views and fifteen ledger lines, and each row settles a different
-  view's behaviour (D1 to D10) or the package's verification and lanes (D11, D12); merging rows would hide a choice
-  the implementer must not re-decide (§8.2.15 Q1; `np-plan/wp.md`, *The caps*).
-- A test's saved file is received through `page.expect_download()`; the gallery gains the read `scales` (a cells
-  layer with a bar and a grid layer) and a table cell `a, "b" _^~\{}` for the CSV and LaTeX checks.
+- A log scale with no typed ends runs from the least value above zero to the largest, a decade above the low end
+  where not above it. A plane's cells or picture takes the layer's own `scale` as its typed ends, so a log bar's
+  high end is the layer's. A symmetric log over two zero ends takes a width of 1.
+- `colours_of` treats an empty parameter as the scene's own and refuses one end without the other; a table's value
+  that is not finite is sent as null.
+- Continuum's hover by material answers the key's name with a null value; Meso's answers "No value here." on the
+  deployed charge, which draws no picture.
+- Molecular's `framing` is the structure text's stamp; Meso's is `scene_key`, plus `-alone` for one subunit. The
+  empty sentence is `molecular.EMPTY_MOLECULE`.
+- The gallery: `table` gains an *Order* column, (7k + 3) mod (n + 1), groups *First* and *Second* split at half,
+  and a last row `$q$` whose meaning is `a, "b" _^~\{}`; `molecule` takes `representation` and `empty`, and
+  `molecule-look` a `representation`; the commands `gallery:scales` and `gallery:molecule-empty` open the new
+  scenes. `test_ver103_m_the_filter_…` now counts `tbody tr:not(.np-views-group)`.
+- The strip's tool gets its button in `run(button)`, takes `disabled` and `separator`, and the strip's `able(id, on)`
+  enables one tool. `copyText(text, button)` says *Copied* in the button's tooltip and resolves to whether it copied;
+  `fileName(title, ext)` names a saved file; `csv` ends each line in CR LF. Beyond the plan's nine icons, `icons.ts`
+  names `front` (eye), `top`, `bottom` (arrows to a line), `orthographic` (box) and `focus` for lane B's
+  molecule. `cameras.ts` exports `pin`, `moved`, `unpin` and `isPinned`; a pinned view takes its kind's last camera.
+- `app:show-property {field}` focuses `[data-field=<field>]`: lane A names each bar's boxes and gives the end's
+  button that id.
+- No screen changed visibly in items 1 to 3, so no `/np-gui render` ran; the lanes render theirs.
 
 **Open:** none.
 
-**Next:** the main session lands, ticks #862's *Fresh-context review* box with the landed head, and puts the plan to
-the author for merge; after the merge, `/np-implement wp 8.21` starts at item 1 of
-`docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`.
+**Next:** start at item 5 of `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`: read
+`.claude/workflow/lanes-build.md`, *The fan-out*, record the base (`git rev-parse HEAD` after the land) and hand back
+`LANES` for lane A (items 5 and 6) then lane B (items 7 to 9), as the plan's lanes table splits them. Run browser
+tests with `NANOPNP_CHROMIUM=/usr/bin/google-chrome NANOPNP_REQUIRE_BROWSER=1` after `uv run just web`.
