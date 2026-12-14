@@ -1,37 +1,38 @@
 # WP8.21 hand-off
 
-**Step:** implement, finished: *Keeping the record straight* and *Finishing* of `.claude/skills/np-implement/finish.md`
-done. The package is ready for `/np-ship` once the main session lands this commit and opens the PR from the files
-below. VER-106 (m) still fails in a whole-file run (task 22), untouched by this step and named in the PR's *Deliberately
-not done* for the review.
+**Step:** implement is finished, and VER-106 (m)'s whole-file failure (task 22) is fixed at the author's word "fix the
+VER-106 (m) clip test before shipping". The package is ready for `/np-ship` once the main session lands this step's
+commits and opens the PR from the files in the git common directory.
 
 **Done:**
-- This step's commit, `docs: WP8.21 hand-off, implement finished`: the plan's **Status** line `delivered, 14 December
-  2026` and its delivered summary; the phase plan's **Status** line, WP8.21's section cut to its *Delivered* line with
-  `Live:`, and an Outcome under criterion 16 (the camera keyed on `framing` and the document's `camera` node, not the
-  files); `current.md` (In brief and Position); this note.
-- The PR's title and body, written to `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md` for the main
-  session to open after the land (title `feat: WP8.21 — the shared views' second pass`; In brief 275 words; its
-  *Verification* says the review awaits `/np-ship`).
+- `f9fb8f37` fix: the molecule's front probe reads the scene last drawn (VER-106 (m)). `molecule/view.ts`'s `front`
+  takes its cut from `drawnScene`, which `show()` sets once it has finished, instead of from `scene`, which is set
+  before the load starts. `frontNow`'s cache is keyed on that scene as well as the draw count. The same commit adds a
+  knowledge-note bullet and a `log.d` line, the plan's item 13 Outcome, and `current.md`'s line.
+- This commit, `docs: WP8.21 hand-off, VER-106 (m) fixed`: this note.
+- `$(git rev-parse --git-common-dir)/np-pr.md` now records the fix in *In brief*, *What this delivers* and *Measured*.
+  Its *Deliberately not done* no longer names VER-106 (m). `np-pr-title` is unchanged.
 
 **Measured:**
-- The package's test files with the browser required (`NANOPNP_REQUIRE_BROWSER=1`, `-n 4 --dist loadfile`):
-  `test_gui_views_others.py`, `test_gui_views_map.py`, `test_gui_views_linked.py`, `test_gui_scenes.py`,
-  `test_gui_continuum_side.py`, `test_gui_frame.py`: 151 of 151 passed in 134 s.
-- `tests/tier1/test_gui_molecular.py` as a whole file, serial, the browser required: 13 passed and VER-106 (m) failed,
-  `front["ahead"]` 7 atoms in front of the cut where 0 is asserted, in 138 s.
-- `pytest -m records`: 3 of 3 passed.
+- The cause, from a show/load trace in the failing run: after (e), (f) or (h), test (m)'s page mounts six molecule
+  views from the restored dock. The clipped scene took 2.2 s from `show` to its draw (1.1 s reading the file, 1.1 s in
+  `loadMvsData`), against `still`'s 1 s without a draw. At the probe, the tested view was `busy: true`: its Mol*
+  objects had no clip (`dClipObjectCount` 0) and its camera was still the top view at z = 226.7 Å, yet `front.cut` was
+  true.
+- `tests/tier1/test_gui_molecular.py` as a whole file, with the browser required: before the fix, 13 passed and (m)
+  failed (7 ahead). After it, 14 of 14 passed in each of 3 runs in a row (139 s, 144 s, 143 s).
+- The package's view files (`test_gui_views_others.py`, `_map`, `_linked`, `test_gui_scenes.py`,
+  `test_gui_continuum_side.py`, `test_gui_frame.py`), `-n 4 --dist loadfile`, with the browser required: 151 of 151
+  passed in 136 s. `pytest -m records`: 3 of 3 passed.
 
 **Decided:**
-- `changelog.d/wp8.21.md` and `knowledge/log.d/2026-12-14-wp8.21.md` already held the package's entries (item 13,
-  amended at item 14); neither `CHANGELOG.md` nor `knowledge/log.md` is touched.
-- REV-8.21-1 and REV-8.21-2 are named in the delivered summary and the phase plan's `Live:` line, not in
-  `current.md`'s list of merged packages' open items, since WP8.21 is not merged.
-- Tag on merge: the next `v0.9.0-alpha.N` in merge order after WP8.20's; the repository assigns it.
+- The fault was in the oracle, not the product. Mol* drew and picked the old scene consistently while the new one
+  loaded. The leading guess, a pick pass compiled without the clip, is refuted. The test itself is unchanged.
+- `show()`'s `once(canvas3d.didDraw, …)` resolves at once, because `didDraw` is a `BehaviorSubject`. It is left as it
+  is, recorded in the knowledge note, and not needed by the fix.
 
 **Open:** none.
 
-**Next:** the main session lands this commit, opens the PR from `np-pr-title` and `np-pr.md` in the git common
-directory against `main`, and starts `/np-ship wp 8.21` (Sonnet 5.5 at medium effort, §8.2.56 BF1) from the PR,
-whose first action is the review (`np-ship/wp.md`). The review should look at VER-106 (m) in
-`tests/tier1/test_gui_molecular.py` (task 22) before the merge.
+**Next:** the main session lands this step's commits and opens the PR from `np-pr-title` and `np-pr.md` in the git
+common directory against `main`. It then starts `/np-ship wp 8.21` (Sonnet 5.5 at medium effort, §8.2.56 BF1) from
+the PR. The ship's first action is the review (`np-ship/wp.md`).
