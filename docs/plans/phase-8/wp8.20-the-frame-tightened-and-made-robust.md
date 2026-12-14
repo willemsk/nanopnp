@@ -1,9 +1,20 @@
 # WP8.20 — The frame tightened and made robust
 
-**Status: planned, not started.** Drafted at `bb6a2f2` and finished on 13 December 2026 by Opus 5.5 at `xhigh`, the
+**Status: delivered, 14 December 2026.** Drafted at `bb6a2f2` and finished on 13 December 2026 by Opus 5.5 at `xhigh`, the
 author's choice (Fable's quota spent); review fixes at `434611f` by Opus 5.5 at high. Inherits the Phase 8 plan's
 entry, [the audit's ledger](audit-ledger.md), [WP8.04](wp8.04-the-frame.md), [WP8.10](wp8.10-study-and-the-runs.md)
 and [the design document](../../design/workbench.md).
+
+**Delivered.** Wireframe A in the rebuilt workbench (WB-103, WB-104, WB-110; RUL-P8.4-4 to RUL-P8.4-6;
+RUL-8.20-1 to RUL-8.20-3): a 52 px suite bar of icons carrying the folded tree's counts, both panes folding and
+*Focus*, one pane head and a sticky footer with the tool's verdict and main action, the panes at 188 and 230 px,
+narrower to keep the views 420 px and wider above 1440 px, and a drawer from 768 to 960 px. The tree makes, clones,
+renames and deletes models (`ProjectModels.rename`, `delete`); a number is typed with its unit (`typed_number`); the
+dock closes a view, moves between areas and has a tab bar's menu; the server keeps a queue per project (REV-8.07-2)
+and reads once a write; a lost stream is said and recovered; the bottom panel has progress, *Retry* and a searched
+log. VER-110 and VER-102 (q), (r) pass; criterion 15 measured 802 and 1,228 px; K1 to K3 and K11 met
+([the audit](../../design/audit/wp8.20-criteria.md)); REV-8.10-2 fixed; the digest's marks in
+[the review](../../design/reviews/2026-12-14-frame.md). Plugin interface still version 0, its breaks in the changelog.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.20 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.

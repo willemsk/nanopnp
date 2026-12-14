@@ -1,42 +1,36 @@
 # WP8.20 hand-off
 
-**Step:** implement, item 15 (the digest, `/np-gui publish frame`, round 2): steps 1 to 6 and 9 done; the main
-session publishes (steps 7 and 8). Then `/np-gui collect`, then the finish (`.claude/skills/np-implement/finish.md`).
+**Step:** implement, finished: item 15's marks collected and applied (`/np-gui collect` steps 2 to 5), the finish
+(`.claude/skills/np-implement/finish.md`) done. The PR is not yet open: its title and body are in
+`<git common dir>/np-pr-title` and `<git common dir>/np-pr.md` for the main session to open after the land.
 
 **Done:**
-- The round-2 commit, `docs: WP8.20 hand-off, item 15 digest built`: `docs/design/frame/round-2/` (`picks.json`,
-  `digest.json`, the 10 shots the cards show) and this note.
+- `da06934 feat: WP8.20 the digest's marks, panes grown on wide screens`: the review record
+  `docs/design/reviews/2026-12-14-frame.md`; the panes grow above 1440 px (`App.tsx`, `drawnWidths`); `--tree-indent`
+  12 px (`docs/design/tokens.css`); a form note's long word wraps (`frame.css`, `.np-FormNoteBody`); the new (q) test
+  at 2560 px; the drawer's test waits for the drawer to come to rest; WB-103, REV-8.10-2, the changelog and the
+  criteria note amended; item 15 ticked.
+- The finish's commit, `docs: WP8.20 hand-off, finish`: both Status lines, the delivered summary, the phase plan's
+  line, `current.md`, and this note.
 
 **Measured:**
-- The render: 208 shots (104 light), the kit2 sets renamed `<set>-<state>-<scheme>` under
-  `<git common dir>/wp8.20/digest/render/<set>/`, none failed.
-- The earlier render: 73 PNGs in `<git common dir>/wp8.20/digest/earlier/`, the frame's round-1 `workbench-*` shots
-  and each suite's round-1 shots renamed `<suite>-<state>-<scheme>`.
-- The build: 4 feel and 12 detail cards; the cards cover 32 of 208 shots, the other 176 unjudged.
+- At 2560 × 1440: tree 334 px, properties 409 px, view area 1,757 px (`kit.cjs`'s `view_area`).
+- K1 0 of 10 runs failing over `conditions-2560`, `layout-a`, `palette`, `problems`, `rail-folded`.
+- `test_gui_frame.py`: 66 passed with the browser required (`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`;
+  Playwright's own headless shell 1255 is absent here). The drawer test failed 1 in 4 runs at the base `3863fce`
+  (229.99998 against 230); 5 of 5 pass after the wait.
+- A level-2 tree label has 59 px at 188 px, in place of 51.
 
 **Decided:**
-- The staging lives under `<git common dir>/wp8.20/digest/`, not the scratchpad, so the main session and a later
-  helper can rebuild: `uv run python .claude/scripts/gui/digest.py build docs/design/frame/round-2/picks.json
-  <render>/{frame,views,physics,continuum,molecular,meso,study}/index.json <git common dir>/wp8.20/digest/out/`.
-- The cards were picked and the crops checked by eye, with no Haiku describers, as the previous note allowed.
-  Every crop, the earlier crops and the palette's and refusal's thumbnails were inspected; three regions and
-  three pads were adjusted after the first build.
-- Feel cards: `feel-1280` (`frame-frame-1280`), `feel-1440` (`frame-layout-a`), `feel-2560`
-  (`physics-conditions-2560`, standing for every `*-2560-light`), `feel-900` (`frame-drawer-900`, standing for
-  `frame-stack-700` and `study-runs-600`).
-- Change cards: `suite-bar`, `suite-bar-folded`, `tree-width` (D1); `pane-head`, `runs-pane`, `footer` (D2, D3);
-  `refused` (D3); `tabs` (D5); `palette` (D5, D8); `tree-add` (D7); `queue`, `log` (D12, with D9 and D11 as
-  record). Both looks are quoted in `tree-width`'s and `pane-head`'s hints.
-- A defect confirmed by eye is put to the author on `refused`: at 230 px the refusal note's first line,
-  `geometry.reservoir.radius_nm:`, runs past the note's right edge (`frame-problems-light`,
-  `frame-rail-folded-light`). It is not fixed here; collect's disposition decides.
-- No shot shows a model's `⋯` menu open or a tab bar's menu open, so `tree-add` and `palette` describe them in
-  their hints.
+- Growth is added, not scaled: drawn = min(greatest, kept + (width − 1440) × default / 1440), so a drag still tracks
+  the pointer and the kept size stays as saved; nothing changes at or below 1440 px.
+- The indent changed on the token, so the palette's groups move in step with the tree (12 px).
+- The `refused` card's defect, kept by the author with no note, was fixed as a small fault (§8.2.58 BH1).
+- No note states a rule beyond its screen, so no follow-up chore (RUL-p801-5).
+- The next tag on merge, if WP8.20 merges next: `v0.9.0-alpha.10`.
 
 **Open:** none.
 
-**Next:** the main session publishes `<git common dir>/wp8.20/digest/out/` as round 2 of topic `frame` (`publish.md`
-steps 7 and 8). The next helper, given the URL, hands back `MARKS` (`url:` that URL, `topic: frame`, `round: 2`,
-`digest: docs/design/frame/round-2/digest.json`). With the rows, the helper after it runs `/np-gui collect` from
-step 2 (`.claude/skills/np-gui/collect.md`), writing `docs/design/reviews/<date>-frame.md`, then ticks item 15 and
-starts the finish.
+**Next:** the main session lands, then opens the PR with `gh api repos/{owner}/{repo}/pulls -f title="$(cat <git
+common dir>/np-pr-title)" -f head=<the package's branch> -f base=main -F body=@<git common dir>/np-pr.md`, and starts
+`/np-ship wp 8.20` (Sonnet 5.5 at medium effort) on that PR.
