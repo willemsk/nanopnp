@@ -34,10 +34,10 @@
 // plan's criterion 15 at its 1280 x 800 states (WP8.20's D13).
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
-// after and before over `V`, its views' ids, and adds C3, a probe at each of exact.py's points
-// written to the map and the cut's plot and table at three places, which `--c3 <file>` writes for
-// exact.py check; P1, the molecule moved, hidden and shown; and P3, the map so, both built once and
-// keeping their canvas.
+// after and before over `V`, its views' ids, and adds C3, the value under the pointer rested at each
+// of exact.py's points (WP8.21), a probe at each written to the map, and the cut's plot and table at
+// three places, which `--c3 <file>` writes for exact.py check; P1, the molecule moved, hidden and
+// shown; and P3, the map so, both built once and keeping their canvas.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -814,9 +814,18 @@ const FRAME_CHECKS = {
 };
 
 // A frame step by keys alone: a key pressed, text typed, a wait, Tab pressed until the focused element
-// matches `focus` (at most 80 presses; Shift+Tab with `back`), or a choice made in an open list by
-// typing its label.
+// matches `focus` (at most 80 presses; Shift+Tab with `back`), a choice made in an open list by
+// typing its label, or a view's tool: Tab to the tab stop of the toolbar inside `strip`, which holds
+// one stop, then ArrowRight until the tool named `tool` has the focus (at most 40 presses).
 async function frameKey(p, step) {
+  if (step.tool !== undefined) {
+    await frameKey(p, { focus: `${step.strip} [role="toolbar"] button[tabindex="0"]`, back: step.back });
+    for (let i = 0; ; i++) {
+      if (await p.evaluate((id) => document.activeElement?.dataset?.tool === id, step.tool)) return;
+      if (i === 40) throw new Error(`ArrowRight did not reach the tool ${step.tool} in ${step.strip}`);
+      await p.keyboard.press("ArrowRight");
+    }
+  }
   if (step.press !== undefined) await p.keyboard.press(step.press);
   else if (step.type !== undefined) await p.keyboard.type(String(step.type));
   else if (step.wait !== undefined) await p.waitForTimeout(step.wait);
@@ -833,7 +842,7 @@ async function frameKey(p, step) {
     await p.keyboard.type(String(step.choose));
     await p.waitForTimeout(200);
     await p.keyboard.press("Enter");
-  } else throw new Error(`a key step is press, type, wait, focus or choose: ${JSON.stringify(step)}`);
+  } else throw new Error(`a key step is press, type, wait, focus, choose or tool: ${JSON.stringify(step)}`);
 }
 
 async function frameAct(p, keys, action, checks = FRAME_CHECKS) {
@@ -972,11 +981,44 @@ function plotted(id) {
   return { x: trace ? [...trace.x] : [], y: trace ? [...trace.y] : [], rows };
 }
 
+// The value under the pointer (WP8.21's D1), read before any probe is placed, since a probe within 8 px
+// takes the readout: the pointer rests on each point's pixel, moved into the plot by 2 px where the
+// point lies outside it, and the map's `hovered` is kept once it names the point under the pointer,
+// within a pixel, and the readout ends with its text.
+async function hovered(p, id, points) {
+  await p.waitForTimeout(1000);
+  const found = [];
+  for (const point of points) {
+    const { camera, plot } = (await state(p)).probes[id];
+    const inside = (v, low, size) => Math.min(Math.max(v, low + 2), low + size - 2);
+    const x0 = plot.left + plot.width / 2 + (point.r - camera.centre[0]) * camera.scale;
+    const y0 = plot.top + plot.height / 2 - (point.z - camera.centre[1]) * camera.scale;
+    const x = inside(x0, plot.left, plot.width), y = inside(y0, plot.top, plot.height);
+    const r = camera.centre[0] + (x - plot.left - plot.width / 2) / camera.scale;
+    const z = camera.centre[1] - (y - plot.top - plot.height / 2) / camera.scale;
+    await p.mouse.move(x - 3, y);
+    await p.mouse.move(x, y);
+    const s = await until(
+      p,
+      (s) => {
+        const q = s.probes[id], h = q.hovered;
+        return h !== null && Math.abs(h.r_nm - r) <= 1 / camera.scale && Math.abs(h.z_nm - z) <= 1 / camera.scale && q.readout.endsWith(`, ${h.text}`);
+      },
+      10000,
+    );
+    const h = s?.probes[id].hovered;
+    found.push(h ? { r_nm: h.r_nm, z_nm: h.z_nm, value: h.value, text: h.text, readout: s.probes[id].readout, moved: x !== x0 || y !== y0 } : null);
+  }
+  await p.mouse.move(0, 0);
+  return found;
+}
+
 async function viewsC3(browser, spec, points) {
   const V = spec.views, m = spec.measures;
   const { ctx, page: p } = await measuresPage(browser, spec);
   await run(p, m.open.map);
   await until(p, (s) => (s.revs[V.map] || 0) >= 1, 60000);
+  const hovers = await hovered(p, V.map, points);
   for (const point of points) await written(p, m.probe_write, { r_nm: point.r, z_nm: point.z });
   const s = await until(p, (s) => (s.probes[V.map]?.probes || []).length === points.length, 20000);
   const shown = s ? s.probes[V.map].probes : [];
@@ -1001,7 +1043,7 @@ async function viewsC3(browser, spec, points) {
     cuts.push({ r_nm: cut?.at_nm ?? null, ...(await p.evaluate(plotted, V.cut)) });
   }
   await ctx.close();
-  return { quantity: m.quantity, points: shown.map((q) => ({ r: q.r_nm, z: q.z_nm })), values: shown.map((q) => q.value), texts: shown.map((q) => q.text), placed: shown.length, cuts };
+  return { quantity: m.quantity, points: shown.map((q) => ({ r: q.r_nm, z: q.z_nm })), values: shown.map((q) => q.value), texts: shown.map((q) => q.text), placed: shown.length, cuts, hovers };
 }
 
 // P1: the molecule opened, its area split off and joined again, hidden behind another view and shown,
@@ -1165,7 +1207,7 @@ async function frameMain() {
   }
   if (result.k11) say("K11", `${mark(result.k11.met)} ${JSON.stringify({ ...result.k11, met: undefined })}`);
   for (const w of result.view_area ?? []) if (w.viewport[0] !== VIEWPORT.width || w.viewport[1] !== VIEWPORT.height) say(`views ${w.state}`, `${w.width} px wide at ${w.viewport.join(" x ")}`);
-  if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${JSON.parse(fs.readFileSync(flag("--points"), "utf8")).length}; ${result.c3.cuts?.length ?? 0} cuts`);
+  if (result.c3) say("C3 probes placed", `${result.c3.placed} of ${JSON.parse(fs.readFileSync(flag("--points"), "utf8")).length}; ${result.c3.cuts?.length ?? 0} cuts; ${result.c3.hovers?.filter((h) => h !== null).length ?? 0} values under the pointer`);
   for (const m of ["p1", "p3"]) if (result[m]) say(m.toUpperCase(), `${mark(result[m].met)} ${JSON.stringify({ ...result[m], met: undefined })}`);
   say("origins", result.origins.join(", "));
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);

@@ -785,7 +785,9 @@
       ],
       "subunit": [
         {
-          "focus": "[data-view-id=\"views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore\"] [data-switches] button[data-tool=\"subunit\"]"
+          "strip": "[data-view-id=\"views:molecule?item=continuum%2Fpore&model=pore&source=meso%2Fscene&title=Structure%2C%20pore\"]",
+          "tool": "subunit",
+          "back": true
         },
         {
           "press": "Enter"
