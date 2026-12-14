@@ -1,0 +1,329 @@
+{
+ "title": "WP8.20 the frame, tightened",
+ "lede": "The frame of the rebuilt workbench after its second pass: an icon bar for the suites, narrower panes with one head each and a footer that keeps the form's action and verdict, a drawer for narrow windows, and a fuller bottom panel. Four cards judge the whole screen at 1280, 1440, 2560 and 900 pixels wide (the 900 card also stands for 700 and 600); twelve cards judge one change each, most beside the same part from the first round. Write a note first if you have one, then mark each card.",
+ "round": 2,
+ "label": "Round 2, the frame tightened",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/wp8.20/digest/earlier",
+  "label": "The first round of the frame and of each suite"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-*",
+   "views-*",
+   "physics-*",
+   "continuum-*",
+   "molecular-*",
+   "meso-*",
+   "study-*"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast. The other light screens show the suites' own content and the dialogs, which this round did not change; the frame around them is the one judged on the cards."
+ },
+ "picks": [
+  {
+   "id": "feel-1280",
+   "kind": "feel",
+   "shot": "frame-frame-1280-light",
+   "title": "The frame at 1280 by 800",
+   "question": "With the icon bar, the 188 px tree and the 230 px form, does the frame leave the view enough room at 1280 by 800?",
+   "hint": "The view keeps at least 420 px. Judge the frame, not the stand-in plot.",
+   "stands_for": [
+    "frame-frame-1280-*"
+   ],
+   "record": "D1; REV-8.10-2; RUL-P8.4-4, RUL-P8.4-6; WB-22, WB-103."
+  },
+  {
+   "id": "feel-1440",
+   "kind": "feel",
+   "shot": "frame-layout-a-light",
+   "title": "The frame at 1440 by 900",
+   "question": "Tree, form and two views side by side: does the tightened frame read well at 1440 by 900?",
+   "hint": "Compare with the first round's layout you kept: the suites' names became icons and both panes are narrower.",
+   "stands_for": [
+    "frame-layout-a-*",
+    "frame-uncharged-*"
+   ],
+   "record": "D1, D2; REV-8.10-2; WB-22, WB-103."
+  },
+  {
+   "id": "feel-2560",
+   "kind": "feel",
+   "shot": "physics-conditions-2560-light",
+   "title": "The frame at 2560 by 1440",
+   "question": "On a wide screen the tree and form keep their 188 and 230 px: is that right, or should they grow?",
+   "hint": "The view takes all the rest. The form's long boundary list scrolls in its narrow pane.",
+   "stands_for": [
+    "*-2560-light"
+   ],
+   "record": "D1; REV-8.10-2; WB-103."
+  },
+  {
+   "id": "feel-900",
+   "kind": "feel",
+   "shot": "frame-drawer-900-light",
+   "title": "A narrow window: the drawer",
+   "question": "From 768 to 960 px wide the tree and form open over the views in a drawer: is that the right way to reach them?",
+   "hint": "A button at the head of the icon bar opens the drawer. Below 768 px the tree, the form and the views stack instead, one under the other (the 700 px and 600 px screens this card stands for).",
+   "stands_for": [
+    "frame-drawer-900-*",
+    "frame-stack-700-*",
+    "study-runs-600-*"
+   ],
+   "record": "D4; REV-8.10-2; RUL-P8.4-5; WB-73."
+  },
+  {
+   "id": "suite-bar",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    0,
+    44,
+    52,
+    270
+   ],
+   "before": {
+    "shot": "workbench-layout-a-light",
+    "region": [
+     0,
+     44,
+     76,
+     370
+    ]
+   },
+   "title": "The suite bar",
+   "question": "Are the suites clear as icons alone, without their names under them?",
+   "hint": "Hovering an icon names its suite and its key. The bar is 52 px wide; the first round's was 76.",
+   "record": "D1; RUL-P8.4-4; WB-22."
+  },
+  {
+   "id": "suite-bar-folded",
+   "kind": "detail",
+   "shot": "frame-rail-folded-light",
+   "region": [
+    0,
+    44,
+    52,
+    262
+   ],
+   "title": "The suite bar with the tree folded",
+   "question": "With the tree folded, do the count and mark on each suite's icon tell you enough about its models?",
+   "hint": "Each count is the suite's models; the cross marks a model whose file does not load, the diamond one with changed values. Focus folds both panes and the bottom panel the same way.",
+   "stands_for": [
+    "frame-rail-folded-*",
+    "frame-focus-1280-*"
+   ],
+   "record": "D1; RUL-P8.4-6; WB-22."
+  },
+  {
+   "id": "tree-width",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    52,
+    44,
+    190,
+    300
+   ],
+   "before": {
+    "shot": "workbench-layout-a-light",
+    "region": [
+     76,
+     44,
+     240,
+     270
+    ]
+   },
+   "title": "The narrower tree",
+   "question": "At 188 px the models' names break inside the word: is the narrower tree still worth it?",
+   "hint": "A second-level label gets 51 px, where “charged-tube” needs 86 px. The first round's tree was 240 px wide.",
+   "record": "D1; WB-103."
+  },
+  {
+   "id": "tree-add",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    52,
+    146,
+    190,
+    95
+   ],
+   "title": "Adding and changing models in the tree",
+   "question": "Is the + beside a kind of model clear as the way to add one, and the ⋯ on a model's row as the way to change it?",
+   "hint": "The ⋯ menu holds Clone, Rename and Delete. A deletion is always asked, and refused while a study still uses the model.",
+   "record": "D7; RUL-8.20-1, RUL-8.20-2."
+  },
+  {
+   "id": "pane-head",
+   "kind": "detail",
+   "shot": "physics-conditions-2560-light",
+   "region": [
+    244,
+    44,
+    232,
+    30
+   ],
+   "before": {
+    "shot": "physics-conditions-2560-light",
+    "region": [
+     320,
+     44,
+     282,
+     90
+    ]
+   },
+   "title": "The form's one head",
+   "question": "When the head cuts both names short, can you still tell which model and tool the form shows?",
+   "hint": "At 230 px the head gives “charged-tube” 61 of the 86 px it needs, and “Conditions” 78 of 110 px. The first round's head took three lines.",
+   "record": "D2; WB-103."
+  },
+  {
+   "id": "runs-pane",
+   "kind": "detail",
+   "shot": "study-runs-light",
+   "region": [
+    244,
+    44,
+    232,
+    290
+   ],
+   "before": {
+    "shot": "study-runs-light",
+    "region": [
+     320,
+     44,
+     282,
+     300
+    ]
+   },
+   "title": "The head, the verdict and the action",
+   "question": "Is the run's verdict, a tick and “solved” just above Run study, easy to see?",
+   "hint": "The head names the study and its tool on one line; the verdict and the action sit at the foot of the form.",
+   "record": "D2, D3; RUL-8.20-3; WB-103."
+  },
+  {
+   "id": "footer",
+   "kind": "detail",
+   "shot": "frame-queue-light",
+   "region": [
+    244,
+    440,
+    232,
+    175
+   ],
+   "title": "The footer that stays",
+   "question": "With the bottom panel open, the form scrolls and Build region stays at its foot: is that where you expect it?",
+   "hint": "The footer holds the form's first action and, once there is one, its verdict.",
+   "record": "D2; WB-103."
+  },
+  {
+   "id": "refused",
+   "kind": "detail",
+   "shot": "frame-problems-light",
+   "region": [
+    244,
+    222,
+    236,
+    393
+   ],
+   "title": "A model that does not load",
+   "question": "Do the note in the form and the line under the greyed Build region say clearly what is wrong and what to do?",
+   "hint": "Look at the note's first line: the setting's name in the file runs past the note's right edge.",
+   "record": "D3; RUL-8.20-3."
+  },
+  {
+   "id": "tabs",
+   "kind": "detail",
+   "shot": "study-runs-light",
+   "region": [
+    484,
+    44,
+    956,
+    32
+   ],
+   "before": {
+    "shot": "study-runs-light",
+    "region": [
+     610,
+     44,
+     830,
+     32
+    ]
+   },
+   "title": "The views' tabs",
+   "question": "With one study open, the tabs drop its name: are they clearer?",
+   "hint": "A tab names its item again as soon as the views show more than one item.",
+   "record": "D5; RUL-P8.4-12.",
+   "pad": 4
+  },
+  {
+   "id": "palette",
+   "kind": "detail",
+   "shot": "frame-palette-light",
+   "region": [
+    441,
+    72,
+    559,
+    720
+   ],
+   "title": "The command palette",
+   "question": "Can you find each command, the new ones to close a view, go to the next area and maximise an area among them?",
+   "hint": "The commands are grouped by area. The ⋯ at the right end of each tab bar also splits the area, maximises it or closes its other views.",
+   "stands_for": [
+    "frame-palette-*"
+   ],
+   "record": "D5, D8; RUL-P8.4-12, RUL-P8.2-9."
+  },
+  {
+   "id": "queue",
+   "kind": "detail",
+   "shot": "frame-queue-light",
+   "region": [
+    52,
+    620,
+    1388,
+    150
+   ],
+   "before": {
+    "shot": "workbench-queue-light",
+    "region": [
+     76,
+     620,
+     1364,
+     110
+    ]
+   },
+   "title": "The queue",
+   "question": "Do Clear finished, Cancel all and the linked entries make the queue easier to use?",
+   "hint": "Each entry links to its item and says when it last changed. A running build shows a moving bar, a run counts its rungs.",
+   "record": "D11, D12; REV-8.07-2; WB-23.",
+   "pad": 4
+  },
+  {
+   "id": "log",
+   "kind": "detail",
+   "shot": "frame-log-light",
+   "region": [
+    52,
+    620,
+    1388,
+    180
+   ],
+   "title": "The log",
+   "question": "Is the log's row of a filter, a search box and a copy button clear?",
+   "hint": "The log keeps every entry, scrolls without slowing, and copies what it shows. A notice, such as the stand-in picture's, is also written into the log.",
+   "stands_for": [
+    "frame-log-*",
+    "frame-notice-*"
+   ],
+   "record": "D9, D12; WB-23.",
+   "pad": 4
+  }
+ ]
+}
