@@ -636,7 +636,9 @@ def test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along
         probe = _probe(page, view)
         assert grip("face")[1] == pytest.approx(_pixel(probe, 0.0, moved)[1], abs=0.5)
 
-        # A click moves the chosen handle to it, along its axis alone.
+        # Under *Move*, by its key, a click moves the chosen handle to it, along its axis alone.
+        page.keyboard.press("m")
+        assert _probe(page, view)["tool"] == "move"
         x, y = _pixel(probe, 1.0, -1.0)
         page.mouse.click(x, y)
         _wait_probe(page, view, "probe.handles[0].at_nm !== argument", moved)
@@ -782,6 +784,294 @@ def test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_map(
         found = page.evaluate(BAR_ENDS, [view, LONG_ENDS])
         assert found["below"]
         _ends_whole(found)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def _hover_at(page: Page, x: float, y: float) -> None:
+    # Two moves, so the page reads a pointer that moves onto the point and rests there.
+    page.mouse.move(x - 3, y)
+    page.mouse.move(x, y)
+
+
+def test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z(
+    browser: Browser, served: Served, run_fields: SolutionFields
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        view = _opened_map(page)
+        probe = _settled(page, view)
+        x, y = _pixel(probe, *LUMEN_NM)
+        _hover_at(page, x, y)
+        _wait_probe(
+            page,
+            view,
+            "probe.hovered !== null && probe.readout.startsWith('r = ')"
+            " && probe.readout.endsWith(`, ${probe.hovered.text}`)",
+        )
+        found = _probe(page, view)
+        hovered, readout = found["hovered"], found["readout"]
+        sent = (hovered["r_nm"], hovered["z_nm"])
+        # The point sent is the pointer's, within a pixel.
+        assert sent == pytest.approx(_plane(probe, x, y), abs=1.0 / probe["camera"]["scale"])
+        said = f"r = {sent[0]:.2f} nm, z = {sent[1]:.2f} nm, ".replace("-", "\N{MINUS SIGN}")
+        assert readout.startswith(said)
+        _, factor = display_of("potential")
+        nodal = np.abs(field_values(run_fields, "potential")[2]).max() * factor
+        expected = field_at(run_fields, "potential", np.array([sent[0]]), np.array([sent[1]]))[0]
+        assert abs(hovered["value"] - expected * factor) <= 1e-12 * nodal
+        served_value = read(
+            page,
+            "gallery/value",
+            {"r_nm": sent[0], "z_nm": sent[1], "quantity": "potential"},
+        )
+        assert served_value == {"value": hovered["value"], "text": hovered["text"]}
+        assert readout.endswith(f", {served_value['text']}")
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_q_a_map_that_names_no_values_read_says_r_and_z_alone(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, asked = opened(browser, served)
+    try:
+        view = _outline(page)
+        probe = _settled(page, view)
+        x, y = _empty_point(page, probe)
+        before = len(asked)
+        _hover_at(page, x, y)
+        _wait_probe(page, view, "/^r = \\S+ nm, z = \\S+ nm$/.test(probe.readout)")
+        page.wait_for_timeout(300)
+        found = _probe(page, view)
+        assert found["hovered"] is None
+        assert re.fullmatch(r"r = \S+ nm, z = \S+ nm", found["readout"]), found["readout"]
+        assert not [url for url in asked[before:] if "/api/read/gallery/value" in url]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def _ruler_matches(page: Page, view: str) -> dict[str, Any]:
+    _wait_probe(page, view, "probe.ruler !== null && probe.ruler.texts !== null")
+    ruler = _probe(page, view)["ruler"]
+    (r0, z0), (r1, z1) = ruler["ends"]
+    answered = read(page, "views/ruler", {"r0_nm": r0, "z0_nm": z0, "r1_nm": r1, "z1_nm": z1})
+    assert ruler["texts"] == answered
+    readout = _probe(page, view)["readout"]
+    said = f"Ruler: Δr = {answered['dr']}, Δz = {answered['dz']}, distance {answered['distance']}."
+    assert readout == said
+    drawn = page.locator(f"[data-view-id='{view}'] [data-ruler] text").all_text_contents()
+    assert drawn == [answered["distance"]]
+    found: dict[str, Any] = ruler
+    return found
+
+
+def test_ver103_r_a_ruler_set_by_two_clicks_shows_the_servers_texts_for_the_ends_sent(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        view = _opened_map(page)
+        page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='ruler']").click()
+        assert _probe(page, view)["tool"] == "ruler"
+        probe = _settled(page, view)
+        first, second = _pixel(probe, 0.5, -1.0), _pixel(probe, 2.0, 1.5)
+        page.mouse.click(*first)
+        page.mouse.click(*second)
+        ruler = _ruler_matches(page, view)
+        scale = probe["camera"]["scale"]
+        assert ruler["ends"][0] == pytest.approx(_plane(probe, *first), abs=1.0 / scale)
+        assert ruler["ends"][1] == pytest.approx(_plane(probe, *second), abs=1.0 / scale)
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_r_a_ruler_set_by_keys_alone_shows_the_servers_texts_for_the_ends_sent(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        view = _opened_map(page)
+        centre = _probe(page, view)["camera"]["centre"]
+        start = (round(centre[0], 2), round(centre[1], 2))
+        _focus(page, view)
+        page.keyboard.press("r")
+        _press_towards(page, start[0], 0.5, "ArrowRight", "ArrowLeft")
+        page.keyboard.press("Enter")
+        _press_towards(page, start[1], start[1] + 1.23, "ArrowUp", "ArrowDown")
+        page.keyboard.press("Enter")
+        ruler = _ruler_matches(page, view)
+        assert ruler["ends"] == [
+            pytest.approx([0.5, start[1]], abs=1e-9),
+            pytest.approx([0.5, start[1] + 1.23], abs=1e-9),
+        ]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def _writes(page: Page) -> list[str]:
+    # The writes of the map's plugins, from now on: the frame's own, as the workspace's, are not.
+    sent: list[str] = []
+
+    def heard(url: str) -> None:
+        name = urlsplit(url).path.partition("/api/write/")[2]
+        if name and not name.startswith("frame/"):
+            sent.append(name)
+
+    page.on("request", lambda request: heard(request.url))
+    return sent
+
+
+def _empty_point(page: Page, probe: dict[str, Any]) -> tuple[float, float]:
+    # A point of the outline's map far from its vertices, its edges and the cut at r = 0.
+    points = read(page, "gallery/marks")["vertices"]["points"]
+    r_high = max(point[0] for point in points)
+    z_low = min(point[1] for point in points)
+    plot = probe["plot"]
+    x = min(_pixel(probe, r_high, 0.0)[0] + 40, plot["left"] + plot["width"] - 10)
+    y = min(_pixel(probe, 0.0, z_low)[1] + 40, plot["top"] + plot["height"] - 10)
+    return x, y
+
+
+def test_ver103_s_a_click_on_empty_canvas_lets_a_chosen_vertex_go_and_moves_nothing(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        _choose_first_vertex(page, view)
+        before = _stored(page)["points"]
+        probe = _settled(page, view)
+        sent = _writes(page)
+        page.mouse.click(*_empty_point(page, probe))
+        _wait_probe(page, view, "probe.chosen === null")
+        page.wait_for_function(
+            "async () => (await (await fetch('api/read/gallery/marks')).json())"
+            ".value.vertices.chosen === null",
+            timeout=WRITTEN_WAIT_MS,
+        )
+        assert _stored(page)["points"] == before
+        assert sent == ["gallery/choose-vertex"]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_s_move_and_the_key_m_move_a_chosen_cut_and_vertex_to_the_next_click(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        execute(page, "gallery:clear")
+        cut_map = _opened_map(page)
+        _wait_probe(page, cut_map, "probe.chosen === null && probe.cuts.length === 1")
+        _focus(page, cut_map)
+        page.keyboard.press("]")
+        assert _probe(page, cut_map)["chosen"] == {"kind": "cut", "id": "c1"}
+        page.keyboard.press("m")
+        assert _probe(page, cut_map)["tool"] == "move"
+        probe = _settled(page, cut_map)
+        x, y = _pixel(probe, 1.57, LUMEN_NM[1])
+        page.mouse.click(x, y)
+        clicked = round(_plane(probe, x, y)[0], 2)
+        _wait_probe(page, cut_map, "probe.cuts[0].at_nm === argument", clicked)
+        (cut,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
+        assert cut["at_nm"] == clicked
+        page.keyboard.press("Escape")
+
+        view = _outline(page)
+        move = page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='move']")
+        _wait_probe(page, view, "probe.chosen === null")
+        assert move.is_disabled()
+        _choose_first_vertex(page, view)
+        assert move.is_enabled()
+        move.click()
+        assert _probe(page, view)["tool"] == "move"
+        probe = _settled(page, view)
+        at = _empty_point(page, probe)
+        page.mouse.click(*at)
+        _wait_probe(page, view, "probe.tool === 'select'")
+        target = [round(value, 2) for value in _plane(probe, *at)]
+        _wait_probe(page, view, "probe.vertices[0][0] === argument", target[0])
+        assert _stored(page)["points"][0] == pytest.approx(target, abs=1e-9)
+        page.keyboard.press("Escape")
+        assert errors == []
+    finally:
+        page.close()
+
+
+def test_ver103_s_clear_marks_writes_the_marks_clear(browser: Browser, served: Served) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _opened_map(page)
+        _wait_probe(page, view, "probe.cuts.length > 0")
+        sent = _writes(page)
+        page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='clear']").click()
+        page.wait_for_timeout(500)
+        assert sent == ["gallery/clear"]
+        assert errors == []
+    finally:
+        page.close()
+
+
+def _middle_drag(page: Page, start: tuple[float, float], end: tuple[float, float]) -> None:
+    page.mouse.move(*start)
+    page.mouse.down(button="middle")
+    for k in range(1, 11):
+        page.mouse.move(
+            start[0] + (end[0] - start[0]) * k / 10, start[1] + (end[1] - start[1]) * k / 10
+        )
+    page.mouse.up(button="middle")
+
+
+def _panned(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    start: tuple[float, float],
+    end: tuple[float, float],
+) -> None:
+    # The point under the press stands under the release: the map moved with the pointer. The
+    # readout may grow as the press focuses the map, so the camera alone does not say it.
+    scale = before["camera"]["scale"]
+    assert after["camera"]["scale"] == scale
+    assert _pixel(after, *_plane(before, *start)) == pytest.approx(end, abs=1.5)
+
+
+def test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writing_nothing(
+    browser: Browser, served: Served
+) -> None:
+    page, errors, _ = opened(browser, served)
+    try:
+        view = _outline(page)
+        before = _stored(page)["points"]
+        probe = _settled(page, view)
+        sent = _writes(page)
+        start = _pixel(probe, *before[1])
+        end = (start[0] - 40, start[1] + 25)
+        _middle_drag(page, start, end)
+        _panned(probe, _probe(page, view), start, end)
+        assert _stored(page)["points"] == before
+
+        field_map = _opened_map(page)
+        tool = f"[data-view-id='{field_map}'] .np-views-strip button[data-tool='probe']"
+        page.locator(tool).click()
+        assert _probe(page, field_map)["tool"] == "probe"
+        probe = _settled(page, field_map)
+        start = _pixel(probe, *LUMEN_NM)
+        end = (start[0] + 30, start[1] - 20)
+        _middle_drag(page, start, end)
+        _panned(probe, _probe(page, field_map), start, end)
+        page.wait_for_timeout(500)
+        assert read(page, "gallery/marks", {"quantity": "potential"})["probes"] == []
+        assert sent == []
         assert errors == []
     finally:
         page.close()

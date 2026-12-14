@@ -1,5 +1,6 @@
 // The map's gestures (D5 to D7): a drag pans from its first move, the wheel zooms about the pointer, a
-// press on a cut's line, a vertex or a handle drags it, a click places or picks. Every pointer action has a key:
+// press on a cut's line, a vertex or a handle drags it, a click places or picks. A drag by the middle button
+// pans from wherever it starts, in every mode, and its press is no click. Every pointer action has a key:
 // `keyAction` reads the map's keys as the actions the view takes.
 
 /** What a press landed on: a cut's line, a vertex, a handle, or the plane. */
@@ -28,10 +29,20 @@ export interface Gestured {
 // A press that moves less than this, in CSS pixels, is a click.
 const CLICK_PX = 3;
 const WHEEL_PER_PX = 0.0015;
+/** The middle button's `PointerEvent.button`. */
+const MIDDLE = 1;
 
 /** Listen for the map's pointer gestures on `element`; returns the function that stops. */
 export function gestures(element: HTMLElement, view: Gestured): () => void {
-  let pressed: { id: number; x: number; y: number; hit: Hit; moved: boolean; last: [number, number] } | null = null;
+  let pressed: {
+    id: number;
+    x: number;
+    y: number;
+    hit: Hit;
+    moved: boolean;
+    last: [number, number];
+    middle: boolean;
+  } | null = null;
   const local = (event: PointerEvent | WheelEvent): [number, number] => {
     const box = view.plot();
     return [event.clientX - box.left, event.clientY - box.top];
@@ -42,13 +53,15 @@ export function gestures(element: HTMLElement, view: Gestured): () => void {
   };
 
   const down = (event: PointerEvent): void => {
-    if (event.button !== 0 || pressed !== null) return;
+    if ((event.button !== 0 && event.button !== MIDDLE) || pressed !== null) return;
     const [x, y] = local(event);
     if (!inside(x, y)) return;
     element.focus({ preventScroll: true });
     element.setPointerCapture(event.pointerId);
-    const hit = view.hit(x, y);
-    pressed = { id: event.pointerId, x, y, hit, moved: false, last: [x, y] };
+    // The middle button pans over a mark too, and in a mode whose click would place or move one.
+    const middle = event.button === MIDDLE;
+    const hit: Hit = middle ? { kind: "plane" } : view.hit(x, y);
+    pressed = { id: event.pointerId, x, y, hit, moved: false, last: [x, y], middle };
     if (hit.kind !== "plane") view.drag(hit, x, y, "start");
     event.preventDefault();
   };
@@ -68,11 +81,11 @@ export function gestures(element: HTMLElement, view: Gestured): () => void {
   const up = (event: PointerEvent): void => {
     if (pressed === null || event.pointerId !== pressed.id) return;
     const [x, y] = local(event);
-    const { hit, moved } = pressed;
+    const { hit, moved, middle } = pressed;
     pressed = null;
     if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     if (hit.kind !== "plane") view.drag(hit, x, y, moved ? "end" : "cancel");
-    if (!moved && hit.kind === "plane") view.click(x, y);
+    if (!moved && !middle && hit.kind === "plane") view.click(x, y);
   };
   const cancel = (event: PointerEvent): void => {
     if (pressed === null || event.pointerId !== pressed.id) return;
@@ -89,6 +102,10 @@ export function gestures(element: HTMLElement, view: Gestured): () => void {
   const left = (): void => {
     if (pressed === null) view.leave();
   };
+  // A browser that scrolls by the middle button's press would scroll the page under a pan.
+  const noScroll = (event: MouseEvent): void => {
+    if (event.button === MIDDLE) event.preventDefault();
+  };
 
   element.addEventListener("pointerdown", down);
   element.addEventListener("pointermove", move);
@@ -96,7 +113,9 @@ export function gestures(element: HTMLElement, view: Gestured): () => void {
   element.addEventListener("pointercancel", cancel);
   element.addEventListener("pointerleave", left);
   element.addEventListener("wheel", wheel, { passive: false });
+  element.addEventListener("mousedown", noScroll);
   return () => {
+    element.removeEventListener("mousedown", noScroll);
     element.removeEventListener("pointerdown", down);
     element.removeEventListener("pointermove", move);
     element.removeEventListener("pointerup", up);
@@ -112,6 +131,8 @@ export type KeyAction =
   | { kind: "zoom"; factor: number }
   | { kind: "fit" }
   | { kind: "start"; mark: "probe" | "cut" }
+  | { kind: "ruler" }
+  | { kind: "move" }
   | { kind: "place" }
   | { kind: "leave" }
   | { kind: "choose"; step: 1 | -1 }
@@ -148,6 +169,12 @@ export function keyAction(event: KeyboardEvent): KeyAction | null {
     case "c":
     case "C":
       return { kind: "start", mark: "cut" };
+    case "r":
+    case "R":
+      return { kind: "ruler" };
+    case "m":
+    case "M":
+      return { kind: "move" };
     case "Enter":
       return { kind: "place" };
     case "Escape":

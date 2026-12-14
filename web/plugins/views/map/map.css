@@ -300,3 +300,9 @@
   stroke-width: 2;
   stroke-linejoin: round;
 }
+/* The ruler's ends: filled with the canvas, edged in the accent, as a vertex is. */
+.np-map-ruler-end {
+  fill: var(--canvas-plot);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}

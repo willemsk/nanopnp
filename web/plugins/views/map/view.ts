@@ -4,14 +4,24 @@
 // marks are the opener's: a light read lists them, a named write moves one, and the view draws what it
 // reads back. A dragged cut tells the plugin where it is as it moves (D6).
 
-import type { Marks, MarkWrites } from "../../../src/scenes";
+import type { Hovered, Marks, MarkWrites } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { frame, readout, type StripTool, strip } from "../chrome";
 import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
 import { type Camera, type Colour, Drawing, type Look } from "./draw";
-import { type Chosen, Furniture, handleOf, type Layout, layout, type MarksDrawn, toPixel, toPlane } from "./furniture";
+import {
+  type Chosen,
+  COLUMN,
+  Furniture,
+  handleOf,
+  type Layout,
+  layout,
+  type MarksDrawn,
+  toPixel,
+  toPlane,
+} from "./furniture";
 import { gestures, type Hit, type KeyAction, keyAction, ZOOM_STEP } from "./gestures";
 import { type MapScene, sceneOf } from "./scene";
 
@@ -85,8 +95,10 @@ function hintOf(writes: Marks["writes"]): string {
         : writes.remove
           ? "Delete removes the chosen vertex"
           : "";
-  const marks = [placing, choosing, editing].filter(Boolean).join("; ");
-  return `Arrows pan, + and − zoom, 0 fits.${marks ? ` ${marks}.` : ""}`;
+  const marks = [placing, choosing, moving ? "M moves the chosen mark to the next click" : "", editing]
+    .filter(Boolean)
+    .join("; ");
+  return `Arrows pan, + and − zoom, 0 fits, R measures.${marks ? ` ${marks}.` : ""}`;
 }
 
 /** The keys the map takes, for `aria-keyshortcuts`, those its marks' writes take alone. */
@@ -94,6 +106,8 @@ function keysOf(writes: Marks["writes"]): string {
   const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "+", "-", "0"];
   if (writes.probe) keys.push("P");
   if (writes.cut) keys.push("C");
+  keys.push("R");
+  if (writes.cut || writes.vertex || writes.handle) keys.push("M");
   if (writes.probe || writes.cut || writes.pick) keys.push("Enter");
   keys.push("Escape");
   if (writes.cut || writes.vertex || writes.handle || writes.pick) keys.push("[", "]");
@@ -108,10 +122,22 @@ const SAID: Record<Tool, string> = {
   pan: "A drag moves the map; a click centres it there.",
   probe: "A click places a probe.",
   cut: "A click places a cut along z.",
+  ruler: "A click sets the ruler's first end, the next its second.",
+  move: "A click moves the chosen mark there.",
 };
 
-/** The strip's mode: none pressed, the pan's, the probe's or the cut's. */
-type Tool = "select" | "pan" | "probe" | "cut";
+/** The strip's mode: none pressed, the pan's, the probe's, the cut's, the ruler's or the move's. */
+type Tool = "select" | "pan" | "probe" | "cut" | "ruler" | "move";
+
+/** The texts `views/ruler` answers for a ruler's ends. */
+interface Measured {
+  dr: string;
+  dz: string;
+  distance: string;
+}
+
+/** The read that measures a ruler: the shared views' own. */
+const RULER_READ = "views/ruler";
 
 /** A position written to 0.01 nm, as the writes keep it. */
 const hundredths = (value: number): number => Math.round(value * 100) / 100;
@@ -271,6 +297,17 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // A pick just written, said in the readout once the scene read back draws it (WCAG 2.2 4.1.3).
   let pickSaid = false;
   let writing: Promise<unknown> = Promise.resolve();
+  // The ruler: its ends, the point its second end follows while it is set, and the server's texts once it has
+  // measured them. The page's alone: nothing is written.
+  let ruler: { ends: [number, number][]; to: [number, number] | null; texts: Measured | null } | null = null;
+  let rulerAsked = 0;
+  // The value under the pointer, as the scene's `values` read last answered it: one read in flight, the newest point
+  // waiting.
+  let hovered: { r_nm: number; z_nm: number; value: number | null; text: string } | null = null;
+  let hoverInFlight = false;
+  let hoverWaiting: [number, number] | null = null;
+  // The width the column's content takes on one line, as last measured.
+  let columnContent = COLUMN;
 
   const shown = (id: string): boolean =>
     kept.layers?.[id] ?? scene?.head.layers.find((each) => each.id === id)?.shown ?? true;
@@ -295,7 +332,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const place = (): void => {
     const { width, height } = root.getBoundingClientRect();
     const before = at.plot;
-    at = layout(width, height, scene !== null && hasColumn(scene));
+    at = layout(width, height, scene !== null && hasColumn(scene), columnContent);
     Furniture.place(plot, at.plot);
     // The note of a scene with no layer stands in the plot's frame, clear of the axes and the column.
     Furniture.place(empty, at.plot);
@@ -315,9 +352,33 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   };
 
   const drawMarks = (): void => {
+    // *Move* takes a chosen mark: with none, it is disabled and its mode left.
+    const movable = chosen !== null && chosen.kind !== "pick";
+    tools?.able("move", movable);
+    if (!movable && tool === "move") {
+      tool = "select";
+      tools?.set("move", false);
+    }
     if (camera === null) return;
     const outline = reshaping !== null && (reshaping.layer === null || shown(reshaping.layer));
-    furniture.drawMarks({ marks, pending, chosen, dragged, outline }, camera, at.plot);
+    const drawnRuler =
+      ruler === null
+        ? null
+        : {
+            ends: ruler.ends,
+            to: pending?.mark === "ruler" ? pending.at : ruler.to,
+            text: ruler.texts?.distance ?? null,
+          };
+    furniture.drawMarks({ marks, pending, chosen, dragged, outline, ruler: drawnRuler }, camera, at.plot);
+  };
+
+  // The column fits its content: once drawn, a content of another width lays the map out again.
+  const fitColumn = (): void => {
+    const natural = furniture.natural();
+    if (natural <= 0 || Math.abs(natural - columnContent) < 1) return;
+    columnContent = natural;
+    place();
+    schedule();
   };
 
   // While a pointer pans or zooms a map whose drawing is slow, each frame moves the last drawing and
@@ -336,6 +397,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (!drawing.render()) return;
     furniture.draw(scene, look, at, camera, shown);
     drawMarks();
+    fitColumn();
     workbench.drawn(context.id);
   };
 
@@ -357,12 +419,16 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let tools: ReturnType<typeof strip> | null = null;
   const setTool = (next: Tool): void => {
     tool = tool === next ? "select" : next;
-    for (const each of ["pan", "probe", "cut"] as const) tools?.set(each, tool === each);
+    for (const each of ["pan", "probe", "cut", "ruler", "move"] as const) tools?.set(each, tool === each);
+    // A ruler left half set is dropped with its mode.
+    if (tool !== "ruler" && ruler !== null && ruler.ends.length < 2 && pending?.mark !== "ruler") ruler = null;
     line.set(SAID[tool]);
+    drawMarks();
   };
+  const movesMarks = (writes: Marks["writes"]): boolean => Boolean(writes.cut || writes.vertex || writes.handle);
   const refreshStrip = (): void => {
     const writes = marks?.writes ?? {};
-    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}`;
+    const key = `${Boolean(writes.probe)}${Boolean(writes.cut)}${movesMarks(writes)}${Boolean(writes.clear)}`;
     if (key === stripKey && tools !== null) return;
     stripKey = key;
     // The pan's mode moves the map by a click as well as a drag, and the zoom's buttons by single
@@ -396,6 +462,34 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         hint: "a click places one along z",
         pressed: tool === "cut",
         run: () => setTool("cut"),
+      });
+    listed.push({
+      id: "ruler",
+      icon: "ruler",
+      label: "Ruler",
+      keys: "R",
+      hint: "two clicks measure between them",
+      pressed: tool === "ruler",
+      run: () => setTool("ruler"),
+    });
+    if (movesMarks(writes))
+      listed.push({
+        id: "move",
+        icon: "move",
+        label: "Move",
+        keys: "M",
+        hint: "the next click moves the chosen mark there",
+        pressed: tool === "move",
+        disabled: chosen === null || chosen.kind === "pick",
+        run: () => act({ kind: "move" }),
+      });
+    if (writes.clear)
+      listed.push({
+        id: "clear",
+        icon: "clear",
+        label: "Clear marks",
+        hint: "removes the marks placed on the map",
+        run: clearMarks,
       });
     const centre = (): [number, number] => [at.plot.width / 2, at.plot.height / 2];
     listed.push(
@@ -635,6 +729,68 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     schedule();
   };
 
+  // The ruler's ends measured by the server, its texts said in the readout and its distance drawn beside it.
+  function measure(): void {
+    const measuring = ruler;
+    if (measuring === null || measuring.ends.length !== 2) return;
+    const [[r0, z0], [r1, z1]] = measuring.ends;
+    measuring.to = null;
+    rulerAsked += 1;
+    const asked = rulerAsked;
+    workbench.server
+      .read<Measured>(RULER_READ, { r0_nm: r0, z0_nm: z0, r1_nm: r1, z1_nm: z1 })
+      .then((texts) => {
+        if (disposed || asked !== rulerAsked || ruler !== measuring) return;
+        measuring.texts = texts;
+        line.set(`Ruler: Δr = ${texts.dr}, Δz = ${texts.dz}, distance ${texts.distance}.`);
+        drawMarks();
+      })
+      .catch((error: unknown) => {
+        if (!disposed && asked === rulerAsked) line.set(`The ruler was refused: ${reasonOf(error)}`);
+      });
+  }
+
+  // The marks' own clear: the server takes its marks away, and the map lets go of what it chose.
+  function clearMarks(): void {
+    chosen = null;
+    pending = null;
+    target = null;
+    ruler = null;
+    rulerAsked += 1;
+    if (tool === "move") setTool("move");
+    void write("clear", {});
+    line.set("The marks are cleared.");
+    drawMarks();
+  }
+
+  // The value under the pointer, read where the scene names a `values` read: said after r and z where the readout
+  // still says that point and no newer point waits.
+  function readValue(r: number, z: number): void {
+    const name = scene?.head.values;
+    if (!name) return;
+    if (hoverInFlight) {
+      hoverWaiting = [r, z];
+      return;
+    }
+    hoverInFlight = true;
+    workbench.server
+      .read<Hovered>(name, { ...own, r_nm: r, z_nm: z })
+      .then((found) => {
+        if (disposed) return;
+        hovered = { r_nm: r, z_nm: z, value: found.value, text: found.text };
+        const said = `r = ${nm(r)}, z = ${nm(z)}`;
+        if (hoverWaiting === null && line.element.textContent === said) line.set(`${said}, ${found.text}`);
+      })
+      // A point the read refuses says r and z alone.
+      .catch(() => undefined)
+      .finally(() => {
+        hoverInFlight = false;
+        const next = hoverWaiting;
+        hoverWaiting = null;
+        if (next !== null && !disposed) readValue(...next);
+      });
+  }
+
   // A handle chosen outside the view: the camera fits the scene's window and the handle's segment.
   function bringIn(id: string): void {
     const handle = handleNamed(id);
@@ -664,8 +820,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           const dr = pending.mark === "cut" ? action.dr || action.dz : action.dr;
           const dz = pending.mark === "cut" ? 0 : action.dz;
           pending = { mark: pending.mark, at: [hundredths(r + dr * step), hundredths(z + dz * step)] };
+          const where = `r = ${nm(pending.at[0])}, z = ${nm(pending.at[1])}`;
           line.set(
-            `${pending.mark === "probe" ? "Probe" : "Cut"} at r = ${nm(pending.at[0])}${pending.mark === "probe" ? `, z = ${nm(pending.at[1])}` : ""}: Enter places it.`,
+            pending.mark === "ruler"
+              ? `The ruler's ${ruler?.ends.length === 1 ? "second" : "first"} end at ${where}: Enter sets it.`
+              : pending.mark === "probe"
+                ? `Probe at ${where}: Enter places it.`
+                : `Cut at r = ${nm(pending.at[0])}: Enter places it.`,
           );
           drawMarks();
           return true;
@@ -717,12 +878,35 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           line.set(`This map takes no ${action.mark}.`);
           return true;
         }
+        if (ruler !== null && ruler.ends.length < 2) ruler = null;
         chosen = null;
         pending = { mark: action.mark, at: [hundredths(camera.centre[0]), hundredths(camera.centre[1])] };
         line.set(
           `${action.mark === "probe" ? "Probe" : "Cut"} at the centre: arrows move it, Enter places it, Escape leaves.`,
         );
         drawMarks();
+        return true;
+      }
+      case "ruler": {
+        chosen = null;
+        target = null;
+        rulerAsked += 1;
+        ruler = { ends: [], to: null, texts: null };
+        pending = { mark: "ruler", at: [hundredths(camera.centre[0]), hundredths(camera.centre[1])] };
+        line.set("The ruler's first end at the centre: arrows move it, Enter sets it, Escape leaves.");
+        drawMarks();
+        return true;
+      }
+      case "move": {
+        if (!movesMarks(marks?.writes ?? {})) {
+          line.set("This map has no mark to move.");
+          return true;
+        }
+        if (chosen === null || chosen.kind === "pick") {
+          line.set("No mark is chosen: [ and ] choose one, as a click on it does.");
+          return true;
+        }
+        setTool("move");
         return true;
       }
       case "place": {
@@ -732,6 +916,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           return true;
         }
         if (pending === null) return false;
+        if (pending.mark === "ruler") {
+          const end = pending.at;
+          ruler ??= { ends: [], to: null, texts: null };
+          ruler.ends.push(end);
+          if (ruler.ends.length === 1) {
+            pending = { mark: "ruler", at: end };
+            line.set(`The ruler's second end at r = ${nm(end[0])}, z = ${nm(end[1])}: arrows move it, Enter sets it.`);
+          } else {
+            pending = null;
+            measure();
+          }
+          drawMarks();
+          return true;
+        }
         const [r, z] = pending.at;
         placed = { mark: pending.mark, at: [r, z] };
         if (pending.mark === "probe") void write("probe", { r_nm: r, z_nm: z });
@@ -742,11 +940,20 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
       case "leave": {
         if (pending === null && chosen === null) {
+          // Escape takes a half-set ruler away, and with no mode pressed a set one.
+          if (ruler !== null && (ruler.ends.length < 2 || tool === "select")) {
+            ruler = null;
+            rulerAsked += 1;
+            line.set(hintOf(marks?.writes ?? {}));
+            drawMarks();
+            return true;
+          }
           if (tool === "select") return false;
           setTool(tool);
           return true;
         }
         if (chosen?.kind === "vertex" && marks?.writes.choose) void write("choose", { index: null });
+        if (pending?.mark === "ruler") ruler = null;
         pending = null;
         chosen = null;
         target = null;
@@ -890,12 +1097,24 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         schedule();
         return;
       }
-      // With no mode pressed, a click moves the cut or vertex a click chose: a single-pointer way
-      // to move a mark that is otherwise dragged (WCAG 2.2 2.5.7).
-      if (tool === "select" && chosen !== null && chosen.kind !== "pick") {
+      if (tool === "ruler") {
+        const end: [number, number] = [r, z];
+        if (ruler === null || ruler.ends.length !== 1) {
+          rulerAsked += 1;
+          ruler = { ends: [end], to: null, texts: null };
+          line.set(`The ruler from r = ${nm(r)}, z = ${nm(z)}: a click sets its other end.`);
+        } else {
+          ruler.ends.push(end);
+          measure();
+        }
+        pending = null;
+        drawMarks();
+        return;
+      }
+      // Under *Move*, a click moves the chosen cut, vertex or grip there: a single-pointer way to move a mark that
+      // is otherwise dragged (WCAG 2.2 2.5.7). The mark stays chosen, and the mode is left.
+      if (tool === "move" && chosen !== null && chosen.kind !== "pick") {
         const mark = chosen;
-        // A click on the outline's edge is the first of a double click that inserts there.
-        if (mark.kind === "vertex" && marks?.writes.insert && edgeAt(x, y) !== null) return;
         if (mark.kind === "cut") {
           const cut = marks?.cuts.find((each) => each.id === mark.id);
           if (cut) void write("cut", { id: cut.id, axis: cut.axis, at_nm: cut.axis === "r" ? rh : zh });
@@ -904,6 +1123,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           if (handle) void write("handle", { id: handle.id, at_nm: handle.axis === "r" ? rh : zh });
         } else void write("vertex", { index: mark.index, r_nm: rh, z_nm: zh });
         target = null;
+        setTool("move");
+        return;
+      }
+      // With no mode pressed, a click on empty canvas lets the chosen mark go and moves nothing.
+      if (tool === "select" && chosen !== null && chosen.kind !== "pick") {
+        const mark = chosen;
+        // A click on the outline's edge is the first of a double click that inserts there.
+        if (mark.kind === "vertex" && marks?.writes.insert && edgeAt(x, y) !== null) return;
+        if (mark.kind === "vertex" && marks?.writes.choose) void write("choose", { index: null });
+        chosen = null;
+        target = null;
+        line.set(hintOf(marks?.writes ?? {}));
+        drawMarks();
         return;
       }
       chosen = null;
@@ -1052,10 +1284,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
                   ? "ns-resize"
                   : "ew-resize"
                 : "";
-      if (pending !== null || chosen !== null || dragged !== null) return;
       const [r, z] = toPlane(camera, at.plot, x, y);
+      if (tool === "ruler" && ruler !== null && ruler.ends.length === 1) {
+        ruler.to = [r, z];
+        drawMarks();
+      }
+      if (pending !== null || chosen !== null || dragged !== null) return;
       const probe = nearestProbe(x, y);
-      line.set(probe ? `${probe.text} at r = ${nm(probe.r_nm)}, z = ${nm(probe.z_nm)}` : `r = ${nm(r)}, z = ${nm(z)}`);
+      if (probe) {
+        line.set(`${probe.text} at r = ${nm(probe.r_nm)}, z = ${nm(probe.z_nm)}`);
+        return;
+      }
+      line.set(`r = ${nm(r)}, z = ${nm(z)}`);
+      readValue(r, z);
     },
     leave() {
       root.style.cursor = "";
@@ -1304,6 +1545,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             .map((layer) => layer.id) ?? [],
         range: scene ? Object.values(scene.head.bars).map((bar) => [bar.low, bar.high]) : [],
         probes: marks?.probes ?? [],
+        hovered,
+        ruler: ruler === null ? null : { ends: ruler.ends, texts: ruler.texts },
+        readout: line.element.textContent,
         cuts: marks?.cuts.map(({ id, axis, at_nm }) => ({ id, axis, at_nm })) ?? [],
         scene: sceneDraws,
         vertices: marks?.vertices?.points ?? null,
