@@ -794,8 +794,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     schedule();
   };
 
-  // *Link* pins the map: linked maps share the camera last moved in any of them.
-  function link(on: boolean): void {
+  // *Link* pins the map: linked maps share the camera last moved in any of them. A map mounted linked says nothing.
+  function link(on: boolean, say = true): void {
     if (on) {
       pin("map", context.id, (given) => {
         const shared = given as Camera;
@@ -808,7 +808,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     kept.linked = on || undefined;
     keep();
     tools?.set("link", on);
-    line.set(on ? "Linked: linked maps share the view last moved." : "Unlinked.");
+    if (say) line.set(on ? "Linked: linked maps share the view last moved." : "Unlinked.");
   }
 
   // A picture of the map: the drawing at twice its size in the light look, and the axes, bars, key, labels and
@@ -1648,8 +1648,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const hidden = reshaping?.layer ?? null;
       drawing.setScene(found, look, (id) => shown(id) && id !== hidden);
       const moved = windowBefore?.some((each, k) => each !== found.head.window_nm[k]) === true;
+      // A map mounted linked keeps the shared camera its pin applied rather than fitting over it.
+      const shared = first && camera !== null && isPinned(context.id);
       place();
-      if (first || (fitted && moved)) fit();
+      if ((first && !shared) || (fitted && moved)) fit();
       schedule();
       if (first || found.head.marks !== marksBefore || (marks === null && found.head.marks)) void readMarks();
       if (pickSaid) {
@@ -1682,7 +1684,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // A bar's end shows its box in the properties pane.
   furniture.endPressed = (bar, end) =>
     void workbench.commands.execute("app:show-property", { field: `bar:${bar}:${end}` });
-  if (kept.linked) link(true);
+  if (kept.linked) link(true, false);
 
   await source.read();
 

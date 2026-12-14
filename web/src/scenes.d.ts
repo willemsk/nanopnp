@@ -26,8 +26,10 @@ export interface Bar {
   high: number;
   low_text: string;
   high_text: string;
-  /** Values beyond an end take the end's colour. */
+  /** Values beyond an end take the end's colour, at either end. */
   clipped: boolean;
+  /** Whether values lie beyond the low end, then the high: that end's text is marked ≤ or ≥. */
+  clipped_ends: [boolean, boolean];
   /**
    * The scale the colours are spread evenly over: the value itself, log10 of it, or sign(v)·log10(1 + |v|/w) for
    * `symlog`. The layer's values, its contour levels and the ticks are in this coordinate.

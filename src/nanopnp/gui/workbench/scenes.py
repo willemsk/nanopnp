@@ -129,7 +129,9 @@ class Bar(_Head):
     """A colour bar: its quantity, its ends and their texts, its scale and its two tables' arrays.
 
     ``low`` and ``high`` are values, ``low`` the lesser; ``span`` is their coordinate on the bar's
-    ``scale``, the ends its tables span, and each of ``ticks`` stands at a coordinate (WB-111).
+    ``scale``, the ends its tables span, and each of ``ticks`` stands at a coordinate.
+    ``clipped_ends`` says, low end then high, whether values beyond that end take its colour, the
+    end's text marked; ``clipped`` whether either does.
     ``reversed`` is a range typed from the greater end: its tables run from the colour map's last
     colour to its first, so that *Colours from* is the greater end's.
     """
@@ -141,6 +143,7 @@ class Bar(_Head):
     low_text: str
     high_text: str
     clipped: bool
+    clipped_ends: tuple[bool, bool]
     scale: ScaleKind = "linear"
     span: tuple[float, float]
     ticks: list[Tick] = Field(default_factory=list)
@@ -681,13 +684,13 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
     unit: str,
     scale: MapScale,
     *,
-    clipped: bool,
+    clipped: tuple[bool, bool],
     tables: tuple[np.ndarray, np.ndarray],
     look: Look,
     arrays: dict[str, Any],
     reversed_: bool = False,
 ) -> Bar:
-    # A range typed from its greater end runs the colour map from its last colour (WB-111).
+    # A range typed from its greater end runs the colour map from its last colour.
     light, dark = (table[::-1].copy() for table in tables) if reversed_ else tables
     arrays[f"bar.{name}.light"], arrays[f"bar.{name}.dark"] = light, dark
     ticks = [
@@ -702,7 +705,8 @@ def _bar(  # noqa: PLR0913 - each part of the bar is a keyword of its own
         high=scale.high,
         low_text=look.text(scale.low, unit),
         high_text=look.text(scale.high, unit),
-        clipped=clipped,
+        clipped=any(clipped),
+        clipped_ends=clipped,
         scale=scale.kind,
         span=scale.span,
         ticks=ticks,
@@ -718,6 +722,12 @@ def _tables(
     if chosen.palette is None:
         return own
     return lookup_table(chosen.palette), lookup_table(dark_palette(chosen.palette))
+
+
+def _clipped(described: Mapping[str, Any], scale: MapScale) -> tuple[bool, bool]:
+    # The plane's own clipping is at both ends; a log scale's adds its low end.
+    own = bool(described.get("clipped", False))
+    return own or scale.clipped, own
 
 
 def _fell_back(colours: Mapping[str, BarColours], bars: Mapping[str, Bar]) -> list[str]:
@@ -795,7 +805,8 @@ def field(
         name,
         unit,
         scale,
-        clipped=scale.clipped,
+        # A log scale clips at its low end alone; a linear one's percentile at both.
+        clipped=(scale.clipped, scale.clipped and scale.kind != "log"),
         tables=(lookup_table(light), lookup_table(dark_palette(light))),
         look=look,
         arrays=arrays,
@@ -1014,7 +1025,7 @@ def _plane_layer(
             str(described.get("quantity", layer.get("colour", identifier))),
             str(described.get("unit", "")),
             scale,
-            clipped=bool(described.get("clipped", False)) or scale.clipped,
+            clipped=_clipped(described, scale),
             tables=_tables(chosen, (_stops_table(layer["palette"]), _stops_table(dark))),
             look=look,
             arrays=arrays,
@@ -1050,7 +1061,7 @@ def _plane_layer(
             str(described.get("quantity", common["title"])),
             str(described.get("unit", "")),
             scale,
-            clipped=bool(described.get("clipped", False)) or scale.clipped,
+            clipped=_clipped(described, scale),
             tables=_tables(chosen, own),
             look=look,
             arrays=arrays,

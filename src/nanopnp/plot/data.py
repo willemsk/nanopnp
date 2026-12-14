@@ -975,7 +975,7 @@ type ScaleKind = Literal["linear", "log", "symlog"]
 class MapScale:
     """A field map's colour scale: its ends, whether it clips the values, and whether it is signed.
 
-    The colours are spread evenly over the scale's coordinate (WB-111): the value itself on a linear
+    The colours are spread evenly over the scale's coordinate: the value itself on a linear
     scale, log10 of the value, at least the low end, on a log scale, and
     sign(v)·log10(1 + |v|/w) on a symmetric log of linear width ``width``.
 
@@ -1040,7 +1040,8 @@ class MapScale:
         found: list[float] = []
         if self.kind == "log":
             power = math.ceil(math.log10(low) - 1e-12)
-            while 10.0**power <= high + slack:
+            # 10.0**309 overflows a float.
+            while power < 309 and 10.0**power <= high + slack:
                 found.append(float(10.0**power))
                 power += 1
         else:

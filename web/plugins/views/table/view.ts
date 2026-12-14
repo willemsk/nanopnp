@@ -289,12 +289,12 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const folded = new Set((workbench.state.get(foldKey) as string[] | undefined) ?? []);
   let draws = 0;
 
-  // The rows' texts as shown: the order the sort gives, the rows the filter keeps.
+  // The rows' texts as shown: the order the sort gives, the rows the filter keeps and no fold hides.
   const shownTexts = (): string[][] => {
     if (scene === null) return [];
     const rows = scene.rows;
     return rowsOf()
-      .filter((row) => !row.hidden)
+      .filter((row) => !row.hidden && row.dataset.folded === undefined)
       .map((row) => rows[Number(row.dataset.index)] ?? []);
   };
   const tools = strip("Table tools", [

@@ -32,6 +32,6 @@ RUL-P8.4-12; RUL-8.21-1 to RUL-8.21-3; REV-8.06-2, REV-8.07-1). The
   `<bar>.width`, `<bar>` the bar's name, in place of `palette`, `low` and `high`; `scenes.field` takes them as
   `colours=scenes.colours_of(parameters)` in place of `typed=` and `palette=`, and `scenes.from_plane` takes the same
   `colours=`. A map scene's values and contour levels are in their bar's coordinate, the value itself on a linear
-  scale, and `scenes.d.ts`'s `Bar` gains `scale`, `span`, `ticks` and `reversed`, its `low` always the lesser end.
+  scale, and `scenes.d.ts`'s `Bar` gains `scale`, `span`, `ticks`, `reversed` and `clipped_ends`, the last marking each end beyond which values lie, its `low` always the lesser end.
 - **Changed**: a click on a map's empty canvas with a mark chosen lets the mark go rather than moving it there;
   *Move* (M) moves it (WB-105).
