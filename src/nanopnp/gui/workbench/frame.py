@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Hashable
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import yaml
 from pydantic import BaseModel, JsonValue, ValidationError
@@ -16,17 +17,21 @@ from nanopnp.core.paths import recent_projects
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
-from nanopnp.gui.web.builds import refusals
+from nanopnp.gui.web.builds import move_held, refusals
 from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
+from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
+from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown
-from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.study import QueuePlaces
+from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
-from nanopnp.gui.workbench.suites.served import refused
+from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
 from nanopnp.io.case import said
+from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
 
@@ -41,6 +46,7 @@ __all__ = [
     "ProjectView",
     "QueueView",
     "SettingView",
+    "Steps",
     "look",
     "register",
 ]
@@ -65,6 +71,10 @@ _PROJECT_TOPICS = ("frame:project", "frame:problems", "frame:changes", "frame:se
 
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""
+
+NEW_KINDS: tuple[ModelKind, ...] = ("continuum", "physics")
+"""The kinds of model the project tree makes from a name alone: a molecular model needs its
+structure first."""
 
 
 class ItemView(BaseModel):
@@ -133,6 +143,13 @@ class ChangedItem(BaseModel):
     changes: list[ChangeView] | None
 
 
+class Steps(BaseModel):
+    """How far a running entry is: the rung it is at, of how many."""
+
+    done: int
+    of: int
+
+
 class EntryView(BaseModel):
     """One entry of the queue.
 
@@ -149,6 +166,10 @@ class EntryView(BaseModel):
     tool
         The tool the entry's line opens under its item, ``<plugin>:<noun>``; empty where the line
         selects the item alone.
+    steps
+        A running run's rung, of its rungs; None where it reports none, as a build does.
+    again
+        Whether *Retry* can queue the failed entry's work again.
     """
 
     number: int
@@ -162,6 +183,8 @@ class EntryView(BaseModel):
     item: str
     result: str
     tool: str
+    steps: Steps | None = None
+    again: bool = False
 
 
 class QueueView(BaseModel):
@@ -202,6 +225,7 @@ class SettingView(BaseModel):
     source: str
     choices: dict[str, str] | None
     terms: list[str]
+    keywords: list[str]
 
 
 class Term(BaseModel):
@@ -315,6 +339,46 @@ def _result_of(entry: Entry, project: Project | None) -> str:
     return folder.as_posix()
 
 
+def _steps(entry: Entry) -> Steps | None:
+    rung = entry.run.rung if entry.run is not None and entry.status == "running" else None
+    return None if rung is None else Steps(done=rung.index + 1, of=rung.total)
+
+
+def _stamps(project: Project) -> Hashable:
+    # What the project's problems and changes are worked out from: the project file and every
+    # item file, each by its name, time and size; a stat each.
+    files = [project.root / PROJECT_FILENAME]
+    files += [project.path(kind, name) for kind, _ in KINDS for name in project.items(kind)]
+    found: list[tuple[str, int, int] | tuple[str, None, None]] = []
+    for file in files:
+        try:
+            stat = file.stat()
+        except OSError:
+            found.append((str(file), None, None))
+            continue
+        found.append((str(file), stat.st_mtime_ns, stat.st_size))
+    return tuple(found)
+
+
+def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
+    kind, name = split_reference(item)
+    if kind not in MODEL_KINDS:
+        raise InvalidValueError(
+            f"{item} is not a model. Only a model is cloned, renamed or deleted."
+        )
+    if name not in project.items(kind):
+        raise UnknownNameError(f"The project holds no {kind} model {name}.")
+    return kind, name
+
+
+def _idle(queue: Queue, item: str, doing: str) -> None:
+    if any(entry.item == item and not entry.ended for entry in queue.entries):
+        raise InvalidValueError(
+            f"{item.partition('/')[2]} is being built. Wait for the build to end, or cancel it, "
+            f"before you {doing} the model."
+        )
+
+
 def _entry(opened: Opened, number: int) -> Entry:
     for entry in opened.bench.queue.entries:
         if entry.number == number:
@@ -330,17 +394,52 @@ class FrameSide:
     project for every tab. ``stop`` asks the server to stop as ``nanopnp gui --stop`` does.
     """
 
-    def __init__(self, opened: Opened, stop: Callable[[], None]) -> None:
+    def __init__(
+        self, opened: Opened, stop: Callable[[], None], events: Events | None = None
+    ) -> None:
         self.opened = opened
         self.stop = stop
+        self.events = events
         self.places = QueuePlaces()
+        self._kept_lock = threading.Lock()
+        self._kept: dict[str, tuple[Hashable, object]] = {}
+
+    def _once(self, what: str, work: Callable[[], object]) -> object:
+        # Kept until an event is sent or a file of the project changes: the frame's reads after
+        # one write ask for the same problems and changes three times.
+        project = self.opened.bench.project
+        if self.events is None or project is None:
+            return work()
+        key = (self.events.published, project.root, id(self.opened.bench), _stamps(project))
+        with self._kept_lock:
+            kept = self._kept.get(what)
+        if kept is not None and kept[0] == key:
+            return kept[1]
+        found = work()
+        with self._kept_lock:
+            self._kept[what] = (key, found)
+        return found
+
+    def _problems(self) -> tuple[ProblemView, ...]:
+        return cast(
+            "tuple[ProblemView, ...]", self._once("problems", lambda: _problems(self.opened))
+        )
+
+    def _refused(self) -> frozenset[str]:
+        return frozenset(p.item for p in self._problems() if p.item is not None)
+
+    def _listed(self, current: Project) -> list[tuple[str, tuple[Change, ...] | None]]:
+        return cast(
+            "list[tuple[str, tuple[Change, ...] | None]]",
+            self._once("changes", lambda: listed_changes(current, self._refused())),
+        )
 
     def project(self, context: Context) -> object:
         """Return the project open: its items by kind, the current item and the recent projects."""
         current = context.project
-        refused = _refused(self.opened) if current is not None else frozenset()
+        refused = self._refused() if current is not None else frozenset()
         changed = (
-            frozenset(item for item, found in listed_changes(current, refused) if found)
+            frozenset(item for item, found in self._listed(current) if found)
             if current is not None
             else frozenset()
         )
@@ -366,7 +465,7 @@ class FrameSide:
 
     def problems(self, context: Context) -> object:
         """Return the project's problems, and the refusal of the walk it opened with."""
-        return [problem.model_dump(mode="json") for problem in _problems(self.opened)]
+        return [problem.model_dump(mode="json") for problem in self._problems()]
 
     def changes(self, context: Context) -> object:
         """Return each item's changed values, shown with their units as the settings say."""
@@ -375,7 +474,7 @@ class FrameSide:
             return []
         figures, style = _style(self.opened)
         listed: list[ChangedItem] = []
-        for item, found in listed_changes(current, _refused(self.opened)):
+        for item, found in self._listed(current):
             if found is None:
                 listed.append(ChangedItem(item=item, changes=None))
                 continue
@@ -422,8 +521,11 @@ class FrameSide:
                 item=entry.item,
                 result=_result_of(entry, self.opened.bench.project),
                 tool=entry.tool,
+                steps=_steps(entry),
+                again=entry.status == "failed" and entry.again is not None,
             )
-            for entry in held.entries
+            for entry in list(held.entries)
+            if not entry.cleared
         ]
         return QueueView(entries=entries, status=held.status_line()).model_dump(mode="json")
 
@@ -458,6 +560,7 @@ class FrameSide:
                 source=held.source(each.id),
                 choices=None if each.choices is None else dict(each.choices),
                 terms=list(each.terms),
+                keywords=list(each.keywords),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()
         ]
@@ -563,10 +666,13 @@ class FrameSide:
         """
         loaded = Case.load(Path(case)) if case else None
         project = Project.create(path, name or None)
-        if loaded is not None:
-            study = project.import_case(loaded, link=link)
+        study = None if loaded is None else project.import_case(loaded, link=link)
+        root = self.switched(context, project)
+        if study is not None:
+            # Said in the new project's own log, which its queue keeps.
             self.opened.bench.queue.say(f"imported {Path(case).name} as study {study}")
-        return self.switched(context, project)
+            context.changed("frame:log")
+        return root
 
     def import_case(
         self, context: Context, path: str, link: bool = False, root: str | None = None
@@ -622,10 +728,84 @@ class FrameSide:
         context.changed("frame:project")
         return item
 
+    def new_model(self, context: Context, kind: str, name: str, root: str | None = None) -> object:
+        """Make a continuum or physics model of the defaults named ``name``; answer it."""
+        current = _project(context, root)
+        if kind not in NEW_KINDS:
+            raise InvalidValueError(
+                f"The tree makes a continuum or a physics model, not a {kind} model."
+            )
+        current.models.new(kind, name)
+        return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}")
+
+    def clone_model(
+        self, context: Context, item: str, name: str, root: str | None = None
+    ) -> object:
+        """Copy a model's own values into a new model named ``name``; answer the copy."""
+        current = _project(context, root)
+        kind, parent = _model_item(current, item)
+        current.models.derive(kind, parent, name, {})
+        return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}")
+
+    def rename_model(
+        self, context: Context, item: str, name: str, root: str | None = None
+    ) -> object:
+        """Rename a model, and every name of it the project holds; answer it by its new name."""
+        current = _project(context, root)
+        kind, old = _model_item(current, item)
+        _idle(self.opened.bench.queue, item, "rename")
+        current.models.rename(kind, old, name)
+        self._move(current, kind, old, name)
+        return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}")
+
+    def delete_model(self, context: Context, item: str, root: str | None = None) -> object:
+        """Delete a model that nothing in the project names."""
+        current = _project(context, root)
+        kind, name = _model_item(current, item)
+        _idle(self.opened.bench.queue, item, "delete")
+        current.models.delete(kind, name)
+        self._move(current, kind, name, None)
+        self._model_changed(context, f"deleted {item}", None)
+        return None
+
+    def _move(self, project: Project, kind: ModelKind, name: str, new: str | None) -> None:
+        # What the server holds of the model in memory goes with its file.
+        move_held(project.root, kind, name, new)
+        if kind == "molecular":
+            move_drafts(project.root, name, new)
+        if kind == "continuum":
+            move_edits(project.root, name, new)
+
+    def _model_changed(self, context: Context, line: str, select: str | None) -> object:
+        self.opened.bench.queue.say(line)
+        for topic in (*FILE_TOPICS, "frame:log"):
+            context.changed(topic)
+        return None if select is None else {"select": select}
+
     def drop(self, context: Context, entry: int) -> object:
         """Drop a waiting entry of the queue, or ask a running one to stop."""
         self.opened.bench.queue.drop(_entry(self.opened, int(entry)))
         context.changed("frame:queue")
+        return None
+
+    def clear_finished(self, context: Context) -> object:
+        """Hide every ended entry from the queue's list."""
+        self.opened.bench.queue.clear_finished()
+        context.changed("frame:queue")
+        return None
+
+    def cancel_all(self, context: Context) -> object:
+        """Drop every waiting entry of the queue, and ask every running one to stop."""
+        self.opened.bench.queue.stop()
+        context.changed("frame:queue")
+        context.changed("frame:log")
+        return None
+
+    def retry(self, context: Context, entry: int) -> object:
+        """Queue a failed entry's work again, as a new entry, from the files as they are."""
+        self.opened.bench.queue.retry(_entry(self.opened, int(entry)))
+        context.changed("frame:queue")
+        context.changed("frame:log")
         return None
 
     def quit_workbench(self, context: Context) -> object:
@@ -659,16 +839,26 @@ class FrameSide:
             "export": self.export,
             "reset": self.reset,
             "open-item": self.open_item,
+            "new-model": self.new_model,
+            "clone-model": self.clone_model,
+            "rename-model": self.rename_model,
+            "delete-model": self.delete_model,
             "drop": self.drop,
+            "clear-finished": self.clear_finished,
+            "cancel-all": self.cancel_all,
+            "retry": self.retry,
             "quit": self.quit_workbench,
         }
 
 
-def register(opened: Opened, folder: Path, stop: Callable[[], None]) -> WorkbenchPlugin:
+def register(
+    opened: Opened, folder: Path, stop: Callable[[], None], events: Events | None = None
+) -> WorkbenchPlugin:
     """Register the plugin ``frame``, its reads and writes over ``opened``; it has no module.
 
-    ``stop`` asks the server to stop, which *Quit* calls. An installed plugin of a name in
-    :data:`RESERVED` is refused.
+    ``stop`` asks the server to stop, which *Quit* calls; ``events`` are the server's, whose
+    count keeps the problems and changes worked out once between two. An installed plugin of a
+    name in :data:`RESERVED` is refused.
     """
     for name in sorted(RESERVED):
         found = WORKBENCH_PLUGINS.find(name)
@@ -679,7 +869,7 @@ def register(opened: Opened, folder: Path, stop: Callable[[], None]) -> Workbenc
             )
     if WORKBENCH_PLUGINS.find(NAME) is not None:
         WORKBENCH_PLUGINS.remove(NAME)
-    side = FrameSide(opened, stop)
+    side = FrameSide(opened, stop, events)
     plugin = WorkbenchPlugin(
         name=NAME,
         package="nanopnp",

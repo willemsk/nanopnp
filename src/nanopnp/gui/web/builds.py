@@ -21,7 +21,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.stages import describe, walk_order
 from nanopnp.gui.solver import Cancelled, Failed, Finished, RunRequest, SolverProcess, Stage
-from nanopnp.gui.web.queue import Entry, Queue, cause_of
+from nanopnp.gui.web.queue import LOCK, Entry, Queue, cause_of
 from nanopnp.gui.web.screens import Tool
 from nanopnp.io.models import owner_of, read_model_file
 from nanopnp.io.project import ITEM_SUITES, STORE_FOLDER, SUITES, ItemKind, Suite
@@ -45,6 +45,7 @@ __all__ = [
     "ToolModel",
     "cancel_builds",
     "covering",
+    "move_held",
     "refusals",
     "relative",
     "tool_states",
@@ -231,7 +232,10 @@ def relative(refusal: Refusal, root: Path) -> Refusal:
 def refusals(project: Project) -> tuple[Problem, ...]:
     """Return the last build's refusal of each model of a project, as its problems."""
     found = []
-    for (root, slot, name), held in _MODELS.items():
+    with LOCK:
+        # A copy: a write in another thread may hold a new model while this reads.
+        every = list(_MODELS.items())
+    for (root, slot, name), held in every:
         if root != project.root or held.refusal is None:
             continue
         model = _KINDS[slot](project, name)
@@ -242,9 +246,22 @@ def refusals(project: Project) -> tuple[Problem, ...]:
 
 def cancel_builds() -> None:
     """Cancel every build a window started, as the server does when it stops."""
-    for held in _MODELS.values():
+    with LOCK:
+        every = list(_MODELS.values())
+    for held in every:
         if held.build is not None and held.build.process.running:
             held.build.process.cancel()
+
+
+def move_held(root: Path, kind: ItemKind, name: str, new: str | None) -> None:
+    """Hold a model's builds and refusals under its new name, or with None forget them."""
+    with LOCK:
+        for key in [key for key in _MODELS if key[0] == root and key[2] == name]:
+            if _KINDS[key[1]].kind != kind:
+                continue
+            held = _MODELS.pop(key)
+            if new is not None:
+                _MODELS[(root, key[1], new)] = held
 
 
 @dataclass
@@ -407,6 +424,10 @@ class BuiltModel:
 
     def poll(self) -> None:
         """Read what a running build has said: its stage, its end, and a refusal."""
+        with LOCK:
+            self._poll()
+
+    def _poll(self) -> None:
         held = self._held
         build = held.build
         if build is None or build.entry.status == "waiting":
@@ -561,6 +582,12 @@ class BuiltModel:
             cancel=process.cancel,
         )
         entry.item = f"{self.kind}/{self.name}"
+
+        def again() -> None:
+            # A fresh model reads the files again, as they are when the work is queued again.
+            replace(self).build(upto)
+
+        entry.again = again
         held.refusal = None
         # Until the walk names its first stage, the build is at the first of the model's own that
         # it walks: a supplied outline or an idealised pore runs no density.

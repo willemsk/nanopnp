@@ -198,6 +198,9 @@ def _call(
             return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
         if isinstance(value, Text):
             return Response(value.text, media_type=value.media_type)
+        if kind == "writes":
+            # The topics the write changed: the page reads again only those its form does not.
+            return JSONResponse({"value": value, "topics": list(context.topics)})
         return JSONResponse({"value": value})
     except NanopnpError as error:
         # A refusal is read at its field: the specification's identifiers mean nothing there.
@@ -222,7 +225,7 @@ def install(
     project ``opened`` holds when it is called. ``stop`` asks the server to stop, as *Quit* does.
     """
     register_own(static, opened)
-    frame.register(opened, static / "plugins" / frame.NAME, stop)
+    frame.register(opened, static / "plugins" / frame.NAME, stop, events)
 
     @app.get("/api/plugins")
     def plugins() -> Listing:

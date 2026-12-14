@@ -33,6 +33,7 @@ __all__ = [
     "TOOL_STAGES",
     "WALL",
     "ContinuumModel",
+    "move_edits",
 ]
 
 STAGES: tuple[str, ...] = ("density", "symmetry", "contour", "region", "mesh")
@@ -90,6 +91,13 @@ EDIT_HELD = (
 
 # A hand edit of each model's outline, kept for the server's life until it is saved or dropped.
 _EDITS: dict[tuple[Path, str], ProfileEditor] = {}
+
+
+def move_edits(root: Path, name: str, new: str | None) -> None:
+    """Hold a continuum model's outline edit under its new name, or with None drop it."""
+    found = _EDITS.pop((root, name), None)
+    if found is not None and new is not None:
+        _EDITS[(root, new)] = found
 
 
 @dataclass
