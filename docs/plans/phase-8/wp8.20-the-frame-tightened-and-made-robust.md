@@ -331,7 +331,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
 - [x] 8. Compaction checkpoint. **Executor:** main
 - [x] 9. `server.ts`, `store.ts`, `served.ts`, `Rail.tsx`, `Dialogs.tsx`, `notices.ts`, `workspace.ts` (D7, D9, D10);
   done when `test_gui_frame.py`'s (r) passes. **Executor:** main
-- [ ] 10. `Form.tsx`, `ChangedOnly.tsx`, `Properties.tsx`, `Dialogs.tsx`, `Palette.tsx`, `TitleBar.tsx`,
+- [x] 10. `Form.tsx`, `ChangedOnly.tsx`, `Properties.tsx`, `Dialogs.tsx`, `Palette.tsx`, `TitleBar.tsx`,
   `Settings.tsx`, `main.tsx`, `frame.css`, the example's and the fixture's `set_value` (D5, D6); done when
   `test_gui_frame.py`'s (j) and (r) pass. **Executor:** main
 - [ ] 11. `BottomPanel.tsx`, `frame.css` (D12); done when `test_gui_frame.py`'s (r) passes. **Executor:** main
