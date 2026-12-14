@@ -308,7 +308,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
   `test_gui_{physics,continuum,molecular,meso,study}.py`, pass. **Executor:** main
 - [x] 6. `App.tsx`, `ActivityBar.tsx`, `frame.css` (D1, D4); done when `test_gui_frame.py`'s (q) passes and
   `uv run just web` lints with no warning. **Executor:** main
-- [ ] 7. `dock.ts`, `workspace.ts`, `ViewArea.tsx`, `commands.ts`, `meso.states.json`, `molecular.states.json` (D5,
+- [x] 7. `dock.ts`, `workspace.ts`, `ViewArea.tsx`, `commands.ts`, `meso.states.json`, `molecular.states.json` (D5,
   D8); done when `test_gui_frame.py`'s (c) and (q) pass. **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `server.ts`, `store.ts`, `served.ts`, `Rail.tsx`, `Dialogs.tsx`, `notices.ts`, `workspace.ts` (D7, D9, D10);
