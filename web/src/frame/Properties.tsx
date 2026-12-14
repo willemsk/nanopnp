@@ -1,8 +1,10 @@
-// The properties pane: one form, titled with what it belongs to (WB-67). With an item selected in the tree, the form
-// of the tool selected under it, or of its suite's first, titled by item and tool (WB-75), and the active view's form
-// where the view is that item's or no item's; with none, the active view's form where it gives one, else the shown
-// suite's tools. A suite no plugin has moved yet shows its notice in the view area, not here. With nothing to set, as
-// before a project opens or in a suite with no tools, the pane folds away and the views take its width.
+// The properties pane: one form under one head (WB-67, WB-103). With an item selected in the tree, the form of the
+// tool selected under it, or of its suite's first, headed `<icon> item › tool` (WB-75), and the active view's form
+// where the view is that item's or no item's; a footer, the pane's last child, keeps the tool's main action and its
+// checks' result in view below its settings. With none, the active view's form, headed by the view, where it gives
+// one, else the shown suite's tools, headed by the suite. A suite no plugin has moved yet shows its notice in the
+// view area, not here. With nothing to set, as before a project opens or in a suite with no tools, the pane folds
+// away and the views take its width.
 
 import {
   createContext,
@@ -18,13 +20,14 @@ import {
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
-import type { Form, Note, Tool } from "../workbench-api";
+import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITE_KINDS, SUITES, shownTool, suiteFor } from "./commands";
-import { FormView } from "./Form";
+import { Actions, FormView } from "./Form";
+import { FormNoteView } from "./FormNote";
 import { PaneHead } from "./PaneHead";
-import { KindIcon } from "./Rail";
-import { useToolForm } from "./served";
+import { GLYPHS, KindIcon, useRowState } from "./Rail";
+import { type ToolForm, useToolForm } from "./served";
 import { useFrame } from "./store";
 
 function useRedraw(): void {
@@ -88,7 +91,7 @@ function focusKept(pane: Element): void {
     place.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     return;
   }
-  const head = pane.querySelector<HTMLElement>(".np-Tool .np-ToolHead");
+  const head = pane.querySelector<HTMLElement>(".np-PaneHead");
   if (head === null) return;
   head.tabIndex = -1;
   head.focus();
@@ -150,10 +153,23 @@ function useNotesSaid(found: ReturnType<typeof useToolForm>, of: string): void {
   }, [found, of, say]);
 }
 
-// A tool's form: its pane's, or what its plugin serves, with why a read was refused.
-function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
-  const found = useToolForm(tool, item);
-  useNotesSaid(found, `${tool.id}\n${item ?? ""}`);
+/** The form less what the footer holds: its first `primary` action and its notes marked `verdict`. */
+export function footerOf(form: Form | null): { primary: Action | undefined; verdicts: Note[]; rest: Form | null } {
+  if (form === null) return { primary: undefined, verdicts: [], rest: null };
+  const primary = form.sections.flatMap((section) => section.actions ?? []).find((action) => action.primary);
+  const verdicts = form.sections.flatMap((section) => section.notes ?? []).filter((note) => note.verdict);
+  const rest = {
+    sections: form.sections.map((section) => ({
+      ...section,
+      notes: section.notes?.filter((note) => !note.verdict),
+      actions: section.actions?.filter((action) => action !== primary),
+    })),
+  };
+  return { primary, verdicts, rest };
+}
+
+// A tool's form as read: what its plugin serves, or why its read was refused.
+function ToolBody({ tool, found }: { tool: Tool; found: ToolForm | null }) {
   // A form read again may grow above the focused field, as a note its write adds: the field stays in view.
   useLayoutEffect(() => {
     const pane = document.querySelector('[data-region="properties"]');
@@ -173,31 +189,81 @@ function ToolBody({ tool, item }: { tool: Tool; item: string | null }) {
   return <Shown form={found.form} empty="This tool has no values." />;
 }
 
-function Tools({ tools, item }: { tools: Tool[]; item: string | null }) {
+// A tool of a suite with no item selected: its form whole, titled where the pane lists more than one.
+function ToolSection({ tool, titled }: { tool: Tool; titled: boolean }) {
+  const found = useToolForm(tool, null);
+  useNotesSaid(found, `${tool.id}\n`);
+  return (
+    <section className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
+      {titled && <h3 className="np-ToolHead">{tool.title}</h3>}
+      <ToolBody tool={tool} found={found} />
+    </section>
+  );
+}
+
+/**
+ * The footer under an item's tool (WB-103): the tool's checks' result, each note its suite marks `verdict`, two lines
+ * shown and the rest under *Details*, else the tool's state as its row in the tree shows it; then its main action.
+ */
+function Footer({ tool, item, found }: { tool: Tool; item: string; found: ToolForm | null }) {
+  const { primary, verdicts } = footerOf(found?.refusal === null ? found.form : null);
+  const state = useRowState(item, tool.id);
+  if (primary === undefined && verdicts.length === 0 && state === undefined) return null;
+  return (
+    <div className="np-Footer" data-tool={tool.id}>
+      {verdicts.length > 0
+        ? verdicts.map((note) => <FormNoteView key={note.id} note={note} shown={2} />)
+        : state !== undefined && (
+            <p className="np-FooterState" data-state={state.state}>
+              <span className="np-ToolState" data-state={state.state} aria-hidden="true">
+                {GLYPHS[state.state]}
+              </span>{" "}
+              {state.word}
+            </p>
+          )}
+      {primary !== undefined && <Actions actions={[primary]} />}
+    </div>
+  );
+}
+
+// An item's tool: its form less the footer's parts, the active view's form where it follows, then the footer.
+function ItemTool({ tool, item, view }: { tool: Tool; item: string; view: ReactNode }) {
+  const found = useToolForm(tool, item);
+  useNotesSaid(found, `${tool.id}\n${item}`);
+  const shown = found?.refusal === null ? { ...found, form: footerOf(found.form).rest } : found;
   return (
     <>
-      {tools.map((tool) => (
-        <section key={tool.id} className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
-          <h3 className="np-ToolHead">{tool.title}</h3>
-          <ToolBody tool={tool} item={item} />
-        </section>
-      ))}
+      <section className="np-Tool" aria-label={tool.title} data-tool={tool.id}>
+        <ToolBody tool={tool} found={shown} />
+      </section>
+      {view}
+      <Footer tool={tool} item={item} found={found} />
     </>
   );
 }
 
-function ViewForm({ view, form }: { view: string | null; form: ReturnType<typeof workspace.properties> }) {
+function ViewForm({
+  view,
+  form,
+  labelled,
+}: {
+  view: string | null;
+  form: ReturnType<typeof workspace.properties>;
+  labelled: boolean;
+}) {
   return (
     <section className="np-Tool" aria-label={`${view}: properties`} data-follows="view">
-      <p className="np-Follows">
-        <span className="np-Muted">Active view</span> <strong>{view}</strong>
-      </p>
+      {labelled && (
+        <p className="np-Follows">
+          <span className="np-Muted">Active view</span> <strong>{view}</strong>
+        </p>
+      )}
       <Shown form={form} empty="" />
     </section>
   );
 }
 
-export function Properties({ head = true }: { head?: boolean }) {
+export function Properties({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
   useRedraw();
   const pane = useFocusInView();
   const [said, setSaid] = useState("");
@@ -209,44 +275,60 @@ export function Properties({ head = true }: { head?: boolean }) {
   const following = hasFields(form);
   const [kind, name] = selection?.split("/") ?? [];
   const item = name !== undefined && project?.items[kind]?.some((each) => each.name === name) ? selection : null;
+  const suiteTitle = SUITES.find((each) => each.id === suite)?.title ?? suite;
+  let title: ReactNode;
   let body: ReactNode;
   let empty = false;
   if (item !== null) {
     const toolSuite = suiteFor(item);
     const tool = shownTool(item);
-    const suiteTitle = SUITES.find((each) => each.id === toolSuite)?.title ?? toolSuite;
+    const itemSuite = SUITES.find((each) => each.id === toolSuite)?.title ?? toolSuite;
     const viewShown = following && (viewItem === null || viewItem === item);
+    const viewForm = viewShown && <ViewForm view={view} form={form} labelled={tool !== undefined} />;
     empty = tool === undefined && !viewShown;
-    body = (
-      <div data-follows="item" data-item={item}>
-        <p className="np-Follows np-ItemHead">
-          <KindIcon kind={kind} />
-          <strong>{name}</strong>
-        </p>
-        {tool !== undefined ? (
-          <Tools tools={[tool]} item={item} />
-        ) : (
-          !viewShown && <p className="np-Empty">{`${suiteTitle} has no tools yet.`}</p>
+    title = (
+      <span className="np-HeadItem">
+        <KindIcon kind={kind} />
+        <span className="np-HeadName">{name}</span>
+        {tool !== undefined && (
+          <>
+            <span className="np-HeadSep" aria-hidden="true">
+              ›
+            </span>
+            <span className="sr-only">, </span>
+            <span className="np-HeadName">{tool.title}</span>
+          </>
         )}
-        {viewShown && <ViewForm view={view} form={form} />}
-      </div>
+      </span>
     );
+    body =
+      tool !== undefined ? (
+        <ItemTool key={tool.id} tool={tool} item={item} view={viewForm} />
+      ) : (
+        <>
+          {!viewShown && <p className="np-Empty">{`${itemSuite} has no tools yet.`}</p>}
+          {viewForm}
+        </>
+      );
   } else if (following) {
-    body = <ViewForm view={view} form={form} />;
+    title = view ?? suiteTitle;
+    body = <ViewForm view={view} form={form} labelled={false} />;
   } else {
     const every = toolbox.of(suite);
     // A served tool's form is an item's: with none selected, the pane says where to find one.
     const tools = every.filter((each) => each.served === undefined || SUITE_KINDS[suite] === undefined);
-    const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+    title = suiteTitle;
     empty = every.length === 0;
     body =
       every.length === 0 ? (
-        <p className="np-Empty">{view ? `${view} has no values to set.` : `${title} has no tools yet.`}</p>
+        <p className="np-Empty">{view ? `${view} has no values to set.` : `${suiteTitle} has no tools yet.`}</p>
       ) : (
         <>
-          {tools.length > 0 && <Tools tools={tools} item={null} />}
+          {tools.map((tool) => (
+            <ToolSection key={tool.id} tool={tool} titled={tools.length > 1} />
+          ))}
           {tools.length < every.length && (
-            <p className="np-Empty">{`Select an item in the project tree to set its ${title} values.`}</p>
+            <p className="np-Empty">{`Select an item in the project tree to set its ${suiteTitle} values.`}</p>
           )}
         </>
       );
@@ -258,17 +340,18 @@ export function Properties({ head = true }: { head?: boolean }) {
       data-region="properties"
       data-empty={empty || undefined}
       aria-label="Properties"
+      hidden={hidden}
       onFocus={(event) => {
         remember(event.target);
         inView(event.target);
       }}
     >
-      {head && <PaneHead size="properties_px" title="Properties" />}
+      {head && <PaneHead size="properties_px" title={title} />}
       <ChangedOnlyNote />
-      <Say.Provider value={setSaid}>{body}</Say.Provider>
       <p className="sr-only" role="status" data-said="notes">
         {said}
       </p>
+      <Say.Provider value={setSaid}>{body}</Say.Provider>
     </aside>
   );
 }

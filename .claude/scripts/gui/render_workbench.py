@@ -11,8 +11,9 @@ name), the author's two sizes:
   (``workbench-layout-a[-2560]-<scheme>``);
 - ``boards``: the settings and their keys, the palette and a typed query, the changed values as a
   list and a table, the bottom panel's queue, log and problems, each dialog, the help page, the
-  folded rail, the start with no project with and without recent projects, and a suite not yet
-  moved (``workbench-<board>[-2560]-<scheme>``), each on Analysis with the boards open.
+  folded tree's counts on the suites' bar, the start with no project with and without recent
+  projects, and a suite not yet moved
+  (``workbench-<board>[-2560]-<scheme>``), each on Analysis with the boards open.
 
 Each shot first runs ``workspace:reset-layout``, so that no shot finds the views another left. The
 servers' home is ``<out>/home``, with two project folders, which the configuration lists as recent,
@@ -85,7 +86,8 @@ BOXES = {
     "changed": ".np-Changed",
     "commands": ".np-PaletteButton",
     "tree": ".np-Tree",
-    "folded": ".np-FoldedRail",
+    # The folded tree's counts and states stand on the suites' bar (WB-103).
+    "folded": ".np-ActivityBar",
     "status": ".np-StatusLine",
     "palette": ".np-Palette",
     "start": ".np-StartPage",

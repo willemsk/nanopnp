@@ -4,7 +4,7 @@
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { chordOf, SUITES } from "./commands";
-import { store, useFrame } from "./store";
+import { setFrame, useFrame } from "./store";
 
 // Each menu's commands in order; `-` a separator.
 const MENUS: [string, string[]][] = [
@@ -90,7 +90,7 @@ export function TitleBar() {
           className="np-Button np-Changed"
           data-changed-count={changed}
           aria-label={`${changed} changed from the defaults: show the list`}
-          onPress={() => store.set({ frame: { ...state.frame, bottom_folded: false, bottom_tab: "changes" } })}
+          onPress={() => setFrame({ bottom_folded: false, bottom_tab: "changes" })}
         >
           <span className="np-Mark" aria-hidden="true">
             ◆

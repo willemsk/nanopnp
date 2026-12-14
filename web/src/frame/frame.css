@@ -43,12 +43,13 @@ code {
   font-size: var(--text-sm);
 }
 
-/* The grid (WB-65): the suites' bar down the left; the tree, the properties and the views side by side; the
-   bottom panel under the three. A separator is a column or a row of its own. */
+/* The grid (WB-65, WB-103): the suites' bar down the left; the tree, the properties and the views side by side; the
+   bottom panel under the three. A separator is a column or a row of its own; a folded pane and its separator take
+   no width, as `App.tsx` sets them. */
 .np-Frame {
   height: 100%;
   display: grid;
-  grid-template-columns: 76px var(--np-rail) 4px var(--np-properties) 4px minmax(0, 1fr);
+  grid-template-columns: 52px var(--np-rail) var(--np-rsep) var(--np-properties) var(--np-psep) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
   grid-template-areas:
     "title title title title title title"
@@ -57,19 +58,12 @@ code {
     "suites bottom bottom bottom bottom bottom";
 }
 
-.np-Frame[data-rail-folded] {
-  grid-template-columns: 76px var(--np-rail) 0 var(--np-properties) 4px minmax(0, 1fr);
-}
-
 /* A properties pane with nothing to set folds away; the views take its width. */
 .np-Frame:has(> [data-region="properties"][data-empty]) {
-  grid-template-columns: 76px var(--np-rail) 4px 0 0 minmax(0, 1fr);
+  grid-template-columns: 52px var(--np-rail) var(--np-rsep) 0 0 minmax(0, 1fr);
 }
 
-.np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
-  grid-template-columns: 76px var(--np-rail) 0 0 0 minmax(0, 1fr);
-}
-
+.np-Frame > [data-region][hidden],
 .np-Frame > [data-region="properties"][data-empty],
 .np-Frame:has(> [data-region="properties"][data-empty]) > [data-separator="properties_px"] {
   display: none;
@@ -108,6 +102,7 @@ code {
   flex: 1;
 }
 
+/* The suites' bar: 52 px of icons, each named in its tooltip with its chord (WB-103), Build's over Use's. */
 .np-ActivityBar {
   grid-area: suites;
   background: var(--bg);
@@ -116,28 +111,21 @@ code {
   overflow: auto;
 }
 
-.np-SuitesToolbar,
-.np-SuiteGroup {
+.np-SuitesToolbar {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.np-SuitesToolbar {
-  gap: 10px;
-}
-
-.np-SuiteHead {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  text-align: center;
-  padding: 4px 0 2px;
+.np-SuiteSeparator {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: 6px 6px;
 }
 
 .np-Suite {
+  position: relative;
   font: inherit;
   font-size: var(--text-xs);
   color: var(--muted);
@@ -148,9 +136,26 @@ code {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 6px 2px;
-  min-height: 44px;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 0;
+  min-height: 40px;
+}
+
+/* A folded tree's branch on its suite's icon (WB-103): a muted count under it, a state's mark at its corner. */
+.np-SuiteCount {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.np-SuiteState {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 9px;
 }
 
 .np-Suite[data-hovered] {
@@ -181,6 +186,48 @@ code {
 
 .np-Properties {
   grid-area: properties;
+}
+
+/* The footer (WB-103): the pane's last child, kept in view below the form: the tool's checks' result, then its main
+   action. */
+.np-Properties:has(> .np-Footer) {
+  padding-bottom: 0;
+}
+
+.np-Footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.np-FooterState {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* The properties' head: `<icon> item › tool` on one line, a long name cut with its end marked. */
+.np-HeadItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.np-HeadName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-HeadSep {
+  color: var(--muted);
 }
 
 .np-ViewArea {
@@ -979,54 +1026,6 @@ code {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
-/* The folded rail: a strip of the kinds' icons with their counts and states (WB-39). */
-.np-FoldedRail {
-  grid-area: rail;
-  background: var(--panel);
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 0;
-}
-
-.np-FoldedButton {
-  position: relative;
-  font: inherit;
-  font-size: var(--text-xs);
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  width: 36px;
-  min-height: 36px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.np-FoldedButton[data-hovered] {
-  background: var(--bg);
-}
-
-.np-FoldedState {
-  position: absolute;
-  top: 1px;
-  right: 2px;
-  font-size: 9px;
-}
-
-/* A branch's count: a muted figure under its icon, never drawn like a state's coloured mark (WB-68). */
-.np-FoldedCount {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
 .np-Tooltip {
   background: var(--ink);
   color: var(--panel);
@@ -1035,13 +1034,6 @@ code {
   border-radius: var(--radius);
   max-width: 240px;
   overflow-wrap: anywhere;
-}
-
-.np-ItemHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 8px;
 }
 
 /* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */
@@ -1616,9 +1608,7 @@ code {
   }
 
   .np-Frame,
-  .np-Frame[data-rail-folded],
-  .np-Frame:has(> [data-region="properties"][data-empty]),
-  .np-Frame[data-rail-folded]:has(> [data-region="properties"][data-empty]) {
+  .np-Frame:has(> [data-region="properties"][data-empty]) {
     height: auto;
     min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
@@ -1641,25 +1631,27 @@ code {
     border-bottom: 1px solid var(--line);
   }
 
-  .np-SuitesToolbar,
-  .np-SuiteGroup {
+  .np-SuitesToolbar {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
   }
 
+  .np-Suite {
+    min-width: 44px;
+  }
+
+  .np-SuiteSeparator {
+    width: 1px;
+    height: 28px;
+    margin: 0 6px;
+  }
+
   .np-Rail,
-  .np-Properties,
-  .np-FoldedRail {
+  .np-Properties {
     overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-  }
-
-  .np-FoldedRail {
-    flex-direction: row;
-    flex-wrap: wrap;
-    padding: 4px 6px;
   }
 
   .np-StatusLine {
@@ -1751,6 +1743,11 @@ code {
   border-left: 3px solid var(--info);
   border-radius: var(--radius);
   font-size: var(--text-sm);
+}
+
+/* A note in the properties' footer stands flush with its main action. */
+.np-Footer .np-FormNote {
+  margin: 0;
 }
 
 .np-FormNote[data-tone="ok"] {

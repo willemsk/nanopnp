@@ -106,7 +106,10 @@ export interface FrameSizes {
   bottom_px: number;
   properties_px: number;
   rail_folded: boolean;
+  properties_folded: boolean;
   bottom_folded: boolean;
+  /** *Focus*: the tree, the properties and the bottom panel folded together, each fold kept for its end. */
+  focus: boolean;
   bottom_tab: "queue" | "log" | "problems" | "changes";
 }
 
@@ -168,14 +171,24 @@ export interface FrameState {
   opening: string;
 }
 
+/** The frame's defaults: Wireframe A's tree and properties at 1280 px (WB-103). */
 export const FRAME_DEFAULTS: FrameSizes = {
-  rail_px: 240,
+  rail_px: 188,
   bottom_px: 280,
-  properties_px: 280,
+  properties_px: 230,
   rail_folded: false,
+  properties_folded: false,
   bottom_folded: true,
+  focus: false,
   bottom_tab: "queue",
 };
+
+/** Which panes are folded as drawn: each by its own fold, all three under *Focus*. */
+export const folds = (frame: FrameSizes): { rail: boolean; properties: boolean; bottom: boolean } => ({
+  rail: frame.rail_folded || frame.focus,
+  properties: frame.properties_folded || frame.focus,
+  bottom: frame.bottom_folded || frame.focus,
+});
 
 const OWNER = "frame";
 
@@ -307,5 +320,17 @@ export const store = {
     else set({ dialog: "confirm", asking });
   },
 };
+
+/**
+ * Fold or unfold a pane, or set its size. Under *Focus*, each pane first keeps the fold *Focus* draws and *Focus*
+ * ends, so that a pane unfolded from it is the one pane shown.
+ */
+export function setFrame(patch: Partial<FrameSizes>): void {
+  const frame = current.frame;
+  const base = frame.focus
+    ? { ...frame, rail_folded: true, properties_folded: true, bottom_folded: true, focus: false }
+    : frame;
+  set({ frame: { ...base, ...patch } });
+}
 
 export const useFrame = (): FrameState => useSyncExternalStore(store.subscribe, store.get);

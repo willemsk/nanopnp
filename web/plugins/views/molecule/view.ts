@@ -156,8 +156,8 @@ const RULES = `
 
 /** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
 const FRONT_A = 1.0;
-/** The grid of the canvas's points `front` picks at, a side. */
-const FRONT_GRID = 9;
+/** The grid of the canvas's points `front` picks at, a side: fine enough to find a cut molecule's sparse atoms. */
+const FRONT_GRID = 17;
 
 let canvasesSeen = 0;
 
@@ -451,7 +451,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return cutOf(node.children ?? (node as { root?: unknown }).root ?? null);
   };
 
-  // What a 9 by 9 grid over the canvas picks: how many points pick an atom, and how many of those
+  // What a 17 by 17 grid over the canvas picks: how many points pick an atom, and how many of those
   // atoms stand over 1 Å on the camera's side of the document's cut.
   const front = (): { picks: number; ahead: number; cut: boolean } => {
     const canvas3d = viewer?.plugin.canvas3d;

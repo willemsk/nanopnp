@@ -103,6 +103,16 @@ def form(context, item, tool):
         Action(id="cancel", label="Cancel", held="Nothing is building."),
     ]
     notes = [note]
+    if VALUES.get("verdict") == "ok":
+        notes.append(FormNote(id="checks", tone="ok", verdict=True, title="Checks passed",
+                              lines=["First line.", "Second line.", "Third line."]))
+    elif VALUES.get("verdict") == "refused":
+        notes.append(FormNote(
+            id="checks", tone="error", verdict=True, title="Refused",
+            lines=["A check refused the value."], detail=["The library's own words."],
+            actions=[Action(id="see", label="Show the count", field="panes.count"),
+                     Action(id="dismiss-checks", label="Dismiss")],
+        ))
     if count is not None:
         notes.append(FormNote(id="counted", tone="info", title="Counted",
                               lines=[f"The count is {count} nm.", "A second line."]))
@@ -125,6 +135,11 @@ def states(context, item=""):
 
 def set_state(context, value):
     VALUES["state"] = value
+    context.changed("panes:form")
+
+
+def set_verdict(context, value):
+    VALUES["verdict"] = value
     context.changed("panes:form")
 
 
@@ -166,7 +181,7 @@ def register(registrar):
     registrar.workbench_plugin(
         "panes", Path(__file__).parent / "panes_front", api=0,
         reads={"form": form, "writes": writes, "states": states, "shown": shown_list},
-        writes={"set": set_value, "state": set_state, "shown": shown},
+        writes={"set": set_value, "state": set_state, "shown": shown, "verdict": set_verdict},
     )
 """
 PANES_MODULE = """export default {
@@ -746,7 +761,8 @@ def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and
     page.close()
     assert suite == "study"
     assert selected == [f"{STUDY}#panes:other"]
-    assert shown == ["panes:other"]
+    # The tool's section and its footer each name the tool.
+    assert set(shown) == {"panes:other"}
     assert focused == "panes.label"
 
 
@@ -1185,3 +1201,213 @@ def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selec
         "continuum": "charged-tube",
         "physics": "charged-tube",
     }
+
+
+@pytest.fixture(scope="module")
+def tight(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    # The frame's folds and the fixture's verdict are written to this server alone.
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        yield served
+
+
+WIDE = {"width": 1280, "height": 800}
+SUITE_BUTTONS = (
+    "() => [...document.querySelectorAll('[data-region=suites] [data-suite]')].map((e) => "
+    "({suite: e.dataset.suite, name: e.getAttribute('aria-label'), "
+    "keys: e.getAttribute('aria-keyshortcuts')}))"
+)
+VIEWS_WIDTH = "() => document.querySelector('[data-region=views]').getBoundingClientRect().width"
+REGION_WIDTH = (
+    "(name) => document.querySelector(`[data-region=${name}]`)?.getBoundingClientRect().width ?? 0"
+)
+FOOTER = "[data-region='properties'] .np-Footer"
+
+
+def _at_defaults(page: Page, url: str) -> None:
+    page.goto(url)
+    _ready(page)
+    _execute(page, "workspace:reset-layout", {"asked": True})
+    _execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
+    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=10_000)
+
+
+def _frame_set(page: Page, test: str) -> None:
+    page.wait_for_function(
+        f"() => {{ const f = window.__nanopnp.state().workspace.frame; return {test}; }}"
+    )
+
+
+def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    bar = page.evaluate(REGION_WIDTH, "suites")
+    rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
+    views = page.evaluate(VIEWS_WIDTH)
+    buttons = page.evaluate(SUITE_BUTTONS)
+    page.close()
+    assert bar == 52
+    assert (rail, properties) == (188, 230)
+    assert views >= 760
+    assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
+
+
+def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    before = page.evaluate(VIEWS_WIDTH)
+    page.keyboard.press("Control+Shift+F")
+    _frame_set(page, "f.focus")
+    focused = page.evaluate(VIEWS_WIDTH)
+    hidden = [page.locator(f"[data-region={name}]").is_hidden() for name in ("rail", "properties")]
+    bottom = page.locator("[data-region=bottom]").get_attribute("data-folded")
+    page.keyboard.press("Control+Shift+F")
+    _frame_set(page, "!f.focus")
+    after = page.evaluate(VIEWS_WIDTH)
+    page.close()
+    assert focused >= 1200
+    assert hidden == [True, True]
+    assert bottom == "true"
+    assert after == before
+
+
+def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_counts(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    items: dict[str, list[Any]] = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.items"
+    )
+    unfolded = page.evaluate(SUITE_BUTTONS)
+    views = page.evaluate(VIEWS_WIDTH)
+    _execute(page, "app:toggle-rail")
+    _frame_set(page, "f.rail_folded")
+    folded = page.evaluate(SUITE_BUTTONS)
+    rail = page.evaluate(REGION_WIDTH, "rail")
+    widened = page.evaluate(VIEWS_WIDTH)
+    _execute(page, "app:toggle-rail")
+    _frame_set(page, "!f.rail_folded")
+    page.close()
+    titles = ["Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]
+
+    def counted(kind: str, one: str, more: str) -> str:
+        n = len(items.get(kind, []))
+        changed = ", changed" if any(each["changed"] for each in items.get(kind, [])) else ""
+        blocked = ", blocked" if any(each["refused"] for each in items.get(kind, [])) else ""
+        return f", {n} {one if n == 1 else more}{changed}{blocked}"
+
+    assert [each["name"] for each in unfolded] == titles
+    assert rail == 0
+    assert widened == views + 188 + 4
+    assert [each["name"] for each in folded] == [
+        f"Molecular{counted('molecular', 'model', 'models')}",
+        "Meso",
+        f"Continuum{counted('continuum', 'model', 'models')}",
+        f"Physics{counted('physics', 'model', 'models')}",
+        f"Study{counted('study', 'study', 'studies')}",
+        "Analysis",
+    ]
+
+
+def test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    # The form's own sections and tables keep their titles; the pane's heads are its h2 and the
+    # item's and tool's heads it held before.
+    head = page.locator("[data-region='properties'] h2").all_inner_texts()
+    others = page.locator("[data-region='properties'] :is(h1, .np-ItemHead, .np-ToolHead)").count()
+    _execute(page, "app:toggle-properties")
+    _frame_set(page, "f.properties_folded")
+    folded = page.locator("[data-region='properties']").is_hidden()
+    _execute(page, "app:toggle-properties")
+    _frame_set(page, "!f.properties_folded")
+    unfolded = page.locator("[data-region='properties']").is_visible()
+    page.close()
+    assert len(head) == 1
+    assert others == 0
+    assert "charged-tube" in head[0]
+    assert "Served" in head[0]
+    assert folded
+    assert unfolded
+
+
+def _verdict(page: Page, value: str) -> None:
+    page.evaluate(
+        "async (value) => await fetch('api/write/panes/verdict', {method: 'POST', headers: "
+        "{'content-type': 'application/json'}, body: JSON.stringify({value})})",
+        value,
+    )
+    page.wait_for_selector(f"{FOOTER} [data-note='checks']", timeout=10_000)
+
+
+IN_PANE = (
+    "(selector) => { const pane = document.querySelector('[data-region=properties]')"
+    ".getBoundingClientRect();"
+    " const box = document.querySelector(selector).getBoundingClientRect();"
+    " return box.top >= pane.top && box.bottom <= pane.bottom + 0.5; }"
+)
+
+
+def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in_view(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    _verdict(page, "ok")
+    in_form = page.locator(
+        f"{SERVED}.np-Tool [data-action='build'], {SERVED}.np-Tool [data-note='checks']"
+    )
+    moved = in_form.count()
+    primary = page.locator(f"{FOOTER} [data-action='build']").get_attribute("data-primary")
+    tone = page.locator(f"{FOOTER} [data-note='checks']").get_attribute("data-tone")
+    shown = page.locator(f"{FOOTER} [data-note='checks'] > .np-FormNoteBody > .np-FormNoteLine")
+    lines = shown.all_inner_texts()
+    folded = page.locator(f"{FOOTER} [data-note='checks'] details").text_content() or ""
+    last = page.evaluate(
+        "() => { const pane = document.querySelector('[data-region=properties]');"
+        " return pane.lastElementChild.classList.contains('np-Footer'); }"
+    )
+    overflows = page.evaluate(
+        "() => { const p = document.querySelector('[data-region=properties]');"
+        " return p.scrollHeight > p.clientHeight; }"
+    )
+    at_top = page.evaluate(IN_PANE, f"{FOOTER} [data-action='build']")
+    page.evaluate(
+        "() => { const p = document.querySelector('[data-region=properties]');"
+        " p.scrollTop = p.scrollHeight; }"
+    )
+    at_end = page.evaluate(IN_PANE, f"{FOOTER} [data-action='build']")
+    page.close()
+    assert moved == 0
+    assert primary == "true"
+    assert tone == "ok"
+    assert lines == ["First line.", "Second line."]
+    assert "Third line." in folded
+    assert last
+    assert overflows
+    assert at_top
+    assert at_end
+
+
+def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    _verdict(page, "refused")
+    note = page.locator(f"{FOOTER} [data-note='checks']")
+    tone = note.get_attribute("data-tone")
+    actions = note.locator("[data-action]").evaluate_all(
+        "(each) => each.map((e) => e.dataset.action)"
+    )
+    note.locator("[data-action='see']").click()
+    page.wait_for_function(FOCUSED.replace("?? null", "=== 'panes.count'"), timeout=10_000)
+    page.close()
+    assert tone == "error"
+    assert actions == ["see", "dismiss-checks"]

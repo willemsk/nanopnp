@@ -23,7 +23,17 @@ import { selectItem } from "./commands";
 import { CopyButton, IconButton } from "./Form";
 import { Icon } from "./icons";
 import { NoticeLink, useNotices } from "./Notices";
-import { type ChangedItem, type Entry, type FrameSizes, type Line, type Problem, store, useFrame } from "./store";
+import {
+  type ChangedItem,
+  type Entry,
+  type FrameSizes,
+  folds,
+  type Line,
+  type Problem,
+  setFrame,
+  store,
+  useFrame,
+} from "./store";
 import { Term } from "./Term";
 
 /**
@@ -481,6 +491,8 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 
 export function BottomPanel() {
   const { frame, problems } = useFrame();
+  // *Focus* folds the panel as it folds the panes.
+  const folded = folds(frame).bottom;
   // A button that folds or opens the panel is drawn anew in its other state: the focus follows it there, or to
   // the problems' tab the folded line's count opens, never to the page.
   const refocus = useRef<"fold" | "tab" | null>(null);
@@ -501,21 +513,20 @@ export function BottomPanel() {
       };
       focusTab();
     }
-  }, [frame.bottom_folded]);
-  const show = (tab: FrameSizes["bottom_tab"]): void =>
-    store.set({ frame: { ...frame, bottom_folded: false, bottom_tab: tab } });
+  }, [folded]);
+  const show = (tab: FrameSizes["bottom_tab"]): void => setFrame({ bottom_folded: false, bottom_tab: tab });
   const fold = (
     <Button
       ref={foldButton}
       className="np-Button np-Quiet"
-      aria-expanded={!frame.bottom_folded}
+      aria-expanded={!folded}
       onPress={() => {
         refocus.current = "fold";
-        store.set({ frame: { ...frame, bottom_folded: !frame.bottom_folded } });
+        setFrame({ bottom_folded: !folded });
       }}
     >
-      <Icon name={frame.bottom_folded ? "up" : "down"} size={14} />
-      {frame.bottom_folded ? "Show the panel" : "Hide the panel"}
+      <Icon name={folded ? "up" : "down"} size={14} />
+      {folded ? "Show the panel" : "Hide the panel"}
     </Button>
   );
   return (
@@ -523,14 +534,14 @@ export function BottomPanel() {
       ref={section}
       className="np-Bottom"
       data-region="bottom"
-      data-folded={frame.bottom_folded || undefined}
+      data-folded={folded || undefined}
       aria-label="Queue, log and problems"
     >
       {/* The queue's states and the problems' count, said as they change, the panel folded or not. */}
       <p role="status" className="sr-only">
         <QueueSummary />, {problems.length} {problems.length === 1 ? "problem" : "problems"}
       </p>
-      {frame.bottom_folded ? (
+      {folded ? (
         <div className="np-StatusLine">
           {fold}
           <QueueSummary stage />
