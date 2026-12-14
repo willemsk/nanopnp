@@ -169,7 +169,7 @@ class PhysicsSide:
         with shown.keyed_once():
             return scenes.plot(shown.chart(), look=context.look, topics=SCENE_TOPICS)
 
-    def conditions(self, context: Context, model: str, **_view: str) -> object:
+    def conditions(self, context: Context, model: str, **view: str) -> object:
         """Return the map's scene of the boundaries ``model`` sets, on the shown study's plane."""
         shown = self.model(context, model)
         picked, meshed = self.look(shown)
@@ -179,6 +179,7 @@ class PhysicsSide:
                 plane,
                 look=context.look,
                 title=f"Conditions, {shown.name}",
+                colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
                 topics=SCENE_TOPICS,
             )

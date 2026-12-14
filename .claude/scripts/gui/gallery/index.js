@@ -11,10 +11,12 @@ const OPENS = [
   ["electrolyte", "Open the electrolyte's chart", "views:plot", { source: "gallery/chart", which: "electrolyte" }],
   ["iv", "Open the I-V chart", "views:plot", { source: "gallery/chart", which: "iv" }],
   ["molecule", "Open the molecule", "views:molecule", { source: "gallery/molecule" }],
+  ["molecule-empty", "Open a molecule with no structure", "views:molecule", { source: "gallery/molecule", empty: "1" }],
   ["equations", "Open the equations", "views:equations", { source: "gallery/equations" }],
   ["table", "Open the table of symbols", "views:table", { source: "gallery/table" }],
   ["handles", "Open the handles' map", "views:map", { source: "gallery/regions" }],
   ["steps", "Open the stepped chart", "views:plot", { source: "gallery/steps" }],
+  ["scales", "Open the scales' map", "views:map", { source: "gallery/scales" }],
 ];
 
 export default {

@@ -379,12 +379,13 @@ class StudySide:
         with model.keyed_once():
             rows = self.rows(model)
             picked = self.picked(model, rows)
-            cells = [_run_cells(context.look, row) for row in rows]
+            written = [_run_cells(context.look, row) for row in rows]
         points = any(row.point for row in rows)
         return scenes.table(
             "Runs",
             RUN_COLUMNS,
-            cells,
+            [cells for cells, _ in written],
+            values=[values for _, values in written],
             notes=[] if rows else [NO_RUN],
             topics=SCENE_TOPICS,
             keys=[row.key for row in rows],
@@ -1014,14 +1015,16 @@ def _convergence(model: StudyModel, row: Listed | None) -> tuple[ConvergenceMode
 
 
 # A row of *Runs*: the run's name, its state and its quantities.
-def _run_cells(look: Look, row: Listed) -> list[str]:
+def _run_cells(look: Look, row: Listed) -> tuple[list[str], list[float | None]]:
+    # Each cell's text, and the number a quantity's cell is written from, which sorts its column.
     cells = [DASH] * len(RUN_COLUMNS)
+    values: list[float | None] = [None] * len(RUN_COLUMNS)
     cells[0] = row.name
     directory = row.record
     # An entry's stage and rung stand in the form and the queue's line.
     if directory is None:
         cells[1] = _entry_state(row.entry) if row.entry is not None else run_state(row)[1]
-        return cells
+        return cells, values
     cells[1] = run_state(row)[1]
     stages = reached(directory)
     if "qoi" not in stages:
@@ -1031,7 +1034,8 @@ def _run_cells(look: Look, row: Listed) -> list[str]:
     for name, value, pint in record_quantities(directory):
         if name in QUANTITY_COLUMNS:
             cells[QUANTITY_COLUMNS[name]] = look.text(value, pint)
-    return cells
+            values[QUANTITY_COLUMNS[name]] = float(value)
+    return cells, values
 
 
 # One tool's form of one study, read once: the sections the host draws.

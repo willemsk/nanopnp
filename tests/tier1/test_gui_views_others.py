@@ -388,7 +388,7 @@ def test_ver103_m_the_filter_leaves_the_rows_that_hold_each_typed_word(page: Pag
     kept = page.evaluate(
         """(selector) => [...document.querySelectorAll(selector)]
           .filter((row) => !row.hidden).map((row) => row.dataset.key)""",
-        f"{_panel(TABLE)} tbody tr",
+        f"{_panel(TABLE)} tbody tr:not(.np-views-group)",
     )
     count = page.locator(f"{_panel(TABLE)} [data-count]").text_content()
     box.fill("")

@@ -26,6 +26,7 @@ from nanopnp.gui.web.plane import (
     QUALITY_TITLES,
     handle_value,
     mesh_element_at,
+    mesh_material,
     mesh_quality,
     plane,
     quality_chart,
@@ -53,6 +54,7 @@ from nanopnp.gui.workbench.suites.served import (
     default,
     every_state,
     file_changed,
+    point_nm,
     project_of,
     refused,
     shown_default,
@@ -199,7 +201,7 @@ class ContinuumSide:
             for tool, (state, word) in found.items()
         }
 
-    def region(self, context: Context, model: str, **_view: str) -> object:
+    def region(self, context: Context, model: str, **view: str) -> object:
         """Return Region's map: the region's faces once built, else the lines its values draw."""
         shown = self.model(context, model)
         domain = self.look(shown)["domain"]
@@ -213,11 +215,12 @@ class ContinuumSide:
                 drawn,
                 look=context.look,
                 title=f"Region, {shown.name}",
+                colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
                 topics=SCENE_TOPICS,
             )
 
-    def mesh(self, context: Context, model: str, **_view: str) -> object:
+    def mesh(self, context: Context, model: str, **view: str) -> object:
         """Return Mesh's map: the elements by material or quality, the part picked drawn over."""
         shown = self.model(context, model)
         look = self.look(shown)
@@ -229,7 +232,9 @@ class ContinuumSide:
                 drawn,
                 look=context.look,
                 title=f"Mesh, {shown.name}",
+                colours=scenes.colours_of(view),
                 marks=f"{NAME}/marks",
+                values=f"{NAME}/value",
                 topics=SCENE_TOPICS,
             )
 
@@ -265,6 +270,32 @@ class ContinuumSide:
             topics=[TOPIC],
             context=where,
         )
+
+    def value(
+        self,
+        context: Context,
+        model: str,
+        r_nm: object,
+        z_nm: object,
+        tool: str = "mesh",
+        **_view: str,
+    ) -> object:
+        """Return the value under the pointer on Mesh's map: the element's colour, said."""
+        _tool(tool)
+        r, z = point_nm(r_nm, z_nm)
+        shown = self.model(context, model)
+        colour = self.look(shown)["colour"]
+        with shown.keyed_once():
+            element = mesh_element_at(shown, r, z)
+            if element is None:
+                return scenes.hovered(None, "No element here.")
+            if colour == "material":
+                return scenes.hovered(None, mesh_material(shown, element) or "")
+            quality = mesh_quality(shown, colour)
+            if quality is None:
+                return scenes.hovered(None, "No element here.")
+            found = float(quality[element])
+            return scenes.hovered(found, f"{QUALITY_TITLES[colour]} {context.look.text(found, '')}")
 
     def exposed(self, context: Context, model: str, **_view: str) -> object:
         """Return the table of the values ``model`` exposes: each field's label, then its name."""
@@ -382,6 +413,7 @@ class ContinuumSide:
             "mesh": self.mesh,
             "quality": self.quality,
             "marks": self.marks,
+            "value": self.value,
             "exposed": self.exposed,
         }
 
