@@ -21,7 +21,12 @@ export type Chosen =
 export interface MarksDrawn {
   marks: Marks | null;
   outline?: boolean;
-  pending: { mark: "probe" | "cut"; at: [number, number] } | null;
+  pending: { mark: "probe" | "cut" | "ruler"; at: [number, number] } | null;
+  /**
+   * The ruler: the ends set, the point its second end follows while it is set, and its distance's text once the
+   * server has measured it. The page's alone: it is not written.
+   */
+  ruler?: { ends: [number, number][]; to: [number, number] | null; text: string | null } | null;
   chosen: Chosen | null;
   dragged:
     | { kind: "cut"; id: string; at: number }
@@ -69,7 +74,11 @@ export interface Layout {
 }
 
 const MARGIN = { left: 64, right: 16, top: 12, bottom: 48 };
-const COLUMN = 120;
+/** The column's room, in CSS pixels, before its content is measured. */
+export const COLUMN = 120;
+// The column fits its content, at least this wide and at most this share of the map.
+const COLUMN_MIN = 96;
+const COLUMN_SHARE = 1 / 3;
 const NARROW = 320;
 // The room below a narrow map for its bars, legends and notes, stacked: the bar's title, strip and
 // ends' texts, an end wrapped on two lines, then a note of three lines.
@@ -90,14 +99,19 @@ const LABEL_MIN_PX = 96;
 /** The gap kept round a name moved off a crowded place. */
 const NAME_GAP_PX = 4;
 const ANCHOR_R = 2;
+const RULER_END_R = 3;
 const SVG = "http://www.w3.org/2000/svg";
 // The narrow no-break space the server sets between a number and its unit, and the bar between a sign and its number.
 const UNIT_SPACE = "\u202f";
 
-/** Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend. */
-export function layout(width: number, height: number, column: boolean): Layout {
+/**
+ * Lay out a map of `width` by `height` CSS pixels, with a column where it has bars or a legend: `content` wide, as
+ * measured, within 96 px and a third of the map.
+ */
+export function layout(width: number, height: number, column: boolean, content = COLUMN - MARGIN.right / 2): Layout {
   const below = column && width < NARROW;
-  const right = column && !below ? COLUMN : 0;
+  const room = Math.max(COLUMN_MIN, Math.min(width * COLUMN_SHARE, Math.ceil(content)));
+  const right = column && !below ? room + MARGIN.right / 2 : 0;
   const bottom = MARGIN.bottom + (below ? BELOW : 0);
   const plot = {
     left: MARGIN.left,
@@ -108,7 +122,7 @@ export function layout(width: number, height: number, column: boolean): Layout {
   if (!column) return { plot, column: null, below };
   const box = below
     ? { left: MARGIN.left, top: height - BELOW, width: plot.width, height: BELOW }
-    : { left: width - COLUMN, top: MARGIN.top, width: COLUMN - MARGIN.right / 2, height: plot.height };
+    : { left: width - right, top: MARGIN.top, width: room, height: plot.height };
   return { plot, column: box, below };
 }
 
@@ -202,6 +216,16 @@ export class Furniture {
     this.drawAxes(scene, at.plot, camera);
     this.drawPoints(scene, look, at.plot, camera, shown);
     this.drawColumn(scene, look, at, shown);
+  }
+
+  /** The width the column's content takes on one line, in CSS pixels; 0 where it is hidden. */
+  natural(): number {
+    if (this.column.hidden) return 0;
+    const { width } = this.column.style;
+    this.column.style.width = "max-content";
+    const found = this.column.getBoundingClientRect().width;
+    this.column.style.width = width;
+    return found;
   }
 
   /** Place a box's element in CSS pixels. */
@@ -607,10 +631,31 @@ export class Furniture {
       else parts.push(square);
     }
     if (chosenSquare !== null) parts.push(chosenSquare);
+    const ruler = drawn.ruler ?? null;
+    if (ruler !== null && ruler.ends.length > 0) {
+      const group = shape("g", { "data-ruler": ruler.ends.length }, "np-map-ruler");
+      const [first] = ruler.ends;
+      const second = ruler.ends[1] ?? ruler.to;
+      const [ax, ay] = pixel(...first);
+      if (second !== null && second !== undefined) {
+        const [bx, by] = pixel(...second);
+        const ends = { x1: ax, y1: ay, x2: bx, y2: by };
+        const set = ruler.ends.length === 2 ? "" : " np-map-mark-pending";
+        group.append(shape("line", ends, "np-map-mark-halo"), shape("line", ends, `np-map-mark${set}`));
+        group.append(shape("circle", { cx: bx, cy: by, r: RULER_END_R }, "np-map-ruler-end"));
+        if (ruler.text !== null && ruler.ends.length === 2) {
+          // The distance stands beside the ruler's middle, above it on the side away from the line.
+          const words = text((ax + bx) / 2 + TEXT_GAP_PX, (ay + by) / 2 - TEXT_GAP_PX, ruler.text);
+          group.append(words);
+        }
+      }
+      group.append(shape("circle", { cx: ax, cy: ay, r: RULER_END_R }, "np-map-ruler-end"));
+      parts.push(group);
+    }
     if (pending !== null) {
       const [r, z] = pending.at;
       parts.push(
-        ...(pending.mark === "probe" ? probe(r, z, "np-map-mark-pending") : line("r", r, "np-map-mark-pending")),
+        ...(pending.mark === "cut" ? line("r", r, "np-map-mark-pending") : probe(r, z, "np-map-mark-pending")),
       );
     }
     this.marks.replaceChildren(...parts);
