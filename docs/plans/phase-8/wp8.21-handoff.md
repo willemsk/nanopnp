@@ -1,45 +1,41 @@
 # WP8.21 hand-off
 
-**Step:** implement, item 12 done and ticked; item 13 (the records) is next.
+**Step:** implement, item 13 done and ticked; item 14 (the digest) is next, and VER-106 (m) still fails after (e).
 
 **Done:**
-- `2cedc60c` fix: a table's head keeps its focus in view, and a copy is said (WP8.21 item 12).
-- `3d020b1c` chore: WP8.21's marks and the criteria's walk (WP8.21 item 12).
-- `bf1c5310` docs: WP8.21 item 12 ticked.
+- `9a0c02a9` docs: WP8.21's records: the ledger's lines, two review items, the changelog, the plugin guide and a
+  knowledge note (WP8.21 item 13).
+- `9c125370` docs: WP8.21 item 13 ticked.
 
-**Measured** (the `RUN` at `07a1eedc`, `<git common dir>/wp8.21/kit/`; the reruns in the scratchpad):
-- The marks as `docs/design/audit/wp8.21.json` holds them: K1 0 of 222, K2 0 of 444, K3 154 of 154 in each
-  theme; C3's hover 20 of 20 shown, relative error 0.
-- After `2cedc60c`, K3 and K11 (`--only k3,k11`) over Molecular and Study: 22 of 22 in each theme, the regions met;
-  K11 (`--only k11`) over views, Continuum, Physics and Meso: met.
-- `test_gui_views_linked.py`, `test_gui_views_others.py`, `test_gui_views_map.py`, `test_gui_study.py` and
-  `test_gui_molecular.py` with the browser required, `-n 4 --dist load`: 102 passed, 1 failed in 216 s. The fast
-  static Tier 1 checks: 38 passed in 47 s.
-- The failure is VER-106 (m), `test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut`,
-  `front["ahead"]` 7 where 0 is asserted. It fails at the base `07a1eedc` too (the front end built from it), so
-  `2cedc60c` did not cause it. Results by run: the whole file failed 2 of 2 times (170 s each); (m) alone passed 2 of 2;
-  (m) after (e), (f) or (h), four runs side by side, failed 3 of 3; after (g), passed; (e) then (m) run serially passed
-  once. Tests (e), (f) and (h) each leave a residue picked (`I:110` after (e)).
+**Measured** (VER-106 (m), `NANOPNP_REQUIRE_BROWSER=1`, Chromium 1243 at `/opt/pw-browsers/`):
+- `-k "ver106_e or ver106_m" -p no:randomly`, about 36 s a run: (m) failed 5 of 21 runs at the base; the whole file,
+  about 163 s, failed (m) 2 of 2 times with the two trial fixes below.
+- In a failing run `front` is `{picks: 16, ahead: 7}`: one atom each of `F:100`, `E:112`, `D:117`, `C:110`, `B:111`,
+  `B:128` and `A:110`, Mol* objects 18 to 23 (chains A to F), standing 6 to 36 Å on the camera's side of the cut,
+  at canvas points between (67, 221) and (361, 341) px. None is the picked `I:110`. A passing run gives
+  `{picks: 19, ahead: 0}`.
+- The canvas's ink (pixels sampled every 2 px, over 60 from the background) is 5429 in failing and passing runs alike,
+  before and after a forced frame; the drawing shows the cut, and only Mol*'s pick reads the atoms in front of it.
+- In a failing run, `canvas3d.requestDraw()` from the test, 500 ms and `still()` made `front` read `{19, 0}`.
 
 **Decided:**
-- A strip's `separator` is a static rule in a `toolbar`. K11 now counts only the dock's separators (`kit.cjs`'s
-  `dockAria`). This fixes the measure; nothing in the product changed.
-- *Copied*, or the refusal, is said by a polite `status` in the view (`chrome.ts`'s `sayCopied`). The tooltip still
-  shows it.
-- An inverted colour range ("100" typed in *Colours from* over "49.97" mV in *Colours to*) is taken as typed: the
-  bar's ends are reversed and the map is drawn in one colour. It fails no criterion, so it goes to the digest's cards
-  (item 14) for the author rather than to a fix; WB-111 does not say what an inverted range draws.
+- Ruled out as the whole cause: the age of Mol*'s pick buffer and the view's cache of `front`. Marking the buffer
+  stale after every `didDraw` (`setProps({pickPadding: p ± 1}, true)`, which runs `PickHelper.update()` and sets its
+  `dirty`) failed 1 of 8 pair runs and the whole file; with `frontNow` computing on every probe as well, the whole file
+  still failed. One more requested frame at the end of `show()` failed 2 of 3 pair runs. Every trial was reverted; the tree is clean at `9c125370`.
+- The records' commit also points `.claude/agents/gui-reviewer.md`'s WB-85 rule at a finding, as REV-8.06-2 is fixed.
 
 **Open:** none.
 
-**Next:** item 13, the records, in `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md` (the ledger,
-REV-8.06-2 and REV-8.07-1, `changelog.d/`, `docs/guide/plugins.md`, the knowledge note, `current.md`). Begin by
-reading the plan's item 13 and the outcomes of items 5 to 9, which name the facts the note and the changelog carry.
-Put in the knowledge note that Chromium does not scroll a focused button in a `position: sticky` table head into
-view along the row (`table/view.ts`'s `focusin`). Before the ship, VER-106 (m) needs a look: CI runs it after (e),
-(f) and (h), where it fails here. Run `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_molecular.py -k
-"ver106_e or ver106_m"` and compare `front` with the picked residue's atoms. The likely causes are that Mol*'s picked
-residue is drawn without the clip, or that the pick buffer is older than the clip. On a fresh worktree, first run
-`uv run just web` and `(cd .claude/scripts/gui && npm ci)`. Run the kit with `NODE_PATH=/opt/node22/lib/node_modules`
-and `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`. Model: Opus 5.5 at high effort (the
-build role).
+**Next:** item 14, the digest: read `.claude/skills/np-gui/publish.md` and `render.md`, and render from the kit's `RUN`
+at `<git common dir>/wp8.21/kit/` or a new `RUN`. Pick cards from D1 to D10 and the inverted range (item 12's
+Outcome), build, commit under `docs/design/wp8.21/round-1/`, and hand back `PUBLISH`. VER-106 (m) blocks a green CI
+(task 22); an `np-builder` can take it in parallel. Its next experiment is to log, in `molecule/view.ts`'s `front`,
+which Mol* render objects (`found.id.objectId`) carry the clip's values when the 7 atoms are read, against a frame
+after `requestDraw`. The leading guess is that the pick pass draws chains A to F with a program that lacks the clip,
+such as a pick variant compiled before the clip's define, until a frame drawn for a change (`Pn` in `Canvas3D`'s
+`render`) sets it. A fix that asks a frame once the scene has stood still, such as one `requestDraw` 250 ms after the
+last `didDraw` following `show()`, would also mend Mol*'s hover. To reproduce, run `uv run just web` and `NANOPNP_REQUIRE_BROWSER=1
+NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome uv run pytest tests/tier1/test_gui_molecular.py -k
+"ver106_e or ver106_m" -p no:randomly` several times, about a quarter failing, or the whole file, which fails every time.
+Model: Opus 5.5 at high effort (the build role).
