@@ -156,11 +156,14 @@
   height: 1px;
   background: var(--colourbar-outline);
 }
-/* Each end is a button to its box in the properties: drawn as its text, the pointer's and the focus's alone marked. */
+/* Each end is a button to its box in the properties: drawn as its text, the pointer's and the focus's alone marked.
+   Its padding makes a target 24 px tall at least (WB-24), which its margin takes back, so its text stands where a
+   line of text would. */
 .np-map-bar-end {
+  --np-map-end-pad: max(0px, (24px - 1lh) / 2);
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: var(--np-map-end-pad) 0;
   border: 0;
   background: none;
   color: inherit;
@@ -203,10 +206,10 @@
   visibility: hidden;
 }
 .np-map-bar-high {
-  margin-top: -0.5lh;
+  margin-top: calc(-0.5lh - var(--np-map-end-pad));
 }
 .np-map-bar-low {
-  margin-bottom: -0.5lh;
+  margin-bottom: calc(-0.5lh - var(--np-map-end-pad));
 }
 /* Below a narrow map the strip runs across, the low end under its left and the high end under its right; where the
    two do not fit side by side the high end stands under the low, each wrapping within the row. */
