@@ -8,7 +8,7 @@ import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from nanopnp.charge.kernel import check_charged, check_spacing, source_atoms, volume_density
 from nanopnp.charge.protonation import PAYLOAD_NAME as PROTONATION_PAYLOAD
@@ -62,7 +62,10 @@ __all__ = [
     "OVERLAY_SMOOTHING_NM",
     "OVERLAY_SPACING_NM",
     "QOI_UNITS",
+    "SCALE_KINDS",
+    "SCALE_TICKS",
     "SICN_FLOOR",
+    "SYMLOG_SHARE",
     "ChargeVolumes",
     "ColourScale",
     "CorrectionCurves",
@@ -78,6 +81,7 @@ __all__ = [
     "ResidueAtoms",
     "ResidueCharges",
     "ResidueCopies",
+    "ScaleKind",
     "StoredGrid",
     "SweepCurves",
     "atoms_r_z_m",
@@ -955,10 +959,25 @@ MAP_PERCENTILE = 99.0
 """The percentile of a quantity's size a field map's scale across zero opens on: a few nodes beside
 a charged atom then do not wash out the rest."""
 
+SCALE_KINDS = ("linear", "log", "symlog")
+"""The colour scales a map's bar takes: linear, log, and a symmetric log linear about zero."""
+
+SYMLOG_SHARE = 1e-3
+"""A symmetric log's linear width by default, as a share of the larger end's magnitude."""
+
+SCALE_TICKS = 9
+"""The most ticks a bar's log or symmetric log scale stands."""
+
+type ScaleKind = Literal["linear", "log", "symlog"]
+
 
 @dataclass(frozen=True)
 class MapScale:
     """A field map's colour scale: its ends, whether it clips the values, and whether it is signed.
+
+    The colours are spread evenly over the scale's coordinate (WB-111): the value itself on a linear
+    scale, log10 of the value, at least the low end, on a log scale, and
+    sign(v)·log10(1 + |v|/w) on a symmetric log of linear width ``width``.
 
     Parameters
     ----------
@@ -970,30 +989,85 @@ class MapScale:
     high: float
     clipped: bool
     signed: bool
+    kind: ScaleKind = "linear"
+    width: float | None = None
 
     @property
     def ends(self) -> tuple[float, float]:
         """The scale's ``(low, high)``."""
         return self.low, self.high
 
+    @property
+    def span(self) -> tuple[float, float]:
+        """The coordinate's ``(low, high)``, the ends a colour table spans."""
+        low, high = self.coordinate([self.low, self.high])
+        return float(low), float(high)
 
-def map_scale(
-    values: np.ndarray, nodal: tuple[float, float], *, typed: tuple[float, float] | None = None
+    def coordinate(self, values: object) -> np.ndarray:
+        """Return each value in the scale's coordinate, a NaN kept."""
+        import numpy as np
+
+        array = np.asarray(values, dtype=np.float64)
+        if self.kind == "log":
+            found: np.ndarray = np.log10(np.maximum(array, self.low))
+            return found
+        if self.kind == "symlog":
+            width = self._width()
+            with np.errstate(invalid="ignore"):
+                found = np.sign(array) * np.log10(1.0 + np.abs(array) / width)
+            return found
+        return array.copy()
+
+    def value_of(self, coordinate: float) -> float:
+        """Return the value at a point of the scale's coordinate, :meth:`coordinate`'s inverse."""
+        if self.kind == "log":
+            return float(10.0**coordinate)
+        if self.kind == "symlog":
+            return math.copysign(self._width() * (10.0 ** abs(coordinate) - 1.0), coordinate)
+        return float(coordinate)
+
+    def ticks(self) -> list[float]:
+        """Return the values the bar's ticks stand at, ascending; none on a linear scale.
+
+        A log scale's stand at each power of ten within the ends, a symmetric log's at 0 and at
+        ±w·10^k within them; every other is dropped until at most :data:`SCALE_TICKS` remain.
+        """
+        if self.kind == "linear":
+            return []
+        low, high = self.low, self.high
+        # A power of ten computed in floating point may land a rounding off an end it equals.
+        slack = 1e-12 * max(abs(low), abs(high))
+        found: list[float] = []
+        if self.kind == "log":
+            power = math.ceil(math.log10(low) - 1e-12)
+            while 10.0**power <= high + slack:
+                found.append(float(10.0**power))
+                power += 1
+        else:
+            width = self._width()
+            found = [0.0] if low <= 0.0 <= high else []
+            power = 0
+            # 10.0**309 overflows a float.
+            while power < 309 and (step := width * 10.0**power) <= max(-low, high) + slack:
+                found += [value for value in (-step, step) if low - slack <= value <= high + slack]
+                power += 1
+            found.sort()
+        while len(found) > SCALE_TICKS:
+            found = found[::2]
+        return found
+
+    def _width(self) -> float:
+        return self.width if self.width is not None else 1.0
+
+
+def _linear_scale(
+    values: np.ndarray, nodal: tuple[float, float], typed: tuple[float, float] | None
 ) -> MapScale:
-    """Return a field map's colour scale over ``values``, the field read on the map's grid.
-
-    A typed range is taken as given, signed where it crosses zero. Otherwise the scale is signed
-    where the values cross zero and the field's nodal range ``nodal`` does too, and spans the
-    :data:`MAP_PERCENTILE` of every finite size, zeros included; a value read between nodes can
-    cross zero where the nodes keep one sign. A one-signed scale spans the values, widened by
-    0.5 each side where they are one number; no finite value gives ``(0, 1)``.
-    """
     import numpy as np
 
     if typed is not None:
         return MapScale(typed[0], typed[1], False, typed[0] < 0.0 < typed[1])
-    array = np.asarray(values, dtype=np.float64)
-    finite = array[np.isfinite(array)]
+    finite = values[np.isfinite(values)]
     if not finite.size:
         return MapScale(0.0, 1.0, False, False)
     low, high = float(finite.min()), float(finite.max())
@@ -1005,6 +1079,57 @@ def map_scale(
     if high > low:
         return MapScale(low, high, False, False)
     return MapScale(low - 0.5, high + 0.5, False, False)
+
+
+def map_scale(
+    values: np.ndarray,
+    nodal: tuple[float, float],
+    *,
+    typed: tuple[float, float] | None = None,
+    kind: ScaleKind = "linear",
+    width: float | None = None,
+) -> MapScale:
+    """Return a field map's colour scale over ``values``, the field read on the map's grid.
+
+    A typed range is taken as given, signed where it crosses zero. Otherwise the scale is signed
+    where the values cross zero and the field's nodal range ``nodal`` does too, and spans the
+    :data:`MAP_PERCENTILE` of every finite size, zeros included; a value read between nodes can
+    cross zero where the nodes keep one sign. A one-signed scale spans the values, widened by
+    0.5 each side where they are one number; no finite value gives ``(0, 1)``.
+
+    A symmetric log takes the linear scale's ends, its linear width ``width`` or by default
+    :data:`SYMLOG_SHARE` of the larger end's magnitude. A log scale's low end is the typed one
+    where above zero, else the least value above zero, and is clipped where a value lies below
+    it; its high end is the typed one, else the largest value, a decade above the low where not
+    above it. With no low end above zero the scale stays linear.
+    """
+    import numpy as np
+
+    if kind not in SCALE_KINDS:
+        raise InvalidValueError(f"A colour scale is linear, log or symlog, not {kind}.")
+    array = np.asarray(values, dtype=np.float64)
+    linear = _linear_scale(array, nodal, typed)
+    if kind == "symlog":
+        larger = max(abs(linear.low), abs(linear.high))
+        if width is None:
+            width = SYMLOG_SHARE * larger if larger > 0.0 else 1.0
+        if not (math.isfinite(width) and width > 0.0):
+            raise InvalidValueError(f"A symmetric log's linear width is above zero, not {width:g}.")
+        return dataclasses.replace(linear, kind="symlog", width=width)
+    if kind == "linear":
+        return linear
+    finite = array[np.isfinite(array)]
+    above = finite[finite > 0.0]
+    if typed is not None and typed[0] > 0.0:
+        low = typed[0]
+    elif above.size:
+        low = float(above.min())
+    else:
+        return linear
+    high = typed[1] if typed is not None else float(above.max()) if above.size else low
+    if high <= low:
+        high = 10.0 * low
+    return MapScale(low, high, bool((finite < low).any()), False, "log")
 
 
 OVERLAY_SPACING_NM = 0.2

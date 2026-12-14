@@ -157,6 +157,9 @@ class TableRow(_Part):
     pressed
         Where given, the row is a toggle: the host draws its label as a button, pressed where
         True, that runs its first action. None where the row is no toggle.
+    group
+        The group the row stands in, None for none: a header that folds its rows stands over
+        each run of rows of one group.
     """
 
     id: str
@@ -165,6 +168,7 @@ class TableRow(_Part):
     fields: list[FormField] = Field(default_factory=list)
     pressed: bool | None = None
     actions: list[Action] = Field(default_factory=list)
+    group: str | None = None
 
 
 class FormTable(_Part):
