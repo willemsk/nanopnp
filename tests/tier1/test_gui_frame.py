@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import pytest
 import yaml
@@ -190,7 +190,10 @@ PANES_MODULE = """export default {
   activate(workbench) {
     workbench.views.register({
       kind: "panes:pane",
-      title: (context) => `Pane ${context.subject.n}`,
+      title: (context) =>
+        context.subject.item
+          ? `Pane ${context.subject.n}, ${context.subject.item.split("/")[1]}`
+          : `Pane ${context.subject.n}`,
       mount(element, context) {
         element.textContent = `pane ${context.subject.n}`;
         return { dispose: () => element.replaceChildren() };
@@ -199,7 +202,11 @@ PANES_MODULE = """export default {
     workbench.commands.register({
       id: "panes:open",
       label: "Open a pane",
-      run: (args) => workbench.views.open("panes:pane", { n: String(args.n) }),
+      run: (args) =>
+        workbench.views.open(
+          "panes:pane",
+          args.item ? { n: String(args.n), item: String(args.item) } : { n: String(args.n) },
+        ),
     });
     for (const [noun, title, paths] of [
       ["served", "Served", ["panes.count", "panes.held", "panes.mode"]],
@@ -1479,3 +1486,190 @@ def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, browser:
     assert boxes["views"]["width"] == 700
     assert drawers == 0
     assert wide <= 700
+
+
+GROUPS_ARE = "(n) => window.__nanopnp.state().groups.length === n"
+TABS = (
+    "() => [...document.querySelectorAll('#workspace .lm-TabBar-tab')].map((t) => "
+    "[t.querySelector('.lm-TabBar-tabLabel').textContent, t.title])"
+)
+
+
+def _pane(n: str, item: str | None = None) -> str:
+    subject = {"n": n, **({"item": item} if item else {})}
+    pairs = "&".join(f"{key}={quote(value, safe='')}" for key, value in sorted(subject.items()))
+    return f"panes:pane?{pairs}"
+
+
+def _group_of_state(state: dict[str, Any], view: str) -> dict[str, Any]:
+    found: dict[str, Any] = next(g for g in state["groups"] if view in g["views"])
+    return found
+
+
+def _group_of(page: Page, view: str) -> dict[str, Any]:
+    return _group_of_state(_state(page), view)
+
+
+def _area_menu(page: Page, view_title: str, entry: str) -> None:
+    bar = page.locator(
+        ".lm-DockPanel-tabBar", has=page.locator(f".lm-TabBar-tab[title='{view_title}']")
+    )
+    bar.locator(".np-TabMenu").click()
+    page.locator(f"[data-area-menu] [role=menuitem]:has-text('{entry}')").click()
+    page.wait_for_selector("[data-area-menu]", state="detached", timeout=10_000)
+
+
+def _areas(page: Page) -> list[tuple[tuple[str, ...], float, float, float, float]]:
+    return sorted(
+        (tuple(b["views"]), b["left"], b["top"], b["width"], b["height"])
+        for b in _state(page)["boxes"]
+    )
+
+
+def test_ver102_c_a_pressed_tab_turns_current_on_its_release_and_not_after_escape(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    for n in ("1", "2"):
+        _execute(page, "panes:open", {"n": n})
+    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('2')}'")
+    one = page.locator(".lm-TabBar-tab[title='Pane 1']").bounding_box()
+    two = page.locator(".lm-TabBar-tab[title='Pane 2']").bounding_box()
+    assert one is not None
+    assert two is not None
+    page.mouse.move(one["x"] + one["width"] / 2, one["y"] + one["height"] / 2)
+    page.mouse.down()
+    held = _group_of(page, _pane("1"))["active"]
+    page.mouse.up()
+    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('1')}'")
+    released = _group_of(page, _pane("1"))["active"]
+    page.mouse.move(two["x"] + two["width"] / 2, two["y"] + two["height"] / 2)
+    page.mouse.down()
+    page.keyboard.press("Escape")
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    escaped = _group_of(page, _pane("1"))["active"]
+    page.close()
+    assert held == _pane("2")
+    assert released == _pane("1")
+    assert escaped == _pane("1")
+
+
+def test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    for n in ("1", "2", "3"):
+        _execute(page, "panes:open", {"n": n})
+    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('3')}'")
+    page.keyboard.press("Control+Alt+W")
+    page.wait_for_function(
+        f"() => !window.__nanopnp.state().groups.some((g) => g.views.includes('{_pane('3')}'))"
+    )
+    after = _state(page)
+    page.close()
+    assert len(after["groups"]) == 1
+    assert after["activeView"] == after["groups"][0]["active"]
+    assert after["activeView"] in (_pane("1"), _pane("2"))
+
+
+def test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    for n in ("1", "2"):
+        _execute(page, "panes:open", {"n": n})
+    _execute(page, "workspace:split-right")
+    page.wait_for_function(GROUPS_ARE, arg=2)
+    start = _state(page)
+    page.keyboard.press("Control+Alt+G")
+    page.wait_for_function(
+        "(view) => window.__nanopnp.state().activeView !== view", arg=start["activeView"]
+    )
+    moved = _state(page)["activeView"]
+    page.keyboard.press("Control+Alt+G")
+    page.wait_for_function("(view) => window.__nanopnp.state().activeView !== view", arg=moved)
+    back = _state(page)["activeView"]
+    page.close()
+    other = next(g for g in start["groups"] if start["activeView"] not in g["views"])
+    assert moved == other["active"]
+    assert back == start["activeView"]
+
+
+def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_others(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    for n in ("1", "2"):
+        _execute(page, "panes:open", {"n": n})
+    _area_menu(page, "Pane 2", "Split to the right")
+    page.wait_for_function(GROUPS_ARE, arg=2)
+    split = _state(page)
+    before = _areas(page)
+    _area_menu(page, "Pane 2", "Maximise the area")
+    page.wait_for_function(GROUPS_ARE, arg=1)
+    maximised = _state(page)
+    views = page.evaluate(VIEWS_WIDTH)
+    _area_menu(page, "Pane 2", "Restore the areas")
+    page.wait_for_function(GROUPS_ARE, arg=2)
+    restored = _areas(page)
+    _area_menu(page, "Pane 1", "Close the other views")
+    page.wait_for_function(
+        f"() => window.__nanopnp.state().groups.find((g) => g.views.includes('{_pane('1')}'))"
+        ".views.length === 1"
+    )
+    closed = _group_of(page, _pane("1"))
+    page.close()
+    assert _group_of_state(split, _pane("2"))["views"] == [_pane("2")]
+    assert maximised["groups"] == [{"views": [_pane("2")], "active": _pane("2")}]
+    assert maximised["boxes"][0]["width"] >= views - 2 * 8
+    # The arrangement saved meanwhile is the whole one.
+    assert "split" in maximised["shownDock"]
+    assert restored == before
+    assert closed == {"views": [_pane("1")], "active": _pane("1")}
+
+
+def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_its_own_after(
+    tight: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport=WIDE)
+    _at_defaults(page, tight.url)
+    page.evaluate(
+        "async () => await fetch('api/write/frame/new-model', {method: 'POST', headers: "
+        "{'content-type': 'application/json'}, body: JSON.stringify({kind: 'physics', "
+        "name: 'second'})})"
+    )
+    for n in ("a", "b"):
+        _execute(page, "panes:open", {"n": n, "item": STUDY})
+    page.wait_for_function(
+        "() => document.querySelector(\".lm-TabBar-tab[title='Pane b, charged-tube']\")"
+    )
+    one = dict(page.evaluate(TABS))
+    _execute(page, "panes:open", {"n": "c", "item": "physics/second"})
+    page.wait_for_function(
+        "() => document.querySelector(\".lm-TabBar-tab[title='Pane c, second']\")"
+    )
+    page.wait_for_function(
+        "() => [...document.querySelectorAll('.lm-TabBar-tabLabel')]"
+        ".some((e) => e.textContent === 'Pane a, charged-tube')"
+    )
+    two = dict(page.evaluate(TABS))
+    page.close()
+    # Study's own view of the study stands beside the panes: every view shown is of one item.
+    assert one == {
+        "Case": "Case, charged-tube",
+        "Pane served study/charged-tube": "Pane served study/charged-tube",
+        "Pane a": "Pane a, charged-tube",
+        "Pane b": "Pane b, charged-tube",
+    }
+    assert two == {
+        "Case, charged-tube": "Case, charged-tube",
+        "Pane served study/charged-tube": "Pane served study/charged-tube",
+        "Pane a, charged-tube": "Pane a, charged-tube",
+        "Pane b, charged-tube": "Pane b, charged-tube",
+        "Pane c, second": "Pane c, second",
+    }

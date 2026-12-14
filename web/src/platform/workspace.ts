@@ -1,8 +1,10 @@
 // The workspace: Lumino's dock and the views in it. A view is a Lumino widget whose content element the
 // host hands to its kind's `mount` once; a move, a split, a hidden tab or a suite shown again never builds
-// it again. The dock names each panel by its tab, which shows the title the view's kind returns. Each suite
-// keeps its own arrangement (WB-13): the dock shows the shown suite's, and keeps the others' as saved trees,
-// their views unparented but alive.
+// it again. The dock names each panel by its tab, whose `title` holds the title the view's kind returns; its
+// label drops the item's name while every view shown is of one item. Each suite keeps its own arrangement
+// (WB-13): the dock shows the shown suite's, and keeps the others' as saved trees, their views unparented but
+// alive. An area maximised fills the dock until the areas are restored; the arrangement saved meanwhile is the
+// whole one, the maximised area's views in its place.
 
 import { type TabBar, Widget } from "@lumino/widgets";
 import type { Form, ViewContext, ViewHandle, ViewKind } from "../workbench-api";
@@ -26,6 +28,8 @@ let serial = 0;
 let shownSuite: string | null = null;
 /** The other suites' arrangements, by suite id, as saved trees. */
 const kept = new Map<string, SavedArea>();
+/** While an area is maximised: the shown suite's arrangement before, and the path of child indices to that area. */
+let maximised: { tree: SavedArea; path: number[] } | null = null;
 
 const message = reasonOf;
 
@@ -150,6 +154,22 @@ class ViewWidget extends Widget {
 const itemOf = (widget: ViewWidget | undefined): string | null => widget?.context.subject.item ?? null;
 
 /**
+ * Label each tab shown: its title, less the `, <name>` that ends it, while the views shown name one item alone; the
+ * tab's `title` keeps the whole title.
+ */
+function relabel(): void {
+  const shown = [...views.values()].filter(inDock);
+  const items = new Set(shown.map(itemOf).filter((item) => item !== null));
+  for (const widget of shown) {
+    const title = widget.title.caption;
+    const item = itemOf(widget);
+    const end = item === null ? null : `, ${item.slice(item.indexOf("/") + 1)}`;
+    const label = items.size === 1 && end !== null && title.endsWith(end) ? title.slice(0, -end.length) : title;
+    if (widget.title.label !== label) widget.title.label = label;
+  }
+}
+
+/**
  * Make a view the active one: its area is outlined and its tab marked (`data-active-area`, `data-active`),
  * whoever shows the active view's form or title reads it again, and its item is selected in the tree (WB-67).
  */
@@ -207,12 +227,76 @@ function prune(): void {
   for (const [id, widget] of [...views]) if (!inDock(widget) && !named.has(id)) widget.dispose();
 }
 
-// The shown suite's tree of view ids; null where it shows none.
-const saveShown = (): SavedArea | null =>
+// The tree of view ids the dock shows; null where it shows none.
+const saveDock = (): SavedArea | null =>
   saveTree(dock, (widget) => (widget instanceof ViewWidget ? widget.context.id : null));
+
+/**
+ * `tree` with the area at `path` replaced by `area`, and each view `area` holds taken out of the others; an area
+ * left empty is left out, and a split left with one area is that area.
+ */
+function graft(tree: SavedArea, path: number[], area: SavedArea | null): SavedArea | null {
+  const taken = new Set(area === null ? [] : idsOf(area));
+  const walk = (at: SavedArea, rest: number[] | null): SavedArea | null => {
+    if (rest !== null && rest.length === 0) return area;
+    if ("tabs" in at) {
+      const tabs = at.tabs.filter((id) => !taken.has(id));
+      if (tabs.length === 0) return null;
+      return { tabs, current: Math.max(0, tabs.indexOf(at.tabs[at.current] ?? "")) };
+    }
+    const children: SavedArea[] = [];
+    const sizes: number[] = [];
+    at.children.forEach((child, index) => {
+      const made = walk(child, rest !== null && rest[0] === index ? rest.slice(1) : null);
+      if (made === null) return;
+      children.push(made);
+      sizes.push(at.sizes[index] ?? 1);
+    });
+    if (children.length === 0) return null;
+    if (children.length === 1) return children[0];
+    return { split: at.split, children, sizes };
+  };
+  return walk(tree, path);
+}
+
+/** The path of child indices from the tree's root to the area that holds the view `id`; null where none does. */
+function pathTo(tree: SavedArea, id: string): number[] | null {
+  if ("tabs" in tree) return tree.tabs.includes(id) ? [] : null;
+  for (const [index, child] of tree.children.entries()) {
+    const rest = pathTo(child, id);
+    if (rest !== null) return [index, ...rest];
+  }
+  return null;
+}
+
+// The shown suite's tree of view ids, the whole arrangement while an area is maximised; null where it shows none.
+const saveShown = (): SavedArea | null =>
+  maximised === null ? saveDock() : graft(maximised.tree, maximised.path, saveDock());
+
+// Lay the areas out again as they stood before one was maximised, with the views it holds now.
+function restoreAreas(): void {
+  const tree = saveShown();
+  const keep = active;
+  maximised = null;
+  if (tree === null) dock.restoreLayout({ main: null });
+  else restoreTree(dock, tree, made);
+  prune();
+  const widget = views.get(keep ?? "");
+  if (widget && inDock(widget)) {
+    dock.activateWidget(widget);
+    setActive(widget.context.id);
+  } else setActive(firstShown());
+}
+
+// The view's tab in its area's bar, focused as the dock's own moves focus a tab.
+function focusTab(bar: TabBar<Widget>): void {
+  const tab = bar.contentNode.children[bar.currentIndex];
+  if (tab instanceof HTMLElement) tab.focus();
+}
 
 // Lay out a saved tree in the dock, or empty it with null; the views it held and no tree names are disposed.
 function lay(tree: SavedArea | null): void {
+  maximised = null;
   if (tree === null) dock.restoreLayout({ main: null });
   else restoreTree(dock, tree, made);
   prune();
@@ -220,6 +304,7 @@ function lay(tree: SavedArea | null): void {
 }
 
 function layoutChanged(): void {
+  relabel();
   if (active !== null && !inDock(views.get(active))) setActive(firstShown());
   else markActive();
   for (const listener of [...layoutListeners]) {
@@ -277,6 +362,7 @@ export const workspace = {
     if (!inDock(widget)) {
       const ref = views.get(active ?? "");
       dock.addWidget(widget, inDock(ref) ? { mode: "tab-after", ref } : {});
+      relabel();
     }
     dock.activateWidget(widget);
     setActive(id);
@@ -324,8 +410,8 @@ export const workspace = {
 
   activeView: (): string | null => active,
 
-  /** The active view's title, as its tab shows it; null where none is active. */
-  activeTitle: (): string | null => views.get(active ?? "")?.title.label ?? null,
+  /** The active view's whole title, as its tab's `title` holds it; null where none is active. */
+  activeTitle: (): string | null => views.get(active ?? "")?.title.caption ?? null,
 
   /** Close every view of the shown suite: the layout's reset, before its default is laid out again. */
   closeAll(): void {
@@ -460,6 +546,97 @@ export const workspace = {
     dock.activateWidget(widget);
     return true;
   },
+
+  /** Close the active view; false where none is active. The view its area shows next becomes the active one. */
+  closeActive(): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget && inDock(widget) ? barOf(widget) : null;
+    if (!widget || !found) return false;
+    const focused = widget.node.contains(document.activeElement) || found.bar.node.contains(document.activeElement);
+    widget.close();
+    const next = found.bar.isDisposed ? undefined : found.bar.currentTitle?.owner;
+    if (next instanceof ViewWidget) {
+      setActive(next.context.id);
+      if (focused) focusTab(found.bar);
+    }
+    return true;
+  },
+
+  /**
+   * Make the view the next area shows the active one, the areas taken in the order the layout nests them and the
+   * last followed by the first; false where there is one area. Focus in the dock moves to that area's tab.
+   */
+  nextGroup(): boolean {
+    const bars = dock.areas();
+    if (bars.length < 2) return false;
+    const widget = views.get(active ?? "");
+    const at = widget ? bars.findIndex((bar) => bar.titles.includes(widget.title)) : -1;
+    const bar = bars[(at + 1) % bars.length];
+    const owner = bar.currentTitle?.owner;
+    if (!(owner instanceof ViewWidget)) return false;
+    dock.activateWidget(owner);
+    setActive(owner.context.id);
+    if (dock.node.contains(document.activeElement)) focusTab(bar);
+    return true;
+  },
+
+  /**
+   * Maximise the active view's area, so that it fills the dock and the other areas wait, or restore the areas
+   * where one is maximised; false where there is one area and none is maximised.
+   */
+  maximise(): boolean {
+    if (maximised !== null) {
+      restoreAreas();
+      return true;
+    }
+    const widget = views.get(active ?? "");
+    const found = widget && inDock(widget) ? barOf(widget) : null;
+    const tree = saveDock();
+    const path = widget && tree ? pathTo(tree, widget.context.id) : null;
+    if (!widget || !found || !tree || path === null || path.length === 0) return false;
+    const widgets = found.bar.titles.map((title) => title.owner);
+    const currentIndex = found.bar.currentIndex;
+    maximised = { tree, path };
+    dock.restoreLayout({ main: { type: "tab-area", widgets, currentIndex } });
+    dock.activateWidget(widget);
+    setActive(widget.context.id);
+    return true;
+  },
+
+  /** Whether an area is maximised. */
+  maximised: (): boolean => maximised !== null,
+
+  /** Close the other views of the active view's area; false where it holds no other. */
+  closeOthers(): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget && inDock(widget) ? barOf(widget) : null;
+    const others = found ? found.bar.titles.map((title) => title.owner).filter((owner) => owner !== widget) : [];
+    if (others.length === 0) return false;
+    for (const other of others) other.close();
+    return true;
+  },
+
+  /** Make the view shown by the area whose tab bar holds `element` the active one; false where none holds it. */
+  activateArea(element: Element): boolean {
+    const bar = [...dock.tabBars()].find((each) => each.node.contains(element));
+    const owner = bar?.currentTitle?.owner;
+    if (!(owner instanceof ViewWidget)) return false;
+    dock.activateWidget(owner);
+    setActive(owner.context.id);
+    return true;
+  },
+
+  /** Focus the active view's tab; false where none is active. */
+  focusActive(): boolean {
+    const widget = views.get(active ?? "");
+    const found = widget && inDock(widget) ? barOf(widget) : null;
+    if (!found) return false;
+    focusTab(found.bar);
+    return true;
+  },
+
+  /** Listen for an area's menu button pressed, which the frame answers with the area's menu. */
+  onMenu: (listener: (button: HTMLButtonElement) => void): (() => void) => dock.onMenu(listener),
 
   /** Grow the active view's area by `delta` pixels, or shrink it by a negative one; false where it has no separator. */
   growActive(delta: number): boolean {

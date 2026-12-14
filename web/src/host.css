@@ -77,6 +77,24 @@ body {
   text-overflow: ellipsis;
 }
 
+/* An area's menu ends its tab bar: split, maximise or restore, and close the other views. */
+.np-TabMenu {
+  align-self: center;
+  margin-left: var(--gap);
+  color: var(--muted);
+  cursor: default;
+}
+
+.np-TabMenu:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.np-TabMenu:focus-visible {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
 .lm-DockPanel-overlay {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   border: 1px dashed var(--accent);

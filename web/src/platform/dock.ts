@@ -3,11 +3,13 @@
 //   - A tab names the panel it controls; its close icon is hidden, and Delete on the tab closes it.
 //   - A split handle is a named, focusable separator with its orientation and value, moved by the arrows.
 //   - A pressed tab becomes current on a release over it, not on the press (WCAG 2.5.2).
+//   - Each tab bar ends in a button that opens its area's menu, which the frame draws.
 //   - Tab follows the areas as the layout nests them, each tab before its panel and the separator between two
 //     neighbours, whatever the document order Lumino gives them (WCAG 2.4.3).
 
 import { ConflatableMessage, MessageLoop } from "@lumino/messaging";
 import { type DockLayout, DockPanel, TabBar, type Title, type Widget } from "@lumino/widgets";
+import { iconNode } from "../frame/icons";
 
 /** A tab area of the saved tree: its views' ids in order, and the index of the one shown. */
 export interface SavedTabs {
@@ -27,6 +29,9 @@ export type SavedArea = SavedTabs | SavedSplit;
 /** How far an arrow moves a separator, in pixels; with Shift, four times as far. */
 const STEP = 16;
 
+/** The name of the button that ends each tab bar and opens its area's menu. */
+export const AREA_MENU = "Arrange this area";
+
 class TabRenderer extends TabBar.Renderer {
   createTabARIA(data: TabBar.IRenderData<Widget>) {
     return {
@@ -44,36 +49,41 @@ class TabRenderer extends TabBar.Renderer {
 
 const tabRenderer = new TabRenderer();
 
-const currentIndex = Object.getOwnPropertyDescriptor(TabBar.prototype, "currentIndex") as PropertyDescriptor;
-
 /**
  * Lumino 2.11.0 makes a pressed tab current on `pointerdown`. This bar holds the change the press asks for and
- * makes it on a release over the pressed tab, wherever a drag within the bar moved it; a release elsewhere, or
- * Escape, leaves the current tab as it was. Keys and code set the current tab at once.
+ * makes it on a release over the pressed tab, wherever a drag within the bar moved it; a release elsewhere, Escape,
+ * or a drag out of the bar leaves the current tab as it was. Keys and code set the current tab at once.
  */
 class PressedTabBar extends TabBar<Widget> {
-  private pressing = false;
+  /** True while Lumino handles a `pointerdown`: the change of tab it makes then is held, not made. */
+  private pressed = false;
   private held: { title: Title<Widget>; tab: Element } | null = null;
 
   get currentIndex(): number {
-    return currentIndex.get?.call(this);
+    return super.currentIndex;
   }
 
   set currentIndex(value: number) {
-    if (this.pressing) {
+    if (this.pressed) {
       const tab = this.contentNode.children[value];
       this.held = value !== this.currentIndex && tab ? { title: this.titles[value], tab } : null;
-    } else currentIndex.set?.call(this, value);
+    } else super.currentIndex = value;
+  }
+
+  /** Lumino's dock calls this when a tab is dragged out of the bar: the press's change is dropped. */
+  releaseMouse(): void {
+    this.held = null;
+    super.releaseMouse();
   }
 
   handleEvent(event: Event): void {
     if (event.type === "pointerdown") {
       this.held = null;
-      this.pressing = true;
+      this.pressed = true;
       try {
         super.handleEvent(event);
       } finally {
-        this.pressing = false;
+        this.pressed = false;
       }
       return;
     }
@@ -90,8 +100,9 @@ class PressedTabBar extends TabBar<Widget> {
       }
       return;
     }
+    // Escape ends the press: Lumino lets the tab go, and the release that would have made it current never comes.
+    if (event.type === "keydown" && (event as KeyboardEvent).key === "Escape") this.held = null;
     super.handleEvent(event);
-    if (held && event.type === "keydown" && !(this as unknown as { _dragData: unknown })._dragData) this.held = null;
   }
 }
 
@@ -145,6 +156,18 @@ class Renderer extends DockPanel.Renderer {
     const bar = new PressedTabBar({ document, renderer: tabRenderer });
     bar.addClass("lm-DockPanel-tabBar");
     bar.contentNode.setAttribute("aria-label", "Views in this area");
+    // The area's menu ends its bar; a press outside the tabs is no press of a tab, so Lumino passes it by.
+    const menu = bar.node.ownerDocument.createElement("button");
+    menu.type = "button";
+    menu.className = "np-Button np-Quiet np-IconButton np-TabMenu";
+    menu.setAttribute("aria-label", AREA_MENU);
+    menu.setAttribute("aria-haspopup", "menu");
+    menu.setAttribute("aria-expanded", "false");
+    menu.title = AREA_MENU;
+    const icon = iconNode("more", 16);
+    if (icon) menu.append(icon);
+    menu.addEventListener("click", () => this.dock?.askMenu(menu));
+    bar.node.append(menu);
     return bar;
   }
 
@@ -173,6 +196,8 @@ class Renderer extends DockPanel.Renderer {
 
 /** The dock, its renderers carrying the repairs. */
 export class Dock extends DockPanel {
+  private readonly menuListeners = new Set<(button: HTMLButtonElement) => void>();
+
   constructor() {
     const renderer = new Renderer();
     super({ renderer, tabsMovable: true });
@@ -180,6 +205,28 @@ export class Dock extends DockPanel {
     this.node.addEventListener("keydown", (event) => this.closeOnDelete(event));
     // On the document, in capture: Tab into the dock from outside is followed too.
     document.addEventListener("keydown", (event) => this.followOrder(event), true);
+  }
+
+  /** Listen for an area's menu button pressed; returns what stops listening. */
+  onMenu(listener: (button: HTMLButtonElement) => void): () => void {
+    this.menuListeners.add(listener);
+    return () => void this.menuListeners.delete(listener);
+  }
+
+  /** Tell the listeners that an area's menu button was pressed. */
+  askMenu(button: HTMLButtonElement): void {
+    for (const listener of [...this.menuListeners]) listener(button);
+  }
+
+  /** The tab bars in the order Lumino's layout tree nests their areas, which `focusOrder` follows too. */
+  areas(): TabBar<Widget>[] {
+    const bars = [...this.tabBars()];
+    const walk = (area: DockLayout.AreaConfig): TabBar<Widget>[] =>
+      area.type === "tab-area"
+        ? bars.filter((bar) => area.widgets.some((widget) => bar.titles.includes(widget.title))).slice(0, 1)
+        : area.children.flatMap(walk);
+    const main = this.saveLayout().main;
+    return main ? walk(main) : [];
   }
 
   /**

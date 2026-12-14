@@ -936,7 +936,7 @@
         "[data-tool-row=\"molecular/pore-prepared#molecular:protonation\"]"
       ],
       "activate": [
-        ".lm-TabBar-tab:has-text(\"Structure, pore-prepared\")",
+        ".lm-TabBar-tab[title=\"Structure, pore-prepared\"]",
         {
           "wait": 300
         }
