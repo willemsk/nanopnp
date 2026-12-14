@@ -1,43 +1,43 @@
 # WP8.20 hand-off
 
-**Step:** implement. Items 1 to 6 are built and ticked; item 7 comes next.
+**Step:** implement. Items 1 to 8 are built and ticked, item 8 being the compaction checkpoint. Item 9 comes next.
 
 **Done:**
-- `26c6103` feat: the drawer from 768 to 960 px, the frame's sizes on the tokens (WP8.20 item 6)
-- `6ea6ac7` docs: tick WP8.20 item 6, the drawer and the tokens
+- `0ba887b` feat: the dock's close, next-area and tab-bar menu, tabs named by their item only when needed (WP8.20
+  item 7)
+- `b5f929d` docs: tick WP8.20 item 7, the dock
+- `60a03f4` docs: tick WP8.20 item 8, the compaction checkpoint
 
 **Measured:**
-- `test_gui_frame.py` with `test_gui_screens.py`: 198 passed in 256 s (`-n 4 --dist load`, `NANOPNP_REQUIRE_BROWSER=1`).
-  The nine (q) tests, two of them new, pass in about 25 s.
-- At 900 × 800: the view area is 848 px; the drawer draws the tree at 188 px and the properties at 230 px, side by
-  side; 12 presses of Tab stay in the drawer. At 700 × 800 the suite bar and the views are 700 px wide and the page
-  scrolls no wider than 700 px.
-- `test_error_base.py`, `test_layering.py`, `test_public_api.py`: 38 passed in 47 s.
-- `uv run just web`: no warning (nine before). `render_workbench.py --only layouts`: 4 of 4 shots clean in 21 s.
+- `test_gui_frame.py` with `test_gui_screens.py`: 203 passed in 261 s (`-n 4 --dist load`, `NANOPNP_REQUIRE_BROWSER=1`).
+  Five of them are new: (c)'s pressed tab, and (q)'s close-view, next-group, the tab bar's menu and the labels.
+- `test_error_base.py`, `test_layering.py`, `test_public_api.py`: 38 passed in 60 s.
+- `uv run just web`: no warning.
+- The suites' own browser tests (`test_gui_{physics,continuum,molecular,meso,study}.py`) were not run here. CI's
+  `ci` legs run them.
 
 **Decided:**
-- The drawer lives in `App.tsx:Drawer`, a `DialogTrigger` whose `button[data-drawer]` (`np-Suite np-DrawerButton`,
-  icon `drawer`, Lucide's `PanelLeftOpen`) is handed to `ActivityBar` as its `head`. `useMedia("(768px <= width <
-  960px)")` decides it. In those widths the frame draws `Rail` and `Properties` hidden while the drawer is closed, so
-  their reads continue, and only in the drawer while it is open, so no id or `data-region` is doubled. Leaving those
-  widths closes the drawer. The drawer shows both panes whatever their folds, at `drawnWidths(window, rail_px,
-  properties_px)`.
-- `Rail.tsx`'s tree sets `escapeKeyBehavior="none"`: its selection is controlled and never emptied, and the default
-  kept Escape from the drawer (the plan's D4 Outcome).
-- The sizes now on the tokens are `.np-TitleBar`, `.np-Suite`, `.np-PaneHead`, `.np-Button`, `.np-Input`,
-  `.np-Field`, `.np-StatusLine` and `.np-ToolHead`, each the same in pixels at the medium density. The 52 px track
-  stays fixed, as WB-103 rules it.
-- `_at_defaults(page, url, state)` in `test_gui_frame.py` waits for the served field `attached` where the drawer
-  hides it.
+- Each tab bar ends in `button.np-TabMenu` (`dock.ts:AREA_MENU`, "Arrange this area", icon `more`). The button is made
+  by `Renderer.createTabBar` and reported through `Dock.onMenu` and `workspace.onMenu`. `ViewArea.tsx:AreaMenu` draws
+  one React Aria `Popover` (`data-area-menu`) holding a `Menu`, positioned by `triggerRef`. Before opening it makes the
+  area's shown view the active one (`workspace.activateArea`), then disables the entries that do not apply. After an
+  action that removes the button, the focus goes to the active tab (`workspace.focusActive`).
+- The commands `workspace:close-view` (Accel Alt W), `workspace:next-group` (Accel Alt G), `workspace:maximise` (a
+  toggle) and `workspace:close-others` (the area's other views) are added, and the title bar's *View* menu lists them.
+- `icons.tsx:iconNode(name, size)` is factored out of `Icon` so that `dock.ts` can draw the menu's icon.
+- `workspace.relabel()` runs on each layout change and on each open. `activeTitle` reads `title.caption`.
+- The fixture's `panes:open` takes `item`. The label test makes the physics model `second` on the `tight` server
+  through `api/write/frame/new-model`.
+- The plan's item 7 Outcome holds the rest: the scoped press flag, `releaseMouse`, and maximise's grafted save.
 
 **Open:** none.
 
-**Next:** the main session lands these commits. The next helper then starts item 7. First it reads the plan's
-*Item 7* details and D5 and D8, then `web/src/platform/dock.ts` (`PressedTabBar`, `Renderer.createTabBar`),
-`web/src/platform/workspace.ts` (`ViewWidget`, `activeTitle`, `viewId`), `web/src/frame/ViewArea.tsx` and
-`commands.ts:WORKSPACE`. It runs `uv run just web` before any browser test. Item 7's tests extend
-`tests/tier1/test_gui_frame.py`'s (c) and add (q)'s dock tests (close-view, next-group, the tab bar's menu, the
-tabs' labels) on the module's `tight` server with `_at_defaults`. It also updates the tab selectors in
-`.claude/scripts/gui/meso.states.json` and `molecular.states.json` to `.lm-TabBar-tab[title="…"]`. Run browser
-tests with `NANOPNP_REQUIRE_BROWSER=1` and
-`NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+**Next:** the main session lands these commits, then reaches the compaction pause. The next helper then starts item
+9. First it reads the plan's *Item 9* details and D7, D9 and D10, then `web/src/platform/server.ts` (`listen`, `on`,
+`write`), `web/src/frame/store.ts` (its reads), `web/src/platform/served.ts:servedForm`, `web/src/frame/Rail.tsx` (the
+model rows and `np-HeadAdd`), `web/src/frame/Dialogs.tsx`, `web/src/platform/notices.ts` and
+`web/src/platform/workspace.ts`. It needs a `workspace.forget(item)` that closes the item's views, kept trees
+included. It runs `uv run just web` before any browser test. Item 9's test is `test_gui_frame.py`'s (r), each test on
+its own `_serve(site, "charged-tube", tmp_path_factory)`, and it cuts the stream as the plan's *Tests* says. Run browser
+tests with `NANOPNP_REQUIRE_BROWSER=1` and `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+Item 14's records must name the four new commands and their chords in the guide (`docs/guide/`).
