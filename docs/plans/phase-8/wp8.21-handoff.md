@@ -1,7 +1,9 @@
 # WP8.21 hand-off
 
-**Step:** implement. Items 1 to 3 are built and the compaction checkpoint, item 4, is ticked; the next item, 5,
-is the first lane item. No package pull request is open yet: the finish writes it.
+**Step:** implement, at the fan-out of item 5. Items 1 to 4 are ticked; lanes A (items 5 and 6) and B (items 7 to 9)
+are handed back as `LANES` on the base `57fcb1ed0f2061027a38001ee91c8e673e5f0606`. No leftover lane worktree was
+found (`git worktree list` held only the main checkout and this helper's own). No package pull request is open yet:
+the finish writes it.
 
 **Done:**
 - `0d1f090e` feat: colour scales, hover and table values in the scenes (WP8.21 item 1)
@@ -13,6 +15,7 @@ is the first lane item. No package pull request is open yet: the finish writes i
 - `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` and `test_gui_frame.py` on the
   item 3 tree: 96 passed in 142 s on 4 workers (`--dist loadfile`). The three views files with `test_gui_meso.py`
   on the item 2 tree: 49 passed in 149 s.
+- The lanes' estimates (D12): 780 minutes serial, 585 in lanes.
 
 **Decided:**
 - A log scale with no typed ends runs from the least value above zero to the largest, a decade above the low end
@@ -39,7 +42,10 @@ is the first lane item. No package pull request is open yet: the finish writes i
 
 **Open:** none.
 
-**Next:** start at item 5 of `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`: read
-`.claude/workflow/lanes-build.md`, *The fan-out*, record the base (`git rev-parse HEAD` after the land) and hand back
-`LANES` for lane A (items 5 and 6) then lane B (items 7 to 9), as the plan's lanes table splits them. Run browser
-tests with `NANOPNP_CHROMIUM=/usr/bin/google-chrome NANOPNP_REQUIRE_BROWSER=1` after `uv run just web`.
+**Next:** perform the join, item 10 of `docs/plans/phase-8/wp8.21-the-shared-views-second-pass.md`, following
+`.claude/workflow/lanes-build.md`, *The join*, with the two lane replies from the prompt: `git cherry-pick
+<base>..<lane A branch>` then the same for lane B, run `tests/tier1/test_gui_views_map.py`,
+`tests/tier1/test_gui_views_others.py` and `tests/tier1/test_gui_frame.py` together with
+`NANOPNP_CHROMIUM=/usr/bin/google-chrome NANOPNP_REQUIRE_BROWSER=1` after `uv run just web`, tick items 5 to 10 in
+`docs: join lanes A and B (WP8.21 item 10)`, and add the lanes' measured build time to **Measured**. If the prompt
+holds no replies, or a reply that is neither `LANE` nor `NO WORKTREE`, restart the fan-out at `lanes-build.md` step 1.
