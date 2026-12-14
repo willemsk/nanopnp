@@ -248,7 +248,7 @@ gallery; each lane's helpers stay in its own test file.
 - [x] 2. `suites/*.py`, `suites/views.py` new, the gallery (D1 to D3, D7, D8); done when `test_gui_scenes.py`,
   `tests/tier1/test_gui_continuum_side.py`, the land's push gate and, `ci`, `test_gui_views_map.py`,
   `test_gui_views_others.py` and `tests/tier1/test_gui_meso.py` pass. **Executor:** main
-- [ ] 3. `chrome.ts`, `icons.ts`, `cameras.ts` new, `commands.ts` (D3, D9, D10); done when
+- [x] 3. `chrome.ts`, `icons.ts`, `cameras.ts` new, `commands.ts` (D3, D9, D10); done when
   `uv run just web` builds with no warning and `test_gui_views_map.py`'s (a) passes. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `map/gestures.ts`, `map/view.ts`, `map/furniture.ts` (D1, D2, D4, D5); done when
