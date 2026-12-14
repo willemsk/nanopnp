@@ -321,6 +321,13 @@ gallery; each lane's helpers stay in its own test file.
   `docs/guide/plugins.md`, a knowledge note, `current.md`; done when the code and review say so. **Executor:** main
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
+  > **Outcome — the digest built, its marks awaited.** Round 2 of the topic `views` ([its cards](../../design/views/round-2/picks.json)),
+  > against WP8.05's round 1: one feel card and twelve change cards, the D-rows on screen and item 12's inverted
+  > range, which asks keep, refuse or swap. Shot at `ef93a910` by `render_workbench.py --kit <r> --states
+  > views.states.json --only k1 --shots <r>/shots` (K1 0 of 40 runs failing), the states file gaining
+  > `map-inverted`. The saved map's card sets the screen's map (its `.np-map`, 932 × 709 px) beside the picture
+  > *Save PNG* wrote, scaled to the same size; the two agree but for thinner contours.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
