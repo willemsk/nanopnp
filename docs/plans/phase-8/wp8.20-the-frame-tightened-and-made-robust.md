@@ -310,7 +310,7 @@ then continued; `page.wait_for_function` awaits the notice gone and the value sh
   `uv run just web` lints with no warning. **Executor:** main
 - [x] 7. `dock.ts`, `workspace.ts`, `ViewArea.tsx`, `commands.ts`, `meso.states.json`, `molecular.states.json` (D5,
   D8); done when `test_gui_frame.py`'s (c) and (q) pass. **Executor:** main
-- [ ] 8. Compaction checkpoint. **Executor:** main
+- [x] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. `server.ts`, `store.ts`, `served.ts`, `Rail.tsx`, `Dialogs.tsx`, `notices.ts`, `workspace.ts` (D7, D9, D10);
   done when `test_gui_frame.py`'s (r) passes. **Executor:** main
 - [ ] 10. `Form.tsx`, `ChangedOnly.tsx`, `Properties.tsx`, `Dialogs.tsx`, `Palette.tsx`, `TitleBar.tsx`,
