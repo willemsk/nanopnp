@@ -1,6 +1,6 @@
 # WP8.21 — The shared views' second pass
 
-**Status: planned, not started.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
+**Status: in progress.** Drafted at `06fab9c` and finished on 14 December 2026 by Opus 5.5 at `xhigh`, review
 fixes at high, each the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.05](wp8.05-the-shared-views.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md)
 and [the design document](../../design/workbench.md).
@@ -243,7 +243,7 @@ gallery; each lane's helpers stay in its own test file.
 
 ### Work items
 
-- [ ] 1. `plot/data.py`, `scenes.py`, `forms.py`, the `.d.ts` files and the example's copy (D1, D3, D7, D8); done
+- [x] 1. `plot/data.py`, `scenes.py`, `forms.py`, the `.d.ts` files and the example's copy (D1, D3, D7, D8); done
   when `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 2. `suites/*.py`, `suites/views.py` new, the gallery (D1 to D3, D7, D8); done when `test_gui_scenes.py`,
   `tests/tier1/test_gui_continuum_side.py`, the land's push gate and, `ci`, `test_gui_views_map.py`,
