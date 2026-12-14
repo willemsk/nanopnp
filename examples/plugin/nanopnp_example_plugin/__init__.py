@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,6 +19,7 @@ from nanopnp.gui.workbench.forms import (
     ToolState,
 )
 from nanopnp.gui.workbench.scenes import Axis, Chart, Panel, Series
+from nanopnp.io.variables import typed_number
 
 if TYPE_CHECKING:
     from nanopnp import Registrar
@@ -124,7 +126,8 @@ def set_value(
 ) -> None:
     """Set the valence of ``item``'s plot, reset it, or forget every study's.
 
-    A valence outside 1 to 3 is refused at the field.
+    The valence comes as the text its box holds, read as a plain number; a valence outside 1 to 3
+    is refused at the field, and an emptied box resets it.
 
     ``root`` names the project the page laid out: a write from a tab that shows another acts on
     nothing.
@@ -138,10 +141,11 @@ def set_value(
         return
     if field != VALENCE:
         raise InvalidValueError(f"The example's tool has no field named {field}.")
-    if reset:
+    number = typed_number(value) if isinstance(value, str) else value
+    if reset or number is None:
         VALENCES.pop(item, None)
-    elif isinstance(value, int | float) and value in (1, 2, 3):
-        VALENCES[item] = int(value)
+    elif isinstance(number, int | float | Fraction) and number in (1, 2, 3):
+        VALENCES[item] = int(number)
     else:
         raise InvalidValueError("The valence is 1, 2 or 3.")
     context.changed(TOPIC)

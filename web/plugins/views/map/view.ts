@@ -115,6 +115,14 @@ type Tool = "select" | "pan" | "probe" | "cut";
 
 /** A position written to 0.01 nm, as the writes keep it. */
 const hundredths = (value: number): number => Math.round(value * 100) / 100;
+
+/** A number box's text as a plain number, in the field's unit; a box left empty or holding no number is refused. */
+function plainNumber(value: unknown): number {
+  if (typeof value === "number") return value;
+  const number = typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+  if (!Number.isFinite(number)) throw new Error("Write a number, as 2.5 or 1e-3.");
+  return number;
+}
 const nm = (value: number): string => `${hundredths(value).toFixed(2).replace("-", "−")} nm`;
 
 /** A CSS colour, `#rgb`, `#rrggbb` or `rgb()`, as channels in [0, 1]; black where it is none. */
@@ -1167,7 +1175,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               value: end === "low" ? bar.low : bar.high,
               changed: typed ? "value" : undefined,
               help: "Values beyond the range take its end's colour.",
-              set: (value) => setRange(end, Number(value)),
+              set: (value) => setRange(end, plainNumber(value)),
               reset: resetRange,
             }),
           ),
@@ -1186,7 +1194,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             step: FINE_NM,
             digits: 2,
             value: cut.at_nm,
-            set: (value) => void write("cut", { id: cut.id, axis: cut.axis, at_nm: hundredths(Number(value)) }),
+            set: (value) => void write("cut", { id: cut.id, axis: cut.axis, at_nm: hundredths(plainNumber(value)) }),
           }),
         ),
       });
@@ -1203,7 +1211,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             step: FINE_NM,
             digits: 2,
             value: handle.at_nm,
-            set: (value) => void write("handle", { id: handle.id, at_nm: hundredths(Number(value)) }),
+            set: (value) => void write("handle", { id: handle.id, at_nm: hundredths(plainNumber(value)) }),
           }),
         ),
       });

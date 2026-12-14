@@ -1,10 +1,22 @@
 // The settings: a window over the tool (WB-39), the sections listed on the left with the search above them
 // and the one in view marked, the settings on the right, each title and description beside its control
-// (WB-37). The keys are a list of the commands, each with its chord, *Change*, *Unbind* and *Reset*.
+// (WB-37), searched by their titles, descriptions and keywords. A setting a project may hold says, while a project
+// is open, whether a change is the user's or the project's. The keys are a list of the commands, each with its
+// chord, *Change*, *Unbind* and *Reset*.
 
 import { CommandRegistry } from "@lumino/commands";
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from "react-aria-components";
+import {
+  Button,
+  Dialog,
+  Heading,
+  Input,
+  Modal,
+  ModalOverlay,
+  SearchField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "react-aria-components";
 import { commands } from "../platform/commands";
 import { keys } from "../platform/keys";
 import type { Field } from "../workbench-api";
@@ -12,9 +24,10 @@ import { chordOf, shownChord } from "./commands";
 import { FieldRow, IconButton } from "./Form";
 import { type SettingView, store, useFrame } from "./store";
 
-function asField(setting: SettingView): Field {
-  const write = (value: unknown) =>
-    store.write("setting", { id: setting.id, value, scope: setting.source === "project" ? "project" : "user" });
+type Scope = "user" | "project";
+
+function asField(setting: SettingView, scope: Scope): Field {
+  const write = (value: unknown) => store.write("setting", { id: setting.id, value, scope });
   const kind: Field["kind"] = setting.choices
     ? "choice"
     : typeof setting.default === "boolean"
@@ -61,6 +74,35 @@ function chordOfEvent(event: KeyboardEvent): string | null {
   return [...modifiers, key].join(" ");
 }
 
+/** Whose file a change of a setting a project may hold is written to: the user's or the project's. */
+function ScopeChoice({ setting, scope, choose }: { setting: SettingView; scope: Scope; choose: (to: Scope) => void }) {
+  return (
+    <div className="np-Scope" data-scope={setting.id}>
+      <span className="np-Muted" aria-hidden="true">
+        Set for
+      </span>
+      <ToggleButtonGroup
+        className="np-ScopeChoice"
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[scope]}
+        onSelectionChange={(keys) => {
+          const [chosen] = [...keys];
+          if (chosen === "user" || chosen === "project") choose(chosen);
+        }}
+        aria-label={`Set ${setting.title} for`}
+      >
+        <ToggleButton id="user" className="np-Button np-Quiet">
+          You
+        </ToggleButton>
+        <ToggleButton id="project" className="np-Button np-Quiet">
+          This project
+        </ToggleButton>
+      </ToggleButtonGroup>
+    </div>
+  );
+}
+
 function writeKeys(next: Record<string, string>): void {
   void store.write("setting", { id: "keys", value: next, scope: "user" }).catch(() => undefined);
 }
@@ -71,6 +113,7 @@ function KeyList({ words }: { words: string[] }) {
   const chosen = keys.chosen();
   const listed = commands
     .list()
+    .filter((each) => commands.get(each.id)?.hidden !== true)
     .filter((each) => words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)))
     .sort((a, b) => a.label.localeCompare(b.label));
   useEffect(() => {
@@ -168,8 +211,14 @@ function KeyList({ words }: { words: string[] }) {
 }
 
 export function Settings() {
-  const { dialog, settings, opening } = useFrame();
+  const { dialog, settings, opening, project } = useFrame();
   const [text, setText] = useState(opening);
+  // The scope each setting a project may hold is written to, where chosen; else the project's where it holds one.
+  const [scopes, setScopes] = useState<Record<string, Scope>>({});
+  const scopeOf = (setting: SettingView): Scope =>
+    setting.scope === "user" || project?.name == null
+      ? "user"
+      : (scopes[setting.id] ?? (setting.source === "project" ? "project" : "user"));
   const [inView, setInView] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = dialog === "settings";
@@ -181,14 +230,22 @@ export function Settings() {
   const found = settings.filter(
     (each) =>
       each.id !== "keys" &&
-      words.every((word) => `${each.title} ${each.description} ${each.id}`.toLowerCase().includes(word)),
+      words.every((word) =>
+        [each.title, each.description, each.id, ...(each.keywords ?? [])].join(" ").toLowerCase().includes(word),
+      ),
   );
   const keysSetting = settings.find((each) => each.id === "keys");
   const sections = [...new Set(found.map((each) => each.section))];
   const keysSection = keysSetting?.section ?? "keys";
   const showKeys =
     keysSetting !== undefined &&
-    commands.list().some((each) => words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)));
+    commands
+      .list()
+      .some(
+        (each) =>
+          commands.get(each.id)?.hidden !== true &&
+          words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)),
+      );
   if (showKeys && !sections.includes(keysSection)) sections.push(keysSection);
   const titleOf = (section: string): string =>
     settings.find((each) => each.section === section)?.section_title ?? section;
@@ -246,7 +303,16 @@ export function Settings() {
                   {found
                     .filter((each) => each.section === section)
                     .map((each) => (
-                      <FieldRow key={each.id} field={asField(each)} inline />
+                      <div key={each.id} className="np-SettingRow">
+                        <FieldRow field={asField(each, scopeOf(each))} inline />
+                        {each.scope !== "user" && project?.name != null && (
+                          <ScopeChoice
+                            setting={each}
+                            scope={scopeOf(each)}
+                            choose={(to) => setScopes({ ...scopes, [each.id]: to })}
+                          />
+                        )}
+                      </div>
                     ))}
                   {showKeys && section === keysSection && (
                     <>

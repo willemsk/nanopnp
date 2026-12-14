@@ -10,13 +10,22 @@ export function setChangedOnly(on = !store.get().changedOnly): void {
   store.set({ changedOnly: on });
 }
 
-/** A form with its changed fields alone, its sections left empty dropped. */
+/**
+ * A form with its changed fields alone, and each table with its rows that hold a changed field; a section left with
+ * neither is dropped, and the notes and actions of a section kept stay with it.
+ */
 export function changedFields(form: Form | null): Form | null {
   if (!form) return null;
   return {
     sections: form.sections
-      .map((section) => ({ ...section, fields: section.fields.filter((field) => field.changed) }))
-      .filter((section) => section.fields.length > 0),
+      .map((section) => ({
+        ...section,
+        fields: section.fields.filter((field) => field.changed),
+        tables: (section.tables ?? [])
+          .map((table) => ({ ...table, rows: table.rows.filter((row) => row.fields.some((field) => field.changed)) }))
+          .filter((table) => table.rows.length > 0),
+      }))
+      .filter((section) => section.fields.length > 0 || section.tables.length > 0),
   };
 }
 

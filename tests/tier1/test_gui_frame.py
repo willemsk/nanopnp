@@ -43,6 +43,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.workbench.forms import (
     Action, Choice, FormField, FormNote, FormSection, FormTable, ServedForm, TableRow,
 )
+from nanopnp.io.variables import typed_number
 
 VALUES = {}
 WRITES = []
@@ -69,6 +70,9 @@ def form(context, item, tool):
             id="panes.count", label="Count", kind="number", value=count, unit="nm",
             hint=r"Empty: as $\lambda_D$.", resets=True,
             changed=None if count is None else "value",
+        ),
+        FormField(
+            id="panes.salt", label="Salt", kind="number", value=VALUES.get("panes.salt"), unit="M",
         ),
         FormField(
             id="panes.held", label="Held", kind="toggle", value=True, held="The model holds it.",
@@ -155,12 +159,17 @@ def set_value(
                 "tool": "physics:conditions"}
     if field == "panes.file":
         VALUES[field] = value if file is None else file["name"]
-    elif field == "panes.count" and reset:
+    elif field == "panes.salt" and value is None:
+        VALUES.pop(field, None)
+    elif field == "panes.salt":
+        VALUES[field] = float(typed_number(str(value), "electrolyte.concentration_M"))
+    elif field == "panes.count" and (reset or value is None):
         VALUES.pop(field, None)
     elif field == "panes.count":
-        if value < 0:
+        number = typed_number(str(value))
+        if number is None or number < 0:
             raise InvalidValueError("A count is not negative.")
-        VALUES[field] = value
+        VALUES[field] = int(number) if number.denominator == 1 else float(number)
     context.changed("panes:form")
 
 
@@ -737,10 +746,10 @@ def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_t
     sent = [{k: v for k, v in each.items() if v not in (None, False)} for each in written]
     common = {"root": root, "item": STUDY, "tool": "panes:served"}
     assert len(sent) == 4
-    assert sent[0] == {**common, "field": "panes.count", "value": 3}
+    assert sent[0] == {**common, "field": "panes.count", "value": "3"}
     assert sent[1] == {**common, "field": "panes.count", "reset": True}
     assert sent[2] == {**common, "action": "undo"}
-    assert sent[3] == {**common, "field": "panes.count", "value": -5}
+    assert sent[3] == {**common, "field": "panes.count", "value": "-5"}
     assert refused == "A count is not negative."
 
 
@@ -823,8 +832,9 @@ def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is
     build_class = build.get_attribute("class") or ""
     cancel_disabled = cancel.is_disabled()
     cancel_class = cancel.get_attribute("class") or ""
-    described = cancel.get_attribute("aria-describedby")
-    reason = page.locator(f"{SERVED} #cancel-held").text_content()
+    # The reason's id is the form's own, so that two forms showing one action repeat no id.
+    described = cancel.get_attribute("aria-describedby") or ""
+    reason = page.locator(f"{SERVED} [id='{described}']").text_content()
     accent, plain = page.evaluate(
         "() => ['build', 'cancel'].map((id) => getComputedStyle("
         "document.querySelector(`[data-action='${id}']`)).backgroundColor)"
@@ -834,7 +844,7 @@ def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is
     assert "np-Primary" in build_class
     assert "np-Primary" not in cancel_class
     assert cancel_disabled
-    assert described == "cancel-held"
+    assert described.endswith("-cancel-held")
     assert reason == "Nothing is building."
     assert accent != plain
 
@@ -1922,3 +1932,144 @@ def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_qu
     assert title == "Delete the physics model spare?"
     assert focused == "Cancel"
     assert not (root / "models" / "physics" / "spare.yaml").exists()
+
+
+SALT = f"{_field('panes.salt')} input"
+
+
+def _field_writes(page: Page, field: str, after: int) -> list[Any]:
+    # The values the fixture's write received for one field, after the first `after` writes.
+    return [each["value"] for each in _writes(page, after)[after:] if each["field"] == field]
+
+
+def _shows(page: Page, box: str, text: str) -> None:
+    page.wait_for_function(
+        "([box, text]) => document.querySelector(box)?.value === text",
+        arg=[box, text],
+        timeout=WAIT_MS,
+    )
+
+
+def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, robust.url)
+    before = len(_writes(page, 0))
+    page.locator(COUNT).fill("1e-6")
+    page.locator(COUNT).press("Enter")
+    _shows(page, COUNT, "0.000001")
+    page.locator(SALT).fill("100 mM")
+    page.locator(SALT).press("Enter")
+    _shows(page, SALT, "0.1")
+    counts = _field_writes(page, "panes.count", before)
+    salts = _field_writes(page, "panes.salt", before)
+    page.close()
+    assert counts == ["1e-6"]
+    assert salts == ["100 mM"]
+
+
+def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, robust.url)
+    page.locator(COUNT).fill("6")
+    page.locator(COUNT).press("Enter")
+    _shows(page, COUNT, "6")
+    before = len(_writes(page, 0))
+    page.locator(COUNT).fill("")
+    page.locator(COUNT).press("Enter")
+    # The note the count adds goes once the form is read again with no count.
+    page.wait_for_selector(f"{SERVED} [data-note='counted']", state="detached", timeout=WAIT_MS)
+    shown = page.locator(COUNT).input_value()
+    sent = _field_writes(page, "panes.count", before)
+    page.close()
+    assert sent == [None]
+    assert shown == ""
+
+
+def test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_it(
+    robust: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, robust.url)
+    before = len(_writes(page, 0))
+    page.locator(COUNT).fill("8")
+    page.locator(COUNT).press("Enter")
+    page.locator(COUNT).press("Tab")
+    _shows(page, COUNT, "8")
+    page.locator(COUNT).fill("9")
+    page.locator(COUNT).press("Escape")
+    restored = page.locator(COUNT).input_value()
+    page.locator(COUNT).press("Tab")
+    time.sleep(SETTLE_S)
+    sent = _field_writes(page, "panes.count", before)
+    page.close()
+    assert sent == ["8"]
+    assert restored == "8"
+
+
+def test_ver102_r_a_fields_label_focuses_its_box(robust: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _served(page, robust.url)
+    page.locator(f"{_field('panes.count')} .np-Label").click()
+    focused = page.evaluate(FOCUSED)
+    tag = page.evaluate("() => document.activeElement?.tagName ?? null")
+    page.close()
+    assert focused == "panes.count"
+    assert tag == "INPUT"
+
+
+PALETTE_KEYS = "() => [...document.querySelectorAll('[role=option]')].map((e) => e.dataset.key)"
+
+
+def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a_keyword(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:palette")
+    page.wait_for_selector("[role=option]", timeout=WAIT_MS)
+    listed = page.evaluate(PALETTE_KEYS)
+    page.keyboard.type("cache")
+    page.wait_for_selector("[role=option][data-key='setting:store_cap_gb']", timeout=WAIT_MS)
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
+    searched = page.get_by_role("searchbox", name="Search the settings").input_value()
+    page.close()
+    assert not {"app:show-field", "app:show-tool", "app:ask"} & set(listed)
+    assert "app:settings" in listed
+    assert searched == "Store size cap (GB)"
+
+
+def test_ver102_r_the_settings_search_finds_a_setting_by_a_keyword(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:settings")
+    search = page.get_by_role("searchbox", name="Search the settings")
+    search.fill("cache")
+    page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
+    shown = page.evaluate(
+        "() => [...document.querySelectorAll('.np-SheetBody [data-field]')]"
+        ".map((e) => e.dataset.field)"
+    )
+    page.close()
+    assert shown == ["store_cap_gb"]
+
+
+def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(robust.url)
+    _ready(page)
+    page.get_by_role("button", name="New continuum model", exact=True).click()
+    page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("entered")
+    page.keyboard.press("Enter")
+    _selected(page, "continuum/entered")
+    open_dialogs = page.evaluate(OPEN_DIALOG)
+    root = _root(page)
+    page.close()
+    assert open_dialogs == 0
+    assert (root / "models" / "continuum" / "entered.yaml").is_file()

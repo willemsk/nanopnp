@@ -753,12 +753,17 @@ code {
   width: min(520px, 92vw);
 }
 
-.np-Dialog {
+.np-Dialog,
+.np-AskForm {
   outline: none;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.np-AskForm {
+  padding: 0;
 }
 
 .np-DialogHead,
@@ -1485,6 +1490,31 @@ code {
 
 .np-Field-inline .np-Label {
   font-weight: 600;
+}
+
+/* A setting a project may hold says under its control whose file a change goes to; the row's rule moves under it. */
+.np-SettingRow:has(.np-Scope) > .np-Field-inline {
+  border-bottom: none;
+}
+
+.np-Scope {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--gap);
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.np-ScopeChoice {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.np-ScopeChoice [data-selected] {
+  background: var(--sel);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 /* A table in the settings or the help starts at its section's title: its first column has no inset (WB-86). */
@@ -2266,14 +2296,70 @@ code {
   }
 }
 
+/* Reduced motion follows the system unless the settings choose, as the tokens' durations do (WB-23). */
 @media (prefers-reduced-motion: reduce) {
-  .np-ToolBar {
+  :root:not([data-motion="full"]) :is(.np-ToolBar, .np-Drawer[data-entering], .np-ProgressFill[data-unknown]) {
     animation: none;
-    background: var(--accent);
   }
 
-  .np-Drawer[data-entering] {
-    animation: none;
+  :root:not([data-motion="full"]) .np-ToolBar {
+    background: var(--accent);
+  }
+}
+
+:root[data-motion="reduce"] :is(.np-ToolBar, .np-Drawer[data-entering], .np-ProgressFill[data-unknown]) {
+  animation: none;
+}
+
+:root[data-motion="reduce"] .np-ToolBar {
+  background: var(--accent);
+}
+
+/* A bar of work done: its share filled, or a moving stretch while the share is not known. */
+.np-Progress {
+  flex-basis: 100%;
+  display: grid;
+  gap: 2px;
+}
+
+.np-ProgressTrack {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.np-ProgressFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.np-ProgressFill[data-unknown] {
+  width: 40%;
+  animation: np-progress 1.2s linear infinite;
+}
+
+@keyframes np-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* An action whose run has not ended keeps its place and says it waits. */
+.np-Button[data-pending] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* In a narrow pane a file's buttons stand a line each, under its name. */
+@container (width < 280px) {
+  .np-File > .np-Button {
+    flex-basis: 100%;
   }
 }
 

@@ -1,8 +1,11 @@
 // The title bar: the product, its menus with their chords, the project open and the suite shown, the count
-// of values changed from their defaults (WB-03, WB-28), and the palette's door.
+// of values changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is
+// added, removed or rebound and as the layout changes, so that its chords and the commands that apply are now's.
 
+import { useEffect, useReducer } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
 import { setFrame, useFrame } from "./store";
 
@@ -74,6 +77,13 @@ function CommandMenu({ title, ids }: { title: string; ids: string[] }) {
 
 export function TitleBar() {
   const state = useFrame();
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const unheard = [commands.onChange(redraw), workspace.onLayout(redraw)];
+    return () => {
+      for (const each of unheard) each();
+    };
+  }, []);
   const suite = SUITES.find((each) => each.id === state.suite);
   const changed = state.changes.reduce((sum, group) => sum + (group.changes?.length ?? 0), 0);
   return (

@@ -161,7 +161,7 @@ function Browse({
 }
 
 /** A dialog's frame: its title, its body, the refusal of its action, and Cancel beside the action; while the
- * action cannot run, what it waits for. */
+ * action cannot run, what it waits for. It is a form, so that Enter in its boxes runs the action where it can run. */
 function Ask({
   title,
   action,
@@ -178,39 +178,53 @@ function Ask({
   children: ReactNode;
 }) {
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [acting, setActing] = useState(false);
+  const submit = (): void => {
+    if (!ready || acting) return;
+    setActing(true);
+    void act()
+      .then(close)
+      .catch((error: unknown) => setRefusal(message(error)))
+      .finally(() => setActing(false));
+  };
   return (
     <Dialog className="np-Dialog" aria-labelledby="np-ask-title">
-      <Heading slot="title" id="np-ask-title" className="np-DialogTitle">
-        {title}
-      </Heading>
-      {children}
-      {refusal && (
-        <p className="np-Refusal" role="alert">
-          {refusal}
-        </p>
-      )}
-      <div className="np-DialogActions">
-        {!ready && (
-          <p className="np-Muted np-Why" id="np-ask-why">
-            {why}
+      <form
+        className="np-AskForm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Heading slot="title" id="np-ask-title" className="np-DialogTitle">
+          {title}
+        </Heading>
+        {children}
+        {refusal && (
+          <p className="np-Refusal" role="alert">
+            {refusal}
           </p>
         )}
-        <Button className="np-Button" onPress={close}>
-          Cancel
-        </Button>
-        <Button
-          className="np-Button np-Primary"
-          isDisabled={!ready}
-          aria-describedby={ready ? undefined : "np-ask-why"}
-          onPress={() =>
-            void act()
-              .then(close)
-              .catch((error: unknown) => setRefusal(message(error)))
-          }
-        >
-          {action}
-        </Button>
-      </div>
+        <div className="np-DialogActions">
+          {!ready && (
+            <p className="np-Muted np-Why" id="np-ask-why">
+              {why}
+            </p>
+          )}
+          <Button className="np-Button" onPress={close}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            className="np-Button np-Primary"
+            isDisabled={!ready}
+            isPending={acting}
+            aria-describedby={ready ? undefined : "np-ask-why"}
+          >
+            {action}
+          </Button>
+        </div>
+      </form>
     </Dialog>
   );
 }
