@@ -102,11 +102,13 @@ BottomTab = Literal["queue", "log", "problems", "changes"]
 class FrameSizes(_Strict):
     """The rebuilt workbench's frame: each side's size in pixels, the folds, the bottom's tab."""
 
-    rail_px: int = Field(default=240, ge=RAIL_PX_LIMITS[0], le=RAIL_PX_LIMITS[1])
+    rail_px: int = Field(default=188, ge=RAIL_PX_LIMITS[0], le=RAIL_PX_LIMITS[1])
     bottom_px: int = Field(default=280, ge=BOTTOM_PX_LIMITS[0], le=BOTTOM_PX_LIMITS[1])
-    properties_px: int = Field(default=280, ge=PROPERTIES_PX_LIMITS[0], le=PROPERTIES_PX_LIMITS[1])
+    properties_px: int = Field(default=230, ge=PROPERTIES_PX_LIMITS[0], le=PROPERTIES_PX_LIMITS[1])
     rail_folded: bool = False
+    properties_folded: bool = False
     bottom_folded: bool = True
+    focus: bool = False
     bottom_tab: BottomTab = "queue"
 
 

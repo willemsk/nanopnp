@@ -747,9 +747,11 @@ def test_ver107_g_conservation_leads_the_form_with_each_leg_and_figure_as_its_te
         for figure in meso.conservation_figures(view)
     ]
     titled = [each for each in sections if each["title"] is not None]
-    assert sections[0]["build"]
+    footer = page.locator("[data-region='properties'] .np-Footer[data-tool='meso:charge']")
+    assert footer.locator("button[data-action='build']").count() == 1
+    assert not any(each["build"] for each in sections)
     assert titled[0]["title"] == "Conservation"
-    assert sections[1]["title"] == "Conservation"
+    assert sections[0]["title"] == "Conservation"
     assert [name for name, _ in legs] == [leg.name for leg in view.legs]
     assert legs == expected_legs
     assert figures == expected_figures
@@ -969,6 +971,9 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
         timeout=WRITTEN_WAIT_MS,
     )
     status = page.locator(said_selector).text_content()
+    # The footer shows a verdict's first two lines and folds the rest under *Details* (WB-103).
+    if note.locator("details").count() > 0:
+        note.locator("details > summary").click()
     lines = note.locator(".np-FormNoteLine").all_inner_texts()
     answer = _assessed(shown, moved_loop)
     worded = [said(failure.refusal(), LOOK.text) for failure in answer.failures]

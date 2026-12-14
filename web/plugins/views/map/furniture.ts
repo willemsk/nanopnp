@@ -630,16 +630,22 @@ function wrapWithin(element: SVGElement, room: number, height: number): void {
   const width = element instanceof SVGTextElement ? element.getComputedTextLength() : 0;
   // A text not laid out, as in a hidden view, measures 0: it is drawn again when shown.
   if (!(width > room) || words.length === 0) return;
-  const most = Math.max(1, Math.floor((room * words.length) / width));
+  // Each line is measured as it grows: a count of letters misjudges a line of wide ones.
+  const measured = (line: string): number => {
+    element.textContent = line;
+    return (element as SVGTextElement).getComputedTextLength();
+  };
   const lines: string[] = [];
   let line = "";
   for (const word of words.split(" ")) {
-    if (line && line.length + word.length > most) {
+    const longer = line ? `${line} ${word}` : word;
+    if (line && measured(longer) > room) {
       lines.push(`${line} `);
       line = word;
-    } else line = line ? `${line} ${word}` : word;
+    } else line = longer;
   }
   lines.push(line);
+  element.textContent = words;
   if (lines.length < 2) return;
   const x = element.getAttribute("x") ?? "0";
   const y = Number(element.getAttribute("y") ?? 0);

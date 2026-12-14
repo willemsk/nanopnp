@@ -8,7 +8,7 @@ import { viewId, workspace } from "../platform/workspace";
 import type { Command, Tool, ViewRef } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
-import { type Dialog, FRAME_DEFAULTS, store } from "./store";
+import { type Dialog, FRAME_DEFAULTS, folds, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
 export const SUITES = [
@@ -213,8 +213,7 @@ const SIZE_STEP = 64;
 
 const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
 const hasProject = (): boolean => store.get().project?.name != null;
-const frame = (patch: Partial<ReturnType<typeof store.get>["frame"]>): void =>
-  store.set({ frame: { ...store.get().frame, ...patch } });
+const frame = setFrame;
 
 function refuse(done: boolean, why: string): void {
   if (!done) throw new Error(why);
@@ -294,14 +293,29 @@ const APP: Command[] = [
     label: "Show or hide the project tree",
     group: "app",
     keys: ["Accel B"],
-    run: () => frame({ rail_folded: !store.get().frame.rail_folded }),
+    run: () => frame({ rail_folded: !folds(store.get().frame).rail }),
+  },
+  {
+    id: "app:toggle-properties",
+    label: "Show or hide the properties",
+    group: "app",
+    keys: ["Accel Alt B"],
+    run: () => frame({ properties_folded: !folds(store.get().frame).properties }),
   },
   {
     id: "app:toggle-bottom",
     label: "Show or hide the bottom panel",
     group: "app",
     keys: ["Accel J"],
-    run: () => frame({ bottom_folded: !store.get().frame.bottom_folded }),
+    run: () => frame({ bottom_folded: !folds(store.get().frame).bottom }),
+  },
+  {
+    id: "app:focus",
+    label: "Focus on the views",
+    group: "app",
+    keys: ["Accel Shift F"],
+    // A second press gives each pane back the fold it had.
+    run: () => store.set({ frame: { ...store.get().frame, focus: !store.get().frame.focus } }),
   },
   // A drag's single-pointer path (WCAG 2.2 2.5.7), as the side panes' size menus are.
   ...(
@@ -416,6 +430,18 @@ export const shownChord = (chord: string): string => chord.replace(/\bAccel\b/g,
 export function chordOf(id: string): string | null {
   const bound = commands.list().find((each) => each.id === id)?.keys[0];
   return bound ? shownChord(bound) : null;
+}
+
+/** The chord a command runs on now, as `aria-keyshortcuts` writes it (`Control+Alt+1`); null where it has none. */
+export function ariaChordOf(id: string): string | null {
+  const bound = commands.list().find((each) => each.id === id)?.keys[0];
+  if (!bound) return null;
+  return bound
+    .split(/\s+/)
+    .map((key) =>
+      key === "Accel" ? (MAC ? "Meta" : "Control") : key === "Ctrl" ? "Control" : key === "Cmd" ? "Meta" : key,
+    )
+    .join("+");
 }
 
 /** Register the host's commands, under their owners `app` and `workspace`. */

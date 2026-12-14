@@ -73,6 +73,14 @@ Facts at `bb6a2f2`.
   `PaneHead.tsx:LIMITS` keeps 160 to 480 and 200 to 560.
 - `App.tsx` writes the stored sizes to the grid unclamped. The change clamps the drawn widths from
   `window.innerWidth` so 52 + rail + properties + 8 + 420 fits.
+- React Aria 1.23.0's `Button` drops `aria-keyshortcuts` (`filterDOMProps` passes `aria-label` and kin alone), so
+  `ActivityBar.tsx` writes it on the button in a layout effect.
+
+> **Outcome — the new widths moved two Meso views (item 5).** At the views' new width VER-107 (e)'s probe label
+> overran the map's frame, because `map/furniture.ts:wrapWithin` broke lines by an average letter's width; it now
+> measures each line. VER-107 (m)'s 9 by 9 pick grid found no atom of the cut molecule in its 473 by 404 px area
+> (2 of 81 before *Charge map* was chosen); `molecule/view.ts:FRONT_GRID` is 17. VER-107 (g) reads *Build* in the
+> footer, amended in the specification, and (j) opens the verdict's *Details* before reading its lines.
 - `uv run just web` warns nine times (`noDescendingSpecificity`) in `frame.css`: the `> .np-Input` rules under
   `.np-TablePart`, `.np-TableStack .np-TableCell` and `.np-TableCell`; `.np-TableCell .np-SelectButton`;
   `.np-TableLabel`; `.np-FieldHead .np-SelectButton`. The audit's fixed sizes: the 76 px track, `.np-TitleBar`,
