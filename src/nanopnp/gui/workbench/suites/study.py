@@ -78,7 +78,9 @@ from nanopnp.gui.workbench.forms import (
 )
 from nanopnp.gui.workbench.suites.served import (
     NO_LIMIT,
+    every_state,
     file_changed,
+    number_typed,
     project_of,
     range_text,
     refused,
@@ -270,8 +272,13 @@ class StudySide:
             sections = _Form(self, context, model, found).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
-    def states(self, context: Context, item: str) -> object:
-        """Return each tool's state for ``item``: Runs' the newest run's, the others none."""
+    def states(self, context: Context, item: str = "") -> object:
+        """Return each tool's state for ``item``: Runs' the newest run's, the others none.
+
+        With no item, each study's, by item.
+        """
+        if not item:
+            return every_state(context, NAME, lambda each: self.states(context, each))
         if not item.startswith(f"{NAME}/"):
             return {}
         model = self.model(context, item)
@@ -899,9 +906,13 @@ def _entry_state(entry: Entry) -> str:
 
 
 def _typed(path: str, value: object) -> object:
-    # A word of a choice stays a word: YAML would read none as nothing.
+    # A word of a choice stays a word: YAML would read none as nothing. A number typed with its
+    # unit is read in the field's; any other text is an expression, as `v` or `2 * v`.
     if isinstance(value, str) and not options_at(path):
-        return parsed(value)
+        try:
+            return number_typed(value, path)
+        except UnknownNameError:
+            return parsed(value)
     return value
 
 

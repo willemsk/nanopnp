@@ -1753,6 +1753,10 @@ code {
   font-size: var(--text-sm);
 }
 
+.np-FormNote[data-tone="ok"] {
+  border-left-color: var(--ok);
+}
+
 .np-FormNote[data-tone="warning"] {
   border-left-color: var(--warn);
 }
@@ -1763,6 +1767,10 @@ code {
 
 .np-FormNoteMark {
   color: var(--info);
+}
+
+.np-FormNote[data-tone="ok"] .np-FormNoteMark {
+  color: var(--ok);
 }
 
 .np-FormNote[data-tone="warning"] .np-FormNoteMark {

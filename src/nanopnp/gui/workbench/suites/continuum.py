@@ -51,6 +51,7 @@ from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
     Exposing,
     default,
+    every_state,
     file_changed,
     project_of,
     refused,
@@ -181,8 +182,13 @@ class ContinuumSide:
             sections = _Form(context, model, found, self.look(model), self.exposing).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
-    def states(self, context: Context, item: str) -> object:
-        """Return each tool's state for ``item``, by tool id; none for an item not a continuum's."""
+    def states(self, context: Context, item: str = "") -> object:
+        """Return each tool's state for ``item``, by tool id; none for an item not a continuum's.
+
+        With no item, each continuum model's, by item.
+        """
+        if not item:
+            return every_state(context, NAME, lambda each: self.states(context, each))
         if not item.startswith(f"{NAME}/"):
             return {}
         model = self.model(context, item)
@@ -605,6 +611,7 @@ class _Form:
             lines=lines,
             detail=detail,
             actions=[*links, Action(id="dismiss", label="Dismiss")],
+            verdict=True,
         )
 
     def gate(self) -> FormNote:
@@ -616,11 +623,13 @@ class _Form:
                 title="Quality gate",
                 lines=[f"SICN and gamma each above {QUALITY_FLOOR:g}. The mesh is not built yet."],
                 terms=["gate"],
+                verdict=True,
             )
         sicn, gamma, floor = found
         return FormNote(
             id="gate",
-            tone="info",
+            tone="ok",
+            verdict=True,
             title="Quality gate passed",
             lines=[
                 f"Least SICN {self.text(sicn)}, least gamma {self.text(gamma)}. Each is above "

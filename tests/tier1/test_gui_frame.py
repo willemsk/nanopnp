@@ -112,7 +112,10 @@ def form(context, item, tool):
     return ServedForm(sections=[section]).model_dump(mode="json")
 
 
-def states(context, item):
+def states(context, item=""):
+    if not item:
+        return {f"study/{name}": states(context, f"study/{name}")
+                for name in context.project.items("study")}
     state = VALUES.get("state", "empty")
     return {
         "panes:served": {"state": state, "word": f"word {state}"},

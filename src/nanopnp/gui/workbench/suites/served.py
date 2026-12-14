@@ -10,11 +10,11 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import TYPE_CHECKING, Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from pydantic import ValidationError
 
-from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.workbench import scenes
@@ -22,11 +22,13 @@ from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, 
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
+from nanopnp.io.variables import typed_number
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.io.models import ExposedValue, ModelKind
+    from nanopnp.io.project import ItemKind
 
 __all__ = [
     "EXPOSE",
@@ -37,9 +39,11 @@ __all__ = [
     "Exposing",
     "Named",
     "default",
+    "every_state",
     "exposed",
     "file_changed",
     "none_exposed",
+    "number_typed",
     "project_of",
     "range_text",
     "refused",
@@ -157,10 +161,59 @@ def typed(path: str, value: object) -> Any:  # noqa: ANN401 - a field's value
             raise InvalidValueError(f"{spec.label} is on or off, not {value!r}.")
         return value
     if spec.kind == "number":
+        if isinstance(value, str):
+            return number_typed(value, path)
         if not isinstance(value, int | float) or isinstance(value, bool):
             raise InvalidValueError(f"{spec.label} is a number, not {value!r}.")
         return value
     return str(value)
+
+
+def number_typed(text: str, path: str) -> int | float | None:
+    """Return a number typed with an optional unit, in ``path``'s unit; an empty text is None.
+
+    A path that is no case path's number reads a pure number.
+
+    Raises
+    ------
+    InvalidValueError
+        If the text is no number, or its unit is unknown or of another dimension.
+    """
+    try:
+        number = typed_number(text, path)
+    except UnknownNameError:
+        if _numeric_path(path):
+            raise
+        number = typed_number(text)
+    if number is None or isinstance(number, int):
+        return number
+    return float(number)
+
+
+def _numeric_path(path: str) -> bool:
+    try:
+        typed_number("0", path)
+    except UnknownNameError:
+        return False
+    return True
+
+
+def every_state(context: Context, kind: str, one: Callable[[str], object]) -> dict[str, object]:
+    """Return each tool's states for every item of ``kind``, by item, as ``one`` reads an item's.
+
+    An item whose states are refused is left out, as a read of it alone answers none.
+    """
+    project = context.project
+    if project is None:
+        return {}
+    found: dict[str, object] = {}
+    for name in project.items(cast("ItemKind", kind)):
+        item = f"{kind}/{name}"
+        try:
+            found[item] = one(item)
+        except REFUSED:
+            continue
+    return found
 
 
 def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:
@@ -241,6 +294,8 @@ class Exposing:
             return
         if part not in ("low", "high"):
             raise InvalidValueError(f"An exposed value has no {part!r}.")
+        if isinstance(value, str):
+            value = number_typed(value, path)
         if value is not None and (not isinstance(value, int | float) or isinstance(value, bool)):
             raise InvalidValueError(f"An end of a range is a number, not {value!r}.")
         with self.lock:

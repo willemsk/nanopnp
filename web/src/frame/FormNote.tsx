@@ -7,6 +7,7 @@ import { Sentence } from "./Math";
 
 const TONES: Record<Note["tone"], { glyph: string; word: string }> = {
   info: { glyph: "ⓘ", word: "Note" },
+  ok: { glyph: "✓", word: "Passed" },
   warning: { glyph: "▲", word: "Warning" },
   error: { glyph: "✕", word: "Error" },
 };

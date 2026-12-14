@@ -98,8 +98,15 @@ def form(context: Context, item: str, tool: str) -> dict[str, object]:
     return ServedForm(sections=[section]).model_dump(mode="json")
 
 
-def states(context: Context, item: str) -> dict[str, object]:
-    """Return the served tool's state on its row under the study ``item``: it builds nothing."""
+def states(context: Context, item: str = "") -> dict[str, object]:
+    """Return the served tool's state on its row under the study ``item``: it builds nothing.
+
+    With no item, each study's, by item, as the host reads them in one call.
+    """
+    if not item:
+        project = context.project
+        studies = () if project is None else project.items("study")
+        return {f"study/{name}": states(context, f"study/{name}") for name in studies}
     z = VALENCES.get(item, 1)
     found = ToolState(state="none", word=f"a {z}:{z} electrolyte")
     return {"example:debye": found.model_dump(mode="json")}

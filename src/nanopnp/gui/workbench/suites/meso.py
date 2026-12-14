@@ -66,6 +66,7 @@ from nanopnp.gui.workbench.suites.continuum import (
 from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, _bar, _empty
 from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
+    every_state,
     file_changed,
     project_of,
     refused,
@@ -241,8 +242,13 @@ class MesoSide:
             sections = _MesoForm(context, model, found, held, look).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
-    def states(self, context: Context, item: str) -> object:
-        """Return each tool's state for ``item``, by tool id; none for an item not a continuum's."""
+    def states(self, context: Context, item: str = "") -> object:
+        """Return each tool's state for ``item``, by tool id; none for an item not a continuum's.
+
+        With no item, each continuum model's, by item.
+        """
+        if not item:
+            return every_state(context, "continuum", lambda each: self.states(context, each))
         if not item.startswith("continuum/"):
             return {}
         model = self.model(context, item)
@@ -1019,7 +1025,8 @@ class _MesoForm(_Form):
             notes.append(
                 FormNote(
                     id="verdict",
-                    tone="info",
+                    tone="ok",
+                    verdict=True,
                     title="Stage 4's checks passed",
                     lines=[
                         f"Narrowest radius {self.text(narrowest.get('r_nm'), 'nm')} at z = "
@@ -1179,16 +1186,24 @@ class _MesoForm(_Form):
                     id="measure",
                     tone="info",
                     lines=["Measuring the outline\N{HORIZONTAL ELLIPSIS}"],
+                    verdict=True,
                 )
             ]
         if answer is None:
             return []
         if isinstance(answer, str):
-            return [FormNote(id="measure", tone="error", title="Not measured", lines=[answer])]
+            return [
+                FormNote(
+                    id="measure", tone="error", title="Not measured", lines=[answer], verdict=True
+                )
+            ]
         if answer.passed:
             return [
                 FormNote(
-                    id="measure", tone="info", lines=["The outline meets every check of stage 4."]
+                    id="measure",
+                    tone="ok",
+                    verdict=True,
+                    lines=["The outline meets every check of stage 4."],
                 )
             ]
         lines = []
@@ -1206,6 +1221,7 @@ class _MesoForm(_Form):
                 tone="error",
                 title=f"The outline fails {count} check{'s' if count != 1 else ''}",
                 lines=lines,
+                verdict=True,
             )
         ]
 
