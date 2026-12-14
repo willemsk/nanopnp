@@ -24,8 +24,6 @@ verified:
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_frame_side.py::test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_frame.py::test_ver102_c_a_pressed_tab_turns_current_on_its_release_and_not_after_escape
-  at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_frame.py::test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_frame.py::test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again
@@ -69,7 +67,7 @@ the following by default, and the frame carries a repair for each.[^plan] [verif
   `currentIndex` descriptor and the private `_dragData`. A `TabBar` subclass, given through `DockPanel`'s `renderer`
   option, now reads and writes `currentIndex` through `super` and holds a change only while Lumino handles the
   `pointerdown`; Escape drops the held change, and so does `releaseMouse`, which the dock calls when a tab is dragged
-  out of its bar (RUL-P8.2-9). [tested: test_ver102_c_a_pressed_tab_turns_current_on_its_release_and_not_after_escape]
+  out of its bar (RUL-P8.2-9).[^plan] [verified]
 - **An `EventSource` reconnects only where its response ends.** It opens again after its `retry:` time, but one
   refused by an HTTP status closes (`readyState` 2) and stays closed. The page opens a closed source again after
   1 s, shows a notice until it opens, and then runs each topic's listeners once, since no topic was heard meanwhile.

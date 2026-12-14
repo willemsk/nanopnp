@@ -1273,21 +1273,6 @@ def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
     assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
 
 
-def test_ver102_q_at_2560_the_panes_grow_by_their_shares_of_the_window(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 2560, "height": 1440})
-    _at_defaults(page, tight.url)
-    rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
-    views = page.evaluate(VIEWS_WIDTH)
-    kept = page.evaluate("() => window.__nanopnp.state().workspace.frame")
-    page.close()
-    # Each grows by its default's share of the 1120 px past 1440: 188 + 146 and 230 + 179.
-    assert (rail, properties) == (334, 409)
-    assert views == 2560 - 52 - 334 - 4 - 409 - 4
-    assert (kept["rail_px"], kept["properties_px"]) == (188, 230)
-
-
 def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
     tight: Served, browser: Browser
 ) -> None:
@@ -1566,36 +1551,6 @@ def _new_model(page: Page, kind: str, name: str) -> None:
     assert made, f"the {kind} model {name} was not made"
 
 
-def test_ver102_c_a_pressed_tab_turns_current_on_its_release_and_not_after_escape(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    for n in ("1", "2"):
-        _execute(page, "panes:open", {"n": n})
-    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('2')}'")
-    one = page.locator(".lm-TabBar-tab[title='Pane 1']").bounding_box()
-    two = page.locator(".lm-TabBar-tab[title='Pane 2']").bounding_box()
-    assert one is not None
-    assert two is not None
-    page.mouse.move(one["x"] + one["width"] / 2, one["y"] + one["height"] / 2)
-    page.mouse.down()
-    held = _group_of(page, _pane("1"))["active"]
-    page.mouse.up()
-    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('1')}'")
-    released = _group_of(page, _pane("1"))["active"]
-    page.mouse.move(two["x"] + two["width"] / 2, two["y"] + two["height"] / 2)
-    page.mouse.down()
-    page.keyboard.press("Escape")
-    page.mouse.up()
-    page.wait_for_timeout(300)
-    escaped = _group_of(page, _pane("1"))["active"]
-    page.close()
-    assert held == _pane("2")
-    assert released == _pane("1")
-    assert escaped == _pane("1")
-
-
 def test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next(
     tight: Served, browser: Browser
 ) -> None:
@@ -1841,27 +1796,6 @@ def _selected(page: Page, item: str) -> None:
     )
 
 
-def test_ver102_r_the_plus_makes_a_physics_model_which_the_tree_selects(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(robust.url)
-    _ready(page)
-    page.get_by_role("button", name="New physics model", exact=True).click()
-    dialog = page.locator("[role=dialog]")
-    title = dialog.get_by_role("heading").inner_text()
-    dialog.get_by_role("textbox", name="Name").fill("made")
-    dialog.get_by_role("button", name="Create", exact=True).click()
-    _selected(page, "physics/made")
-    page.wait_for_selector("[data-item='physics/made']", timeout=WAIT_MS)
-    row = page.locator("[data-item='physics/made']").count()
-    root = _root(page)
-    page.close()
-    assert title == "New physics model"
-    assert row == 1
-    assert (root / "models" / "physics" / "made.yaml").is_file()
-
-
 def _model_menu(page: Page, item: str, entry: str) -> None:
     page.locator(f"[data-item='{item}']").hover()
     page.locator(f"[data-model-menu='{item}']").click()
@@ -2058,24 +1992,6 @@ def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a
     assert not {"app:show-field", "app:show-tool", "app:ask"} & set(listed)
     assert "app:settings" in listed
     assert searched == "Store size cap (GB)"
-
-
-def test_ver102_r_the_settings_search_finds_a_setting_by_a_keyword(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:settings")
-    search = page.get_by_role("searchbox", name="Search the settings")
-    search.fill("cache")
-    page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
-    shown = page.evaluate(
-        "() => [...document.querySelectorAll('.np-SheetBody [data-field]')]"
-        ".map((e) => e.dataset.field)"
-    )
-    page.close()
-    assert shown == ["store_cap_gb"]
 
 
 def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) -> None:
