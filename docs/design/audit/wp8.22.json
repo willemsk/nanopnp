@@ -1,0 +1,313 @@
+{
+  "about": "WP8.22's undo and redo measured against the Phase 8 plan's criterion 4 (D9) over the six states files: .claude/scripts/gui/frame.states.json (32 states, the two of item 8 among them: edit-menu, the Edit menu open after a write of Physics' temperature, and undone, the notice after Ctrl+Z, each on a server of its own) and the five suites' files, on 15 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader. The RUN at 25868d6 (<git common dir>/wp8.22/run.sh, every part exiting 0 with no page error): render_workbench.py --kit with --shots and --json over frame.states.json, measuring K1, K2, K3 and K11, and --kit --only k1,k2,k3,k11 (Molecular and Meso with p1) over the five suites' files, physics and continuum on the fixture server (fixture.sh). K1 axe-core in each state in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 each file's key actions, keys alone, in both themes, then presses of Tab and Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's tabs, separators and a separator moved by its keys. Before the RUN, K1 and K2 over edit-menu and undone alone (--state-ids) missed K2 on the open menu button's edge, fixed at 7a2a5e0 and met after (0 of 8 runs). K4 is the walk of WCAG 2.2's 31 A and 24 AA criteria over what WP8.22 changes, in wp8.22-criteria.md, which found the Edit menu offering a step an undo refused for an outside change had cleared, fixed at e87c49d, a sent topic that draws nothing new, so K1 to K3 were not run again; test_gui_history.py and test_gui_frame.py's VER-102 (t) and (u) pass on it, the latter with the browser required.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 188,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 376,
+      "failing": 0,
+      "before_fix": "edit-menu alone, --state-ids edit-menu,undone: 4 of 8 runs failing, the open Edit button's edge in --line, 1.37:1 light and 1.31:1 dark against the title bar; 0 of 8 after 7a2a5e0."
+    },
+    "K3": {
+      "met": true,
+      "actions": 123,
+      "good": {
+        "light": 123,
+        "dark": 123
+      }
+    },
+    "K4": {
+      "met": true,
+      "criteria": 55,
+      "pass": 37,
+      "fail": 0,
+      "not_applicable": 18,
+      "level_A": {
+        "pass": 21,
+        "fail": 0,
+        "not_applicable": 10
+      },
+      "level_AA": {
+        "pass": 16,
+        "fail": 0,
+        "not_applicable": 8
+      },
+      "failing": [],
+      "faults_fixed": 2,
+      "walk": "wp8.22-criteria.md",
+      "looks": "The edit-menu state shows the study's cross and '1 problem': the 301.25 K it writes is outside the 298.15 K at which the electrolyte's correction is fitted, a refusal the physics owes; undone, its step undone, shows none. It goes to the digest for the author.",
+      "fixed_at": [
+        "7a2a5e0",
+        "e87c49d"
+      ]
+    },
+    "K11": {
+      "met": true,
+      "files": 6,
+      "tabs_wired": "every file's",
+      "separators_whole": "every file's",
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    },
+    "P1": {
+      "met": true,
+      "molecular": {
+        "drew": true,
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 31,
+        "drawsShown": 39,
+        "hidden": true,
+        "tableFirstDrawMs": 3165,
+        "met": true
+      },
+      "meso": {
+        "drew": true,
+        "order": "moved, hidden, shown, split",
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 31,
+        "drawsShown": 41,
+        "hidden": true,
+        "tableFirstDrawMs": 3973,
+        "met": true
+      }
+    }
+  },
+  "files": {
+    "frame": {
+      "states": 32,
+      "K1": {
+        "runs": 64,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 128,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            25,
+            26
+          ]
+        },
+        "dark": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            25,
+            26
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "physics": {
+      "states": 11,
+      "K1": {
+        "runs": 22,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 44,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            34,
+            35
+          ]
+        },
+        "dark": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            34,
+            35
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "continuum": {
+      "states": 11,
+      "K1": {
+        "runs": 22,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 44,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 17,
+          "actions": 17,
+          "tab_presses_to_every_region": [
+            36,
+            37
+          ]
+        },
+        "dark": {
+          "good": 17,
+          "actions": 17,
+          "tab_presses_to_every_region": [
+            36,
+            37
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "molecular": {
+      "states": 13,
+      "K1": {
+        "runs": 26,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 52,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            48,
+            32
+          ]
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            48,
+            32
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "meso": {
+      "states": 14,
+      "K1": {
+        "runs": 28,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 56,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            47,
+            46
+          ]
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            47,
+            46
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 2,
+        "separatorsGood": 2
+      }
+    },
+    "study": {
+      "states": 13,
+      "K1": {
+        "runs": 26,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 52,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            27,
+            44
+          ]
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            27,
+            44
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 4,
+        "tabsWired": 4,
+        "separators": 2,
+        "separatorsGood": 2
+      }
+    }
+  },
+  "faults_fixed": [
+    "K2 (1.4.11): the title bar's menu button, open or under the pointer, drew its edge in --line, 1.37:1 against the bar in the light theme and 1.31:1 in the dark, found on the new Edit menu's state; it draws --control-edge (web/src/frame/frame.css), fixed at 7a2a5e0.",
+    "K4 (the walk; no criterion's text, 4.1.2's state nearest): an undo refused because a file changed outside the workbench emptied the history but named no topic, and the route sent a refused write's topics only where it kept a step, so every page's Edit menu went on offering 'Undo: Temperature of physics model charged-tube', enabled; the emptied history names frame:history and the route sends a refused write's topics where it names it (src/nanopnp/gui/workbench/history.py, app.py), fixed at e87c49d, VER-111 (e) asserting the topic."
+  ],
+  "page_errors": 0
+}
