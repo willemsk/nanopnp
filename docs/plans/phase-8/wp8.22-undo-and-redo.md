@@ -11,12 +11,12 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 ## In brief
 
 **What changes.** The workbench gains undo and redo. Ctrl+Z takes back your last edit and Ctrl+Shift+Z puts it back,
-from the keyboard, a new Edit menu and the command palette. Every edit is covered: a value set or reset, a model or
-study made, renamed or deleted, an outline's vertices and, as you chose, the values a tool holds before saving, such
-as Prepare structure's orientation and staged charge edits. The menu names the step, and a notice says what was
-undone, with a Show link, as an undo can reach another suite. Reset,
-Stop exposing, Remove variable, Remove axis and Discard edit no longer ask first; deleting a model, Cancel all, Reset
-the layout and Quit still do. The history lasts until the workbench stops, and the project's tabs share it.
+from the keyboard, a new Edit menu and the command palette. Every edit but a setting is covered: a value set or
+reset, a model or study made, renamed or deleted, an outline's vertices and, as you chose, the values a tool holds
+before saving, such as Prepare structure's orientation and staged charge edits. The menu names the step, and a
+notice says what was undone, with a Show link, as an undo can reach another suite. Reset, Stop exposing, Remove
+variable, Remove axis and Discard edit no longer ask first; deleting a model, Cancel all, Reset the layout and Quit
+still do. The history lasts until the workbench stops; the project's tabs share it.
 
 **Cost.** One to two sessions, 6 to 12 agent hours and three more touches: this plan's merge, the digest's cards and
 the package's merge. No dependency is added. A project's edits now run one at a time, so a long one, such as a large
@@ -28,7 +28,7 @@ emptied. A structure file copied into the project stays there after its undo. A 
 once, Ctrl+Z restoring it.
 
 **Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
-merge; the three open choices are ruled.
+merge; the five open choices are ruled.
 
 ## Execution brief
 
@@ -36,14 +36,14 @@ merge; the three open choices are ruled.
 **Depends on** nothing unmerged. **Pointers:** ADR-004's *Plugins*; FR-31, FR-32, FR-34; QR-16; WB-107, WB-110;
 RUL-P8.4-3, RUL-8.20-1; criteria 4 and 17; the marks K1 to K4 and K11. **Amended with the plan:** WB-107; VER-111,
 new, and Appendix A; the Phase 8 plan's entry and criterion 17; [the ruling
-record](../../../specification/history/wp8.22-undo-and-redo.md) (RUL-8.22-1 to RUL-8.22-3).
+record](../../../specification/history/wp8.22-undo-and-redo.md) (RUL-8.22-1 to RUL-8.22-5).
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. How a step is recorded | The one write route runs every plugin's write inside `History.recording`, which reads the project's tracked files and held edits before and after, and keeps what changed as one step; a write that changes none records none. No write names its inverse | RUL-P8.4-3's "every served write" then holds by construction, a plugin's writes too; decided by the plan |
-| D2. What is tracked | The project file by key, `results.yaml`, each item's file and each `sweeps/<study>.sweep.yaml`. Not `inputs/`, the store, the runs or the user's settings: an input a write added stays after its undo. A change of the window's keys alone (`open`, `current`, `layout`, `workspace`, `settings`) or of `schema` is no step | RUL-P8.4-3 (no build is undone); an input has no size limit and is only ever added; decided by the plan |
+| D2. What is tracked | The project file by key, `results.yaml`, each item's file and each `sweeps/<study>.sweep.yaml`. Not `inputs/`, the store, the runs or the user's settings: an input a write added stays after its undo. A change of the window's keys alone (`open`, `current`, `layout`, `workspace`, `settings`) or of `schema` is no step | What is read decided by the plan; no build undone (RUL-P8.4-3), an input kept (RUL-8.22-4) and a setting no edit (RUL-8.22-5) ruled by the author |
 | D3. A tool's unsaved values | Each held edit is in the history through a holder: the outline's edit, Prepare's draft while typed, the staged charge edits, a range's typed end and the note of a model chosen. A pick, a probe, an overlay and a row being typed are not | Ruled by the author (RUL-8.22-1) |
 | D4. Undo and redo | Undo sets the last step's files, project-file keys and held edits back; redo is the reverse; a new step empties redo. A tracked file or a key outside the window's changed since outside the history refuses the undo in words and empties the history; a window key is set back only where it still holds the step's value, and an item whose file goes leaves the open items, the current one and the saved views. A build not ended of an item whose file would go refuses the undo, the history kept. No build, run or stored result is touched: a stage's state is read from the files as before | RUL-P8.4-3; decided by the plan |
 | D5. Reaching it | `app:undo` (Ctrl+Z) and `app:redo` (Ctrl+Shift+Z), rebound in the settings; an *Edit* menu after *File*; the palette's area *Edit*. A command marked `outsideText` leaves its chord to a box that takes typed text. Meso's *Undo* and *Redo* buttons run the same history | The keys, the menu and the palette ruled by the author (RUL-P8.4-3; WB-107); `outsideText` and Meso's buttons decided by the plan |
@@ -87,10 +87,10 @@ Facts at `a069e02`.
   is an edit. `ProjectModels.rename` and `delete` change `library`, `built_with`, `open`, `current` and, through
   `_without_views`, `workspace` in one write. `read_project` reads an `UPGRADED_SCHEMAS` file as this release's, which
   the next write saves: `schema` is no key of a step.
-- `ProjectInputs.add` copies a file under its own name, answers the one there where its hash is equal and refuses a
-  different one. Inputs are written inside a write by `MolecularSide._take` (an upload of at most `FILE_MOST_BYTES`,
-  64 MB), `_write`'s `SOURCE` (a path, of any size), `gui/web/molecular.py:save_prepared` and
-  `ContinuumModel.save_edit`; only `save_edit`'s own failure removes one.
+- `ProjectInputs.add` copies a file under its own name, answers the one there of equal hash and refuses another.
+  Inputs are written inside a write by `MolecularSide._take` (an upload of at most `FILE_MOST_BYTES`, 64 MB),
+  `_write`'s `SOURCE` (a path, of any size), `gui/web/molecular.py:save_prepared` and `ContinuumModel.save_edit`;
+  only `save_edit`'s own failure removes one.
 - A stage's state is `BuiltModel.states` over `_artefacts`, the store read by the content hash of the model as it is:
   files set back read as built where the store holds their walk, and as not built otherwise.
 
@@ -110,7 +110,7 @@ Facts at `a069e02`.
   back must do the same, so `MesoSide` owns the outline's holder.
 - A side is built again at each `app.py:register_own`: a holder registers on `Opened` by name and replaces the one of
   that name.
-- Not held edits, being what is shown or a row being typed: `PhysicsSide.picked`, `shown_in` and `meshed`;
+- Not held, being shown or typed: `PhysicsSide.picked`, `shown_in` and `meshed`;
   `ContinuumSide.domain`, `part`, `colour`, `band` and `probes`; `MolecularSide.edits`, `dismissed` and the looks;
   `MesoSide._Held` apart from its editor; `StudySide._Held` (`boxes`, `more`, `mode`, `picked`, `whole`).
 

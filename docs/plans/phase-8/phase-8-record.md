@@ -411,10 +411,11 @@ The plan's criterion 8 read:
 >    (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table, at each package that shows
 >    one; QR-13 by review.
 
-## Amended 15 December 2026 (RUL-8.22-1 to RUL-8.22-3)
+## Amended 15 December 2026 (RUL-8.22-1 to RUL-8.22-5)
 
 With `/np-plan wp 8.22`, the author ruled that undo reaches every value a tool holds before it is saved, that the
-workbench asks first only where undo cannot bring an action back, and that an undo says what it undid, with a link
+workbench asks first only where undo cannot bring an action back, and that an undo says what it undid, with a link;
+at the plan's review, that an input file an undone write copied in stays and that a setting is no edit
 ([the record](../../../specification/history/wp8.22-undo-and-redo.md)). WP8.22's entry read:
 
 > - **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
