@@ -29,6 +29,8 @@ from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
 from nanopnp.gui.web.study import QueuePlaces
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.history import TOPIC as HISTORY
+from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
@@ -42,6 +44,7 @@ __all__ = [
     "NAME",
     "RESERVED",
     "TOPICS",
+    "UNRECORDED",
     "ChangedItem",
     "Folders",
     "FrameSide",
@@ -67,10 +70,21 @@ TOPICS = (
     "frame:problems",
     "frame:changes",
     "frame:settings",
+    HISTORY,
 )
 """The topics the frame's writes and the queue's pump name."""
 
-_PROJECT_TOPICS = ("frame:project", "frame:problems", "frame:changes", "frame:settings")
+_PROJECT_TOPICS = (
+    "frame:project",
+    "frame:problems",
+    "frame:changes",
+    "frame:settings",
+    HISTORY,
+)
+
+UNRECORDED: frozenset[tuple[str, str]] = frozenset({(NAME, "export"), (NAME, "quit")})
+"""The writes the history does not record, by plugin and name: an export writes outside the
+project, and Quit stops the workbench."""
 
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""
@@ -849,6 +863,39 @@ class FrameSide:
         context.changed("frame:log")
         return None
 
+    def history(self, context: Context) -> object:
+        """Return the project's next steps to undo and redo, each by its label, or null."""
+        found = self.opened.history()
+        undo = None if found is None else found.next_undo()
+        redo = None if found is None else found.next_redo()
+        return {
+            "undo": None if undo is None else undo.label,
+            "redo": None if redo is None else redo.label,
+        }
+
+    def undo(self, context: Context, root: str | None = None) -> object:
+        """Set the project's last edit back; answer its label, item and field."""
+        return self._stepped(context, root, back=True)
+
+    def redo(self, context: Context, root: str | None = None) -> object:
+        """Set the project's last edit undone forward again; answer its label, item and field."""
+        return self._stepped(context, root, back=False)
+
+    def _stepped(self, context: Context, root: str | None, *, back: bool) -> object:
+        current = _project(context, root)
+        found = self.opened.history()
+        step: Step | None = None
+        if found is not None:
+            step = (found.undo if back else found.redo)(self.opened, context)
+        if step is None:
+            raise InvalidValueError(f"There is no edit to {'undo' if back else 'redo'}.")
+        item = step.item
+        if item is not None:
+            kind, name = split_reference(item)
+            if name not in current.items(kind):
+                item = None
+        return {"label": step.label, "item": item, "path": step.path if item else None}
+
     def quit_workbench(self, context: Context) -> object:
         """Stop the workbench, and its solves with it, as ``nanopnp gui --stop`` does."""
         self.stop()
@@ -866,6 +913,7 @@ class FrameSide:
             "workspace": self.saved_workspace,
             "glossary": self.glossary,
             "folders": self.folders,
+            "history": self.history,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -889,6 +937,8 @@ class FrameSide:
             "cancel-all": self.cancel_all,
             "retry": self.retry,
             "quit": self.quit_workbench,
+            "undo": self.undo,
+            "redo": self.redo,
         }
 
 
