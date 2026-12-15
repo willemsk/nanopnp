@@ -272,6 +272,13 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
   **Executor:** main
 - [ ] 10. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
+  > **Outcome — nine cards kept.** Round 3 of the topic `frame` ([its cards](../../design/frame/round-3/picks.json)),
+  > against the frame's round 2: one feel card and eight detail cards over D3, D5, D6 and D7 on screen, built from the
+  > kit's `frame` and `molecular` renders of the `RUN` at `25868d6`, 11 of their 90 shots judged.
+  > [The record](../../design/reviews/2026-12-15-frame.md): all nine `keep`, with no note and no pin, so the Edit menu
+  > stays between File and View, the palette's Edit group stays alphabetical (Redo before Undo), the setting keeps
+  > the name *Ask before resetting or quitting*, and Reset and *Discard edit* act at once as D7 built them.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
