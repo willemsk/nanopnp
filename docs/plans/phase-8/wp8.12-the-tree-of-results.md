@@ -57,6 +57,13 @@ plan:** VER-112, new, and Appendix A; the record `specification/history/wp8.12-t
 | D13. Verification | VER-112, new: the library's parts in the push gate, the screens in a browser on `solved`, marked `ci`. The digest's *before* is today's Analysis | Criterion 9; RUL-P8.3-5; N1; decided by the plan |
 | D14. Lanes | Serial | Lanes save under a quarter: 2,165 minutes against 2,390; RUL-p722-1; decided by the plan |
 
+> **Outcome — the round ruled D3, D5, D11 and D12 ([the record](../../design/reviews/2026-12-15-analysis.md);
+> RUL-8.12-4 to RUL-8.12-6; WB-113 to WB-118).** Layout B opens and tiles is kept as the command *Lay out as tiles*,
+> not removed; layout bar goes, its choice of run kept as a chooser in each view's strip. *Data* is grouped by study,
+> and *Shown run* follows the project's newest run, a run entry naming no study (§5.3.5). The deviations are one line
+> with *Show the N*; the scrubber and the two-run choice stand in the strip and the form; the revolution's materials
+> take an opacity and a colour where unmapped. Item 8 builds the side, item 9 the revolution.
+
 ### Grounding
 
 Verified at `3d30323`, the draft's base, and the review's facts at `c3864ab`. Measured on
@@ -288,7 +295,7 @@ published.
   digest is published. **Executor:** main
 - [x] 6. Compaction checkpoint; the round: the digest's record in `docs/design/reviews/` (D3, D5, D12); done when
   each board has its verdict and each question its answer. **Executor:** main
-- [ ] 7. The rulings: `docs/design/workbench.md`, the record, VER-112, `audit-ledger.md`, the phase plan (D3, D5,
+- [x] 7. The rulings: `docs/design/workbench.md`, the record, VER-112, `audit-ledger.md`, the phase plan (D3, D5,
   D12); done when `uv run just docs` passes. **Executor:** main
 - [ ] 8. The side as ruled: `suites/analysis.py`, `web/plugins/analysis/`, `gui/web/analysis.py`, `frame.py`,
   `BottomPanel.tsx`, `io/project.py`, `suites/study.py` (D5 to D12); done when

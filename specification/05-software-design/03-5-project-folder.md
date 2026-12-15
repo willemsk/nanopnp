@@ -61,7 +61,7 @@ refusal to open; an export copies the file unchanged, its listed runs with it. I
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
 is solved on, and is NaN where either fluid lacks a cell's centre. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
-of results' data (a run, which may follow its study's newest, a sweep's runs, two runs compared, a
+of results' data (a run, which may follow its study's or the project's newest, a sweep's runs, two runs compared, a
 revolution about the axis), definitions (constants with their units, and variables from the library's
 list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
@@ -70,7 +70,7 @@ order, and plot groups, each naming its data. A comparison file is read once int
 is opened. Until WP8.13 removes today's workbench, that workbench reads and writes a comparison as the item above, and
 one it makes after a project's move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
-`study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are);
+`study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are), or with no `study` the newest such run of the project's studies (WB-115);
 `sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
 value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`
@@ -98,7 +98,7 @@ project's store and else from the store its record names, so a moved project rea
 `values` read through it. `scale_of(entry, quantity)` gives the lowest and highest nodal value over an entry's runs
 in SI, the one scale a map over a sweep keeps at each point. `defaults()` writes the tree's defaults once, where a
 run reached its quantities and `defaults_written` is false, from the newest such run's study and what its model
-declares (`post.outputs.provided`): the run entry `shown` following that study, an entry per sweep of it, a map of
+declares (`post.outputs.provided`): the run entry `shown` naming no study, so that it follows the project's newest run (WB-115), an entry per sweep of that study, a map of
 the potential, of each ion's concentration where an output needing transport is offered and of `u_z` with the
 arrows of `u_m_s` where one needing flow is, the cut `axis` and its line `axial`, the `global` group `current-bias`
 over the sweeps whose points vary the bias, and those of `current_A`, `conductance_S`, `transport_number`,
