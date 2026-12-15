@@ -1852,6 +1852,12 @@ code {
   .np-StatusLine {
     flex-wrap: wrap;
   }
+
+  /* Analysis's three tabs after the frame's four: the tabs wrap rather than widen the page. */
+  .np-StatusLine .np-TabList {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
 }
 
 /* The notices: at the foot of the view area, above the bottom panel, each with its link and its close */
