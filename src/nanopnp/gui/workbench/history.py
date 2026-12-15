@@ -135,7 +135,8 @@ class Recording:
     """One write recorded by a history: entered around the write, its step ``kept`` once left.
 
     The history's lock is held from entering to leaving, so that a project's writes run one at a
-    time. A write that raises is recorded too: what it wrote before raising is an edit.
+    time. A write that raises is recorded too: what it wrote before raising is an edit. A write
+    around which the tracked files cannot be read runs unrecorded, and the history is emptied.
     """
 
     def __init__(
@@ -158,12 +159,24 @@ class Recording:
         history = self.history
         history.lock.acquire()
         try:
-            self._before = history.snapshot()
             self._turns = history.turns
+            self._before = self._read()
         except BaseException:
             history.lock.release()
             raise
         return self
+
+    def _read(self) -> _Snapshot | None:
+        # A project file or a tracked file unreadable, as one half typed in an editor, must not
+        # refuse the write: the write runs unrecorded and the history, which no longer matches
+        # the files, is emptied.
+        try:
+            return self.history.snapshot()
+        except (OSError, yaml.YAMLError):
+            self.history.clear()
+            if self.context is not None:
+                self.context.changed(TOPIC)
+            return None
 
     def __exit__(
         self,
@@ -177,9 +190,10 @@ class Recording:
             if self._before is None or history.turns != self._turns:
                 return
             topics = () if self.context is None else tuple(self.context.topics)
-            step = history.step_of(
-                self._before, history.snapshot(), self.values, self.label, topics
-            )
+            after = self._read()
+            if after is None:
+                return
+            step = history.step_of(self._before, after, self.values, self.label, topics)
             if step is None:
                 return
             history.keep(step)
@@ -259,11 +273,8 @@ class History:
     def snapshot(self) -> _Snapshot:
         """Read every tracked file, the project file's keys and each holder's values."""
         files = {path: path.read_bytes() for path in self.tracked()}
-        document = self.root / PROJECT_FILENAME
-        raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
-        keys = dict(raw) if isinstance(raw, dict) else {}
         held = {name: dict(holder.held(self.root)) for name, holder in self.holders.items()}
-        return _Snapshot(files, keys, held)
+        return _Snapshot(files, self._keys(), held)
 
     def step_of(
         self,
@@ -301,9 +312,13 @@ class History:
 
     # -- what a step is called ------------------------------------------------------------------
 
+    def is_sweep(self, path: Path) -> bool:
+        """Return whether a tracked file is a study's sweep, which goes and comes with its axes."""
+        return path.name.endswith(_SWEEP_SUFFIX) and path.parent == self.root / SWEEPS_FOLDER
+
     def item_of(self, path: Path) -> str | None:
         """Return the item a tracked file is, ``<kind>/<name>``; a sweep's is its study."""
-        if path.name.endswith(_SWEEP_SUFFIX) and path.parent == self.root / SWEEPS_FOLDER:
+        if self.is_sweep(path):
             return f"study/{path.name.removesuffix(_SWEEP_SUFFIX)}"
         for kind in ITEM_KINDS:
             if path.parent == self.root / FOLDERS[kind] and path.suffix == ".yaml":
@@ -318,11 +333,21 @@ class History:
     ) -> tuple[str, str | None, str | None]:
         given = values.get("item")
         item = given if isinstance(given, str) and _is_item(given) else None
-        field_path = values.get("field")
+        # A suite's write names its field `field`; the frame's reset names it `path`.
+        field_path = values.get("field", values.get("path"))
         if isinstance(field_path, str) and field_path in FIELDS and item is not None:
             return f"{label_of(field_path)} of {_words(item)}", item, field_path
-        made = [self.item_of(path) for path, (was, now) in files.items() if was is None]
-        gone = [self.item_of(path) for path, (was, now) in files.items() if now is None]
+        # A sweep's file made or gone is a change of its study, which stays.
+        made = [
+            self.item_of(path)
+            for path, (was, now) in files.items()
+            if was is None and not self.is_sweep(path)
+        ]
+        gone = [
+            self.item_of(path)
+            for path, (was, now) in files.items()
+            if now is None and not self.is_sweep(path)
+        ]
         made_items = [each for each in made if each is not None]
         gone_items = [each for each in gone if each is not None]
         if (
@@ -403,12 +428,23 @@ class History:
 
     def _apply(self, opened: Opened, step: Step, context: Context | None, *, back: bool) -> None:
         # ``back`` sets each value to the one before the step, else to the one after it.
-        keys = self._keys()
+        verb = "undone" if back else "redone"
+        try:
+            keys = self._keys()
+        except (OSError, yaml.YAMLError):
+            self._emptied(context)
+            raise InvalidValueError(
+                f"{PROJECT_FILENAME} cannot be read, so this edit is not {verb}. The history is "
+                "cleared."
+            ) from None
         self._check(step, keys, context, back=back)
+        # A study whose sweep file goes stays: only an item's own file removes it.
         removed = [
             item
             for path, pair in step.files.items()
-            if _wanted(pair, back) is None and (item := self.item_of(path)) is not None
+            if _wanted(pair, back) is None
+            and not self.is_sweep(path)
+            and (item := self.item_of(path)) is not None
         ]
         queue = opened.queues_for(self.root)
         with LOCK:
@@ -420,6 +456,25 @@ class History:
                 f"{str(busy[0]).partition('/')[2]} is being built. Wait for the build to end, or "
                 f"cancel it, before you {'undo' if back else 'redo'} this."
             )
+        try:
+            self._set(opened, queue, step, keys, removed, back=back)
+        except BaseException:
+            # Set partway, the files match neither side of any step: the history is emptied,
+            # and the recording around this undo keeps nothing of it.
+            self.turns += 1
+            self._emptied(context)
+            raise
+
+    def _set(
+        self,
+        opened: Opened,
+        queue: Queue,
+        step: Step,
+        keys: dict[str, object],
+        removed: list[str],
+        *,
+        back: bool,
+    ) -> None:
         for path, pair in step.files.items():
             target = _wanted(pair, back)
             if isinstance(target, bytes):

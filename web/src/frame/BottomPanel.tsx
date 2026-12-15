@@ -601,8 +601,10 @@ function Changes() {
   );
 }
 
-/** Reset a changed value to its default or its model's, asking first where the setting says so. */
-// A reset asks nothing: Ctrl+Z brings the value back (WB-107). A refusal is said in a notice.
+/**
+ * Reset a changed value to its default or its model's at once: Ctrl+Z brings the value back (WB-107). A refusal is
+ * said in a notice.
+ */
 const reset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]): void =>
   void store.write("reset", { item, path: change.path }).catch((error: unknown) => {
     if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
