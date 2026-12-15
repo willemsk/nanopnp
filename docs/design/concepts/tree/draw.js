@@ -139,8 +139,10 @@
     const w = T.window_nm;
     const xr = both ? [-w[1], w[1]] : [w[0], w[1]];
     const note = (x, anchor, text) => ({ x, xanchor: anchor, y: w[3], yanchor: "top", text, showarrow: false, font: { size: 12 }, bgcolor: t.bg, borderpad: 2 });
+    // A run's name heads its map where the board asks (`runLabel`); a reflected run's mirror says so (`reflectNote`).
     const annotations = o.mirrored ? [note(-0.3, "right", "ASP neutral"), note(0.3, "left", "charged")]
-      : o.reflect ? [note(-0.3, "right", "reflected"), note(0.3, "left", o.label || T.runs.first.label)] : [];
+      : o.reflect ? [note(-0.3, "right", o.reflectNote || "reflected"), note(0.3, "left", o.label || T.runs.first.label)]
+      : o.runLabel ? [note(w[0] + 0.3, "left", o.runLabel)] : [];
     Plotly.newPlot(el, traces, plotlyBase(t, {
       xaxis: axis(t, "r (nm)", { range: xr, constrain: "domain" }),
       yaxis: axis(t, "z (nm)", { range: [w[2], w[3]], scaleanchor: "x", scaleratio: 1, constrain: "domain" }),
@@ -219,13 +221,13 @@
       for (let k = 0; k < steps; k++) { const p = base + 2 * k; I.push(p, p + 1); J.push(p + 1, p + 3); K.push(p + 2, p + 2); }
     }
     const traces = [face(0, true), face(sweep, false),
-      { type: "mesh3d", x: X, y: Y, z: Z, i: I, j: J, k: K, color: dark() ? "#9aa0ab" : "#b9bec8", opacity: 0.5, flatshading: true, hoverinfo: "skip",
+      { type: "mesh3d", x: X, y: Y, z: Z, i: I, j: J, k: K, color: dark() ? "#9aa0ab" : "#b9bec8", opacity: o.shellOpacity || 0.5, flatshading: true, hoverinfo: "skip",
         lighting: { ambient: 0.75, diffuse: 0.5 } }];
     const sceneAxis = (title) => ({ title: { text: title }, color: t.ink, gridcolor: t.line, backgroundcolor: t.bg, showbackground: false });
     Plotly.newPlot(el, traces, plotlyBase(t, {
       margin: { l: 0, r: 0, t: 0, b: 0 },
       scene: { xaxis: sceneAxis("x"), yaxis: sceneAxis("y"), zaxis: sceneAxis("z (nm)"), aspectmode: "data",
-        camera: { eye: { x: 1.4, y: -1.4, z: 0.3 } } },
+        camera: { eye: o.eye || { x: 1.4, y: -1.4, z: 0.3 } } },
     }), config());
   }
 

@@ -167,10 +167,15 @@ const plugin: Plugin = {
       title: (context) => context.subject.title ?? "Data",
       mount: (element, context) => mountPick(element, context, workbench),
     });
-    // The names of the tree's nodes title their views: read now, and again on each of the tree's topics.
-    const reread = (): void => void workbench.server.read<ReadTree>("tree").then(remember, () => undefined);
-    for (const topic of TOPICS) workbench.server.on(topic, reread);
-    reread();
+    // The names of the tree's nodes title their views: read once a project is open, and again on each of the
+    // tree's topics.
+    const reread = async (): Promise<void> => {
+      const project = await workbench.server.read<{ root: string | null }>("frame/project");
+      if (project.root) remember(await workbench.server.read<ReadTree>("tree"));
+    };
+    const quietly = (): void => void reread().catch(() => undefined);
+    for (const topic of [...TOPICS, "frame:project"]) workbench.server.on(topic, quietly);
+    quietly();
     const listed = await workbench.server.read<Listed[]>("tools");
     for (const tool of listed) {
       const noun = tool.id.slice(NAME.length + 1);

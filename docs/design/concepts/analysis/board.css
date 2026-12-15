@@ -19,3 +19,25 @@
 .pair > section > h2 small { font-weight: 400; color: var(--muted); margin-left: 6px; }
 .inner { display: grid; min-height: 0; flex: 1; }
 .body { grid-template-columns: 66px 1fr; }
+
+/* The frame as built: the suite bar 52 px of icons alone, numbers in the UI font, a tree's guide lines. */
+.body { grid-template-columns: 52px 1fr; }
+.activity .suite { width: 44px; font-size: 0; padding: 7px 0; }
+.activity .suite b { margin: 0 auto; }
+.num, table.t td.v { font-family: var(--font-ui); }
+.node[style*="--d"] {
+  background-image: repeating-linear-gradient(to right, var(--tree-guide, var(--line)) 0 1px, transparent 1px 16px);
+  background-size: calc(var(--d) * 16px) 100%;
+  background-position: 12px 0;
+  background-repeat: no-repeat;
+}
+.node.sel[style*="--d"] { background-color: var(--sel); }
+/* A row's reset, as the built form draws it beside a value set away from its default. */
+.reset { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; color: var(--muted); border-radius: var(--radius, 4px); flex: none; }
+.field.resets { grid-template-columns: 112px 1fr 24px; }
+.field .u { color: var(--muted); font-size: 12.5px; }
+.field.unit { grid-template-columns: 112px 1fr auto; }
+.box { text-overflow: ellipsis; }
+.sym { text-transform: none; }
+.node .lab { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.btn { white-space: nowrap; }
