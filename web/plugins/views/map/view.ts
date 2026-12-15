@@ -7,7 +7,7 @@
 import type { Hovered, Marks, MarkWrites } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
+import { choosers, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
 import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
@@ -289,6 +289,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const { body, top, bottom } = frame(element, "map");
   const line = readout();
   bottom.append(line.element);
+  const chooser = choosers((name, values) => workbench.server.write(name, values), line.set, reasonOf);
   const root = document.createElement("div");
   root.className = "np-map";
   root.tabIndex = 0;
@@ -574,7 +575,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     );
     tools = strip("Map tools", listed);
     tools.enable(!blank);
-    top.replaceChildren(tools.element);
+    top.replaceChildren(tools.element, chooser.element);
   };
 
   // Each write carries the marks' context, such as the project and the model the map shows.
@@ -1653,6 +1654,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const windowBefore = scene?.head.window_nm;
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
+      chooser.draw(found.head.choosers);
       blank = found.head.layers.length === 0;
       empty.hidden = !blank;
       empty.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";

@@ -412,3 +412,68 @@ export function frame(
   element.replaceChildren(top, body, bottom);
   return { body, top, bottom };
 }
+
+/** A choice the strip draws, as a scene gives it: a choice made is sent to `write` as `context` with `key` set. */
+export interface Choosing {
+  id: string;
+  label: string;
+  value: string;
+  choices: { value: string; label: string }[];
+  write: string;
+  context: Record<string, unknown>;
+  key: string;
+}
+
+/**
+ * The strip's choosers (WB-114, WB-117): a labelled list per choice the scene gives, drawn again only where the
+ * choices changed, the focus kept on the list it was on. A choice made is sent with `send`; a refusal is said by
+ * `say`, and the list shows the scene's value again.
+ */
+export function choosers(
+  send: (write: string, values: Record<string, unknown>) => Promise<unknown>,
+  say: (text: string) => void,
+  reasonOf: (error: unknown) => string,
+): { element: HTMLElement; draw(list: Choosing[] | undefined): void } {
+  const element = document.createElement("div");
+  element.className = "np-views-choosers";
+  let drawn = "";
+  return {
+    element,
+    draw(list) {
+      const given = list ?? [];
+      const key = JSON.stringify(given);
+      if (key === drawn) return;
+      drawn = key;
+      const focused = (document.activeElement as HTMLElement | null)?.dataset.chooser;
+      const parts = given.map((choosing) => {
+        const label = document.createElement("label");
+        label.className = "np-views-chooser";
+        const words = document.createElement("span");
+        words.textContent = choosing.label;
+        const select = document.createElement("select");
+        select.dataset.chooser = choosing.id;
+        for (const choice of choosing.choices) {
+          const option = document.createElement("option");
+          option.value = choice.value;
+          option.textContent = choice.label;
+          option.title = choice.label;
+          select.append(option);
+        }
+        select.value = choosing.value;
+        select.title = choosing.choices.find((choice) => choice.value === choosing.value)?.label ?? "";
+        select.addEventListener("change", () => {
+          const chosen = select.value;
+          send(choosing.write, { ...choosing.context, [choosing.key]: chosen }).catch((error: unknown) => {
+            say(`Refused: ${reasonOf(error)}`);
+            select.value = choosing.value;
+          });
+        });
+        label.append(words, select);
+        return label;
+      });
+      element.replaceChildren(...parts);
+      element.hidden = parts.length === 0;
+      if (focused !== undefined) element.querySelector<HTMLElement>(`[data-chooser="${focused}"]`)?.focus();
+    },
+  };
+}

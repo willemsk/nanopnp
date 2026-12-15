@@ -643,6 +643,65 @@ def test_ver112_g_the_scrubber_moves_the_point_a_sweeps_map_draws_with_no_file_c
         bench.side.scrub(bench.context(), bench.root, group, len(bench.points()))
 
 
+def _chooser(head: dict[str, Any], ident: str) -> dict[str, Any]:
+    return next(each for each in head["choosers"] if each["id"] == ident)
+
+
+def test_ver112_l_a_maps_strip_chooses_its_data_as_data_lists_it_and_the_form_names_the_same(
+    bench: Bench,
+) -> None:
+    # A chooser listing other entries than Data, or a choice the form does not follow, draws a
+    # run the user did not pick.
+    drawn = bench.side.map(bench.context(), "potential")
+    data = _chooser(drawn.head, "data")
+    values = [choice["value"] for choice in data["choices"]]
+    point = f"run/{bench.points()[0]}"
+    assert data["value"] == "shown" and values[0] == "shown"
+    assert point in values and "tube-bias" in values
+    step = bench.written(lambda c: bench.side.choose(c, bench.root, "potential", point))
+    group = next(g for g in bench.results().plot_groups if g.id == "potential")
+    entry = next(n for n in bench.results().data if n.id == group.data)
+    assert step is not None and isinstance(entry, RunNode) and entry.run == bench.points()[0]
+    redrawn = bench.side.map(bench.context(), "potential")
+    form = bench.side.pane(bench.context(), "analysis/groups:map/potential", "analysis:group")
+    fields = {f["id"]: f for s in form["sections"] for f in s["fields"]}
+    assert _chooser(redrawn.head, "data")["value"] == group.data == fields["data"]["value"]
+    expected = _nodal(bench.side.fields(bench.project, bench.project.root / bench.points()[0]))[1]
+    assert np.array_equal(
+        np.asarray(redrawn.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
+    )
+
+
+def test_ver112_g_the_scrubber_stands_in_the_strip_and_the_form_each_moving_the_one_point(
+    bench: Bench,
+) -> None:
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    assert isinstance(answer, dict)
+    item = answer["select"]
+    group = item.rpartition("/")[2]
+    before = bench.file.read_bytes()
+    step = bench.written(
+        lambda c: bench.side.set(c, bench.root, item, "analysis:group", field="point", value="1")
+    )
+    head = bench.side.map(bench.context(), group).head
+    form = bench.side.pane(bench.context(), item, "analysis:group")
+    fields = {f["id"]: f for s in form["sections"] for f in s["fields"]}
+    assert step is None and bench.file.read_bytes() == before
+    assert _chooser(head, "point")["value"] == fields["point"]["value"] == "1"
+    scrub = _chooser(head, "point")
+    assert scrub["write"] == "analysis/scrub" and scrub["context"]["group"] == group
+
+
+def test_ver112_l_two_runs_choose_their_view_in_the_strip(bench: Bench) -> None:
+    _compared(bench, "difference")
+    head = bench.side.map(bench.context(), "tube-bias").head
+    view = _chooser(head, "view")
+    assert view["value"] == "difference"
+    assert [c["value"] for c in view["choices"]] == ["mirrored", "side_by_side", "difference"]
+    bench.side.set(bench.context(), **view["context"], **{view["key"]: "mirrored"})
+    assert next(g for g in bench.results().plot_groups if g.id == "tube-bias").view == "mirrored"
+
+
 # -- (h) each write of the tree undone and redone byte for byte ------------------------------
 
 
@@ -695,6 +754,10 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         lambda b: _set(
             b, f"analysis/data:{b.sweep().id}", "data", field="label", value="The bias swept"
         ),
+    ),
+    "data chosen in its strip": (
+        None,
+        lambda b: lambda c: b.side.choose(c, b.root, "potential", f"run/{b.points()[0]}"),
     ),
     "shown run set": (None, lambda b: lambda c: b.side.show(c, b.root, run=b.points()[1])),
     "follow newest": (

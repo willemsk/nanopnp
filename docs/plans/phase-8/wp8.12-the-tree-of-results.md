@@ -275,6 +275,17 @@ reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 > renamed `quantities`. The frame mounts each as `views:table` through `workspace.embed`, outside the dock. A row
 > edits no r or z: REV-8.12-2.
 
+> **Outcome — two runs, a revolution, a point graph and the strip's choices.** `map` draws a comparison
+> as its group's `view` says, through the reads `pair` (mirrored, `scenes.mirrored`; or one `side`, each
+> run's own map on one bar through `scenes.field`'s `others`) and `difference` (`scenes.difference`, a
+> grid); a side by side group's tree node says `draws: side_by_side`, and the plugin opens two linked
+> maps. `revolved` serves `scenes.revolved`, written here for item 9's view. `point` reads a field at the
+> probes, else a definition through `ProjectResults.values`, drawn by `gui/web/analysis.py:point_chart`.
+> The write `scrub` holds a map's sweep point per project folder and group and names `analysis:scrub`;
+> `choose` sets a group's data from its strip, a run the file lacks becoming an entry in that step.
+> A scene's `choosers`, drawn by `views/chrome.ts:choosers` in the map's and the plot's strips, list
+> the data, the sweep's point and the two runs' view; the group's form offers the point and the view.
+
 **Item 9.** `scenes.py:revolved` returns `Arrays`: `faces.points`, `faces.triangles`, `faces.values`,
 `shell.points`, `shell.triangles`, and the bar as `field`'s. `web/plugins/views/revolved/view.ts`, after
 `map/view.ts`: a drag or the arrows turn it, + and − zoom, 0 fits; `probe()` gives `frames`, P3's count.
