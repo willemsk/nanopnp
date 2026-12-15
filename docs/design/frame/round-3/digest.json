@@ -1,0 +1,397 @@
+{
+ "title": "WP8.22 undo and redo",
+ "lede": "The workbench gains undo and redo. Ctrl+Z takes back your last edit and Ctrl+Shift+Z puts it back, from the keyboard, a new Edit menu and the command palette; the menu names the step, and a notice says what was undone, with Show. A value's Reset and the other actions an undo takes back no longer ask first. The screens here were taken over the charged test tube after typing 301.25 K as Physics' temperature, which lies outside the 298.15 K the electrolyte was fitted at, so its study shows a cross until the edit is undone. One card judges the whole screen; eight judge one change each, the title bar beside the same part from the frame's second round. Write a note first if you have one, then mark each card.",
+ "round": 3,
+ "label": "Round 3, undo and redo",
+ "earlier": {
+  "render": "docs/design/frame/round-2/shots",
+  "label": "The frame's second round"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-*-light"
+  ],
+  "why": "Dark is not this round's question, except for the open menu's edge: each dark screen was measured for contrast. The other light screens changed only by gaining the Edit menu in the title bar, which its own card judges; the suites' Undo and Redo buttons in Meso's outline sit below the fold of its form and run the same history as the menu.",
+  "members": [
+   "frame-changes-dark",
+   "frame-changes-table-dark",
+   "frame-changes-table-light",
+   "frame-drawer-900-dark",
+   "frame-drawer-900-light",
+   "frame-edit-staged-dark",
+   "frame-ensemble-dark",
+   "frame-ensemble-light",
+   "frame-export-dark",
+   "frame-export-light",
+   "frame-exposed-dark",
+   "frame-exposed-light",
+   "frame-file-dialog-dark",
+   "frame-file-dialog-light",
+   "frame-focus-1280-dark",
+   "frame-frame-1280-dark",
+   "frame-help-dark",
+   "frame-help-glossary-dark",
+   "frame-help-glossary-light",
+   "frame-help-light",
+   "frame-import-case-dark",
+   "frame-import-case-light",
+   "frame-layout-a-dark",
+   "frame-log-dark",
+   "frame-log-light",
+   "frame-new-from-case-dark",
+   "frame-new-from-case-light",
+   "frame-new-project-dark",
+   "frame-new-project-light",
+   "frame-new-study-dark",
+   "frame-new-study-light",
+   "frame-not-moved-dark",
+   "frame-not-moved-light",
+   "frame-notice-dark",
+   "frame-notice-light",
+   "frame-open-project-dark",
+   "frame-open-project-light",
+   "frame-palette-dark",
+   "frame-palette-query-dark",
+   "frame-palette-query-light",
+   "frame-pqr-dark",
+   "frame-pqr-light",
+   "frame-prepare-blocked-dark",
+   "frame-prepare-blocked-light",
+   "frame-prepare-dark",
+   "frame-prepare-estimated-dark",
+   "frame-prepare-estimated-light",
+   "frame-prepare-light",
+   "frame-problems-dark",
+   "frame-problems-light",
+   "frame-protonation-2560-dark",
+   "frame-protonation-2560-light",
+   "frame-protonation-dark",
+   "frame-protonation-light",
+   "frame-protonation-picked-dark",
+   "frame-protonation-picked-light",
+   "frame-queue-dark",
+   "frame-queue-light",
+   "frame-quit-dark",
+   "frame-quit-light",
+   "frame-rail-folded-dark",
+   "frame-rail-folded-light",
+   "frame-reset-layout-dark",
+   "frame-reset-layout-light",
+   "frame-settings-dark",
+   "frame-settings-keys-dark",
+   "frame-settings-light",
+   "frame-stack-700-dark",
+   "frame-stack-700-light",
+   "frame-start-dark",
+   "frame-start-first-dark",
+   "frame-start-first-light",
+   "frame-start-light",
+   "frame-uncharged-dark",
+   "frame-undone-dark",
+   "frame-view-clipped-dark",
+   "frame-view-clipped-light",
+   "frame-view-dark",
+   "frame-view-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "feel-undone",
+   "kind": "feel",
+   "shot": "frame-undone-light",
+   "title": "The workbench after an undo",
+   "question": "With the Edit menu in the title bar and the notice at the lower right, does the screen still read calmly as a whole?",
+   "hint": "The temperature typed was just undone, so the study's cross and the problem are gone. Judge the frame, not the stand-in plot.",
+   "stands_for": [
+    "frame-layout-a-light",
+    "frame-frame-1280-light",
+    "frame-focus-1280-light",
+    "frame-uncharged-light"
+   ],
+   "record": "D5, D6; WB-107; RUL-P8.4-3, RUL-8.22-3; ledger 3-18.",
+   "file": "shots/frame-undone-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-focus-1280-light",
+    "frame-frame-1280-light",
+    "frame-uncharged-light",
+    "frame-undone-light"
+   ]
+  },
+  {
+   "id": "title-bar",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    0,
+    0,
+    520,
+    40
+   ],
+   "before": {
+    "shot": "frame-layout-a-light",
+    "region": [
+     0,
+     0,
+     520,
+     40
+    ],
+    "crop": [
+     0,
+     0,
+     532,
+     52
+    ],
+    "file": "cards/title-bar-before.png"
+   },
+   "title": "The title bar's menus",
+   "question": "An Edit menu now sits between File and View: is that where you would look for undo and redo?",
+   "record": "D5; WB-107; RUL-P8.4-3.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    0,
+    532,
+    52
+   ],
+   "after": "cards/title-bar-after.png",
+   "where": "cards/title-bar-where.png",
+   "members": [
+    "frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "edit-menu",
+   "kind": "detail",
+   "shot": "frame-edit-menu-light",
+   "region": [
+    52,
+    40,
+    510,
+    305
+   ],
+   "title": "The Edit menu",
+   "question": "The Edit menu names the edit that Undo would take back, with its keys: can you tell from it what will change?",
+   "hint": "Redo is greyed because nothing has been undone yet. The step names the value and its model, not the 301.25 K typed; that temperature is why the study in the tree shows a cross.",
+   "record": "D5, D6; WB-107; RUL-P8.4-3, RUL-8.22-3.",
+   "file": "shots/frame-edit-menu-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    28,
+    534,
+    329
+   ],
+   "after": "cards/edit-menu-after.png",
+   "where": "cards/edit-menu-where.png",
+   "members": [
+    "frame-edit-menu-light"
+   ]
+  },
+  {
+   "id": "menu-edge-dark",
+   "kind": "detail",
+   "shot": "frame-edit-menu-dark",
+   "region": [
+    80,
+    2,
+    240,
+    34
+   ],
+   "title": "The open menu's button, dark",
+   "question": "In the dark theme, the open menu's button now draws a visible edge: can you tell at once which menu is open?",
+   "hint": "The edge was too faint to see before, in both themes.",
+   "record": "Commit 7a2a5e0; QR-16; K2 on the edit-menu state; WB-107.",
+   "file": "shots/frame-edit-menu-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    68,
+    0,
+    264,
+    48
+   ],
+   "after": "cards/menu-edge-dark-after.png",
+   "where": "cards/menu-edge-dark-where.png",
+   "members": [
+    "frame-edit-menu-dark"
+   ]
+  },
+  {
+   "id": "undone-notice",
+   "kind": "detail",
+   "shot": "frame-undone-light",
+   "region": [
+    990,
+    800,
+    445,
+    62
+   ],
+   "title": "The notice after an undo",
+   "question": "After an undo, this notice says what was undone, and Show takes you to it: is it easy to notice without getting in the way?",
+   "hint": "Nothing moves by itself: the undo may reach another suite, and Show opens the model and its field there. The log keeps a line as well. The model's name breaks across two lines at its hyphen, as it does in the tree.",
+   "record": "D6; RUL-8.22-3; WB-107.",
+   "file": "shots/frame-undone-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    978,
+    788,
+    462,
+    86
+   ],
+   "after": "cards/undone-notice-after.png",
+   "where": "cards/undone-notice-where.png",
+   "members": [
+    "frame-undone-light"
+   ]
+  },
+  {
+   "id": "palette-edit",
+   "kind": "detail",
+   "shot": "frame-palette-light",
+   "region": [
+    450,
+    364,
+    540,
+    68
+   ],
+   "title": "Undo and Redo in the palette",
+   "question": "The palette lists Undo and Redo under Edit, Redo first because its lists are alphabetical: would you rather Undo came first?",
+   "hint": "Both are greyed because nothing has been edited in this window yet.",
+   "record": "D5; WB-107; RUL-P8.4-3.",
+   "pad": 6,
+   "file": "shots/frame-palette-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    444,
+    358,
+    552,
+    80
+   ],
+   "after": "cards/palette-edit-after.png",
+   "where": "cards/palette-edit-where.png",
+   "members": [
+    "frame-palette-light"
+   ]
+  },
+  {
+   "id": "guard-setting",
+   "kind": "detail",
+   "shot": "frame-settings-keys-light",
+   "region": [
+    505,
+    156,
+    680,
+    58
+   ],
+   "title": "The setting that asks first",
+   "question": "Reset no longer asks first, as Ctrl+Z takes it back, but the setting is still called Ask before resetting or quitting: does that name still fit?",
+   "hint": "Its description now names what still asks: Reset layout, Cancel all, Quit and a plugin's own questions.",
+   "record": "D7; RUL-8.22-2; RUL-8.20-1; ledger 3-20.",
+   "pad": 6,
+   "file": "shots/frame-settings-keys-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    499,
+    150,
+    692,
+    70
+   ],
+   "after": "cards/guard-setting-after.png",
+   "where": "cards/guard-setting-where.png",
+   "members": [
+    "frame-settings-keys-light"
+   ]
+  },
+  {
+   "id": "reset-at-once",
+   "kind": "detail",
+   "shot": "frame-changes-light",
+   "region": [
+    52,
+    690,
+    500,
+    200
+   ],
+   "title": "Reset in the changed values",
+   "question": "Each Reset arrow here, and in the form, now acts at once and Ctrl+Z takes it back: are you content to lose the question it asked?",
+   "hint": "Stop exposing, Remove variable and Remove axis lost their question in the same way; deleting a model still asks.",
+   "record": "D7; RUL-8.22-2; ledger 3-20.",
+   "file": "shots/frame-changes-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    678,
+    524,
+    222
+   ],
+   "after": "cards/reset-at-once-after.png",
+   "where": "cards/reset-at-once-where.png",
+   "members": [
+    "frame-changes-light"
+   ]
+  },
+  {
+   "id": "discard-staged",
+   "kind": "detail",
+   "shot": "frame-edit-staged-light",
+   "region": [
+    252,
+    420,
+    215,
+    98
+   ],
+   "title": "A staged charge edit",
+   "question": "The cross beside a staged charge edit now removes it at once, and Ctrl+Z puts it back: is that clear enough without asking first?",
+   "hint": "The staged edits are not saved yet, but undo still keeps them.",
+   "record": "D3, D7; RUL-8.22-1, RUL-8.22-2.",
+   "file": "shots/frame-edit-staged-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    240,
+    408,
+    239,
+    122
+   ],
+   "after": "cards/discard-staged-after.png",
+   "where": "cards/discard-staged-where.png",
+   "members": [
+    "frame-edit-staged-light"
+   ]
+  }
+ ],
+ "total": 90
+}
