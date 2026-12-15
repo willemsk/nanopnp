@@ -22,6 +22,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Text
 from nanopnp.gui.workbench.suites import SIDES
 
@@ -281,8 +282,10 @@ def install(
         recording = None if history is None else history.recording(context, values)
         answer = await run_in_threadpool(_call, "writes", plugin, name, context, values, recording)
         kept = recording is not None and recording.kept is not None
-        # A write refused after it wrote is still a step: its topics are sent with it.
-        if (answer.status_code == 200 or kept) and context.topics:
+        # A write refused after it wrote is still a step, and an undo refused after it emptied
+        # the history changed it: the topics of either are sent with it.
+        changed = kept or HISTORY_TOPIC in context.topics
+        if (answer.status_code == 200 or changed) and context.topics:
             events.publish(context.topics)
         return answer
 
