@@ -1,26 +1,26 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14 and 15 December; WP8.01 to WP8.11 and WP8.20 delivered and
-merged; the audit folded in on 13 December; WP8.21 delivered, reviewed, merged and tagged (the open series' next alpha); WP8.22
-delivered, reviewed, merged and tagged (the open series' next alpha).** Navigation;
-`SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
-word target is in the *Handoff Rules* of [the streams' page](../current.md).
+**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14 and 15 December; WP8.01 to WP8.11 and WP8.20 to
+WP8.22 delivered, merged and tagged; the audit folded in on 13 December; WP8.12 planned on 15 December.**
+Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
+(§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Undo and redo are merged: Ctrl+Z takes back the last edit, Ctrl+Shift+Z puts it back, and a new
-Edit menu names the step. Next is the results tree, the place where a project's runs and their comparisons are
-browsed, renamed and kept. This step is only its plan: a written account of what the tree shows, how an edit to it
-is made, and how the tests will prove it, for you to read before any building starts.
+**What changes.** The next step is planned: the tree of results. Analysis becomes the last suite of the new
+workbench. A tree of data, definitions, probes and cuts, quantities and plot groups stands where the project tree
+stands, and its plots open beside it: maps with their layers, lines along cuts, plots against a swept value, two
+runs compared, a sweep stepped through on one scale, and a 3D revolution. The step opens with your design round:
+as you ruled, three whole layouts of Analysis to try on a solved project.
 
-**Cost.** The plan is one session of about two agent hours and one touch of yours, its merge. Building comes after.
+**Cost.** One step, as you ruled: about five sessions, 36 to 44 agent hours, and about seven times you act. It is
+the phase's largest step.
 
-**What could go wrong.** A plan that leaves a question open would be settled by the builder, not by you; the plan
-therefore lists each choice and its recommendation, and a review reads it before you do. The tree's edits will be
-undoable at once, since the history already records every write.
+**What could go wrong.** A fault late in so large a pull request delays all of it. Two of the three layouts are
+thrown away, and choosing one that departs from the frame reopens that ruling for Analysis.
 
-**Your call.** None yet; the plan will put its questions to you. *Recommendation:* read the plan's pull request when
-it opens.
+**Your call.** Will you merge the plan's pull request? *Recommendation:* merge: its review is fixed, and your answer
+on undo is recorded.
 
 ## Position
 
@@ -37,13 +37,14 @@ it opens.
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **WP8.21's record:** [WP8.21, the shared views' second pass](wp8.21-the-shared-views-second-pass.md)
-  ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)): items 1 to 14
-  done, REV-8.06-2 and REV-8.07-1 fixed, the digest's marks acted on ([the record](../../design/reviews/2026-12-14-views.md)),
-  REV-8.21-1 and REV-8.21-2 deferred to WP8.16.
 - **WP8.22's record:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
-  ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)): items 1 to 10 done, VER-111
-  new, the ledger's 3-18 and 3-20 fixed, the measures in [the audit's record](../../design/audit/wp8.22.json), the
-  digest's nine cards kept ([the record](../../design/reviews/2026-12-15-frame.md)).
-- **Next:** `/np-plan wp 8.12`, the results tree, once WP8.22's pull request merges.
-- **Waiting on the author:** the merge of WP8.22's pull request, once CI passes.
+  ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)): VER-111 new, the digest's
+  nine cards kept ([the record](../../design/reviews/2026-12-15-frame.md)).
+- **WP8.12's plan:** [WP8.12, the tree of results](wp8.12-the-tree-of-results.md)
+  ([RUL-8.12-1 to RUL-8.12-3](../../../specification/history/wp8.12-the-tree-of-results.md)): one package of
+  fourteen items, its design round on three whole layouts, VER-112 new. It builds on
+  [WP8.11](wp8.11-the-results-file.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
+  [WP8.22](wp8.22-undo-and-redo.md), all merged.
+- **Next:** `/np-implement wp 8.12` once the plan's pull request merges; its review is fixed, and moving a probe or
+  a cut and setting the shown run are steps of the history (RUL-8.12-3).
+- **Waiting on the author:** the merge of WP8.12's plan.
