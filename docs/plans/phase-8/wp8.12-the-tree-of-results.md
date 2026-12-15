@@ -230,6 +230,14 @@ the bias and the quantities in four areas; `bar`, *Data* chosen in `analysis:pic
 > and the cut's axis in `cut_chart` are built here, ahead of item 8. The writes `picked` (a point clicked on a
 > `global` plot) and `arrange` (the grouping, held, no step) join the plan's list.
 
+> **Outcome — the layouts and what trying them found.** A tree's registration takes `layOut()`, which the frame runs
+> in place of the tools' default views wherever the suite's arrangement is empty; `app:toggle-rail` and
+> `app:toggle-properties` take `{folded, px}`. The page's query `layout` gives the plugin's: `tiles` a 160 px tree, the
+> properties folded and four areas two by two (map, line; quantities, global); `bar` the view `analysis:pick` shrunk
+> above a map and a line, the tree kept whole. The reads `values` and `picks` serve them. Two views of one run read at
+> once crashed the server in NGSolve, so `ProjectResults.fields` writes under one lock (knowledge, 8.1.7). A suite drawn
+> as its own tree no longer shows a project item selected elsewhere, and a map's form offers `potential` by its name.
+
 **Item 5, the boards.** `analysis.states.json`, after `study.states.json`: each layout at 1440 × 900 and
 2560 × 1440, light and dark, and both groupings. Drawn boards: the revolution; the scrubber; mirrored, side by side
 and difference; a run's deviations on its node and in its form; Wireframe B whole, its parts of WP8.24, WP8.25 and
@@ -273,7 +281,7 @@ published.
 - [x] 2. The seam: `workbench-api.d.ts`, `web/src/frame/`, `web/src/platform/`, `scenes.py`, `plot/view.ts`,
   `docs/guide/plugins.md` (D4, D11); done when `uv run just web`, `tests/tier1/test_gui_frame.py` and
   `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
-- [ ] 3. The first cut: `suites/analysis.py`, `SIDES`, `web/plugins/analysis/` (D1, D3 to D8); done when
+- [x] 3. The first cut: `suites/analysis.py`, `SIDES`, `web/plugins/analysis/` (D1, D3 to D8); done when
   `tests/tier1/test_gui_analysis_side.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The boards: `.claude/scripts/gui/analysis.states.json`, `.claude/scripts/gui/boards/` (D3); done when the

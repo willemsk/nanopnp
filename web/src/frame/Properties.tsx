@@ -296,11 +296,12 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
   const view = workspace.activeTitle();
   const viewItem = workspace.activeItem();
   const following = hasFields(form);
-  // A node of the shown suite's tree is taken as an item is, with its own label, icon and tool.
-  const node =
-    isNode(selection) && selection !== null && treebox.of(suite).length > 0 ? treebox.node(selection) : undefined;
+  // A node of the shown suite's tree is taken as an item is, with its own label, icon and tool. A suite drawn as its
+  // own tree takes no project item: one selected in another suite is not its.
+  const treed = treebox.of(suite).length > 0;
+  const node = isNode(selection) && selection !== null && treed ? treebox.node(selection) : undefined;
   const [kind, name] = node !== undefined ? [node.icon ?? "", node.label] : (selection?.split("/") ?? []);
-  const listed = name !== undefined && project?.items[kind]?.some((each) => each.name === name);
+  const listed = !treed && name !== undefined && project?.items[kind]?.some((each) => each.name === name);
   const item = node !== undefined || listed ? selection : null;
   const suiteTitle = SUITES.find((each) => each.id === suite)?.title ?? suite;
   let title: ReactNode;
@@ -344,7 +345,7 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
   } else {
     const every = toolbox.of(suite);
     // A served tool's form is an item's: with none selected, the pane says where to find one.
-    const tools = every.filter((each) => each.served === undefined || SUITE_KINDS[suite] === undefined);
+    const tools = every.filter((each) => each.served === undefined || (SUITE_KINDS[suite] === undefined && !treed));
     title = suiteTitle;
     empty = every.length === 0;
     body =
@@ -356,7 +357,11 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
             <ToolSection key={tool.id} tool={tool} titled={tools.length > 1} />
           ))}
           {tools.length < every.length && (
-            <p className="np-Empty">{`Select an item in the project tree to set its ${suiteTitle} values.`}</p>
+            <p className="np-Empty">
+              {treed
+                ? `Select an entry in ${suiteTitle}'s tree to see its values.`
+                : `Select an item in the project tree to set its ${suiteTitle} values.`}
+            </p>
           )}
         </>
       );

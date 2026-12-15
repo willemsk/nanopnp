@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -35,8 +36,9 @@ from nanopnp.io.results import (
     read_results,
     write_results,
 )
-from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows
-from nanopnp.post.fields import field_values, quantity_name
+from nanopnp.io.runs import held_record
+from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows, qoi_rows
+from nanopnp.post.fields import FIELDS_FILENAME, field_values, quantity_name
 from nanopnp.sweep.collect import read_members
 
 Call = Callable[[Context], object]
@@ -227,6 +229,74 @@ def test_ver112_f_a_maps_arrows_are_the_located_reads_scaled_to_one_cell(bench: 
     assert np.allclose(middle, np.stack([found.r_nm[kept], found.z_nm[kept]], axis=1), atol=1e-5)
     assert np.allclose(np.hypot(*shaft.T), cell * size[kept] / size.max(), atol=1e-5)
     assert np.allclose(head, ARROW_HEAD * np.hypot(*shaft.T), atol=1e-5)
+
+
+def test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_a_crash(
+    bench: Bench,
+) -> None:
+    # Two threads restoring a solve in NGSolve at once crash the server's process.
+    bench.side.show(bench.context(), bench.root, run=bench.points()[0])
+    (bench.shown_run() / FIELDS_FILENAME).unlink(missing_ok=True)
+    drawn: dict[str, object] = {}
+    readers = [
+        threading.Thread(
+            target=lambda: drawn.update(map=bench.side.map(bench.context(), "potential"))
+        ),
+        threading.Thread(
+            target=lambda: drawn.update(line=bench.side.line(bench.context(), "axial"))
+        ),
+    ]
+    for reader in readers:
+        reader.start()
+    for reader in readers:
+        reader.join()
+    assert set(drawn) == {"map", "line"}
+    assert (bench.shown_run() / FIELDS_FILENAME).is_file()
+
+
+def test_ver112_f_a_map_groups_form_offers_the_quantity_it_draws(bench: Bench) -> None:
+    # The potential is held as phi_V: a list of keys alone would leave the group's choice empty.
+    form = bench.side.pane(bench.context(), "analysis/groups:map/potential", "analysis:group")
+    assert isinstance(form, dict)
+    field = next(f for s in form["sections"] for f in s["fields"] if f["id"] == "quantity")
+    offered = [choice["value"] for choice in field["choices"]]
+    assert field["value"] == "potential" and "potential" in offered and "phi_V" not in offered
+
+
+def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_order(
+    bench: Bench,
+) -> None:
+    bench.side.act(bench.context(), bench.root, "analysis/quantities:bias_V", "up")
+    order = bench.results().quantities
+    record = held_record(bench.shown_run())
+    assert record is not None and order[-2] == "bias_V"
+    table = bench.side.values(bench.context())
+    assert isinstance(table, dict)
+    expected = [
+        [row["quantity"], row["value"], row["unit"]]
+        for key in order
+        if key in record.quantities
+        for row in qoi_rows({key: record.quantities[key]})
+    ]
+    assert table["rows"] == expected
+    assert table["rows"][0][0] == "current"
+
+
+def test_ver112_f_the_bar_lists_each_run_once_and_marks_the_shown_one(bench: Bench) -> None:
+    picks = bench.side.picks(bench.context())
+    assert isinstance(picks, dict)
+    keys = [run["key"] for group in picks["groups"] for run in group["runs"]]
+    shown = [run["key"] for group in picks["groups"] for run in group["runs"] if run["shown"]]
+    sweep = next(group for group in picks["groups"] if group["title"].startswith("Sweep "))
+    assert len(keys) == len(set(keys)) == 3
+    assert [run["key"] for run in sweep["runs"]] == bench.points()
+    assert shown == [bench.shown_run().relative_to(bench.project.root).as_posix()]
+    bench.side.show(bench.context(), bench.root, run=bench.points()[1])
+    picks = bench.side.picks(bench.context())
+    assert isinstance(picks, dict)
+    assert [r["key"] for g in picks["groups"] for r in g["runs"] if r["shown"]] == [
+        bench.points()[1]
+    ]
 
 
 # -- (g) global plots and a sweep's one scale ------------------------------------------------
