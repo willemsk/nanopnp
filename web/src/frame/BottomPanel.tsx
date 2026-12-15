@@ -196,6 +196,12 @@ const ended = (entry: Entry): boolean => entry.status !== "waiting" && entry.sta
 
 const quietly = (write: Promise<unknown>): void => void write.catch(() => undefined);
 
+/** Show a run's result in Analysis, its folder the shown run; a refusal is said in a notice. */
+const showResult = (run: string): void =>
+  void commands.execute("analysis:show-run", { run }).catch((error: unknown) => {
+    if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
+  });
+
 function QueueActions() {
   const { queue } = useFrame();
   const finished = queue.entries.some(ended);
@@ -275,12 +281,6 @@ function Queue() {
                   plainEntry(entry.label)
                 )}
                 {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
-                {entry.result && (
-                  <span className="np-Muted">
-                    {" "}
-                    — its result in <code>{entry.result}</code>
-                  </span>
-                )}
                 {entry.status === "running" && <Progress entry={entry} />}
               </td>
               <td className="np-Num np-Muted">{entry.time === null ? "" : <time>{time(entry.time)}</time>}</td>
@@ -291,6 +291,16 @@ function Queue() {
                     name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry.label)}`}
                     onPress={() => quietly(store.write("drop", { entry: entry.number }))}
                   />
+                )}
+                {entry.result && (
+                  <Button
+                    className="np-Button np-Quiet"
+                    data-result={entry.number}
+                    aria-label={`Show the result of ${plainEntry(entry.label)} in Analysis`}
+                    onPress={() => showResult(entry.result)}
+                  >
+                    Result
+                  </Button>
                 )}
                 {entry.status === "failed" && entry.again === true && (
                   <Button

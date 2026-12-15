@@ -179,7 +179,8 @@ class EntryView(BaseModel):
     item
         The project item it builds or runs, ``<kind>/<name>``; empty where it names none.
     result
-        A finished run's folder, relative to the project's; empty where it has none.
+        A study's finished run's folder, relative to the project's, which *Result* shows in
+        Analysis; empty where it has none, as a build has none.
     tool
         The tool the entry's line opens under its item, ``<plugin>:<noun>``; empty where the line
         selects the item alone.
@@ -352,7 +353,9 @@ def look(opened: Opened) -> Look:
 
 
 def _result_of(entry: Entry, project: Project | None) -> str:
-    folder = entry.run.directory if entry.run is not None and entry.status == "done" else None
+    # A study's run alone has a result Analysis shows; a build's folder is none.
+    ran = entry.run is not None and entry.status == "done" and entry.study != ""
+    folder = entry.run.directory if ran and entry.run is not None else None
     if folder is None:
         return ""
     if project is not None and folder.is_relative_to(project.root):

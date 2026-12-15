@@ -53,6 +53,8 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
     const held = typeof each.held === "string" ? each.held : undefined;
     const path = typeof each.field === "string" ? each.field : undefined;
     const confirm = typeof each.confirm === "string" ? each.confirm : undefined;
+    const command = typeof each.command === "string" ? each.command : undefined;
+    const args = each.args !== null && typeof each.args === "object" ? (each.args as Raw) : undefined;
     return {
       id,
       label: String(each.label),
@@ -65,7 +67,11 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
         ? async () => {
             await commands.execute("app:show-field", { item, path });
           }
-        : () => write({ action: id }),
+        : command
+          ? async () => {
+              await commands.execute(command, args);
+            }
+          : () => write({ action: id }),
     };
   };
   const field = (each: Raw): Field => {

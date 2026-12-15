@@ -111,6 +111,9 @@ class Action(_Part):
     confirm
         A question the host asks first, in its dialog: the write is sent only where the user
         confirms it.
+    command
+        A command of the workbench, ``<plugin>:<verb>``, the host runs with ``args`` in place of
+        the write, as a link to another suite.
     """
 
     id: str
@@ -120,6 +123,8 @@ class Action(_Part):
     held: str | None = None
     field: str | None = None
     confirm: str | None = None
+    command: str | None = None
+    args: dict[str, str] | None = None
 
 
 class FormNote(_Part):
