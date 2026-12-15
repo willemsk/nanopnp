@@ -2457,13 +2457,13 @@ def _info(ident: str, lines: list[str]) -> FormNote:
     return FormNote(id=ident, tone="info", lines=lines)
 
 
-def _shown(ident: str, label: str, value: str) -> FormField:
+def _shown(ident: str, label: str, value: str, held: str) -> FormField:
     return FormField(
         id=ident,
         label=label,
         kind="text",
         value=value,
-        held="It is read from the run and not set here.",
+        held=held,
     )
 
 
@@ -2806,7 +2806,7 @@ def _definition_form(
     return [
         FormSection(
             fields=[
-                _shown("name", "Name", key),
+                _shown("name", "Name", key, "A definition keeps the name it was added with."),
                 FormField(
                     id="expression",
                     label="Value or expression",
