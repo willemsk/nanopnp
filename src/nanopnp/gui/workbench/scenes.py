@@ -21,7 +21,7 @@ from nanopnp.core.quantities import DISPLAY
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.analysis import dark_palette, map_palette, pore_window
+from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette, pore_window
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
@@ -33,7 +33,7 @@ from nanopnp.plot.data import (
     fluid_outline_nm,
     map_scale,
 )
-from nanopnp.post.fields import field_values, quantity_name, subdivided
+from nanopnp.post.fields import field_values, subdivided
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -755,7 +755,7 @@ def _edges(cells: np.ndarray) -> np.ndarray:
     return found
 
 
-def field(
+def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     fields: SolutionFields,
     quantity: str,
     *,
@@ -765,6 +765,7 @@ def field(
     marks: str = "",
     values: str = "",
     topics: Sequence[str] = (),
+    names: Mapping[str, str] | None = None,
 ) -> Arrays:
     """Return the map of one field: its nodal surface and contours, the fluid's outline, the mesh.
 
@@ -786,6 +787,9 @@ def field(
         The read that lists the map's marks, ``<plugin>/<name>``; none where empty.
     topics
         The topics whose writes make the view read the scene again.
+    names
+        The run's ``physics.names``, which title the field; the catalogue's label where it
+        names none.
     """
     import numpy as np
 
@@ -797,7 +801,7 @@ def field(
     chosen = (colours or {}).get("field", BarColours())
     scale = map_scale(shown, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
-    name = quantity_name(quantity)
+    name = field_title(quantity, names)
     arrays: dict[str, Any] = {
         "field.points": _pairs(np.asarray(points_m, dtype=np.float64)[:, :2] * _NM),
         "field.triangles": np.ascontiguousarray(subdivided(np.asarray(cells)), dtype=np.uint32),

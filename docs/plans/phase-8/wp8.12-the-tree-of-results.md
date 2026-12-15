@@ -222,6 +222,14 @@ two-stroke head a quarter of it. The side's topic is `analysis:results`. The pag
 the bias and the quantities in four areas; `bar`, *Data* chosen in `analysis:pick`, a view docked above the others.
 `grouping` is `kind` or `study`.
 
+> **Outcome — the side's node keys and the tree's answers.** A node is `analysis/<branch>:<key>`, the branches `data`,
+> `definitions`, `marks`, `quantities` and `groups`: a file entry's key is its id; a run or a sweep the file does not
+> name is `run/<folder>` or `sweep/<folder>`, and becomes an entry in the step that shows, compares or plots it; a
+> mark is `probe/<id>` or `cut/<id>`; a group is `<kind>/<id>`, from which the plugin picks its view. A tree's write
+> may answer `{select, tool, suite}`, which shows `suite` first: the empty tree's *Open Study's Runs*. `global_chart`
+> and the cut's axis in `cut_chart` are built here, ahead of item 8. The writes `picked` (a point clicked on a
+> `global` plot) and `arrange` (the grouping, held, no step) join the plan's list.
+
 **Item 5, the boards.** `analysis.states.json`, after `study.states.json`: each layout at 1440 × 900 and
 2560 × 1440, light and dark, and both groupings. Drawn boards: the revolution; the scrubber; mirrored, side by side
 and difference; a run's deviations on its node and in its form; Wireframe B whole, its parts of WP8.24, WP8.25 and

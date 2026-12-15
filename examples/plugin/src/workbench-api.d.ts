@@ -271,7 +271,8 @@ export interface TreeBranch {
  * `{branches: TreeBranch[], empty: Note | null}`, `empty` shown where no branch holds a node; the host reads it
  * again on each of `topics`. A node selected shows its tool's form, read with `item` the node's id, and opens its
  * tool's views for the node; no project item is opened. A write that answers `{select: <node id>}` selects that node,
- * and a node the read no longer lists closes its views.
+ * and `{select: <item>, tool, suite}` shows `suite` and selects that project item and its tool; a node the read no
+ * longer lists closes its views.
  */
 export interface Tree {
   suite: Suite;

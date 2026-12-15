@@ -21,13 +21,18 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
 from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
+    CUTLINE_POINTS,
     MAP_PERCENTILE,
     axial_cuts,
+    cis_referenced_bias_V,
     colour_scale,
     fields_lumen_nm,
     map_scale,
     qoi_rows,
+    radial_cutline,
+    sweep_curves,
 )
+from nanopnp.post.definitions import symbol
 from nanopnp.post.fields import (
     FIELD_ALIASES,
     FIELDS_FILENAME,
@@ -50,12 +55,16 @@ __all__ = [
     "MAP_CELLS",
     "AnalysisModel",
     "FieldMap",
+    "GlobalRun",
+    "GlobalSweep",
     "Positive",
     "RunChoice",
     "cut_chart",
     "dark_palette",
     "difference_map",
     "field_map",
+    "field_title",
+    "global_chart",
     "iv_chart",
     "map_drawing",
     "map_palette",
@@ -73,6 +82,8 @@ answers a pick at once."""
 _KEPT_FIELDS = 4
 
 _MAP_AXES = ("r (nm)", "z (nm)")
+
+_BIAS = "boundary_conditions.bias_V"
 
 
 @dataclass(frozen=True)
@@ -592,39 +603,172 @@ def map_drawing(
     return Plane("model", _MAP_AXES, extent, tuple(layers), notes, point_pick=True)
 
 
+def field_title(quantity: str, names: Mapping[str, str] | None = None) -> str:
+    """Return the name a map or a cut titles a quantity by: the run's ``physics.names`` name.
+
+    ``names`` maps the library's name of a field, as ``phi``, to the model's; a component takes
+    its vector's name with ``_r`` or ``_z``. Where ``names`` gives none, the catalogue's label.
+    """
+    key, component = FIELD_ALIASES.get(quantity, (quantity, None))
+    named = (names or {}).get(symbol(key))
+    if named is None:
+        return quantity_name(quantity)
+    return named if component is None else f"{named}_{'rz'[component]}"
+
+
 def cut_chart(
     runs: tuple[tuple[str, SolutionFields], ...],
     quantity: str,
-    r_nm: float,
+    r_nm: float = 0.0,
     window_nm: Window | None = None,
+    *,
+    axis: Literal["r", "z"] = "r",
+    at_nm: float | None = None,
+    names: Mapping[str, str] | None = None,
 ) -> Chart:
-    """Return the axial cut at ``r_nm``: the quantity along z, a series per run.
+    """Return a cut: the quantity along the line ``axis`` = ``at_nm``, a series per run.
 
-    The cut spans the z every run's domain and ``window_nm`` cover; a point outside a run's
-    domain is a gap.
+    ``axis`` ``r`` is the axial cut at ``r = at_nm`` (``r_nm`` where ``at_nm`` is None) along z,
+    over the z every run's domain and ``window_nm`` cover; ``z`` the radial cut at ``z = at_nm``
+    along r from the axis to the widest run's edge. A point outside a run's domain is a gap. The
+    quantity is titled by ``names``, the first run's ``physics.names``.
     """
+    import numpy as np
+
     unit = field_unit(quantity)
-    z_nm, cuts = axial_cuts(
-        tuple(fields for _, fields in runs), quantity, r_nm=r_nm, window_nm=window_nm
-    )
+    at = r_nm if at_nm is None else at_nm
+    if axis == "r":
+        along, cuts = axial_cuts(
+            tuple(fields for _, fields in runs), quantity, r_nm=at, window_nm=window_nm
+        )
+    else:
+        edge = max(float(np.max(field_values(fields, quantity)[0][:, 0])) for _, fields in runs)
+        along = np.linspace(0.0, edge * 1e9, CUTLINE_POINTS)
+        cuts = tuple(radial_cutline(fields, quantity, z_nm=at, r_nm=along)[1] for _, fields in runs)
     series = []
     for index, ((label, _), values) in enumerate(zip(runs, cuts, strict=True)):
         series.append(
             Series(
                 f"cut-{index}",
                 label,
-                tuple(float(z) for z in z_nm),
+                tuple(float(x) for x in along),
                 tuple(float(v) if math.isfinite(v) else None for v in values),
                 SERIES[index % len(SERIES)],
                 () if index == 0 else (5.0, 3.0),
             )
         )
-    name = quantity_name(quantity)
-    panel = Panel(Axis("z (nm)"), Axis(f"{name} ({unit})" if unit else name))
+    name = field_title(quantity, names)
+    other = "z" if axis == "r" else "r"
+    panel = Panel(Axis(f"{other} (nm)"), Axis(f"{name} ({unit})" if unit else name))
     return Chart(
         (panel,),
         tuple(series),
-        label=f"{name} along z at r = {r_nm:.3g} nm",
+        label=f"{name} along {other} at {axis} = {at:.3g} nm",
+    )
+
+
+@dataclass(frozen=True)
+class GlobalSweep:
+    """A sweep a ``global`` plot draws: its label, its points' dataset rows, and their keys.
+
+    Parameters
+    ----------
+    keys
+        A key per row, in the rows' order, that a point clicked sends; None for none.
+    """
+
+    label: str
+    rows: tuple[Mapping[str, Any], ...]
+    keys: tuple[str | None, ...] = ()
+
+
+@dataclass(frozen=True)
+class GlobalRun:
+    """A study's own run a ``global`` plot marks: its label, recorded quantities and key."""
+
+    label: str
+    quantities: Mapping[str, Any]
+    key: str | None = None
+
+
+def _axis_words(axis: str) -> str:
+    return "bias (V)" if axis == _BIAS else axis.rsplit(".", 1)[-1]
+
+
+def global_chart(
+    sweeps: tuple[GlobalSweep, ...],
+    runs: tuple[GlobalRun, ...],
+    quantity: str,
+    *,
+    label: str | None = None,
+) -> tuple[Chart, dict[str, list[str | None]]]:
+    """Return recorded quantities against the swept value, and each series' keys to pick.
+
+    Each sweep draws a line per value of its other axes, its points that ended ``ok`` joined in
+    the axis's order; over the bias, a point stands at the bias its current is reported against
+    (:func:`~nanopnp.plot.data.cis_referenced_bias_V`), so that a point and a run of one physical
+    bias share their place. Each run is a marker of its own at its recorded ``bias_V``, joined to
+    none. Values are in SI.
+    """
+    series: list[Series] = []
+    picks: dict[str, list[str | None]] = {}
+    axis = _BIAS
+    colour = 0
+    for number, sweep in enumerate(sweeps):
+        curves = sweep_curves(list(sweep.rows))
+        if curves is None or quantity not in curves.quantities:
+            continue
+        if not series:
+            axis = curves.axis
+        x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
+        y = curves.quantities[quantity]
+        keyed = dict(zip((int(row["index"]) for row in sweep.rows), sweep.keys, strict=False))
+        for group in dict.fromkeys(curves.group):
+            kept = [
+                k
+                for k in range(len(curves.x))
+                if curves.group[k] == group
+                and bool(curves.ok[k])
+                and math.isfinite(float(x[k]))
+                and math.isfinite(float(y[k]))
+            ]
+            if not kept:
+                continue
+            ident = f"sweep-{number}-{len(series)}"
+            series.append(
+                Series(
+                    ident,
+                    f"{sweep.label}, {group}" if group else sweep.label,
+                    tuple(float(x[k]) for k in kept),
+                    tuple(float(y[k]) for k in kept),
+                    SERIES[colour % len(SERIES)],
+                    marks=True,
+                )
+            )
+            picks[ident] = [keyed.get(curves.index[k]) for k in kept]
+            colour += 1
+    for number, run in enumerate(runs):
+        bias, value = _number(run.quantities.get("bias_V")), _number(run.quantities.get(quantity))
+        if bias is None or value is None:
+            continue
+        ident = f"run-{number}"
+        series.append(
+            Series(ident, run.label, (bias,), (value,), SERIES[colour % len(SERIES)], marks=True)
+        )
+        picks[ident] = [run.key]
+        colour += 1
+    name = quantity_name(quantity)
+    unit = field_unit(quantity)
+    panel = Panel(Axis(_axis_words(axis)), Axis(f"{name} ({unit})" if unit else name))
+    notes = () if series else ("No point or run records this quantity yet.",)
+    return (
+        Chart(
+            (panel,),
+            tuple(series),
+            notes=notes,
+            label=label or f"{name} against {_axis_words(axis)}",
+        ),
+        picks,
     )
 
 
