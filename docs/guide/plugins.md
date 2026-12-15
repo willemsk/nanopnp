@@ -100,8 +100,9 @@ models under Physics, and studies under Study).
   (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px).
 - `paths` maps case-file paths to the tool so links from the Problems or Changed-values panes jump
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
-  `app:show-tool` (`{item, tool, entry?}`) or prompt for user confirmation via `app:ask`
-  (`{question, label}`, resolving `true` on confirmation or when confirmations are disabled).
+  `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
+  suite), or prompt for user confirmation via `app:ask` (`{question, label}`, resolving `true` on
+  confirmation or when confirmations are disabled).
 - Instead of building forms in TypeScript, a tool can declare
   `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so its Python side
   returns plain `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`,
@@ -110,6 +111,13 @@ models under Physics, and studies under Study).
   `{"select": "<kind>/<name>"}` (optionally with `"tool": "<plugin>:<noun>"`) to jump to another
   item or suite tool. When a queue row opens a tool (such as Study's *Runs*), the next `shown`
   write also carries `entry` (the queue entry index).
+- Every write your plugin serves is recorded in the open project's undo history, so the user can
+  take it back with `Ctrl+Z` without your handler naming an inverse. The workbench compares the
+  project's model, study, sweep and results files, and its project file apart from the window's
+  layout and open items, before and after the write, and keeps whatever changed as one step; a
+  write that changes nothing records nothing. Files under `inputs/`, stored results and runs are not
+  tracked, so an undo leaves them in place, and neither are values your plugin holds in memory. A
+  project's writes run one at a time, so a slow write holds back the next one.
 - The `states` read is called once per plugin with no `item`, and must then return every item's
   states keyed by item (`{"study/iv": {"<plugin>:<noun>": state}}`); called with `item`, it returns
   that item's states alone.
@@ -132,7 +140,9 @@ def set_value(context, root, item, tool, field=None, value=None, reset=False, ac
 ```
 
 A command registered with `hidden: true` stays out of the command palette, for a command that a
-button or a key alone runs. Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
+button or a key alone runs. A command registered with `outsideText: true` leaves its keys to a text
+or number box once the user has typed there, as the workbench's *Undo* and *Redo* leave `Ctrl+Z` and
+`Ctrl+Shift+Z` to the box's own text; elsewhere, the command runs as usual. Command keyboard shortcuts use Lumino chord notation (e.g. `Accel K`). Global commands must include
 a modifier key (`Accel`, `Alt`, `Cmd`, `Ctrl`, or `Meta`); plain keys are permitted only when
 scoped to a specific `view`.
 

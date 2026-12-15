@@ -46,9 +46,9 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 3-15 | A dialog does not submit on Enter | Holds | WP8.20 | fixed |
 | 3-16 | No pending state, no upload progress, repeated element ids | Holds | WP8.20 (RUL-P8.4-15) | fixed |
 | 3-17 | Reduced motion ignored, settings applied at every change, a stale title bar, unguarded splits, no scope toggle | Holds | WP8.20 | fixed |
-| 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | open |
+| 3-18 | Undo and redo | Partly: Meso's outline has buttons | WP8.22 (WB-107) | fixed |
 | 3-19 | Scientific notation and units typed in a number box | Partly: `1e-6` is blocked while typing; no units | WP8.20, read by the server (RUL-P8.4-12) | fixed |
-| 3-20 | A reset needs no dialog once undo exists | Holds | WP8.22 | open |
+| 3-20 | A reset needs no dialog once undo exists | Holds | WP8.22 (RUL-8.22-2) | fixed |
 | 3-21 | A lost event stream is not said, and nothing is read again on its return | Holds | WP8.20 | fixed |
 | 3-22 | Reads have no generation guard; a write is read twice | Holds | WP8.20 | fixed |
 | 3-23 | The tree reads each item's states apart at every topic | Holds | WP8.20 | fixed |
