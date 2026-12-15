@@ -9,6 +9,7 @@ import { notices } from "./notices";
 import { server } from "./server";
 import { state } from "./state";
 import { toolbox } from "./tools";
+import { treebox } from "./trees";
 import { revs, workspace } from "./workspace";
 
 /** One plugin's object, what it registered, and the means to refuse it. */
@@ -89,6 +90,9 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     },
     tools: {
       register: (tool) => keep(toolbox.register(tool, owner)),
+    },
+    trees: {
+      register: (tree) => keep(treebox.register(tree, owner)),
     },
     notify: (text, link) => void notices.notify(owner, text, link),
     term: (id, text) => termElement(id, text),

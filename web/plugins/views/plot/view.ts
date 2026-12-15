@@ -763,6 +763,23 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       keep();
     });
     graph.on("plotly_doubleclick", () => fit());
+    // A point clicked sends its key, where the scene names one, to the scene's write.
+    graph.on("plotly_click", (found) => {
+      const point = (found as { points?: { curveNumber: number; pointNumber: number }[] }).points?.[0];
+      if (point) pickAt({ series: point.curveNumber, sample: point.pointNumber });
+    });
+  };
+
+  // Send the key of a point to the scene's write: a click, or Enter on the point the keys chose.
+  const pickAt = (at: { series: number; sample: number }): boolean => {
+    const write = scene?.writes?.pick;
+    const id = scene?.series[at.series]?.id;
+    const key = id === undefined ? undefined : scene?.picks?.[id]?.[at.sample];
+    if (!write || key === undefined || key === null) return false;
+    workbench.server
+      .write(write, { ...(scene?.context ?? {}), key })
+      .catch((error: unknown) => workbench.views.refused(context.id, reasonOf(error)));
+    return true;
   };
 
   chart.addEventListener("keydown", (event) => {
@@ -784,6 +801,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       const series = (at.series + (event.key === "ArrowDown" ? 1 : -1) + scene.series.length) % scene.series.length;
       next = { series, sample: Math.min(at.sample, samplesOf(scene.series[series]) - 1) };
+    } else if (event.key === "Enter" && chosen) {
+      if (pickAt(chosen)) event.preventDefault();
+      return;
     } else if (event.key === "Escape") {
       chosen = null;
       line.set("");

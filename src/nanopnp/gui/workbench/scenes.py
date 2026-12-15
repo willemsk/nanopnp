@@ -406,13 +406,20 @@ class Cell(_Head):
 
 
 class PlotScene(BaseModel):
-    """A plot's scene: the chart's JSON, its topics, the cut it follows and its table."""
+    """A plot's scene: the chart's JSON, its topics, the cut it follows, its table and its picks.
+
+    ``picks`` gives, by a series' id, each point's key, None for a point that picks nothing; a
+    point clicked is sent to ``writes.pick`` with ``context`` and its key.
+    """
 
     model_config = ConfigDict(extra="allow", allow_inf_nan=False, frozen=True)
 
     topics: list[str]
     follows: dict[str, str] | None
     table: dict[str, Any]
+    picks: dict[str, list[str | None]] | None = None
+    writes: PickWrites = Field(default_factory=lambda: PickWrites())
+    context: dict[str, str] = Field(default_factory=dict)
 
 
 class MoleculeBar(_Head):
@@ -1220,22 +1227,44 @@ def plot(
     look: Look,
     topics: Sequence[str] = (),
     follows: tuple[str, str] | None = None,
+    picks: Mapping[str, Sequence[str | None]] | None = None,
+    pick: str | None = None,
+    context: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Return a chart as the plot's scene, with its table of values in the server's text.
 
     The table has a column per series beside the shared x where every series shares one x, and
     otherwise a row per sample. ``follows`` is ``(cut, parameter)``: the cut the plot draws along,
-    and the parameter of its read that places it.
+    and the parameter of its read that places it. ``picks`` gives, by a series' id, a key per
+    point of it, None for one that picks nothing: a point clicked sends ``pick`` its key with
+    ``context``.
+
+    Raises
+    ------
+    InvalidValueError
+        A value is not finite, or ``picks`` names a series the chart lacks or gives it another
+        count of keys than its points.
     """
     columns, rows = _rows(chart, look)
     drawn = chart.json()
     for key, value in drawn.items():
         _finite(value, key)
+    points = {each.id: len(each.x) for each in chart.series}
+    for series, keys in (picks or {}).items():
+        if series not in points:
+            raise InvalidValueError(f"The plot picks along {series}, which is no series of it.")
+        if len(keys) != points[series]:
+            raise InvalidValueError(
+                f"The series {series} holds {points[series]} points and {len(keys)} keys to pick."
+            )
     scene = _checked(
         PlotScene,
         **drawn,
         topics=list(topics),
         follows=None if follows is None else {"cut": follows[0], "parameter": follows[1]},
+        picks=None if picks is None else {series: list(keys) for series, keys in picks.items()},
+        writes={"pick": pick},
+        context=dict(context or {}),
         table={
             "columns": columns,
             "rows": [[each.model_dump(mode="json") for each in row] for row in rows],

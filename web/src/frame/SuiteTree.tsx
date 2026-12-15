@@ -1,0 +1,270 @@
+// A suite's served tree, drawn in the project tree's place while its suite is shown (WB-54, WB-103): each branch a
+// head with its count and its +, each node a row with its icon, its mark and its menu, its own nodes under it. The
+// tree is its plugins' reads, read again on their topics; a node selected shows its tool's form and views, and a node
+// a read no longer lists closes its views.
+
+import { type ReactNode, useEffect, useState } from "react";
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Tooltip,
+  TooltipTrigger,
+  Tree,
+  TreeItem,
+  TreeItemContent,
+} from "react-aria-components";
+import { notices } from "../platform/notices";
+import { server } from "../platform/server";
+import { state } from "../platform/state";
+import { type KnownNode, type ServedTree, treebox } from "../platform/trees";
+import { reasonOf } from "../platform/words";
+import { workspace } from "../platform/workspace";
+import type { Action, Note, TreeBranch, TreeNode } from "../workbench-api";
+import { selectItem } from "./commands";
+import { FormNoteView } from "./FormNote";
+import { Icon } from "./icons";
+import { store } from "./store";
+
+/** A tree's read: its branches, and the note shown where none holds a node. */
+interface Read {
+  branches: TreeBranch[];
+  empty: Note | null;
+}
+
+/** One registered tree's read, with the tree it came from. */
+interface Found {
+  tree: ServedTree;
+  read: Read;
+}
+
+/** Send a row's or a head's action to its tree's write; an answer `{select}` selects that node. */
+async function act(tree: ServedTree, node: string | null, action: string): Promise<void> {
+  try {
+    const { value } = await server.send<unknown>(tree.owner, tree.write, { root: store.laidOut(), node, action });
+    const select = (value as Record<string, unknown> | null)?.select;
+    if (typeof select === "string" && select !== "") selectItem(select);
+  } catch (error) {
+    notices.notify(tree.owner, reasonOf(error));
+  }
+}
+
+/** Run an action, asked first where it names a question. */
+function run(tree: ServedTree, node: string | null, action: Action): void {
+  const go = (): void => void act(tree, node, action.id);
+  if (action.confirm) {
+    store.askFirst({ title: `${action.label}?`, text: action.confirm, action: action.label, run: go });
+  } else go();
+}
+
+/** The trees of the shown suite, each read, and read again on its topics; a tree whose read is refused shows why. */
+function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
+  const [, tick] = useState(0);
+  useEffect(() => treebox.on(() => tick((n) => n + 1)), []);
+  const trees = treebox.of(suite);
+  const [found, setFound] = useState<{ found: Found[]; refusals: string[] }>({ found: [], refusals: [] });
+  const [revision, setRevision] = useState(0);
+  const key = trees.map((tree) => `${tree.owner}\n${tree.read}`).join("\t");
+  const topics = [...new Set(trees.flatMap((tree) => tree.topics))].join("\t");
+  useEffect(() => {
+    const again = (): void => setRevision((n) => n + 1);
+    const stops = topics === "" ? [] : topics.split("\t").map((topic) => server.on(topic, again));
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [topics]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the reads are named by their key alone
+  useEffect(() => {
+    let live = true;
+    const reads = trees.map(async (tree): Promise<Found | { tree: ServedTree; refusal: string }> => {
+      try {
+        return { tree, read: await server.read<Read>(tree.owner, tree.read) };
+      } catch (error) {
+        return { tree, refusal: reasonOf(error) };
+      }
+    });
+    Promise.all(reads).then((answers) => {
+      if (!live) return;
+      const next: Found[] = [];
+      const refusals: string[] = [];
+      for (const answer of answers) {
+        if ("read" in answer) next.push({ tree: answer.tree, read: answer.read });
+        else refusals.push(answer.refusal);
+      }
+      const nodes = new Map<string, KnownNode>();
+      const walk = (each: TreeNode[]): void => {
+        for (const node of each) {
+          nodes.set(node.id, { label: node.label, icon: node.icon ?? undefined, tool: node.tool ?? undefined });
+          walk(node.nodes ?? []);
+        }
+      };
+      for (const { read } of next) for (const branch of read.branches) walk(branch.nodes);
+      // A node a read no longer lists was deleted, here or in another tab: its views close.
+      for (const id of treebox.know(nodes)) {
+        workspace.forget(id);
+        if (state.selection() === id) state.select(null);
+      }
+      setFound({ found: next, refusals });
+    });
+    return () => {
+      live = false;
+    };
+  }, [key, revision]);
+  return found;
+}
+
+/** A node's mark beside its label, said in words to a reader and in its tooltip. */
+function Mark({ node }: { node: TreeNode }) {
+  if (!node.mark) return null;
+  const word = node.word ?? (node.mark === "blocked" ? "blocked" : "warning");
+  return (
+    <span className={node.mark === "blocked" ? "np-Refused" : "np-Mark"} data-mark={node.mark} title={word}>
+      <span aria-hidden="true">{node.mark === "blocked" ? "✕" : "⚠"}</span>
+      <span className="sr-only">, {word}</span>
+    </span>
+  );
+}
+
+/** A node row's menu: its actions, each sent to the tree's write. */
+function NodeMenu({ tree, node }: { tree: ServedTree; node: TreeNode }) {
+  const actions = node.actions ?? [];
+  if (actions.length === 0) return null;
+  return (
+    <MenuTrigger>
+      <Button className="np-HeadAdd np-RowMenu" aria-label={`Actions of ${node.label}`} data-node-menu={node.id}>
+        <Icon name="more" size={14} />
+      </Button>
+      <Popover className="np-Popover" placement="bottom end">
+        <Menu
+          className="np-Menu"
+          aria-label={node.label}
+          disabledKeys={actions.filter((each) => each.held).map((each) => each.id)}
+          onAction={(key) => {
+            const action = actions.find((each) => each.id === String(key));
+            if (action) run(tree, node.id, action);
+          }}
+        >
+          {actions.map((action) => (
+            <MenuItem key={action.id} id={action.id} className="np-MenuItem" textValue={action.label}>
+              {action.label}
+              {action.held && <span className="sr-only">, {action.held}</span>}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Popover>
+    </MenuTrigger>
+  );
+}
+
+function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): ReactNode {
+  const children = node.nodes ?? [];
+  const shown = node.icon ?? icon;
+  return (
+    <TreeItem key={node.id} id={node.id} textValue={node.word ? `${node.label}, ${node.word}` : node.label}>
+      <TreeItemContent>
+        <span className="np-Row" data-node={node.id}>
+          {children.length > 0 ? (
+            <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide what ${node.label} holds`}>
+              <Icon name="chevron" size={14} />
+            </Button>
+          ) : (
+            <span className="np-ChevronSlot" aria-hidden="true" />
+          )}
+          {shown && <Icon name={shown} size={14} className="np-KindIcon" />}
+          <span className="np-RowLabel">{node.label}</span>
+          <Mark node={node} />
+          <NodeMenu tree={tree} node={node} />
+        </span>
+      </TreeItemContent>
+      {children.map((child) => nodeItem(tree, child, shown))}
+    </TreeItem>
+  );
+}
+
+/** The empty tree's note: its actions sent to the tree's write with no node. */
+function EmptyNote({ tree, note }: { tree: ServedTree; note: Note }) {
+  const actions = (note.actions ?? []).map((action) => ({ ...action, run: () => run(tree, null, action) }));
+  return <FormNoteView note={{ ...note, lines: note.lines ?? [], actions }} />;
+}
+
+/** The shown suite's served trees in the project tree's place. */
+export function SuiteTree({ suite, selection }: { suite: string; selection: string | null }) {
+  const { found, refusals } = useServedTrees(suite);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const branches = found.flatMap(({ tree, read }) => read.branches.map((branch) => ({ tree, branch })));
+  const keys: string[] = [];
+  const walk = (nodes: TreeNode[]): void => {
+    for (const node of nodes) {
+      if ((node.nodes ?? []).length > 0) keys.push(node.id);
+      walk(node.nodes ?? []);
+    }
+  };
+  for (const { tree, branch } of branches) {
+    keys.push(`${tree.owner}/${branch.id}`);
+    walk(branch.nodes);
+  }
+  const empties = found.filter(({ read }) => read.branches.every((branch) => branch.nodes.length === 0));
+  return (
+    <>
+      {refusals.map((refusal) => (
+        <p key={refusal} className="np-Refusal" role="alert">
+          {refusal}
+        </p>
+      ))}
+      {empties.map(({ tree, read }) =>
+        read.empty ? <EmptyNote key={`${tree.owner}\n${tree.read}`} tree={tree} note={read.empty} /> : null,
+      )}
+      <Tree
+        aria-label="Tree of the suite"
+        className="np-Tree"
+        data-suite-tree={suite}
+        selectionMode="single"
+        shouldSelectOnPressUp
+        escapeKeyBehavior="none"
+        selectedKeys={selection === null ? [] : [selection]}
+        expandedKeys={keys.filter((key) => !closed.has(key))}
+        onExpandedChange={(open) => setClosed(new Set(keys.filter((key) => !open.has(key))))}
+        onSelectionChange={(chosen) => {
+          const [key] = [...chosen];
+          const id = key === undefined ? null : String(key);
+          if (id?.includes(":")) selectItem(id);
+        }}
+      >
+        {branches.map(({ tree, branch }) => {
+          const id = `${tree.owner}/${branch.id}`;
+          return (
+            <TreeItem key={id} id={id} textValue={branch.title}>
+              <TreeItemContent>
+                <span className="np-Row np-RowHead" data-branch={id}>
+                  <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide ${branch.title}`}>
+                    <Icon name="chevron" size={14} />
+                  </Button>
+                  {branch.title}
+                  <span className="np-Count">{branch.nodes.length}</span>
+                  {branch.add && (
+                    <TooltipTrigger delay={300}>
+                      <Button
+                        className="np-HeadAdd"
+                        aria-label={branch.add.label}
+                        isDisabled={Boolean(branch.add.held)}
+                        onPress={() => branch.add && run(tree, id, branch.add)}
+                      >
+                        <Icon name="add" size={14} />
+                      </Button>
+                      <Tooltip className="np-Tooltip" placement="end" offset={6}>
+                        {branch.add.held ?? branch.add.label}
+                      </Tooltip>
+                    </TooltipTrigger>
+                  )}
+                </span>
+              </TreeItemContent>
+              {branch.nodes.map((node) => nodeItem(tree, node, undefined))}
+            </TreeItem>
+          );
+        })}
+      </Tree>
+    </>
+  );
+}

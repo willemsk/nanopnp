@@ -238,6 +238,48 @@ export interface Tool {
   views?(item: string | null): ViewRef[];
 }
 
+/**
+ * One node of a suite's tree: its id, `<plugin>/<branch>:<id>`, its label, an icon of the host's, the tool whose form
+ * and views it shows, a mark and its word, its actions in its menu and its own nodes.
+ */
+export interface TreeNode {
+  id: string;
+  label: string;
+  /** One of the host's icons by name; the node's branch's where absent. */
+  icon?: string;
+  /** `<plugin>:<noun>`: the tool whose form the properties pane shows for the node and whose views it opens. */
+  tool?: string;
+  /** A mark beside the label: `warning`, as a run's deviations, or `blocked`; `word` says it. */
+  mark?: "warning" | "blocked";
+  word?: string;
+  /** The row's menu: each action is sent to the tree's write as `{root, node, action}`. */
+  actions?: Action[];
+  nodes?: TreeNode[];
+}
+
+/** One branch of a suite's tree: its head, an action its + runs, and its nodes. */
+export interface TreeBranch {
+  id: string;
+  title: string;
+  /** The head's +, sent to the tree's write as `{root, node: "<plugin>/<branch>", action}`. */
+  add?: Action;
+  nodes: TreeNode[];
+}
+
+/**
+ * A suite's tree, drawn in place of the project's items while the suite is shown. Its read returns
+ * `{branches: TreeBranch[], empty: Note | null}`, `empty` shown where no branch holds a node; the host reads it
+ * again on each of `topics`. A node selected shows its tool's form, read with `item` the node's id, and opens its
+ * tool's views for the node; no project item is opened. A write that answers `{select: <node id>}` selects that node,
+ * and a node the read no longer lists closes its views.
+ */
+export interface Tree {
+  suite: Suite;
+  read: string;
+  write: string;
+  topics: string[];
+}
+
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
 export interface ViewHandle {
   /** The view's box changed, or it was shown again after being hidden. */
@@ -362,6 +404,10 @@ export interface WorkbenchApi {
   tools: {
     /** List a tool in its suite; the id starts with the plugin's name. */
     register(tool: Tool): void;
+  };
+  trees: {
+    /** Draw a served tree in place of the project's items while its suite is shown. */
+    register(tree: Tree): void;
   };
   /**
    * Tell the user something in a notice that goes by itself, with a link that runs a command where

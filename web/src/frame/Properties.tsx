@@ -19,12 +19,14 @@ import {
 } from "react";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import { isNode, treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
 import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
 import { SUITE_KINDS, SUITES, shownTool, suiteFor } from "./commands";
 import { Actions, FormView } from "./Form";
 import { FormNoteView } from "./FormNote";
+import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { GLYPHS, KindIcon, useRowState } from "./Rail";
 import { type ToolForm, useToolForm } from "./served";
@@ -34,7 +36,7 @@ function useRedraw(): void {
   const [, tick] = useState(0);
   useEffect(() => {
     const again = () => tick((n) => n + 1);
-    const stops = [workspace.onProperties(again), workspace.onLayout(again), toolbox.on(again)];
+    const stops = [workspace.onProperties(again), workspace.onLayout(again), toolbox.on(again), treebox.on(again)];
     return () => {
       for (const stop of stops) stop();
     };
@@ -294,8 +296,12 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
   const view = workspace.activeTitle();
   const viewItem = workspace.activeItem();
   const following = hasFields(form);
-  const [kind, name] = selection?.split("/") ?? [];
-  const item = name !== undefined && project?.items[kind]?.some((each) => each.name === name) ? selection : null;
+  // A node of the shown suite's tree is taken as an item is, with its own label, icon and tool.
+  const node =
+    isNode(selection) && selection !== null && treebox.of(suite).length > 0 ? treebox.node(selection) : undefined;
+  const [kind, name] = node !== undefined ? [node.icon ?? "", node.label] : (selection?.split("/") ?? []);
+  const listed = name !== undefined && project?.items[kind]?.some((each) => each.name === name);
+  const item = node !== undefined || listed ? selection : null;
   const suiteTitle = SUITES.find((each) => each.id === suite)?.title ?? suite;
   let title: ReactNode;
   let body: ReactNode;
@@ -310,7 +316,7 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
     title = (
       // The head is one line (WB-103): a part it cuts stands whole in its title, as a cut tab's name does.
       <span className="np-HeadItem" title={tool === undefined ? name : `${name} › ${tool.title}`}>
-        <KindIcon kind={kind} />
+        {node === undefined ? <KindIcon kind={kind} /> : kind && <Icon name={kind} size={14} className="np-KindIcon" />}
         <span className="np-HeadName">{name}</span>
         {tool !== undefined && (
           <>

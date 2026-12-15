@@ -268,6 +268,11 @@ export interface PlotScene {
   /** The cut the plot draws along: while it moves, the view reads its source again with `parameter` set. */
   follows: { cut: string; parameter: string } | null;
   table: { columns: string[]; rows: Cell[][] };
+  /** By a series' id, each point's key, null for one that picks nothing; absent or null where no point picks. */
+  picks?: Record<string, (string | null)[]> | null;
+  /** The write a point clicked, or chosen and Enter pressed, is sent to with `context` and `key`. */
+  writes?: { pick: string | null };
+  context?: Record<string, string>;
 }
 
 /**
