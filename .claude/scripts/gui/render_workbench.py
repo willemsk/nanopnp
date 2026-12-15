@@ -37,7 +37,11 @@ With ``--kit <out>``, every server of ``frame.states.json`` starts, the states f
 to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
 K3 and K11 over it, given the options that follow (``--json``, ``--only``, ``--state-ids``,
 ``--shots``). ``--states <file>`` after ``<out>`` names another states file, as the shared views'
-``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A server
+``gallery/views.states.json``, whose ``measures`` add C3, P1 and P3 to kit.cjs's marks. A state's
+``query`` sets parameters of its page's address, its ``layout`` among them, as Analysis's
+``analysis.states.json`` picks the design round's layouts and groupings by them; a states file
+with ``"boards": false`` leaves out the boards' stand-in tools, which a suite's own tools would
+meet. A server
 marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
 ``{"project": "pore"}`` in place of a state opens a fresh copy of its own of the pore's whole
 project (``pore.py``), built once into ``<git dir>/wp8.08/pore``. With ``--frames
@@ -145,11 +149,14 @@ HOME_PROJECTS = ("pore-a", "pore-b")
 TRIAL_CASE = HERE / "trial.case.yaml"
 
 
-def install_boards(site: Path) -> None:
-    """Write the boards' fixture distribution into ``site``, with its pictures."""
+def install_boards(site: Path, boards: bool = True) -> None:
+    """Write the boards' distribution into ``site``, or only the gallery's if not ``boards``."""
     if site.exists():
         shutil.rmtree(site)
     site.mkdir(parents=True)
+    if not boards:
+        install_gallery(site)
+        return
     (site / f"{MODULE}.py").write_text(SOURCE, encoding="utf-8")
     info = site / f"{MODULE}-1.0.dist-info"
     info.mkdir()
@@ -296,11 +303,12 @@ def start(
     return process, found.group(1)
 
 
-def with_layout(address: str, layout: str) -> str:
-    """Return the address with the page's ``layout`` parameter set."""
+def with_layout(address: str, layout: str, query: dict[str, str] | None = None) -> str:
+    """Return the address with the page's ``layout`` parameter set, then each of ``query``'s."""
     parts = urlsplit(address)
-    query = [*parse_qsl(parts.query), ("layout", layout)]
-    return parts._replace(query=urlencode(query)).geturl()
+    asked = {"layout": layout, **(query or {})}
+    kept = [(key, value) for key, value in parse_qsl(parts.query) if key not in asked]
+    return parts._replace(query=urlencode([*kept, *asked.items()])).geturl()
 
 
 def entry(
@@ -442,7 +450,7 @@ def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> di
     def placed(entry: dict[str, Any]) -> dict[str, Any]:
         return {
             **entry,
-            "url": with_layout(addresses[entry["server"]], LAYOUTS[0]),
+            "url": with_layout(addresses[entry["server"]], LAYOUTS[0], entry.get("query")),
             "steps": expanded(entry["steps"]),
         }
 
@@ -467,7 +475,7 @@ def measure(out: Path, script_args: list[str], frames: bool = False) -> int:
         script_args = script_args[2:]
     out.mkdir(parents=True, exist_ok=True)
     site = out / "site"
-    install_boards(site)
+    install_boards(site, spec.get("boards", True))
     make_home(out)
     used = {state["server"] for state in spec["states"]} | {
         spec[part]["server"] for part in ("dock", "keys", "measures") if part in spec

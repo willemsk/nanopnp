@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>V1 The pore turned in 3D</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="board.css">
+<script src="../tree/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.1.1/plotly.min.js"></script>
+<script src="../tree/draw.js"></script>
+<script src="frame.js"></script>
+<style>
+  .suite-area { grid-template-columns: 236px 250px 1fr; }
+  .graphics .plot { flex: 1; }
+  .pane .tree { flex: 1; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>V1 · The pore turned in 3D</h1>
+    <p>A map over a revolution is drawn in 3D: the field on the two cut faces, on the map's own colours, and the fluid's boundary swept through 270°, so that a quarter is cut away. Drag or the arrow keys turn it, + and − zoom, 0 fits it again.</p>
+    <span class="tag">2WCD, solved · drawn with Plotly</span>
+  </div>
+  <div class="screen" data-frame>
+    <div class="suite-area">
+      <div class="pane">
+        <h2>Analysis</h2>
+        <div class="tree">
+          <div class="node branch"><span class="tw">▾</span>Data</div>
+          <div class="node" style="--d:1"><span class="ic data">★</span>Shown run<span class="meta">+50 mV</span></div>
+          <div class="node" style="--d:1"><span class="tw">▾</span>Revolutions</div>
+          <div class="node" style="--d:2"><span class="ic three"></span>Shown run, in 3D</div>
+          <div class="node branch"><span class="tw">▸</span>Definitions</div>
+          <div class="node branch"><span class="tw">▸</span>Probes and cuts</div>
+          <div class="node branch"><span class="tw">▸</span>Quantities</div>
+          <div class="node branch"><span class="tw">▾</span>Plot groups</div>
+          <div class="node" style="--d:1"><span class="ic plot"></span>Map of potential φ</div>
+          <div class="node sel" style="--d:1"><span class="ic three"></span>Potential φ in 3D</div>
+        </div>
+      </div>
+      <div class="pane">
+        <h2>Potential φ in 3D</h2>
+        <div class="settings" style="border-top:none">
+          <div class="field"><label>Data</label><div class="box sel">Shown run, in 3D</div></div>
+          <div class="field"><label>Quantity</label><div class="box sel">potential φ</div></div>
+          <div class="field"><label>Turned through</label><div class="box num">270<span class="u">°</span></div></div>
+          <h2>Layers</h2>
+          <div class="check"><i class="on"></i>Cut faces, potential φ</div>
+          <div class="check"><i class="on"></i>Fluid's boundary</div>
+          <div class="field"><label>Colour map</label><div class="box sel">The map's colours</div></div>
+          <div class="note">The faces take the map's colour range, so that the 3D view and the map read alike.</div>
+        </div>
+      </div>
+      <div class="graphics">
+        <div class="strip"><span class="btn">Turn</span><span class="btn">Zoom in</span><span class="btn">Zoom out</span><span class="btn">Fit</span><span class="sep"></span><span class="btn">Link</span><span class="right muted">Drag turns · + and − zoom · 0 fits</span></div>
+        <div class="plot" id="rev"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", () => draw.plotlyRevolution(document.getElementById("rev"), { quantity: "potential" }));
+</script>
+</body>
+</html>

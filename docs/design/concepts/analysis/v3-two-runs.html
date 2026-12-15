@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>V3 Two runs compared</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="board.css">
+<script src="../tree/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.1.1/plotly.min.js"></script>
+<script src="../tree/draw.js"></script>
+<script src="frame.js"></script>
+<style>
+  .grid { grid-template-columns: 1fr 1.25fr 1fr; }
+  .cell .plot { flex: 1; }
+  .twin { flex: 1; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>V3 · Two runs compared</h1>
+    <p>A comparison is named by what differs between its runs. It is shown three ways: mirrored, the first run at negative r beside the second; side by side, two maps on one colour bar, moved together; and as the difference, its outline on.</p>
+    <span class="tag">2WCD at +50 mV, charged and with ASP 21 neutral · drawn with Plotly</span>
+  </div>
+  <div class="grid">
+    <div class="cell"><h2>Mirrored <small>one map, a run on each side of the axis</small></h2><div class="plot" id="m"></div></div>
+    <div class="cell"><h2>Side by side <small>two maps, one colour bar, linked: charged at the left, ASP neutral at the right</small></h2><div class="twin"><div class="plot" id="s1"></div><div class="plot" id="s2"></div></div></div>
+    <div class="cell"><h2>Difference <small>ASP neutral minus charged</small></h2><div class="plot" id="d"></div></div>
+  </div>
+  <div class="qoi"><b>Named by what differs:</b><span>ASP 21 neutral or charged</span><span class="muted">The view's strip or the settings chooses among the three: the round decides which.</span></div>
+</div>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const T = window.TREE;
+    draw.plotlyMap(document.getElementById("m"), { quantity: "potential", mirrored: true });
+    draw.plotlyMap(document.getElementById("s1"), { quantity: "potential", clipNote: false });
+    draw.plotlyMap(document.getElementById("s2"), { map: T.mirrored, quantity: "potential", clipNote: false });
+    draw.plotlyMap(document.getElementById("d"), { map: draw.difference(), diverging: true, clipNote: false });
+    // One colour bar for the two maps side by side: the second takes the first's range, the first's bar hides.
+    setTimeout(() => {
+      const first = document.getElementById("s1"), second = document.getElementById("s2");
+      const { zmin, zmax } = first.data[0];
+      Plotly.restyle(second, { zmin, zmax }, [0, 1]);
+      Plotly.restyle(first, { showscale: false }, [0]);
+      // The first keeps the bar's room, so that the two maps stand at one size.
+      Plotly.relayout(first, { "margin.r": second._fullLayout.margin.r + 64 });
+    }, 800);
+  });
+</script>
+</body>
+</html>

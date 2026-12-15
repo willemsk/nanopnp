@@ -1,0 +1,21 @@
+/* WP8.12's drawn boards of Analysis (D3): the tree round's frame (../tree/board.css) and what these boards add,
+   the view's strip, a part marked for a later package, and two placements side by side. */
+@import url("../tree/board.css");
+
+.strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12.5px; }
+.strip .sep { width: 1px; align-self: stretch; margin: 2px 4px; background: var(--line); }
+.strip .right { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.scrub { display: inline-flex; align-items: center; gap: 6px; }
+.scrub .track { position: relative; width: 180px; height: 4px; border-radius: 2px; background: var(--line); }
+.scrub .track i { position: absolute; top: -5px; width: 2px; height: 14px; background: var(--control-edge); }
+.scrub .track b { position: absolute; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--accent); }
+.later { position: relative; opacity: .62; }
+.later::after { content: "later"; margin-left: 6px; padding: 0 5px; border: 1px dashed var(--control-edge); border-radius: 8px; font-size: 11px; color: var(--muted); font-weight: 400; }
+.mark { color: var(--warn, #b26a00); font-weight: 600; }
+.qoi { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 5px 10px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12.5px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; flex: 1; min-height: 0; background: var(--bg); }
+.pair > section { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 1px solid var(--line); border-radius: 4px; background: var(--canvas-plot); }
+.pair > section > h2 { margin: 0; padding: 5px 10px; font-size: 13px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.pair > section > h2 small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+.inner { display: grid; min-height: 0; flex: 1; }
+.body { grid-template-columns: 66px 1fr; }
