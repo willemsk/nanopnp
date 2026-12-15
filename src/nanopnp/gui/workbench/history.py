@@ -370,7 +370,7 @@ class History:
             if not self.done:
                 return None
             step = self.done[-1]
-            self._apply(opened, step, back=True)
+            self._apply(opened, step, context, back=True)
             self.done.pop()
             self.undone.append(step)
             self._said(opened, context, step, "undid")
@@ -388,7 +388,7 @@ class History:
             if not self.undone:
                 return None
             step = self.undone[-1]
-            self._apply(opened, step, back=False)
+            self._apply(opened, step, context, back=False)
             self.undone.pop()
             self.done.append(step)
             self._said(opened, context, step, "redid")
@@ -401,10 +401,10 @@ class History:
             for topic in (*step.topics, TOPIC, "frame:log"):
                 context.changed(topic)
 
-    def _apply(self, opened: Opened, step: Step, *, back: bool) -> None:
+    def _apply(self, opened: Opened, step: Step, context: Context | None, *, back: bool) -> None:
         # ``back`` sets each value to the one before the step, else to the one after it.
         keys = self._keys()
-        self._check(step, keys, back=back)
+        self._check(step, keys, context, back=back)
         removed = [
             item
             for path, pair in step.files.items()
@@ -449,25 +449,33 @@ class History:
             if holder is not None:
                 holder.hold(self.root, {key: _wanted(pair, back) for key, pair in keyed.items()})
 
+    def _emptied(self, context: Context | None) -> None:
+        self.clear()
+        if context is not None:
+            context.changed(TOPIC)
+
     def _keys(self) -> dict[str, object]:
         document = self.root / PROJECT_FILENAME
         raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
         return dict(raw) if isinstance(raw, dict) else {}
 
-    def _check(self, step: Step, keys: Mapping[str, object], *, back: bool) -> None:
-        # What the history last left of the step must still be there.
+    def _check(
+        self, step: Step, keys: Mapping[str, object], context: Context | None, *, back: bool
+    ) -> None:
+        # What the history last left of the step must still be there. A history emptied names
+        # its topic, so that every page's Edit menu offers no step the refusal took away.
         verb = "undone" if back else "redone"
         for path, pair in step.files.items():
             now = path.read_bytes() if path.is_file() else None
             if now != _wanted(pair, not back):
-                self.clear()
+                self._emptied(context)
                 raise InvalidValueError(
                     f"{path.relative_to(self.root).as_posix()} was changed outside the workbench "
                     f"since this edit, so it is not {verb}. The history is cleared."
                 )
         for key, key_pair in step.keys.items():
             if key not in WINDOW_KEYS and keys.get(key, _ABSENT) != _wanted(key_pair, not back):
-                self.clear()
+                self._emptied(context)
                 raise InvalidValueError(
                     f"The project file's {key} was changed outside the workbench since this "
                     f"edit, so it is not {verb}. The history is cleared."
