@@ -146,6 +146,31 @@ or number box once the user has typed there, as the workbench's *Undo* and *Redo
 a modifier key (`Accel`, `Alt`, `Cmd`, `Ctrl`, or `Meta`); plain keys are permitted only when
 scoped to a specific `view`.
 
+### Suite trees
+
+A suite can replace the project tree with a tree of its own while it is shown, as Analysis does with
+its tree of results. Register it with
+`workbench.trees.register({suite, read: "tree", write: "act", topics})`:
+
+- The `read` handler returns `{"branches": [...], "empty": note}`. Each branch has an `id`, a
+  `title`, its `nodes` and an optional `add` action, which the workbench draws as a + on the branch's
+  head. `empty` is a form note shown when no branch holds a node, or `None`.
+- Each node has an `id` written `<plugin>/<branch>:<id>`, a `label`, and optionally an `icon` (one
+  of `run`, `sweep`, `comparison`, `revolution`, `definition`, `probe`, `cut`, `quantity`, `map`,
+  `line`, `point`, `global` and `data`), the `tool` whose form and views it shows, a `mark`
+  (`warning` or `blocked`) with its `word`, the `actions` of its menu, and its own `nodes`.
+- Selecting a node shows its tool's form, read with `item` set to the node's id, and opens the
+  tool's views for it; no project item is opened. A node that a later read no longer lists closes
+  its views.
+- The `write` handler receives `{root, node, action}` for a row's menu entry or a head's +, where
+  `node` is the head's `<plugin>/<branch>` for a +. It may return `{"select": "<node id>"}` to select
+  a node, such as the one it just made. The workbench reads the tree again on each of `topics`.
+
+A plot can also send the point a user clicks, or picks with the arrow keys and Enter: pass
+`scenes.plot(chart, picks={series_id: [key, ...]}, pick="<plugin>/<write>", context={"root": ...})`,
+one key per point of each named series (`None` for a point that picks nothing). The write receives
+`context` with the point's `key`.
+
 ### Building (or skipping a build)
 
 The example plugin uses TypeScript + Vite (`npm ci && npm run build`) so interface mismatches fail

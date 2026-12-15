@@ -1,0 +1,74 @@
+// The suites' trees the plugins serve: each drawn in the project tree's place while its suite is shown (WB-54,
+// WB-103). A tree is a read of its plugin's side that returns its branches and nodes, a write that takes a row's or
+// a head's action, and the topics on which the host reads it again.
+
+import type { Suite } from "../workbench-api";
+
+/** A tree as its plugin registered it, with the plugin whose reads and writes it names by default. */
+export interface ServedTree {
+  suite: Suite;
+  read: string;
+  write: string;
+  topics: string[];
+  owner: string;
+}
+
+/** What the frame keeps of a node the shown tree's read listed: its label, its icon and its tool. */
+export interface KnownNode {
+  label: string;
+  icon?: string;
+  tool?: string;
+}
+
+const trees: ServedTree[] = [];
+let known = new Map<string, KnownNode>();
+const listeners = new Set<() => void>();
+
+function changed(): void {
+  for (const listener of [...listeners]) {
+    try {
+      listener();
+    } catch (error) {
+      console.error("a listener of the trees failed", error);
+    }
+  }
+}
+
+export const treebox = {
+  /** Register a tree of `owner`'s for its suite; returns what removes it. */
+  register(tree: Omit<ServedTree, "owner">, owner: string): () => void {
+    if (typeof tree.suite !== "string" || tree.suite === "" || !tree.read || !tree.write) {
+      throw new Error(`a tree of ${owner} names no suite, read or write`);
+    }
+    const entry: ServedTree = { ...tree, topics: [...(tree.topics ?? [])], owner };
+    trees.push(entry);
+    changed();
+    return () => {
+      const at = trees.indexOf(entry);
+      if (at >= 0) trees.splice(at, 1);
+      changed();
+    };
+  },
+
+  /** The trees of one suite, in the order they were registered. */
+  of: (suite: string): ServedTree[] => trees.filter((tree) => tree.suite === suite),
+
+  on(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+
+  /** Keep the nodes the shown tree's last read listed; returns the ids it listed before and lists no longer. */
+  know(nodes: Map<string, KnownNode>): string[] {
+    const dropped = [...known.keys()].filter((id) => !nodes.has(id));
+    known = nodes;
+    changed();
+    return dropped;
+  },
+
+  /** A node the shown tree's last read listed; undefined where it listed none of that id. */
+  node: (id: string): KnownNode | undefined => known.get(id),
+};
+
+/** Whether a selection is a tree's node, `<plugin>/<branch>:<id>`, rather than a project item, `<kind>/<name>`. */
+export const isNode = (id: string | null): boolean => typeof id === "string" && id.includes("/") && id.includes(":");

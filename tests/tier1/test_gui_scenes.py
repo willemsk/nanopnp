@@ -11,6 +11,7 @@ from test_analysis import FIRST, FIRST_FIELDS, _populated
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY
 from nanopnp.gui.geometry import lookup_table
+from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import (
@@ -21,6 +22,7 @@ from nanopnp.gui.workbench.scenes import (
     colours_of,
     field,
     from_plane,
+    plot,
 )
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.plot.data import fluid_outline_nm, map_scale
@@ -377,3 +379,23 @@ def test_scenes_a_grids_value_at_a_point_is_its_quads_and_none_outside_or_clear(
     assert grid.at(2.5, 1.5) is None
     assert grid.at(3.5, 0.0) is None
     assert grid.at(0.5, -1.5) is None
+
+
+def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks() -> None:
+    # A key shifted by one point would show another run than the one clicked, with no error.
+    series = (
+        Series("sweep", "Sweep", (-0.1, 0.0, 0.1), (1.0, 2.0, 3.0), "#000000"),
+        Series("runs", "Runs", (0.05,), (2.5,), "#ff0000", marks=True),
+    )
+    chart = Chart((Panel(Axis("bias (mV)"), Axis("current (nA)")),), series)
+    keys = {"sweep": ["a", None, "c"], "runs": ["r"]}
+    scene = plot(chart, look=Look(), picks=keys, pick="analysis/show", context={"root": "/p"})
+    assert scene["picks"] == keys
+    assert scene["writes"] == {"pick": "analysis/show"}
+    assert scene["context"] == {"root": "/p"}
+    plain = plot(chart, look=Look())
+    assert plain["picks"] is None and plain["writes"] == {"pick": None}
+    with pytest.raises(InvalidValueError, match="no series"):
+        plot(chart, look=Look(), picks={"lost": ["a"]}, pick="analysis/show")
+    with pytest.raises(InvalidValueError, match="3 points and 2 keys"):
+        plot(chart, look=Look(), picks={"sweep": ["a", "b"]}, pick="analysis/show")

@@ -262,7 +262,7 @@ published.
 - [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
   `plot/data.py`, §5.3.5, REV-8.09-1 (D5 to D9, D11, D12); done when `tests/tier1/test_project_results.py` and
   `tests/tier1/test_analysis.py` pass. **Executor:** main
-- [ ] 2. The seam: `workbench-api.d.ts`, `web/src/frame/`, `web/src/platform/`, `scenes.py`, `plot/view.ts`,
+- [x] 2. The seam: `workbench-api.d.ts`, `web/src/frame/`, `web/src/platform/`, `scenes.py`, `plot/view.ts`,
   `docs/guide/plugins.md` (D4, D11); done when `uv run just web`, `tests/tier1/test_gui_frame.py` and
   `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
 - [ ] 3. The first cut: `suites/analysis.py`, `SIDES`, `web/plugins/analysis/` (D1, D3 to D8); done when

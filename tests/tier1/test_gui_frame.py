@@ -54,6 +54,9 @@ SHOWN = []
 
 
 def form(context, item, tool):
+    if tool == "panes:node":
+        shown = FormField(id="panes.node", label="Node", kind="text", value=item or "none")
+        return ServedForm(sections=[FormSection(fields=[shown])]).model_dump(mode="json")
     if tool == "panes:other":
         label = FormField(id="panes.label", label="Label", kind="text", value="a")
         return ServedForm(sections=[FormSection(fields=[label])]).model_dump(mode="json")
@@ -184,6 +187,38 @@ def set_value(
     context.changed("panes:form")
 
 
+def tree(context):
+    nodes = [
+        {"id": "panes/things:one", "label": "One", "icon": "run", "tool": "panes:node",
+         "mark": "warning", "word": "two deviations",
+         "actions": [{"id": "drop", "label": "Delete", "confirm": "One is lost."}],
+         "nodes": [{"id": "panes/things:inner", "label": "Inner", "tool": "panes:node"}]},
+    ]
+    if VALUES.get("added"):
+        nodes.append(
+            {"id": "panes/things:two", "label": "Two", "icon": "map", "tool": "panes:node"}
+        )
+    if VALUES.get("dropped"):
+        nodes = nodes[1:]
+    return {
+        "branches": [{"id": "things", "title": "Things", "nodes": nodes,
+                      "add": {"id": "add", "label": "Add a thing"}}],
+        "empty": None,
+    }
+
+
+def tree_act(context, root, node, action):
+    WRITES.append({"root": root, "node": node, "action": action})
+    if action == "add":
+        VALUES["added"] = True
+        context.changed("panes:tree")
+        return {"select": "panes/things:two"}
+    if action == "drop":
+        VALUES["dropped"] = True
+        context.changed("panes:tree")
+    return None
+
+
 def writes(context):
     return WRITES
 
@@ -200,8 +235,13 @@ def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
         "panes", Path(__file__).parent / "panes_front", api=0,
-        reads={"form": form, "writes": writes, "states": states, "shown": shown_list},
-        writes={"set": set_value, "state": set_state, "shown": shown, "verdict": set_verdict},
+        reads={
+            "form": form, "writes": writes, "states": states, "shown": shown_list, "tree": tree,
+        },
+        writes={
+            "set": set_value, "state": set_state, "shown": shown, "verdict": set_verdict,
+            "act": tree_act,
+        },
     )
 """
 PANES_MODULE = """export default {
@@ -227,6 +267,17 @@ PANES_MODULE = """export default {
           "panes:pane",
           args.item ? { n: String(args.n), item: String(args.item) } : { n: String(args.n) },
         ),
+    });
+    workbench.trees.register({
+      suite: "analysis", read: "tree", write: "act", topics: ["panes:tree"],
+    });
+    workbench.tools.register({
+      id: "panes:node",
+      suite: "analysis",
+      title: "Node",
+      topics: ["panes:tree"],
+      served: { read: "form", write: "set" },
+      views: (item) => [{ kind: "panes:pane", subject: { n: `node ${item}`, item: String(item) } }],
     });
     for (const [noun, title, paths] of [
       ["served", "Served", ["panes.count", "panes.held", "panes.mode", "panes.parts"]],
@@ -2353,3 +2404,88 @@ def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, browser
     page.close()
     assert "temperature_K" not in reset.get("electrolyte", {})
     assert asked == 0
+
+
+NODE_ROW = "[data-region='rail'] [data-node='{}']"
+
+
+def _analysis_tree(page: Page, url: str) -> None:
+    page.goto(url)
+    _ready(page)
+    _execute(page, "app:suite-analysis")
+    page.wait_for_selector(NODE_ROW.format("panes/things:one"), timeout=10_000)
+
+
+def _node_field(page: Page, node: str) -> None:
+    page.wait_for_function(
+        "(node) => document.querySelector(\"[data-region='properties'] [data-field='panes.node']"
+        ' input")?.value === node',
+        arg=node,
+        timeout=10_000,
+    )
+
+
+def test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_form_and_views(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _analysis_tree(page, charged.url)
+    before = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.current"
+    )
+    items = page.locator("[data-region='rail'] [data-item]").count()
+    one = page.locator(NODE_ROW.format("panes/things:one"))
+    mark = one.locator("[data-mark='warning']").get_attribute("title")
+    one.click()
+    _node_field(page, "panes/things:one")
+    page.wait_for_selector(
+        "[data-view-id*='node%20panes%2Fthings%3Aone'], [data-view-id*='node panes/things:one']",
+        timeout=10_000,
+    )
+    selected = _state(page)["selection"]
+    # The keys reach the node under it: down, then Enter selects.
+    one.focus()
+    page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    _node_field(page, "panes/things:inner")
+    after = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.current"
+    )
+    page.close()
+    assert items == 0
+    assert mark == "two deviations"
+    assert selected == "panes/things:one"
+    assert after == before
+
+
+def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_views(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _analysis_tree(page, charged.url)
+    root: str = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    before = len(_writes(page, 0))
+    page.locator("[data-branch='panes/things'] button[aria-label='Add a thing']").click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().selection === 'panes/things:two'", timeout=10_000
+    )
+    added = _writes(page, before + 1)[before:]
+    page.locator(NODE_ROW.format("panes/things:one")).click()
+    _node_field(page, "panes/things:one")
+    opened = page.locator("[data-view-id*='things']").count()
+    page.locator("[data-node-menu='panes/things:one']").click()
+    page.get_by_role("menuitem", name="Delete").click()
+    dialog = page.get_by_role("alertdialog")
+    dialog.wait_for(timeout=10_000)
+    dialog.get_by_role("button", name="Delete").click()
+    page.wait_for_selector(NODE_ROW.format("panes/things:one"), state="detached", timeout=10_000)
+    page.wait_for_function(
+        "() => ![...document.querySelectorAll('[data-view-id]')]"
+        ".some((node) => decodeURIComponent(node.dataset.viewId).includes('things:one'))",
+        timeout=10_000,
+    )
+    page.close()
+    assert {"root": root, "node": "panes/things", "action": "add"} in added
+    assert opened >= 1

@@ -6,23 +6,36 @@
 import {
   Atom,
   ChartLine,
+  ChartScatter,
   Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Copy,
+  Crosshair,
+  Database,
   Ellipsis,
   FlaskConical,
+  GitCompare,
+  Hash,
   Keyboard,
   Layers,
+  Map as MapIcon,
   PanelLeftOpen,
+  Play,
   Plus,
+  Repeat,
+  Rotate3d,
   RotateCcw,
+  Ruler,
   Sigma,
+  Spline,
   Square,
   Trash2,
   Triangle,
+  TriangleAlert,
   Unlink,
+  Variable,
   X,
 } from "lucide-static";
 import { useLayoutEffect, useRef } from "react";
@@ -56,9 +69,27 @@ export const CONTROL_ICONS: Record<string, string> = {
   down: ChevronDown,
 };
 
+/** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */
+export const TREE_ICONS: Record<string, string> = {
+  data: Database,
+  run: Play,
+  sweep: Repeat,
+  comparison: GitCompare,
+  revolution: Rotate3d,
+  definition: Variable,
+  probe: Crosshair,
+  cut: Ruler,
+  quantity: Hash,
+  map: MapIcon,
+  line: Spline,
+  point: ChartScatter,
+  global: ChartLine,
+  warning: TriangleAlert,
+};
+
 /** A suite's, a kind's or a control's icon as an element, `size` pixels square; null for a name not listed. */
 export function iconNode(name: string, size: number): Element | null {
-  const source = SUITE_ICONS[name] ?? CONTROL_ICONS[name];
+  const source = SUITE_ICONS[name] ?? CONTROL_ICONS[name] ?? TREE_ICONS[name];
   if (source === undefined) return null;
   // Lucide's source is laid out on lines: the spaces between its tags would join the text around the icon.
   const parsed = new DOMParser().parseFromString(

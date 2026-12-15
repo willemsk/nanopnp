@@ -5,6 +5,7 @@ import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import { isNode, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { viewId, workspace } from "../platform/workspace";
 import type { Command, Tool, ViewRef } from "../workbench-api";
@@ -47,15 +48,26 @@ store.subscribe(() => {
   listed = now;
 });
 
-/** The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's. */
+/**
+ * The suite whose tools an item's form shows: the shown suite's where it edits the item's kind, else the kind's; a
+ * node of a suite's tree, `<plugin>/<branch>:<id>`, the shown suite's.
+ */
 export function suiteFor(item: string): string {
   const [kind] = item.split("/");
   const suite = store.get().suite;
+  if (isNode(item)) return suite;
   return SUITE_KINDS[suite] === kind ? suite : kind;
 }
 
-/** The tool an item's form shows: the one selected in the tree where it is among the item's, else the first. */
+/**
+ * The tool an item's form shows: the one selected in the tree where it is among the item's, else the first; a node's
+ * own tool, as its tree's read names it.
+ */
 export function shownTool(item: string): Tool | undefined {
+  if (isNode(item)) {
+    const named = treebox.node(item)?.tool ?? store.get().tool;
+    return named ? toolbox.get(named) : undefined;
+  }
   const tools = toolbox.of(suiteFor(item));
   const chosen = store.get().tool;
   return tools.find((tool) => tool.id === chosen) ?? tools[0];
@@ -107,6 +119,15 @@ export function openViews(tool: Tool, item: string | null): boolean {
  * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views.
  */
 export function selectItem(item: string, tool: string | null = null): void {
+  if (isNode(item)) {
+    // A node of a suite's tree is no project item: none is opened, and its tool is its own.
+    const own = tool ?? treebox.node(item)?.tool ?? null;
+    store.set({ tool: own });
+    state.select(item);
+    const found = own === null ? undefined : toolbox.get(own);
+    if (found === undefined || !openViews(found, item)) workspace.showItem(item);
+    return;
+  }
   const before = state.selection();
   if (opening !== null && (opening.item !== item || opening.tool !== tool)) opening = null;
   store.set({ tool });

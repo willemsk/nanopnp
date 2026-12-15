@@ -23,6 +23,7 @@ import { notices } from "../platform/notices";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import { treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Tool, ToolState } from "../workbench-api";
@@ -30,6 +31,7 @@ import { ChangedOnlyNote } from "./ChangedOnly";
 import { SUITE_KINDS, selectItem } from "./commands";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
+import { SuiteTree } from "./SuiteTree";
 import { Stale, store, useFrame } from "./store";
 
 export const KINDS: [string, string][] = [
@@ -120,10 +122,11 @@ export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   return <Icon name={kind} size={size} className="np-KindIcon" />;
 }
 
-// The tools listed: the tree draws again as a plugin lists or removes one.
+// The tools and trees listed: the tree draws again as a plugin lists or removes one.
 function useTools(): void {
   const [, tick] = useState(0);
   useEffect(() => toolbox.on(() => tick((n) => n + 1)), []);
+  useEffect(() => treebox.on(() => tick((n) => n + 1)), []);
 }
 
 /** The glyph of each state a tool's row shows; a dash where the tool builds nothing. */
@@ -254,6 +257,9 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
       {project?.name != null && <ChangedOnlyNote />}
       {project?.name == null ? (
         <p className="np-Empty">No project is open. Start one in the view area.</p>
+      ) : treebox.of(suite).length > 0 ? (
+        // A suite that serves its own tree shows it in place of the project's items (WB-54).
+        <SuiteTree suite={suite} selection={selection} />
       ) : (
         <Tree
           aria-label="Project items"
