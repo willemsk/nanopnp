@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 from nanopnp.api.project import BUILD_UPTO, own_outline
 from nanopnp.core.errors import InvalidValueError
@@ -107,13 +107,13 @@ def hold_edits(root: Path, states: Mapping[str, object | None]) -> None:
         if state is None:
             _EDITS.pop((root, name), None)
             continue
-        if not isinstance(state, EditorState):
-            raise TypeError("an outline edit is held as an EditorState")
+        # The history hands back only what :func:`held_edits` gave it.
+        frozen = cast("EditorState", state)
         editor = _EDITS.get((root, name))
         if editor is None:
-            _EDITS[(root, name)] = ProfileEditor.from_state(state)
+            _EDITS[(root, name)] = ProfileEditor.from_state(frozen)
         else:
-            editor.restore(state)
+            editor.restore(frozen)
 
 
 def move_edits(root: Path, name: str, new: str | None) -> None:

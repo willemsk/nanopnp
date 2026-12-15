@@ -8,7 +8,7 @@ import typing
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
-from typing import Any, ClassVar, Literal
+from typing import Any, ClassVar, Literal, cast
 
 from nanopnp.api.project import BUILD_UPTO
 from nanopnp.core.errors import InvalidValueError, NanopnpError
@@ -137,10 +137,8 @@ def hold_drafts(root: Path, states: Mapping[str, object | None]) -> None:
     for name, state in states.items():
         if state is None:
             _DRAFTS.pop((root, name), None)
-        elif isinstance(state, Draft):
-            _DRAFTS[(root, name)] = replace(state)
         else:
-            raise TypeError("a draft is held as a Draft")
+            _DRAFTS[(root, name)] = replace(cast("Draft", state))
 
 
 def held_staged(root: Path) -> dict[str, object]:
@@ -157,10 +155,8 @@ def hold_staged(root: Path, states: Mapping[str, object | None]) -> None:
     for name, state in states.items():
         if state is None:
             _STAGED.pop((root, name), None)
-        elif isinstance(state, list):
-            _STAGED[(root, name)] = copy.deepcopy(state)
         else:
-            raise TypeError("staged edits are held as a list")
+            _STAGED[(root, name)] = copy.deepcopy(cast("list[dict[str, Any]]", state))
 
 
 def move_drafts(root: Path, name: str, new: str | None) -> None:

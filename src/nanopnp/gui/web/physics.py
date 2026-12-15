@@ -11,7 +11,7 @@ import copy
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast
 
 import yaml
 from pydantic import ValidationError
@@ -113,10 +113,8 @@ def hold_chosen(root: Path, states: Mapping[str, object | None]) -> None:
     for name, state in states.items():
         if state is None:
             _CHOSEN.pop((root, name), None)
-        elif isinstance(state, tuple):
-            _CHOSEN[(root, name)] = copy.deepcopy(state)
         else:
-            raise TypeError("a change of model is held as a tuple")
+            _CHOSEN[(root, name)] = copy.deepcopy(cast("tuple[str, dict[str, Any]]", state))
 
 
 def move_chosen(root: Path, name: str, new: str | None) -> None:
