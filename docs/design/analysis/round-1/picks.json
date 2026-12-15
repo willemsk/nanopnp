@@ -1,0 +1,159 @@
+{
+  "title": "WP8.12 Analysis, the design round",
+  "lede": "Analysis is the last suite to join the rebuilt workbench. Three whole layouts run live on the solved charged tube, and boards draw what the first cut does not build yet. Mark each layout prefer, borrow or reject, try each on its page, and answer the boards' questions. Write a note first if you have one.",
+  "round": 1,
+  "label": "Round 1, Analysis",
+  "earlier": {
+    "render": "/home/user/nanopnp/.git/wp8.12/render-2/frame/index.json",
+    "label": "Data grouped by kind"
+  },
+  "verdicts": ["prefer", "borrow", "reject"],
+  "unjudged": {
+    "patterns": ["*-dark", "frame-b-comparison-light"],
+    "why": "Dark is not this round's question: each dark screen was measured for contrast and its targets. Two runs compared are drawn on the two-runs board; the live comparison says it comes in a later step."
+  },
+  "picks": [
+    {
+      "id": "layout-b",
+      "kind": "feel",
+      "shot": "frame-b-map-light",
+      "title": "Layout B: the tree, the form, the views",
+      "question": "The tree of results at the left, the selected plot group's form beside it and its view at the right: is this the layout you want for Analysis?",
+      "hint": "A node of the tree opens its view; the line, the plot against the bias and the run's form open the same way.",
+      "stands_for": ["frame-b-map-light", "frame-b-map-2560-light", "frame-b-line-light", "frame-b-global-light"],
+      "record": "D3; RUL-8.12-2; WB-54, WB-75, WB-103."
+    },
+    {
+      "id": "layout-tiles",
+      "kind": "feel",
+      "shot": "frame-tiles-light",
+      "title": "Layout tiles: four views at once",
+      "question": "A narrow tree, the form folded, and a map, a line, the quantities and the plot against the bias in four areas: is this the layout you want?",
+      "hint": "The tree's names are cut at this width; each shows whole in its tooltip.",
+      "stands_for": ["frame-tiles-light", "frame-tiles-2560-light"],
+      "record": "D3; RUL-8.12-2."
+    },
+    {
+      "id": "layout-bar",
+      "kind": "feel",
+      "shot": "frame-bar-light",
+      "title": "Layout bar: the runs above the views",
+      "question": "Each run as a button in a bar above a map and a line, the tree kept whole: is this the layout you want?",
+      "hint": "Pressing a run's button shows it in every view.",
+      "stands_for": ["frame-bar-light", "frame-bar-2560-light"],
+      "record": "D3; RUL-8.12-2."
+    },
+    {
+      "id": "wireframe-b",
+      "kind": "feel",
+      "shot": "concepts-analysis-w1-wireframe-b-1440-light",
+      "title": "Wireframe B drawn whole",
+      "question": "The audit's target for Analysis, with the parts later steps build faded: is this where Analysis should end up?",
+      "hint": "Faded parts marked later are streamlines, experimental data, the Python copy and the diff of two runs.",
+      "record": "D3; the audit's Wireframe B; WP8.24, WP8.25, WP8.28."
+    },
+    {
+      "id": "try-b",
+      "kind": "try",
+      "shot": "frame-b-map-light",
+      "link": "try/index.html?layout=b&grouping=kind",
+      "title": "Try layout B",
+      "question": "Does layout B work as you expect when you use it?",
+      "steps": [
+        "Open Analysis from the suite bar at the left.",
+        "Select a map, the line and the plot against the bias under Plot groups; each opens its view.",
+        "Select the shown run under Data and read its form.",
+        "Writes do nothing on this page: it has no server."
+      ],
+      "verdicts": ["keep", "drop", "change"],
+      "record": "D3; D4."
+    },
+    {
+      "id": "try-tiles",
+      "kind": "try",
+      "shot": "frame-tiles-light",
+      "link": "try/index.html?layout=tiles&grouping=kind",
+      "title": "Try layout tiles",
+      "question": "Does layout tiles work as you expect when you use it?",
+      "steps": [
+        "Open Analysis from the suite bar at the left.",
+        "Move the pointer over the map and the line, and zoom one of them.",
+        "Hover a cut name in the tree to read it whole."
+      ],
+      "verdicts": ["keep", "drop", "change"],
+      "record": "D3."
+    },
+    {
+      "id": "try-bar",
+      "kind": "try",
+      "shot": "frame-bar-light",
+      "link": "try/index.html?layout=bar&grouping=kind",
+      "title": "Try layout bar",
+      "question": "Does layout bar work as you expect when you use it?",
+      "steps": [
+        "Open Analysis from the suite bar at the left.",
+        "Read the runs in the bar above the views.",
+        "Writes do nothing on this page, so pressing a run changes nothing here."
+      ],
+      "verdicts": ["keep", "drop", "change"],
+      "record": "D3."
+    },
+    {
+      "id": "grouping",
+      "kind": "detail",
+      "shot": "frame-b-study-light",
+      "region": [52, 40, 192, 380],
+      "before": { "shot": "frame-b-map-light" },
+      "title": "Data by kind or by study",
+      "question": "Data listed under Runs, Sweeps and Comparisons (left), or under each study (right): which reads better?",
+      "hint": "The shown run stays at the top either way.",
+      "verdicts": ["by kind", "by study", "either"],
+      "stands_for": ["frame-b-study-light", "frame-tiles-study-light", "frame-bar-study-light"],
+      "record": "D5; REV-273's point 1; F3."
+    },
+    {
+      "id": "deviations",
+      "kind": "detail",
+      "shot": "concepts-analysis-v4-deviations-1440-light",
+      "region": [0, 60, 1440, 560],
+      "title": "A run away from the validated model",
+      "question": "The whole list heading the run's form (A), or one line with the list behind a button (B)?",
+      "hint": "Both trees are as built: an amber mark with its count on each run.",
+      "verdicts": ["A", "B", "either", "neither"],
+      "stands_for": ["concepts-analysis-v4-deviations-1440-light", "frame-b-run-light"],
+      "record": "D12; REV-267; F12, F26; B5."
+    },
+    {
+      "id": "scrubber",
+      "kind": "detail",
+      "shot": "concepts-analysis-v2-scrubber-1440-light",
+      "region": [0, 80, 1440, 820],
+      "title": "Stepping through a sweep",
+      "question": "Should the control that steps through a sweep's points stand in the view's strip (A) or in the plot group's settings (B)?",
+      "verdicts": ["A", "B", "either", "neither"],
+      "record": "D8; WB-67; B9."
+    },
+    {
+      "id": "two-runs",
+      "kind": "detail",
+      "shot": "concepts-analysis-v3-two-runs-1440-light",
+      "region": [0, 60, 1440, 840],
+      "title": "Two runs compared",
+      "question": "Mirrored, side by side and the difference: are these the three ways two runs should be shown?",
+      "hint": "Whether the choice among them sits in the view's strip or the settings follows your answer on the sweep's control.",
+      "verdicts": ["keep", "drop", "change"],
+      "record": "D7; WB-63; B10."
+    },
+    {
+      "id": "revolution",
+      "kind": "detail",
+      "shot": "concepts-analysis-v1-revolution-1440-light",
+      "region": [538, 90, 902, 780],
+      "title": "The pore turned in 3D",
+      "question": "The field on two cut faces and the fluid's boundary swept through 270 degrees: does this show the pore in 3D as you want?",
+      "hint": "Drawn with Plotly as a stand-in; the built view draws with the 3D maps' library.",
+      "verdicts": ["keep", "drop", "change"],
+      "record": "D7; REV-267; B4."
+    }
+  ]
+}
