@@ -80,7 +80,10 @@ Forms consist of sections containing:
 - **Tables** (optionally foldable, with labelled rows, inline fields, toggle rows via `pressed`,
   icon/link actions, and rows gathered by `group` under a header that folds them; a link to a
   field in a folded group unfolds it); and
-- **Actions** (supporting `primary` emphasis, `held` disabled reasons, and `confirm` dialogs).
+- **Actions** (supporting `primary` emphasis, `held` disabled reasons, and `confirm` dialogs). In a
+  served form, an action can name a workbench `command` and its `args` to run that command instead of
+  sending a write, such as Study's *Show result*, which runs `analysis:show-run` with
+  `{"run": "<folder>"}`.
 
 When a user commits a change, the workbench calls the field's `set` handler. A number field passes
 the text as typed, such as `1e-6` or `100 mM`, and `null` when the user empties the box, so your

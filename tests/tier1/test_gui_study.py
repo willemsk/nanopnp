@@ -51,6 +51,7 @@ from nanopnp.gui.web.study import (
 )
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.study import study_label
+from nanopnp.io.results import RESULTS_FILENAME, RunNode, read_results
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.pipeline.checks import options_at
 from nanopnp.sweep.document import load_sweep
@@ -823,6 +824,58 @@ def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_it
     assert (found["suite"], found["selection"]) == ("study", shown.item)
     assert selected == [f"{shown.item}#study:runs"]
     assert line == f"{str(marked['cells'][0]).split(',')[0]} of {shown.name}"
+
+
+def _shown_run(shown: Shown) -> str | None:
+    results = read_results(shown.root)
+    node = None if results is None else next(n for n in results.data if n.id == "shown")
+    return node.run if isinstance(node, RunNode) else None
+
+
+def test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_in_analysis(
+    shown: Shown,
+) -> None:
+    # A button that showed Analysis alone would leave the shown run following the newest, which
+    # the run just solved is: the second run shown is the older one, so that only its folder
+    # passes.
+    page = shown.page
+    number, record = _ran(page, shown)
+    results = shown.root / RESULTS_FILENAME
+    before = results.read_bytes() if results.is_file() else None
+    try:
+        execute(page, "app:show-queue")
+        button = page.locator(f"[data-entry='{number}'] button[data-result='{number}']")
+        button.wait_for(timeout=WRITTEN_WAIT_MS)
+        button.click()
+        page.wait_for_function(
+            "() => window.__nanopnp.state().selection === 'analysis/data:shown'",
+            timeout=WRITTEN_WAIT_MS,
+        )
+        from_queue = (state(page)["suite"], _shown_run(shown))
+        older = shown.records()[-1]
+        assert older.name != record
+        execute(page, "app:suite-study")
+        select_tool(page, shown.item, "runs")
+        write(
+            page,
+            "pick",
+            {"root": str(shown.root), "study": shown.name, "key": f"record:{older.name}"},
+        )
+        page.locator(
+            form("runs", f"[data-note]:has-text('Identifier: {older.name[:12]}.')")
+        ).wait_for(timeout=WRITTEN_WAIT_MS)
+        page.locator(action("runs", "show-result")).click()
+        older_run = older.relative_to(shown.root).as_posix()
+        until(lambda: _shown_run(shown) == older_run, "the older run shown")
+        page.wait_for_function(
+            "() => window.__nanopnp.state().suite === 'analysis'", timeout=WRITTEN_WAIT_MS
+        )
+    finally:
+        if before is None:
+            results.unlink(missing_ok=True)
+        else:
+            results.write_bytes(before)
+    assert from_queue == ("analysis", f"runs/{shown.name}/{record}")
 
 
 # -- (k) ------------------------------------------------------------------------------------------

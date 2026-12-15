@@ -5,6 +5,9 @@
 // Analysis opens with layout B (WB-113): a node of the tree opens its views, and the suite lays out no view of its own.
 // Layout tiles, one command away as *Lay out as tiles*, narrows the tree, folds the properties and lays out four
 // areas two by two: a map, a line, the quantities and the plot against the bias.
+//
+// The command `analysis:show-run`, which a queue line's *Result* and Study's *Show result* run, shows Analysis with a
+// run's folder as the shown run (WB-61).
 
 import type { Plugin, ViewRef, WorkbenchApi } from "../../src/workbench-api";
 
@@ -115,10 +118,33 @@ async function layOutTiles(workbench: WorkbenchApi): Promise<void> {
   open(first);
 }
 
+/**
+ * Show Analysis with the run of folder `run` as the shown run: the suite shown, its tree read, which writes the
+ * defaults where they are unwritten, then the shown run written and its node selected.
+ */
+async function showRun(workbench: WorkbenchApi, run: string): Promise<void> {
+  await workbench.commands.execute("app:suite-analysis");
+  const project = await workbench.server.read<{ root: string | null }>("frame/project");
+  if (!project.root) throw new Error("No project is open. Open or create one first.");
+  remember(await workbench.server.read<ReadTree>("tree"));
+  const answer = await workbench.server.write<{ select?: string } | null>("show", { root: project.root, run });
+  if (typeof answer?.select === "string") await workbench.commands.execute("app:show-item", { item: answer.select });
+}
+
 const plugin: Plugin = {
   name: NAME,
   api: 0,
   async activate(workbench) {
+    workbench.commands.register({
+      id: `${NAME}:show-run`,
+      label: "Show a run in Analysis",
+      hidden: true,
+      run: (args) => {
+        const run = typeof args?.run === "string" ? args.run : "";
+        if (run === "") throw new Error("analysis:show-run takes a run's folder");
+        return showRun(workbench, run);
+      },
+    });
     workbench.trees.register({
       suite: NAME,
       read: "tree",
