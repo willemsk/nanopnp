@@ -145,6 +145,11 @@ class SolutionFields:
     trans_bulk_mol_m3: dict[str, float] = dataclasses.field(default_factory=dict)
     wall_current_A: dict[str, float] | None = None
 
+    @property
+    def species(self) -> tuple[str, ...]:
+        """Return each species' attribute name, in the order the fields record its bulk."""
+        return tuple(self.bulk_mol_m3)
+
     def bulk_at(self, key: str, z_m: np.ndarray | float) -> np.ndarray:
         """Return ``key``'s bulk at each height: trans's below the membrane's mid-plane.
 
