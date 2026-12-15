@@ -24,37 +24,62 @@ interface Listed {
   topics: string[];
 }
 
-/** The view a plot group opens, by its kind: the read that gives its scene and the view kind that draws it. */
-const GROUP_VIEWS: Record<string, { kind: string; read: string; title: string }> = {
-  map: { kind: "views:map", read: "map", title: "Map" },
-  line: { kind: "views:plot", read: "line", title: "Line" },
-  global: { kind: "views:plot", read: "global", title: "Plot" },
+/**
+ * The views a plot group opens, by how it is drawn: each view's read and kind. A map over two runs compared is drawn
+ * as its group's view says, side by side as two maps on one bar, linked; a map over a revolution in 3D.
+ */
+const GROUP_VIEWS: Record<string, { kind: string; read: string; side?: string }[]> = {
+  map: [{ kind: "views:map", read: "map" }],
+  mirrored: [{ kind: "views:map", read: "pair" }],
+  side_by_side: [
+    { kind: "views:map", read: "pair", side: "first" },
+    { kind: "views:map", read: "pair", side: "second" },
+  ],
+  difference: [{ kind: "views:map", read: "difference" }],
+  revolved: [{ kind: "views:revolved", read: "revolved" }],
+  line: [{ kind: "views:plot", read: "line" }],
+  point: [{ kind: "views:plot", read: "point" }],
+  global: [{ kind: "views:plot", read: "global" }],
 };
 
 /** Each node's name as the tree's last read gave it, by id: a group's view is titled as its row is named. */
 const named = new Map<string, string>();
 
-/** Hold each node's name from a read of the tree. */
+/** How each plot group is drawn as the tree's last read gave it, by its node's id. */
+const drawn = new Map<string, string>();
+
+/** Hold each node's name, and each group's drawing, from a read of the tree. */
 function remember(tree: ReadTree): void {
   const walk = (nodes: ReadNode[]): void => {
     for (const node of nodes) {
       named.set(node.id, node.label);
+      if (node.draws !== undefined) drawn.set(node.id, node.draws);
       walk(node.nodes ?? []);
     }
   };
   for (const branch of tree.branches) walk(branch.nodes);
 }
 
-/** The views a node opens: a plot group's, `analysis/groups:<kind>/<id>`, its one view; another node none. */
+/** The views a node opens: a plot group's, `analysis/groups:<kind>/<id>`, by how it is drawn; another node none. */
 function views(noun: string, item: string | null): ViewRef[] {
   if (noun !== "group" || item === null) return [];
   const key = item.slice(item.indexOf(":") + 1);
   const at = key.indexOf("/");
-  const view = GROUP_VIEWS[key.slice(0, at)];
-  if (at < 0 || view === undefined) return [];
+  if (at < 0) return [];
+  const opened = GROUP_VIEWS[drawn.get(item) ?? key.slice(0, at)];
+  if (opened === undefined) return [];
   const group = key.slice(at + 1);
-  const title = named.get(item) ?? `${view.title}, ${group}`;
-  return [{ kind: view.kind, subject: { source: `${NAME}/${view.read}`, item, group, title } }];
+  const title = named.get(item) ?? group;
+  return opened.map((view, index): ViewRef => {
+    const subject: Record<string, string> = { source: `${NAME}/${view.read}`, item, group, title };
+    if (view.side === undefined) return { kind: view.kind, subject };
+    // Side by side: each run's map on the one bar, the two linked so that they share the view last moved.
+    const ref: ViewRef = {
+      kind: view.kind,
+      subject: { ...subject, side: view.side, title: `${title}, ${view.side} run`, linked: "yes" },
+    };
+    return index === 0 ? ref : { ...ref, beside: "right" };
+  });
 }
 
 /** The rail's width layout tiles asks for: below the pane's least, which holds it there. */
@@ -64,6 +89,8 @@ const NARROWEST_PX = 0;
 interface ReadNode {
   id: string;
   label: string;
+  /** How a plot group is drawn: a key of `GROUP_VIEWS`. */
+  draws?: string;
   nodes?: ReadNode[];
 }
 

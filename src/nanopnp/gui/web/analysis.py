@@ -75,6 +75,7 @@ __all__ = [
     "map_palette",
     "mirrored_map",
     "pair_maps",
+    "point_chart",
     "pore_window",
     "probe_quantities",
     "quantities_of",
@@ -844,6 +845,59 @@ def global_chart(
             label=label or f"{name.capitalize()} against {across.partition(' (')[0]}",
         ),
         picks,
+    )
+
+
+def point_chart(
+    rows: tuple[Mapping[str, Any], ...],
+    probes: tuple[tuple[str, tuple[float, ...]], ...],
+    name: str,
+    unit: str,
+    *,
+    label: str | None = None,
+) -> Chart:
+    """Return a quantity at probes against a sweep's swept value: a line per probe and group.
+
+    ``rows`` are the sweep's points' dataset rows, and each probe's values are in their order,
+    in the unit ``unit``. Each probe draws a line per value of the sweep's other axes, its points
+    in the axis's order; over the bias, a point stands at the bias the current is reported
+    against, as :func:`global_chart` draws it. A point whose value is not finite is a gap.
+    """
+    curves = sweep_curves(list(rows))
+    series: list[Series] = []
+    axis = _BIAS if curves is None else curves.axis
+    if curves is not None:
+        x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
+        across = _axis_words(curves.axis)[1]
+        for probe, values in probes:
+            by_index = dict(zip((int(row["index"]) for row in rows), values, strict=True))
+            for group in dict.fromkeys(curves.group):
+                kept = [
+                    k
+                    for k in range(len(curves.x))
+                    if curves.group[k] == group and math.isfinite(float(x[k]))
+                ]
+                if not kept:
+                    continue
+                read = [by_index.get(curves.index[k], math.nan) for k in kept]
+                series.append(
+                    Series(
+                        f"probe-{len(series)}",
+                        f"{probe}, {group}" if group else probe,
+                        tuple(float(x[k]) * across for k in kept),
+                        tuple(float(v) if math.isfinite(v) else None for v in read),
+                        SERIES[len(series) % len(SERIES)],
+                        marks=True,
+                    )
+                )
+    words = _axis_words(axis)[0]
+    panel = Panel(Axis(words), Axis(f"{name} ({unit})" if unit else name))
+    notes = () if series else ("No probe is read over the sweep's points yet.",)
+    return Chart(
+        (panel,),
+        tuple(series),
+        notes=notes,
+        label=label or f"{name} at the probes against {words.partition(' (')[0]}",
     )
 
 

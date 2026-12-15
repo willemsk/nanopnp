@@ -815,7 +815,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       });
       cameraMoved();
     } else unpin(context.id);
-    kept.linked = on || undefined;
+    // An unlinked map keeps false, so that a subject opened linked stays unlinked once the user unlinks it.
+    kept.linked = on;
     keep();
     tools?.set("link", on);
     if (say) line.set(on ? "Linked: linked maps share the view last moved." : "Unlinked.");
@@ -1699,7 +1700,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // A bar's end shows its box in the properties pane.
   furniture.endPressed = (bar, end) =>
     void workbench.commands.execute("app:show-property", { field: `bar:${bar}:${end}` });
-  if (kept.linked) link(true, false);
+  // A subject opened `linked: yes`, as each of two maps side by side, mounts linked until the user unlinks it.
+  if (kept.linked ?? context.subject.linked === "yes") link(true, false);
 
   await source.read();
 
