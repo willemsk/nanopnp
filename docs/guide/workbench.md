@@ -120,6 +120,37 @@ Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unboun
 `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
 in a single scrollable column.
 
+### Undo and redo
+
+Press `Ctrl+Z` to undo your last edit to the project and `Ctrl+Shift+Z` to redo it, or use the
+**Edit** menu (which names the edit each command would undo or redo) or the command palette. While
+you are typing in a text or number box, `Ctrl+Z` undoes your typing in that box instead; before you
+type there, or once you leave the box, it undoes the last project edit.
+
+The history covers every edit except your settings: values set or reset, models and studies created,
+renamed, or deleted, study variables and sweep axes, outline vertices, and the values a tool holds
+before you save them (such as the orientation in **Prepare structure**, staged charge edits, and a
+range typed at one end). After an undo or redo, a notice states what changed and offers *Show*,
+which opens the edited model or study and, for a changed value, focuses its field; the workbench
+never switches suites on its own. Each line is also written to the log.
+
+Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
+the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. Deleting
+a model, *Cancel all*, *Reset the layout*, and *Quit* still ask first; turn off *Ask before
+resetting or quitting* in Settings to skip those questions too.
+
+Keep these limits in mind:
+
+- The history holds the last 1,000 edits of each project and lasts until the workbench server
+  stops. All browser tabs open on the project share it.
+- Undo never overwrites a file changed outside the workbench (for example, by a text editor, a
+  script, or `nanopnp project` on the command line). If a file the edit touched has changed since,
+  the undo is refused with a message naming the file, and the history is cleared.
+- Undo restores project files only: it never cancels a build or run or deletes stored results, and a
+  structure file copied into the project during an import stays there after the import is undone.
+  An undo that would remove a model while it is still building is refused until the build finishes
+  or you cancel it.
+
 ### Physics
 
 Under each physics model, five tools configure **Equations**, **Electrolyte**, **Conditions**,
@@ -155,7 +186,8 @@ searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises acro
 640 px). Clicking or probing the density map lists the five nearest residues in kernel widths.
 **Outline** lets you select, drag, insert, or delete contour vertices via mouse or keyboard, run
 *Measure* to check geometric gates and see which residues cross the pore wall, and save edits as a
-new continuum model. **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
+new continuum model. Its *Undo* and *Redo* buttons step through the same history as `Ctrl+Z`.
+**Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
 overlay over the structure, and a *One subunit* wedge toggle.
 
 ### Study

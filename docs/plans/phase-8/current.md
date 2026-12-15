@@ -2,28 +2,26 @@
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14 and 15 December; WP8.01 to WP8.11 and WP8.20 delivered and
 merged; the audit folded in on 13 December; WP8.21 delivered, reviewed, merged and tagged (the open series' next alpha); WP8.22
-planned and its plan reviewed on 15 December, waiting for the author's merge.** Navigation;
+built to its records, its digest next.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The plan for undo and redo is written and waits for your merge. Ctrl+Z will take back the last edit
-and Ctrl+Shift+Z put it back, from the keyboard, a new Edit menu and the command palette. As you ruled, it reaches
-every edit, the values a tool holds before saving among them, such as Prepare structure's orientation and staged
-charge edits; the menu names the step and a notice says what was undone, with a Show link; and Reset, Stop exposing,
-Remove variable, Remove axis and Discard edit stop asking first, while deleting a model, Cancel all, Reset the layout
-and Quit still ask.
+**What changes.** Undo and redo are built and measured. Ctrl+Z takes back the last edit and Ctrl+Shift+Z puts it
+back, from the keyboard, a new Edit menu that names the step and the command palette. They reach every edit but a
+setting, the values a tool holds before saving among them; a notice says what was undone, with a Show link. Reset,
+Stop exposing, Remove variable, Remove axis and Discard edit no longer ask first. Every screen passes the
+accessibility marks again, and the user guide says how the history works and where it stops.
 
-**Cost.** The package is planned at one to two sessions, 6 to 12 agent hours and three more of your touches: the
-plan's merge, the digest's cards and the package's merge.
+**Cost.** What remains is the digest, one touch for you, then the review and the merge.
 
-**What could go wrong.** A kind of edit the history missed would not undo; the package's test lists each kind and
-compares the files byte for byte. A file changed outside the workbench is never overwritten by an undo: the undo is
-refused, and a message says so.
+**What could go wrong.** An undo refused because a file changed outside the workbench now empties every open page's
+Edit menu at once; before the fix, a page kept offering the step. The Edit menu's screenshot shows the study's check
+failing, because the temperature typed for it lies outside the fitted range: a look for the digest, not a fault.
 
-**Your call.** Merge the plan's pull request to approve it, or name the decision to change. *Recommendation:* merge
-it; its review's findings are fixed.
+**Your call.** None until the digest: you mark its cards. *Recommendation:* judge the Edit menu's wording and the
+notice there.
 
 ## Position
 
@@ -44,8 +42,8 @@ it; its review's findings are fixed.
   ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)): items 1 to 14
   done, REV-8.06-2 and REV-8.07-1 fixed, the digest's marks acted on ([the record](../../design/reviews/2026-12-14-views.md)),
   REV-8.21-1 and REV-8.21-2 deferred to WP8.16.
-- **WP8.22's plan:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
-  ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)); it depends on nothing
-  unmerged; VER-111 is new; [its review](../../code_reviews/wp8.22.md) fixed.
-- **Next:** once the plan is merged, `/np-implement wp 8.22`.
-- **Waiting on the author:** the merge of the plan's pull request.
+- **WP8.22's record:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
+  ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)): items 1 to 9 done, VER-111
+  new, the ledger's 3-18 and 3-20 fixed, the measures in [the audit's record](../../design/audit/wp8.22.json).
+- **Next:** item 10, the digest (`/np-gui publish`), then the review.
+- **Waiting on the author:** the digest's marks, once it is published.
