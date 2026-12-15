@@ -86,6 +86,9 @@ class ProjectResults:
     # Shared by every project of the process: a scale is read once per set of solves.
     _scales: ClassVar[dict[tuple[tuple[str, ...], str], tuple[float, float]]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
+    # Held while a fields file is written: two threads restoring solves in NGSolve at once crash
+    # the process, as two views read on one press do in the workbench's server.
+    _writing: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, folder: ProjectFolder, runs: ProjectRuns) -> None:
         """Keep the results of the project in ``folder``, its runs found by ``runs``."""
@@ -219,17 +222,22 @@ class ProjectResults:
         found = data.fields()
         if found is not None:
             return found
-        try:
-            data.write_fields(store=self._folder.store())
-        except UnknownNameError:
+        with self._writing:
+            # Another thread may have written it while this one waited.
+            found = data.fields()
+            if found is not None:
+                return found
             try:
-                data.write_fields()
+                data.write_fields(store=self._folder.store())
             except UnknownNameError:
-                raise MissingFileError(
-                    f"The run {data.directory.name}'s solve is in neither the project's store nor "
-                    "the one its record names. Solve it again.",
-                    file=str(data.directory),
-                ) from None
+                try:
+                    data.write_fields()
+                except UnknownNameError:
+                    raise MissingFileError(
+                        f"The run {data.directory.name}'s solve is in neither the project's store "
+                        "nor the one its record names. Solve it again.",
+                        file=str(data.directory),
+                    ) from None
         found = data.fields()
         if found is None:
             raise MissingFileError(

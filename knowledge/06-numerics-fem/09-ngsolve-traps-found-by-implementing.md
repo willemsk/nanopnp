@@ -587,6 +587,15 @@ guard rewritten to the new width. `materials/fields.py:nearest_solid_permittivit
 requiring `nodes[:, 3:]` to be zero, which holds on both versions: empty on a 6.2.2608 triangle mesh, the padding
 on 6.2.2606, and a quad's fourth vertex on either.
 
+### 8.1.7 Two threads restoring solves at once crash the process **[tested: tests/tier1/test_gui_analysis_side.py::test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_a_crash]**[^wp812-threads] {#817-two-threads-restoring-solves-at-once-crash-the-process}
+
+`pipeline/run.py:write_fields` restores a run's solve and interpolates its fields with `GridFunction.Set`, which runs
+inside NGSolve's task manager. Two Python threads doing this at once end the process with a segmentation fault in
+`ngcomp::SetValues`, with no Python traceback: the workbench's server, which serves each read on a thread of its own,
+dies when two views of one run read at once before the run's fields file is written. One thread alone, any thread,
+runs it. `ProjectResults.fields` therefore writes fields under one lock for the process, reading the file again once it
+holds the lock; today's Analysis screen writes them in a spawned process (`gui/render.py:RenderProcess`).
+
 ### 8.2 Measured: the reaction flux really is worth it
 
 Gouy-Chapman at 0.1 M, ζ̃ = 2, P2, planar slab. Wall gradient recovered two ways and compared with
@@ -857,6 +866,8 @@ likewise.
 [^wp9-clya-aliasing]: `git show 0ea0789` and `git show c27c35c`, WP9 delivered ClyA charge-table aliasing and multi-OS unstructured mesh quadrature records.
 [^wp35-simd-dispatch]: `git show 6c0a249` and `git show 1a2e383`, WP35 NumPy SIMD dispatch and VER-62 number-stability mesh records (5 October 2026).
 [^wp45-numerics-strip]: `git show 7597814`, prose strip of `src/nanopnp/numerics/gates.py` recording the 144,628-element `FieldSampler` timings (WP45, 13 October 2026).
+
+[^wp812-threads]: WP8.12 item 3, 15 December 2026, NGSolve 6.2.2608, Python 3.14: on `states.boot("solved")`, a sweep point's map and axial line read on two threads with its fields file unwritten exit with signal 11 in `ngcomp::SetValues`; read on one thread, or on two under the lock, both return.
 
 [^wp701-np]: WP7.01 item 7, 1 December 2026: `unit_square.GenerateMesh(quad_dominated=True, maxh=0.3)` on 6.2.2606 gives `nodes` `[1 5 13 12 0 0 0 0]`, on 6.2.2608 `[1 5 13 12]`; a triangle mesh on 6.2.2608 is three wide. Seven of the ten Tier 1 failures of the plan's trial were this read.
 

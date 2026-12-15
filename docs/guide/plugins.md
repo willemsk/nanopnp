@@ -167,6 +167,12 @@ its tree of results. Register it with
   a node, such as the one it just made, or `{"select": "<kind>/<name>", "tool": ..., "suite": ...}`
   to show another suite with a project item and its tool selected. The empty note's actions are
   sent with `node` set to `null`. The workbench reads the tree again on each of `topics`.
+- An optional `layOut()` function lays out the suite's views whenever its arrangement is empty: the
+  first time the suite is shown, and after *Reset the layout*. It replaces the views the suite's
+  tools open for no item, and may open views, move them into areas of their own with
+  `workspace:split-right` and `workspace:split-down`, and fold or size the side panes by running
+  `app:toggle-rail` or `app:toggle-properties` with `{folded, px}` (`folded` true or false, `px` a
+  width in CSS pixels, kept within the pane's limits).
 
 A plot can also send the point a user clicks, or picks with the arrow keys and Enter: pass
 `scenes.plot(chart, picks={series_id: [key, ...]}, pick="<plugin>/<write>", context={"root": ...})`,

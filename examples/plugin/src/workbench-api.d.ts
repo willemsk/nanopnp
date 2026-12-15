@@ -279,6 +279,13 @@ export interface Tree {
   read: string;
   write: string;
   topics: string[];
+  /**
+   * Lay out the suite's views where its arrangement is empty: the first time the suite is shown, and after the
+   * layout's reset, in place of its tools' views for none. It may open views, move them with `workspace:split-right`
+   * and `workspace:split-down`, and fold or size the side panes with `app:toggle-rail` and `app:toggle-properties`
+   * given `{folded, px}`: `folded` true or false, and `px` a width, held within the pane's limits.
+   */
+  layOut?(): void | Promise<void>;
 }
 
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */

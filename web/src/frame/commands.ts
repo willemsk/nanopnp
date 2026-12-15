@@ -11,7 +11,7 @@ import { viewId, workspace } from "../platform/workspace";
 import type { Command, Tool, ViewRef } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
-import { type Dialog, FRAME_DEFAULTS, folds, Stale, setFrame, store } from "./store";
+import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
 export const SUITES = [
@@ -229,8 +229,8 @@ function shownAgain(tool: Tool, item: string): void {
 
 /**
  * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
- * for its first item; for a suite that edits no kind, those each tool opens for none, in the tools' order. A kind
- * no plugin registered is skipped. With no project open the view area shows the start instead.
+ * for its first item; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
+ * opens for none, in the tools' order. A kind no plugin registered is skipped. With no project open the view area shows the start instead.
  */
 export function layOutDefault(suite: string): void {
   const project = store.get().project;
@@ -242,6 +242,14 @@ export function layOutDefault(suite: string): void {
     const firstItem = project.items[kind]?.[0];
     const item = current ?? (firstItem ? `${kind}/${firstItem.name}` : null);
     if (first !== undefined && item !== null) openViews(first, item);
+    return;
+  }
+  // A suite whose tree lays out its own views does so in place of its tools' views for none.
+  const laying = treebox.of(suite).find((tree) => tree.layOut !== undefined);
+  if (laying !== undefined) {
+    void Promise.resolve()
+      .then(() => laying.layOut?.())
+      .catch((error: unknown) => console.warn(`the layout of ${suite} by ${laying.owner} failed`, error));
     return;
   }
   for (const tool of toolbox.of(suite)) {
@@ -261,6 +269,21 @@ const SIZE_STEP = 64;
 const open = (dialog: Dialog, opening = ""): void => store.set({ dialog, opening });
 const hasProject = (): boolean => store.get().project?.name != null;
 const frame = setFrame;
+
+/**
+ * A side pane's fold toggled, or as `{folded, px}` sets it: `folded` folds or unfolds the pane, and `px` sizes it
+ * within its limits, as a suite's own layout does.
+ */
+function paneFrame(pane: "rail" | "properties", args?: Record<string, unknown>): Partial<FrameSizes> {
+  const size = pane === "rail" ? "rail_px" : "properties_px";
+  const folded = typeof args?.folded === "boolean" ? args.folded : !folds(store.get().frame)[pane];
+  const patch: Partial<FrameSizes> = pane === "rail" ? { rail_folded: folded } : { properties_folded: folded };
+  if (typeof args?.px === "number" && Number.isFinite(args.px)) {
+    const [low, high] = LIMITS[size];
+    patch[size] = Math.min(high, Math.max(low, args.px));
+  }
+  return patch;
+}
 
 function refuse(done: boolean, why: string): void {
   if (!done) throw new Error(why);
@@ -415,14 +438,14 @@ const APP: Command[] = [
     label: "Show or hide the project tree",
     group: "app",
     keys: ["Accel B"],
-    run: () => frame({ rail_folded: !folds(store.get().frame).rail }),
+    run: (args) => frame(paneFrame("rail", args)),
   },
   {
     id: "app:toggle-properties",
     label: "Show or hide the properties",
     group: "app",
     keys: ["Accel Alt B"],
-    run: () => frame({ properties_folded: !folds(store.get().frame).properties }),
+    run: (args) => frame(paneFrame("properties", args)),
   },
   {
     id: "app:toggle-bottom",

@@ -56,8 +56,8 @@ from nanopnp.io.results import (
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
-from nanopnp.plot.data import ARROWS_ACROSS, field_arrows
-from nanopnp.post.fields import quantity_name
+from nanopnp.plot.data import ARROWS_ACROSS, field_arrows, qoi_rows
+from nanopnp.post.fields import FIELD_ALIASES, quantity_name
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -658,6 +658,81 @@ class AnalysisSide:
             )
         return found
 
+    def values(self, context: Context, **_view: str) -> object:
+        """Return the shown run's recorded quantities in the results file's order, as a table."""
+        project = self.project(context)
+        results = self.results(project)
+        try:
+            runs = project.results.runs_of(SHOWN)
+        except NanopnpError:
+            runs = ()
+        record = held_record(runs[0]) if runs else None
+        if record is None:
+            return scenes.table(
+                "Quantities",
+                ("Quantity", "Value", "Unit"),
+                [],
+                notes=[NO_RUN],
+                topics=SCENE_TOPICS,
+            )
+        rows = [
+            (row["quantity"], row["value"], row["unit"])
+            for key in results.quantities
+            if key in record.quantities
+            for row in qoi_rows({key: record.quantities[key]})
+        ]
+        return scenes.table(
+            f"Quantities, {self.label_of(project, runs[0])}",
+            ("Quantity", "Value", "Unit"),
+            rows,
+            notes=[] if rows else ["The shown run records none of the quantities listed."],
+            topics=SCENE_TOPICS,
+        )
+
+    def picks(self, context: Context, **_view: str) -> object:
+        """Return *Data*'s runs as buttons: each study's own runs, then each sweep's points.
+
+        The shown run is marked; a button pressed writes ``show`` with its run's folder.
+        """
+        project = self.project(context)
+        try:
+            shown_runs = project.results.runs_of(SHOWN)
+        except NanopnpError:
+            shown_runs = ()
+        shown = shown_runs[0].resolve() if shown_runs else None
+        groups: list[tuple[str, list[_Run]]] = []
+        for study in project.items("study"):
+            own = [
+                _Run(run, study, _run_words(study, run)) for run in project.runs.newest_first(study)
+            ]
+            if own:
+                groups.append((f"Study {study}", own))
+            groups += [
+                (f"Sweep {sweep.name}", points)
+                for sweep in project.runs.sweeps(study)
+                if (points := _points(study, sweep))
+            ]
+        _told_apart([run for _, runs in groups for run in runs])
+        return {
+            "root": str(project.root),
+            "topics": list(SCENE_TOPICS),
+            "empty": NO_RUN,
+            "groups": [
+                {
+                    "title": title,
+                    "runs": [
+                        {
+                            "key": _relative(project, run.folder),
+                            "label": run.label,
+                            "shown": run.folder.resolve() == shown,
+                        }
+                        for run in runs
+                    ],
+                }
+                for title, runs in groups
+            ],
+        }
+
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
         return {
@@ -668,6 +743,8 @@ class AnalysisSide:
             "line": self.line,
             "global": self.global_,
             "marks": self.marks,
+            "values": self.values,
+            "picks": self.picks,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -1272,7 +1349,10 @@ class AnalysisSide:
         try:
             runs = project.results.runs_of(group.data)
             if runs:
-                return list(quantities_of(self.fields(project, runs[0])))
+                # A scalar held under its key is offered by its name, as a group names it.
+                named = {key: alias for alias, (key, part) in FIELD_ALIASES.items() if part is None}
+                held = quantities_of(self.fields(project, runs[0]))
+                return [named.get(key, key) for key in held]
         except NanopnpError:
             pass
         return ["potential"]

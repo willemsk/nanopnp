@@ -10,6 +10,8 @@ export interface ServedTree {
   read: string;
   write: string;
   topics: string[];
+  /** The suite's own layout, which the host runs where the suite's arrangement is empty. */
+  layOut?: () => void | Promise<void>;
   owner: string;
 }
 
