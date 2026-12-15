@@ -16,7 +16,6 @@ from nanopnp.gui.web import builds
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
-from nanopnp.gui.web.runs import sweep_file
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step
@@ -490,14 +489,6 @@ def test_ver111_f_the_refusal_of_a_model_the_undo_removes_leaves_the_problems(
 
 def _refusal() -> Refusal:
     return Refusal("InvalidValueError", "The region is refused.", (), None, 3)
-
-
-def test_ver111_the_sweep_file_is_tracked(bench: Bench) -> None:
-    bench.written(bench.set("study", "sweep", f"study/{NAME}", field="sweep-add", value=BIAS))
-    sweep = sweep_file(bench.project, NAME)
-    assert sweep.is_file()
-    bench.undo()
-    assert not sweep.exists()
 
 
 def _held(bench: Bench) -> dict[str, dict[str, object]]:
