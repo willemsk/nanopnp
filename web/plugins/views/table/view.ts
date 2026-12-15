@@ -40,15 +40,15 @@ const RULES = `
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 /* A column of numbers: end-aligned, each figure as wide as the next. */
 .np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
-/* A column's head is a button that sorts; its arrow says how. */
+/* A column's head is a button that sorts; its arrow shows how, out of its name, which aria-sort says. */
 .np-views-sheet thead th > button {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
 }
 .np-views-sheet thead th.np-views-num > button { flex-direction: row-reverse; }
 .np-views-sheet thead th > button::after { content: ""; width: 1em; text-align: center; }
-.np-views-sheet thead th[aria-sort="ascending"] > button::after { content: "▲"; font-size: 0.75em; }
-.np-views-sheet thead th[aria-sort="descending"] > button::after { content: "▼"; font-size: 0.75em; }
+.np-views-sheet thead th[aria-sort="ascending"] > button::after { content: "▲"; content: "▲" / ""; font-size: 0.75em; }
+.np-views-sheet thead th[aria-sort="descending"] > button::after { content: "▼"; content: "▼" / ""; font-size: 0.75em; }
 .np-views-sheet thead th > button:focus-visible,
 .np-views-sheet tr.np-views-group button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px;
@@ -66,7 +66,7 @@ const RULES = `
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
   border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
 }
-.np-views-sheet tr.np-views-group button::before { content: "▸"; display: inline-block; transition: transform 0.1s; }
+.np-views-sheet tr.np-views-group button::before { content: "▸"; content: "▸" / ""; display: inline-block; transition: transform 0.1s; }
 .np-views-sheet tr.np-views-group button[aria-expanded="true"]::before { transform: rotate(90deg); }
 .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) + 1em); }
 /* In a narrow area the cells close up, so that a table of a few short columns fits its area. */
