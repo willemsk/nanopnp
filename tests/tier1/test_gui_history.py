@@ -1,0 +1,511 @@
+"""The workbench's history, no browser: each edit of a project undone and redone exactly."""
+
+from __future__ import annotations
+
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+import yaml
+from gui_molecular import RESIDUES, pore
+
+from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError, Refusal
+from nanopnp.gui.web import builds
+from nanopnp.gui.web.molecular import MolecularModel
+from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.runs import sweep_file
+from nanopnp.gui.web.states import Workbench, boot
+from nanopnp.gui.workbench.frame import FrameSide
+from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.continuum import ContinuumSide
+from nanopnp.gui.workbench.suites.molecular import MolecularSide
+from nanopnp.gui.workbench.suites.physics import PhysicsSide
+from nanopnp.gui.workbench.suites.study import StudySide
+from nanopnp.io.project import FOLDERS, ITEM_KINDS, PROJECT_FILENAME, SWEEPS_FOLDER
+from nanopnp.io.results import RESULTS_FILENAME
+from nanopnp.validation.charged_tube import write_charged_tube
+
+NAME = "charged-tube"
+TEMPERATURE = "electrolyte.temperature_K"
+RADIUS = "geometry.reservoir.radius_nm"
+PH = "charge.ph"
+BIAS = "boundary_conditions.bias_V"
+CONCENTRATION = "electrolyte.concentration_M"
+
+Call = Callable[[Context], object]
+
+
+@pytest.fixture(scope="module")
+def booted(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    bench = boot(NAME, tmp_path_factory.mktemp("history") / "work")
+    assert bench.project is not None
+    return bench.project.root
+
+
+class Bench:
+    def __init__(self, root: Path, name: str = NAME) -> None:
+        self.opened = Opened(Workbench(name, project=Project.open(root)))
+        self.root = root
+        self.frame = FrameSide(self.opened, stop=lambda: None)
+        self.physics = PhysicsSide(self.opened)
+        self.continuum = ContinuumSide(self.opened)
+        self.molecular = MolecularSide(self.opened)
+        self.study = StudySide(self.opened)
+
+    @property
+    def project(self) -> Project:
+        project = self.opened.project
+        assert project is not None
+        return project
+
+    def context(self) -> Context:
+        return Context(project=self.opened.project)
+
+    def written(self, call: Call, values: dict[str, object] | None = None) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        context = self.context()
+        with history.recording(context, values) as recording:
+            call(context)
+        assert (recording.kept is not None) == (TOPIC in context.topics)
+        return recording.kept
+
+    def undo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.undo(self.opened, self.context())
+
+    def redo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.redo(self.opened, self.context())
+
+    def files(self) -> dict[str, bytes]:
+        found = [self.root / PROJECT_FILENAME, self.root / RESULTS_FILENAME]
+        for kind in ITEM_KINDS:
+            found += (self.root / FOLDERS[kind]).glob("*.yaml")
+        found += (self.root / SWEEPS_FOLDER).glob("*.sweep.yaml")
+        return {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in found
+            if path.is_file()
+        }
+
+    def set(self, suite: str, tool: str, item: str, **values: object) -> Call:
+        side = getattr(self, suite)
+        root = str(self.root)
+
+        def call(context: Context) -> object:
+            return side.set(context, root, item, f"{suite}:{tool}", **values)
+
+        return call
+
+
+@pytest.fixture
+def bench(booted: Path, tmp_path: Path) -> Bench:
+    # A copy of the booted project, its store with it: each test edits its own.
+    shutil.copytree(booted.parent, tmp_path / "copy")
+    return Bench(tmp_path / "copy" / booted.name)
+
+
+def _physics(bench: Bench) -> str:
+    return f"physics/{NAME}"
+
+
+# Each kind of edit: what is set up outside the history, then the edit recorded.
+Prepare = Callable[[Bench], None]
+EDITS: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
+    "physics value set": (
+        None,
+        lambda b: b.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, value=310),
+    ),
+    "physics value reset": (
+        lambda b: (
+            b.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, value=310)(
+                b.context()
+            )
+            and None
+        ),
+        lambda b: b.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, reset=True),
+    ),
+    "continuum value set": (
+        None,
+        lambda b: b.set("continuum", "region", f"continuum/{NAME}", field=RADIUS, value=32.0),
+    ),
+    "continuum value reset": (
+        None,
+        lambda b: b.set("continuum", "region", f"continuum/{NAME}", field=RADIUS, reset=True),
+    ),
+    "study value set": (
+        None,
+        lambda b: b.set("study", "setup", f"study/{NAME}", field=BIAS, value=0.1),
+    ),
+    "study value reset": (
+        lambda b: (
+            b.set("study", "setup", f"study/{NAME}", field=BIAS, value=0.1)(b.context()) and None
+        ),
+        lambda b: b.set("study", "setup", f"study/{NAME}", field=BIAS, reset=True),
+    ),
+    "model made": (
+        None,
+        lambda b: lambda c: b.frame.new_model(c, "physics", "second", root=str(b.root)),
+    ),
+    "model cloned": (
+        None,
+        lambda b: lambda c: b.frame.clone_model(c, f"physics/{NAME}", "copy", root=str(b.root)),
+    ),
+    "model renamed": (
+        None,
+        lambda b: lambda c: b.frame.rename_model(c, f"physics/{NAME}", "renamed", root=str(b.root)),
+    ),
+    "model deleted": (
+        lambda b: b.frame.new_model(b.context(), "continuum", "spare", root=str(b.root)) and None,
+        lambda b: lambda c: b.frame.delete_model(c, "continuum/spare", root=str(b.root)),
+    ),
+    "study made": (
+        None,
+        lambda b: lambda c: b.frame.new_study(c, "second", NAME, NAME, NAME, root=str(b.root)),
+    ),
+    "case imported": (
+        None,
+        lambda b: lambda c: b.frame.import_case(c, str(_other_case(b)), root=str(b.root)),
+    ),
+    "sweep axis added": (
+        None,
+        lambda b: b.set("study", "sweep", f"study/{NAME}", field="sweep-add", value=BIAS),
+    ),
+    "sweep axis removed": (
+        lambda b: (
+            b.set("study", "sweep", f"study/{NAME}", field="sweep-add", value=BIAS)(b.context())
+            and None
+        ),
+        lambda b: b.set("study", "sweep", f"study/{NAME}", action="remove-axis:0"),
+    ),
+    "value exposed": (
+        None,
+        lambda b: b.set(
+            "physics", "exposed", f"physics/{NAME}", field="expose", value=CONCENTRATION
+        ),
+    ),
+    "value no longer exposed": (
+        lambda b: (
+            b.set("physics", "exposed", f"physics/{NAME}", field="expose", value=CONCENTRATION)(
+                b.context()
+            )
+            and None
+        ),
+        lambda b: b.set(
+            "physics", "exposed", f"physics/{NAME}", action=f"unexpose:{CONCENTRATION}"
+        ),
+    ),
+}
+
+
+PORE = "pore"
+PREPARED = "pore-prepared"
+
+# The molecular edits, on the pore's project: the tube's molecular model reads a PQR file, which
+# holds no structure to set.
+MOLECULAR: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
+    "molecular value set": (
+        None,
+        lambda b: b.set("molecular", "protonation", f"molecular/{PORE}", field=PH, value=6.5),
+    ),
+    "molecular value reset": (
+        lambda b: (
+            b.set("molecular", "protonation", f"molecular/{PORE}", field=PH, value=6.5)(b.context())
+            and None
+        ),
+        lambda b: b.set("molecular", "protonation", f"molecular/{PORE}", field=PH, reset=True),
+    ),
+    "variant saved": (
+        lambda b: MolecularModel(b.project, PREPARED).stage(
+            [{"residue": "ALA 100", "charge_change_e": 1}]
+        ),
+        lambda b: b.set("molecular", "edit", f"molecular/{PREPARED}", action="save-variant"),
+    ),
+}
+
+
+@pytest.fixture(scope="module")
+def pored(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    found: Path = pore().build(tmp_path_factory.mktemp("pore") / "project", RESIDUES)
+    return found
+
+
+@pytest.fixture
+def pore_bench(pored: Path, tmp_path: Path) -> Bench:
+    shutil.copytree(pored, tmp_path / "pore")
+    return Bench(tmp_path / "pore", PORE)
+
+
+def _other_case(bench: Bench) -> Path:
+    # The charged tube's case under another name, so that its items are new to the project.
+    case = write_charged_tube(bench.root.parent / "other")
+    body = yaml.safe_load(case.read_text(encoding="utf-8"))
+    body["name"] = "other"
+    case.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    return case
+
+
+@pytest.mark.parametrize("kind", list(EDITS))
+def test_ver111_a_each_kind_of_edit_undone_and_redone_restores_every_file_byte_for_byte(
+    bench: Bench, kind: str
+) -> None:
+    # A kind of write the history did not read around, or a key or file set back from the
+    # wrong side, would leave a file that differs from the one before the edit.
+    _undone_and_redone(bench, kind, *EDITS[kind])
+
+
+@pytest.mark.parametrize("kind", list(MOLECULAR))
+def test_ver111_a_each_molecular_edit_undone_and_redone_restores_every_file_byte_for_byte(
+    pore_bench: Bench, kind: str
+) -> None:
+    _undone_and_redone(pore_bench, kind, *MOLECULAR[kind])
+
+
+def _undone_and_redone(
+    bench: Bench, kind: str, prepare: Prepare | None, edit: Callable[[Bench], Call]
+) -> None:
+    if prepare is not None:
+        prepare(bench)
+    before = bench.files()
+    step = bench.written(edit(bench))
+    after = bench.files()
+    assert after != before, f"{kind} changed no tracked file"
+    assert step is not None
+    assert bench.undo() == step
+    assert bench.files() == before
+    assert bench.redo() == step
+    assert bench.files() == after
+    assert bench.undo() == step
+    assert bench.files() == before
+
+
+def test_ver111_a_a_creation_opened_then_undone_leaves_no_key_naming_the_item(
+    bench: Bench,
+) -> None:
+    # The page writes `open-item` apart after a creation: undoing the creation alone would leave
+    # the window naming a model that no longer exists.
+    bench.written(lambda c: bench.frame.new_model(c, "physics", "second", root=str(bench.root)))
+    assert (
+        bench.written(lambda c: bench.frame.open_item(c, "physics/second", str(bench.root))) is None
+    )
+    assert bench.project.window.current == "physics/second"
+    bench.undo()
+    text = (bench.root / PROJECT_FILENAME).read_text(encoding="utf-8")
+    assert "second" not in text
+    assert bench.project.window.current is None
+    assert "second" not in bench.project.items("physics")
+
+
+def test_ver111_a_an_input_a_write_copied_stays_through_its_undo(bench: Bench) -> None:
+    # The history does not track inputs: an undone import leaves its copied files in place.
+    case = _other_case(bench)
+    profile = case.parent / "profile.yaml"
+    renamed = profile.with_name("other-profile.yaml")
+    renamed.write_text(profile.read_text(encoding="utf-8") + "# another\n", encoding="utf-8")
+    case.write_text(
+        case.read_text(encoding="utf-8").replace("profile.yaml", renamed.name), encoding="utf-8"
+    )
+    before = set((bench.root / "inputs").iterdir())
+    bench.written(lambda c: bench.frame.import_case(c, str(case), root=str(bench.root)))
+    added = set((bench.root / "inputs").iterdir()) - before
+    assert added
+    bench.undo()
+    assert all(path.is_file() for path in added)
+    assert "other" not in bench.project.items("study")
+
+
+@pytest.mark.parametrize(
+    "write",
+    ["boundary picked", "probe placed", "mesh shown", "workspace saved", "item opened", "setting"],
+)
+def test_ver111_c_a_write_that_changes_no_edit_records_no_step(bench: Bench, write: str) -> None:
+    # A pick, a probe, the mesh shown, the layout, the item open and a setting are no edits:
+    # a step of one would make Ctrl+Z skip back over nothing the user sees as an edit.
+    root = str(bench.root)
+    item = f"physics/{NAME}"
+    calls: dict[str, Call] = {
+        "boundary picked": lambda c: bench.physics.pick(c, root, item, "cis"),
+        "probe placed": lambda c: bench.continuum.probe(c, root, NAME, 1.0, 0.0),
+        "mesh shown": bench.set("physics", "conditions", item, field="mesh", value=True),
+        "workspace saved": lambda c: bench.frame.save_workspace(
+            c, {"frame": {"rail_px": 250}}, root
+        ),
+        "item opened": lambda c: bench.frame.open_item(c, item, root),
+        "setting": lambda c: bench.frame.setting(c, "significant_figures", 4, "project", root),
+    }
+    history = bench.opened.history()
+    assert history is not None
+    assert bench.written(calls[write]) is None
+    assert history.next_undo() is None
+
+
+def test_ver111_d_a_new_step_empties_redo(bench: Bench) -> None:
+    item = f"physics/{NAME}"
+    bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310))
+    bench.undo()
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_redo() is not None
+    bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=300))
+    assert history.next_redo() is None
+
+
+def test_ver111_d_the_step_beyond_the_limit_drops_the_oldest(bench: Bench) -> None:
+    item = f"physics/{NAME}"
+    history = bench.opened.history()
+    assert history is not None
+    first = bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=300))
+    assert first is not None
+    for index in range(LIMIT):
+        history.keep(Step(f"step {index}", None, None, {}, {}, {}))
+    assert len(history.done) == LIMIT
+    assert first not in history.done
+    assert history.done[0].label == "step 0"
+
+
+def test_ver111_d_two_projects_each_keep_their_history_through_a_switch(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # One history over every project would undo the first project's edit in the second.
+    item = f"physics/{NAME}"
+    step = bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310))
+    other = Project.create(tmp_path / "other")
+    bench.frame.switched(bench.context(), other)
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_undo() is None
+    bench.frame.switched(bench.context(), Project.open(bench.root))
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_undo() == step
+
+
+def test_ver111_e_a_file_changed_outside_refuses_the_undo_and_empties_the_history(
+    bench: Bench,
+) -> None:
+    item = f"physics/{NAME}"
+    bench.written(bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310))
+    model = bench.project.path("physics", NAME)
+    model.write_text(model.read_text(encoding="utf-8") + "# by hand\n", encoding="utf-8")
+    changed = model.read_bytes()
+    with pytest.raises(InvalidValueError, match="changed outside the workbench"):
+        bench.undo()
+    assert model.read_bytes() == changed
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_undo() is None
+    assert history.next_redo() is None
+
+
+def test_ver111_e_a_project_key_changed_outside_refuses_the_undo(bench: Bench) -> None:
+    bench.written(lambda c: bench.frame.new_model(c, "physics", "second", root=str(bench.root)))
+    document = bench.root / PROJECT_FILENAME
+    body = yaml.safe_load(document.read_text(encoding="utf-8"))
+    body["library"]["physics"].append("third")
+    document.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    with pytest.raises(InvalidValueError, match="changed outside the workbench"):
+        bench.undo()
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_undo() is None
+
+
+def test_ver111_e_an_undo_removing_a_model_being_built_is_refused_and_the_history_kept(
+    bench: Bench,
+) -> None:
+    bench.written(lambda c: bench.frame.new_model(c, "physics", "second", root=str(bench.root)))
+    entry = bench.opened.bench.queue.add("second to mesh", start=lambda: None)
+    entry.item = "physics/second"
+    with pytest.raises(InvalidValueError, match="is being built"):
+        bench.undo()
+    assert bench.project.path("physics", "second").is_file()
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_undo() is not None
+    _ended(entry)
+    bench.undo()
+    assert not bench.project.path("physics", "second").exists()
+
+
+def _ended(entry: Entry) -> None:
+    entry.status = "done"
+
+
+def test_ver111_f_an_undo_leaves_the_store_and_runs_and_a_stage_reads_built_again(
+    bench: Bench,
+) -> None:
+    # An undo that touched the store, or a state read from anything but the files, would lose
+    # or misreport the build the files set back name.
+    from nanopnp.gui.web.continuum import ContinuumModel
+
+    model = ContinuumModel(bench.project, NAME, bench.opened.bench.queue)
+    built = model.states()
+    assert "built" in built.values()
+    store = sorted(p.relative_to(bench.root) for p in (bench.root / "store").rglob("*"))
+    bench.written(bench.set("continuum", "region", f"continuum/{NAME}", field=RADIUS, value=33.0))
+    assert ContinuumModel(bench.project, NAME, bench.opened.bench.queue).states() != built
+    bench.undo()
+    assert sorted(p.relative_to(bench.root) for p in (bench.root / "store").rglob("*")) == store
+    assert ContinuumModel(bench.project, NAME, bench.opened.bench.queue).states() == built
+
+
+def test_ver111_f_the_refusal_of_a_model_the_undo_removes_leaves_the_problems(
+    bench: Bench,
+) -> None:
+    bench.written(lambda c: bench.frame.new_model(c, "continuum", "spare", root=str(bench.root)))
+    from nanopnp.gui.web.continuum import ContinuumModel
+
+    model = ContinuumModel(bench.project, "spare", bench.opened.bench.queue)
+    model._held.refusal = ("region", _refusal())
+    assert any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
+    bench.undo()
+    assert not any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
+
+
+def _refusal() -> Refusal:
+    return Refusal("InvalidValueError", "The region is refused.", (), None, 3)
+
+
+def test_ver111_the_sweep_file_is_tracked(bench: Bench) -> None:
+    bench.written(bench.set("study", "sweep", f"study/{NAME}", field="sweep-add", value=BIAS))
+    sweep = sweep_file(bench.project, NAME)
+    assert sweep.is_file()
+    bench.undo()
+    assert not sweep.exists()
+
+
+def test_ver111_a_a_step_is_named_by_its_field_else_by_the_files_it_changed(
+    bench: Bench,
+) -> None:
+    # A step named wrongly sends Show to another item, or the Edit menu misnames what goes.
+    item = f"physics/{NAME}"
+    values: dict[str, object] = {"item": item, "field": TEMPERATURE, "value": 310}
+    step = bench.written(
+        bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310), values
+    )
+    assert step is not None
+    assert (step.label, step.item, step.path) == (
+        f"Temperature of physics model {NAME}",
+        item,
+        TEMPERATURE,
+    )
+    root = str(bench.root)
+    made = bench.written(lambda c: bench.frame.new_model(c, "physics", "second", root=root))
+    assert made is not None
+    assert (made.label, made.item) == ("New physics model second", "physics/second")
+    renamed = bench.written(lambda c: bench.frame.rename_model(c, "physics/second", "third", root))
+    assert renamed is not None
+    assert (renamed.label, renamed.item) == (
+        "Rename of physics model second to third",
+        "physics/third",
+    )
+    gone = bench.written(lambda c: bench.frame.delete_model(c, "physics/third", root))
+    assert gone is not None
+    assert gone.label == "Deletion of physics model third"

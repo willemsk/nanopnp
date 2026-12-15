@@ -45,6 +45,7 @@ __all__ = [
     "ToolModel",
     "cancel_builds",
     "covering",
+    "dismiss_held",
     "move_held",
     "refusals",
     "relative",
@@ -262,6 +263,14 @@ def move_held(root: Path, kind: ItemKind, name: str, new: str | None) -> None:
             held = _MODELS.pop(key)
             if new is not None:
                 _MODELS[(root, key[1], new)] = held
+
+
+def dismiss_held(root: Path, kind: ItemKind, name: str) -> None:
+    """Forget the last build's refusal of a model, as a value's change does, in every slot."""
+    with LOCK:
+        for key, held in _MODELS.items():
+            if key[0] == root and key[2] == name and _KINDS[key[1]].kind == kind:
+                held.refusal = None
 
 
 @dataclass

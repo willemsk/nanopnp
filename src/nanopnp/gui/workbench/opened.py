@@ -16,6 +16,7 @@ from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.states import Workbench, cap_store
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.history import History, Holder
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Opened", "pump"]
 
@@ -36,7 +37,7 @@ class Opened:
     """What the workbench has open; a project opened or created swaps it whole.
 
     Every read and write of a plugin is handed the project held when it is called. Each project
-    opened keeps its own queue and log, by its folder, for the server's life.
+    opened keeps its own queue, log and history, by its folder, for the server's life.
     """
 
     def __init__(self, bench: Workbench) -> None:
@@ -47,6 +48,9 @@ class Opened:
         self.queues: dict[Path, Queue] = (
             {} if bench.project is None else {bench.project.root: bench.queue}
         )
+        self.histories: dict[Path, History] = {}
+        self.holders: dict[str, Holder] = {}
+        """The values the tools hold before saving, by name, which every history reads."""
 
     @property
     def project(self) -> Project | None:
@@ -79,6 +83,26 @@ class Opened:
         remember_project(project.root)
         cap_store(project)
         self.reload_settings()
+
+    def history(self) -> History | None:
+        """Return the history of the project open, or None with no project."""
+        project = self.bench.project
+        if project is None:
+            return None
+        with self._lock:
+            found = self.histories.get(project.root)
+            if found is None:
+                found = self.histories[project.root] = History(project.root, self.holders)
+            return found
+
+    def hold(self, name: str, holder: Holder) -> None:
+        """Have every history read and set ``holder``'s values, in place of the one of ``name``."""
+        self.holders[name] = holder
+
+    def queues_for(self, root: Path) -> Queue:
+        """Return the queue of the project at ``root``, the open one's where it has none yet."""
+        with self._lock:
+            return self.queues.get(root, self.bench.queue)
 
     def every_queue(self) -> tuple[Queue, ...]:
         """Return each project's queue, the open one's among them."""
