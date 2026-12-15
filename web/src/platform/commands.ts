@@ -51,6 +51,15 @@ function typing(target: EventTarget | null): boolean {
   return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset"].includes(target.type);
 }
 
+/** Whether a key event in a box that takes typed text is a chord of a command marked `outsideText`, left to the box. */
+function leftToText(event: KeyboardEvent): boolean {
+  if (!typing(event.target)) return false;
+  const stroke = CommandRegistry.keystrokeForKeydownEvent(event);
+  return registry.keyBindings.some(
+    (binding) => binding.keys[0] === stroke && owners.get(binding.command)?.command.outsideText === true,
+  );
+}
+
 export const commands = {
   /**
    * Add a command of `owner`'s, with its keys; returns what removes both. A command of a view kind
@@ -126,13 +135,15 @@ export const commands = {
   /**
    * Listen at the capture phase: Lumino's tab bar stops the arrow keys whatever the modifiers, so a
    * binding on them would never be seen in the bubble phase. A Ctrl+Alt chord typed in a text field is
-   * left to the field: it is AltGr on many European keyboards, which types a character there (WB-70).
+   * left to the field: it is AltGr on many European keyboards, which types a character there (WB-70). So is the
+   * chord of a command marked `outsideText`, as Ctrl+Z, which undoes the field's own text.
    */
   listen(): void {
     document.addEventListener(
       "keydown",
       (event) => {
         if (event.ctrlKey && event.altKey && typing(event.target)) return;
+        if (leftToText(event)) return;
         registry.processKeydownEvent(event);
       },
       true,

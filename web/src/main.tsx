@@ -49,6 +49,7 @@ const nanopnp = {
       project: frame.project?.name ?? null,
       laidOut: store.laidOut(),
       problems: frame.problems.length,
+      history: frame.history,
       mounts: { ...mounts },
       revs: { ...revs },
       probes: workspace.probes(),

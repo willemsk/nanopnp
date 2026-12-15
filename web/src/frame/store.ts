@@ -160,6 +160,12 @@ export interface Choosing {
   choose: (path: string) => void;
 }
 
+/** The project's history: the label of the step an undo would set back and of the one a redo would put back. */
+export interface HistoryView {
+  undo: string | null;
+  redo: string | null;
+}
+
 export interface FrameState {
   project: ProjectView | null;
   problems: Problem[];
@@ -168,6 +174,7 @@ export interface FrameState {
   log: Line[];
   settings: SettingView[];
   glossary: GlossaryTerm[];
+  history: HistoryView;
   frame: FrameSizes;
   suite: string;
   /** The tool selected in the tree under the selected item, by its id; null for the item's first tool. */
@@ -220,6 +227,8 @@ const PROJECT_WRITES = new Set([
   "clone-model",
   "rename-model",
   "delete-model",
+  "undo",
+  "redo",
 ]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.
@@ -234,6 +243,7 @@ let current: FrameState = {
   log: [],
   settings: [],
   glossary: [],
+  history: { undo: null, redo: null },
   frame: { ...FRAME_DEFAULTS },
   suite: "molecular",
   tool: null,
@@ -319,6 +329,9 @@ export const store = {
   async glossary(): Promise<void> {
     await latest<GlossaryTerm[]>("glossary", (glossary) => set({ glossary }));
   },
+  async history(): Promise<void> {
+    await latest<HistoryView>("history", (history) => set({ history }));
+  },
 
   /** Read everything once, then again on each topic a write names. */
   async start(): Promise<void> {
@@ -329,6 +342,7 @@ export const store = {
       "frame:queue": store.queue,
       "frame:log": store.log,
       "frame:settings": store.settings,
+      "frame:history": store.history,
     };
     for (const [topic, again] of Object.entries(topics)) {
       server.on(topic, () => void again().catch((error: unknown) => console.error(`${topic} failed`, error)));

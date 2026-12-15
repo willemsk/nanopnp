@@ -15,6 +15,9 @@ from urllib.parse import quote, unquote, urlsplit
 
 import pytest
 import yaml
+from gui_physics import field as physics_field
+from gui_physics import root as physics_root
+from gui_physics import select_tool, show_physics
 from test_gui_screens import CLI, STOP_WITHIN_S, _launch, _start, _status, _stop
 from test_gui_workbench import require_front_end
 
@@ -2117,3 +2120,193 @@ def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
     assert found
     assert all("queued" in row.lower() for row in found)
     assert copied == found
+
+
+@pytest.fixture(scope="module")
+def undoing(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
+    # Physics' model is edited and its history walked on this server alone; each test types a
+    # temperature of its own, so that no test's value is the one the file holds already.
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        yield served
+
+
+TEMPERATURE = "electrolyte.temperature_K"
+TEMPERATURE_BOX = f"{physics_field('electrolyte', TEMPERATURE)} input"
+UNDO_NAMES = "(label) => window.__nanopnp.state().history.undo === label"
+REDO_NAMES = "(label) => window.__nanopnp.state().history.redo === label"
+# Each Ctrl+Z and Ctrl+Shift+Z the page hears, and whether a handler took it from the browser.
+KEYS_HEARD = (
+    "window.__keys = [];"
+    "window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.code === 'KeyZ') "
+    "window.__keys.push(e.defaultPrevented); });"
+)
+
+
+@dataclass(frozen=True)
+class Edited:
+    item: str
+    file: Path
+    before: bytes
+    after: bytes
+    label: str
+
+
+def _physics(page: Page, url: str) -> tuple[str, Path]:
+    page.goto(url)
+    _ready(page)
+    item = show_physics(page)
+    select_tool(page, item, "electrolyte")
+    return item, physics_root(page) / "models" / "physics" / f"{item.partition('/')[2]}.yaml"
+
+
+def _becomes(file: Path, expected: bytes) -> bytes:
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while file.read_bytes() != expected and time.monotonic() < deadline:
+        time.sleep(0.1)
+    return file.read_bytes()
+
+
+def _type_temperature(page: Page, item: str, file: Path, value: str) -> Edited:
+    # Typed and entered in its box, then the box left, so that the next chord reaches the frame.
+    before = file.read_bytes()
+    box = page.locator(TEMPERATURE_BOX)
+    box.fill(value)
+    box.press("Enter")
+    label = f"Temperature of physics model {item.partition('/')[2]}"
+    page.wait_for_function(UNDO_NAMES, arg=label, timeout=WAIT_MS)
+    page.evaluate("() => document.activeElement?.blur()")
+    return Edited(item, file, before, file.read_bytes(), label)
+
+
+def _edit_menu(page: Page) -> dict[str, tuple[str, bool]]:
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.wait_for_selector("[role=menu][aria-label=Edit]", timeout=WAIT_MS)
+    found: dict[str, tuple[str, bool]] = {
+        key: (text, disabled)
+        for key, text, disabled in page.evaluate(
+            "() => [...document.querySelectorAll('[role=menu][aria-label=Edit] [role=menuitem]')]"
+            ".map((e) => [e.dataset.key, e.querySelector('span').textContent, "
+            "e.getAttribute('aria-disabled') === 'true'])"
+        )
+    }
+    page.keyboard.press("Escape")
+    return found
+
+
+def test_ver102_t_ctrl_z_outside_a_box_undoes_a_typed_value_and_ctrl_shift_z_redoes_it(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(page, undoing.url)
+    edited = _type_temperature(page, item, file, "301.25")
+    page.keyboard.press("Control+z")
+    undone = _becomes(file, edited.before)
+    page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
+    page.keyboard.press("Control+Shift+z")
+    redone = _becomes(file, edited.after)
+    page.close()
+    assert edited.after != edited.before
+    assert undone == edited.before
+    assert redone == edited.after
+
+
+def test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(page, undoing.url)
+    menus = page.evaluate(
+        "() => [...document.querySelectorAll('.np-MenuButton')].map((e) => e.textContent)"
+    )
+    edited = _type_temperature(page, item, file, "302.25")
+    after_edit = _edit_menu(page)
+    page.get_by_role("button", name="Edit", exact=True).click()
+    page.locator("[role=menuitem][data-key='app:undo']").click()
+    undone = _becomes(file, edited.before)
+    page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
+    after_undo = _edit_menu(page)
+    page.close()
+    assert menus[:2] == ["File", "Edit"]
+    assert after_edit["app:undo"] == (f"Undo: {edited.label}", False)
+    assert after_edit["app:redo"] == ("Redo", True)
+    assert undone == edited.before
+    assert after_undo["app:redo"] == (f"Redo: {edited.label}", False)
+
+
+def test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.add_init_script(KEYS_HEARD)
+    item, file = _physics(page, undoing.url)
+    edited = _type_temperature(page, item, file, "303.25")
+    writes: list[str] = []
+    page.on("request", lambda request: writes.append(_api(request.url)))
+    box = page.locator(TEMPERATURE_BOX)
+    box.click()
+    box.press("End")
+    page.keyboard.type("5")
+    page.keyboard.press("Control+z")
+    time.sleep(SETTLE_S)
+    heard = page.evaluate("() => window.__keys")
+    box.press("Escape")
+    page.close()
+    assert heard == [False]
+    assert "api/write/frame/undo" not in writes
+    assert file.read_bytes() == edited.after
+
+
+def test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(page, undoing.url)
+    edited = _type_temperature(page, item, file, "304.25")
+    _execute(page, "app:suite-continuum")
+    page.wait_for_function("() => window.__nanopnp.state().suite === 'continuum'")
+    page.keyboard.press("Control+z")
+    notice = page.locator(".np-Notice", has_text=f"Undone: {edited.label}")
+    notice.wait_for(timeout=WAIT_MS)
+    stayed = _state(page)["suite"]
+    notice.get_by_role("button", name="Show", exact=True).click()
+    page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
+    shown = _state(page)
+    page.close()
+    assert stayed == "continuum"
+    assert shown["suite"] == "physics"
+    assert shown["selection"] == item
+
+
+def test_ver102_t_a_second_page_of_the_project_undoes_the_step_the_first_made(
+    undoing: Served, browser: Browser
+) -> None:
+    first = browser.new_page(viewport={"width": 1440, "height": 900})
+    second = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(first, undoing.url)
+    second.goto(undoing.url)
+    _ready(second)
+    edited = _type_temperature(first, item, file, "305.25")
+    second.wait_for_function(UNDO_NAMES, arg=edited.label, timeout=WAIT_MS)
+    second.keyboard.press("Control+z")
+    undone = _becomes(file, edited.before)
+    first.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
+    first.close()
+    second.close()
+    assert undone == edited.before
+
+
+def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(undoing.url)
+    _ready(page)
+    _execute(page, "app:palette")
+    page.wait_for_selector("[role=option]", timeout=WAIT_MS)
+    sections = page.evaluate(
+        "() => Object.fromEntries([...document.querySelectorAll('.np-PaletteSection')].map((s) => "
+        "[s.querySelector('.np-PaletteHead').textContent, [...s.querySelectorAll('[role=option]')]"
+        ".map((o) => o.dataset.key)]))"
+    )
+    page.close()
+    assert sections.get("Edit") == ["app:redo", "app:undo"]
