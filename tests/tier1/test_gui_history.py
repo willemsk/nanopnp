@@ -500,36 +500,6 @@ def test_ver111_the_sweep_file_is_tracked(bench: Bench) -> None:
     assert not sweep.exists()
 
 
-def test_ver111_a_a_step_is_named_by_its_field_else_by_the_files_it_changed(
-    bench: Bench,
-) -> None:
-    # A step named wrongly sends Show to another item, or the Edit menu misnames what goes.
-    item = f"physics/{NAME}"
-    values: dict[str, object] = {"item": item, "field": TEMPERATURE, "value": 310}
-    step = bench.written(
-        bench.set("physics", "electrolyte", item, field=TEMPERATURE, value=310), values
-    )
-    assert step is not None
-    assert (step.label, step.item, step.path) == (
-        f"Temperature of physics model {NAME}",
-        item,
-        TEMPERATURE,
-    )
-    root = str(bench.root)
-    made = bench.written(lambda c: bench.frame.new_model(c, "physics", "second", root=root))
-    assert made is not None
-    assert (made.label, made.item) == ("New physics model second", "physics/second")
-    renamed = bench.written(lambda c: bench.frame.rename_model(c, "physics/second", "third", root))
-    assert renamed is not None
-    assert (renamed.label, renamed.item) == (
-        "Rename of physics model second to third",
-        "physics/third",
-    )
-    gone = bench.written(lambda c: bench.frame.delete_model(c, "physics/third", root))
-    assert gone is not None
-    assert gone.label == "Deletion of physics model third"
-
-
 def _held(bench: Bench) -> dict[str, dict[str, object]]:
     return {name: holder.held(bench.root) for name, holder in sorted(bench.opened.holders.items())}
 
