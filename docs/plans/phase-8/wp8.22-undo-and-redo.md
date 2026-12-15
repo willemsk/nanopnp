@@ -270,7 +270,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 9. Records: the ledger's 3-18 and 3-20, `changelog.d/wp8.22.md` (the interface's additions),
   `docs/guide/workbench.md`, `docs/guide/plugins.md`, `current.md`; done when the code and review say so.
   **Executor:** main
-- [ ] 10. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 10. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
   > **Outcome — nine cards kept.** Round 3 of the topic `frame` ([its cards](../../design/frame/round-3/picks.json)),
   > against the frame's round 2: one feel card and eight detail cards over D3, D5, D6 and D7 on screen, built from the
