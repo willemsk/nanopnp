@@ -13,7 +13,7 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.analysis import field_title
+from nanopnp.gui.web.analysis import AnalysisModel, field_title
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
@@ -318,6 +318,41 @@ def test_ver112_b_follow_newest_writes_the_shown_run_naming_no_study(bench: Benc
     shown = next(node for node in bench.results().data if node.id == "shown")
     assert shown == RunNode(id="shown")
     assert bench.shown_run() == bench.project.runs.newest_first(pinned.study or "")[0]
+
+
+def _deviations(bench: Bench) -> dict[str, Any]:
+    form = bench.side.pane(bench.context(), "analysis/data:shown", "analysis:data")
+    assert isinstance(form, dict)
+    notes = [note for section in form["sections"] for note in section.get("notes", [])]
+    return next(note for note in notes if note["id"] == "deviations")
+
+
+def test_ver112_m_a_runs_form_counts_its_deviations_and_lists_them_one_press_away(
+    bench: Bench,
+) -> None:
+    # The whole list heading the form would push the run's numbers below the fold; a toggle saved
+    # or recorded would make Ctrl+Z take back a look.
+    listed = AnalysisModel(bench.project).deviations(bench.shown_run())
+    count = len(listed)
+    assert count > 1
+    folded = _deviations(bench)
+    assert folded["title"] == f"{count} settings away from the validated model"
+    assert folded.get("list") is None
+    assert [action["label"] for action in folded["actions"]] == [f"Show the {count}"]
+    before = bench.file.read_bytes()
+    step = bench.written(
+        lambda c: bench.side.set(
+            c, bench.root, "analysis/data:shown", "analysis:data", action="deviations"
+        )
+    )
+    unfolded = _deviations(bench)
+    assert step is None and bench.file.read_bytes() == before
+    assert unfolded["list"] == listed
+    assert [action["label"] for action in unfolded["actions"]] == ["Hide them"]
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    [shown] = [node for node in tree["branches"][0]["nodes"] if node["id"].endswith(":shown")]
+    assert shown["mark"] == "warning" and shown["count"] == count
 
 
 # -- (g) global plots and a sweep's one scale ------------------------------------------------

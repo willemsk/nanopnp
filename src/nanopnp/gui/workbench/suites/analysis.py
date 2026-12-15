@@ -28,6 +28,7 @@ from nanopnp.gui.web.analysis import (
     quantities_of,
     recorded_name,
 )
+from nanopnp.gui.web.runs import queue_rebuild
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -192,6 +193,9 @@ class AnalysisSide:
     def __init__(self, opened: Opened) -> None:
         self.opened = opened
         self.lock = threading.Lock()
+        # The runs whose list of deviations is shown, by project folder and run folder: what no
+        # file holds and no step takes back.
+        self.unfolded: set[tuple[str, str]] = set()
 
     # -- the project and its results ---------------------------------------------------------
 
@@ -900,6 +904,8 @@ class AnalysisSide:
             return self._compare(context, project, results, key)
         if action == "runs":
             return self._runs_of(project, results, key)
+        if action in ("deviations", "again"):
+            return self._act_run(context, project, key, action)
         if action == "follow":
             return self.show(context, str(project.root), follow=True)
         if action == "delete":
@@ -930,6 +936,26 @@ class AnalysisSide:
             self._write(context, project, _validated(made, cuts=cuts, plot_groups=[*groups, group]))
             return {"select": node_id("groups", f"{group.kind}/{group.id}")}
         raise InvalidValueError(f"A data node has no action {action}.")
+
+    def _act_run(self, context: Context, project: Project, key: str, action: str) -> object:
+        # A run's list of deviations shown or hidden, held here; or its solve queued again.
+        kind, _, folder = key.partition("/")
+        if kind == "run" and folder:
+            run = project.root / folder
+        else:
+            read = project.results.runs_of(key)
+            if not read:
+                raise InvalidValueError(f"The entry {key} reads no run yet. Run its study.")
+            run = read[0]
+        if action == "again":
+            return self._solve_again(context, project, run)
+        held = (str(project.root), str(run.resolve()))
+        with self.lock:
+            if held in self.unfolded:
+                self.unfolded.discard(held)
+            else:
+                self.unfolded.add(held)
+        return True
 
     def _runs_of(self, project: Project, results: ResultsFile, key: str) -> object:
         # Study's Runs, with the study of the run a node names.
@@ -1274,20 +1300,10 @@ class AnalysisSide:
         node: RunNode | None = None,
     ) -> list[FormSection]:
         model = AnalysisModel(project)
-        lines = model.deviations(run)
         notes: list[FormNote] = []
-        if lines:
-            notes.append(
-                FormNote(
-                    id="deviations",
-                    tone="warning",
-                    title="Away from the validated model"
-                    if lines != [UNKNOWN_DEVIATIONS]
-                    else "Deviations unknown",
-                    list=lines,
-                    terms=TERMS["deviations"],
-                )
-            )
+        deviations = self._deviations_note(project, model, run)
+        if deviations is not None:
+            notes.append(deviations)
         if model.state(run) == "removed":
             notes.append(
                 FormNote(
@@ -1295,6 +1311,7 @@ class AnalysisSide:
                     tone="warning",
                     title="The solve was cleaned from the store",
                     lines=["Its fields cannot be read until it is solved again."],
+                    actions=[Action(id="again", label="Solve again")],
                 )
             )
         rows = [
@@ -1335,6 +1352,43 @@ class AnalysisSide:
                 ],
             ),
         ]
+
+    def _deviations_note(
+        self, project: Project, model: AnalysisModel, run: Path
+    ) -> FormNote | None:
+        # One line counting the settings away from the validated model; its list one press away.
+        lines = model.deviations(run)
+        if not lines:
+            return None
+        if lines == [UNKNOWN_DEVIATIONS]:
+            return FormNote(
+                id="deviations",
+                tone="warning",
+                title="Deviations unknown",
+                lines=lines,
+                terms=TERMS["deviations"],
+            )
+        count = len(lines)
+        unfolded = (str(project.root), str(run.resolve())) in self.unfolded
+        return FormNote(
+            id="deviations",
+            tone="warning",
+            title=f"{count} setting{'' if count == 1 else 's'} away from the validated model",
+            list=lines if unfolded else None,
+            terms=TERMS["deviations"],
+            actions=[
+                Action(id="deviations", label="Hide them" if unfolded else f"Show the {count}")
+            ],
+        )
+
+    def _solve_again(self, context: Context, project: Project, run: Path) -> object:
+        # The run's solve again, from its own record, where it was cleaned from the store.
+        if AnalysisModel(project).state(run) != "removed":
+            raise InvalidValueError("The run's solve is in the store. It needs no solve again.")
+        study = self._listed_study(project, run) or None
+        queue_rebuild(self.opened.bench.queue, project, run, study=study)
+        context.changed("frame:queue")
+        return True
 
     def _group_form(
         self, context: Context, project: Project, results: ResultsFile, key: str
