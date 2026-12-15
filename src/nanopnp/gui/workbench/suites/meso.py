@@ -64,6 +64,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
+from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Text
 from nanopnp.gui.workbench.suites.continuum import (
@@ -237,7 +238,14 @@ class MesoSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue", LOOK, CHOSEN],
+                # Outline's Undo and Redo follow the project's history, which any write moves.
+                topics=[
+                    TOPIC,
+                    "frame:queue",
+                    LOOK,
+                    CHOSEN,
+                    *((HISTORY,) if tool.id == "outline" else ()),
+                ],
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]

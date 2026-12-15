@@ -13,6 +13,7 @@ from gui_molecular import RESIDUES, pore
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, Refusal
 from nanopnp.gui.web import builds
+from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.molecular import MolecularModel
 from nanopnp.gui.web.queue import Entry
 from nanopnp.gui.web.runs import sweep_file
@@ -26,7 +27,14 @@ from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
-from nanopnp.io.project import FOLDERS, ITEM_KINDS, PROJECT_FILENAME, SWEEPS_FOLDER
+from nanopnp.io.project import (
+    FOLDERS,
+    ITEM_KINDS,
+    PROJECT_FILENAME,
+    RUNS_FOLDER,
+    STORE_FOLDER,
+    SWEEPS_FOLDER,
+)
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
 
@@ -448,25 +456,31 @@ def test_ver111_f_an_undo_leaves_the_store_and_runs_and_a_stage_reads_built_agai
 ) -> None:
     # An undo that touched the store, or a state read from anything but the files, would lose
     # or misreport the build the files set back name.
-    from nanopnp.gui.web.continuum import ContinuumModel
-
     model = ContinuumModel(bench.project, NAME, bench.opened.bench.queue)
     built = model.states()
     assert "built" in built.values()
-    store = sorted(p.relative_to(bench.root) for p in (bench.root / "store").rglob("*"))
+    kept = _stored(bench)
     bench.written(bench.set("continuum", "region", f"continuum/{NAME}", field=RADIUS, value=33.0))
     assert ContinuumModel(bench.project, NAME, bench.opened.bench.queue).states() != built
     bench.undo()
-    assert sorted(p.relative_to(bench.root) for p in (bench.root / "store").rglob("*")) == store
+    assert _stored(bench) == kept
     assert ContinuumModel(bench.project, NAME, bench.opened.bench.queue).states() == built
+
+
+def _stored(bench: Bench) -> dict[str, bytes]:
+    # Every file of the store and of the run folders, by its place.
+    return {
+        path.relative_to(bench.root).as_posix(): path.read_bytes()
+        for folder in (STORE_FOLDER, RUNS_FOLDER)
+        for path in (bench.root / folder).rglob("*")
+        if path.is_file()
+    }
 
 
 def test_ver111_f_the_refusal_of_a_model_the_undo_removes_leaves_the_problems(
     bench: Bench,
 ) -> None:
     bench.written(lambda c: bench.frame.new_model(c, "continuum", "spare", root=str(bench.root)))
-    from nanopnp.gui.web.continuum import ContinuumModel
-
     model = ContinuumModel(bench.project, "spare", bench.opened.bench.queue)
     model._held.refusal = ("region", _refusal())
     assert any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
