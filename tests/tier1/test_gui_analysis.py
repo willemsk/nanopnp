@@ -325,6 +325,26 @@ def _chosen_view(page: Page, view: str, value: str) -> None:
     page.locator(f"[data-view-id='{view}'] select[data-chooser='view']").select_option(value)
 
 
+def _reopened(page: Page, source: str, count: int) -> bool:
+    # The plugin opens a group's views by its last read of the tree, which a topic brings after
+    # the write the test has already seen in the file: until that read, a group selected again
+    # opens the drawing it had (WB-117), so the layout is reset and the group selected again.
+    execute(page, "workspace:reset-layout", {"asked": True})
+    page.wait_for_function(
+        "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
+    )
+    select(page, COMPARED, "group")
+    view_of(page, COMPARED, "views:map")
+    # Side by side opens its second view after its first.
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        opened = [view for view in opened_views(page, "views:map") if f"source={source}" in view]
+        if len(opened) >= count:
+            return True
+        time.sleep(0.1)
+    return False
+
+
 def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference_outlined(
     shown: Shown,
 ) -> None:
@@ -344,12 +364,12 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
             ),
             f"drawn {how}",
         )
-        execute(page, "workspace:reset-layout", {"asked": True})
-        page.wait_for_function(
-            "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
+        until(
+            lambda how=how, source=source: _reopened(
+                page, source, 2 if how == "side_by_side" else 1
+            ),
+            f"opened {how}",
         )
-        select(page, COMPARED, "group")
-        view_of(page, COMPARED, "views:map")
         views = [view for view in opened_views(page, "views:map") if f"source={source}" in view]
         drawn_as[how] = [_framed(page, view) for view in views]
         if how == "mirrored":
