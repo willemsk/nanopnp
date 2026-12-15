@@ -243,7 +243,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 1. `gui/workbench/history.py`, new, `opened.py`, `api/project/__init__.py:Project.reload`,
   `api/project/window.py:close_item`, `api/project/models.py`, `gui/web/builds.py:dismiss_held` (D1, D2, D4, D8); done when `tests/tier1/test_gui_history.py`'s VER-111 (a) and
   (c) to (f) pass. **Executor:** main
-- [ ] 2. `gui/geometry.py`, `gui/web/{continuum,molecular,physics}.py`, `suites/served.py`,
+- [x] 2. `gui/geometry.py`, `gui/web/{continuum,molecular,physics}.py`, `suites/served.py`,
   `suites/{meso,molecular,physics,continuum}.py` (D3, D5); done when `test_gui_history.py`'s VER-111 (b),
   `tests/tier1/test_meso.py` and, `ci`, `tests/tier1/test_gui_meso.py` pass. **Executor:** main
 - [ ] 3. `app.py`, `frame.py`, ADR-004's *Plugins* amended for the recorded write (D1, D5, D6); done when
