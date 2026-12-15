@@ -1,52 +1,43 @@
 # WP8.22 hand-off
 
-**Step:** implement, item 8 (the measures, D9), in progress. The two new states and one fix are committed; the kit's
-`RUN` over `frame.states.json` and the five suites' states files is handed back. Item 8 stays unticked until
-`docs/design/audit/wp8.22.json` holds the marks and K4's walk. Written by Opus 5.5 at high, a `/np-carry` helper,
-on the branch whose last push was `9b3f5b8`.
+**Step:** implement, item 8 (the measures, D9) done and ticked; item 9 (records and the user guide) is next. Written
+by Opus 5.5 at high, a `/np-carry` helper, on the branch whose last push was `25868d6`.
 
 **Done:**
 
-- `7a2a5e0` fix: an open menu's button draws a control's edge (WP8.22 item 8)
-- `ff5bd39` chore: the frame's states gain the Edit menu and an undo's notice (WP8.22 item 8)
-- `docs: WP8.22 hand-off, item 8's states and the kit's RUN` (this commit)
+- `e87c49d` fix: an undo refused for an outside change empties every page's Edit menu (WP8.22 item 8)
+- `5b4cc00` test: VER-102 (t) and (u) wait for the typed temperature's file
+- `aa68e05` docs: WP8.22's measures and K4's walk (WP8.22 item 8)
+- `92e5899` docs: tick WP8.22 item 8
+- `docs: WP8.22 hand-off, item 8 done` (this commit)
 
-**Measured** (`render_workbench.py --kit <s> --state-ids edit-menu,undone`, in the scratchpad):
+**Measured** (the `RUN` at `25868d6`, `<git common dir>/wp8.22/kit/`; the walk on a `charged-tube` server):
 
-- K1 over `edit-menu` and `undone`: 0 of 4 runs with a violation.
-- K2 over them: 4 of 8 runs missed first, all `edit-menu`'s: the open *Edit* button's edge, `--line`, 1.37:1 light
-  and 1.31:1 dark against the title bar. After `7a2a5e0` (`.np-MenuButton[data-hovered]` and
-  `[aria-expanded="true"]` take `--control-edge`): 0 of 8. K11 met.
-- The shots: `edit-menu` shows "Undo: Temperature of physics model charged-tube" (Ctrl Z) and "Redo" greyed (Ctrl
-  Shift Z); `undone` shows the notice "Undone: Temperature of physics model charged-tube" with *Show* at the foot.
+- K1 0 of 188 runs failing, K2 0 of 376, over 94 states; K3 123 of 123 key actions in each theme; K11 met in the six
+  files; P1 met (Molecular table's first draw 3165 ms, Meso 3973 ms); no page error.
+- K4: 37 pass, 18 not applicable, none fails (A 21 and 10, AA 16 and 8).
+- After the refusal, the page's history read `{undo: null, redo: null}` within 0.5 s with `e87c49d`. Before the fix,
+  it still offered the step after 3 s.
+- VER-102 (t) and (u) before `5b4cc00`: 1 run in 3 failed (u)'s changed values' reset, reading 306.25 K. After it, 4
+  of 4 runs passed.
 
 **Decided:**
 
-- `edit-menu` and `undone` each have a server of their own (`edited`, `undone`), as a written state needs. Each writes
-  `physics/set` of `electrolyte.temperature_K` to 301.25 (macro `@edit`) after `@open-split`. `undone` presses
-  Control+z, then rests the pointer on the notice so that it stays past its 8 s while K1 and K2 read it.
-- `shoot.cjs`'s `act` gains `{until: <expression>}`, `page.waitForFunction` with 60 s, which both states use to
-  wait on `window.__nanopnp.state().history`.
-- The menu button's edge is a small finding fixed (K2, 1.4.11). The walk records it in its prose, as WP8.21's did.
+- The stale *Edit* menu after a refused undo is a small finding fixed (D4, WB-107). `History._check` empties through
+  `_emptied(context)`, which names `frame:history`. The write route sends the topics of a refused write that names
+  it. VER-111 (e) asserts the topic. Item 9's changelog and guide need nothing more for it.
+- The walk records the `edit-menu` state's study ✕ as a look for the digest, not a fault: 301.25 K is outside the
+  298.15 K fit.
+- K1 to K3 were not rerun after `e87c49d`, because it only sends a topic.
 
 **Open:** none.
 
-**Next:** The main session lands these commits and then runs this `RUN`, passing its log's path:
-`cd /home/user/nanopnp && bash .git/wp8.22/run.sh > /home/user/nanopnp/.git/wp8.22/run.log 2>&1`. The script (in the
-git common dir, untracked) prints the head, syncs, runs `uv run just web` and `npm ci` in `.claude/scripts/gui`, runs
-`fixture.sh` (physics and continuum name the `fixture` server), then `render_workbench.py --kit` with `--shots` and
-`--json` over `frame` (all marks) and, with `--only k1,k2,k3,k11` (molecular and meso also `p1`), over `physics`,
-`continuum`, `molecular`, `meso` and `study`. Each writes `.git/wp8.22/kit/<name>.json`, `.err`, `.exit` and
-`<name>/shots/`.
-
-The next helper, Opus 5.5 at high, reads each `<name>.json`. It fixes any miss, or puts one beyond a small edit to the
-author (RUL-P7.1-8), and measures again with `--state-ids` or `--only` where under four minutes. It walks K4 over what
-WP8.22 changes into `docs/design/audit/wp8.22-criteria.md`, in the form of `wp8.21-criteria.md`. The changes are the
-*Edit* menu and its items, Ctrl+Z and Ctrl+Shift+Z in and outside a box, the palette's *Edit* area, the notice and
-its *Show*, and the questions removed (Reset, Stop exposing, Remove variable, Remove axis, Discard edit). It uses the
-shots under `.git/wp8.22/kit/frame/shots`. It writes `docs/design/audit/wp8.22.json` in the form of `wp8.21.json`
-(K1 to K4, K11, P1), runs the fast static checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`),
-commits, ticks item 8 in its own commit and hands back `land: yes`. On a fresh worktree it runs `uv run just web` and
-`(cd .claude/scripts/gui && npm ci)` first. Browser tests take `NANOPNP_REQUIRE_BROWSER=1
-NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; the kit finds Playwright through
-`NODE_PATH=/usr/local/lib/node_modules_global`.
+**Next:** The main session lands these commits. The next helper, Opus 5.5 at high, does item 9 of
+`docs/plans/phase-8/wp8.22-undo-and-redo.md`. It reads the ledger's lines 3-18 and 3-20 in
+`docs/plans/phase-8/audit-ledger.md` and marks them per WP8.21's entries there. It writes `changelog.d/wp8.22.md`
+(the interface's `outsideText`, `frame:history`, the `history`/`undo`/`redo` reads and writes, and `app:show-item`).
+It updates `docs/guide/workbench.md` (Undo and redo, the Edit menu, the notice, the questions no longer asked) and
+`docs/guide/plugins.md` (`outsideText`, the recorded write). Both follow `.claude/rules/user-docs.md`. It moves
+`docs/plans/phase-8/current.md` to item 10. It then runs `uv run just docs` and
+`uv run pytest -m records -p no:cacheprovider`, commits, ticks item 9, and hands back `land: yes`. Item 10 (the
+digest) follows `/np-gui publish`, and its `edit-menu` and `undone` shots are under `.git/wp8.22/kit/frame/shots`.
