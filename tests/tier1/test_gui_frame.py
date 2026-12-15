@@ -623,7 +623,6 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
         before = (copy / PROJECT_FILENAME).read_bytes()
         _execute(stale, "app:show-changes")
         stale.locator(f"[data-path='{change['path']}'] button", has_text="Reset").first.click()
-        stale.get_by_role("alertdialog").get_by_role("button", name="Reset", exact=True).click()
         stale.wait_for_selector(f".np-Notice:has-text('{STALE}')", timeout=5000)
         shown = stale.evaluate(NOTICES)
         listed = _state(stale)["notices"]
@@ -743,7 +742,6 @@ def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_t
     reset = page.locator(f"{_field('panes.count')} button", has_text="Reset")
     reset.wait_for(timeout=10_000)
     reset.click()
-    page.get_by_role("alertdialog").get_by_role("button", name="Reset", exact=True).click()
     _writes(page, before + 2)
     page.locator(f"{SERVED} [data-note='status'] [data-action='undo']").click()
     _writes(page, before + 3)
@@ -2310,3 +2308,44 @@ def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(
     )
     page.close()
     assert sections.get("Edit") == ["app:redo", "app:undo"]
+
+
+def test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back(
+    undoing: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(page, undoing.url)
+    edited = _type_temperature(page, item, file, "306.25")
+    page.locator(physics_field("electrolyte", TEMPERATURE)).get_by_role(
+        "button", name="Reset Temperature", exact=True
+    ).click()
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while file.read_bytes() == edited.after and time.monotonic() < deadline:
+        time.sleep(0.1)
+    reset = yaml.safe_load(file.read_text(encoding="utf-8"))
+    asked = page.get_by_role("alertdialog").count()
+    # The reset's button hides itself and leaves the focus in the field's box, where Ctrl+Z still
+    # takes back the reset: nothing was typed there.
+    page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
+    page.keyboard.press("Control+z")
+    undone = _becomes(file, edited.after)
+    page.close()
+    assert "temperature_K" not in reset.get("electrolyte", {})
+    assert asked == 0
+    assert undone == edited.after
+
+
+def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    item, file = _physics(page, undoing.url)
+    edited = _type_temperature(page, item, file, "307.25")
+    _execute(page, "app:show-changes")
+    page.locator(f"[data-path='{TEMPERATURE}'] button", has_text="Reset").first.click()
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while file.read_bytes() == edited.after and time.monotonic() < deadline:
+        time.sleep(0.1)
+    reset = yaml.safe_load(file.read_text(encoding="utf-8"))
+    asked = page.get_by_role("alertdialog").count()
+    page.close()
+    assert "temperature_K" not in reset.get("electrolyte", {})
+    assert asked == 0

@@ -526,15 +526,6 @@
         },
         {
           "press": "Enter"
-        },
-        {
-          "wait": 300
-        },
-        {
-          "focus": "[role=\"alertdialog\"] .np-Primary"
-        },
-        {
-          "press": "Enter"
         }
       ],
       "mesh-row": [
@@ -622,12 +613,6 @@
       "unexpose": [
         {
           "focus": "[data-region=\"properties\"] [data-action=\"unexpose:geometry.membrane.thickness_nm\"]"
-        },
-        {
-          "press": "Enter"
-        },
-        {
-          "focus": "[role=\"alertdialog\"] button.np-Primary"
         },
         {
           "press": "Enter"

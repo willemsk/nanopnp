@@ -503,14 +503,8 @@ export function FieldRow({
         <IconButton
           icon="reset"
           name={`Reset ${field.label}`}
-          onPress={() =>
-            store.askFirst({
-              title: `Reset ${field.label}?`,
-              text: `${field.label} goes back to ${shownDefault ?? "its default"}, and the value set is lost.`,
-              action: "Reset",
-              run: () => run(() => field.reset?.()),
-            })
-          }
+          // A reset asks nothing: Ctrl+Z brings the value back (WB-107).
+          onPress={() => void run(() => field.reset?.())}
         />
       ) : (
         // A box keeps the reset's place, so that the boxes of a form are of one width.

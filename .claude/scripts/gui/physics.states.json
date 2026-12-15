@@ -280,9 +280,6 @@
       ],
       "reset-value": [
         {"focus": "[data-region=\"properties\"] [data-field=\"electrolyte.temperature_K\"] button.np-Quiet"},
-        {"press": "Enter"},
-        {"wait": 300},
-        {"focus": "[role=\"alertdialog\"] .np-Primary"},
         {"press": "Enter"}
       ],
       "conditions-row": [
@@ -337,8 +334,6 @@
       ],
       "unexpose": [
         {"focus": "[data-region=\"properties\"] [data-action=\"unexpose:electrolyte.temperature_K\"]"},
-        {"press": "Enter"},
-        {"focus": "[role=\"alertdialog\"] button.np-Primary"},
         {"press": "Enter"}
       ],
       "equations-again": [

@@ -562,7 +562,6 @@
       "insert-vertex",
       "delete-vertex",
       "discard",
-      "confirm-discard",
       "charge-row",
       "map-range",
       "deployed",
@@ -573,8 +572,7 @@
       "overlay-off",
       "unlink",
       "link",
-      "range-reset",
-      "confirm-reset"
+      "range-reset"
     ],
     "slow": [
       "density-row",
@@ -724,14 +722,6 @@
           "press": "Enter"
         }
       ],
-      "confirm-discard": [
-        {
-          "focus": "[role=\"alertdialog\"] button.np-Primary"
-        },
-        {
-          "press": "Enter"
-        }
-      ],
       "charge-row": [
         {
           "focus": "[data-region=\"rail\"] [role=\"row\"]",
@@ -827,14 +817,6 @@
         {
           "press": "Enter"
         }
-      ],
-      "confirm-reset": [
-        {
-          "focus": "[role=\"alertdialog\"] button.np-Primary"
-        },
-        {
-          "press": "Enter"
-        }
       ]
     },
     "checks": {
@@ -848,8 +830,7 @@
       "step-vertex": "(s, b) => s.fields['vertex.z'] !== b.fields['vertex.z']",
       "insert-vertex": "(s, b) => (s.probes[V.map]?.vertices || []).length === (b.probes[V.map]?.vertices || []).length + 1",
       "delete-vertex": "(s, b) => (s.probes[V.map]?.vertices || []).length === (b.probes[V.map]?.vertices || []).length - 1",
-      "discard": "(s) => s.dialog !== null",
-      "confirm-discard": "(s) => s.dialog === null && s.actions.includes('edit')",
+      "discard": "(s) => s.dialog === null && s.actions.includes('edit')",
       "charge-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['continuum/pore#meso:charge']) && (s.probes[V.residues]?.rows ?? 0) > 0 && 'map.range' in s.fields && s.actions.includes('unlink')",
       "map-range": "(s) => s.fields['map.range'] === '25' && Math.abs((s.probes[V.map]?.range?.[0]?.[1] ?? 0) - 25) < 1e-9",
       "deployed": "(s) => s.fields['look.layer'] === 'Deployed on the mesh' && (s.probes[V.map]?.layers || []).includes('deployed')",
@@ -860,8 +841,7 @@
       "overlay-off": "(s) => !('overlay.revolved' in s.fields)",
       "unlink": "(s) => s.actions.includes('link')",
       "link": "(s) => s.actions.includes('unlink')",
-      "range-reset": "(s) => s.dialog !== null",
-      "confirm-reset": "(s) => s.dialog === null && s.fields['map.range'] !== '25'"
+      "range-reset": "(s) => s.dialog === null && s.fields['map.range'] !== '25'"
     }
   },
   "measures": {

@@ -281,8 +281,8 @@ export interface Command {
   /** Kept out of the command palette, as a command run by a button or a key alone is. */
   hidden?: boolean;
   /**
-   * Its chords are left to a box that takes typed text while it has the focus, as Ctrl+Z undoes the box's own text
-   * there and the workbench's last edit elsewhere.
+   * Its chords are left to a box that takes typed text while it has the focus and text was typed there since it took
+   * it, as Ctrl+Z undoes the box's own text there and the workbench's last edit elsewhere.
    */
   outsideText?: boolean;
   run(args?: Record<string, unknown>): unknown;

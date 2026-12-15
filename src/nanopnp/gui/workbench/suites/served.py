@@ -437,9 +437,6 @@ class Exposing:
                             id=f"unexpose:{entry.path}",
                             label="Stop exposing",
                             icon="remove",
-                            confirm=(
-                                f"{label} is no longer listed in the studies that use the model."
-                            ),
                         )
                     ],
                 )
