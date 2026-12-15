@@ -249,9 +249,10 @@ export interface TreeNode {
   icon?: string;
   /** `<plugin>:<noun>`: the tool whose form the properties pane shows for the node and whose views it opens. */
   tool?: string;
-  /** A mark beside the label: `warning`, as a run's deviations, or `blocked`; `word` says it. */
+  /** A mark beside the label: `warning`, as a run's deviations, or `blocked`; `word` says it, `count` counts it. */
   mark?: "warning" | "blocked";
   word?: string;
+  count?: number;
   /** The row's menu: each action is sent to the tree's write as `{root, node, action}`. */
   actions?: Action[];
   nodes?: TreeNode[];

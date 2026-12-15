@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="board.css">
 <script src="../tree/data.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.1.1/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@4.3.1/plotly.min.js"></script>
 <script src="../tree/draw.js"></script>
 <script src="frame.js"></script>
 <style>
@@ -20,8 +20,8 @@
 <div class="board" data-screen>
   <div class="caption">
     <h1>V2 · Stepping through a sweep</h1>
-    <p>A map over a sweep shows one point at a time on one colour scale, the group's range or else the range over all its points, so that colours compare from point to point. Where should the control that steps through the points stand: in the view's strip, or in the plot group's settings?</p>
-    <span class="tag">2WCD's bias sweep, 4 points · drawn with Plotly</span>
+    <p>A map over a sweep shows one point at a time on one colour scale, the group's range or else the range over all its points, so that colours compare from point to point. Each map is one run drawn whole, its mirror at negative r. Where should the control that steps through the points stand: in the view's strip, or in the plot group's settings?</p>
+    <span class="tag">2WCD's bias sweep, 4 points · drawn with Plotly 4.3.1, the shell's</span>
   </div>
   <div class="pair">
     <section>
@@ -30,10 +30,11 @@
         <div class="settings">
           <div class="field"><label>Data</label><div class="box sel">Bias sweep</div></div>
           <div class="field"><label>Quantity</label><div class="box sel">potential φ</div></div>
-          <div class="field"><label>Colours</label><div class="box sel">Fixed over the sweep</div></div>
+          <div class="field"><label>Colours</label><div class="box sel">Over all 4 points</div></div>
+          <div class="note">The scale is the range over the sweep's 4 points, as the group sets no range of its own.</div>
         </div>
         <div class="graphics">
-          <div class="strip"><span class="btn">Pan</span><span class="btn">Probe</span><span class="sep"></span>
+          <div class="strip"><span class="btn">Pan</span><span class="btn">Probe</span><span class="btn">+</span><span class="btn">−</span><span class="btn">Fit</span><span class="sep"></span>
             <span class="scrub"><span class="btn">◀</span><span class="track"><i style="left:0"></i><i style="left:33%"></i><i style="left:66%"></i><i style="left:100%"></i><b style="left:66%"></b></span><span class="btn">▶</span><b class="num">+50 mV</b><span class="muted">3 of 4</span></span></div>
           <div class="plot" id="a"></div>
         </div>
@@ -44,13 +45,14 @@
       <div class="inner">
         <div class="settings">
           <div class="field"><label>Data</label><div class="box sel">Bias sweep</div></div>
-          <div class="field"><label>Point</label><div class="box sel">3 of 4: +50 mV</div></div>
-          <div class="field"><label></label><span class="scrub"><span class="track" style="width:100%"><i style="left:0"></i><i style="left:33%"></i><i style="left:66%"></i><i style="left:100%"></i><b style="left:66%"></b></span></span></div>
+          <div class="field"><label>Point</label><span class="scrub"><span class="btn">◀</span><span class="track" style="width:100px"><i style="left:0"></i><i style="left:33%"></i><i style="left:66%"></i><i style="left:100%"></i><b style="left:66%"></b></span><span class="btn">▶</span></span></div>
+          <div class="field"><label></label><span class="num">3 of 4: +50 mV</span></div>
           <div class="field"><label>Quantity</label><div class="box sel">potential φ</div></div>
-          <div class="field"><label>Colours</label><div class="box sel">Fixed over the sweep</div></div>
+          <div class="field"><label>Colours</label><div class="box sel">Over all 4 points</div></div>
+          <div class="note">The scale is the range over the sweep's 4 points, as the group sets no range of its own.</div>
         </div>
         <div class="graphics">
-          <div class="strip"><span class="btn">Pan</span><span class="btn">Probe</span></div>
+          <div class="strip"><span class="btn">Pan</span><span class="btn">Probe</span><span class="btn">+</span><span class="btn">−</span><span class="btn">Fit</span></div>
           <div class="plot" id="b"></div>
         </div>
       </div>
@@ -59,8 +61,8 @@
 </div>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
-    draw.plotlyMap(document.getElementById("a"), { quantity: "potential", reflect: true });
-    draw.plotlyMap(document.getElementById("b"), { quantity: "potential", reflect: true });
+    draw.plotlyMap(document.getElementById("a"), { quantity: "potential", reflect: true, reflectNote: "its mirror" });
+    draw.plotlyMap(document.getElementById("b"), { quantity: "potential", reflect: true, reflectNote: "its mirror" });
   });
 </script>
 </body>

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="board.css">
 <script src="../tree/data.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.1.1/plotly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@4.3.1/plotly.min.js"></script>
 <script src="../tree/draw.js"></script>
 <script src="frame.js"></script>
 <style>
@@ -20,7 +20,7 @@
   <div class="caption">
     <h1>V3 · Two runs compared</h1>
     <p>A comparison is named by what differs between its runs. It is shown three ways: mirrored, the first run at negative r beside the second; side by side, two maps on one colour bar, moved together; and as the difference, its outline on.</p>
-    <span class="tag">2WCD at +50 mV, charged and with ASP 21 neutral · drawn with Plotly</span>
+    <span class="tag">2WCD at +50 mV, charged and with ASP 21 neutral · drawn with Plotly 4.3.1, the shell's</span>
   </div>
   <div class="grid">
     <div class="cell"><h2>Mirrored <small>one map, a run on each side of the axis</small></h2><div class="plot" id="m"></div></div>
@@ -33,8 +33,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     const T = window.TREE;
     draw.plotlyMap(document.getElementById("m"), { quantity: "potential", mirrored: true });
-    draw.plotlyMap(document.getElementById("s1"), { quantity: "potential", clipNote: false });
-    draw.plotlyMap(document.getElementById("s2"), { map: T.mirrored, quantity: "potential", clipNote: false });
+    draw.plotlyMap(document.getElementById("s1"), { quantity: "potential", clipNote: false, runLabel: "charged" });
+    draw.plotlyMap(document.getElementById("s2"), { map: T.mirrored, quantity: "potential", runLabel: "ASP neutral" });
     draw.plotlyMap(document.getElementById("d"), { map: draw.difference(), diverging: true, clipNote: false });
     // One colour bar for the two maps side by side: the second takes the first's range, the first's bar hides.
     setTimeout(() => {
@@ -43,7 +43,7 @@
       Plotly.restyle(second, { zmin, zmax }, [0, 1]);
       Plotly.restyle(first, { showscale: false }, [0]);
       // The first keeps the bar's room, so that the two maps stand at one size.
-      Plotly.relayout(first, { "margin.r": second._fullLayout.margin.r + 64 });
+      Plotly.relayout(first, { "margin.r": second._fullLayout._size.r });
     }, 800);
   });
 </script>
