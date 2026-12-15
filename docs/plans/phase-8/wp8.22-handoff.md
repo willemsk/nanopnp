@@ -1,32 +1,32 @@
 # WP8.22 hand-off
 
-**Step:** implement, item 10 (the digest): published by the main session; `/np-gui collect` step 1 (reading the
-marks) is the main session's, then steps 2 to 5 are the next helper's. Written by Opus 5.5 at low, a `/np-carry`
-helper, on the branch whose last push was `930a490`.
+**Step:** implement, finished: item 10 done and ticked, the package's records written (*Finishing* in
+`.claude/skills/np-implement/finish.md`); the PR is written for the main session to open, and `/np-ship` is next.
+Written by Opus 5.5 at high, a `/np-carry` helper, on the branch whose last push was `cfce907`.
 
 **Done:**
 
-- `docs: WP8.22 hand-off, marks asked` (this commit)
+- `2c2a9ec` docs: the frame's round 3 marks, nine cards kept (WP8.22 item 10)
+- `611fc96` docs: tick WP8.22 item 10
+- `5051086` docs: WP8.22 delivered: its summary, the phase plan's line and the position page
+- `docs: WP8.22 hand-off, implement finished` (this commit)
 
-**Measured:** none this step. The digest holds 9 cards (1 feel, 8 detail) covering 11 of the 90 shots of the kit's
-`frame` and `molecular` renders; the rest fall under `unjudged`.
+**Measured:** the static Tier 1 checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`) 38 passed;
+`uv run pytest -m records` 3 passed; `uv run just docs` built. The digest: 9 cards standing for 11 of 90 shots, 9
+`keep`, 0 notes, 0 pins.
 
 **Decided:**
 
-- The digest is published at `https://claude.ai/artifact/9q78sd6YbX7ueMXRTU1uny` (topic `frame`, round 3, the `db`
-  capability declared); the URL is also saved in `<s>/gallery/frame/url`, where `<s>` is the scratchpad.
-- The round's cards, in page order: `feel-undone`; `title-bar` (against round 2); `edit-menu`, whose hint explains the
-  study's ✕ (301.25 K outside the 298.15 K fit); `menu-edge-dark`; `undone-notice`, whose hint names the model's name
-  breaking at its hyphen; `palette-edit` (Redo listed before Undo, alphabetical); `guard-setting` (the setting's name
-  *Ask before resetting or quitting* now that Reset no longer asks); `reset-at-once`; `discard-staged`. Their
-  `record` fields and `members` are in `docs/design/frame/round-3/digest.json`.
+- All nine round-3 cards were kept with no note or pin, so nothing on screen changes: the Edit menu stays between
+  File and View, the palette's Edit group stays alphabetical (Redo before Undo), the setting keeps the name *Ask
+  before resetting or quitting*, and D7 stands. No rule beyond a screen, so no RUL-p801-5 chore.
+- The package's PR is written to `$(git rev-parse --git-common-dir)/np-pr-title` (`feat: WP8.22 — undo and redo`)
+  and `np-pr.md`; no package PR is open yet (the plan's PR #867 is merged).
+- The merge is expected to take `v0.9.0-alpha.12` (the last tag is `v0.9.0-alpha.11`), if no other package merges
+  first.
 
 **Open:** none.
 
-**Next:** The main session gives the author the URL and round 3, waits for the author to confirm the marks are in,
-reads the `verdicts` rows with `round` 3 (`.claude/skills/np-gui/collect.md` step 1), and starts the next helper,
-Opus 5.5 at high, with the rows as JSON. That helper follows `.claude/skills/np-gui/collect.md` from step 2 over
-`docs/design/frame/round-3/digest.json`, writing `docs/design/reviews/2026-12-15-frame.md` (or the day's date); it acts
-on each mark (a `change` on `guard-setting` or `palette-edit` is a small fix in `src/nanopnp/gui/web/settings.py` or
-`web/src/frame/Palette.tsx`, re-rendered with `uv run just web` first), records the outcome in the plan's Outcomes and
-ticks item 10 of `docs/plans/phase-8/wp8.22-undo-and-redo.md`.
+**Next:** The main session lands this branch, opens the package's PR from `np-pr-title` and `np-pr.md` in
+`$(git rev-parse --git-common-dir)` against `main`, and starts `/np-ship wp 8.22` (Sonnet 5.5 at medium effort,
+§8.2.56 BF1), which begins at `.claude/skills/np-ship/wp.md` §0 on that PR's head.
