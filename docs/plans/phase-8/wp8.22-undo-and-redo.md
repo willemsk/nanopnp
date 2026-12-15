@@ -267,7 +267,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 8. The measures (D9): `frame.states.json`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.22.json` holds them and the land's push gate passes.
   **Executor:** main
-- [ ] 9. Records: the ledger's 3-18 and 3-20, `changelog.d/wp8.22.md` (the interface's additions),
+- [x] 9. Records: the ledger's 3-18 and 3-20, `changelog.d/wp8.22.md` (the interface's additions),
   `docs/guide/workbench.md`, `docs/guide/plugins.md`, `current.md`; done when the code and review say so.
   **Executor:** main
 - [ ] 10. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
