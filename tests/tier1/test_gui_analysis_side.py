@@ -283,21 +283,41 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     assert table["rows"][0][0] == "current"
 
 
-def test_ver112_f_the_bar_lists_each_run_once_and_marks_the_shown_one(bench: Bench) -> None:
-    picks = bench.side.picks(bench.context())
-    assert isinstance(picks, dict)
-    keys = [run["key"] for group in picks["groups"] for run in group["runs"]]
-    shown = [run["key"] for group in picks["groups"] for run in group["runs"] if run["shown"]]
-    sweep = next(group for group in picks["groups"] if group["title"].startswith("Sweep"))
-    assert len(keys) == len(set(keys)) == 3
-    assert [run["key"] for run in sweep["runs"]] == bench.points()
-    assert shown == [bench.shown_run().relative_to(bench.project.root).as_posix()]
-    bench.side.show(bench.context(), bench.root, run=bench.points()[1])
-    picks = bench.side.picks(bench.context())
-    assert isinstance(picks, dict)
-    assert [r["key"] for g in picks["groups"] for r in g["runs"] if r["shown"]] == [
-        bench.points()[1]
+def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(
+    bench: Bench,
+) -> None:
+    # Data grouped by kind would part a study's runs from its sweeps; one listed twice would draw
+    # one run as two.
+    tree = bench.side.tree(bench.context())
+    assert isinstance(tree, dict)
+    data = next(branch for branch in tree["branches"] if branch["id"] == "data")
+    ids = [node["id"] for node in data["nodes"]]
+    [study] = bench.project.items("study")
+    comparisons = [
+        f"analysis/data:{node.id}" for node in bench.results().data if node.kind == "comparison"
     ]
+    assert comparisons
+    assert ids == ["analysis/data:shown", f"analysis/data:study/{study}", *comparisons]
+    held = data["nodes"][1]["nodes"]
+    own = [node for node in held if node["icon"] == "run"]
+    [sweep] = [node for node in held if node["icon"] == "sweep"]
+    assert len(own) == len(bench.project.runs.newest_first(study))
+    assert held.index(own[-1]) < held.index(sweep)
+    assert [node["id"] for node in sweep["nodes"]] == [
+        f"analysis/data:run/{point}" for point in bench.points()
+    ]
+    assert not any(node["id"].startswith("analysis/data:kind/") for node in data["nodes"])
+
+
+def test_ver112_b_follow_newest_writes_the_shown_run_naming_no_study(bench: Bench) -> None:
+    # A shown run tied to one study would stay on it once another study is solved.
+    bench.side.show(bench.context(), bench.root, run=bench.points()[1])
+    pinned = next(node for node in bench.results().data if node.id == "shown")
+    assert isinstance(pinned, RunNode) and pinned.run == bench.points()[1]
+    _act(bench, "analysis/data:shown", "follow")(bench.context())
+    shown = next(node for node in bench.results().data if node.id == "shown")
+    assert shown == RunNode(id="shown")
+    assert bench.shown_run() == bench.project.runs.newest_first(pinned.study or "")[0]
 
 
 # -- (g) global plots and a sweep's one scale ------------------------------------------------
@@ -433,14 +453,3 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
     assert bench.file.read_bytes() == before
     assert bench.redo() == step
     assert bench.file.read_bytes() == after
-
-
-def test_ver112_h_holding_the_grouping_changes_no_file_and_records_no_step(bench: Bench) -> None:
-    before = bench.file.read_bytes()
-    step = bench.written(lambda c: bench.side.arrange(c, bench.root, "study"))
-    tree = bench.side.tree(bench.context())
-    data = next(branch for branch in tree["branches"] if branch["id"] == "data")
-    bench.side.arrange(bench.context(), bench.root, "kind")
-    assert step is None
-    assert bench.file.read_bytes() == before
-    assert any(node["id"].startswith("analysis/data:study/") for node in data["nodes"])

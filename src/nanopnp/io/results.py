@@ -62,18 +62,20 @@ _Id = Annotated[str, Field(pattern=ITEM_NAME)]
 
 
 class RunNode(_Strict):
-    """A run of a study: the one its folder names, or with ``run`` None its study's newest.
+    """A run: the one its folder names, or with ``run`` None the newest that reached its quantities.
 
     Parameters
     ----------
+    study
+        The study whose newest run is followed; None follows the project's newest, whichever study.
     run
-        The run's folder, relative to the project; None follows the study's newest run.
+        The run's folder, relative to the project; None follows the newest run.
     """
 
     id: _Id
     kind: Literal["run"] = "run"
     label: str | None = None
-    study: _Id
+    study: _Id | None = None
     run: str | None = None
 
 

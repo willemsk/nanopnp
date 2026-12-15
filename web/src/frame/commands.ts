@@ -231,6 +231,75 @@ function shownAgain(tool: Tool, item: string): void {
 const layingOut = new Map<string, Promise<void>>();
 
 /**
+ * Run a layout of `suite`'s, `owner`'s plugin's. One layout at a time: one asked while another runs, as a reset while
+ * the suite is first shown, waits for it, then closes what that one opened and lays out afresh.
+ */
+function layOutBy(suite: string, owner: string, layOut: () => void | Promise<void>): void {
+  const running = layingOut.get(suite);
+  const done: Promise<void> = (running ?? Promise.resolve())
+    .then(() => {
+      if (store.get().suite !== suite) return;
+      if (running !== undefined) workspace.closeAll();
+      return layOut();
+    })
+    .catch((error: unknown) => console.warn(`the layout of ${suite} by ${owner} failed`, error))
+    .finally(() => {
+      if (layingOut.get(suite) === done) layingOut.delete(suite);
+    });
+  layingOut.set(suite, done);
+}
+
+/** The commands of the trees' other layouts, by id, each with what removes it. */
+const layoutCommands = new Map<string, { suite: string; remove: () => void }>();
+
+/**
+ * Register a command per layout a tree offers, `<plugin>:lay-out-<id>`, and remove those of trees gone (WB-113). Each
+ * applies while its suite is shown with a project open, asks first as *Reset the layout* does, closes the suite's
+ * views and runs the layout.
+ */
+function syncLayoutCommands(): void {
+  const wanted = new Map<string, Command & { suite: string }>();
+  for (const tree of treebox.all()) {
+    for (const layout of tree.layouts ?? []) {
+      const label = `Lay out as ${layout.label}`;
+      wanted.set(`${tree.owner}:lay-out-${layout.id}`, {
+        id: `${tree.owner}:lay-out-${layout.id}`,
+        label,
+        group: "workspace",
+        suite: tree.suite,
+        enabled: () => hasProject() && store.get().suite === tree.suite,
+        run: (args) =>
+          store.askFirst({
+            asked: args?.asked === true,
+            title: `${label}?`,
+            text: "Every view of this suite closes, and this layout's views open.",
+            action: label,
+            run: () => {
+              workspace.closeAll();
+              layOutBy(tree.suite, tree.owner, layout.layOut);
+            },
+          }),
+      });
+    }
+  }
+  for (const [id, held] of [...layoutCommands]) {
+    if (!wanted.has(id)) {
+      held.remove();
+      layoutCommands.delete(id);
+    }
+  }
+  for (const [id, { suite, ...command }] of wanted) {
+    if (layoutCommands.has(id)) continue;
+    layoutCommands.set(id, { suite, remove: commands.register(command, id.slice(0, id.indexOf(":"))) });
+  }
+}
+
+/** The commands of the shown suite's other layouts, as the View menu lists them. */
+export function layoutCommandsOf(suite: string): string[] {
+  return [...layoutCommands].filter(([, held]) => held.suite === suite).map(([id]) => id);
+}
+
+/**
  * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
  * for its first item; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
  * opens for none, in the tools' order. A kind no plugin registered is skipped. With no project open the view area shows the start instead.
@@ -249,21 +318,8 @@ export function layOutDefault(suite: string): void {
   }
   // A suite whose tree lays out its own views does so in place of its tools' views for none.
   const laying = treebox.of(suite).find((tree) => tree.layOut !== undefined);
-  if (laying !== undefined) {
-    // One layout at a time: one asked while another runs, as a reset while the suite is first shown, waits for it,
-    // then closes what that one opened and lays out afresh.
-    const running = layingOut.get(suite);
-    const done: Promise<void> = (running ?? Promise.resolve())
-      .then(() => {
-        if (store.get().suite !== suite) return;
-        if (running !== undefined) workspace.closeAll();
-        return laying.layOut?.();
-      })
-      .catch((error: unknown) => console.warn(`the layout of ${suite} by ${laying.owner} failed`, error))
-      .finally(() => {
-        if (layingOut.get(suite) === done) layingOut.delete(suite);
-      });
-    layingOut.set(suite, done);
+  if (laying?.layOut !== undefined) {
+    layOutBy(suite, laying.owner, laying.layOut);
     return;
   }
   for (const tool of toolbox.of(suite)) {
@@ -644,4 +700,6 @@ export function ariaChordOf(id: string): string | null {
 export function registerHostCommands(): void {
   for (const command of APP) commands.register(command, "app");
   for (const command of WORKSPACE) commands.register(command, "workspace");
+  syncLayoutCommands();
+  treebox.on(syncLayoutCommands);
 }
