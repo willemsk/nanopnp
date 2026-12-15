@@ -261,13 +261,13 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 1 | The trial: its reach, the kit, the marks, a miss | **Settled by the author, 4 to 6 December 2026** (RUL-P8.1-1 to RUL-P8.2-14; RUL-8.02-3) |
 | 2 | The rebuild's seven decisions, as *Design decisions* has them | **Settled by the author, 6 December 2026** (RUL-P8.3-1 to RUL-P8.3-7) |
 | 3 | REV-273's points 2 to 6; REV-235's and REV-237's questions | The author, at WP8.04's design round |
-| 4 | REV-273's point 1, every run in Data | The author, at WP8.12's design round |
+| 4 | REV-273's point 1, every run in Data | **Settled by the author, 15 December 2026, at WP8.12's design round**: *Data* grouped by study, *Shown run* following the project's newest run (WB-115; RUL-8.12-6) |
 | 5 | The server's interface to the page, its transport and its names; the build's tools, each vetted and pinned; the release the install pages name before `v0.9.0`; how a digest pairs today's screen with the new | WP8.03's plan; the release **settled by the author** at WP8.04's plan, the release's package first and the source beneath it (RUL-8.04-3); the digest **settled by WP8.06's plan**: a detail card's *before* is today's screen in the same state |
 | 6 | REV-262's two questions | **Settled by the author, 8 December 2026** (RUL-8.06-2, RUL-8.06-3) |
 | 7 | The composer's tool, its screens and what it may compose | The author, at WP8.18's design round |
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
 | 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch, the corrections and when the project re-plans | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-13) |
-| 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | The author, at WP8.12's design round, with decision 4 |
+| 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | **Settled by the author, 15 December 2026, at WP8.12's design round**: layout B opens, tiles one command away, a run chosen in each view's strip (WB-113, WB-114; RUL-8.12-4, RUL-8.12-5), and *Data* as decision 4 |
 | 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
 

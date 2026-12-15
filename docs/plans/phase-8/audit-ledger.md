@@ -158,8 +158,8 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
 | 5-1 | Keep the mirrored comparison, the close-up and the persisted tree | Holds in today's workbench | WP8.12 (WB-50, WB-53, WB-54 to WB-63) | open |
-| 5-2 | Wireframe B | A board for the round | WP8.12's design round (decision 10) | open |
-| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1); the datasets WP8.24 | open |
+| 5-2 | Wireframe B | A board for the round | WP8.12's design round (decision 10): marked prefer; layout B opens, tiles one command away (WB-113; RUL-8.12-4) | ruled |
+| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1; grouped by study, WB-115); the datasets WP8.24 | open |
 | 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12 | open |
 | 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12 | open |
 | 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18) | open |
