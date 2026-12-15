@@ -1,38 +1,32 @@
-# WP8.12 hand-off, implement item 3, part 1
+# WP8.12 hand-off, implement items 3 and 4
 
-- **Step:** Implement. Item 3's first part is built and tested but not ticked: the Python side, the plugin with the
-  default layout `b`, and the tests. Its second part, the design round's layouts `tiles` and `bar`, is next. Opus 5.5
-  at high.
+- **Step:** Implement. Item 3 is built, tested and ticked; item 4, the compaction checkpoint, is ticked. Item 5, the
+  boards, is next. Opus 5.5 at high.
 - **Done:**
-  - `1ddac9d` feat: Analysis's tree of results, its side and plugin, a first cut (WP8.12 item 3, part 1).
-- **Measured:** `test_gui_analysis_side.py`: 27 tests in 16.5 s, including the `solved` boot (10.7 s). On `solved`,
-  each node's form reads in 0.01 to 0.06 s, and a map read, arrows included, in 0.02 s. `test_gui_plugins.py` and the
-  three static checks (VER-88, VER-61, VER-45): 47 tests in 32 s. `test_gui_frame.py`, `test_gui_scenes.py` and
-  `test_analysis.py`: 98 tests in 90 s on 4 workers with a browser.
+  - `7e34d27` feat: Analysis's layouts tiles and bar for the design round (WP8.12 item 3, part 2).
+  - `a92aafd` docs: tick WP8.12 item 3.
+  - `6bca93f` docs: WP8.12's knowledge-log line in its note, not the log.
+  - `390a2bd` docs: tick WP8.12 item 4, the compaction checkpoint.
+- **Measured:** `test_gui_analysis_side.py` with `test_project_results.py`: 50 tests in 14.5 s. `test_gui_plugins.py`
+  with `test_gui_frame.py`, a browser, 4 workers, `--dist load`: 84 tests in 79 s. VER-88, VER-61, VER-45: 38 tests in
+  44 s. At 1440 × 900 on `solved`, `tiles` gives four areas of 604 × 404 px; `bar` a Data bar 148 px tall over a map
+  and a line of 473 × 660 px; a press of the bar redraws the map and the line for the run pressed.
 - **Decided:**
-  - The plan's Outcome under item 3 holds the node keys, the answer `{select, tool, suite}`, and the new writes
-    `picked` and `arrange`.
-  - A tree's empty note is dumped with `exclude_none`: a note holding `null` lists made VER-102 (v)'s tree draw
-    nothing.
-  - A map over a comparison is refused until item 8 builds `pair` and `difference`. A `point` group opens no view
-    until item 8.
-  - The arrows' test compares float32 segments within 10⁻⁵ nm, their spacing at tens of nm, not a physics tolerance.
-  - The (h) bench restores `results.yaml` and clears `opened.histories` per test over one module boot, because a
-    copied `solved` names its sweep's points by absolute path.
+  - The plan's Outcome under item 3 holds the seam `Tree.layOut()`, the toggles' `{folded, px}`, the reads `values` and
+    `picks`, the fields lock and the two fixes. The knowledge base's 8.1.7 holds the NGSolve crash.
+  - `bar` keeps the tree whole, Data included, so that a run's form and deviations stay one click away; the round
+    judges whether Data leaves the tree.
+  - The kit's address already carries `layout=a`, the frame round's; the plugin reads any value but `tiles` and `bar`
+    as `b`.
+  - No browser test covers the layouts: two of the three go at item 7, and VER-112's browser tests are item 11.
+  - Seen on the boards' fixture and left to the round: the tree's labels wrap word by word at 160 to 188 px (*Shown
+    run: Newest of charged-tube: charged-tube, +50 mV*), and the sweep's folder name heads the bar's group.
 - **Open:** None.
-- **Next:** Build item 3's second part in `web/plugins/analysis/index.ts`, after the page query `grouping` it already
-  reads: the query `layout` picks D3's layout, with `b` the default and today's behaviour.
-  - `tiles`: the rail narrowest, the properties folded, and four areas showing the map `potential`, the line
-    `axial`, the global `current-bias` and a quantities table. Open the views with `workbench.views.open` and the
-    commands `workspace:split-right` and `workspace:split-down` (`web/src/frame/commands.ts`). The frame offers no
-    plugin call to fold the properties or narrow the rail: add one to `web/src/workbench-api.d.ts`, both copies, and
-    `docs/guide/plugins.md`, or run the frame's fold command, `grep -n properties_folded web/src/frame/commands.ts`.
-  - `bar`: a view kind `analysis:pick` lists *Data*'s entries as buttons whose press writes `show`, docked above the
-    other views.
-  - Serve the quantities table as a read `values` of `suites/analysis.py`, a `views:table` of the shown run's
-    recorded quantities in the file's order.
-  - Then run `uv run just web` and `tests/tier1/test_gui_analysis_side.py` with `tests/tier1/test_gui_plugins.py`,
-    under `NANOPNP_REQUIRE_BROWSER=1` and
-    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-    Check each layout in a browser on `--state solved`, as a scratch test over `gui_views.serve`. Commit, and tick
-    item 3.
+- **Next:** Item 5: write `.claude/scripts/gui/analysis.states.json` after `study.states.json`, each state on the
+  `solved` server. A state picks its layout by the page's query: `render_workbench.py:with_layout(address, layout)`
+  sets `layout`, so `tiles` and `bar` need an address of their own; then `app:suite-analysis`, then
+  `workspace:reset-layout` with `{"asked": true}`, which lays out the shown suite again and so runs the plugin's
+  `layOut()` (`web/plugins/analysis/index.ts`).
+  Grouping by study is `grouping=study` in the same query. Then the drawn boards (D3's list in the plan's item 5),
+  `/np-gui render`, `review`, and `publish`, which a helper hands back as `PUBLISH` (`helper.md`). Run `uv run just web`
+  first.
