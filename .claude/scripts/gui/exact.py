@@ -2,6 +2,7 @@
 
     uv run python .claude/scripts/gui/exact.py points [--count 20]
     uv run python .claude/scripts/gui/exact.py check <run dir> <page.json>
+    uv run python .claude/scripts/gui/exact.py analysis <page.json>
 
 ``points`` prints the probe points as JSON, ``[{"r": ..., "z": ...}]`` in nm: ``count`` values of
 r uniform on [0, 10), then ``count`` of z uniform on [-10, 15), from
@@ -30,6 +31,19 @@ never showed one. Each value is compared with ``field_at`` at the point sent wit
 largest nodal magnitude, null where the point is outside the domain; its text must equal the
 workbench's text of the library's value, and the readout must end with that text. A null hover is
 not met.
+
+``analysis`` (WP8.12) reads the page Analysis showed, ``kit.cjs``'s ``c3`` over
+``analysis.states.json``: ``root``, the project the server held, which outlives it; ``map``, the
+potential's map's probes as ``check`` reads a page's, each text led by its probe's name; ``line``,
+the axial line's group, first curve and table rows; and ``tables``, the bottom panel's *Probes*,
+*Quantities* and *Cut values*, each its rows' texts and the values of the read it shows. It reads
+the project's results file and its shown run's fields apart from the server, then compares: the
+map and the line as ``check`` does, along the line group's cut; each probe's row with its probe's
+place and ``field_at``'s value of the potential and of each ion there, in their display units,
+within 10⁻¹² of each quantity's largest nodal magnitude and as the workbench's text; each cut's
+row with the lowest and highest of ``axial_cutline``'s or ``radial_cutline``'s samples and their
+places; and each quantity's row with the shown run's record by ``plot.data.qoi_rows``, in the
+results file's order. It prints one JSON object and exits 0 once compared, met or not.
 """
 
 from __future__ import annotations
@@ -226,6 +240,179 @@ def check(run_dir: Path, page: dict[str, Any]) -> dict[str, object]:
     return found
 
 
+def _within(shown: object, want: float, largest: float) -> float | None:
+    """Return ``|shown - want| / largest``, 0.0 where both are missing, None where one alone is."""
+    if shown is None or math.isnan(want):
+        return 0.0 if shown is None and math.isnan(want) else None
+    return abs(float(shown) - want) / largest if largest > 0 else abs(float(shown) - want)
+
+
+def _table_check(
+    rows: list[list[str]],
+    wanted: list[list[str]],
+    values: Any,  # noqa: ANN401
+    numbers: list[list[float]],
+    largest: list[list[float]],
+) -> dict[str, object]:
+    """Compare a table's texts with the wanted texts, and its read's values with the numbers."""
+    rows_equal = rows == wanted
+    relative: list[float | None] = []
+    for got, want, scale in zip(values or [], numbers, largest, strict=False):
+        for at, number in enumerate(want):
+            if math.isnan(scale[at]):
+                continue
+            relative.append(_within(got[at], number, scale[at]))
+    agree = bool(values) and len(values) == len(numbers) and all(d is not None for d in relative)
+    worst = max((d for d in relative if d is not None), default=None)
+    return {
+        "rows": len(rows),
+        "wanted_rows": len(wanted),
+        "rows_equal": rows_equal,
+        "values_compared": len(relative),
+        "max_relative": worst,
+        "met": bool(rows_equal and agree and worst is not None and worst <= TOLERANCE),
+    }
+
+
+def analysis(page: dict[str, Any]) -> dict[str, object]:
+    """Compare what Analysis showed with the library's reads of the project, as the module says."""
+    import numpy as np
+
+    from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.scenes import display_of
+    from nanopnp.io.runs import held_record
+    from nanopnp.plot.data import axial_cutline, qoi_rows, radial_cutline
+
+    project = Project.open(page["root"])
+    results = project.results.read()
+    run = project.results.runs_of("shown")[0]
+    fields = project.results.fields(run)
+    look = default_look()
+    found: dict[str, object] = {"run": str(Path(run).relative_to(project.root))}
+
+    # The map's probes, each text its probe's name and the value's text.
+    probes = list(results.probes)
+    shown = page["map"]
+    names = [probe.label or probe.id for probe in probes]
+    texts = list(shown["texts"])
+    # A probe's mark reads its name and place, then the value:
+    # "Probe p1 at r = 1 nm, z = 2 nm: 9.633 mV".
+    leads = [
+        probe.label or f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+        for probe in probes
+    ]
+    led = len(texts) == len(leads) and all(
+        text.startswith(f"{lead}: ") for text, lead in zip(texts, leads, strict=True)
+    )
+    placed = [{"r": p.r_nm, "z": p.z_nm} for p in probes] == shown["points"]
+    group = next(g for g in results.plot_groups if g.id == page["line"]["group"])
+    cut = next(c for c in results.cuts if c.id == group.cut)  # type: ignore[union-attr]
+    mapped = check(
+        Path(run),
+        {
+            "quantity": QUANTITY,
+            "points": shown["points"],
+            "values": shown["values"],
+            "texts": [text.rpartition(": ")[2] for text in texts],
+            "cuts": [{**page["line"], "r_nm": cut.at_nm}] if cut.axis == "r" else [],
+        },
+    )
+    found["map"] = {
+        "probes": len(probes),
+        "named": led,
+        "placed": placed,
+        "max_relative": mapped["max_relative"],
+        "texts_equal": mapped.get("texts_equal"),
+        "outside_domain": sum(1 for v in mapped["exact"] if v is None),  # type: ignore[attr-defined]
+        "met": bool(mapped["met"]) and led and placed and len(probes) == len(page["map"]["points"]),
+    }
+    found["line"] = {
+        "cut": {"id": cut.id, "axis": cut.axis, "at_nm": cut.at_nm},
+        **(mapped["cuts"][0] if mapped.get("cuts") else {"met": False}),  # type: ignore[index]
+    }
+
+    keys = ("potential", *fields.species)
+    factors = [display_of(key)[1] for key in keys]
+    largest = [
+        float(np.max(np.abs(field_values(fields, key)[2]))) * factor
+        for key, factor in zip(keys, factors, strict=True)
+    ]
+    r = np.array([p.r_nm for p in probes], dtype=np.float64)
+    z = np.array([p.z_nm for p in probes], dtype=np.float64)
+    read = [field_at(fields, key, r, z) * factor for key, factor in zip(keys, factors, strict=True)]
+    tables = page["tables"]
+    extent = max(1.0, *(abs(v) for v in (*r, *z)))
+    numbers = [
+        [math.nan, p.r_nm, p.z_nm, *(float(values[k]) for values in read)]
+        for k, p in enumerate(probes)
+    ]
+    wanted = [
+        [name, look.text(p.r_nm, ""), look.text(p.z_nm, "")]
+        + [look.text(None if math.isnan(v) else v, "") for v in row[3:]]
+        for name, p, row in zip(names, probes, numbers, strict=True)
+    ]
+    scales = [[math.nan, extent, extent, *largest] for _ in probes]
+    found["probes"] = _table_check(
+        tables["probes"]["rows"], wanted, tables["probes"]["values"], numbers, scales
+    )
+
+    record = held_record(Path(run))
+    quantities = [
+        [row["quantity"], row["value"], row["unit"]]
+        for key in results.quantities
+        if record is not None and key in record.quantities
+        for row in qoi_rows({key: record.quantities[key]})
+    ]
+    found["quantities"] = {
+        "rows": len(tables["quantities"]["rows"]),
+        "rows_equal": tables["quantities"]["rows"] == quantities,
+        "met": bool(quantities) and tables["quantities"]["rows"] == quantities,
+    }
+
+    cut_numbers: list[list[float]] = []
+    cut_texts: list[list[str]] = []
+    cut_scales: list[list[float]] = []
+    for each in results.cuts:
+        for key, factor, scale in zip(keys, factors, largest, strict=True):
+            if each.axis == "r":
+                along, values = axial_cutline(fields, key, r_nm=each.at_nm)
+            else:
+                along, values = radial_cutline(fields, key, z_nm=each.at_nm)
+            if np.isfinite(values).any():
+                low, high = int(np.nanargmin(values)), int(np.nanargmax(values))
+                row = [
+                    math.nan,
+                    float(values[low]) * factor,
+                    float(along[low]),
+                    float(values[high]) * factor,
+                    float(along[high]),
+                ]
+            else:
+                row = [math.nan] * 5
+            reach = max(1.0, float(np.max(np.abs(along))))
+            cut_numbers.append(row)
+            cut_scales.append([math.nan, scale, reach, scale, reach])
+            cut_texts.append([look.text(None if math.isnan(v) else v, "") for v in row[1:]])
+    shown_cuts = tables["cut-values"]["rows"]
+    found["cut_values"] = _table_check(
+        [list(row[1:5]) for row in shown_cuts],
+        cut_texts,
+        tables["cut-values"]["values"],
+        cut_numbers,
+        cut_scales,
+    )
+    found["cut_values"]["units_equal"] = [row[5] for row in shown_cuts] == [  # type: ignore[index]
+        display_of(key)[0] for _ in results.cuts for key in keys
+    ]
+    found["cuts"] = [{"id": c.id, "axis": c.axis, "at_nm": c.at_nm} for c in results.cuts]
+    found["tolerance"] = TOLERANCE
+    found["met"] = all(
+        bool(found[part]["met"])  # type: ignore[index]
+        for part in ("map", "line", "probes", "quantities", "cut_values")
+    ) and bool(found["cut_values"]["units_equal"])  # type: ignore[index]
+    return found
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="exact.py")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -234,9 +421,13 @@ def main(argv: list[str]) -> int:
     compare = sub.add_parser("check")
     compare.add_argument("run_dir", type=Path)
     compare.add_argument("page", type=Path)
+    served = sub.add_parser("analysis")
+    served.add_argument("page", type=Path)
     args = parser.parse_args(argv)
     if args.command == "points":
         print(json.dumps(points(args.count)))
+    elif args.command == "analysis":
+        print(json.dumps(analysis(json.loads(args.page.read_text()))))
     else:
         print(json.dumps(check(args.run_dir, json.loads(args.page.read_text()))))
     return 0

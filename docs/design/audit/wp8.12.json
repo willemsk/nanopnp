@@ -1,0 +1,174 @@
+{
+  "about": "WP8.12's Analysis measured against the Phase 8 plan's criteria 4, 6 and 8 (D13), over .claude/scripts/gui/analysis.states.json, on 15 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, at 52616e6, each server on a solved project of its own (solved.py: the charged tube's study solved at 0.05 V with its record, swept over -0.05 and 0.05 V, and the comparison tube-bias, as the state solved), kept after the server for exact.py. K1 axe-core in each of its 12 states in both themes: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its 7 deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles. K2 shoot.cjs's checkPage in each state, both themes, both densities: render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json --only k1,k2 --json --shots <out>/shots. K3 its 14 key actions, keys alone, in both themes (Analysis by the palette; the current against the bias, the axial line and the potential's map opened from the tree; a probe placed on the map by p, Shift+ArrowRight and Enter, undone and redone; the Probes and Cut values tabs; Turn it in 3D from the shown run's menu, reached by ArrowRight; the revolution turned by an arrow key; Lay out as tiles and Reset the layout by the palette, each question answered by keys; the map opened again), then presses of Tab and of Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock with the map and the line split side by side; C3 a probe written at each of exact.py's 20 points and two cuts, r = 0.5 nm and z = 0, as the map's marks write them, then the potential's map's probes, the axial line's curve and its table, and the bottom panel's Probes, Quantities and Cut values with the reads they show, checked by exact.py analysis against the project's results file and the shown run's fields read apart (field_at; axial_cutline and radial_cutline's lowest and highest; qoi_rows of the run's record); P3 the shown run turned in 3D beside the map, its revolution split off, moved back, hidden behind the map and shown: --only k3,k11,c3,p3 --json --points <points> --c3 <c3>, then exact.py analysis <c3>. The measures stand on the server after K3, whose two themes each left a probe: C3 reads 22 probes, 5 of them in the wall, where the table shows no concentration and the library reads none. C1 and C2 by render_workbench.py --frames <out> --states <the same> --marks c1,c2 --json on the potential's map, opened by its row: the charged tube's map draws 4,188 triangles, so C1 here times Analysis's own first draw, not the 100,000 triangles the mark names, which the shared views' 2WCD map holds (WP8.05, WP8.21). The first runs missed only by the states file's own faults, in faults_fixed; no page error in any run. K4 is np-reviewer's walk of WCAG 2.2's 31 A and 24 AA criteria over what Analysis adds, in wp8.12-criteria.md, to follow.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 24,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 48,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "actions": 14,
+      "good": {
+        "light": 14,
+        "dark": 14
+      },
+      "tab_presses_to_every_region": {
+        "light": [
+          42,
+          41
+        ],
+        "dark": [
+          41,
+          41
+        ]
+      }
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 0,
+        "closesGood": 0,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    },
+    "C1": {
+      "met": true,
+      "line_ms": 5000,
+      "pages_ms": [
+        285.5,
+        275.4,
+        285,
+        303.5,
+        272.2
+      ],
+      "triangles": 4188
+    },
+    "C2": {
+      "line_ms": 100,
+      "unchanged": 0,
+      "count": 94,
+      "median_ms": 31,
+      "p95_ms": 48.1,
+      "met": true,
+      "drag": {
+        "count": 57,
+        "median_ms": 30.8,
+        "p95_ms": 31.2
+      },
+      "zoom": {
+        "count": 37,
+        "median_ms": 47.9,
+        "p95_ms": 48.2
+      }
+    },
+    "C3": {
+      "met": true,
+      "tolerance": 1e-12,
+      "run": "runs/charged-tube/6e82b324ce41",
+      "map": {
+        "probes": 22,
+        "named": true,
+        "placed": true,
+        "max_relative": 0.0,
+        "texts_equal": true,
+        "outside_domain": 0,
+        "met": true
+      },
+      "line": {
+        "cut": {
+          "id": "axis",
+          "axis": "r",
+          "at_nm": 0.0
+        },
+        "r_nm": 0.0,
+        "points": 400,
+        "z_max_abs_nm": 0.0,
+        "max_relative": 0.0,
+        "rows": 400,
+        "rows_equal": true,
+        "met": true
+      },
+      "probes": {
+        "rows": 22,
+        "wanted_rows": 22,
+        "rows_equal": true,
+        "values_compared": 110,
+        "max_relative": 0.0,
+        "met": true
+      },
+      "quantities": {
+        "rows": 5,
+        "rows_equal": true,
+        "met": true
+      },
+      "cut_values": {
+        "rows": 9,
+        "wanted_rows": 9,
+        "rows_equal": true,
+        "values_compared": 36,
+        "max_relative": 0.0,
+        "met": true,
+        "units_equal": true
+      },
+      "cuts": [
+        {
+          "id": "axis",
+          "axis": "r",
+          "at_nm": 0.0
+        },
+        {
+          "id": "c1",
+          "axis": "r",
+          "at_nm": 0.5
+        },
+        {
+          "id": "c2",
+          "axis": "z",
+          "at_nm": 0.0
+        }
+      ]
+    },
+    "P3": {
+      "drew": true,
+      "order": "split, moved, hidden, shown",
+      "split": true,
+      "moved": true,
+      "mounts": 1,
+      "sameCanvas": true,
+      "contextLost": false,
+      "hidden": true,
+      "framesHidden": 7,
+      "framesShown": 9,
+      "webglContexts": {
+        "made": 2,
+        "live": 2,
+        "madeAtFirst": 2
+      },
+      "met": true
+    }
+  },
+  "faults_fixed": [
+    "The states file's own, K3: the second theme's run met the revolution the first left at the tree's end, so End opened it in place of the current against the bias; the row is reached by typing its name, the others by the arrows from it.",
+    "The states file's own, K3: the questions of Lay out as tiles and Reset the layout open with Cancel focused, so Enter kept the layout; Tab reaches the action first. With no view left open, Tab's walk met no view: the map opens again last.",
+    "The states file's own, K3: Turn it in 3D's menu button is no stop of Tab; it is reached from its row by ArrowRight, as the tree's rows offer it.",
+    "The states file's own, C3: the measures stand on the server after K3, so the map lists K3's probes beside the 20 written; kit.cjs waits for at least the 20, and exact.py reads every probe the results file holds."
+  ],
+  "page_errors": 0
+}

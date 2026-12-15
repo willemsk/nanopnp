@@ -1,24 +1,25 @@
 {
-  "about": "Analysis's states for WP8.12's design round (item 5), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases, and the comparison tube-bias): kit.cjs --phase frame shoots each state light and dark and measures K1 and K2 (render_workbench.py --kit <out> --states <this file> --only k1 --shots <out>/shots). A state's query sets its page's address: layout picks the round's layout, b (Wireframe B, the default, which lays out no view of its own: a node of the tree opens its views), tiles (the tree narrowest, the properties folded, a map, a line, the quantities and the current against the bias in four areas) or bar (Data's runs in a bar docked above a map and a line); grouping lists Data by kind or under each study. A layout's own views are laid out by the plugin's layOut(), which workspace:reset-layout runs once Analysis is shown (@show). Each layout stands on a server of its own, since tiles' narrowed tree and folded properties are the project's frame sizes. The states: each layout at 1440 x 900 and 2560 x 1440 and in both groupings; under b, the shown run with its deviations, the potential's map with its layers, the comparison's map, the axial line, the current against the bias and the shown run turned in 3D (item 9). The boards' stand-in tools, which would list beside Analysis's own, are left out (boards: false). K3's keys and the measures are item 12's: the keys here only show Analysis.",
+  "about": "Analysis's states, keys and measures for WP8.12 (items 5 and 12), over a solved project of its own on each server (solved.py: the charged tube's study solved once with its record and swept over two biases, and the comparison tube-bias, as the state solved), which outlives its server for exact.py analysis. kit.cjs --phase frame measures K1 and K2 in each state, K3 its keys' actions, K11 the dock, C3 Analysis's probes, cut and three tables and P3 the revolution (render_workbench.py --kit <out> --states <this file> --json --shots <out>/shots --points <points> --c3 <c3>; exact.py analysis <c3>), and frames.cjs C1 and C2 on the potential's map, opened by its row (render_workbench.py --frames <out> --states <this file> --marks c1,c2 --json). Analysis opens in layout B (WB-113), which lays out no view of its own: a node of the tree opens its views, and @show resets the layout once Analysis is shown. The states: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe placed on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles, last, since it narrows the tree and folds the properties until a reset. The states that write stand last but tiles, each write skipped where a first run made it. K3's actions: Analysis shown by the palette; the current against the bias, the axial line and the potential's map opened from the tree by its keys, from the row typed to by its name; a probe placed on the map by keys, undone and redone; the Probes and Cut values tabs; the shown run turned in 3D from its node's menu and the revolution turned by an arrow key; the layout tiles and the reset by the palette, each asked and answered by keys; and the potential's map opened again, so that the walk of Tab meets a view. The measures stand on the same server after K3, so C3 reads the probes K3 placed among its own.",
   "boards": false,
   "servers": {
-    "b": {
-      "state": "solved",
-      "recent": true
-    },
-    "tiles": {
-      "state": "solved",
-      "recent": true
-    },
-    "bar": {
-      "state": "solved",
+    "solved": {
+      "project": "solved",
       "recent": true
     }
+  },
+  "views": {
+    "map": "item=analysis%2Fgroups%3Amap%2Fpotential",
+    "line": "item=analysis%2Fgroups%3Aline%2Faxial",
+    "global": "item=analysis%2Fgroups%3Aglobal%2Fcurrent-bias",
+    "revolved": "views:revolved"
   },
   "macros": {
     "show": [
       {
         "execute": "app:suite-analysis"
+      },
+      {
+        "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/data:shown\"]') !== null"
       },
       {
         "execute": "workspace:reset-layout",
@@ -27,67 +28,80 @@
         }
       },
       {
-        "wait": 3000
+        "wait": 1500
       }
     ],
     "map": [
       "[data-region=\"rail\"] [data-node=\"analysis/groups:map/potential\"]",
       {
-        "wait": 3000
+        "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:map') && (q.frames ?? 0) > 0)"
+      },
+      {
+        "wait": 1000
+      }
+    ],
+    "probe": [
+      {
+        "write": "analysis/probe",
+        "values": {
+          "root": "@root",
+          "r_nm": 0.5,
+          "z_nm": 1.0
+        },
+        "unless": "[data-region=\"rail\"] [data-node=\"analysis/marks:probe/p1\"]"
+      },
+      {
+        "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/marks:probe/p1\"]') !== null"
+      }
+    ],
+    "bottom": [
+      {
+        "execute": "app:show-queue"
+      },
+      {
+        "wait": 500
       }
     ]
   },
   "states": [
     {
-      "id": "b-map",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "map",
+      "server": "solved",
       "steps": [
         "@show",
         "@map"
       ]
     },
     {
-      "id": "b-map-2560",
-      "server": "b",
+      "id": "map-2560",
+      "server": "solved",
       "viewport": [
         2560,
         1440
       ],
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
       "steps": [
         "@show",
         "@map"
       ]
     },
     {
-      "id": "b-run",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "run",
+      "server": "solved",
       "steps": [
         "@show",
         "[data-region=\"rail\"] [data-node=\"analysis/data:shown\"]",
         {
-          "wait": 2000
+          "wait": 1500
+        },
+        "[data-region=\"properties\"] button:has-text(\"Show the\")",
+        {
+          "wait": 1000
         }
       ]
     },
     {
-      "id": "b-comparison",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "comparison",
+      "server": "solved",
       "steps": [
         "@show",
         "[data-region=\"rail\"] [data-node=\"analysis/groups:map/tube-bias\"]",
@@ -97,12 +111,8 @@
       ]
     },
     {
-      "id": "b-line",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "line",
+      "server": "solved",
       "steps": [
         "@show",
         "[data-region=\"rail\"] [data-node=\"analysis/groups:line/axial\"]",
@@ -112,12 +122,8 @@
       ]
     },
     {
-      "id": "b-global",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "global",
+      "server": "solved",
       "steps": [
         "@show",
         "[data-region=\"rail\"] [data-node=\"analysis/groups:global/current-bias\"]",
@@ -127,12 +133,8 @@
       ]
     },
     {
-      "id": "b-revolved",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "kind"
-      },
+      "id": "revolved",
+      "server": "solved",
       "steps": [
         "@show",
         {
@@ -145,113 +147,81 @@
           "unless": "[data-region=\"rail\"] [data-node=\"analysis/groups:map/shown-3d-1-map-1\"]"
         },
         {
-          "wait": 2000
+          "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/groups:map/shown-3d-1-map-1\"]') !== null"
         },
         "[data-region=\"rail\"] [data-node=\"analysis/groups:map/shown-3d-1-map-1\"]",
         {
-          "wait": 4000
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:revolved') && (q.frames ?? 0) > 0)"
+        },
+        {
+          "wait": 1500
         }
       ]
     },
     {
-      "id": "b-study",
-      "server": "b",
-      "query": {
-        "layout": "b",
-        "grouping": "study"
-      },
+      "id": "probes",
+      "server": "solved",
       "steps": [
         "@show",
-        "@map"
+        "@probe",
+        "@map",
+        "@bottom",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-probes\"]",
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "quantities",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "@bottom",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-quantities\"]",
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "cut-values",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "@bottom",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-cut-values\"]",
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "probe-form",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "@probe",
+        "[data-region=\"rail\"] [data-node=\"analysis/marks:probe/p1\"]",
+        {
+          "wait": 1500
+        }
       ]
     },
     {
       "id": "tiles",
-      "server": "tiles",
-      "query": {
-        "layout": "tiles",
-        "grouping": "kind"
-      },
+      "server": "solved",
       "steps": [
         "@show",
         {
-          "wait": 3000
-        }
-      ]
-    },
-    {
-      "id": "tiles-2560",
-      "server": "tiles",
-      "viewport": [
-        2560,
-        1440
-      ],
-      "query": {
-        "layout": "tiles",
-        "grouping": "kind"
-      },
-      "steps": [
-        "@show",
+          "execute": "analysis:lay-out-tiles",
+          "args": {
+            "asked": true
+          }
+        },
         {
-          "wait": 3000
-        }
-      ]
-    },
-    {
-      "id": "tiles-study",
-      "server": "tiles",
-      "query": {
-        "layout": "tiles",
-        "grouping": "study"
-      },
-      "steps": [
-        "@show",
-        {
-          "wait": 3000
-        }
-      ]
-    },
-    {
-      "id": "bar",
-      "server": "bar",
-      "query": {
-        "layout": "bar",
-        "grouping": "kind"
-      },
-      "steps": [
-        "@show",
-        {
-          "wait": 3000
-        }
-      ]
-    },
-    {
-      "id": "bar-2560",
-      "server": "bar",
-      "viewport": [
-        2560,
-        1440
-      ],
-      "query": {
-        "layout": "bar",
-        "grouping": "kind"
-      },
-      "steps": [
-        "@show",
-        {
-          "wait": 3000
-        }
-      ]
-    },
-    {
-      "id": "bar-study",
-      "server": "bar",
-      "query": {
-        "layout": "bar",
-        "grouping": "study"
-      },
-      "steps": [
-        "@show",
+          "until": "window.__nanopnp.state().boxes.length === 4"
+        },
         {
           "wait": 3000
         }
@@ -259,22 +229,24 @@
     }
   ],
   "dock": {
-    "server": "b",
-    "query": {
-      "layout": "b",
-      "grouping": "kind"
-    },
+    "server": "solved",
     "steps": [
       "@show",
-      "@map"
+      "@map",
+      "[data-region=\"rail\"] [data-node=\"analysis/groups:line/axial\"]",
+      {
+        "wait": 1500
+      },
+      {
+        "execute": "workspace:split-right"
+      },
+      {
+        "wait": 1500
+      }
     ]
   },
   "keys": {
-    "server": "b",
-    "query": {
-      "layout": "b",
-      "grouping": "kind"
-    },
+    "server": "solved",
     "steps": [
       "@show"
     ],
@@ -286,9 +258,348 @@
       "properties",
       "bottom"
     ],
-    "walk": [],
-    "order": [],
-    "actions": {},
-    "checks": {}
+    "slow": [
+      "turn-3d",
+      "turn",
+      "tiles",
+      "open-map-again"
+    ],
+    "walk": [
+      {
+        "wait": 200
+      }
+    ],
+    "order": [
+      "show-analysis",
+      "open-global",
+      "open-line",
+      "open-map",
+      "probe-place",
+      "probe-undo",
+      "probe-redo",
+      "bottom-probes",
+      "bottom-cuts",
+      "turn-3d",
+      "turn",
+      "tiles",
+      "reset",
+      "open-map-again"
+    ],
+    "actions": {
+      "show-analysis": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Go to Analysis"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "open-global": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]"
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "type": "Current against"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "open-line": [
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "open-map": [
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "probe-place": [
+        {
+          "focus": "[data-view-id^=\"views:map\"] .np-map"
+        },
+        {
+          "press": "p"
+        },
+        {
+          "press": "Shift+ArrowRight"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "probe-undo": [
+        {
+          "press": "Control+z"
+        }
+      ],
+      "probe-redo": [
+        {
+          "press": "Control+Shift+z"
+        }
+      ],
+      "bottom-probes": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Show queue"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "focus": "[data-region=\"bottom\"] [role=\"tab\"][aria-selected=\"true\"]"
+        },
+        {
+          "press": "End"
+        },
+        {
+          "press": "ArrowLeft"
+        },
+        {
+          "press": "ArrowLeft"
+        }
+      ],
+      "bottom-cuts": [
+        {
+          "press": "End"
+        }
+      ],
+      "turn-3d": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "type": "Turn"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "turn": [
+        {
+          "focus": "[data-view-id^=\"views:revolved\"] .np-revolved"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "ArrowRight"
+        }
+      ],
+      "tiles": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Lay out as tiles"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "reset": [
+        {
+          "press": "Control+k"
+        },
+        {
+          "wait": 200
+        },
+        {
+          "type": "Reset the layout"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "press": "Tab"
+        },
+        {
+          "press": "Enter"
+        }
+      ],
+      "open-map-again": [
+        {
+          "focus": "[data-region=\"rail\"] [role=\"row\"]",
+          "back": true
+        },
+        {
+          "press": "Home"
+        },
+        {
+          "type": "Current against"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "ArrowUp"
+        },
+        {
+          "press": "Enter"
+        }
+      ]
+    },
+    "checks": {
+      "show-analysis": "(s) => s.suite === 'analysis'",
+      "open-global": "(s) => s.selection === 'analysis/groups:global/current-bias' && s.views.some((v) => v.includes(V.global))",
+      "open-line": "(s) => s.selection === 'analysis/groups:line/axial' && s.views.some((v) => v.includes(V.line))",
+      "open-map": "(s) => s.selection === 'analysis/groups:map/potential' && s.views.some((v) => v.includes(V.map))",
+      "probe-place": "(s, b) => { const n = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]?.probes?.length ?? 0; return n(s) === n(b) + 1; }",
+      "probe-undo": "(s, b) => { const n = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]?.probes?.length ?? 0; return n(s) === n(b) - 1; }",
+      "probe-redo": "(s, b) => { const n = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]?.probes?.length ?? 0; return n(s) === n(b) + 1; }",
+      "bottom-probes": "(s) => s.workspace.frame.bottom_folded === false && s.workspace.frame.bottom_tab === 'probes'",
+      "bottom-cuts": "(s) => s.workspace.frame.bottom_tab === 'cut-values'",
+      "turn-3d": "(s) => (s.selection ?? '').includes('-3d-') && Object.entries(s.probes).some(([id, q]) => id.startsWith(V.revolved) && (q.frames ?? 0) > 0)",
+      "turn": "(s, b) => { const f = (x) => x.probes[x.activeView]?.frames ?? 0; return (s.activeView ?? '').startsWith(V.revolved) && f(s) > f(b); }",
+      "tiles": "(s) => s.boxes.length === 4 && s.dialog === null",
+      "reset": "(s) => s.groups.length === 0 && s.dialog === null",
+      "open-map-again": "(s) => s.selection === 'analysis/groups:map/potential' && s.views.some((v) => v.includes(V.map))"
+    }
+  },
+  "measures": {
+    "server": "solved",
+    "steps": [
+      {
+        "execute": "app:suite-analysis"
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "execute": "workspace:reset-layout",
+        "args": {
+          "asked": true
+        }
+      },
+      {
+        "wait": 1000
+      }
+    ],
+    "analysis": {
+      "map": "analysis/groups:map/potential",
+      "line": "analysis/groups:line/axial",
+      "cuts": [
+        {
+          "axis": "r",
+          "at_nm": 0.5
+        },
+        {
+          "axis": "z",
+          "at_nm": 0.0
+        }
+      ],
+      "tabs": {
+        "probes": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-probes\"]",
+        "quantities": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-quantities\"]",
+        "cut-values": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-cut-values\"]"
+      }
+    },
+    "revolved": {
+      "node": "analysis/data:shown",
+      "group": "analysis/groups:map/shown-3d-1-map-1",
+      "map": "analysis/groups:map/potential"
+    },
+    "map": {
+      "view": "views:map?group=potential&item=analysis%2Fgroups%3Amap%2Fpotential&source=analysis%2Fmap&title=Map%20of%20potential%20%CF%86%2C%20shown%20run",
+      "row": "[data-region=\"rail\"] [data-node=\"analysis/groups:map/potential\"]",
+      "layers": [
+        "field",
+        "outline"
+      ]
+    }
   }
 }
