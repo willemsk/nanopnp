@@ -1,43 +1,36 @@
 # WP8.22 hand-off
 
-**Step:** implement, item 8 (the measures, D9) done and ticked; item 9 (records and the user guide) is next. Written
-by Opus 5.5 at high, a `/np-carry` helper, on the branch whose last push was `25868d6`.
+**Step:** implement, item 9 (the records and the user guide) done and ticked; item 10 (the digest) is next. Written
+by Opus 5.5 at high, a `/np-carry` helper, on the branch whose last push was `6cc5d45`.
 
 **Done:**
 
-- `e87c49d` fix: an undo refused for an outside change empties every page's Edit menu (WP8.22 item 8)
-- `5b4cc00` test: VER-102 (t) and (u) wait for the typed temperature's file
-- `aa68e05` docs: WP8.22's measures and K4's walk (WP8.22 item 8)
-- `92e5899` docs: tick WP8.22 item 8
-- `docs: WP8.22 hand-off, item 8 done` (this commit)
+- `121b4c8` docs: WP8.22's records: the ledger's lines, the changelog and the user guide (WP8.22 item 9)
+- `e0ca74a` docs: tick WP8.22 item 9
+- `docs: WP8.22 hand-off, item 9 done` (this commit)
 
-**Measured** (the `RUN` at `25868d6`, `<git common dir>/wp8.22/kit/`; the walk on a `charged-tube` server):
-
-- K1 0 of 188 runs failing, K2 0 of 376, over 94 states; K3 123 of 123 key actions in each theme; K11 met in the six
-  files; P1 met (Molecular table's first draw 3165 ms, Meso 3973 ms); no page error.
-- K4: 37 pass, 18 not applicable, none fails (A 21 and 10, AA 16 and 8).
-- After the refusal, the page's history read `{undo: null, redo: null}` within 0.5 s with `e87c49d`. Before the fix,
-  it still offered the step after 3 s.
-- VER-102 (t) and (u) before `5b4cc00`: 1 run in 3 failed (u)'s changed values' reset, reading 306.25 K. After it, 4
-  of 4 runs passed.
+**Measured:** `uv run just docs` passed (0 user-docs findings over 45 files); `uv run pytest -m records` 3 passed;
+the static Tier 1 checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`) 38 passed.
 
 **Decided:**
 
-- The stale *Edit* menu after a refused undo is a small finding fixed (D4, WB-107). `History._check` empties through
-  `_emptied(context)`, which names `frame:history`. The write route sends the topics of a refused write that names
-  it. VER-111 (e) asserts the topic. Item 9's changelog and guide need nothing more for it.
-- The walk records the `edit-menu` state's study ✕ as a look for the digest, not a fault: 301.25 K is outside the
-  298.15 K fit.
-- K1 to K3 were not rerun after `e87c49d`, because it only sends a topic.
+- The ledger's 3-18 and 3-20 are marked `fixed`, 3-20's package cell now citing RUL-8.22-2. Line 4.2-1 stays open
+  for WP8.26.
+- `changelog.d/wp8.22.md` also names `Project.reload` and `ProjectWindow.close_item` as added, since both are on the
+  public `nanopnp.api.project` path.
+- `docs/guide/workbench.md` gains *Undo and redo* under the rebuilt workbench's layout, and its Meso paragraph says
+  the outline's *Undo* and *Redo* buttons run the same history. `docs/guide/plugins.md` gains the recorded write
+  (what is tracked, that held values in a plugin's memory are not), `outsideText` and `app:show-item`.
+- No knowledge note: item 9 names none, and the findings of items 1 to 8 are held by the plan's Outcomes and the
+  specification.
 
 **Open:** none.
 
-**Next:** The main session lands these commits. The next helper, Opus 5.5 at high, does item 9 of
-`docs/plans/phase-8/wp8.22-undo-and-redo.md`. It reads the ledger's lines 3-18 and 3-20 in
-`docs/plans/phase-8/audit-ledger.md` and marks them per WP8.21's entries there. It writes `changelog.d/wp8.22.md`
-(the interface's `outsideText`, `frame:history`, the `history`/`undo`/`redo` reads and writes, and `app:show-item`).
-It updates `docs/guide/workbench.md` (Undo and redo, the Edit menu, the notice, the questions no longer asked) and
-`docs/guide/plugins.md` (`outsideText`, the recorded write). Both follow `.claude/rules/user-docs.md`. It moves
-`docs/plans/phase-8/current.md` to item 10. It then runs `uv run just docs` and
-`uv run pytest -m records -p no:cacheprovider`, commits, ticks item 9, and hands back `land: yes`. Item 10 (the
-digest) follows `/np-gui publish`, and its `edit-menu` and `undone` shots are under `.git/wp8.22/kit/frame/shots`.
+**Next:** The main session lands these commits. The next helper, Opus 5.5 at high, does item 10 of
+`docs/plans/phase-8/wp8.22-undo-and-redo.md`: it reads `.claude/skills/np-gui/SKILL.md` and `publish.md` and runs
+steps 1 to 6 and 9 over the kit at `$(git rev-parse --git-common-dir)/wp8.22/kit/` (the `edit-menu` and `undone`
+shots are under `frame/shots`), starting with
+`uv run python .claude/scripts/gui/digest.py similar <kit>/<suite>/index.json...`. The `edit-menu` state's study ✕
+(301.25 K outside the 298.15 K fit) is a look to put on a card, not a fault. It commits the round under
+`docs/design/<topic>/round-1/` and hands back `PUBLISH`; once published, `MARKS`, then acts on the marks per
+`collect.md` and ticks item 10.
