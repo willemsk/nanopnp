@@ -34,6 +34,7 @@ from nanopnp.gui.web.analysis import (
     quantities_of,
     recorded_name,
 )
+from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
@@ -51,6 +52,7 @@ from nanopnp.gui.workbench.interface import Arrays
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.case import said
 from nanopnp.io.results import (
+    BOUNDARY_OPACITY,
     ComparisonNode,
     Cut,
     DataNode,
@@ -58,6 +60,7 @@ from nanopnp.io.results import (
     LineGroup,
     MapGroup,
     MapView,
+    MaterialLook,
     PlotGroup,
     PointGroup,
     Probe,
@@ -68,8 +71,8 @@ from nanopnp.io.results import (
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
-from nanopnp.plot.data import ARROWS_ACROSS, field_arrows, qoi_rows
-from nanopnp.post.fields import FIELD_ALIASES, quantity_name
+from nanopnp.plot.data import ARROWS_ACROSS, cell_materials, field_arrows, qoi_rows
+from nanopnp.post.fields import FIELD_ALIASES, field_values, quantity_name
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -523,6 +526,7 @@ class AnalysisSide:
                 Action(id="compare", label="Compare with the shown run"),
                 Action(id="map", label="Plot a map"),
                 Action(id="line", label="Plot along the axis"),
+                Action(id="revolve", label="Turn it in 3D"),
             ],
         )
 
@@ -544,6 +548,7 @@ class AnalysisSide:
             actions += [
                 Action(id="map", label="Plot a map"),
                 Action(id="line", label="Plot along the axis"),
+                Action(id="revolve", label="Turn it in 3D"),
             ]
             try:
                 read = project.results.runs_of(node.id)
@@ -711,7 +716,11 @@ class AnalysisSide:
         return _chosen(_layered(drawn, (), found), choosers)
 
     def revolved(self, context: Context, group: str, **view: str) -> Arrays:
-        """Return a map group over a revolution: its quantity revolved about the axis."""
+        """Return a map group over a revolution: its quantity revolved about the axis.
+
+        The cut faces are parted by the mesh's materials, each drawn as the group's materials
+        say; a material the field does not map is drawn from its own elements, with no value.
+        """
         project = self.project(context)
         found = self._group(project, group, MapGroup)
         with refused(project):
@@ -728,6 +737,10 @@ class AnalysisSide:
                 colours=self._colours(project, found, node, scenes.colours_of(view)),
                 topics=SCENE_TOPICS,
                 names=_names(runs[0]),
+                mesh=project.results.mesh(runs[0]),
+                looks={**found.materials, scenes.BOUNDARY: found.boundary},
+                titles=DOMAINS,
+                shown=(found.layers.surface, found.layers.outline),
             )
 
     def point(self, context: Context, group: str, **_view: str) -> object:
@@ -1303,10 +1316,13 @@ class AnalysisSide:
                 run=node.run,
                 follow=node.run is None,
             )
-        if action == "compare":
-            return self._compare(context, project, results, key)
-        if action == "runs":
-            return self._runs_of(project, results, key)
+        made_by: dict[str, Callable[[], object]] = {
+            "compare": lambda: self._compare(context, project, results, key),
+            "runs": lambda: self._runs_of(project, results, key),
+            "revolve": lambda: self._revolve(context, project, results, key),
+        }
+        if action in made_by:
+            return made_by[action]()
         if action in ("deviations", "again"):
             return self._act_run(context, project, key, action)
         if action == "follow":
@@ -1339,6 +1355,31 @@ class AnalysisSide:
             self._write(context, project, _validated(made, cuts=cuts, plot_groups=[*groups, group]))
             return {"select": node_id("groups", f"{group.kind}/{group.id}")}
         raise InvalidValueError(f"A data node has no action {action}.")
+
+    def _revolve(
+        self, context: Context, project: Project, results: ResultsFile, key: str
+    ) -> object:
+        # A run turned about the axis: a revolution of its entry, and a map group over it.
+        made, entry = self._entry_of(project, results, key)
+        if not isinstance(_entry(made, entry), RunNode):
+            raise InvalidValueError(f"{key} is no run: a revolution turns one run.")
+        revolution = RevolutionNode(
+            id=_free(f"{entry[:50]}-3d-", [node.id for node in made.data]), of=entry
+        )
+        group = MapGroup(
+            id=_free(f"{revolution.id}-map-", [g.id for g in made.plot_groups]),
+            data=revolution.id,
+        )
+        self._write(
+            context,
+            project,
+            _validated(
+                made,
+                data=[*made.data, revolution],
+                plot_groups=[*made.plot_groups, group],
+            ),
+        )
+        return {"select": node_id("groups", f"map/{group.id}")}
 
     def _act_run(self, context: Context, project: Project, key: str, action: str) -> object:
         # A run's list of deviations shown or hidden, held here; or its solve queued again.
@@ -1875,6 +1916,32 @@ class AnalysisSide:
                 )
             )
         offered = self._quantities(project, group)
+        if isinstance(group, MapGroup) and _draws(results, group) == "revolved":
+            fields += [
+                FormField(
+                    id="quantity",
+                    label="Quantity",
+                    kind="choice",
+                    value=group.quantity,
+                    choices=[Choice(value=q, label=quantity_name(q)) for q in offered],
+                ),
+                FormField(
+                    id="layers.surface",
+                    label="Cut faces",
+                    kind="toggle",
+                    value=group.layers.surface,
+                ),
+                FormField(
+                    id="layers.outline",
+                    label="Fluid's boundary",
+                    kind="toggle",
+                    value=group.layers.outline,
+                ),
+            ]
+            return [
+                FormSection(fields=fields, tables=tables),
+                FormSection(title="Materials", fields=self._materials(project, group)),
+            ]
         if isinstance(group, MapGroup):
             fields += [
                 FormField(
@@ -1967,6 +2034,32 @@ class AnalysisSide:
             tables.append(_checks("quantities", "Quantities", recorded, group.quantities))
         return [FormSection(fields=fields, tables=tables)]
 
+    def _materials(self, project: Project, group: MapGroup) -> list[FormField]:
+        # A revolution's materials (WB-118): each an opacity, and a colour where the field does not
+        # map it; then the fluid's boundary, swept about the axis.
+        fields: list[FormField] = []
+        runs = project.results.runs_of(group.data)
+        mesh = project.results.mesh(runs[0]) if runs else None
+        if mesh is not None:
+            import numpy as np
+
+            points, cells, _ = field_values(self.fields(project, runs[0]), group.quantity)
+            mapped = set(
+                np.unique(cell_materials(np.asarray(points)[:, :2] * 1e9, cells, mesh)).tolist()
+            )
+            for index, material in enumerate(mesh.materials):
+                if not np.any(np.asarray(mesh.material) == index):
+                    continue
+                title = DOMAINS.get(material, material.capitalize())
+                own = group.materials.get(material, MaterialLook())
+                fields += _look_fields(
+                    f"materials.{material}", title, own, 1.0, colour=index not in mapped
+                )
+        fields += _look_fields(
+            "boundary", "Fluid's boundary", group.boundary, BOUNDARY_OPACITY, colour=True
+        )
+        return fields
+
     def _scrubber(self, project: Project, results: ResultsFile, group: MapGroup) -> list[FormField]:
         # A map over a sweep steps through its points here as in its view's strip (WB-117).
         node = next((each for each in results.data if each.id == group.data), None)
@@ -2042,6 +2135,67 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
     if nodes:
         found["nodes"] = list(nodes)
     return found
+
+
+def _look_fields(
+    path: str, title: str, look: MaterialLook, opacity: float, *, colour: bool
+) -> list[FormField]:
+    # A material's opacity, and its colour where the field does not map it: grey where empty.
+    found = [
+        FormField(
+            id=f"{path}.opacity",
+            label=f"{title}, opacity",
+            kind="number",
+            value=look.opacity,
+            default=opacity,
+            step=0.1,
+            digits=2,
+            resets=look.opacity != opacity,
+            changed="value" if look.opacity != opacity else None,
+        )
+    ]
+    if colour:
+        found.append(
+            FormField(
+                id=f"{path}.colour",
+                label=f"{title}, colour",
+                kind="text",
+                value=look.colour or "",
+                hint="Grey. Type a colour as # and six hexadecimal digits, as #a0a0a0.",
+                resets=look.colour is not None,
+                changed="value" if look.colour is not None else None,
+            )
+        )
+    return found
+
+
+def _set_look(dumped: dict[str, Any], field: str, value: object) -> None:
+    # A revolution's material or its boundary, as its form writes it: None resets the value.
+    path, _, part = field.rpartition(".")
+    if path == "boundary":
+        held = dumped["boundary"]
+    else:
+        material = path.removeprefix("materials.")
+        held = dumped["materials"].setdefault(material, MaterialLook().model_dump())
+    if part == "opacity":
+        default = BOUNDARY_OPACITY if path == "boundary" else 1.0
+        held["opacity"] = default if value is None else _opacity(value)
+    elif part == "colour":
+        held["colour"] = (str(value).strip() or None) if value is not None else None
+    else:
+        raise InvalidValueError(f"A material has an opacity and a colour, not {part}.")
+    if path != "boundary" and held == MaterialLook().model_dump():
+        del dumped["materials"][path.removeprefix("materials.")]
+
+
+def _opacity(value: object) -> float:
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        number = math.nan
+    if not 0.0 <= number <= 1.0:
+        raise InvalidValueError(f"An opacity is from 0 to 1: 0 ≤ opacity ≤ 1. It is {value}.")
+    return number
 
 
 def _draws(results: ResultsFile, group: PlotGroup) -> str:
@@ -2486,6 +2640,10 @@ def _set_group(
             dumped["layers"][part] = bool(value) if value is not None else True
         else:
             raise InvalidValueError(f"A map has no layer {part}.")
+    elif (
+        field is not None and field.startswith(("materials.", "boundary.")) and "boundary" in dumped
+    ):
+        _set_look(dumped, field, value)
     elif field == "view" and "view" in dumped:
         if value not in TWO_RUNS:
             raise InvalidValueError(

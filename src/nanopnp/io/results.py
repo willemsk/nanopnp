@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from pathlib import Path, PureWindowsPath
@@ -18,6 +19,7 @@ from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.variables import Variable
 
 __all__ = [
+    "BOUNDARY_OPACITY",
     "RESULTS_FILENAME",
     "RESULTS_SCHEMA",
     "ComparisonNode",
@@ -30,6 +32,7 @@ __all__ = [
     "MapLayers",
     "MapScaleKind",
     "MapView",
+    "MaterialLook",
     "PlotGroup",
     "PointGroup",
     "Probe",
@@ -169,6 +172,39 @@ class MapLayers(_Strict):
     arrows: str | None = None
 
 
+BOUNDARY_OPACITY = 0.7
+"""How opaque a revolution draws the fluid's boundary, where its group sets no opacity."""
+
+
+class MaterialLook(_Strict):
+    """How a revolution draws one material, or the fluid's boundary.
+
+    Parameters
+    ----------
+    opacity
+        From 0, clear, to 1, opaque.
+    colour
+        ``#rrggbb``, drawn where the field does not map the material; None draws it grey.
+    """
+
+    opacity: FiniteFloat = 1.0
+    colour: str | None = None
+
+    @model_validator(mode="after")
+    def _bounded(self) -> MaterialLook:
+        if not 0.0 <= self.opacity <= 1.0:
+            raise ValueError(f"An opacity is from 0 to 1: 0 ≤ opacity ≤ 1. It is {self.opacity}.")
+        if self.colour is not None and _COLOUR.fullmatch(self.colour) is None:
+            raise ValueError(
+                f"A colour is written as # and six hexadecimal digits, as #a0a0a0. It is "
+                f"{self.colour}."
+            )
+        return self
+
+
+_COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
 class MapGroup(_Strict):
     """A map of one quantity over a data entry, and how it is drawn.
 
@@ -188,6 +224,11 @@ class MapGroup(_Strict):
         The surface, contours, outline and arrows drawn.
     scale
         How the colours are spread over the range: ``linear``, ``log`` or ``symlog``.
+    materials
+        How a revolution draws each material, by its name in the mesh; one not named is opaque,
+        and grey where the field does not map it.
+    boundary
+        How a revolution draws the fluid's boundary swept about the axis.
     """
 
     id: _Id
@@ -201,6 +242,8 @@ class MapGroup(_Strict):
     mesh: bool = False
     layers: MapLayers = Field(default_factory=MapLayers)
     scale: MapScaleKind = "linear"
+    materials: dict[str, MaterialLook] = Field(default_factory=dict)
+    boundary: MaterialLook = Field(default_factory=lambda: MaterialLook(opacity=BOUNDARY_OPACITY))
 
     @model_validator(mode="after")
     def _ordered(self) -> MapGroup:

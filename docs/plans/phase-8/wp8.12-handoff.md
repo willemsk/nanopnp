@@ -1,38 +1,44 @@
-# WP8.12 hand-off, item 8 done
+# WP8.12 hand-off, item 10 done
 
-- **Step:** Implement. Item 8 (the side as ruled) is complete and ticked; next is item 9. Opus 5.5 at high.
+- **Step:** Implement. Item 9 (`views:revolved`) is built and ticked, and the item 10 compaction checkpoint is
+  ticked; next is item 11. The author asked to compact here. Opus 5.5 at high.
 - **Done:**
-  - `5f8843c` feat: Analysis draws two runs, a revolution's numbers, a point graph and a sweep's scrubbed point
-    (WP8.12 item 8, part 5)
-  - `18becb2` feat: a plot group's views choose its data, its sweep's point and its two runs' view in their
-    strips (WP8.12 item 8, part 6)
-  - `9282679` feat: a global group's strip checks each of its sweeps and runs (WP8.12 item 8, part 7)
-  - the tick and this note's commits
-- **Measured:** `test_gui_analysis_side.py` 46 passed (15 s, `-n 4 --dist load`); `test_gui_frame.py`,
-  `test_gui_study_side.py`, `test_gui_views_map.py`, `test_gui_views_linked.py`, `test_gui_views_others.py` and
-  `test_gui_scenes.py` 171 passed (150 s); `test_project.py` and `test_project_results.py` 34 passed (25 s); the
-  static checks and `test_gui_plugins.py` passed. Browser tests ran under `NANOPNP_REQUIRE_BROWSER=1` with
+  - `335d154` feat: views:revolved turns a run in 3D, its faces parted by material (WP8.12 item 9)
+  - `f96d43e` docs: tick WP8.12 item 9, views:revolved
+  - `131e2ea` docs: tick WP8.12 item 10, the compaction checkpoint
+  - this note's commit
+- **Measured:** `test_gui_scenes.py`, `test_gui_views_others.py` and `test_gui_plugins.py`: 67 passed (38 s,
+  `-n 4 --dist load`), and `test_gui_views_others.py` alone 46 passed serially (61 s), all under
+  `NANOPNP_REQUIRE_BROWSER=1` with
   `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-  `render_workbench.py --kit <r> --states .claude/scripts/gui/analysis.states.json --only k1 --state-ids
-  b-map,b-comparison,b-line,b-global`: K1 0 of 10 runs with a violation, no page error; the kit needs
-  `npm ci` in `.claude/scripts/gui/` first in a fresh worktree.
+  `test_gui_analysis_side.py`: 49 passed (15 s). `test_project_results.py`, `test_analysis.py` and the static
+  checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`): 71 passed (27 s). `uv run just docs`
+  passed. `render_workbench.py --kit <r> --states .claude/scripts/gui/analysis.states.json --only k1 --state-ids
+  b-revolved`: K1 0 of 2 runs with a violation. Reading a run's mesh (`ProjectResults.mesh`) takes about 10 ms on
+  `solved`.
 - **Decided:**
-  - The plan's item 8 Outcome *two runs, a revolution, a point graph and the strip's choices* records the
-    reads, writes and scene fields.
-  - A group's tree node carries `draws` (`map`, `mirrored`, `side_by_side`, `difference`, `revolved`, `line`,
-    `point`, `global`); `web/plugins/analysis/index.ts:GROUP_VIEWS` opens the views by it. A subject
-    `linked: "yes"` mounts `views:map` linked; an unlinked map keeps `linked: false`.
-  - The scrubber's point is 0-based, held per (project folder, group id) in `AnalysisSide.scrubbed`; the
-    tools' topics include `analysis:scrub`, so the form follows the strip.
-  - `scenes.revolved` (with `RevolvedHead`) is written: item 9 owes the view, `scenes.d.ts`'s revolved
-    head, and WB-118's materials (opacity per material, grey where unmapped). Until item 9, a map group
-    over a revolution opens `views:revolved`, which no plugin registers yet.
-  - `point` reads its quantity as a field at the probes; a name the fields lack is a definition, read
-    through `ProjectResults.values` in its own unit, shown with no unit.
+  - The plan's item 9 Outcome *a revolution's materials* records the build.
+  - A revolution's head is `parts` (a material's name, `faces` with no mesh, or `boundary`), replacing `faces` and
+    `shell`; the arrays `faces.points`, `faces.values`, `faces.triangles` and `shell.*` keep their names, and each
+    mapped material adds `faces.<k>.triangles`, each unmapped one `solid.<k>.points` and `.triangles`, `k` its
+    index in `mesh.materials`.
+  - `MapGroup.materials` (by mesh material name, `MaterialLook`: `opacity` 0 to 1, `colour` `#rrggbb` or none) and
+    `MapGroup.boundary` (opacity 0.7, `io/results.py:BOUNDARY_OPACITY`, the board's) are new keys with defaults;
+    §5.3.5 and VER-112 (d), (h) are amended. The form's fields are `materials.<name>.opacity`, `.colour` (for an
+    unmapped material alone) and `boundary.opacity`, `.colour`; a material set back to its defaults leaves the
+    file's `materials` map.
+  - A run's node in *Data* offers *Turn it in 3D* (`act` action `revolve`), which adds the revolution
+    `<entry>-3d-<n>` and its map group `<revolution>-map-<n>` in one step. Without it no user could make a
+    revolution, which item 11's (j) needs.
+  - The view's grey for an unmapped part is `#b4b4b4` light and `#6e727b` dark; `0` fits and resets the view angle
+    to 30°. The view's probe gives `parts` (each id, mapped, opacity, shown, triangles and plain colour),
+    `camera`, `frames` and `contextLost`.
+  - The browser tests wait on the view's own probe (`_turned_open`), not on `revs`: in a page that opened the view
+    before, `revs` is already counted while the new mount is still loading.
 - **Open:** None.
-- **Next:** Start item 9 (`views:revolved`): read `scenes.revolved` and `RevolvedHead` in
-  `src/nanopnp/gui/workbench/scenes.py`, then write `web/plugins/views/revolved/view.ts` after
-  `web/plugins/views/map/view.ts` and `map/draw.ts`, registering the kind in `web/plugins/views/index.ts:chunks`,
-  and add the revolved head to `web/src/scenes.d.ts`. Item 9 is done when `uv run just web`, then
-  `uv run pytest tests/tier1/test_gui_scenes.py tests/tier1/test_gui_views_others.py`, pass (the latter under
-  `NANOPNP_REQUIRE_BROWSER=1`).
+- **Next:** Start item 11 (VER-112's browser tests, (i) to (m)). First run `git reset`, `uv sync --all-extras
+  --frozen` and `uv run just web` as the prompt directs. Then write `tests/tier1/gui_analysis.py` after
+  `tests/tier1/gui_physics.py:served` and `tests/tier1/gui_study.py`, serving `states.boot("solved")`, and write
+  `tests/tier1/test_gui_analysis.py`, marked `ci`. For (j)'s revolution, act `revolve` on
+  `analysis/data:shown` and open `analysis/groups:map/shown-3d-1-map-1`, as `analysis.states.json`'s `b-revolved`
+  does. Item 11 is done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_analysis.py` passes.

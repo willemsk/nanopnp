@@ -26,7 +26,8 @@ from gui_views import (
 from PIL import Image
 
 from nanopnp.api.results import RunData
-from nanopnp.gui.workbench.scenes import display_of
+from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.scenes import BOUNDARY, display_of, revolved
 from nanopnp.plot.data import axial_cutline
 
 if TYPE_CHECKING:
@@ -48,6 +49,9 @@ ELECTROLYTE = _id("views:plot", source="gallery/chart", which="electrolyte")
 MOLECULE = _id("views:molecule", source="gallery/molecule")
 EQUATIONS = _id("views:equations", source="gallery/equations")
 STEPS = _id("views:plot", source="gallery/steps")
+TURNED = _id("views:revolved", source="gallery/revolved", quantity="c_Na+_mol_m3")
+# The grey a part the field does not map takes on the light theme's canvas, #b4b4b4.
+LIGHT_GREY = [0xB4 / 255] * 3
 
 
 def _panel(view: str) -> str:
@@ -172,6 +176,71 @@ def test_ver103_g_the_molecule_view_builds_its_viewer_once(page: Page) -> None:
     assert probe["builds"] == 1
     assert probe["canvases"] == 1
     assert probe["draws"] >= 1
+
+
+def _turned_camera(page: Page) -> dict[str, Any]:
+    found: dict[str, Any] = _probe(page, TURNED)["camera"]
+    return found
+
+
+def _turned_open(page: Page) -> None:
+    # The view may have drawn before in this page and been closed since: its own probe says it drew.
+    execute(page, "gallery:revolved-sodium")
+    _turned_frames(page, 0)
+
+
+def _turned_frames(page: Page, after: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => (window.__nanopnp.probe(id)?.frames ?? 0) > n",
+        arg=[TURNED, after],
+        timeout=DRAWN_WAIT_MS,
+    )
+
+
+def test_ver112_d_the_revolution_draws_each_part_of_the_librarys_scene(page: Page) -> None:
+    # A part dropped, drawn from the wrong array or coloured by the bar where the field does not
+    # map it differs from the scene the library builds over the same run.
+    _turned_open(page)
+    data = RunData.open(Path(read(page, "gallery/run")))
+    fields = data.fields()
+    assert fields is not None
+    scene = revolved(fields, "c_Na+_mol_m3", look=Look(), mesh=data.mesh())
+    probe = _probe(page, TURNED)
+    parts = scene.head["parts"]
+    assert [part["id"] for part in probe["parts"]] == [part["id"] for part in parts]
+    for drawn, part in zip(probe["parts"], parts, strict=True):
+        assert drawn["triangles"] == len(scene.arrays[part["triangles"]]), part["id"]
+        assert drawn["mapped"] == (part["values"] is not None)
+        assert drawn["shown"] and drawn["opacity"] == 1.0
+        if not drawn["mapped"]:
+            assert drawn["colours"] == pytest.approx(LIGHT_GREY)
+    assert {part["id"] for part in probe["parts"] if not part["mapped"]} >= {BOUNDARY}
+    assert any(part["mapped"] for part in probe["parts"])
+    assert probe["frames"] >= 1 and probe["contextLost"] == 0
+
+
+def test_ver112_d_the_revolutions_keys_turn_and_zoom_it_and_0_fits_it_again(page: Page) -> None:
+    _turned_open(page)
+    holder = page.locator(f"{_panel(TURNED)} .np-revolved")
+    holder.press("0")
+    fitted = _turned_camera(page)
+    for key in ("ArrowRight", "ArrowUp"):
+        frames = _probe(page, TURNED)["frames"]
+        holder.press(key)
+        _turned_frames(page, frames)
+        turned = _turned_camera(page)
+        assert not np.allclose(turned["position"], fitted["position"]), key
+        assert np.allclose(turned["focal"], fitted["focal"]), key
+    frames = _probe(page, TURNED)["frames"]
+    holder.press("+")
+    _turned_frames(page, frames)
+    assert _turned_camera(page)["angle"] < fitted["angle"]
+    frames = _probe(page, TURNED)["frames"]
+    holder.press("0")
+    _turned_frames(page, frames)
+    again = _turned_camera(page)
+    assert np.allclose(again["position"], fitted["position"], rtol=1e-6)
+    assert again["angle"] == pytest.approx(fitted["angle"])
 
 
 def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) -> None:

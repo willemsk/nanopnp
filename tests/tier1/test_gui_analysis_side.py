@@ -617,6 +617,106 @@ def test_ver112_d_a_revolutions_map_holds_the_nodes_at_0_and_270_degrees(bench: 
     assert next(n for n in groups if n["id"].endswith("/turned-map"))["draws"] == "revolved"
 
 
+def _turned(bench: Bench, quantity: str) -> str:
+    results = bench.results()
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={
+                "data": [*results.data, RevolutionNode(id="turned", of="shown")],
+                "plot_groups": [
+                    *results.plot_groups,
+                    MapGroup(id="turned-map", data="turned", quantity=quantity),
+                ],
+            }
+        ),
+    )
+    return "analysis/groups:map/turned-map"
+
+
+def test_ver112_d_a_revolution_parts_its_faces_by_the_runs_materials_and_greys_the_unmapped(
+    bench: Bench,
+) -> None:
+    # The run's mesh names each material; a concentration maps the electrolyte alone, so the
+    # protein and the membrane are drawn from their own elements, grey, with no value.
+    mesh = bench.project.results.mesh(bench.shown_run())
+    assert mesh is not None
+    item = _turned(bench, "c_Na+_mol_m3")
+    drawn = bench.side.revolved(bench.context(), "turned-map")
+    parts = {part["id"]: part for part in drawn.head["parts"]}
+    assert list(parts) == [*mesh.materials, scenes.BOUNDARY]
+    solid = [m for m in mesh.materials if m != "electrolyte"]
+    assert [m for m in mesh.materials if parts[m]["values"] is None] == solid
+    assert all(parts[m]["colour"] is None for m in solid)
+    for index, material in enumerate(mesh.materials):
+        if material in solid:
+            elements = int(np.sum(np.asarray(mesh.material) == index))
+            assert len(drawn.arrays[parts[material]["triangles"]]) == 2 * elements
+    assert parts[scenes.BOUNDARY]["opacity"] == pytest.approx(0.7)
+    form = bench.side.pane(bench.context(), item, "analysis:group")
+    fields = {f["id"]: f for s in form["sections"] for f in s["fields"]}
+    assert {f"materials.{m}.colour" for m in solid} | {"boundary.colour"} == {
+        key for key in fields if key.endswith(".colour")
+    }
+    assert fields["materials.electrolyte.opacity"]["value"] == 1.0
+
+
+def test_ver112_h_turning_a_run_in_3d_adds_its_revolution_and_map_in_one_step_undone(
+    bench: Bench,
+) -> None:
+    before = bench.file.read_bytes()
+    answers: list[object] = []
+    step = bench.written(
+        lambda c: answers.append(bench.side.act(c, bench.root, "analysis/data:shown", "revolve"))
+    )
+    assert step is not None
+    [answer] = answers
+    assert isinstance(answer, dict)
+    group = answer["select"].rpartition("/")[2]
+    made = next(g for g in bench.results().plot_groups if g.id == group)
+    assert isinstance(made, MapGroup)
+    node = next(n for n in bench.results().data if n.id == made.data)
+    assert isinstance(node, RevolutionNode) and node.of == "shown"
+    assert bench.side.revolved(bench.context(), group).head["parts"]
+    bench.undo()
+    assert bench.file.read_bytes() == before
+
+
+def test_ver112_h_a_materials_opacity_and_colour_are_steps_undone_byte_for_byte(
+    bench: Bench,
+) -> None:
+    item = _turned(bench, "c_Na+_mol_m3")
+    before = bench.file.read_bytes()
+    for field, value in (
+        ("materials.protein.opacity", 0.25),
+        ("materials.protein.colour", "#c08040"),
+    ):
+        step = bench.written(
+            lambda c, f=field, v=value: bench.side.set(
+                c, bench.root, item, "analysis:group", field=f, value=v
+            )
+        )
+        assert step is not None
+    protein = next(
+        p
+        for p in bench.side.revolved(bench.context(), "turned-map").head["parts"]
+        if p["id"] == "protein"
+    )
+    assert (protein["opacity"], protein["colour"]) == (0.25, "#c08040")
+    with pytest.raises(InvalidValueError, match="0 ≤ opacity ≤ 1"):
+        bench.side.set(
+            bench.context(),
+            bench.root,
+            item,
+            "analysis:group",
+            field="boundary.opacity",
+            value=1.5,
+        )
+    bench.undo()
+    bench.undo()
+    assert bench.file.read_bytes() == before
+
+
 # -- (g) the scrubber ------------------------------------------------------------------------
 
 
