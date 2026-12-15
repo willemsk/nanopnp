@@ -284,9 +284,9 @@ published.
 - [x] 3. The first cut: `suites/analysis.py`, `SIDES`, `web/plugins/analysis/` (D1, D3 to D8); done when
   `tests/tier1/test_gui_analysis_side.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [x] 4. Compaction checkpoint. **Executor:** main
-- [ ] 5. The boards: `.claude/scripts/gui/analysis.states.json`, `.claude/scripts/gui/boards/` (D3); done when the
+- [x] 5. The boards: `.claude/scripts/gui/analysis.states.json`, `.claude/scripts/gui/boards/` (D3); done when the
   digest is published. **Executor:** main
-- [ ] 6. Compaction checkpoint; the round: the digest's record in `docs/design/reviews/` (D3, D5, D12); done when
+- [x] 6. Compaction checkpoint; the round: the digest's record in `docs/design/reviews/` (D3, D5, D12); done when
   each board has its verdict and each question its answer. **Executor:** main
 - [ ] 7. The rulings: `docs/design/workbench.md`, the record, VER-112, `audit-ledger.md`, the phase plan (D3, D5,
   D12); done when `uv run just docs` passes. **Executor:** main
