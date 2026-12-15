@@ -308,12 +308,10 @@ class Exposing:
                 name, _, path = key.partition(":")
                 if ends is None:
                     self.ends.pop((str(root), name, path), None)
-                elif isinstance(ends, tuple):
+                else:
                     self.ends[(str(root), name, path)] = cast(
                         "tuple[float | None, float | None]", ends
                     )
-                else:
-                    raise TypeError("a range's ends are held as a tuple")
 
     def holder(self) -> Holder:
         """Return the holder by which a history sets the ranges typed at one end back."""
