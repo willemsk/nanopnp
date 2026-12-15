@@ -1992,7 +1992,7 @@ class AnalysisSide:
                     choices=[
                         Choice(value="", label="None"),
                         *(
-                            Choice(value=v, label=quantity_name(v))
+                            Choice(value=v, label=_vector_name(v))
                             for v in self._vectors(project, group)
                         ),
                     ],
@@ -2135,6 +2135,16 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
     if nodes:
         found["nodes"] = list(nodes)
     return found
+
+
+def _vector_name(key: str) -> str:
+    # A vector drawn as arrows, as a reader names it: its key, u_m_s, is no word.
+    if key == "u_m_s":
+        return "velocity u"
+    species = key.removeprefix("j_").removesuffix("_A_m2")
+    if key.startswith("j_") and key.endswith("_A_m2") and species:
+        return f"{species} current density j"
+    return quantity_name(key)
 
 
 def _look_fields(
@@ -2726,7 +2736,7 @@ def _layered(
             layers.append(
                 scenes.LinesLayer(
                     id="arrows",
-                    title=f"Arrows of {quantity_name(group.layers.arrows)}",
+                    title=f"Arrows of {_vector_name(group.layers.arrows)}",
                     points="arrows.points",
                     segments=True,
                     role="outline",
