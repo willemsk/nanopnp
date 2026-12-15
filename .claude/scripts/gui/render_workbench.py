@@ -49,7 +49,9 @@ with ``"boards": false`` leaves out the boards' stand-in tools, which a suite's 
 meet. A server
 marked ``fixture`` has the gallery read the trial's fixture run (``fixture.sh``); one that names
 ``{"project": "pore"}`` in place of a state opens a fresh copy of its own of the pore's whole
-project (``pore.py``), built once into ``<git dir>/wp8.08/pore``. With ``--frames
+project (``pore.py``), built once into ``<git dir>/wp8.08/pore``; ``{"project": "solved"}`` a
+project of its own solved as the state ``solved`` is (``solved.py``), which outlives the server
+under ``<out>/projects/<server>/solved`` for ``exact.py analysis``. With ``--frames
 <out>`` in place of ``--kit``, ``frames.cjs --states`` measures C1, C2, K7 and P2 over the states
 file's ``measures``. Exits with the script's status, or 1 if a server did not start.
 """
@@ -220,8 +222,12 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
-PROJECTS = ("pore",)
+PROJECTS = ("pore", "solved")
 """The projects a states file's server may open, each a kept script's of this folder."""
+
+BUILT_IN_PLACE = ("solved",)
+"""The projects built afresh for each server where it serves them, not copied from one built once:
+their records name their folders whole (``solved.py``)."""
 
 
 BUILDING = threading.Lock()
@@ -232,23 +238,33 @@ def project_folder(name: str, out: Path, server: str) -> Path:
     """Return a fresh copy for ``server`` under ``out`` of the project ``name``, built once."""
     if name not in PROJECTS:
         raise SystemExit(f"no project {name}: the projects are {', '.join(PROJECTS)}")
+    copy = out / "projects" / server / name
+    if name in BUILT_IN_PLACE:
+        shutil.rmtree(copy, ignore_errors=True)
+        kept_script(name).build(copy)
+        return copy
     cache = fixture_folder().parent.parent / "wp8.08" / name
     with BUILDING:
         if not (cache / "nanopnp-project.yaml").is_file():
             build_project(name, cache)
     # Each server writes its own copy: servers that open one project share no folder.
-    copy = out / "projects" / server / name
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(cache, copy)
     return copy
 
 
-def build_project(name: str, cache: Path) -> None:
-    """Build the project ``name`` by its kept script into ``cache``."""
+def kept_script(name: str) -> Any:  # noqa: ANN401
+    """Return the kept script ``<name>.py`` of this folder, loaded as a module."""
     spec = importlib.util.spec_from_file_location(f"{name}_fixture", HERE / f"{name}.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+def build_project(name: str, cache: Path) -> None:
+    """Build the project ``name`` by its kept script into ``cache``."""
+    module = kept_script(name)
     staged = cache.with_name(f".{name}.{os.getpid()}")
     shutil.rmtree(staged, ignore_errors=True)
     module.build(staged)

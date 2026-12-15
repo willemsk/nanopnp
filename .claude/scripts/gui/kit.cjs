@@ -38,7 +38,9 @@
 // after and before over `V`, its views' ids, and adds C3, the value under the pointer rested at each
 // of exact.py's points (WP8.21), a probe at each written to the map, and the cut's plot and table at
 // three places, which `--c3 <file>` writes for exact.py check; P1, the molecule moved, hidden and
-// shown; and P3, the map so, both built once and keeping their canvas.
+// shown; and P3, the map so, both built once and keeping their canvas. Analysis's file (WP8.12) names
+// `measures.analysis`, whose C3 is its map's probes, its line and its three bottom tables, for
+// exact.py analysis, and `measures.revolved`, whose P3 is the revolution so.
 // Every request's origin is kept (K9). Prints one JSON object with --json; exits 0 once measured,
 // whether or not a mark passes, and 1 if a page never readies.
 //
@@ -1171,6 +1173,120 @@ async function viewsP3(browser, spec) {
   return result;
 }
 
+// --- Analysis's C3 and P3 (WP8.12) -----------------------------------------------------------------
+// A suite's file whose `measures.analysis` names `{map, line, cuts, tabs}`: a probe written at each of exact.py's
+// points and each cut as the map's marks write them, then the map's probes as it shows them, the line's first curve
+// and its table, and the three bottom tabs' rows with the reads they show, for exact.py analysis. `measures.revolved`
+// names `{node, group, map}`: the shown run turned in 3D, its revolution moved, hidden behind the map and shown.
+
+const nodeRow = (item) => `[data-region="rail"] [data-node="${item}"]`;
+const viewOf = (s, prefix, item) => Object.keys(s.probes).find((id) => id.startsWith(prefix) && decodeURIComponent(id).includes(`item=${item}`));
+
+async function readServed(p, name) {
+  return p.evaluate(async (name) => (await (await fetch(new URL(`api/read/${name}`, document.baseURI))).json()).value, name);
+}
+
+// The rows of the bottom panel's table, each row's cells' text, its groups' headers left out; read until two reads a
+// second apart agree.
+async function bottomRows(p, tab) {
+  await p.click(tab);
+  let last = null;
+  for (let k = 0; k < 30; k++) {
+    await p.waitForTimeout(1000);
+    const rows = await p.evaluate(() =>
+      [...document.querySelectorAll("[data-region='bottom'] .np-PanelView tbody tr:not(.np-views-group)")].map((row) => [...row.children].map((cell) => cell.textContent)),
+    );
+    if (rows.length > 0 && JSON.stringify(rows) === JSON.stringify(last)) return rows;
+    last = rows;
+  }
+  return last ?? [];
+}
+
+async function analysisC3(browser, spec, points) {
+  const a = spec.measures.analysis;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  const root = (await readServed(p, "frame/project")).root;
+  for (const point of points) await written(p, "analysis/probe", { root, r_nm: point.r, z_nm: point.z });
+  for (const cut of a.cuts) await written(p, "analysis/cut", { root, axis: cut.axis, at_nm: cut.at_nm });
+  await p.click(nodeRow(a.map));
+  const mapped = await until(p, (s) => { const id = viewOf(s, "views:map", a.map); return id && (s.probes[id].frames || 0) > 0 && s.probes[id].probes.length >= points.length; }, DRAW_MS);
+  const mapId = mapped ? viewOf(mapped, "views:map", a.map) : null;
+  // The probes K3's keys placed on the same server are among them: exact.py reads every probe the file holds.
+  await p.waitForTimeout(1000);
+  const shown = mapId ? (await state(p)).probes[mapId].probes : [];
+  await p.click(nodeRow(a.line));
+  const lined = await until(p, (s) => { const id = viewOf(s, "views:plot", a.line); return id && (s.revs[id] || 0) >= 1; }, DRAW_MS);
+  const lineId = lined ? viewOf(lined, "views:plot", a.line) : null;
+  let line = null;
+  if (lineId) {
+    await p.click(`[data-view-id="${lineId}"] button[data-tool="table"]`);
+    await until(p, (s) => s.probes[lineId]?.table === true, 10000);
+    await p.waitForTimeout(500);
+    line = { group: a.line.split("/").pop(), ...(await p.evaluate(plotted, lineId)) };
+  }
+  await run(p, "app:show-queue");
+  await p.waitForTimeout(500);
+  const tables = {};
+  for (const [name, tab] of Object.entries(a.tabs)) {
+    const rows = await bottomRows(p, tab);
+    const read = await readServed(p, `analysis/${name === "cut-values" ? "cuts" : name}`);
+    tables[name] = { rows, read_rows: read.rows ?? null, values: read.values ?? null };
+  }
+  await ctx.close();
+  return {
+    root, quantity: "potential", placed: shown.length,
+    map: { points: shown.map((q) => ({ r: q.r_nm, z: q.z_nm })), values: shown.map((q) => q.value), texts: shown.map((q) => q.text) },
+    line, tables,
+  };
+}
+
+async function revolvedP3(browser, spec) {
+  const r = spec.measures.revolved;
+  const { ctx, page: p } = await measuresPage(browser, spec);
+  const root = (await readServed(p, "frame/project")).root;
+  // The map first, so that the revolution, opened beside it, can be moved and hidden behind it.
+  await p.click(nodeRow(r.map));
+  await until(p, (s) => { const id = viewOf(s, "views:map", r.map); return id && (s.probes[id].frames || 0) > 0; }, DRAW_MS);
+  await written(p, "analysis/act", { root, node: r.node, action: "revolve" });
+  await p.waitForSelector(nodeRow(r.group), { timeout: 30000 });
+  await p.click(nodeRow(r.group));
+  const first = await until(p, (s) => { const id = viewOf(s, "views:revolved", r.group); return id && (s.probes[id].frames || 0) >= 1; }, DRAW_MS);
+  if (!first) {
+    await ctx.close();
+    return { drew: false, met: false };
+  }
+  const id = viewOf(first, "views:revolved", r.group);
+  const mountedAtFirst = first.mounts[id];
+  const groupsAtFirst = first.groups.length;
+  // The canvas the revolution drew on is marked, and found marked once it has been moved, hidden and shown.
+  await p.evaluate((id) => { [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === id).querySelector("canvas").__p3 = true; }, id);
+  const madeAtFirst = (await p.evaluate(() => window.__webgl())).made;
+  await run(p, "workspace:split-right");
+  const split = await until(p, (s) => s.groups.length === groupsAtFirst + 1);
+  await run(p, "workspace:move-to-next");
+  const joined = await until(p, (s) => s.groups.length === groupsAtFirst);
+  await p.waitForTimeout(700);
+  await p.click(nodeRow(r.map));
+  await until(p, (s) => s.groups.some((g) => g.active === viewOf(s, "views:map", r.map)));
+  await p.waitForTimeout(700);
+  const hidden = await state(p);
+  await p.click(nodeRow(r.group));
+  await until(p, (s) => s.groups.some((g) => g.active === id));
+  await p.waitForTimeout(1500);
+  const shown = await state(p);
+  const sameCanvas = await p.evaluate((id) => [...document.querySelectorAll("[data-view-id]")].find((n) => n.dataset.viewId === id)?.querySelector("canvas")?.__p3 === true, id);
+  const webgl = await p.evaluate(() => window.__webgl());
+  await ctx.close();
+  const q = shown.probes[id];
+  const result = {
+    drew: true, order: "split, moved, hidden, shown", split: Boolean(split), moved: Boolean(joined), mounts: shown.mounts[id] - mountedAtFirst + 1, sameCanvas,
+    contextLost: Boolean(q.contextLost), hidden: !hidden.groups.some((g) => g.active === id), framesHidden: hidden.probes[id].frames, framesShown: q.frames,
+    webglContexts: { ...webgl, madeAtFirst },
+  };
+  result.met = result.split && result.moved && result.hidden && result.mounts === 1 && result.sameCanvas && !result.contextLost && result.framesShown > result.framesHidden && webgl.made === madeAtFirst && webgl.live === webgl.made;
+  return result;
+}
+
 async function frameMain() {
   const spec = frameSpec();
   if (shots) fs.mkdirSync(shots, { recursive: true });
@@ -1185,11 +1301,12 @@ async function frameMain() {
     if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
     if (spec.measures) {
       if (wants("c3") && flag("--points")) {
-        result.c3 = await attempt(() => viewsC3(browser, spec, JSON.parse(fs.readFileSync(flag("--points"), "utf8"))));
+        const measured = spec.measures.analysis ? analysisC3 : viewsC3;
+        result.c3 = await attempt(() => measured(browser, spec, JSON.parse(fs.readFileSync(flag("--points"), "utf8"))));
         if (flag("--c3")) fs.writeFileSync(flag("--c3"), JSON.stringify(result.c3));
       }
       if (wants("p1")) result.p1 = await attempt(() => viewsP1(browser, spec));
-      if (wants("p3")) result.p3 = await attempt(() => viewsP3(browser, spec));
+      if (wants("p3")) result.p3 = await attempt(() => (spec.measures.revolved ? revolvedP3(browser, spec) : viewsP3(browser, spec)));
     }
   } finally {
     await browser.close();
