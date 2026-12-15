@@ -110,5 +110,6 @@
   padding: var(--gap) var(--pad);
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
 }

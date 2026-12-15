@@ -234,6 +234,25 @@ function FileControl({
   );
 }
 
+/**
+ * A title whose Greek symbols keep their case under a head's capitals: an uppercased φ would read as Φ, another
+ * symbol. Each run of Greek letters stands in a span that the capitals pass over.
+ */
+function symbolsKept(title: string): ReactNode {
+  const parts = title.split(/([\u0370-\u03ff]+)/u);
+  if (parts.length === 1) return title;
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: a title's parts never move
+      <span key={index} className="np-Symbol">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}
+
 /** A number as its box shows it: empty where unset, never 0, and to `digits` decimals at most where given. */
 function shownNumber(value: FieldSpec["value"], digits: number | undefined): string {
   if (value === null || value === "") return "";
@@ -678,7 +697,7 @@ export function FormView({ form, empty }: { form: FormSpec | null; empty: string
     <div className="np-Form">
       {sections.map((section, index) => (
         <section key={section.title ?? index} className="np-FormSection" aria-label={section.title}>
-          {section.title && <h3 className="np-SubHead">{section.title}</h3>}
+          {section.title && <h3 className="np-SubHead">{symbolsKept(section.title)}</h3>}
           {(section.notes ?? []).map((note) => (
             <FormNoteView key={note.id} note={note} />
           ))}

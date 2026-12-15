@@ -158,7 +158,8 @@ its tree of results. Register it with
 - Each node has an `id` written `<plugin>/<branch>:<id>`, a `label`, and optionally an `icon` (one
   of `run`, `sweep`, `comparison`, `revolution`, `definition`, `probe`, `cut`, `quantity`, `map`,
   `line`, `point`, `global` and `data`), the `tool` whose form and views it shows, a `mark`
-  (`warning` or `blocked`) with its `word`, the `actions` of its menu, and its own `nodes`.
+  (`warning` or `blocked`) with its `word` and an optional `count` shown beside it, the `actions`
+  of its menu, and its own `nodes`.
 - Selecting a node shows its tool's form, read with `item` set to the node's id, and opens the
   tool's views for it; no project item is opened. A node that a later read no longer lists closes
   its views.

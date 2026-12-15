@@ -163,6 +163,16 @@ function plainNumber(value: unknown): number {
 const nm = (value: number): string => `${hundredths(value).toFixed(2).replace("-", "−")} nm`;
 
 /** A CSS colour, `#rgb`, `#rrggbb` or `rgb()`, as channels in [0, 1]; black where it is none. */
+
+/**
+ * An end of a bar as its box shows it: the number its text on the bar shows, in the user's figures, so that the box
+ * and the bar read alike; the end's value where the text reads as no number close to it.
+ */
+function endShown(value: number, text: string): number {
+  const read = Number(text.replace(/\u2212/g, "-").replace(/[^0-9eE+\-.]/g, ""));
+  const near = Number.isFinite(read) && Math.abs(read - value) <= 1e-2 * Math.max(Math.abs(value), 1e-300);
+  return near ? read : value;
+}
 export function parseColour(text: string): Colour {
   const value = text.trim();
   const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
@@ -1536,7 +1546,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           value: scale,
           choices: SCALES,
           changed: own.scale !== undefined ? "value" : undefined,
-          help: "A log scale draws a value at or below its low end in the low end's colour.",
+          help:
+            scale === "log" ? "A log scale draws a value at or below its low end in the low end's colour." : undefined,
           set: (value) => setBar({ ...own, scale: SCALES.find((each) => each.value === value)?.value }),
           reset: () => setBar({ ...own, scale: undefined, width: undefined }),
         },
@@ -1546,10 +1557,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             label: end === "low" ? "Colours from" : "Colours to",
             kind: "number",
             unit: bar.unit || undefined,
-            // A reversed bar's lesser end is its Colours to.
-            value: (end === "low") !== bar.reversed ? bar.low : bar.high,
+            // A reversed bar's lesser end is its Colours to. A box shows the number its end on the bar shows.
+            value:
+              (end === "low") !== bar.reversed ? endShown(bar.low, bar.low_text) : endShown(bar.high, bar.high_text),
             changed: typed ? "value" : undefined,
-            help: "Values beyond the range take its end's colour. Colours from above Colours to reverses the colour map.",
+            help:
+              end === "high"
+                ? "Values beyond the range take its end's colour. Colours from > Colours to reverses the colour map."
+                : undefined,
             set: (value) =>
               setBar({ ...own, low: own.low ?? bar.low, high: own.high ?? bar.high, [end]: plainNumber(value) }),
             reset: () => setBar({ ...own, low: undefined, high: undefined }),

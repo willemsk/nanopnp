@@ -197,9 +197,10 @@ def test_ver112_f_a_lines_values_are_the_librarys_axial_cut(bench: Bench) -> Non
     plot = bench.side.line(bench.context(), "axial")
     fields = bench.side.fields(bench.project, bench.shown_run())
     z_nm, (values,) = axial_cuts((fields,), "potential", r_nm=0.0)
+    factor = scenes.display_of("potential")[1]
     series = plot["series"][0]
     assert series["x"] == [float(z) for z in z_nm]
-    assert series["y"] == [float(v) if math.isfinite(v) else None for v in values]
+    assert series["y"] == [float(v) * factor if math.isfinite(v) else None for v in values]
 
 
 def test_ver112_f_two_runs_whose_names_tie_are_told_apart_by_their_time(
@@ -287,7 +288,7 @@ def test_ver112_f_the_bar_lists_each_run_once_and_marks_the_shown_one(bench: Ben
     assert isinstance(picks, dict)
     keys = [run["key"] for group in picks["groups"] for run in group["runs"]]
     shown = [run["key"] for group in picks["groups"] for run in group["runs"] if run["shown"]]
-    sweep = next(group for group in picks["groups"] if group["title"].startswith("Sweep "))
+    sweep = next(group for group in picks["groups"] if group["title"].startswith("Sweep"))
     assert len(keys) == len(set(keys)) == 3
     assert [run["key"] for run in sweep["runs"]] == bench.points()
     assert shown == [bench.shown_run().relative_to(bench.project.root).as_posix()]

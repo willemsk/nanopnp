@@ -120,13 +120,16 @@ function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
   return found;
 }
 
-/** A node's mark beside its label, said in words to a reader and in its tooltip. */
+/** A node's mark beside its label, with its count where it has one, said in words to a reader and in its tooltip. */
 function Mark({ node }: { node: TreeNode }) {
   if (!node.mark) return null;
   const word = node.word ?? (node.mark === "blocked" ? "blocked" : "warning");
   return (
-    <span className={node.mark === "blocked" ? "np-Refused" : "np-Mark"} data-mark={node.mark} title={word}>
-      <span aria-hidden="true">{node.mark === "blocked" ? "✕" : "⚠"}</span>
+    <span className={node.mark === "blocked" ? "np-Refused" : "np-TreeMark"} data-mark={node.mark} title={word}>
+      <span aria-hidden="true">
+        {node.mark === "blocked" ? "✕" : "▲"}
+        {node.count !== undefined && ` ${node.count}`}
+      </span>
       <span className="sr-only">, {word}</span>
     </span>
   );
@@ -178,7 +181,9 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
             <span className="np-ChevronSlot" aria-hidden="true" />
           )}
           {shown && <Icon name={shown} size={14} className="np-KindIcon" />}
-          <span className="np-RowLabel">{node.label}</span>
+          <span className="np-RowLabel" title={node.label}>
+            {node.label}
+          </span>
           <Mark node={node} />
           <NodeMenu tree={tree} node={node} />
         </span>
@@ -233,7 +238,8 @@ export function SuiteTree({ suite, selection }: { suite: string; selection: stri
         onExpandedChange={(open) => setClosed(new Set(keys.filter((key) => !open.has(key))))}
         onSelectionChange={(chosen) => {
           const [key] = [...chosen];
-          const id = key === undefined ? null : String(key);
+          // A press on the selected row empties the selection: it selects that row again, so its views open again.
+          const id = key === undefined ? selection : String(key);
           if (id?.includes(":")) selectItem(id);
         }}
       >

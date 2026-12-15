@@ -229,7 +229,14 @@ code {
   white-space: nowrap;
 }
 
+/* The item's name gives way first: the tool's name stays whole while the head has room for it. */
+.np-HeadName + .np-HeadSep ~ .np-HeadName {
+  flex: none;
+  max-width: 60%;
+}
+
 .np-HeadSep {
+  flex: none;
   color: var(--muted);
 }
 
@@ -267,6 +274,11 @@ code {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin: 12px 12px 4px;
+}
+
+/* A symbol in a head keeps its own case: φ is not Φ. */
+.np-SubHead .np-Symbol {
+  text-transform: none;
 }
 
 .np-Empty,
@@ -523,6 +535,22 @@ code {
 
 .np-Mark {
   color: var(--changed);
+}
+
+/* A node's mark in a suite's tree: a warning in amber, its count beside its glyph (WB-20). */
+.np-TreeMark {
+  flex: none;
+  color: var(--warn);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* A suite's tree keeps each row on one line, the rest of a long name in the row's tooltip. */
+[data-suite-tree] .np-RowLabel {
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .np-Refused,
