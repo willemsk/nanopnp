@@ -259,7 +259,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 5. `workbench-api.d.ts` and the example's copy, `platform/commands.ts`, `frame/commands.ts`, `store.ts`,
   `TitleBar.tsx`, `Palette.tsx`; VER-102 (t) and ADR-004's *Plugins* amended for `outsideText` (D5, D6); done when
   `tests/tier1/test_gui_plugins.py` and, `ci`, `tests/tier1/test_gui_frame.py` pass. **Executor:** main
-- [ ] 6. `Form.tsx`, `BottomPanel.tsx`, `Dialogs.tsx`, `suites/{served,study,meso}.py`, `gui/web/settings.py`,
+- [x] 6. `Form.tsx`, `BottomPanel.tsx`, `Dialogs.tsx`, `suites/{served,study,meso}.py`, `gui/web/settings.py`,
   the five suites' states files; VER-102 (u), VER-107 (k) and VER-108 (g) amended (D7); done when the land's push
   gate and, `ci`, `test_gui_frame.py`, `test_gui_meso.py` and `tests/tier1/test_gui_study.py` pass.
   **Executor:** main
