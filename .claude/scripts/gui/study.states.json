@@ -494,8 +494,8 @@
       "graph-box",
       "study-again",
       "sweep-row",
-      "remove-axis-asks",
-      "remove-axis-kept",
+      "remove-axis",
+      "remove-axis-undone",
       "runs-row",
       "pick-record",
       "new-study",
@@ -602,15 +602,6 @@
         },
         {
           "press": "Enter"
-        },
-        {
-          "wait": 300
-        },
-        {
-          "focus": "[role=\"alertdialog\"] .np-Primary"
-        },
-        {
-          "press": "Enter"
         }
       ],
       "output": [
@@ -685,7 +676,7 @@
           "press": "Enter"
         }
       ],
-      "remove-axis-asks": [
+      "remove-axis": [
         {
           "focus": "[data-region=\"properties\"] button[data-action=\"remove-axis:0\"]"
         },
@@ -693,9 +684,9 @@
           "press": "Enter"
         }
       ],
-      "remove-axis-kept": [
+      "remove-axis-undone": [
         {
-          "press": "Escape"
+          "press": "Control+z"
         }
       ],
       "runs-row": [
@@ -764,8 +755,8 @@
       "graph-box": "(s) => s.suite === 'physics'",
       "study-again": "(s) => s.suite === 'study'",
       "sweep-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:sweep\"]' && s.views.includes(V.points)",
-      "remove-axis-asks": "(s) => s.dialog !== null",
-      "remove-axis-kept": "(s) => s.dialog === null && s.actions.includes('remove-axis:0')",
+      "remove-axis": "(s) => s.dialog === null && !s.actions.includes('remove-axis:0')",
+      "remove-axis-undone": "(s) => s.dialog === null && s.actions.includes('remove-axis:0')",
       "runs-row": "(s) => JSON.stringify(s.rows) === '[\"study/charged-tube#study:runs\"]' && s.views.includes(V.runs)",
       "pick-record": "(s, b) => JSON.stringify(s.probes[V.runs]?.picked) !== JSON.stringify(b.probes[V.runs]?.picked) && (s.probes[V.runs]?.picked || []).length === 1",
       "new-study": "(s) => /new study/i.test(s.dialog || '')",

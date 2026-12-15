@@ -1255,8 +1255,7 @@ class _MesoForm(_Form):
         closing = [
             Action(
                 id="discard",
-                label="Discard edit\N{HORIZONTAL ELLIPSIS}",
-                confirm="Discard the edited outline? It is not saved; the model keeps its own.",
+                label="Discard edit",
             ),
             Action(id="save", label="Save edit", primary=True, held=saving),
         ]

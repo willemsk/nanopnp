@@ -26,7 +26,8 @@ import {
   Virtualizer,
 } from "react-aria-components";
 import { commands } from "../platform/commands";
-import type { Notice } from "../platform/notices";
+import { type Notice, notices } from "../platform/notices";
+import { reasonOf } from "../platform/words";
 import { setChangedOnly } from "./ChangedOnly";
 import { selectItem } from "./commands";
 import { CopyButton, IconButton } from "./Form";
@@ -39,6 +40,7 @@ import {
   folds,
   type Line,
   type Problem,
+  Stale,
   setFrame,
   store,
   useFrame,
@@ -488,7 +490,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                     <IconButton
                       icon="reset"
                       name={`Reset ${labelOf(change)}`}
-                      onPress={() => askReset(group.item, change)}
+                      onPress={() => reset(group.item, change)}
                     />
                   </li>
                 ))}
@@ -551,7 +553,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                   <IconButton
                     icon="reset"
                     name={`Reset ${labelOf(change)}`}
-                    onPress={() => askReset(group.item, change)}
+                    onPress={() => reset(group.item, change)}
                   />
                 </td>
               </tr>
@@ -600,12 +602,10 @@ function Changes() {
 }
 
 /** Reset a changed value to its default or its model's, asking first where the setting says so. */
-const askReset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]): void =>
-  store.askFirst({
-    title: `Reset ${labelOf(change)}?`,
-    text: `${labelOf(change)} of ${itemName(item).name} goes back to ${change.default}, and ${change.value} is lost.`,
-    action: "Reset",
-    run: () => store.write("reset", { item, path: change.path }),
+// A reset asks nothing: Ctrl+Z brings the value back (WB-107). A refusal is said in a notice.
+const reset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]): void =>
+  void store.write("reset", { item, path: change.path }).catch((error: unknown) => {
+    if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
   });
 
 const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };

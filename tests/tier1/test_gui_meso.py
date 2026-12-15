@@ -1052,21 +1052,20 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
     assert shown.errors == []
 
 
-def test_ver107_k_discard_asks_first_and_an_edit_saved_is_a_model_the_tree_selects(
+def test_ver107_k_discard_acts_at_once_ctrl_z_brings_the_edit_back_and_saved_it_is_a_model(
     shown: Shown,
 ) -> None:
     page = shown.page
     start = _edit(shown)
     page.locator(action("outline", "discard")).click()
-    dialog = page.get_by_role("alertdialog")
-    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
-    asked = dialog.inner_text()
-    dialog.get_by_role("button", name="Discard edit").click()
-    dialog.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
     page.locator(action("outline", "edit")).wait_for(timeout=WRITTEN_WAIT_MS)
+    asked = page.get_by_role("alertdialog").count()
     dropped = shown.marks()["vertices"]
+    page.evaluate("() => document.activeElement?.blur()")
+    page.keyboard.press("Control+z")
+    until(lambda: shown.loop() == start, "the discarded edit brought back", WRITTEN_WAIT_MS)
+    page.locator(action("outline", "discard")).wait_for(timeout=WRITTEN_WAIT_MS)
 
-    _edit(shown)
     _focus_map(shown)
     page.keyboard.press("]")
     page.wait_for_selector(field("outline", "vertex.r"), timeout=WRITTEN_WAIT_MS)
@@ -1094,7 +1093,7 @@ def test_ver107_k_discard_asks_first_and_an_edit_saved_is_a_model_the_tree_selec
         outline = saved.outline()
     assert outline is not None
     held = list(ProfileEditor.from_profile(outline).vertices)
-    assert "Discard the edited outline?" in asked
+    assert asked == 0
     assert dropped is None
     assert profile is not None
     assert held == edited

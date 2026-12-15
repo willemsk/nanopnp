@@ -382,7 +382,7 @@ def test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_r
         assert "no limit set" in str(shown_rows[path][1])
 
 
-def test_ver108_c_a_value_typed_is_the_studys_override_and_its_reset_removes_it(
+def test_ver108_c_a_value_typed_is_the_studys_override_its_reset_removes_it_and_ctrl_z_restores(
     shown: Shown,
 ) -> None:
     page = shown.page
@@ -398,12 +398,17 @@ def test_ver108_c_a_value_typed_is_the_studys_override_and_its_reset_removes_it(
     page.wait_for_selector(
         f"{field('setup', BIAS)} [data-changed='override']", timeout=WRITTEN_WAIT_MS
     )
+    overridden = shown.file.read_bytes()
     page.get_by_role("button", name=f"Reset {study_label(BIAS)}", exact=True).click()
-    dialog = page.get_by_role("alertdialog")
-    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
-    dialog.locator(".np-DialogActions .np-Primary").click()
-    until(lambda: shown.file.read_bytes() == before, "the bias reset")
+    until(lambda: shown.file.read_bytes() == before, "the bias reset, asking nothing")
+    asked = page.get_by_role("alertdialog").count()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().history.undo !== null", timeout=WRITTEN_WAIT_MS
+    )
+    page.keyboard.press("Control+z")
+    until(lambda: shown.file.read_bytes() == overridden, "the reset undone")
     assert BIAS.rpartition(".")[2] not in str(yaml.safe_load(before))
+    assert asked == 0
 
 
 def test_ver108_c_an_output_switched_on_stands_in_the_studys_outputs(shown: Shown) -> None:
@@ -606,37 +611,30 @@ def test_ver108_g_points_holds_a_row_a_planned_point_with_its_values_wave_and_st
     assert len(rows) == 2
 
 
-def _remove_axis(page: Page, answer: str) -> None:
-    page.locator(action("sweep", "remove-axis:0")).click()
-    dialog = page.get_by_role("alertdialog")
-    dialog.wait_for(timeout=WRITTEN_WAIT_MS)
-    if answer == "Cancel":
-        dialog.get_by_role("button", name="Cancel", exact=True).click()
-    else:
-        dialog.locator(".np-DialogActions .np-Primary").click()
-    dialog.wait_for(state="detached", timeout=WRITTEN_WAIT_MS)
-
-
-def test_ver108_g_an_axis_removed_asks_first_and_confirmed_leaves_run_sweep_held(
+def test_ver108_g_an_axis_removed_at_once_holds_run_sweep_and_ctrl_z_restores_the_sweep(
     shown: Shown,
 ) -> None:
     page = shown.page
     select_tool(page, shown.item, "sweep")
     before = shown.sweep.read_bytes()
     axes_before = len(load_sweep(shown.sweep).axes)
-    _remove_axis(page, "Cancel")
-    page.wait_for_timeout(500)
-    kept = shown.sweep.read_bytes()
-    _remove_axis(page, "Remove")
+    page.locator(action("sweep", "remove-axis:0")).click()
     until(
         lambda: not shown.sweep.is_file() or len(load_sweep(shown.sweep).axes) < axes_before,
-        "the axis removed",
+        "the axis removed, asking nothing",
     )
+    asked = page.get_by_role("alertdialog").count()
     run = page.locator(action("sweep", "sweep"))
     page.wait_for_selector(f"{action('sweep', 'sweep')}[disabled]", timeout=WRITTEN_WAIT_MS)
     held = page.locator(form("sweep", "[data-actions] [data-held]")).all_text_contents()
-    assert kept == before
-    assert run.is_disabled()
+    disabled = run.is_disabled()
+    page.evaluate("() => document.activeElement?.blur()")
+    page.keyboard.press("Control+z")
+    until(
+        lambda: shown.sweep.is_file() and shown.sweep.read_bytes() == before, "the removal undone"
+    )
+    assert asked == 0
+    assert disabled
     assert any(text.strip() for text in held), held
 
 

@@ -227,7 +227,8 @@ register(
         "confirm",
         "keyboard",
         "Ask before resetting or quitting",
-        "Reset, Reset layout and Quit ask first.",
+        "When off, an action that asks first, such as Reset layout, Cancel all, Quit or a "
+        "plugin's own, acts at once.",
         ("guard", "confirm", "reset", "quit"),
         "user",
         True,

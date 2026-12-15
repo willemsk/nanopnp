@@ -1339,8 +1339,6 @@ class _Form:
                             id=f"remove-variable:{name}",
                             label="Remove variable",
                             icon="remove",
-                            confirm=f"The variable {name} is removed from the study. A value "
-                            "that uses it is refused until it is set again.",
                         )
                     ],
                 )
@@ -1417,7 +1415,6 @@ class _Form:
                                 id=f"remove-axis:{index}",
                                 label="Remove axis",
                                 icon="remove",
-                                confirm=f"The axis over {label} is removed from the sweep.",
                             )
                         ],
                     )

@@ -557,8 +557,8 @@ function ChooseFile() {
 }
 
 /**
- * The question before a reset or a deletion, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off,
- * but for a question asked always.
+ * The question before an action Ctrl+Z cannot bring back, as a deletion, Cancel all, Reset the layout, Quit or a
+ * plugin's own, Cancel focused (WCAG 2.2 3.3.4); the setting `confirm` turns it off, but for a question asked always.
  */
 function Confirm() {
   const { asking } = useFrame();
