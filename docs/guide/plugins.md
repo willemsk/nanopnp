@@ -188,6 +188,13 @@ A plot can also send the point a user clicks, or picks with the arrow keys and E
 one key per point of each named series (`None` for a point that picks nothing). The write receives
 `context` with the point's `key`.
 
+A map's head and a plot's scene can also carry `choosers`, choices the view draws as lists under its
+tools, such as which run a plot shows. Build each with
+`scenes.chooser(id, label, value, [(value, label), ...], write="<plugin>/<write>", context={...},
+key="<name>")` and put the list in the head's or the scene's `choosers`. When the user makes a
+choice, the view sends the write `context` with `key` set to the value chosen, and reads its scene
+again on the topics the write names.
+
 ### Building (or skipping a build)
 
 The example plugin uses TypeScript + Vite (`npm ci && npm run build`) so interface mismatches fail

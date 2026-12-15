@@ -12,7 +12,7 @@ import type { Data, Layout } from "plotly.js-dist-min";
 import Plotly from "plotly.js-dist-min";
 import type { Cell, PlotAxis, PlotScene } from "../../../src/scenes";
 import type { Field, Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
+import { choosers, copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -696,7 +696,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     },
     { id: "save-svg", icon: "save-svg", label: "Save SVG", hint: "on white", run: () => void save("svg") },
   ]);
-  top.append(tools.element);
+  // The choices the scene gives, as the run a plot group draws, stand under the tools.
+  const chooser = choosers((name, values) => workbench.server.write(name, values), line.set, reasonOf);
+  top.append(tools.element, chooser.element);
 
   const toggleTable = (shownNow: boolean) => {
     tableShown = shownNow;
@@ -711,6 +713,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   const source = new Source<"read", PlotScene>(workbench, context, "read", (read) => {
     scene = read;
+    chooser.draw(read.choosers);
     chart.setAttribute("aria-label", read.label);
     notes.textContent = read.notes.join(" ");
     notes.hidden = read.notes.length === 0;

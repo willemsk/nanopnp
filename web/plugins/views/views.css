@@ -113,3 +113,30 @@
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
+/* The strip's choosers (WB-114, WB-117): each a label and its list on one line, under the tools. */
+.np-views-choosers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap) calc(2 * var(--gap));
+  padding: var(--gap) var(--pad);
+  border-bottom: 1px solid var(--line);
+}
+.np-views-chooser {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  min-width: 0;
+  color: var(--ink);
+}
+.np-views-chooser select {
+  min-height: var(--target-min, 24px);
+  max-width: 28em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+}

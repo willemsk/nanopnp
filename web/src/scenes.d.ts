@@ -127,6 +127,20 @@ export type Layer = { id: string; title: string; shown: boolean } & (
   | { kind: "labels"; labels: Label[] }
 );
 
+/**
+ * A choice a view's strip draws, as the run a plot group draws or the point of its sweep: a choice made is sent to
+ * the write `write`, `<plugin>/<name>`, as `context` with `key` set to the value chosen.
+ */
+export interface Chooser {
+  id: string;
+  label: string;
+  value: string;
+  choices: { value: string; label: string }[];
+  write: string;
+  context: Record<string, unknown>;
+  key: string;
+}
+
 /** The head of a map's scene. */
 export interface MapHead {
   title: string;
@@ -148,6 +162,8 @@ export interface MapHead {
   /** The topics whose writes make the view read its scene again. */
   topics: string[];
   notes: string[];
+  /** The choices the view's strip draws beside its tools. */
+  choosers?: Chooser[];
 }
 
 /** The answer of a map's `values` read: the value at the point in the display unit, null for none, and its text. */
@@ -273,6 +289,8 @@ export interface PlotScene {
   /** The write a point clicked, or chosen and Enter pressed, is sent to with `context` and `key`. */
   writes?: { pick: string | null };
   context?: Record<string, string>;
+  /** The choices the view's strip draws beside its tools. */
+  choosers?: Chooser[];
 }
 
 /**

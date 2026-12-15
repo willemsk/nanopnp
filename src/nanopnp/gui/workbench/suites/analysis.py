@@ -128,6 +128,9 @@ BRANCHES: dict[str, tuple[str, str]] = {
 NO_RUN = "No run yet. Run a study, and its results are listed here."
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
+SIDE_BY_SIDE = (
+    "Side by side: select the group in the tree to open the second run's map beside this one."
+)
 TERMS = {
     "data": ["data-node"],
     "group": ["plot-group"],
@@ -354,7 +357,7 @@ class AnalysisSide:
     def tools(self, context: Context) -> object:
         """Return Analysis's tools in their order, each with its title and topics."""
         return [
-            ToolEntry(id=f"{NAME}:{noun}", title=title, topics=list(SCENE_TOPICS)).model_dump(
+            ToolEntry(id=f"{NAME}:{noun}", title=title, topics=list(MAP_TOPICS)).model_dump(
                 mode="json"
             )
             for noun, title in TOOLS.items()
@@ -628,7 +631,8 @@ class AnalysisSide:
             )
             if isinstance(node, SweepNode):
                 drawn = _titled(drawn, self.label_of(project, run))
-        return _layered(drawn, ((fields, 1.0),), found)
+            choosers = self.choosers(project, self.results(project), found)
+        return _chosen(_layered(drawn, ((fields, 1.0),), found), choosers)
 
     def pair(self, context: Context, group: str, side: str = "", **view: str) -> Arrays:
         """Return a comparison's two runs on one bar: mirrored, or one ``side`` of the two.
@@ -648,6 +652,9 @@ class AnalysisSide:
             first, second = (self.fields(project, run) for run in runs)
             colours = self._colours(project, found, node, scenes.colours_of(view))
             names = _names(runs[0])
+            alone = not side and found.view == "side_by_side"
+            if alone:
+                side = "first"
             if side:
                 one, other = (first, second) if side == "first" else (second, first)
                 drawn = scenes.field(
@@ -662,7 +669,10 @@ class AnalysisSide:
                     others=(other,),
                 )
                 run = runs[0] if side == "first" else runs[1]
-                return _layered(_titled(drawn, self.label_of(project, run)), ((one, 1.0),), found)
+                drawn = _layered(_titled(drawn, self.label_of(project, run)), ((one, 1.0),), found)
+                if alone:
+                    drawn = _noted(drawn, SIDE_BY_SIDE)
+                return _chosen(drawn, self.choosers(project, self.results(project), found))
             drawn = scenes.mirrored(
                 first,
                 second,
@@ -673,7 +683,8 @@ class AnalysisSide:
                 topics=MAP_TOPICS,
                 names=names,
             )
-        return _layered(drawn, ((first, -1.0), (second, 1.0)), found)
+            choosers = self.choosers(project, self.results(project), found)
+        return _chosen(_layered(drawn, ((first, -1.0), (second, 1.0)), found), choosers)
 
     def difference(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a comparison's second run less its first, with the fluid's outline."""
@@ -696,7 +707,8 @@ class AnalysisSide:
                 topics=MAP_TOPICS,
                 names=_names(runs[0]),
             )
-        return _layered(drawn, (), found)
+            choosers = self.choosers(project, self.results(project), found)
+        return _chosen(_layered(drawn, (), found), choosers)
 
     def revolved(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group over a revolution: its quantity revolved about the axis."""
@@ -753,7 +765,9 @@ class AnalysisSide:
                 unit,
                 label=found.label,
             )
-        return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        scene = scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        scene["choosers"] = self.choosers(project, results, found)
+        return scene
 
     def _at_probes(
         self,
@@ -774,6 +788,79 @@ class AnalysisSide:
         return [np.asarray(each, dtype=np.float64) for each in found], scenes.display_of(
             group.quantity
         )
+
+    def choosers(self, project: Project, results: ResultsFile, group: PlotGroup) -> list[Any]:
+        """Return the choices a group's views draw in their strips.
+
+        Each map, line and point group chooses its data entry, listed as *Data* lists it: a map
+        or a line the shown run, each study's runs and sweeps, the comparisons and revolutions;
+        a point group the sweeps. A map over a sweep chooses the point the scrubber holds, and one
+        over two runs compared how it draws them.
+        """
+        if isinstance(group, GlobalGroup):
+            return []
+        root = str(project.root)
+        kinds = {"sweep"} if isinstance(group, PointGroup) else {"run", "comparison", "revolution"}
+        if isinstance(group, MapGroup):
+            kinds.add("sweep")
+        listed: list[tuple[str, str]] = []
+
+        def walk(nodes: Sequence[dict[str, Any]]) -> None:
+            for node in nodes:
+                if node.get("icon") in kinds:
+                    listed.append((_parts(node["id"])[1], node["label"]))
+                walk(node.get("nodes", ()))
+
+        walk(self._data_nodes(project, results))
+        if all(value != group.data for value, _ in listed):
+            listed.insert(0, (group.data, self._entry_words(project, results, group.data)))
+        found = [
+            scenes.chooser(
+                "data",
+                "Data",
+                group.data,
+                listed,
+                write=f"{NAME}/choose",
+                context={"root": root, "group": group.id},
+                key="data",
+            )
+        ]
+        if not isinstance(group, MapGroup):
+            return found
+        node = next((each for each in results.data if each.id == group.data), None)
+        if isinstance(node, SweepNode):
+            folder = project.root / node.sweep
+            points = _points(_sweep_study(project, folder), folder)
+            if points:
+                found.append(
+                    scenes.chooser(
+                        "point",
+                        "Point",
+                        str(self.point_of(project, group.id, len(points))),
+                        [(str(k), point.label) for k, point in enumerate(points)],
+                        write=f"{NAME}/scrub",
+                        context={"root": root, "group": group.id},
+                        key="point",
+                    )
+                )
+        elif isinstance(node, ComparisonNode):
+            found.append(
+                scenes.chooser(
+                    "view",
+                    "Two runs",
+                    group.view or "mirrored",
+                    list(TWO_RUNS.items()),
+                    write=f"{NAME}/set",
+                    context={
+                        "root": root,
+                        "item": node_id("groups", f"map/{group.id}"),
+                        "tool": f"{NAME}:group",
+                        "field": "view",
+                    },
+                    key="value",
+                )
+            )
+        return found
 
     def point_of(self, project: Project, group: str, count: int) -> int:
         """Return the point of a group's sweep the scrubber holds, 0 until it is moved."""
@@ -822,7 +909,10 @@ class AnalysisSide:
             chart = cut_chart(
                 pairs, quantity, axis=cut.axis, at_nm=cut.at_nm, names=names, display=True
             )
-        return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+            choosers = self.choosers(project, results, found)
+        scene = scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        scene["choosers"] = choosers
+        return scene
 
     def global_(self, context: Context, group: str, **_view: str) -> object:
         """Return a global group's plot: its quantity over its sweeps' points and its runs.
@@ -1087,6 +1177,7 @@ class AnalysisSide:
             "show": self.show,
             "picked": self.picked,
             "scrub": self.scrub,
+            "choose": self.choose,
         }
 
     # -- the writes --------------------------------------------------------------------------
@@ -1359,6 +1450,9 @@ class AnalysisSide:
             return self.act(context, root, item, action)
         if field is None and action is None:
             raise InvalidValueError("A write of a form names a field or an action.")
+        if noun == "group" and field == "point":
+            # The scrubber's point is held by the server: no file changes and no step is recorded.
+            return self.scrub(context, root, key.partition("/")[2], "0" if reset else str(value))
         results = self.results(project)
         written = None if reset else value
         setters: dict[str, Callable[..., ResultsFile | None]] = {
@@ -1497,6 +1591,23 @@ class AnalysisSide:
         self.scrubbed[(str(project.root), group)] = index
         context.changed(SCRUB_TOPIC)
         return {"point": index, "count": count}
+
+    def choose(self, context: Context, root: str, group: str, data: str) -> object:
+        """Set the data entry a plot group draws, as its view's strip chooses it: one step.
+
+        ``data`` is an entry's id, or a run or a sweep the file does not name, ``run/<folder>`` or
+        ``sweep/<folder>``, which becomes an entry in the same step.
+        """
+        project = project_of(context, root)
+        results = self.results(project)
+        found = next((each for each in results.plot_groups if each.id == group), None)
+        if found is None or isinstance(found, GlobalGroup):
+            raise InvalidValueError(f"The results hold no plot group {group} that draws one entry.")
+        with refused(project):
+            made, entry = self._entry_of(project, results, data)
+            made = _set_group(project, made, f"{found.kind}/{group}", "data", entry, None)
+        self._write(context, project, made)
+        return True
 
     # -- the forms ---------------------------------------------------------------------------
 
@@ -1763,6 +1874,7 @@ class AnalysisSide:
                     if _draws(results, group) in TWO_RUNS
                     else []
                 ),
+                *self._scrubber(project, results, group),
                 FormField(
                     id="scale",
                     label="Colour scale",
@@ -1831,6 +1943,25 @@ class AnalysisSide:
             recorded = ["current_A", "conductance_S", "transport_number", "bias_V"]
             tables.append(_checks("quantities", "Quantities", recorded, group.quantities))
         return [FormSection(fields=fields, tables=tables)]
+
+    def _scrubber(self, project: Project, results: ResultsFile, group: MapGroup) -> list[FormField]:
+        # A map over a sweep steps through its points here as in its view's strip (WB-117).
+        node = next((each for each in results.data if each.id == group.data), None)
+        if not isinstance(node, SweepNode):
+            return []
+        folder = project.root / node.sweep
+        points = _points(_sweep_study(project, folder), folder)
+        if not points:
+            return []
+        return [
+            FormField(
+                id="point",
+                label="Point",
+                kind="choice",
+                value=str(self.point_of(project, group.id, len(points))),
+                choices=[Choice(value=str(k), label=p.label) for k, p in enumerate(points)],
+            )
+        ]
 
     def _quantities(self, project: Project, group: PlotGroup) -> list[str]:
         if isinstance(group, GlobalGroup):
@@ -2349,6 +2480,18 @@ def _set_group(
 
 
 # -- a map's layers --------------------------------------------------------------------------
+
+
+def _noted(drawn: Arrays, note: str) -> Arrays:
+    # A map's head with a note of its own after the scene's.
+    head = dict(drawn.head)
+    head["notes"] = [*cast("list[str]", head["notes"]), note]
+    return Arrays(head=head, arrays=drawn.arrays)
+
+
+def _chosen(drawn: Arrays, choosers: list[Any]) -> Arrays:
+    # A map's head with the choices its view's strip draws.
+    return Arrays(head={**drawn.head, "choosers": choosers}, arrays=drawn.arrays)
 
 
 def _titled(drawn: Arrays, run: str) -> Arrays:

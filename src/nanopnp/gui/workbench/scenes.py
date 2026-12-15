@@ -55,6 +55,8 @@ __all__ = [
     "Cell",
     "CellsLayer",
     "Chart",
+    "Chooser",
+    "ChooserChoice",
     "Contours",
     "CutMark",
     "EquationBlock",
@@ -89,6 +91,7 @@ __all__ = [
     "Tick",
     "Vertices",
     "Writes",
+    "chooser",
     "colours_of",
     "difference",
     "display_of",
@@ -298,6 +301,29 @@ Layer = Annotated[
 ]
 
 
+class ChooserChoice(_Head):
+    """One choice of a chooser: the value written and its label."""
+
+    value: str
+    label: str
+
+
+class Chooser(_Head):
+    """A choice a view's strip draws, as the run a plot group draws or the point of its sweep.
+
+    A choice made is sent to the write ``write``, ``<plugin>/<name>``, as ``context`` with ``key``
+    set to the value chosen.
+    """
+
+    id: str
+    label: str
+    value: str
+    choices: list[ChooserChoice]
+    write: str
+    context: dict[str, Any]
+    key: str
+
+
 class MapHead(_Head):
     """The head of a map's scene; its strings name the read's arrays."""
 
@@ -310,6 +336,7 @@ class MapHead(_Head):
     values: str | None = None
     topics: list[str]
     notes: list[str]
+    choosers: list[Chooser] = Field(default_factory=list)
 
 
 class Hovered(_Head):
@@ -425,6 +452,7 @@ class PlotScene(BaseModel):
     picks: dict[str, list[str | None]] | None = None
     writes: PickWrites = Field(default_factory=lambda: PickWrites())
     context: dict[str, str] = Field(default_factory=dict)
+    choosers: list[Chooser] = Field(default_factory=list)
 
 
 class MoleculeBar(_Head):
@@ -623,6 +651,32 @@ def _pairs(points: Any) -> np.ndarray:  # noqa: ANN401 - any array-like of (r, z
 
     found = np.asarray(points, dtype=np.float64).reshape(-1, 2)
     return np.ascontiguousarray(found, dtype=np.float32)
+
+
+def chooser(
+    ident: str,
+    label: str,
+    value: str,
+    choices: Sequence[tuple[str, str]],
+    *,
+    write: str,
+    context: Mapping[str, Any],
+    key: str,
+) -> dict[str, Any]:
+    """Return a chooser a view's strip draws: ``choices`` are ``(value, label)`` pairs.
+
+    A choice made is sent to ``write`` as ``context`` with ``key`` set to its value.
+    """
+    return _checked(
+        Chooser,
+        id=ident,
+        label=label,
+        value=value,
+        choices=[ChooserChoice(value=v, label=w) for v, w in choices],
+        write=write,
+        context=dict(context),
+        key=key,
+    ).model_dump(mode="json")
 
 
 def display_of(quantity: str) -> tuple[str, float]:
