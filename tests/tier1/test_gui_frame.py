@@ -2171,6 +2171,10 @@ def _type_temperature(page: Page, item: str, file: Path, value: str) -> Edited:
     box.fill(value)
     box.press("Enter")
     label = f"Temperature of physics model {item.partition('/')[2]}"
+    # The label is every temperature step's, so a test after another waits for the file too.
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while file.read_bytes() == before and time.monotonic() < deadline:
+        time.sleep(0.1)
     page.wait_for_function(UNDO_NAMES, arg=label, timeout=WAIT_MS)
     page.evaluate("() => document.activeElement?.blur()")
     return Edited(item, file, before, file.read_bytes(), label)
