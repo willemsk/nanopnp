@@ -16,6 +16,7 @@ from nanopnp.api.project.results import SHOWN
 from nanopnp.api.results import RunData, differences
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.analysis import (
@@ -2137,9 +2138,12 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
     return found
 
 
+_VELOCITY_KEYS = frozenset(field.key for field in QUANTITY_ROWS if field.component is not None)
+
+
 def _vector_name(key: str) -> str:
-    # A vector drawn as arrows, as a reader names it: its key, u_m_s, is no word.
-    if key == "u_m_s":
+    # A vector drawn as arrows, as a reader names it: the velocity's stored key is no word.
+    if key in _VELOCITY_KEYS:
         return "velocity u"
     species = key.removeprefix("j_").removesuffix("_A_m2")
     if key.startswith("j_") and key.endswith("_A_m2") and species:
