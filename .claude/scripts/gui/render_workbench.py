@@ -1,6 +1,7 @@
 """Render the rebuilt workbench's frame for the design round: its layouts and secondary screens.
 
     uv run python .claude/scripts/gui/render_workbench.py [--only <group> ...] [--try <dir>] <out>
+    uv run python .claude/scripts/gui/render_workbench.py --try <dir> <out> --states <file>
     uv run python .claude/scripts/gui/render_workbench.py --kit <out> [<kit.cjs's options>]
 
 Groups, each shot light and dark at 1440 x 900 and at 2560 x 1440 (``-2560`` after the board's
@@ -31,7 +32,11 @@ With ``--try <dir>``, the page to try is written there as well: the built page a
 files, the answers of every read the page made while a browser walked the frame on the charged
 tube, each renamed within ``[A-Za-z0-9._-]`` and ending ``.json``, and ``boards/try.js``, which
 answers the page's reads from them and each write with nothing, since the page has no server
-(REV-8.01-1).
+(REV-8.01-1). With ``--states <file>`` after ``<out>``, the page to try is all that is written: its
+reads are frozen from a walk of that states file's states, each at its ``query``, on the server of
+its first state, each node of the shown suite's tree selected in turn after the first; a state
+whose ``query`` names a ``grouping`` other than the first state's is left out, since the page's
+reads cannot tell two groupings apart.
 
 With ``--kit <out>``, every server of ``frame.states.json`` starts, the states file is written
 to ``<out>/states.json`` with each state's address, and ``kit.cjs --phase frame`` measures K1, K2,
@@ -51,6 +56,7 @@ file's ``measures``. Exits with the script's status, or 1 if a server did not st
 
 from __future__ import annotations
 
+import base64
 import importlib.util
 import json
 import os
@@ -65,10 +71,12 @@ from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from PIL import Image
-from playwright.sync_api import Response, sync_playwright
+from playwright.sync_api import Page, Response, sync_playwright
 
 from nanopnp.gui.web import server
 from nanopnp.gui.workbench.app import STATIC
+from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE
+from nanopnp.io.project import Workspace
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
@@ -434,6 +442,112 @@ def write_try(address: str, folder: Path, site: Path) -> None:
     )
 
 
+# How long the walk of a states file waits after selecting each node of the tree, in milliseconds.
+NODE_WAIT_MS = 2000
+
+
+def walk_state(page: Page, steps: list[Any]) -> None:
+    """Run a state's steps on ``page``: click a selector, execute a command, or wait (4 s)."""
+    for step in steps:
+        if isinstance(step, str):
+            page.click(step, timeout=10_000)
+        elif "execute" in step:
+            page.evaluate(
+                "([id, args]) => window.__nanopnp.execute(id, args).catch(() => undefined)",
+                [step["execute"], step.get("args", {})],
+            )
+        elif "wait" in step:
+            page.wait_for_timeout(min(int(step["wait"]), 4000))
+
+
+def select_each_node(page: Page) -> None:
+    """Select each node of the shown suite's tree in turn, so that its form and views are read."""
+    nodes = page.eval_on_selector_all(
+        '[data-region="rail"] [data-node]', "(each) => each.map((e) => e.dataset.node)"
+    )
+    for node in nodes:
+        found = page.query_selector(f'[data-region="rail"] [data-node="{node}"]')
+        if found is not None and found.is_visible():
+            found.click()
+            page.wait_for_timeout(NODE_WAIT_MS)
+
+
+def write_try_states(spec: dict[str, Any], address: str, folder: Path, site: Path) -> None:
+    """Write the page to try into ``folder``, its reads frozen from a walk of ``spec``'s states."""
+    frozen: dict[str, bytes] = {}
+
+    def expanded(steps: list[Any]) -> list[Any]:
+        out: list[Any] = []
+        for step in steps:
+            if isinstance(step, str) and step.startswith("@"):
+                out += expanded(spec["macros"][step[1:]])
+            else:
+                out.append(step)
+        return out
+
+    first = spec["states"][0].get("query", {})
+    states = [
+        state
+        for state in spec["states"]
+        if state.get("query", {}).get("grouping") == first.get("grouping")
+    ]
+    with sync_playwright() as handle:
+        browser = handle.chromium.launch(executable_path=os.environ.get("NANOPNP_CHROMIUM") or None)
+        page = browser.new_page(viewport={"width": VIEWPORT[0], "height": VIEWPORT[1]})
+
+        def keep(response: Response) -> None:
+            url = response.url
+            if (
+                "/api/" in url
+                and response.request.method == "GET"
+                and "/api/events" not in url
+                and response.ok
+            ):
+                name = frozen_name(url)
+                body = response.body()
+                # A scene's arrays are binary, which the page's host serves only as base64 text.
+                if response.headers.get("content-type", "").startswith(ARRAYS_MEDIA_TYPE):
+                    frozen[name.removesuffix(".json") + ".b64.txt"] = base64.b64encode(body)
+                else:
+                    frozen[name] = body
+
+        page.on("response", keep)
+        for number, state in enumerate(states):
+            page.goto(with_layout(address, LAYOUTS[0], state.get("query")))
+            page.wait_for_selector(READY, timeout=90_000)
+            walk_state(page, expanded(state["steps"]))
+            # A node's form and views read alike under each layout: the first state selects each.
+            if number == 0:
+                select_each_node(page)
+        browser.close()
+    if folder.exists():
+        shutil.rmtree(folder)
+    shutil.copytree(
+        STATIC,
+        folder,
+        ignore=lambda _, names: [
+            n for n in names if Path(n).suffix and Path(n).suffix not in SERVED
+        ],
+    )
+    for plugin in (site / f"{name}_front" for name in ("boards", "gallery")):
+        if plugin.exists():
+            shutil.copytree(plugin, folder / "plugins" / plugin.name.removesuffix("_front"))
+    (folder / "frozen").mkdir()
+    # The arrangement frozen is a new project's, not the one the walk left: each layout of the page
+    # lays out its own views.
+    frozen["read_frame_workspace.json"] = json.dumps(
+        {"value": Workspace().model_dump(mode="json")}
+    ).encode()
+    for name, body in frozen.items():
+        (folder / "frozen" / name).write_bytes(body)
+    shutil.copy(TRY_SCRIPT, folder / "try.js")
+    page_file = folder / "index.html"
+    text = page_file.read_text(encoding="utf-8")
+    page_file.write_text(
+        text.replace("<head>", '<head>\n    <script src="./try.js"></script>', 1), encoding="utf-8"
+    )
+
+
 def resolve(addresses: dict[str, str], spec: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return the states file with each state's address and its macros expanded, for ``kit.cjs``."""
     spec = SPEC if spec is None else spec
@@ -537,6 +651,8 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--try"] and len(argv) > 1:
         try_folder = Path(argv[1])
         argv = argv[2:]
+    if try_folder is not None and argv[1:2] == ["--states"] and len(argv) == 3:
+        return try_states(try_folder, Path(argv[0]), Path(argv[2]))
     if len(argv) != 1 or not groups:
         print(__doc__)
         return 64
@@ -566,6 +682,24 @@ def main(argv: list[str]) -> int:
         if try_folder is not None:
             write_try(addresses["charged-tube"], try_folder, site)
         return status
+    finally:
+        stop(servers)
+
+
+def try_states(folder: Path, out: Path, states_file: Path) -> int:
+    """Write the page to try of a states file's states, on the server of its first state."""
+    spec = json.loads(states_file.read_text(encoding="utf-8"))
+    out.mkdir(parents=True, exist_ok=True)
+    site = out / "site"
+    install_boards(site, spec.get("boards", True))
+    make_home(out)
+    name = spec["states"][0]["server"]
+    servers: list[subprocess.Popen[str]] = []
+    try:
+        process, address = start(name, out, site, spec["servers"])
+        servers = [process]
+        write_try_states(spec, address, folder, site)
+        return 0
     finally:
         stop(servers)
 
