@@ -54,7 +54,8 @@
 }
 .np-map-tick-text {
   position: absolute;
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .np-map-tick-text-r {
@@ -168,7 +169,8 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -199,7 +201,8 @@
   position: absolute;
   left: 20px;
   transform: translateY(50%);
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .np-map-bar-tick-hidden {
@@ -322,7 +325,8 @@
   stroke: var(--canvas-plot);
   stroke-width: 3;
   paint-order: stroke;
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-xs);
 }
 .np-map-vertex {

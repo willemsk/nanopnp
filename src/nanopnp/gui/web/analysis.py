@@ -14,6 +14,9 @@ from nanopnp.api.project import Project, RunState
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.quantities import quantity as catalogue_quantity
+from nanopnp.core.quantities import shown as display_unit
+from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
@@ -72,6 +75,7 @@ __all__ = [
     "pair_maps",
     "pore_window",
     "quantities_of",
+    "recorded_name",
     "scene_field",
 ]
 
@@ -625,17 +629,23 @@ def cut_chart(
     axis: Literal["r", "z"] = "r",
     at_nm: float | None = None,
     names: Mapping[str, str] | None = None,
+    display: bool = False,
 ) -> Chart:
     """Return a cut: the quantity along the line ``axis`` = ``at_nm``, a series per run.
 
     ``axis`` ``r`` is the axial cut at ``r = at_nm`` (``r_nm`` where ``at_nm`` is None) along z,
     over the z every run's domain and ``window_nm`` cover; ``z`` the radial cut at ``z = at_nm``
     along r from the axis to the widest run's edge. A point outside a run's domain is a gap. The
-    quantity is titled by ``names``, the first run's ``physics.names``.
+    quantity is titled by ``names``, the first run's ``physics.names``. With ``display``, values
+    are in the quantity's display unit, as a map shows them; else in SI.
     """
     import numpy as np
 
     unit = field_unit(quantity)
+    factor = 1.0
+    held = catalogue_quantity(quantity).unit
+    if display and held is not None:
+        unit, factor = display_unit(held)
     at = r_nm if at_nm is None else at_nm
     if axis == "r":
         along, cuts = axial_cuts(
@@ -652,7 +662,7 @@ def cut_chart(
                 f"cut-{index}",
                 label,
                 tuple(float(x) for x in along),
-                tuple(float(v) if math.isfinite(v) else None for v in values),
+                tuple(float(v) * factor if math.isfinite(v) else None for v in values),
                 SERIES[index % len(SERIES)],
                 () if index == 0 else (5.0, 3.0),
             )
@@ -691,8 +701,35 @@ class GlobalRun:
     key: str | None = None
 
 
-def _axis_words(axis: str) -> str:
-    return "bias (V)" if axis == _BIAS else axis.rsplit(".", 1)[-1]
+def recorded_name(key: str) -> str:
+    """Return a recorded quantity as a reader names it: the catalogue's label, else its key's words.
+
+    A key the catalogue does not name is read without its unit's suffix, ``current`` for
+    ``current_A`` and ``transport number`` for ``transport_number``.
+    """
+    label = quantity_name(key)
+    if label != key:
+        return label
+    unit = unit_of(key)
+    stem = key if unit is None else key.removesuffix(unit.suffix)
+    return stem.replace("_", " ") or key
+
+
+def _shown_unit(key: str) -> tuple[str, float]:
+    # A recorded key's display unit and the factor from SI: nA for current_A, mV for bias_V.
+    unit = unit_of(key)
+    if unit is None:
+        return "", 1.0
+    symbol_, factor = display_unit(unit)
+    return ("" if symbol_ == "1" else symbol_), factor
+
+
+def _axis_words(axis: str) -> tuple[str, float]:
+    # An axis's title and the factor of its values from SI.
+    if axis != _BIAS:
+        return axis.rsplit(".", 1)[-1], 1.0
+    unit, factor = _shown_unit("bias_V")
+    return f"bias ({unit})", factor
 
 
 def global_chart(
@@ -708,9 +745,10 @@ def global_chart(
     the axis's order; over the bias, a point stands at the bias its current is reported against
     (:func:`~nanopnp.plot.data.cis_referenced_bias_V`), so that a point and a run of one physical
     bias share their place. Each run is a marker of its own at its recorded ``bias_V``, joined to
-    none. Values are in SI.
+    none. Values are in each quantity's display unit, as the quantities' table shows them.
     """
     series: list[Series] = []
+    unit, factor = _shown_unit(quantity)
     picks: dict[str, list[str | None]] = {}
     axis = _BIAS
     colour = 0
@@ -739,8 +777,8 @@ def global_chart(
                 Series(
                     ident,
                     f"{sweep.label}, {group}" if group else sweep.label,
-                    tuple(float(x[k]) for k in kept),
-                    tuple(float(y[k]) for k in kept),
+                    tuple(float(x[k]) * _axis_words(curves.axis)[1] for k in kept),
+                    tuple(float(y[k]) * factor for k in kept),
                     SERIES[colour % len(SERIES)],
                     marks=True,
                 )
@@ -753,20 +791,27 @@ def global_chart(
             continue
         ident = f"run-{number}"
         series.append(
-            Series(ident, run.label, (bias,), (value,), SERIES[colour % len(SERIES)], marks=True)
+            Series(
+                ident,
+                run.label,
+                (bias * _axis_words(_BIAS)[1],),
+                (value * factor,),
+                SERIES[colour % len(SERIES)],
+                marks=True,
+            )
         )
         picks[ident] = [run.key]
         colour += 1
-    name = quantity_name(quantity)
-    unit = field_unit(quantity)
-    panel = Panel(Axis(_axis_words(axis)), Axis(f"{name} ({unit})" if unit else name))
+    name = recorded_name(quantity)
+    across = _axis_words(axis)[0]
+    panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
     notes = () if series else ("No point or run records this quantity yet.",)
     return (
         Chart(
             (panel,),
             tuple(series),
             notes=notes,
-            label=label or f"{name} against {_axis_words(axis)}",
+            label=label or f"{name.capitalize()} against {across.partition(' (')[0]}",
         ),
         picks,
     )

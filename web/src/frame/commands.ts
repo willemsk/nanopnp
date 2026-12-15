@@ -227,6 +227,9 @@ function shownAgain(tool: Tool, item: string): void {
   for (const listener of [...shownListeners]) listener(tool, item);
 }
 
+// Each suite's own layout while it runs, so that the next waits for it.
+const layingOut = new Map<string, Promise<void>>();
+
 /**
  * Lay out a suite's default views (WB-71): those its first tool opens for the open item of the suite's kind, else
  * for its first item; for a suite that edits no kind, its tree's own layout where it gives one, else those each tool
@@ -247,9 +250,20 @@ export function layOutDefault(suite: string): void {
   // A suite whose tree lays out its own views does so in place of its tools' views for none.
   const laying = treebox.of(suite).find((tree) => tree.layOut !== undefined);
   if (laying !== undefined) {
-    void Promise.resolve()
-      .then(() => laying.layOut?.())
-      .catch((error: unknown) => console.warn(`the layout of ${suite} by ${laying.owner} failed`, error));
+    // One layout at a time: one asked while another runs, as a reset while the suite is first shown, waits for it,
+    // then closes what that one opened and lays out afresh.
+    const running = layingOut.get(suite);
+    const done: Promise<void> = (running ?? Promise.resolve())
+      .then(() => {
+        if (store.get().suite !== suite) return;
+        if (running !== undefined) workspace.closeAll();
+        return laying.layOut?.();
+      })
+      .catch((error: unknown) => console.warn(`the layout of ${suite} by ${laying.owner} failed`, error))
+      .finally(() => {
+        if (layingOut.get(suite) === done) layingOut.delete(suite);
+      });
+    layingOut.set(suite, done);
     return;
   }
   for (const tool of toolbox.of(suite)) {

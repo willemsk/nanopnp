@@ -30,7 +30,7 @@
 }
 .np-views-plot-table {
   border-collapse: collapse;
-  font-family: var(--font-num);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
 }
 .np-views-plot-table caption {

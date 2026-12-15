@@ -29,6 +29,20 @@ const GROUP_VIEWS: Record<string, { kind: string; read: string; title: string }>
   global: { kind: "views:plot", read: "global", title: "Plot" },
 };
 
+/** Each node's name as the tree's last read gave it, by id: a group's view is titled as its row is named. */
+const named = new Map<string, string>();
+
+/** Hold each node's name from a read of the tree. */
+function remember(tree: ReadTree): void {
+  const walk = (nodes: ReadNode[]): void => {
+    for (const node of nodes) {
+      named.set(node.id, node.label);
+      walk(node.nodes ?? []);
+    }
+  };
+  for (const branch of tree.branches) walk(branch.nodes);
+}
+
 /** The views a node opens: a plot group's, `analysis/groups:<kind>/<id>`, its one view; another node none. */
 function views(noun: string, item: string | null): ViewRef[] {
   if (noun !== "group" || item === null) return [];
@@ -37,9 +51,8 @@ function views(noun: string, item: string | null): ViewRef[] {
   const view = GROUP_VIEWS[key.slice(0, at)];
   if (at < 0 || view === undefined) return [];
   const group = key.slice(at + 1);
-  return [
-    { kind: view.kind, subject: { source: `${NAME}/${view.read}`, item, group, title: `${view.title}, ${group}` } },
-  ];
+  const title = named.get(item) ?? `${view.title}, ${group}`;
+  return [{ kind: view.kind, subject: { source: `${NAME}/${view.read}`, item, group, title } }];
 }
 
 /** The view kind of Data's bar, the layout `bar`'s. */
@@ -54,9 +67,16 @@ const BAR_STEPS = 12;
 
 type Layout = "b" | "tiles" | "bar";
 
-/** The tree as its read gives it, as far as a layout reads it: each branch's nodes by id. */
+/** A node as the tree's read gives it, as far as the plugin reads it. */
+interface ReadNode {
+  id: string;
+  label: string;
+  nodes?: ReadNode[];
+}
+
+/** The tree as its read gives it, as far as the plugin reads it: each branch's nodes. */
 interface ReadTree {
-  branches: { id: string; nodes: { id: string }[] }[];
+  branches: { id: string; nodes: ReadNode[] }[];
 }
 
 const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -67,6 +87,7 @@ const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimation
  */
 async function layOut(workbench: WorkbenchApi, layout: Layout): Promise<void> {
   const tree = await workbench.server.read<ReadTree>("tree");
+  remember(tree);
   const groups = tree.branches.find((branch) => branch.id === "groups")?.nodes.map((node) => node.id) ?? [];
   const head = `${NAME}/groups:`;
   const groupView = (kind: string, id: string): ViewRef | null => {
@@ -146,6 +167,10 @@ const plugin: Plugin = {
       title: (context) => context.subject.title ?? "Data",
       mount: (element, context) => mountPick(element, context, workbench),
     });
+    // The names of the tree's nodes title their views: read now, and again on each of the tree's topics.
+    const reread = (): void => void workbench.server.read<ReadTree>("tree").then(remember, () => undefined);
+    for (const topic of TOPICS) workbench.server.on(topic, reread);
+    reread();
     const listed = await workbench.server.read<Listed[]>("tools");
     for (const tool of listed) {
       const noun = tool.id.slice(NAME.length + 1);
