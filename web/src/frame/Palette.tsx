@@ -30,6 +30,7 @@ const recent: string[] = [];
 // command stands under *Plugins*.
 const AREAS: [string, RegExp][] = [
   ["Project", /^app:(new-project|open-project|new-study|import-case|export|reload|settings|quit)$/],
+  ["Edit", /^app:(undo|redo)$/],
   [
     "View and layout",
     /^(app:(toggle-[a-z]+|focus|changed-only|bottom-[a-z]+|show-(changes|problems|queue|log))|workspace:(?!show-plugins$).+)$/,

@@ -2,13 +2,15 @@
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
 import { commands } from "../platform/commands";
+import { notices } from "../platform/notices";
 import { state } from "../platform/state";
 import { toolbox } from "../platform/tools";
+import { reasonOf } from "../platform/words";
 import { viewId, workspace } from "../platform/workspace";
 import type { Command, Tool, ViewRef } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { LIMITS } from "./PaneHead";
-import { type Dialog, FRAME_DEFAULTS, folds, setFrame, store } from "./store";
+import { type Dialog, FRAME_DEFAULTS, folds, Stale, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
 export const SUITES = [
@@ -142,6 +144,14 @@ async function focusField(path: string): Promise<boolean> {
   return false;
 }
 
+/** Show an item in its suite, as `showField` shows a field's, and select it. */
+export function showItem(item: string): void {
+  const [kind] = item.split("/");
+  const suite = SUITE_KINDS[store.get().suite] === kind ? store.get().suite : kind;
+  if (SUITES.some((each) => each.id === suite) && store.get().suite !== suite) store.set({ suite });
+  selectItem(item);
+}
+
 /**
  * Show a case path's field (D7): its item's suite, the row of the tool whose paths hold it, and the field focused;
  * the item alone where no tool holds the path.
@@ -235,6 +245,35 @@ function refuse(done: boolean, why: string): void {
   if (!done) throw new Error(why);
 }
 
+/** What the frame's `undo` and `redo` answer: the step's label, and the item and field *Show* opens. */
+interface Stepped {
+  label: string;
+  item: string | null;
+  path: string | null;
+}
+
+/**
+ * Undo the project's last edit, or redo the last undone, and say it in a notice whose *Show* opens its item, and its
+ * field where the step names one; nothing moves by itself (WB-107). A refusal is said in a notice.
+ */
+async function step(back: boolean): Promise<void> {
+  let done: Stepped;
+  try {
+    done = await store.write<Stepped>(back ? "undo" : "redo");
+  } catch (error) {
+    if (!(error instanceof Stale)) notices.notify("app", reasonOf(error));
+    return;
+  }
+  const { item, path } = done;
+  const link =
+    item === null
+      ? undefined
+      : path
+        ? { label: "Show", command: "app:show-field", args: { item, path } }
+        : { label: "Show", command: "app:show-item", args: { item } };
+  notices.notify("app", `${back ? "Undone" : "Redone"}: ${done.label}`, link);
+}
+
 const APP: Command[] = [
   { id: "app:palette", label: "Command palette", group: "app", keys: ["Accel K"], run: () => open("palette") },
   { id: "app:settings", label: "Settings", group: "app", keys: ["Accel Alt S"], run: () => open("settings") },
@@ -255,6 +294,17 @@ const APP: Command[] = [
       const path = typeof args?.path === "string" ? args.path : "";
       if (!item.includes("/") || path === "") throw new Error("app:show-field takes an item and a case path");
       showField(item, path);
+    },
+  },
+  {
+    id: "app:show-item",
+    label: "Show an item in its suite",
+    group: "app",
+    hidden: true,
+    run: (args) => {
+      const item = typeof args?.item === "string" ? args.item : "";
+      if (!item.includes("/")) throw new Error("app:show-item takes an item");
+      showItem(item);
     },
   },
   {
@@ -302,6 +352,25 @@ const APP: Command[] = [
         }),
       );
     },
+  },
+  // A box that takes typed text keeps the two chords for its own text (`outsideText`).
+  {
+    id: "app:undo",
+    label: "Undo",
+    group: "app",
+    keys: ["Accel Z"],
+    outsideText: true,
+    enabled: () => hasProject() && store.get().history.undo !== null,
+    run: () => step(true),
+  },
+  {
+    id: "app:redo",
+    label: "Redo",
+    group: "app",
+    keys: ["Accel Shift Z"],
+    outsideText: true,
+    enabled: () => hasProject() && store.get().history.redo !== null,
+    run: () => step(false),
   },
   { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
   { id: "app:new-study", label: "New study…", group: "app", enabled: hasProject, run: () => open("new-study") },

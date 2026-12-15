@@ -1,4 +1,4 @@
-// The title bar: the product, its menus with their chords, the project open and the suite shown, the count
+// The title bar: the product, its menus with their chords, *Edit*'s naming the steps of the project's history, the project open and the suite shown, the count
 // of values changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is
 // added, removed or rebound and as the layout changes, so that its chords and the commands that apply are now's.
 
@@ -7,7 +7,7 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-a
 import { commands } from "../platform/commands";
 import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
-import { setFrame, useFrame } from "./store";
+import { type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order; `-` a separator.
 const MENUS: [string, string[]][] = [
@@ -15,6 +15,7 @@ const MENUS: [string, string[]][] = [
     "File",
     ["app:new-project", "app:open-project", "-", "app:import-case", "app:export", "-", "app:settings", "-", "app:quit"],
   ],
+  ["Edit", ["app:undo", "app:redo"]],
   [
     "View",
     [
@@ -45,9 +46,16 @@ const MENUS: [string, string[]][] = [
   ["Help", ["app:help", "app:glossary", "workspace:show-plugins"]],
 ];
 
-function CommandMenu({ title, ids }: { title: string; ids: string[] }) {
+// The history's commands, each named in the menu with the step it would undo or redo (WB-107).
+const STEPS: Record<string, keyof HistoryView> = { "app:undo": "undo", "app:redo": "redo" };
+
+function CommandMenu({ title, ids, history }: { title: string; ids: string[]; history: HistoryView }) {
   const listed = commands.list();
-  const labelOf = (id: string): string => listed.find((each) => each.id === id)?.label ?? id;
+  const labelOf = (id: string): string => {
+    const label = listed.find((each) => each.id === id)?.label ?? id;
+    const named = id in STEPS ? history[STEPS[id]] : null;
+    return named ? `${label}: ${named}` : label;
+  };
   return (
     <MenuTrigger>
       <Button className="np-MenuButton">{title}</Button>
@@ -91,7 +99,7 @@ export function TitleBar() {
       <span className="np-Brand">nanopnp</span>
       <nav className="np-Menus" aria-label="Menus">
         {MENUS.map(([title, ids]) => (
-          <CommandMenu key={title} title={title} ids={ids} />
+          <CommandMenu key={title} title={title} ids={ids} history={state.history} />
         ))}
       </nav>
       <span className="np-Where">
