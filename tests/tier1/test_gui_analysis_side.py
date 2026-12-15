@@ -13,7 +13,7 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.analysis import AnalysisModel, field_title
+from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
@@ -271,7 +271,7 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     order = bench.results().quantities
     record = held_record(bench.shown_run())
     assert record is not None and order[-2] == "bias_V"
-    table = bench.side.values(bench.context())
+    table = bench.side.quantities(bench.context())
     assert isinstance(table, dict)
     expected = [
         [row["quantity"], row["value"], row["unit"]]
@@ -281,6 +281,45 @@ def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_ord
     ]
     assert table["rows"] == expected
     assert table["rows"][0][0] == "current"
+
+
+def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
+    bench: Bench,
+) -> None:
+    # A column read under another quantity's factor, or a row left at the probe's old place,
+    # shows a number the map's own read there does not.
+    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    bench.side.probe(bench.context(), bench.root, r_nm=0.25, z_nm=-2.0, id="p1")
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    held = probe_quantities(fields)
+    assert held[0] == "potential" and len(held) >= 3
+    table = bench.side.probes(bench.context())
+    assert isinstance(table, dict) and len(table["rows"]) == len(bench.results().probes)
+    row = next(k for k, probe in enumerate(bench.results().probes) if probe.id == "p1")
+    values = table["values"][row]
+    assert values[1:3] == [0.25, -2.0]
+    located = fields.locate(np.array([0.25]), np.array([-2.0]))
+    for at, key in enumerate(held, start=3):
+        expected = float(located.read(key)[0]) * scenes.display_of(key)[1]
+        assert values[at] == pytest.approx(expected, rel=1e-12)
+    assert table["columns"][3].startswith(field_title("potential"))
+
+
+def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
+    bench: Bench,
+) -> None:
+    table = bench.side.cuts(bench.context())
+    assert isinstance(table, dict)
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    held = probe_quantities(fields)
+    cuts = bench.results().cuts
+    assert cuts and len(table["rows"]) == len(cuts) * len(held)
+    for k, (cut, key) in enumerate((cut, key) for cut in cuts for key in held):
+        low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
+        assert low is not None and high is not None
+        factor = scenes.display_of(key)[1]
+        assert table["values"][k][1:5] == [low[1] * factor, low[0], high[1] * factor, high[0]]
+        assert table["rows"][k][0] == field_title(key)
 
 
 def test_ver112_b_data_lists_the_shown_run_then_each_study_then_the_comparisons(

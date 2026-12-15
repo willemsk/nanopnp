@@ -1,9 +1,11 @@
 // The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
 // status line stays, each state with its glyph, its word and its colour (WB-20, WB-42). The queue draws a running
 // entry's progress, clears its ended entries, cancels them all and queues a failed one again; the log is drawn as
-// far as it is seen, searched by typed words and copied as shown (WB-23).
+// far as it is seen, searched by typed words and copied as shown (WB-23). While Analysis is shown, its *Probes*,
+// *Quantities* and *Cut values* follow them, each a table its plugin serves (WB-59); a tab saved that the shown suite
+// does not list opens the queue.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Button,
   GridList,
@@ -28,6 +30,7 @@ import {
 import { commands } from "../platform/commands";
 import { type Notice, notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
+import { workspace } from "../platform/workspace";
 import { setChangedOnly } from "./ChangedOnly";
 import { selectItem } from "./commands";
 import { CopyButton, IconButton } from "./Form";
@@ -53,11 +56,28 @@ import { Term } from "./Term";
  */
 const ON_RELEASE = { shouldSelectOnPressUp: true } as Record<string, unknown>;
 
-const TABS: [FrameSizes["bottom_tab"], string][] = [
+type BottomTab = FrameSizes["bottom_tab"];
+
+const TABS: [BottomTab, string][] = [
   ["queue", "Queue"],
   ["log", "Log"],
   ["problems", "Problems"],
   ["changes", "Changed values"],
+];
+
+/** The tabs a suite lists after the frame's own while it is shown, each a `views:table` of the read it names. */
+const SUITE_TABS: Record<string, [BottomTab, string, string][]> = {
+  analysis: [
+    ["probes", "Probes", "analysis/probes"],
+    ["quantities", "Quantities", "analysis/quantities"],
+    ["cut-values", "Cut values", "analysis/cuts"],
+  ],
+};
+
+/** The tabs listed while `suite` is shown: the frame's, then the suite's. */
+export const tabsOf = (suite: string): [BottomTab, string][] => [
+  ...TABS,
+  ...(SUITE_TABS[suite] ?? []).map(([id, title]): [BottomTab, string] => [id, title]),
 ];
 
 // Each queue state's glyph, word and colour token: an entry a check stops is blocked, one that breaks failed, one
@@ -610,7 +630,38 @@ const reset = (item: string, change: NonNullable<ChangedItem["changes"]>[number]
     if (!(error instanceof Stale)) notices.notify("frame", reasonOf(error));
   });
 
-const PANELS = { queue: Queue, log: Log, problems: Problems, changes: Changes };
+const PANELS: Partial<Record<BottomTab, ComponentType>> = {
+  queue: Queue,
+  log: Log,
+  problems: Problems,
+  changes: Changes,
+};
+
+const TABLE = "views:table";
+
+/**
+ * A table a suite serves, drawn by the views' own `views:table` in the tab's panel once that kind is registered; a
+ * refused read is said above it, as a view's panel says it.
+ */
+function ServedTable({ source, title }: { source: string; title: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(() => workspace.hasKind(TABLE));
+  const [reason, setReason] = useState<string | null>(null);
+  useEffect(() => workspace.onKinds(() => setReady(workspace.hasKind(TABLE))), []);
+  useEffect(() => {
+    if (!ready || host.current === null) return;
+    setReason(null);
+    return workspace.embed(host.current, "bottom", TABLE, { source, title }, setReason);
+  }, [ready, source, title]);
+  return (
+    <div className="np-View np-PanelView" data-view-kind={TABLE}>
+      <p className="np-ViewRefusal" role="alert" hidden={reason === null}>
+        {reason}
+      </p>
+      <div ref={host} className="np-ViewContent" />
+    </div>
+  );
+}
 
 /**
  * The queue's states, counted, each with its glyph and word. A blocked entry is counted once, among the problems
@@ -644,7 +695,12 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 }
 
 export function BottomPanel() {
-  const { frame, problems } = useFrame();
+  const { frame, problems, suite } = useFrame();
+  const listed = tabsOf(suite);
+  const suiteTabs = SUITE_TABS[suite] ?? [];
+  // A tab saved that the shown suite does not list, as Analysis's in another suite, opens the queue; the saved tab
+  // stands, so that the suite shown again opens it.
+  const selected: BottomTab = listed.some(([id]) => id === frame.bottom_tab) ? frame.bottom_tab : "queue";
   // *Focus* folds the panel as it folds the panes.
   const folded = folds(frame).bottom;
   // A button that folds or opens the panel is drawn anew in its other state: the focus follows it there, or to
@@ -668,7 +724,7 @@ export function BottomPanel() {
       focusTab();
     }
   }, [folded]);
-  const show = (tab: FrameSizes["bottom_tab"]): void => setFrame({ bottom_folded: false, bottom_tab: tab });
+  const show = (tab: BottomTab): void => setFrame({ bottom_folded: false, bottom_tab: tab });
   const fold = (
     <Button
       ref={foldButton}
@@ -715,14 +771,10 @@ export function BottomPanel() {
           </Button>
         </div>
       ) : (
-        <Tabs
-          className="np-BottomTabs"
-          selectedKey={frame.bottom_tab}
-          onSelectionChange={(key) => show(key as FrameSizes["bottom_tab"])}
-        >
+        <Tabs className="np-BottomTabs" selectedKey={selected} onSelectionChange={(key) => show(key as BottomTab)}>
           <div className="np-StatusLine">
             <TabList aria-label="Bottom panel" className="np-TabList">
-              {TABS.map(([id, title]) => (
+              {listed.map(([id, title]) => (
                 <Tab key={id} id={id} className="np-Tab" {...ON_RELEASE}>
                   {title}
                   {id === "problems" && problems.length > 0 && <span className="np-Badge">{problems.length}</span>}
@@ -736,10 +788,15 @@ export function BottomPanel() {
             const Panel = PANELS[id];
             return (
               <TabPanel key={id} id={id} className="np-TabPanel">
-                <Panel />
+                {Panel && <Panel />}
               </TabPanel>
             );
           })}
+          {suiteTabs.map(([id, title, source]) => (
+            <TabPanel key={id} id={id} className="np-TabPanel">
+              <ServedTable source={source} title={title} />
+            </TabPanel>
+          ))}
         </Tabs>
       )}
     </section>

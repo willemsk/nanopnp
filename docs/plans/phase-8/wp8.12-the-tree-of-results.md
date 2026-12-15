@@ -269,6 +269,12 @@ admits them, and a saved one not listed shows `queue`. `_result_of`'s folder bec
 button, and Study's *Runs* gains *Show result*; both run the command `analysis:show-run`, which shows Analysis and
 reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 
+> **Outcome — the bottom panel's tables.** *Probes* lists each probe's r, z, potential and each ion's
+> concentration at it over the shown run (`probe_quantities`); *Cut values* lists, under each cut, each of those
+> fields' lowest and highest value along it and where (`gui/web/analysis.py:cut_extremes`); the read `values` is
+> renamed `quantities`. The frame mounts each as `views:table` through `workspace.embed`, outside the dock. A row
+> edits no r or z: REV-8.12-2.
+
 **Item 9.** `scenes.py:revolved` returns `Arrays`: `faces.points`, `faces.triangles`, `faces.values`,
 `shell.points`, `shell.triangles`, and the bar as `field`'s. `web/plugins/views/revolved/view.ts`, after
 `map/view.ts`: a drag or the arrows turn it, + and − zoom, 0 fits; `probe()` gives `frames`, P3's count.

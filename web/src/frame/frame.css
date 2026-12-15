@@ -2525,3 +2525,16 @@ td > .np-Progress {
   max-width: 320px;
   margin-top: 2px;
 }
+
+/* A suite's table fills its tab, as a view fills its panel: its refusal above, its table scrolled below. */
+.np-TabPanel:has(> .np-PanelView) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.np-PanelView {
+  flex: 1;
+  min-height: 0;
+}

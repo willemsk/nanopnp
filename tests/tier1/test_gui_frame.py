@@ -2458,6 +2458,49 @@ def test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_
     assert after == before
 
 
+BOTTOM_TABS = "[data-region='bottom'] [role='tab']"
+
+
+def _bottom_tabs(page: Page) -> tuple[list[str], str]:
+    names = page.locator(BOTTOM_TABS).all_inner_texts()
+    shown = page.locator(f"{BOTTOM_TABS}[aria-selected='true']").inner_text()
+    return [name.strip() for name in names], shown.strip()
+
+
+def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suite_the_queue(
+    charged: Served, browser: Browser
+) -> None:
+    # A table tab left in every suite would read Analysis's results under Study; a saved tab the
+    # suite does not list would leave the panel with no tab shown.
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    _analysis_tree(page, charged.url)
+    _execute(page, "app:show-queue")
+    page.locator(BOTTOM_TABS, has_text="Probes").click()
+    page.wait_for_selector(
+        "[data-region='bottom'] .np-PanelView .np-ViewContent :is(table, p)", timeout=10_000
+    )
+    analysis = _bottom_tabs(page)
+    _execute(page, "app:suite-study")
+    page.wait_for_function(
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4', timeout=10_000
+    )
+    study = _bottom_tabs(page)
+    saved = _state(page)["workspace"]["frame"]["bottom_tab"]
+    _execute(page, "app:suite-analysis")
+    page.wait_for_function(
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=10_000
+    )
+    again = _bottom_tabs(page)
+    page.close()
+    assert analysis == (
+        ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
+        "Probes",
+    )
+    assert study == (["Queue", "Log", "Problems", "Changed values"], "Queue")
+    assert saved == "probes"
+    assert again[1] == "Probes"
+
+
 def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_views(
     charged: Served, browser: Browser
 ) -> None:

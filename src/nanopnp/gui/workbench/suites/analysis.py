@@ -24,7 +24,10 @@ from nanopnp.gui.web.analysis import (
     GlobalRun,
     GlobalSweep,
     cut_chart,
+    cut_extremes,
+    field_title,
     global_chart,
+    probe_quantities,
     quantities_of,
     recorded_name,
 )
@@ -105,6 +108,8 @@ BRANCHES: dict[str, tuple[str, str]] = {
 """Each branch of the tree by its id: its title and the tool its nodes show."""
 
 NO_RUN = "No run yet. Run a study, and its results are listed here."
+NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
+NO_CUT = "No cut yet. Place one on a map."
 TERMS = {
     "data": ["data-node"],
     "group": ["plot-group"],
@@ -745,14 +750,11 @@ class AnalysisSide:
             )
         return found
 
-    def values(self, context: Context, **_view: str) -> object:
+    def quantities(self, context: Context, **_view: str) -> object:
         """Return the shown run's recorded quantities in the results file's order, as a table."""
         project = self.project(context)
         results = self.results(project)
-        try:
-            runs = project.results.runs_of(SHOWN)
-        except NanopnpError:
-            runs = ()
+        runs = self._shown_runs(project)
         record = held_record(runs[0]) if runs else None
         if record is None:
             return scenes.table(
@@ -776,6 +778,100 @@ class AnalysisSide:
             topics=SCENE_TOPICS,
         )
 
+    def probes(self, context: Context, **_view: str) -> object:
+        """Return each probe's place and the shown run's fields there, as a table.
+
+        The fields are the potential and each ion's concentration, in their display units; a
+        probe outside the fluid has no concentration there.
+        """
+        project = self.project(context)
+        results = self.results(project)
+        head = ("Probe", "r (nm)", "z (nm)")
+        runs = self._shown_runs(project)
+        if not runs:
+            return scenes.table("Probes", head, [], notes=[NO_RUN], topics=SCENE_TOPICS)
+        fields = self.fields(project, runs[0])
+        held = probe_quantities(fields)
+        names = _names(runs[0])
+        columns = (*head, *(_headed(key, names) for key in held))
+        reads = [
+            self._probe_values(fields, key, results.probes, scenes.display_of(key)[1])
+            for key in held
+        ]
+        values: list[list[float | None]] = [
+            [None, probe.r_nm, probe.z_nm, *(read[k] for read in reads)]
+            for k, probe in enumerate(results.probes)
+        ]
+        look = context.look
+        rows = [
+            [probe.label or probe.id, *(look.text(value, "") for value in row[1:])]
+            for probe, row in zip(results.probes, values, strict=True)
+        ]
+        return scenes.table(
+            f"Probes, {self.label_of(project, runs[0])}",
+            columns,
+            rows,
+            notes=[] if rows else [NO_PROBE],
+            topics=SCENE_TOPICS,
+            values=values,
+        )
+
+    def cuts(self, context: Context, **_view: str) -> object:
+        """Return the lowest and highest of the shown run's fields along each cut, as a table.
+
+        The fields are the potential and each ion's concentration, in their display units, each
+        row's place the z or the r along the cut; a cut's rows stand under its name.
+        """
+        project = self.project(context)
+        results = self.results(project)
+        columns = ("Quantity", "Lowest", "Lowest at (nm)", "Highest", "Highest at (nm)", "Unit")
+        runs = self._shown_runs(project)
+        if not runs:
+            return scenes.table("Cut values", columns, [], notes=[NO_RUN], topics=SCENE_TOPICS)
+        fields = self.fields(project, runs[0])
+        names = _names(runs[0])
+        look = context.look
+        rows: list[list[str]] = []
+        values: list[list[float | None]] = []
+        groups: list[str | None] = []
+        for cut in results.cuts:
+            for key in probe_quantities(fields):
+                unit, factor = scenes.display_of(key)
+                low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
+                numbers = [
+                    None,
+                    None if low is None else low[1] * factor,
+                    None if low is None else low[0],
+                    None if high is None else high[1] * factor,
+                    None if high is None else high[0],
+                    None,
+                ]
+                values.append(numbers)
+                rows.append(
+                    [
+                        field_title(key, names),
+                        *(look.text(number, "") for number in numbers[1:5]),
+                        unit,
+                    ]
+                )
+                groups.append(_cut_label(cut))
+        return scenes.table(
+            f"Cut values, {self.label_of(project, runs[0])}",
+            columns,
+            rows,
+            notes=[] if rows else [NO_CUT],
+            topics=SCENE_TOPICS,
+            groups=groups,
+            values=values,
+        )
+
+    @staticmethod
+    def _shown_runs(project: Project) -> tuple[Path, ...]:
+        try:
+            return project.results.runs_of(SHOWN)
+        except NanopnpError:
+            return ()
+
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
         return {
@@ -786,7 +882,9 @@ class AnalysisSide:
             "line": self.line,
             "global": self.global_,
             "marks": self.marks,
-            "values": self.values,
+            "quantities": self.quantities,
+            "probes": self.probes,
+            "cuts": self.cuts,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -1771,6 +1869,13 @@ def _said(value: object) -> str:
     if isinstance(value, list | tuple):
         return listed_words([_said(each) for each in value])
     return str(value)
+
+
+def _headed(quantity: str, names: dict[str, str]) -> str:
+    # A column's head: the field's name, with its display unit where it has one.
+    unit = scenes.display_of(quantity)[0]
+    title = field_title(quantity, names)
+    return f"{title} ({unit})" if unit else title
 
 
 def _probe_label(probe: Probe) -> str:

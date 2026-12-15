@@ -89,7 +89,7 @@ async function layOutTiles(workbench: WorkbenchApi): Promise<void> {
     workbench.commands.execute(id, args);
   await execute("app:toggle-rail", { folded: false, px: NARROWEST_PX });
   await execute("app:toggle-properties", { folded: true });
-  const values: ViewRef = { kind: "views:table", subject: { source: `${NAME}/values`, title: "Quantities" } };
+  const values: ViewRef = { kind: "views:table", subject: { source: `${NAME}/quantities`, title: "Quantities" } };
   // Four areas, two by two: the first two side by side, the third under the first and the fourth under the second.
   const [first, second, third, fourth] = [
     groupView("map", "potential"),
