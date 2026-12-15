@@ -147,12 +147,15 @@ def _fields(
     )
 
 
-def test_split_cache_does_not_keep_the_field_arrays_alive() -> None:
+def test_split_cache_does_not_keep_the_field_arrays_alive(monkeypatch: pytest.MonkeyPatch) -> None:
     # A cache that held the arrays would keep every figure's mesh in memory for the process.
     import weakref
 
     from nanopnp.post import fields
 
+    # Splits an earlier test in this worker built over arrays a bounded cache still holds (the
+    # Analysis suite's fields) stay listed, so this test reads a cache of its own.
+    monkeypatch.setattr(fields, "_SPLITS", [])
     points_m, cells = _p2_square()
     first = fields.field_split(points_m, cells)
     assert fields.field_split(points_m, cells) is first
