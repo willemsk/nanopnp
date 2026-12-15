@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from nanopnp.api.project import Project, RunState
 from nanopnp.api.results import RunData
+from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
@@ -263,27 +264,36 @@ class AnalysisModel:
         solve = None if record is None else record.artefacts.get("solve")
         return None if solve is None else solve.hash
 
-    def fields(self, run: Path) -> SolutionFields | None:
+    def fields(self, run: Path, *, write: bool = False) -> SolutionFields | None:
         """Return a run's fields from its fields file, or None while it is not written.
 
         A file written from another solve than the record names is not this run's, and reads
         as not written. The last four read are kept.
+
+        Parameters
+        ----------
+        write
+            Write the fields file first where it reads as not written, from the project's store
+            or else the one the run's record names; None where neither holds the solve.
         """
         data = RunData.held(run)
         named = None if data is None else data.record.artefacts.get("solve")
         if data is None or named is None:
             return None
         path = run / FIELDS_FILENAME
-        try:
-            stamp = path.stat().st_mtime_ns
-        except OSError:
-            return None
-        key = (path, stamp, named.hash)
-        with self._lock:
-            if key in self._fields:
-                return self._fields[key]
+        key = _stamped(path, named.hash)
+        if key is not None:
+            with self._lock:
+                if key in self._fields:
+                    return self._fields[key]
         fields = data.fields()
-        if fields is None:
+        if fields is None and write:
+            try:
+                fields = self.project.results.fields(run)
+            except NanopnpError:
+                return None
+            key = _stamped(path, named.hash)
+        if fields is None or key is None:
             return None
         with self._lock:
             self._fields[key] = fields
@@ -302,6 +312,14 @@ class AnalysisModel:
     def run_path(self, run: str) -> Path:
         """Return a run folder named relative to the project, as a comparison records it."""
         return self.project.root / run
+
+
+def _stamped(path: Path, solve: str) -> tuple[Path, int, str] | None:
+    # A fields file is kept by its time and the solve it is of; None while it is not written.
+    try:
+        return (path, path.stat().st_mtime_ns, solve)
+    except OSError:
+        return None
 
 
 def quantities_of(fields: SolutionFields) -> tuple[str, ...]:

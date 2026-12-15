@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import logging
+import re
+import threading
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
 
 import yaml
 from pydantic import ValidationError
@@ -14,13 +16,18 @@ from pydantic import ValidationError
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.results import RunData
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.io.project import FOLDERS, ComparisonFile, item_reference, valid_name
 from nanopnp.io.results import (
     ComparisonNode,
+    Cut,
     DataNode,
+    GlobalGroup,
+    LineGroup,
     MapGroup,
+    MapLayers,
     MapView,
+    PlotGroup,
     ResultsFile,
     ResultsFormatError,
     RunNode,
@@ -28,16 +35,21 @@ from nanopnp.io.results import (
     read_results,
     write_results,
 )
-from nanopnp.io.runs import held_record
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
+from nanopnp.physics.registry import declaration
 from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
-from nanopnp.sweep.collect import read_members
+from nanopnp.post.fields import field_values
+from nanopnp.post.outputs import OUTPUTS, provided
+from nanopnp.sweep.collect import SweepCollectionError, read_members
 from nanopnp.sweep.plan import PLAN_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
-__all__ = ["ProjectResults", "ResultsProblem"]
+    from nanopnp.post.fields import SolutionFields
+
+__all__ = ["SHOWN", "ProjectResults", "ResultsProblem"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -48,6 +60,16 @@ _VIEWS: dict[str, tuple[MapView, bool]] = {
     "mesh": ("mirrored", True),
 }
 """A comparison's view as a map group's view, and whether the mesh is drawn over it."""
+
+SHOWN = "shown"
+"""The id of the run entry Analysis shows: a project's defaults follow the newest run's study."""
+
+_BIAS = "boundary_conditions.bias_V"
+
+_RECORDED = ("current_A", "conductance_S", "transport_number", "currents_A", "bias_V")
+"""The record keys the defaults show, in their order, where a run records them."""
+
+_KEPT_SCALES = 64
 
 
 @dataclass(frozen=True)
@@ -60,6 +82,10 @@ class ResultsProblem:
 
 class ProjectResults:
     """A project's results file: what the tree of results shows, kept beside the project file."""
+
+    # Shared by every project of the process: a scale is read once per set of solves.
+    _scales: ClassVar[dict[tuple[tuple[str, ...], str], tuple[float, float]]] = {}
+    _lock: ClassVar[threading.Lock] = threading.Lock()
 
     def __init__(self, folder: ProjectFolder, runs: ProjectRuns) -> None:
         """Keep the results of the project in ``folder``, its runs found by ``runs``."""
@@ -98,7 +124,8 @@ class ProjectResults:
         if not files:
             return
         results = read_results(self._folder.root) or ResultsFile()
-        data, groups = list(results.data), list(results.plot_groups)
+        data: list[DataNode] = list(results.data)
+        groups: list[PlotGroup] = list(results.plot_groups)
         moved: list[Path] = []
         for path in files:
             try:
@@ -111,7 +138,7 @@ class ProjectResults:
                 taken = _taken(data, groups, path.stem, comparison)
                 if taken is not None:
                     # A comparison the results file refuses stays an item, not a refused file.
-                    ResultsFile(data=[*data, taken[0]], plot_groups=[*groups, taken[1]])
+                    _extended(results, [*data, taken[0]], [*groups, taken[1]])
             except ValidationError:
                 continue
             if taken is not None:
@@ -169,6 +196,193 @@ class ProjectResults:
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
 
+    def _folder_of(self, run: str | Path) -> Path:
+        return Path(run) if Path(run).is_absolute() else self._folder.root / run
+
+    def fields(self, run: str | Path) -> SolutionFields:
+        """Return a run's fields, writing its fields file first where it is not written.
+
+        The solve is read from the project's store first, then from the store the run's record
+        names: a project moved or copied keeps its store under its new folder.
+
+        Parameters
+        ----------
+        run
+            The run's folder, absolute or relative to the project.
+
+        Raises
+        ------
+        MissingFileError
+            The run's folder holds no record, or neither store holds its solve.
+        """
+        data = RunData.open(self._folder_of(run))
+        found = data.fields()
+        if found is not None:
+            return found
+        try:
+            data.write_fields(store=self._folder.store())
+        except UnknownNameError:
+            try:
+                data.write_fields()
+            except UnknownNameError:
+                raise MissingFileError(
+                    f"The run {data.directory.name}'s solve is in neither the project's store nor "
+                    "the one its record names. Solve it again.",
+                    file=str(data.directory),
+                ) from None
+        found = data.fields()
+        if found is None:
+            raise MissingFileError(
+                f"The run {data.directory.name}'s fields file does not read back. Solve it again.",
+                file=str(data.directory),
+            )
+        return found
+
+    def scale_of(self, entry: str, quantity: str) -> tuple[float, float]:
+        """Return the lowest and highest nodal value of a quantity over an entry's runs, in SI.
+
+        A map over a sweep draws each of its points on this one scale. It is kept by the runs'
+        solve hashes, so a run solved again is read again.
+
+        Raises
+        ------
+        ProjectError
+            If the entry reads no run, or the quantity is nowhere finite over its runs.
+        MissingFileError
+            What :meth:`fields` raises.
+        UnknownNameError
+            A run holds no field of that name.
+        """
+        import numpy as np
+
+        runs = self.runs_of(entry)
+        if not runs:
+            raise ProjectError(f"The entry {entry} reads no run yet. Run its study first.")
+        solves = []
+        for run in runs:
+            named = RunData.open(run).record.artefacts.get("solve")
+            solves.append("" if named is None else named.hash)
+        key = (tuple(solves), quantity)
+        with self._lock:
+            held = self._scales.get(key)
+        if held is not None:
+            return held
+        lows, highs = [], []
+        for run in runs:
+            values = field_values(self.fields(run), quantity)[2]
+            if np.isfinite(values).any():
+                lows.append(float(np.nanmin(values)))
+                highs.append(float(np.nanmax(values)))
+        if not lows:
+            raise ProjectError(f"{quantity} is nowhere finite over the runs of {entry}.")
+        found = (min(lows), max(highs))
+        with self._lock:
+            self._scales[key] = found
+            while len(self._scales) > _KEPT_SCALES:
+                self._scales.pop(next(iter(self._scales)))
+        return found
+
+    def defaults(self) -> bool:
+        """Write the tree's defaults once a run reached its quantities; return whether it wrote.
+
+        The defaults follow the newest run's study and what its model declares: the run entry
+        :data:`SHOWN`, an entry per sweep of the study, a map of the potential, of each ion's
+        concentration where the model solves transport and of the flow with its arrows where it
+        solves flow, the cut on the axis and its line, the current against the bias over the
+        sweeps that vary it, and the record keys the run holds of the current, the conductance,
+        the transport number, each ion's current and the bias. Each id the file holds is kept,
+        and once written the file says so, so a second call writes nothing.
+
+        Raises
+        ------
+        ProjectError
+            If the file held is not one this release reads.
+        """
+        results = self.read()
+        if results.defaults_written:
+            return False
+        newest = self._newest()
+        if newest is None:
+            return False
+        study, run = newest
+        try:
+            fields = self.fields(run)
+        except NanopnpError:
+            return False
+        data: list[DataNode] = list(results.data)
+        held = {node.id for node in data}
+
+        def add(node: DataNode) -> None:
+            if node.id not in held:
+                data.append(node)
+                held.add(node.id)
+
+        add(RunNode(id=SHOWN, study=study))
+        sweeps = []
+        for folder in self._runs.sweeps(study):
+            if valid_name(folder.name):
+                add(
+                    SweepNode(
+                        id=folder.name, sweep=folder.relative_to(self._folder.root).as_posix()
+                    )
+                )
+                sweeps.append(folder)
+        groups: list[PlotGroup] = list(results.plot_groups)
+        for group in _default_groups(fields, self._biased(data, sweeps)):
+            if all(held_group.id != group.id for held_group in groups):
+                groups.append(group)
+        cuts = list(results.cuts)
+        if all(cut.id != "axis" for cut in cuts):
+            cuts.append(Cut(id="axis", axis="r", at_nm=0.0))
+        record = RunData.open(run).record
+        quantities = list(results.quantities)
+        quantities += [
+            key for key in _RECORDED if key in record.quantities and key not in quantities
+        ]
+        self.write(
+            _extended(
+                results.model_copy(
+                    update={"cuts": cuts, "quantities": quantities, "defaults_written": True}
+                ),
+                data,
+                groups,
+            )
+        )
+        return True
+
+    def _newest(self) -> tuple[str, Path] | None:
+        # The study whose newest run that reached its quantities is the newest of all.
+        found: list[tuple[float, str, Path]] = []
+        for study in self._folder.names("study"):
+            run = next((run for run in self._runs.newest_first(study) if _quantified(run)), None)
+            if run is not None:
+                found.append((_written(run), study, run))
+        if not found:
+            return None
+        _, study, run = max(found, key=lambda one: one[0])
+        return study, run
+
+    def _biased(self, data: list[DataNode], sweeps: list[Path]) -> list[str]:
+        # The ids of the sweep entries whose points vary the bias.
+        ids = {node.sweep: node.id for node in data if isinstance(node, SweepNode)}
+        found = []
+        for folder in sweeps:
+            try:
+                members = read_members(folder)
+            except SweepCollectionError:
+                continue
+            # Assigned, or recorded where a variable the bias reads is swept.
+            assigned = {repr(member.assignments.get(_BIAS)) for member in members}
+            recorded = {
+                repr(member.quantities.get("bias_V"))
+                for member in members
+                if member.quantities is not None
+            }
+            relative = folder.relative_to(self._folder.root).as_posix()
+            if max(len(assigned), len(recorded)) > 1 and relative in ids:
+                found.append(ids[relative])
+        return found
+
     def set_definition(self, name: str, variable: Variable | None) -> Path:
         """Set one of the user's definitions, checked as written with no run; None removes it.
 
@@ -216,9 +430,9 @@ class ProjectResults:
             If the results file is not one this release reads, or the run refuses its own fields
             under ``names``.
         """
-        folder = Path(run) if Path(run).is_absolute() else self._folder.root / run
+        folder = self._folder_of(run)
         data = RunData.open(folder)
-        data.fields(write=True)
+        self.fields(folder)
         own = self.read().definitions.own
         try:
             data.definitions({}, names=names)
@@ -265,9 +479,7 @@ class ProjectResults:
                 raise ProjectError(
                     said or f"{name} is no definition of the run {run.name}. Define it first."
                 )
-            fields = RunData.open(run).fields()
-            if fields is None:
-                raise ProjectError(f"The run {run.name} holds no fields. Run its study again.")
+            fields = self.fields(run)
             found.append(definitions.at(name, fields.locate(r_nm, z_nm)))
         return tuple(found)
 
@@ -352,8 +564,20 @@ class ProjectResults:
         return self._runs_of(results, node.of)
 
 
+def _extended(results: ResultsFile, data: list[DataNode], groups: list[PlotGroup]) -> ResultsFile:
+    # The whole file with its two lists replaced, checked as a file read is: its probes and cuts
+    # are what its line and point groups name.
+    return ResultsFile.model_validate(
+        {
+            **results.model_dump(by_alias=True),
+            "data": [node.model_dump() for node in data],
+            "plot_groups": [group.model_dump() for group in groups],
+        }
+    )
+
+
 def _taken(
-    data: list[DataNode], groups: list[MapGroup], stem: str, comparison: ComparisonFile
+    data: list[DataNode], groups: list[PlotGroup], stem: str, comparison: ComparisonFile
 ) -> tuple[ComparisonNode, MapGroup] | None:
     # The entry and group a comparison becomes, under the first id free in both lists; None where
     # an id already holds the two, equal.
@@ -378,6 +602,35 @@ def _taken(
         if name not in held_data and name not in held_groups:
             return node, group
         count += 1
+
+
+def _default_groups(fields: SolutionFields, biased: list[str]) -> list[PlotGroup]:
+    # A map of each field the run's model declares, the line along the axis, and the current
+    # against the bias where a sweep varies it.
+    offered = [OUTPUTS.get(name).needs for name in provided(declaration(fields.model))]
+    groups: list[PlotGroup] = [MapGroup(id="potential", data=SHOWN, quantity="potential")]
+    if any("transport" in needs for needs in offered):
+        groups += [MapGroup(id=_id_of(key), data=SHOWN, quantity=key) for key in fields.bulk_mol_m3]
+    if any("flow" in needs for needs in offered) and "u_m_s" in fields.fluid[2]:
+        groups.append(
+            MapGroup(id="u_z", data=SHOWN, quantity="u_z", layers=MapLayers(arrows="u_m_s"))
+        )
+    groups.append(LineGroup(id="axial", data=SHOWN, cut="axis"))
+    if biased:
+        groups.append(GlobalGroup(id="current-bias", data=biased))
+    return groups
+
+
+def _id_of(key: str) -> str:
+    # A quantity's key as an id: each character a name cannot hold made '-'.
+    return re.sub(r"[^A-Za-z0-9._-]", "-", key)[:64]
+
+
+def _written(run: Path) -> float:
+    try:
+        return (run / RUN_RECORD_FILENAME).stat().st_mtime
+    except OSError:
+        return 0.0
 
 
 def _quantified(run: Path) -> bool:

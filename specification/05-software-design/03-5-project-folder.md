@@ -74,8 +74,14 @@ WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `k
 `sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
 value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`
-(record keys in the order shown) and `plot_groups` (a map group: its `data`, `quantity`, `view`, `colour_map`,
-`range` and `mesh`). An id matches the item names' pattern and is used once in its list; a folder is relative to the
+(record keys in the order shown), `plot_groups` and `defaults_written`, false until the defaults below are written.
+A plot group is a `map` (its `data`, `quantity`, `view`, `colour_map`, `range`, `mesh`, `layers`, each of `surface`,
+`contours` and `outline` on and `arrows` a vector's key or none, and `scale`, `linear`, `log` or `symlog`), a `line`
+(its `data`, a `cut` and its `quantities`), a `point` (a sweep entry's points as its `data`, a `quantity` and the
+`probes` read) or a `global` (sweep and run entries as its `data`, and record keys as its `quantities`); each key
+added since the file's first release has a default, and a file holding none of them reads as it did. A group
+naming an entry, a cut or a probe the file lacks, a `point` group over no sweep and a `global` one over an entry
+that is neither a run nor a sweep are refused (WP8.12). An id matches the item names' pattern and is used once in its list; a folder is relative to the
 project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side` or `difference`) and on no
 other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
 `side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
@@ -87,7 +93,17 @@ with no run before writing it, and refuses `r`, `z` and `F`, which every run tak
 `Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
 sweep and each run entry naming a study the project does not index, and none for a run entry following a study not
 yet run, which reads no run until it is run. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
-on a definition over a solved run). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
+on a definition over a solved run). `fields(run)` gives a run's fields, writing its fields file where it is not written from the
+project's store and else from the store its record names, so a moved project reads its own; `definitions` and
+`values` read through it. `scale_of(entry, quantity)` gives the lowest and highest nodal value over an entry's runs
+in SI, the one scale a map over a sweep keeps at each point. `defaults()` writes the tree's defaults once, where a
+run reached its quantities and `defaults_written` is false, from the newest such run's study and what its model
+declares (`post.outputs.provided`): the run entry `shown` following that study, an entry per sweep of it, a map of
+the potential, of each ion's concentration where an output needing transport is offered and of `u_z` with the
+arrows of `u_m_s` where one needing flow is, the cut `axis` and its line `axial`, the `global` group `current-bias`
+over the sweeps whose points vary the bias, and those of `current_A`, `conductance_S`, `transport_number`,
+`currents_A` and `bias_V` the run records; it keeps each id the file holds. `api.results.differences` lists each
+path at which two runs' recorded cases differ, with each run's value. An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come

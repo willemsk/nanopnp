@@ -51,6 +51,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.post.fields import SolutionFields
 
 __all__ = [
+    "ARROWS_ACROSS",
     "CLIP_PERCENTILE",
     "CUTLINE_POINTS",
     "DISPLAY",
@@ -66,6 +67,7 @@ __all__ = [
     "SCALE_TICKS",
     "SICN_FLOOR",
     "SYMLOG_SHARE",
+    "Arrows",
     "ChargeVolumes",
     "ColourScale",
     "CorrectionCurves",
@@ -81,6 +83,8 @@ __all__ = [
     "ResidueAtoms",
     "ResidueCharges",
     "ResidueCopies",
+    "Revolved",
+    "RevolvedSurface",
     "ScaleKind",
     "StoredGrid",
     "SweepCurves",
@@ -101,6 +105,7 @@ __all__ = [
     "correction_curves",
     "density_section",
     "element_sizes_m",
+    "field_arrows",
     "field_menu",
     "field_values",
     "fields_lumen_nm",
@@ -119,6 +124,7 @@ __all__ = [
     "region_edges",
     "region_faces",
     "residue_key",
+    "revolved",
     "sampled",
     "structure_atoms",
     "subdivided",
@@ -1614,6 +1620,131 @@ def fluid_outline_nm(fields: SolutionFields) -> np.ndarray:
     on_axis = (np.abs(ends[:, 0, 0]) <= tolerance) & (np.abs(ends[:, 1, 0]) <= tolerance)
     segments: np.ndarray = ends[~on_axis].reshape(-1, 4)
     return segments
+
+
+ARROWS_ACROSS = 24
+"""The arrows a map draws along its window's shorter side."""
+
+
+@dataclass(frozen=True)
+class Arrows:
+    """A vector field read at the centres of square cells over a window.
+
+    Parameters
+    ----------
+    r_nm, z_nm
+        Each arrow's point.
+    v_r, v_z
+        The vector's two components there, in SI.
+    """
+
+    r_nm: np.ndarray
+    z_nm: np.ndarray
+    v_r: np.ndarray
+    v_z: np.ndarray
+
+
+def field_arrows(
+    fields: SolutionFields,
+    vector: str,
+    window_nm: tuple[float, float, float, float],
+    across: int = ARROWS_ACROSS,
+) -> Arrows:
+    """Return a vector field at the centres of square cells over ``(r0, r1, z0, z1)`` in nm.
+
+    ``across`` cells span the window's shorter side, and the grid is centred on the longer one.
+    Each component is the located read of the field at the point; a point where either reads
+    NaN, outside the set the field is solved on, gives no arrow.
+    """
+    import numpy as np
+
+    r0, r1, z0, z1 = window_nm
+    side = min(r1 - r0, z1 - z0) / across
+    counts = [max(1, int(np.floor(span / side + 1e-9))) for span in (r1 - r0, z1 - z0)]
+    centres = [
+        low + 0.5 * (span - count * side) + side * (np.arange(count) + 0.5)
+        for low, span, count in ((r0, r1 - r0, counts[0]), (z0, z1 - z0, counts[1]))
+    ]
+    r_nm, z_nm = (grid.ravel() for grid in np.meshgrid(*centres, indexing="xy"))
+    located = fields.locate(r_nm, z_nm)
+    v_r, v_z = located.read(vector, 0), located.read(vector, 1)
+    kept = np.isfinite(v_r) & np.isfinite(v_z)
+    return Arrows(r_nm[kept], z_nm[kept], v_r[kept], v_z[kept])
+
+
+@dataclass(frozen=True)
+class RevolvedSurface:
+    """Triangles in 3D, in nm, with a value at each point or none."""
+
+    points: np.ndarray
+    triangles: np.ndarray
+    values: np.ndarray | None
+
+
+@dataclass(frozen=True)
+class Revolved:
+    """A map revolved about the axis: its two cut faces, and the fluid's boundary swept between.
+
+    Parameters
+    ----------
+    faces
+        The map's nodes at 0° and at the sweep's end, with its triangles and values.
+    shell
+        The outline swept through the angle in bands, with no value.
+    """
+
+    faces: RevolvedSurface
+    shell: RevolvedSurface
+
+
+def revolved(
+    points_nm: np.ndarray,
+    triangles: np.ndarray,
+    values: np.ndarray,
+    outline_nm: np.ndarray,
+    sweep_deg: float = 270.0,
+    steps: int = 48,
+) -> Revolved:
+    """Return a map, ``(r, z)`` nodes in nm with its triangles, revolved about the axis.
+
+    A point ``(r, z)`` at the angle θ is ``(r cos θ, r sin θ, z)``. The faces hold the map at 0°
+    and at ``sweep_deg``; the shell sweeps each outline segment, a row ``(r0, z0, r1, z1)``,
+    through ``sweep_deg`` in ``steps`` bands of two triangles each.
+    """
+    import numpy as np
+
+    points = np.asarray(points_nm, dtype=np.float64)[:, :2]
+    cells = np.asarray(triangles, dtype=np.int64)
+    angle = np.deg2rad(sweep_deg)
+
+    def turned(r: np.ndarray, z: np.ndarray, theta: np.ndarray) -> np.ndarray:
+        r, z, theta = np.broadcast_arrays(r, z, theta)
+        return np.stack([r * np.cos(theta), r * np.sin(theta), z], axis=-1)
+
+    count = len(points)
+    faces = RevolvedSurface(
+        np.concatenate(
+            [
+                turned(points[:, 0], points[:, 1], np.zeros(count)),
+                turned(points[:, 0], points[:, 1], np.full(count, angle)),
+            ]
+        ),
+        np.concatenate([cells, cells + count]),
+        np.concatenate([np.asarray(values, dtype=np.float64)] * 2),
+    )
+    segments = np.asarray(outline_nm, dtype=np.float64).reshape(-1, 4)
+    ends = segments.reshape(-1, 2, 2)  # (segment, end, (r, z))
+    thetas = angle * np.arange(steps + 1) / steps
+    # (segment, step, end, xyz): each index is ((segment * (steps + 1)) + step) * 2 + end.
+    rings = turned(ends[:, None, :, 0], ends[:, None, :, 1], thetas[None, :, None])
+    index = np.arange(len(ends) * (steps + 1) * 2).reshape(len(ends), steps + 1, 2)
+    a, b = index[:, :-1, 0], index[:, :-1, 1]
+    c, d = index[:, 1:, 1], index[:, 1:, 0]
+    bands = np.concatenate(
+        [np.stack([a, b, c], axis=-1).reshape(-1, 3), np.stack([a, c, d], axis=-1).reshape(-1, 3)]
+    )
+    shell = RevolvedSurface(rings.reshape(-1, 3), bands, None)
+    return Revolved(faces, shell)
 
 
 def fields_lumen_nm(fields: SolutionFields) -> tuple[float, float]:

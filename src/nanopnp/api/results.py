@@ -27,7 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.store import Store
 
-__all__ = ["RunData"]
+__all__ = ["RunData", "differences"]
 
 
 def _densities_held(fields: SolutionFields) -> bool:
@@ -296,3 +296,37 @@ class RunData:
             variables=self.variables(),
             names=self.names() if names is None else names,
         )
+
+
+def _flat(value: object, path: str, into: dict[str, object]) -> None:
+    if isinstance(value, Mapping) and value:
+        for key, inner in value.items():
+            _flat(inner, f"{path}.{key}" if path else str(key), into)
+    else:
+        into[path] = value
+
+
+def differences(first: RunData, second: RunData) -> tuple[tuple[str, object, object], ...]:
+    """Return ``(path, first's, second's)`` for each path at which two runs' cases differ, sorted.
+
+    Each case is the one its run's folder records, as the run read it; a path one case holds and
+    the other does not gives None for the other. A list is one value.
+
+    Raises
+    ------
+    MissingFileError
+        A run's folder holds no case file.
+    CaseValidationError
+        A case file is not one this version reads.
+    """
+    held: list[dict[str, object]] = []
+    for run in (first, second):
+        found: dict[str, object] = {}
+        _flat(run._case().model_dump(mode="json", by_alias=True), "", found)
+        held.append(found)
+    one, two = held
+    return tuple(
+        (path, one.get(path), two.get(path))
+        for path in sorted(one.keys() | two.keys())
+        if one.get(path) != two.get(path)
+    )

@@ -24,8 +24,14 @@ __all__ = [
     "Cut",
     "DataNode",
     "FileDefinitions",
+    "GlobalGroup",
+    "LineGroup",
     "MapGroup",
+    "MapLayers",
+    "MapScaleKind",
     "MapView",
+    "PlotGroup",
+    "PointGroup",
     "Probe",
     "ResultsFile",
     "ResultsFormatError",
@@ -143,6 +149,23 @@ class Cut(_Strict):
 
 MapView = Literal["mirrored", "side_by_side", "difference"]
 
+MapScaleKind = Literal["linear", "log", "symlog"]
+
+
+class MapLayers(_Strict):
+    """What a map draws over its data: each layer on or off, and the vector its arrows show.
+
+    Parameters
+    ----------
+    arrows
+        A vector field's key, such as ``u_m_s``, drawn as arrows; None draws none.
+    """
+
+    surface: bool = True
+    contours: bool = True
+    outline: bool = True
+    arrows: str | None = None
+
 
 class MapGroup(_Strict):
     """A map of one quantity over a data entry, and how it is drawn.
@@ -159,6 +182,10 @@ class MapGroup(_Strict):
         The colour scale's fixed ``(low, high)`` in SI; None spans the values drawn.
     mesh
         Whether the mesh is drawn over the map.
+    layers
+        The surface, contours, outline and arrows drawn.
+    scale
+        How the colours are spread over the range: ``linear``, ``log`` or ``symlog``.
     """
 
     id: _Id
@@ -170,6 +197,8 @@ class MapGroup(_Strict):
     colour_map: str | None = None
     range: tuple[FiniteFloat, FiniteFloat] | None = None
     mesh: bool = False
+    layers: MapLayers = Field(default_factory=MapLayers)
+    scale: MapScaleKind = "linear"
 
     @model_validator(mode="after")
     def _ordered(self) -> MapGroup:
@@ -177,6 +206,61 @@ class MapGroup(_Strict):
             low, high = self.range
             raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
         return self
+
+
+class LineGroup(_Strict):
+    """Quantities along a cut over a data entry.
+
+    Parameters
+    ----------
+    cut
+        The id of the cut sampled.
+    """
+
+    id: _Id
+    kind: Literal["line"] = "line"
+    label: str | None = None
+    data: _Id
+    cut: _Id
+    quantities: list[str] = Field(default_factory=lambda: ["potential"])
+
+
+class PointGroup(_Strict):
+    """A quantity at probes over each point of a sweep entry.
+
+    Parameters
+    ----------
+    probes
+        The ids of the probes read.
+    """
+
+    id: _Id
+    kind: Literal["point"] = "point"
+    label: str | None = None
+    data: _Id
+    quantity: str = "potential"
+    probes: list[_Id] = Field(default_factory=list)
+
+
+class GlobalGroup(_Strict):
+    """Recorded quantities over sweep and run entries, against the swept value.
+
+    Parameters
+    ----------
+    data
+        The ids of the sweep and run entries drawn.
+    quantities
+        The record keys drawn.
+    """
+
+    id: _Id
+    kind: Literal["global"] = "global"
+    label: str | None = None
+    data: list[_Id] = Field(default_factory=list)
+    quantities: list[str] = Field(default_factory=lambda: ["current_A"])
+
+
+PlotGroup = Annotated[MapGroup | LineGroup | PointGroup | GlobalGroup, Field(discriminator="kind")]
 
 
 class ResultsFile(_Strict):
@@ -188,7 +272,8 @@ class ResultsFile(_Strict):
     probes: list[Probe] = Field(default_factory=list)
     cuts: list[Cut] = Field(default_factory=list)
     quantities: list[str] = Field(default_factory=list)
-    plot_groups: list[MapGroup] = Field(default_factory=list)
+    plot_groups: list[PlotGroup] = Field(default_factory=list)
+    defaults_written: bool = False
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     @model_validator(mode="after")
@@ -210,23 +295,53 @@ class ResultsFile(_Strict):
                 raise ValueError(
                     f"The revolution {node.id} turns {node.of}, which is no run entry."
                 )
+        probes = {probe.id for probe in self.probes}
+        cuts = {cut.id for cut in self.cuts}
         for group in self.plot_groups:
-            drawn = nodes.get(group.data)
-            if drawn is None:
-                raise ValueError(
-                    f"The plot group {group.id} draws {group.data}, which is no entry."
-                )
-            compared = isinstance(drawn, ComparisonNode)
-            if compared and group.view is None:
-                raise ValueError(
-                    f"The plot group {group.id} draws two runs compared. Set its view: "
-                    "mirrored, side_by_side or difference."
-                )
-            if not compared and group.view is not None:
-                raise ValueError(
-                    f"The plot group {group.id} draws no comparison. Its view must be null."
-                )
+            _check_group(group, nodes, probes, cuts)
         return self
+
+
+def _check_group(
+    group: MapGroup | LineGroup | PointGroup | GlobalGroup,
+    nodes: Mapping[str, RunNode | SweepNode | ComparisonNode | RevolutionNode],
+    probes: set[str],
+    cuts: set[str],
+) -> None:
+    if isinstance(group, GlobalGroup):
+        for entry in group.data:
+            if not isinstance(nodes.get(entry), RunNode | SweepNode):
+                raise ValueError(
+                    f"The plot group {group.id} draws {entry}, which is no run or sweep entry."
+                )
+        return
+    drawn = nodes.get(group.data)
+    if drawn is None:
+        raise ValueError(f"The plot group {group.id} draws {group.data}, which is no entry.")
+    if isinstance(group, LineGroup) and group.cut not in cuts:
+        raise ValueError(f"The plot group {group.id} reads {group.cut}, which is no cut.")
+    if isinstance(group, PointGroup):
+        if not isinstance(drawn, SweepNode):
+            raise ValueError(
+                f"The plot group {group.id} reads each point of {group.data}, which is "
+                "no sweep entry."
+            )
+        lost = [probe for probe in group.probes if probe not in probes]
+        if lost:
+            named = " and ".join(lost)
+            raise ValueError(
+                f"The plot group {group.id} reads the probe {named}, which the file lacks."
+            )
+    if not isinstance(group, MapGroup):
+        return
+    compared = isinstance(drawn, ComparisonNode)
+    if compared and group.view is None:
+        raise ValueError(
+            f"The plot group {group.id} draws two runs compared. Set its view: "
+            "mirrored, side_by_side or difference."
+        )
+    if not compared and group.view is not None:
+        raise ValueError(f"The plot group {group.id} draws no comparison. Its view must be null.")
 
 
 def _unique(branch: str, ids: Iterable[str]) -> None:

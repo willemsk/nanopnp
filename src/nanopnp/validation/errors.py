@@ -177,6 +177,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "caller value reaches",
     "io/results.py:_unique: ValueError": _RESULTS_HELPER,
     "io/results.py:_relative: ValueError": _RESULTS_HELPER,
+    "io/results.py:_check_group: ValueError": _RESULTS_HELPER,
     "gui/convergence.py:step: ValueError": "a Newton step reported before any rung, a "
     "programmer's wrong call order of the solve hook, which no case or caller value is refused "
     "for",

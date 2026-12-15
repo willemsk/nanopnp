@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -10,14 +11,19 @@ import pytest
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.api.results import RunData
+from nanopnp.api.results import RunData, differences
+from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.project import read_project
 from nanopnp.io.results import (
     RESULTS_FILENAME,
     ComparisonNode,
     Cut,
     FileDefinitions,
+    GlobalGroup,
+    LineGroup,
     MapGroup,
+    MapLayers,
+    PointGroup,
     Probe,
     ResultsFile,
     RevolutionNode,
@@ -27,6 +33,7 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.variables import Variable
+from nanopnp.post.fields import FIELDS_FILENAME
 
 
 @dataclass(frozen=True)
@@ -271,3 +278,201 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
     with pytest.raises(ProjectError, match=r"v0\.1"):
         reopened.results.read()
     assert (target.read_bytes(), waiting.read_bytes()) == held
+
+
+def _with_groups(study: str, first: str, second: str) -> ResultsFile:
+    held = _every_kind(study, first, second)
+    return held.model_copy(
+        update={
+            "data": [*held.data, SweepNode(id="points", sweep="sweeps/points")],
+            "probes": [*held.probes, Probe(id="p2", r_nm=1.0, z_nm=-2.0)],
+            "plot_groups": [
+                *held.plot_groups,
+                MapGroup(
+                    id="flow",
+                    data="shown",
+                    quantity="u_z",
+                    layers=MapLayers(contours=False, arrows="u_m_s"),
+                    scale="symlog",
+                ),
+                LineGroup(id="axial", data="tube-bias", cut="c1", quantities=["potential", "p_Pa"]),
+                PointGroup(id="at-p", data="points", quantity="c_Na+_mol_m3", probes=["p1", "p2"]),
+                GlobalGroup(id="iv", data=["points", "shown"], quantities=["current_A"]),
+            ],
+            "defaults_written": True,
+        }
+    )
+
+
+def test_ver112_a_each_kind_of_plot_group_reads_back_as_written_and_an_old_file_as_it_did(
+    tmp_path: Path,
+) -> None:
+    # A layer, a scale or a group's kind dropped at the write would draw another plot than the
+    # one saved, with no error.
+    written = ResultsFile.model_validate(
+        _with_groups("s", "runs/s/aaaa", "runs/s/bbbb").model_dump(by_alias=True)
+    )
+    target = write_results(tmp_path, written)
+    first = target.read_bytes()
+    found = read_results(tmp_path)
+    assert found == written
+    assert [group.kind for group in found.plot_groups] == ["map", "map", "line", "point", "global"]
+    write_results(tmp_path, found)
+    assert target.read_bytes() == first
+
+    old = tmp_path / "old"
+    old.mkdir()
+    (old / RESULTS_FILENAME).write_text(
+        "schema: nanopnp/results/v0.9\n"
+        "data:\n- {id: shown, kind: run, study: s}\n"
+        "plot_groups:\n- {id: m, kind: map, data: shown, quantity: potential, mesh: true}\n",
+        encoding="utf-8",
+    )
+    held = read_results(old)
+    assert held is not None
+    [group] = held.plot_groups
+    assert isinstance(group, MapGroup)
+    assert group.layers == MapLayers() and group.scale == "linear" and group.mesh
+    assert not held.defaults_written
+
+
+@pytest.mark.parametrize(
+    "group",
+    [
+        "{id: g, kind: line, data: shown, cut: lost}",
+        "{id: g, kind: line, data: lost, cut: c1}",
+        "{id: g, kind: point, data: shown, probes: [p1]}",
+        "{id: g, kind: point, data: points, probes: [lost]}",
+        "{id: g, kind: global, data: [points, lost]}",
+        "{id: g, kind: map, data: lost}",
+    ],
+)
+def test_ver112_a_a_group_naming_what_the_file_lacks_is_refused_and_the_file_kept(
+    group: str, tmp_path: Path
+) -> None:
+    # A group over a lost cut, probe or entry would draw nothing, or a sweep's plot over one run.
+    project = Project.create(tmp_path / "project")
+    target = project.root / RESULTS_FILENAME
+    target.write_text(
+        "schema: nanopnp/results/v0.9\n"
+        "data:\n- {id: shown, kind: run, study: s}\n- {id: points, kind: sweep, sweep: sweeps/a}\n"
+        "probes:\n- {id: p1, r_nm: 0.0, z_nm: 0.0}\ncuts:\n- {id: c1, axis: r, at_nm: 0.0}\n"
+        f"plot_groups:\n- {group}\n",
+        encoding="utf-8",
+    )
+    held = target.read_bytes()
+    with pytest.raises(ProjectError, match=r"plot_groups|lost|sweep"):
+        project.results.read()
+    with pytest.raises(ProjectError):
+        project.results.write(ResultsFile())
+    assert target.read_bytes() == held
+
+
+def test_ver112_a_a_comparison_moves_into_a_file_holding_a_line_group_over_its_cut(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    # The move checked the two lists alone: a line group's cut was missing from that check, so
+    # every waiting comparison stayed an item for good.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    copy.results.write(
+        ResultsFile(
+            data=[RunNode(id="shown", study=solved.study)],
+            cuts=[Cut(id="c1", axis="z", at_nm=0.0)],
+            plot_groups=[LineGroup(id="radial", data="shown", cut="c1")],
+        )
+    )
+    first, second = copy.runs.of(solved.study)
+    copy.runs.new_comparison("waiting", first, second)
+    results = Project.open(copy.root).results.read()
+    assert {node.id for node in results.data} == {"shown", "waiting"}
+    assert {group.id for group in results.plot_groups} == {"radial", "waiting"}
+    assert not (copy.root / "comparisons").exists()
+
+
+def test_ver112_b_the_defaults_are_written_once_by_what_the_model_declares(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    # Defaults written at each read would put back a group the user deleted; ones not keyed by
+    # the model would map a flow a model without flow never solved.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    copy.results.write(
+        ResultsFile(
+            data=[RunNode(id="shown", study=solved.study, run=solved.relative(solved.first))],
+            plot_groups=[MapGroup(id="potential", data="shown", quantity="c_Cl-_mol_m3")],
+        )
+    )
+    assert copy.results.defaults()
+    results = copy.results.read()
+    assert results.defaults_written
+    [shown] = results.data
+    assert shown == RunNode(id="shown", study=solved.study, run=solved.relative(solved.first))
+    groups = {group.id: group for group in results.plot_groups}
+    # The id the file held keeps its own group.
+    assert isinstance(groups["potential"], MapGroup)
+    assert groups["potential"].quantity == "c_Cl-_mol_m3"
+    fields = RunData.open(solved.second).fields(write=True)
+    assert fields is not None
+    ions = {key.replace("+", "-"): key for key in fields.bulk_mol_m3}
+    for name, key in ions.items():
+        group = groups[name]
+        assert isinstance(group, MapGroup) and group.quantity == key and group.data == "shown"
+    # The case solves flow, so its velocity is mapped with its arrows.
+    assert "u_m_s" in fields.fluid[2]
+    flow = groups["u_z"]
+    assert isinstance(flow, MapGroup) and flow.layers.arrows == "u_m_s"
+    assert groups["axial"] == LineGroup(id="axial", data="shown", cut="axis")
+    assert results.cuts == [Cut(id="axis", axis="r", at_nm=0.0)]
+    assert "current-bias" not in groups  # no sweep varies the bias
+    record = RunData.open(solved.second).record
+    assert results.quantities == [
+        key
+        for key in ("current_A", "conductance_S", "transport_number", "currents_A", "bias_V")
+        if key in record.quantities
+    ]
+    assert "current_A" in results.quantities
+
+    held = (copy.root / RESULTS_FILENAME).read_bytes()
+    assert not copy.results.defaults()
+    copy.results.read()
+    assert (copy.root / RESULTS_FILENAME).read_bytes() == held
+
+
+def test_ver112_e_a_moved_project_reads_its_runs_fields_from_its_own_store(
+    tmp_path: Path, cylindrical_pore_case: Path
+) -> None:
+    # The record names the store it was written into; a moved project's run would say its solve
+    # was removed, and no definition could be evaluated over it. The mesh is linked where it lies:
+    # a run's case names its inputs by their absolute paths, which a move of a copied one breaks.
+    project = Project.create(tmp_path / "built")
+    study = project.import_case(Case.load(cylindrical_pore_case), link=True)
+    run = project.session().run(project.studies.case(study)).directory
+    relative = run.relative_to(project.root)
+    (run / FIELDS_FILENAME).unlink(missing_ok=True)
+    moved = Path(shutil.move(project.root, tmp_path / "moved"))
+    reopened = Project.open(moved)
+    data = RunData.open(moved / relative)
+    with pytest.raises(UnknownNameError):
+        data.write_fields()
+
+    fields = reopened.results.fields(relative)
+    assert (moved / relative / FIELDS_FILENAME).is_file()
+    assert fields.model == RunData.open(moved / relative).fields().model  # type: ignore[union-attr]
+    reopened.results.write(
+        ResultsFile(data=[RunNode(id="shown", study=study, run=relative.as_posix())])
+    )
+    reopened.results.set_definition("bowl", Variable(expression="2*r + z", unit="nm"))
+    r, z = np.array([0.0, 0.5, 1.0]), np.array([0.0, 1.0, -3.0])
+    [bowl] = reopened.results.values("shown", "bowl", r, z)
+    np.testing.assert_allclose(bowl, 2 * r + z, rtol=1e-12, atol=0.0)
+
+
+def test_ver112_e_two_runs_differing_in_their_bias_alone_list_that_one_path(
+    solved: _Solved,
+) -> None:
+    # A comparison names what its two runs differ in; a path left out, or one listed that both
+    # share, would tell the user the wrong cause of the difference drawn.
+    one, two = RunData.open(solved.first), RunData.open(solved.second)
+    [(path, first, second)] = differences(one, two)
+    assert path == "boundary_conditions.bias_V"
+    assert (first, second) == (one.record.quantities["bias_V"], -0.02)
+    assert differences(one, one) == ()
