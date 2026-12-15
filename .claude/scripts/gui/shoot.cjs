@@ -410,8 +410,9 @@ class Seat {
 // names typed into; `{plane_vertex}`, the vertex of that index of the plane's edited outline,
 // clicked where the canvas draws it, since a vertex has no element of its own; `{press}`, a key
 // pressed, as Playwright names it (`Control+K`); `{hover, x, y}`, the pointer rested on the fraction
-// (x, y) of the selector's box, the middle by default; or `{execute, args}`, a command of the rebuilt
-// workbench run through `window.__nanopnp`.
+// (x, y) of the selector's box, the middle by default; `{execute, args}`, a command of the rebuilt
+// workbench run through `window.__nanopnp`; or `{until}`, a JavaScript expression waited on until it
+// is true, as `window.__nanopnp.state().history.undo !== null` once a write's step reaches the page.
 async function act(page, step) {
   if (typeof step === "string") {
     await page.waitForSelector(step, { state: "visible", timeout: 30000 });
@@ -437,6 +438,8 @@ async function act(page, step) {
     await page.waitForFunction((id) => (window.__nanopnp.state().revs[id] || 0) >= 1, step.drawn, { timeout: 60000 });
   } else if (step.wait !== undefined) {
     await page.waitForTimeout(step.wait);
+  } else if (step.until !== undefined) {
+    await page.waitForFunction(step.until, null, { timeout: 60000 });
   } else if (step.write !== undefined) {
     // A write through the server, as a plugin's form sends it; a value "@root" is the open project's
     // folder, which a served write names. A `refusable` write may be refused, as one that undoes what
