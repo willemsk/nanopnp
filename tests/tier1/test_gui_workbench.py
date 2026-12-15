@@ -134,3 +134,75 @@ def test_gui_next_serves_the_host_and_a_plugins_read_write_and_event(
     events.close()
     assert lines[0] == b"event: changed"
     assert json.loads(lines[1].removeprefix(b"data:")) == {"topics": ["studies"]}
+
+
+def _post(
+    host: str, port: int, path: str, values: dict[str, object], cookie: str
+) -> tuple[int, dict[str, object]]:
+    connection = http.client.HTTPConnection(host, port, timeout=60)
+    connection.request(
+        "POST",
+        path,
+        body=json.dumps(values),
+        headers={"Cookie": cookie, "Content-Type": "application/json"},
+    )
+    answer = connection.getresponse()
+    body = json.loads(answer.read())
+    connection.close()
+    return answer.status, body
+
+
+def test_ver111_g_a_write_through_the_route_is_undone_by_the_frames_undo(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    # A route that recorded no write, or recorded it over another project, would leave the
+    # history empty and the model's file changed after the undo.
+    require_front_end()
+    process, found = _start(
+        "--state", "charged-tube", entry=CLI, config=tmp_path_factory.mktemp("config")
+    )
+    try:
+        address = urlsplit(found.group(1))
+        assert address.hostname is not None and address.port is not None
+        host, port = address.hostname, address.port
+        cookie = _get(host, port, f"/?{address.query}")[1]["set-cookie"].split(";")[0]
+        project = json.loads(_get(host, port, "/api/read/frame/project", cookie)[2])["value"]
+        root = Path(project["root"])
+        name = project["items"]["physics"][0]["name"]
+        model = root / "models" / "physics" / f"{name}.yaml"
+        before = model.read_bytes()
+        status, written = _post(
+            host,
+            port,
+            "/api/write/physics/set",
+            {
+                "root": str(root),
+                "item": f"physics/{name}",
+                "tool": "physics:electrolyte",
+                "field": "electrolyte.temperature_K",
+                "value": 310,
+            },
+            cookie,
+        )
+        assert status == 200
+        assert "frame:history" in written["topics"]  # type: ignore[operator]
+        assert model.read_bytes() != before
+        steps = json.loads(_get(host, port, "/api/read/frame/history", cookie)[2])["value"]
+        assert steps["undo"] == f"Temperature of physics model {name}"
+        status, undone = _post(host, port, "/api/write/frame/undo", {"root": str(root)}, cookie)
+        assert status == 200
+        assert undone["value"] == {
+            "label": f"Temperature of physics model {name}",
+            "item": f"physics/{name}",
+            "path": "electrolyte.temperature_K",
+        }
+        assert model.read_bytes() == before
+        steps = json.loads(_get(host, port, "/api/read/frame/history", cookie)[2])["value"]
+        assert steps == {"undo": None, "redo": f"Temperature of physics model {name}"}
+        status, opened = _post(
+            host, port, "/api/write/frame/open-project", {"path": str(root)}, cookie
+        )
+        assert status == 200
+        assert "frame:history" in opened["topics"]  # type: ignore[operator]
+    finally:
+        _stop(process)

@@ -26,6 +26,7 @@ from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, 
 from nanopnp.gui.workbench.suites import SIDES
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.gui.workbench.history import Recording
     from nanopnp.gui.workbench.opened import Opened
 
 __all__ = [
@@ -182,7 +183,12 @@ def _unbound(handler: Handler, context: Context, parameters: dict[str, object]) 
 
 
 def _call(
-    kind: Kind, plugin: str, name: str, context: Context, parameters: dict[str, object]
+    kind: Kind,
+    plugin: str,
+    name: str,
+    context: Context,
+    parameters: dict[str, object],
+    recording: Recording | None = None,
 ) -> Response:
     found = WORKBENCH_PLUGINS.find(plugin)
     handler = None if found is None else getattr(found, kind).get(name)
@@ -193,7 +199,13 @@ def _call(
     if unbound is not None:
         return _refusal(f"The {noun} {plugin}/{name} cannot take these values: {unbound}.", 422)
     try:
-        value = handler(context, **parameters)
+        if recording is None:
+            value = handler(context, **parameters)
+        else:
+            # Around the handler alone, in the worker's thread: the step's topic is named
+            # before the answer is built, and the lock never blocks the server's loop.
+            with recording:
+                value = handler(context, **parameters)
         if isinstance(value, Arrays):
             return Response(value.encode(), media_type=ARRAYS_MEDIA_TYPE)
         if isinstance(value, Text):
@@ -222,7 +234,9 @@ def install(
 
     Every address is relative to the page, so the host reaches each from wherever it is served.
     The server keeps no tab's state: a page keeps its own. Each read and write is handed the
-    project ``opened`` holds when it is called. ``stop`` asks the server to stop, as *Quit* does.
+    project ``opened`` holds when it is called; each write, but those of
+    :data:`~nanopnp.gui.workbench.frame.UNRECORDED`, is recorded in that project's history.
+    ``stop`` asks the server to stop, as *Quit* does.
     """
     register_own(static, opened)
     frame.register(opened, static / "plugins" / frame.NAME, stop, events)
@@ -262,8 +276,13 @@ def install(
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
         context = Context(opened.project, look=frame.look(opened))
-        answer = await run_in_threadpool(_call, "writes", plugin, name, context, values)
-        if answer.status_code == 200 and context.topics:
+        # Recorded over the history of the project open when the write arrives.
+        history = None if (plugin, name) in frame.UNRECORDED else opened.history()
+        recording = None if history is None else history.recording(context, values)
+        answer = await run_in_threadpool(_call, "writes", plugin, name, context, values, recording)
+        kept = recording is not None and recording.kept is not None
+        # A write refused after it wrote is still a step: its topics are sent with it.
+        if (answer.status_code == 200 or kept) and context.topics:
             events.publish(context.topics)
         return answer
 
