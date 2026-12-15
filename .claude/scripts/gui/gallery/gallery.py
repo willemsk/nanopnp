@@ -8,7 +8,8 @@ The front end's commands open each view; this module's reads build each scene wi
 ``nanopnp.gui.workbench.scenes`` over the open project's newest run, or, where
 ``NANOPNP_GALLERY_FIXTURE`` names the trial's fixture folder (``fixture.sh``), over its ``run``.
 
-Reads: ``run``, the run's folder; ``field``, a field's map; ``marks``, the map's marks; ``value``,
+Reads: ``run``, the run's folder; ``field``, a field's map; ``revolved``, a field turned about
+the axis; ``marks``, the map's marks; ``value``,
 the field's value under the pointer; ``cut``, the plot along a cut; ``plane``, the Conditions
 view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose vertices move;
 ``scales``, a cells layer and a grid with a bar each; ``chart``, ``electrolyte`` or ``iv``;
@@ -205,6 +206,24 @@ class Gallery:
             colours=scenes.colours_of(view),
             marks=f"{NAME}/marks",
             values=f"{NAME}/value",
+        )
+
+    def revolved(self, context: Context, quantity: str = "potential", **view: str) -> Arrays:
+        """Return a field revolved about the axis, its cut faces parted by the mesh's materials."""
+        from nanopnp.api.results import RunData
+        from nanopnp.gui.web.plane import DOMAINS
+        from nanopnp.gui.workbench import scenes
+
+        folder = self.run_folder(context)
+        project = context.project
+        mesh = project.results.mesh(folder) if project is not None else RunData.open(folder).mesh()
+        return scenes.revolved(
+            self.fields(context),
+            quantity,
+            look=context.look,
+            colours=scenes.colours_of(view),
+            mesh=mesh,
+            titles=DOMAINS,
         )
 
     def value(
@@ -874,6 +893,11 @@ def field(context: Context, **parameters: str) -> Arrays:
     return HELD.field(context, **parameters)
 
 
+def revolved(context: Context, **parameters: str) -> Arrays:
+    """Return a field revolved about the axis."""
+    return HELD.revolved(context, **parameters)
+
+
 def marks(context: Context, **parameters: str) -> object:
     """Return the map's marks."""
     return HELD.marks(context, **parameters)
@@ -1036,6 +1060,7 @@ def register(registrar: Registrar) -> None:
         reads={
             "run": run,
             "field": field,
+            "revolved": revolved,
             "marks": marks,
             "cut": cut,
             "plane": plane,

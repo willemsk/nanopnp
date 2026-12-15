@@ -76,7 +76,7 @@ WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `k
 value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`
 (record keys in the order shown), `plot_groups` and `defaults_written`, false until the defaults below are written.
 A plot group is a `map` (its `data`, `quantity`, `view`, `colour_map`, `range`, `mesh`, `layers`, each of `surface`,
-`contours` and `outline` on and `arrows` a vector's key or none, and `scale`, `linear`, `log` or `symlog`), a `line`
+`contours` and `outline` on and `arrows` a vector's key or none, `scale`, `linear`, `log` or `symlog`, and, read where it draws a revolution, `materials`, by a material's name in the mesh its `opacity` from 0 to 1 and a `colour` `#rrggbb` or none, drawn where the field does not map the material and grey where none, each material not named opaque, and `boundary`, the fluid's boundary swept about the axis, the same two keys with the opacity 0.7: WB-118), a `line`
 (its `data`, a `cut` and its `quantities`), a `point` (a sweep entry's points as its `data`, a `quantity` and the
 `probes` read) or a `global` (sweep and run entries as its `data`, and record keys as its `quantities`); each key
 added since the file's first release has a default, and a file holding none of them reads as it did. A group

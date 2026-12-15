@@ -26,6 +26,7 @@ from nanopnp.post.fields import FIELDS_FILENAME, SolutionFields, read_solution_f
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.store import Store
+    from nanopnp.plot.data import MeshElements
 
 __all__ = ["RunData", "differences"]
 
@@ -130,6 +131,27 @@ class RunData:
         from nanopnp.pipeline.run import write_fields
 
         return write_fields(self.directory, store=store)
+
+    def mesh(self, *, store: Store | None = None) -> MeshElements | None:
+        """Return the mesh the run solved on, each element's material named; None where unheld.
+
+        Parameters
+        ----------
+        store
+            Artefact store overriding the one the run record names.
+        """
+        from nanopnp.mesh.ingest import deployed_mesh
+        from nanopnp.pipeline.run import open_run
+        from nanopnp.plot.data import mesh_elements
+
+        opened = open_run(self.directory, store=store)
+        if opened.resolved is None:
+            return None
+        try:
+            ingested = deployed_mesh(opened.resolved, opened.artefacts.get("mesh"))
+        except UnknownNameError:
+            return None
+        return mesh_elements(ingested.data, ingested.quality)
 
     def export(
         self, directory: str | Path | None = None, *, store: Store | None = None

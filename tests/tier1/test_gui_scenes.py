@@ -15,6 +15,7 @@ from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import (
+    BOUNDARY,
     CONTOUR_LEVELS,
     LINEAR_ONLY,
     BarColours,
@@ -23,9 +24,12 @@ from nanopnp.gui.workbench.scenes import (
     field,
     from_plane,
     plot,
+    revolved,
 )
+from nanopnp.io.results import MaterialLook
+from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.mesh.primitives import mesh_cylinder_pore
-from nanopnp.plot.data import fluid_outline_nm, map_scale
+from nanopnp.plot.data import MeshElements, fluid_outline_nm, map_scale, mesh_elements
 from nanopnp.post.export import SolutionFields, fields_of
 from nanopnp.post.fields import field_values, subdivided
 
@@ -37,10 +41,14 @@ SHOWN = (
 
 
 @pytest.fixture(scope="module")
-def fields() -> SolutionFields:
-    return fields_of(
-        _populated(mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0), FIRST_FIELDS)
-    )
+def pore() -> tuple[SolutionFields, MeshElements]:
+    mesh = mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0)
+    return fields_of(_populated(mesh, FIRST_FIELDS)), mesh_elements(from_ngsolve(mesh))
+
+
+@pytest.fixture(scope="module")
+def fields(pore: tuple[SolutionFields, MeshElements]) -> SolutionFields:
+    return pore[0]
 
 
 def test_scenes_a_field_map_sends_the_solves_own_nodes_cells_and_values_in_display_units(
@@ -399,3 +407,62 @@ def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks(
         plot(chart, look=Look(), picks={"lost": ["a"]}, pick="analysis/show")
     with pytest.raises(InvalidValueError, match="3 points and 2 keys"):
         plot(chart, look=Look(), picks={"sweep": ["a", "b"]}, pick="analysis/show")
+
+
+def _inside(points: np.ndarray, corners: np.ndarray) -> np.ndarray:
+    # Whether each point lies in any of the triangles, by its barycentric coordinates.
+    a, b, c = corners[:, 0], corners[:, 1], corners[:, 2]
+    v0, v1 = b - a, c - a
+    v2 = points[:, None, :] - a[None]
+    det = v0[:, 0] * v1[:, 1] - v0[:, 1] * v1[:, 0]
+    s = (v2[..., 0] * v1[:, 1] - v2[..., 1] * v1[:, 0]) / det
+    t = (v0[:, 0] * v2[..., 1] - v0[:, 1] * v2[..., 0]) / det
+    tolerance = 1e-9
+    return np.any((s >= -tolerance) & (t >= -tolerance) & (s + t <= 1 + tolerance), axis=1)
+
+
+def test_scenes_a_revolutions_faces_are_parted_once_each_by_the_material_whose_element_holds_them(
+    pore: tuple[SolutionFields, MeshElements],
+) -> None:
+    # A triangle given to the wrong material, given twice or dropped, or a material the field
+    # does not map drawn with values, moves the parts away from the mesh's own elements.
+    fields, mesh = pore
+    vertices = np.asarray(mesh.vertices_m)[:, :2] * 1e9
+    looks = {
+        "membrane": MaterialLook(opacity=0.3, colour="#ff0000"),
+        BOUNDARY: MaterialLook(opacity=0.7),
+    }
+    for quantity, unmapped in (("potential", set()), ("c_Na+_mol_m3", {"membrane"})):
+        scene = revolved(fields, quantity, look=Look(), mesh=mesh, looks=looks)
+        head, arrays = scene.head, scene.arrays
+        parts = {part["id"]: part for part in head["parts"]}
+        assert list(parts) == [*mesh.materials, BOUNDARY]
+        faces = np.asarray(arrays["faces.points"], dtype=np.float64)
+        given: list[np.ndarray] = []
+        for index, material in enumerate(mesh.materials):
+            part = parts[material]
+            own = vertices[np.asarray(mesh.triangles)[np.asarray(mesh.material) == index]]
+            if material in unmapped:
+                assert part["values"] is None
+                assert (part["colour"], part["opacity"]) == ("#ff0000", 0.3)
+                points = np.asarray(arrays[part["points"]], dtype=np.float64)
+                triangles = np.asarray(arrays[part["triangles"]])
+                assert len(triangles) == 2 * len(own)
+                count = len(vertices)
+                assert np.allclose(points[:count, [0, 2]], vertices, atol=1e-5)
+                assert np.allclose(points[:count, 1], 0.0, atol=1e-5)
+                continue
+            assert part["values"] == "faces.values"
+            triangles = np.asarray(arrays[part["triangles"]], dtype=np.int64)
+            given.append(triangles)
+            # Each triangle's centroid at 0° (y = 0) or at 270° (x = 0) lies in this material.
+            centres = faces[triangles].mean(axis=1)
+            at_zero = np.abs(centres[:, 1]) < 1e-6
+            r = np.where(at_zero, centres[:, 0], -centres[:, 1])
+            assert _inside(np.stack([r, centres[:, 2]], axis=1), own).all(), material
+        every = np.sort(np.concatenate(given), axis=None)
+        assert np.array_equal(every, np.sort(np.asarray(arrays["faces.triangles"]), axis=None))
+        assert sum(len(t) for t in given) == len(arrays["faces.triangles"])
+        boundary = parts[BOUNDARY]
+        assert (boundary["values"], boundary["opacity"]) == (None, 0.7)
+        assert boundary["triangles"] == "shell.triangles"

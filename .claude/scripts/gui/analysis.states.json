@@ -1,5 +1,5 @@
 {
-  "about": "Analysis's states for WP8.12's design round (item 5), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases, and the comparison tube-bias): kit.cjs --phase frame shoots each state light and dark and measures K1 and K2 (render_workbench.py --kit <out> --states <this file> --only k1 --shots <out>/shots). A state's query sets its page's address: layout picks the round's layout, b (Wireframe B, the default, which lays out no view of its own: a node of the tree opens its views), tiles (the tree narrowest, the properties folded, a map, a line, the quantities and the current against the bias in four areas) or bar (Data's runs in a bar docked above a map and a line); grouping lists Data by kind or under each study. A layout's own views are laid out by the plugin's layOut(), which workspace:reset-layout runs once Analysis is shown (@show). Each layout stands on a server of its own, since tiles' narrowed tree and folded properties are the project's frame sizes. The states: each layout at 1440 x 900 and 2560 x 1440 and in both groupings; under b, the shown run with its deviations, the potential's map with its layers, the comparison's map, the axial line and the current against the bias. The boards' stand-in tools, which would list beside Analysis's own, are left out (boards: false). K3's keys and the measures are item 12's: the keys here only show Analysis.",
+  "about": "Analysis's states for WP8.12's design round (item 5), over the solved fixture (states.boot(\"solved\"): the charged tube's study, solved once with its record and swept over two biases, and the comparison tube-bias): kit.cjs --phase frame shoots each state light and dark and measures K1 and K2 (render_workbench.py --kit <out> --states <this file> --only k1 --shots <out>/shots). A state's query sets its page's address: layout picks the round's layout, b (Wireframe B, the default, which lays out no view of its own: a node of the tree opens its views), tiles (the tree narrowest, the properties folded, a map, a line, the quantities and the current against the bias in four areas) or bar (Data's runs in a bar docked above a map and a line); grouping lists Data by kind or under each study. A layout's own views are laid out by the plugin's layOut(), which workspace:reset-layout runs once Analysis is shown (@show). Each layout stands on a server of its own, since tiles' narrowed tree and folded properties are the project's frame sizes. The states: each layout at 1440 x 900 and 2560 x 1440 and in both groupings; under b, the shown run with its deviations, the potential's map with its layers, the comparison's map, the axial line, the current against the bias and the shown run turned in 3D (item 9). The boards' stand-in tools, which would list beside Analysis's own, are left out (boards: false). K3's keys and the measures are item 12's: the keys here only show Analysis.",
   "boards": false,
   "servers": {
     "b": {
@@ -123,6 +123,33 @@
         "[data-region=\"rail\"] [data-node=\"analysis/groups:global/current-bias\"]",
         {
           "wait": 3000
+        }
+      ]
+    },
+    {
+      "id": "b-revolved",
+      "server": "b",
+      "query": {
+        "layout": "b",
+        "grouping": "kind"
+      },
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/act",
+          "values": {
+            "root": "@root",
+            "node": "analysis/data:shown",
+            "action": "revolve"
+          },
+          "unless": "[data-region=\"rail\"] [data-node=\"analysis/groups:map/shown-3d-1-map-1\"]"
+        },
+        {
+          "wait": 2000
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:map/shown-3d-1-map-1\"]",
+        {
+          "wait": 4000
         }
       ]
     },

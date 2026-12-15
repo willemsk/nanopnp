@@ -1,5 +1,5 @@
-// The workbench's own plugin `views`: the five views every suite opens, the map of the (r, z) plane,
-// the plot, the molecule, the equations and a table alone (D1). Each draws the scene its
+// The workbench's own plugin `views`: the six views every suite opens, the map of the (r, z) plane,
+// the plot, the molecule, the equations, a table alone and a field revolved about the axis in 3D (D1). Each draws the scene its
 // subject's `source` reads (D2, `scenes.d.ts`). A kind's renderer is a chunk of its own, imported at
 // its first mount, so a page that opens none loads this module and the style sheets alone. A kind
 // describes its keys at the element that takes them, not at its panel.
@@ -15,6 +15,7 @@ const TITLES: Record<string, string> = {
   molecule: "Molecule",
   equations: "Equations",
   table: "Table",
+  revolved: "Revolution",
 };
 
 const chunks: Record<string, () => Promise<{ mount: Mount }>> = {
@@ -23,6 +24,7 @@ const chunks: Record<string, () => Promise<{ mount: Mount }>> = {
   molecule: () => import("./molecule/view"),
   equations: () => import("./equations/view"),
   table: () => import("./table/view"),
+  revolved: () => import("./revolved/view"),
 };
 
 const plugin: Plugin = {

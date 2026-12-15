@@ -47,6 +47,7 @@ from nanopnp.sweep.plan import PLAN_FILENAME
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.plot.data import MeshElements
     from nanopnp.post.fields import SolutionFields
 
 __all__ = ["SHOWN", "ProjectResults", "ResultsProblem"]
@@ -245,6 +246,21 @@ class ProjectResults:
                 file=str(data.directory),
             )
         return found
+
+    def mesh(self, run: str | Path) -> MeshElements | None:
+        """Return the mesh a run solved on, each element's material named; None where unheld.
+
+        The mesh is read from the project's store first, then from the store the run's record
+        names, as :meth:`fields` reads the solve.
+
+        Parameters
+        ----------
+        run
+            The run's folder, absolute or relative to the project.
+        """
+        data = RunData.open(self._folder_of(run))
+        found = data.mesh(store=self._folder.store())
+        return found if found is not None else data.mesh()
 
     def scale_of(self, entry: str, quantity: str) -> tuple[float, float]:
         """Return the lowest and highest nodal value of a quantity over an entry's runs, in SI.

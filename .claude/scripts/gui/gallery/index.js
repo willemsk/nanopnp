@@ -4,6 +4,8 @@
 const OPENS = [
   ["map", "Open the potential's map", "views:map", { source: "gallery/field", quantity: "potential" }],
   ["map-sodium", "Open the Na⁺ concentration's map", "views:map", { source: "gallery/field", quantity: "c_Na+_mol_m3" }],
+  ["revolved", "Open the potential turned in 3D", "views:revolved", { source: "gallery/revolved", quantity: "potential" }],
+  ["revolved-sodium", "Open the Na⁺ concentration turned in 3D", "views:revolved", { source: "gallery/revolved", quantity: "c_Na+_mol_m3" }],
   ["cut", "Open the plot along the cut", "views:plot", { source: "gallery/cut", quantity: "potential", cut: "c1" }],
   ["plane", "Open the Conditions view's map", "views:map", { source: "gallery/plane" }],
   ["mesh", "Open the Conditions view's map with the mesh", "views:map", { source: "gallery/plane", mesh: "true" }],

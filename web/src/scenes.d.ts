@@ -5,8 +5,8 @@
 // A map's scene is a binary read (`Arrays`): its head is a `MapHead`, and every string a layer or a
 // bar holds where an array is meant names one of the read's arrays. Points are float32 pairs (r, z) in
 // nm, `[n, 2]`; triangles uint32 `[m, 3]`; values float32 in their bar's coordinate (the display unit on a
-// linear scale), NaN drawn clear; a colour table uint8 `[n, 4]`, RGBA. The plot's, the molecule's, the equations' and the table's scenes
-// are JSON.
+// linear scale), NaN drawn clear; a colour table uint8 `[n, 4]`, RGBA. A revolution's scene is a binary read too,
+// its head a `RevolvedHead`. The plot's, the molecule's, the equations' and the table's scenes are JSON.
 //
 // Every number a view shows as text is the server's, in the user's figures and number style: the
 // page computes positions and axis ticks alone.
@@ -166,6 +166,40 @@ export interface MapHead {
   notes: string[];
   /** The choices the view's strip draws beside its tools. */
   choosers?: Chooser[];
+}
+
+/**
+ * One surface of a revolution's scene. Its strings name the read's arrays: points float32 `[n, 3]`, (x, y, z) in nm with
+ * z along the pore's axis; triangles uint32 `[m, 3]`; values float32 in the bar's coordinate, one per point.
+ */
+export interface RevolvedPart {
+  /** A material's name in the mesh, `faces` where no mesh names them, or `boundary`, the fluid's boundary swept. */
+  id: string;
+  title: string;
+  points: string;
+  triangles: string;
+  /** None where the field does not map the part: it is drawn in `colour`, or the theme's grey where that is null. */
+  values: string | null;
+  /** `#rrggbb`, or null for the theme's grey. */
+  colour: string | null;
+  /** From 0, clear, to 1, opaque. */
+  opacity: number;
+  /** Whether it is drawn as the view opens. */
+  shown: boolean;
+}
+
+/**
+ * The head of a revolution's scene, a binary read: a field on two cut faces, at 0° and at `sweep_deg` about the axis,
+ * parted by material, and the fluid's boundary swept between, so that a quarter is cut away (WB-56, WB-118).
+ */
+export interface RevolvedHead {
+  title: string;
+  sweep_deg: number;
+  parts: RevolvedPart[];
+  /** The bar the parts with values are coloured by, `field`, as a map's. */
+  bars: Record<string, Bar>;
+  topics: string[];
+  notes: string[];
 }
 
 /** The answer of a map's `values` read: the value at the point in the display unit, null for none, and its text. */

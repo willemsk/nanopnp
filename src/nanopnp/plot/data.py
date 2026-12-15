@@ -96,6 +96,7 @@ __all__ = [
     "boundary_edges",
     "case_correction_curves",
     "case_curves",
+    "cell_materials",
     "chain_letters",
     "charge_grids",
     "charge_volumes",
@@ -1745,6 +1746,24 @@ def revolved(
     )
     shell = RevolvedSurface(rings.reshape(-1, 3), bands, None)
     return Revolved(faces, shell)
+
+
+def cell_materials(points_nm: np.ndarray, cells: np.ndarray, mesh: MeshElements) -> np.ndarray:
+    """Return each cell's material, an index into ``mesh.materials``.
+
+    A cell's corners, its first three nodes, are the vertices of one of the mesh's elements: the
+    cell takes the material of the element whose centroid is nearest its own.
+    """
+    import numpy as np
+    from scipy.spatial import KDTree
+
+    points = np.asarray(points_nm, dtype=np.float64)[:, :2]
+    centres = points[np.asarray(cells, dtype=np.int64)[:, :3]].mean(axis=1)
+    vertices = np.asarray(mesh.vertices_m, dtype=np.float64)[:, :2] / _NM
+    elements = vertices[np.asarray(mesh.triangles, dtype=np.int64)].mean(axis=1)
+    _, nearest = KDTree(elements).query(centres)
+    found: np.ndarray = np.asarray(mesh.material, dtype=np.int64)[nearest]
+    return found
 
 
 def fields_lumen_nm(fields: SolutionFields) -> tuple[float, float]:

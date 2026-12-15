@@ -292,6 +292,14 @@ reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 `shell.points`, `shell.triangles`, and the bar as `field`'s. `web/plugins/views/revolved/view.ts`, after
 `map/view.ts`: a drag or the arrows turn it, + and − zoom, 0 fits; `probe()` gives `frames`, P3's count.
 
+> **Outcome — a revolution's materials (WB-118).** `scenes.revolved` takes the run's mesh
+> (`ProjectResults.mesh`, `RunData.mesh`) and parts the faces by material, each triangle once by the element that
+> holds it (`plot/data.py:cell_materials`); a material the field does not map is drawn from its own elements, grey
+> unless coloured. The head is `parts`, the fluid's boundary the last. `MapGroup` gains `materials` and `boundary`
+> (§5.3.5), set in the group's *Materials* section; a run's node offers *Turn it in 3D*, which adds the revolution
+> and its map in one step. The view lights and smooths each part, each at its opacity, the bar beneath. The gallery
+> opens it (`gallery:revolved`), and `analysis.states.json` shoots it (`b-revolved`).
+
 **Item 12.** `render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json`; `exact.py` over a
 probe, a cut and the three tables; the marks K1 to K3, K11, C1 to C3 and P3 to `docs/design/audit/wp8.12.json`, K4's
 walk to `wp8.12-criteria.md`.
@@ -320,9 +328,9 @@ published.
   `BottomPanel.tsx`, `io/project.py`, `suites/study.py` (D5 to D12); done when
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_study_side.py`, `tests/tier1/test_gui_frame.py`
   and `tests/tier1/test_project.py` pass. **Executor:** main
-- [ ] 9. `views:revolved`: `scenes.py`, `scenes.d.ts`, `web/plugins/views/` (D7); done when
+- [x] 9. `views:revolved`: `scenes.py`, `scenes.d.ts`, `web/plugins/views/` (D7); done when
   `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 10. Compaction checkpoint. **Executor:** main
+- [x] 10. Compaction checkpoint. **Executor:** main
 - [ ] 11. VER-112's browser tests, with `tests/tier1/gui_analysis.py` (D13); done when
   `tests/tier1/test_gui_analysis.py` passes. **Executor:** main
 - [ ] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
