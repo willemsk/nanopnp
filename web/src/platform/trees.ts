@@ -2,7 +2,7 @@
 // WB-103). A tree is a read of its plugin's side that returns its branches and nodes, a write that takes a row's or
 // a head's action, and the topics on which the host reads it again.
 
-import type { Suite } from "../workbench-api";
+import type { Suite, TreeLayout } from "../workbench-api";
 
 /** A tree as its plugin registered it, with the plugin whose reads and writes it names by default. */
 export interface ServedTree {
@@ -12,6 +12,8 @@ export interface ServedTree {
   topics: string[];
   /** The suite's own layout, which the host runs where the suite's arrangement is empty. */
   layOut?: () => void | Promise<void>;
+  /** The suite's other layouts, each run by a command the host registers. */
+  layouts?: TreeLayout[];
   owner: string;
 }
 
@@ -42,7 +44,17 @@ export const treebox = {
     if (typeof tree.suite !== "string" || tree.suite === "" || !tree.read || !tree.write) {
       throw new Error(`a tree of ${owner} names no suite, read or write`);
     }
-    const entry: ServedTree = { ...tree, topics: [...(tree.topics ?? [])], owner };
+    for (const layout of tree.layouts ?? []) {
+      if (!/^[a-z][a-z0-9-]*$/.test(layout.id) || typeof layout.layOut !== "function") {
+        throw new Error(`a layout of ${owner}'s tree, "${layout.id}", is no id with a layOut`);
+      }
+    }
+    const entry: ServedTree = {
+      ...tree,
+      topics: [...(tree.topics ?? [])],
+      layouts: [...(tree.layouts ?? [])],
+      owner,
+    };
     trees.push(entry);
     changed();
     return () => {
@@ -51,6 +63,9 @@ export const treebox = {
       changed();
     };
   },
+
+  /** Every tree, in the order they were registered. */
+  all: (): ServedTree[] => [...trees],
 
   /** The trees of one suite, in the order they were registered. */
   of: (suite: string): ServedTree[] => trees.filter((tree) => tree.suite === suite),

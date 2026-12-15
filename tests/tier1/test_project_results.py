@@ -437,6 +437,21 @@ def test_ver112_b_the_defaults_are_written_once_by_what_the_model_declares(
     assert (copy.root / RESULTS_FILENAME).read_bytes() == held
 
 
+def test_ver112_b_the_shown_run_follows_the_newest_run_whichever_study_solved_it(
+    solved: _Solved, tmp_path: Path, cylindrical_pore_case: Path
+) -> None:
+    # A shown run tied to the first study's name would stay on that study once another is solved.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    assert copy.results.defaults()
+    shown = next(node for node in copy.results.read().data if node.id == "shown")
+    assert shown == RunNode(id="shown")
+    assert copy.results.runs_of("shown") == (copy.root / solved.relative(solved.second),)
+    other = copy.import_case(Case.load(cylindrical_pore_case), "other")
+    last = copy.session().run(copy.studies.case(other)).directory
+    assert copy.results.runs_of("shown") == (last,)
+    assert copy.results.problems() == ()
+
+
 def test_ver112_e_a_moved_project_reads_its_runs_fields_from_its_own_store(
     tmp_path: Path, cylindrical_pore_case: Path
 ) -> None:

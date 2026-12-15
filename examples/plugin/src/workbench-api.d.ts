@@ -287,6 +287,21 @@ export interface Tree {
    * given `{folded, px}`: `folded` true or false, and `px` a width, held within the pane's limits.
    */
   layOut?(): void | Promise<void>;
+  /**
+   * Other layouts of the suite, each one command away while the suite is shown: the host registers
+   * `<plugin>:lay-out-<id>`, labelled `Lay out as <label>`, in the palette and the View menu. Run, it asks first as
+   * *Reset the layout* does, closes the suite's views and runs `layOut`, which may do what the tree's `layOut` may.
+   */
+  layouts?: TreeLayout[];
+}
+
+/** A layout a suite's tree offers by command (`Tree.layouts`). */
+export interface TreeLayout {
+  /** The command's verb: `lay-out-<id>`. */
+  id: string;
+  /** The layout's name, as `Lay out as <label>` names its command. */
+  label: string;
+  layOut(): void | Promise<void>;
 }
 
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */

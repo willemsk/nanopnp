@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import BaseModel, ValidationError
 
@@ -74,7 +74,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["NAME", "SCENE_TOPICS", "TOOLS", "TOPIC", "AnalysisSide", "Grouping", "node_id"]
+__all__ = ["NAME", "SCENE_TOPICS", "TOOLS", "TOPIC", "AnalysisSide", "node_id"]
 
 NAME = "analysis"
 """The plugin Analysis's front end reads and writes through."""
@@ -103,16 +103,7 @@ BRANCHES: dict[str, tuple[str, str]] = {
 }
 """Each branch of the tree by its id: its title and the tool its nodes show."""
 
-Grouping = Literal["kind", "study"]
-
 NO_RUN = "No run yet. Run a study, and its results are listed here."
-KIND_HEADS = (
-    ("run", "Runs"),
-    ("sweep", "Sweeps"),
-    ("comparison", "Comparisons"),
-    ("revolution", "Revolutions"),
-)
-"""*Data*'s heads where it is grouped by kind, each with the entries of its kind."""
 TERMS = {
     "data": ["data-node"],
     "group": ["plot-group"],
@@ -195,14 +186,12 @@ class AnalysisSide:
     """Analysis's reads and writes, each over the project ``opened`` holds when it is called.
 
     The tree's nodes name what the results file holds by its id, and a run or a sweep it does not
-    hold by its folder: ``run/<folder>`` and ``sweep/<folder>``. What no file holds, the tree's
-    grouping, is held here by project folder.
+    hold by its folder: ``run/<folder>`` and ``sweep/<folder>``.
     """
 
     def __init__(self, opened: Opened) -> None:
         self.opened = opened
         self.lock = threading.Lock()
-        self.grouping: dict[str, Grouping] = {}
 
     # -- the project and its results ---------------------------------------------------------
 
@@ -254,7 +243,9 @@ class AnalysisSide:
                 runs = project.results.runs_of(node.id)
             except NanopnpError:
                 runs = ()
-            return self.label_of(project, runs[0]) if runs else f"{node.study}, no run yet"
+            if runs:
+                return self.label_of(project, runs[0])
+            return f"{node.study}, no run yet" if node.study else "No run yet"
         if isinstance(node, SweepNode):
             folder = project.root / node.sweep
             return _sweep_words(_sweep_study(project, folder), folder)
@@ -300,18 +291,27 @@ class AnalysisSide:
     def _study_of_entry(self, project: Project, results: ResultsFile, node: DataNode) -> str:
         # The study an entry belongs to, for Data grouped by study; "" where it belongs to none.
         if isinstance(node, RunNode):
-            return node.study
+            if node.study is not None:
+                return node.study
+            try:
+                read = project.results.runs_of(node.id)
+            except NanopnpError:
+                return ""
+            return self._listed_study(project, read[0]) if read else ""
         if isinstance(node, SweepNode):
             return _sweep_study(project, project.root / node.sweep)
         if isinstance(node, ComparisonNode):
-            first = (project.root / node.runs[0]).resolve()
-            return next(
-                (run.study for run in self.runs(project) if run.folder.resolve() == first), ""
-            )
+            return self._listed_study(project, project.root / node.runs[0])
         of = next((each for each in results.data if each.id == node.of), None)
         if of is None or isinstance(of, RevolutionNode):
             return ""
         return self._study_of_entry(project, results, of)
+
+    def _listed_study(self, project: Project, run: Path) -> str:
+        # The study of a run the tree lists; "" for one it does not.
+        folder = run.resolve()
+        listed = self.runs(project)
+        return next((each.study for each in listed if each.folder.resolve() == folder), "")
 
     # -- the reads ---------------------------------------------------------------------------
 
@@ -410,67 +410,60 @@ class AnalysisSide:
         return {"branches": branches, "empty": empty.model_dump(mode="json", exclude_none=True)}
 
     def _data_nodes(self, project: Project, results: ResultsFile) -> list[dict[str, Any]]:
+        # Shown run first; then each study with its runs, newest first, and its sweeps with their
+        # points; then what belongs to no study: the comparisons and the revolutions (WB-115).
         runs = self.runs(project)
-        named = {
-            (project.root / node.run).resolve()
-            for node in results.data
-            if isinstance(node, RunNode) and node.run is not None
-        }
-        swept = {
-            (project.root / n.sweep).resolve() for n in results.data if isinstance(n, SweepNode)
-        }
         nodes = [self._entry_node(project, node, runs) for node in results.data if node.id == SHOWN]
-        # Every other entry, saved or derived, with its study and its kind.
-        placed: list[tuple[str, str, dict[str, Any]]] = [
-            (
-                self._study_of_entry(project, results, node),
-                node.kind,
-                self._entry_node(project, node, runs),
-            )
-            for node in results.data
-            if node.id != SHOWN
-        ]
-        for run in runs:
-            if run.point or run.folder.resolve() in named:
-                continue
-            placed.append((run.study, "run", self._run_node(project, run)))
+        entries = [node for node in results.data if node.id != SHOWN]
+        named: dict[Path, list[RunNode]] = {}
+        following: dict[str, list[RunNode]] = {}
+        swept: dict[Path, list[SweepNode]] = {}
+        for node in entries:
+            if isinstance(node, RunNode) and node.run is not None:
+                named.setdefault((project.root / node.run).resolve(), []).append(node)
+            elif isinstance(node, RunNode) and node.study is not None:
+                following.setdefault(node.study, []).append(node)
+            elif isinstance(node, SweepNode):
+                swept.setdefault((project.root / node.sweep).resolve(), []).append(node)
+        placed: set[str] = set()
+
+        def entry(node: DataNode) -> dict[str, Any]:
+            placed.add(node.id)
+            return self._entry_node(project, node, runs)
+
         for study in project.items("study"):
-            for sweep in project.runs.sweeps(study):
-                if sweep.resolve() in swept:
+            held = [entry(node) for node in following.get(study, [])]
+            for run in runs:
+                if run.point or run.study != study:
                     continue
-                key = f"sweep/{_relative(project, sweep)}"
-                placed.append(
-                    (
-                        study,
-                        "sweep",
-                        _node(
-                            "data",
-                            key,
-                            _sweep_words(study, sweep),
-                            "sweep",
-                            actions=_sweep_actions(),
-                            nodes=[self._run_node(project, p) for p in _points(study, sweep)],
-                        ),
-                    )
-                )
-        if self.grouping.get(str(project.root), "kind") == "study":
-            for study in dict.fromkeys(study for study, _, _ in placed if study):
-                nodes.append(
+                saved = named.get(run.folder.resolve())
+                held += [entry(node) for node in saved] if saved else [self._run_node(project, run)]
+            for sweep in project.runs.sweeps(study):
+                saved_sweeps = swept.get(sweep.resolve())
+                if saved_sweeps:
+                    held += [entry(node) for node in saved_sweeps]
+                    continue
+                held.append(
                     _node(
                         "data",
-                        f"study/{study}",
-                        f"Study {study}",
-                        "data",
-                        tool=None,
-                        nodes=[node for owner, _, node in placed if owner == study],
+                        f"sweep/{_relative(project, sweep)}",
+                        _sweep_words(study, sweep),
+                        "sweep",
+                        actions=_sweep_actions(),
+                        nodes=[self._run_node(project, p) for p in _points(study, sweep)],
                     )
                 )
-            nodes += [node for owner, _, node in placed if not owner]
-            return nodes
-        for kind, title in KIND_HEADS:
-            held = [node for _, each, node in placed if each == kind]
             if held:
-                nodes.append(_node("data", f"kind/{kind}", title, kind, tool=None, nodes=held))
+                nodes.append(
+                    _node("data", f"study/{study}", f"Study {study}", "data", tool=None, nodes=held)
+                )
+        # Run entries of a sweep's point, of a lost run or following the project's newest, then
+        # the comparisons, then the revolutions.
+        order = {"run": 0, "sweep": 1, "comparison": 2, "revolution": 3}
+        rest = sorted(
+            (node for node in entries if node.id not in placed), key=lambda n: order[n.kind]
+        )
+        nodes += [self._entry_node(project, node, runs) for node in rest]
         return nodes
 
     def _run_node(self, project: Project, run: _Run) -> dict[str, Any]:
@@ -779,51 +772,6 @@ class AnalysisSide:
             topics=SCENE_TOPICS,
         )
 
-    def picks(self, context: Context, **_view: str) -> object:
-        """Return *Data*'s runs as buttons: each study's own runs, then each sweep's points.
-
-        The shown run is marked; a button pressed writes ``show`` with its run's folder.
-        """
-        project = self.project(context)
-        try:
-            shown_runs = project.results.runs_of(SHOWN)
-        except NanopnpError:
-            shown_runs = ()
-        shown = shown_runs[0].resolve() if shown_runs else None
-        by_study = self.grouping.get(str(project.root), "kind") == "study"
-        groups: list[tuple[str, list[_Run]]] = []
-        for study in project.items("study"):
-            own = [
-                _Run(run, study, _run_words(study, run)) for run in project.runs.newest_first(study)
-            ]
-            if own:
-                groups.append((f"Study {study}" if by_study else "Runs", own))
-            groups += [
-                (f"Sweep, {_sweep_words('', sweep)}", points)
-                for sweep in project.runs.sweeps(study)
-                if (points := _points(study, sweep))
-            ]
-        _told_apart([run for _, runs in groups for run in runs])
-        return {
-            "root": str(project.root),
-            "topics": list(SCENE_TOPICS),
-            "empty": NO_RUN,
-            "groups": [
-                {
-                    "title": title,
-                    "runs": [
-                        {
-                            "key": _relative(project, run.folder),
-                            "label": run.label,
-                            "shown": run.folder.resolve() == shown,
-                        }
-                        for run in runs
-                    ],
-                }
-                for title, runs in groups
-            ],
-        }
-
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
         return {
@@ -835,7 +783,6 @@ class AnalysisSide:
             "global": self.global_,
             "marks": self.marks,
             "values": self.values,
-            "picks": self.picks,
         }
 
     def writes(self) -> dict[str, Handler]:
@@ -847,7 +794,6 @@ class AnalysisSide:
             "cut": self.cut,
             "show": self.show,
             "picked": self.picked,
-            "arrange": self.arrange,
         }
 
     # -- the writes --------------------------------------------------------------------------
@@ -944,16 +890,18 @@ class AnalysisSide:
             if not isinstance(node, RunNode):
                 raise InvalidValueError(f"{key} is no run.")
             return self.show(
-                context, str(project.root), node.study, run=node.run, follow=node.run is None
+                context,
+                str(project.root),
+                node.study or "",
+                run=node.run,
+                follow=node.run is None,
             )
         if action == "compare":
             return self._compare(context, project, results, key)
         if action == "runs":
             return self._runs_of(project, results, key)
         if action == "follow":
-            node = _entry(results, SHOWN)
-            assert isinstance(node, RunNode)
-            return self.show(context, str(project.root), node.study, follow=True)
+            return self.show(context, str(project.root), follow=True)
         if action == "delete":
             if key == SHOWN:
                 raise InvalidValueError("The shown run is not deleted. Show another run instead.")
@@ -992,7 +940,9 @@ class AnalysisSide:
             node = _entry(results, key)
             if not isinstance(node, RunNode):
                 raise InvalidValueError(f"{self.entry_label(project, node)} is no run.")
-            study = node.study
+            study = self._study_of_entry(project, results, node)
+            if not study:
+                raise InvalidValueError("No run is read yet. Run a study first.")
         return {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
 
     def _compare(
@@ -1171,17 +1121,19 @@ class AnalysisSide:
         run: str | None = None,
         follow: bool = False,
     ) -> object:
-        """Set the shown run: ``run``'s folder, or with ``follow`` its study's newest.
+        """Set the shown run: ``run``'s folder, or with ``follow`` the newest run.
 
-        The study is the run record's where ``study`` is empty. Where the tree's defaults are not
-        written, they are written in the same step.
+        Following, the shown run follows ``study``'s newest, or with ``study`` empty the project's
+        newest, whichever study ran it. Showing one run, its study is the run record's where
+        ``study`` is empty. Where the tree's defaults are not written, they are written in the same
+        step.
         """
         project = project_of(context, root)
         results = self.results(project)
         if follow:
-            if study not in project.items("study"):
+            if study and study not in project.items("study"):
                 raise UnknownNameError(f"The project has no study {study}.")
-            shown = RunNode(id=SHOWN, study=study)
+            shown = RunNode(id=SHOWN, study=study or None)
         else:
             if not run:
                 raise InvalidValueError("Show a run by its folder, or follow a study's newest.")
@@ -1204,29 +1156,14 @@ class AnalysisSide:
             return None
         return self.show(context, root, run=key)
 
-    def arrange(self, context: Context, root: str, grouping: str) -> object:
-        """Hold how *Data* lists its runs: by ``kind`` or under each ``study``; no file changes."""
-        project = project_of(context, root)
-        if grouping not in ("kind", "study"):
-            raise InvalidValueError(f"Data is grouped by kind or by study, not {grouping}.")
-        with self.lock:
-            self.grouping[str(project.root)] = cast("Grouping", grouping)
-        context.changed(TOPIC)
-        return True
-
     # -- the forms ---------------------------------------------------------------------------
 
     def _data_form(
         self, context: Context, project: Project, results: ResultsFile, key: str
     ) -> list[FormSection]:
         kind, _, folder = key.partition("/")
-        if kind in ("study", "kind") and folder:
-            words = (
-                "Each run, sweep and comparison of the study."
-                if kind == "study"
-                else "Each entry of this kind."
-            )
-            return [FormSection(notes=[_info(kind, [words])])]
+        if kind == "study" and folder:
+            return [FormSection(notes=[_info(kind, ["Each run and sweep of the study."])])]
         if kind in ("run", "sweep") and folder:
             run = project.root / folder
             if kind == "sweep":
@@ -1256,9 +1193,17 @@ class AnalysisSide:
         )
         if isinstance(node, RunNode):
             runs = project.results.runs_of(node.id)
+            study = node.study or self._study_of_entry(project, results, node)
             heading = [
-                ("Study", node.study),
-                ("Follows", "the study's newest run" if node.run is None else "one run"),
+                ("Study", study or "none yet"),
+                (
+                    "Follows",
+                    "one run"
+                    if node.run is not None
+                    else "the study's newest run"
+                    if node.study is not None
+                    else "the project's newest run, whichever study",
+                ),
             ]
             if not runs:
                 return [

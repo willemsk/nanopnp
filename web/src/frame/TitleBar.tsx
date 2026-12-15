@@ -1,12 +1,13 @@
-// The title bar: the product, its menus with their chords, *Edit*'s naming the steps of the project's history, the project open and the suite shown, the count
-// of values changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is
-// added, removed or rebound and as the layout changes, so that its chords and the commands that apply are now's.
+// The title bar: the product, its menus with their chords, *View*'s ending with the shown suite's other layouts,
+// *Edit*'s naming the steps of the project's history, the project open and the suite shown, the count of values
+// changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is added, removed
+// or rebound and as the layout changes, so that its chords and the commands that apply are now's.
 
 import { useEffect, useReducer } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { workspace } from "../platform/workspace";
-import { chordOf, SUITES } from "./commands";
+import { chordOf, layoutCommandsOf, SUITES } from "./commands";
 import { type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order; `-` a separator.
@@ -99,7 +100,13 @@ export function TitleBar() {
       <span className="np-Brand">nanopnp</span>
       <nav className="np-Menus" aria-label="Menus">
         {MENUS.map(([title, ids]) => (
-          <CommandMenu key={title} title={title} ids={ids} history={state.history} />
+          <CommandMenu
+            key={title}
+            title={title}
+            // The shown suite's other layouts follow *Reset the layout* (WB-113).
+            ids={title === "View" ? [...ids, ...layoutCommandsOf(state.suite)] : ids}
+            history={state.history}
+          />
         ))}
       </nav>
       <span className="np-Where">

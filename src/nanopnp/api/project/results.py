@@ -62,7 +62,7 @@ _VIEWS: dict[str, tuple[MapView, bool]] = {
 """A comparison's view as a map group's view, and whether the mesh is drawn over it."""
 
 SHOWN = "shown"
-"""The id of the run entry Analysis shows: a project's defaults follow the newest run's study."""
+"""The id of the run entry Analysis shows: a project's defaults follow the project's newest run."""
 
 _BIAS = "boundary_conditions.bias_V"
 
@@ -293,8 +293,9 @@ class ProjectResults:
     def defaults(self) -> bool:
         """Write the tree's defaults once a run reached its quantities; return whether it wrote.
 
-        The defaults follow the newest run's study and what its model declares: the run entry
-        :data:`SHOWN`, an entry per sweep of the study, a map of the potential, of each ion's
+        The defaults follow the project's newest run and what its model declares: the run entry
+        :data:`SHOWN` following the newest run of every study, an entry per sweep of that run's
+        study, a map of the potential, of each ion's
         concentration where the model solves transport and of the flow with its arrows where it
         solves flow, the cut on the axis and its line, the current against the bias over the
         sweeps that vary it, and the record keys the run holds of the current, the conductance,
@@ -325,7 +326,7 @@ class ProjectResults:
                 data.append(node)
                 held.add(node.id)
 
-        add(RunNode(id=SHOWN, study=study))
+        add(RunNode(id=SHOWN))
         sweeps = []
         for folder in self._runs.sweeps(study):
             if valid_name(folder.name):
@@ -498,8 +499,9 @@ class ProjectResults:
         """Return the run folders a data entry reads, in order.
 
         A run entry that follows its study gives the study's newest run that reached its
-        quantities, and none where it has none; a sweep gives the members that ran; two runs
-        compared give the first then the second; a revolution gives its run entry's.
+        quantities, one naming no study the project's newest, and none where there is none; a
+        sweep gives the members that ran; two runs compared give the first then the second; a
+        revolution gives its run entry's.
 
         Raises
         ------
@@ -519,7 +521,7 @@ class ProjectResults:
         studies = set(self._folder.names("study"))
         found: list[ResultsProblem] = []
         for node in results.data:
-            if isinstance(node, RunNode) and node.study not in studies:
+            if isinstance(node, RunNode) and node.study is not None and node.study not in studies:
                 found.append(
                     ResultsProblem(
                         node.id, f"The project holds no study {node.study}. Name one it holds."
@@ -557,6 +559,9 @@ class ProjectResults:
         if isinstance(node, RunNode):
             if node.run is not None:
                 return (root / node.run,)
+            if node.study is None:
+                newest = self._newest()
+                return () if newest is None else (newest[1],)
             return next(
                 ((run,) for run in self._runs.newest_first(node.study) if _quantified(run)), ()
             )

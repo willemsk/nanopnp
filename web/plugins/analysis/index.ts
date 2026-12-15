@@ -2,12 +2,11 @@
 // its tools, each served (WB-54). The plugin's Python side reads the tree, builds each node's form, takes each value
 // and serves each plot group's scene; this module registers the tree, the tools and the views each node opens.
 //
-// The design round's three layouts (D3) are picked by the page's query `layout`: `b`, Wireframe B, the default, lays
-// out no view of its own; `tiles` narrows the tree, folds the properties and lays out four areas, a map, a line, the
-// global plot and the quantities; `bar` docks Data's runs in the view `analysis:pick` above a map and a line.
+// Analysis opens with layout B (WB-113): a node of the tree opens its views, and the suite lays out no view of its own.
+// Layout tiles, one command away as *Lay out as tiles*, narrows the tree, folds the properties and lays out four
+// areas two by two: a map, a line, the quantities and the plot against the bias.
 
 import type { Plugin, ViewRef, WorkbenchApi } from "../../src/workbench-api";
-import { mountPick } from "./pick";
 
 const NAME = "analysis";
 
@@ -55,17 +54,8 @@ function views(noun: string, item: string | null): ViewRef[] {
   return [{ kind: view.kind, subject: { source: `${NAME}/${view.read}`, item, group, title } }];
 }
 
-/** The view kind of Data's bar, the layout `bar`'s. */
-const PICK = `${NAME}:pick`;
-
-/** The rail's width the layout `tiles` asks for: below the pane's least, which holds it there. */
+/** The rail's width layout tiles asks for: below the pane's least, which holds it there. */
 const NARROWEST_PX = 0;
-
-/** The height Data's bar is shrunk to, in CSS pixels, and how many steps of the dock's separator that may take. */
-const BAR_PX = 112;
-const BAR_STEPS = 12;
-
-type Layout = "b" | "tiles" | "bar";
 
 /** A node as the tree's read gives it, as far as the plugin reads it. */
 interface ReadNode {
@@ -79,13 +69,11 @@ interface ReadTree {
   branches: { id: string; nodes: ReadNode[] }[];
 }
 
-const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
-
 /**
- * Lay out Analysis's views as `layout` arranges them, over the plot groups the tree lists: a kind's group of the
- * defaults' id where it holds one, else its first. A group it lacks leaves its area out.
+ * Lay out Analysis's views as tiles, over the plot groups the tree lists: a kind's group of the defaults' id where it
+ * holds one, else its first. A group it lacks leaves its area out.
  */
-async function layOut(workbench: WorkbenchApi, layout: Layout): Promise<void> {
+async function layOutTiles(workbench: WorkbenchApi): Promise<void> {
   const tree = await workbench.server.read<ReadTree>("tree");
   remember(tree);
   const groups = tree.branches.find((branch) => branch.id === "groups")?.nodes.map((node) => node.id) ?? [];
@@ -99,73 +87,44 @@ async function layOut(workbench: WorkbenchApi, layout: Layout): Promise<void> {
   const open = (view: ViewRef): void => workbench.views.open(view.kind, view.subject);
   const execute = (id: string, args?: Record<string, unknown>): Promise<unknown> =>
     workbench.commands.execute(id, args);
-  const map = groupView("map", "potential");
-  const line = groupView("line", "axial");
-  if (layout === "tiles") {
-    await execute("app:toggle-rail", { folded: false, px: NARROWEST_PX });
-    await execute("app:toggle-properties", { folded: true });
-    const values: ViewRef = { kind: "views:table", subject: { source: `${NAME}/values`, title: "Quantities" } };
-    // Four areas, two by two: the first two side by side, the third under the first and the fourth under the second.
-    const [first, second, third, fourth] = [map, line, values, groupView("global", "current-bias")].filter(
-      (view): view is ViewRef => view !== null,
-    );
-    open(first);
-    if (second !== undefined) {
-      open(second);
-      await execute("workspace:split-right");
-    }
-    if (third !== undefined) {
-      open(first);
-      open(third);
-      await execute("workspace:split-down");
-    }
-    if (fourth !== undefined && second !== undefined) {
-      open(second);
-      open(fourth);
-      await execute("workspace:split-down");
-    }
-    open(first);
-    return;
-  }
-  // `bar`: Data's runs above a map and a line side by side.
-  const bar: ViewRef = { kind: PICK, subject: { title: "Data" } };
-  open(bar);
-  const below = [map, line].filter((view): view is ViewRef => view !== null);
-  if (below.length === 0) return;
-  open(below[0]);
-  await execute("workspace:split-down");
-  if (below[1] !== undefined) {
-    open(below[1]);
+  await execute("app:toggle-rail", { folded: false, px: NARROWEST_PX });
+  await execute("app:toggle-properties", { folded: true });
+  const values: ViewRef = { kind: "views:table", subject: { source: `${NAME}/values`, title: "Quantities" } };
+  // Four areas, two by two: the first two side by side, the third under the first and the fourth under the second.
+  const [first, second, third, fourth] = [
+    groupView("map", "potential"),
+    groupView("line", "axial"),
+    values,
+    groupView("global", "current-bias"),
+  ].filter((view): view is ViewRef => view !== null);
+  open(first);
+  if (second !== undefined) {
+    open(second);
     await execute("workspace:split-right");
   }
-  open(bar);
-  for (let step = 0; step < BAR_STEPS; step += 1) {
-    await nextFrame();
-    const shown = document.querySelector<HTMLElement>(".np-analysis-pick");
-    if (shown === null || shown.getBoundingClientRect().height <= BAR_PX) break;
-    await execute("workspace:shrink-area");
+  if (third !== undefined) {
+    open(first);
+    open(third);
+    await execute("workspace:split-down");
   }
-  open(below[0]);
+  if (fourth !== undefined && second !== undefined) {
+    open(second);
+    open(fourth);
+    await execute("workspace:split-down");
+  }
+  open(first);
 }
 
 const plugin: Plugin = {
   name: NAME,
   api: 0,
   async activate(workbench) {
-    const query = new URLSearchParams(location.search);
-    const asked = query.get("layout");
-    const layout: Layout = asked === "tiles" || asked === "bar" ? asked : "b";
     workbench.trees.register({
       suite: NAME,
       read: "tree",
       write: "act",
       topics: TOPICS,
-      layOut: layout === "b" ? undefined : () => layOut(workbench, layout),
-    });
-    workbench.views.register({
-      kind: PICK,
-      title: (context) => context.subject.title ?? "Data",
-      mount: (element, context) => mountPick(element, context, workbench),
+      layouts: [{ id: "tiles", label: "tiles", layOut: () => layOutTiles(workbench) }],
     });
     // The names of the tree's nodes title their views: read once a project is open, and again on each of the
     // tree's topics.
@@ -188,12 +147,6 @@ const plugin: Plugin = {
         served: { read: `${NAME}/pane`, write: `${NAME}/set` },
         views: (item) => views(noun, item),
       });
-    }
-    // The page's query names how Data lists its runs, by kind or under each study, for the design round.
-    const grouping = query.get("grouping");
-    if (grouping === "kind" || grouping === "study") {
-      const project = await workbench.server.read<{ root: string | null }>("frame/project");
-      if (project.root) await workbench.server.write("arrange", { root: project.root, grouping });
     }
   },
 };
