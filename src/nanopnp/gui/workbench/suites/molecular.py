@@ -28,6 +28,10 @@ from nanopnp.gui.web.molecular import (
     draft,
     edit_text,
     estimate,
+    held_drafts,
+    held_staged,
+    hold_drafts,
+    hold_staged,
     save_prepared,
 )
 from nanopnp.gui.web.molview import (
@@ -56,6 +60,7 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
+from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Text
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
@@ -159,6 +164,9 @@ class MolecularSide:
         self.edits: dict[Key, dict[str, Any]] = {}
         self.dismissed: dict[Key, set[str]] = {}
         self.exposing = Exposing("molecular")
+        opened.hold("molecular:ends", self.exposing.holder())
+        opened.hold("prepare", Holder("Prepare's values", "molecular", held_drafts, hold_drafts))
+        opened.hold("staged", Holder("Staged edits", "molecular", held_staged, hold_staged))
 
     # -- the model a call names ------------------------------------------------------------
 

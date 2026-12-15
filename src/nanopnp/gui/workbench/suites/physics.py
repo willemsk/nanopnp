@@ -22,6 +22,8 @@ from nanopnp.gui.web.physics import (
     PhysicsModel,
     corrections_in_force,
     field_tex,
+    held_chosen,
+    hold_chosen,
 )
 from nanopnp.gui.web.plane import ROLE_TITLES, mesh_stored
 from nanopnp.gui.web.screens import CORRECTED, SUITES
@@ -37,6 +39,7 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
+from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     UNLOADED,
@@ -110,6 +113,8 @@ class PhysicsSide:
         self.picked: dict[tuple[str, str], str] = {}
         self.meshed: set[tuple[str, str]] = set()
         self.exposing = Exposing("physics")
+        opened.hold("physics:ends", self.exposing.holder())
+        opened.hold("chosen", Holder("Model chosen", "physics", held_chosen, hold_chosen))
 
     # -- the model a call names ------------------------------------------------------------
 

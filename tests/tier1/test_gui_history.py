@@ -22,6 +22,7 @@ from nanopnp.gui.workbench.history import LIMIT, TOPIC, Step
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
+from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
 from nanopnp.gui.workbench.suites.physics import PhysicsSide
 from nanopnp.gui.workbench.suites.study import StudySide
@@ -71,7 +72,8 @@ class Bench:
         context = self.context()
         with history.recording(context, values) as recording:
             call(context)
-        assert (recording.kept is not None) == (TOPIC in context.topics)
+        # A step kept names the topic the Edit menu reads; an undo inside names it too.
+        assert recording.kept is None or TOPIC in context.topics
         return recording.kept
 
     def undo(self) -> Step | None:
@@ -509,3 +511,123 @@ def test_ver111_a_a_step_is_named_by_its_field_else_by_the_files_it_changed(
     gone = bench.written(lambda c: bench.frame.delete_model(c, "physics/third", root))
     assert gone is not None
     assert gone.label == "Deletion of physics model third"
+
+
+def _held(bench: Bench) -> dict[str, dict[str, object]]:
+    return {name: holder.held(bench.root) for name, holder in sorted(bench.opened.holders.items())}
+
+
+def _undone_and_redone_held(bench: Bench, call: Call) -> None:
+    # A held value missed by its holder, or set back from the wrong side, would leave the tool
+    # showing a value other than the one before the edit.
+    before = _held(bench)
+    files = bench.files()
+    step = bench.written(call)
+    after = _held(bench)
+    assert step is not None
+    assert after != before
+    assert bench.undo() == step
+    assert _held(bench) == before
+    assert bench.redo() == step
+    assert _held(bench) == after
+    if bench.files() == files:
+        bench.undo()
+        assert _held(bench) == before
+
+
+def _meso(bench: Bench) -> MesoSide:
+    return MesoSide(bench.opened)
+
+
+@pytest.mark.parametrize(
+    "edit", ["edit started", "vertex moved", "vertex inserted", "vertex deleted", "discarded"]
+)
+def test_ver111_b_each_outline_edit_is_set_back_and_forward(bench: Bench, edit: str) -> None:
+    meso = _meso(bench)
+    root, item = str(bench.root), f"continuum/{NAME}"
+
+    def act(action: str) -> Call:
+        return lambda c: meso.set(c, root, item, "meso:outline", action=action)
+
+    if edit != "edit started":
+        bench.written(act("edit"))
+    calls: dict[str, Call] = {
+        "edit started": act("edit"),
+        "vertex moved": lambda c: meso.vertex(c, root, NAME, 0, 3.25, 1.5),
+        "vertex inserted": lambda c: meso.insert(c, root, NAME, 0),
+        "vertex deleted": lambda c: meso.remove(c, root, NAME, 0),
+        "discarded": act("discard"),
+    }
+    _undone_and_redone_held(bench, calls[edit])
+
+
+def test_ver111_b_a_saved_outline_edit_is_undone_files_and_held_edit_together(
+    bench: Bench,
+) -> None:
+    meso = _meso(bench)
+    root, item = str(bench.root), f"continuum/{NAME}"
+    bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="edit"))
+    bench.written(lambda c: meso.vertex(c, root, NAME, 0, 3.25, 1.5))
+    held, files = _held(bench), bench.files()
+    bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="save"))
+    assert bench.files() != files
+    bench.undo()
+    assert (_held(bench), bench.files()) == (held, files)
+
+
+def test_ver111_b_meso_undo_runs_the_projects_history(bench: Bench) -> None:
+    # Meso's Undo that stepped the outline's own stack would leave the history pointing at a
+    # step already gone.
+    meso = _meso(bench)
+    root, item = str(bench.root), f"continuum/{NAME}"
+    bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="edit"))
+    before = _held(bench)
+    bench.written(lambda c: meso.vertex(c, root, NAME, 0, 3.25, 1.5))
+    assert bench.written(lambda c: meso.set(c, root, item, "meso:outline", action="undo")) is None
+    assert _held(bench) == before
+    history = bench.opened.history()
+    assert history is not None
+    assert history.next_redo() is not None
+
+
+def test_ver111_b_one_typed_end_of_a_range_is_set_back_and_forward(bench: Bench) -> None:
+    item = f"physics/{NAME}"
+    bench.set("physics", "exposed", item, field="expose", value=CONCENTRATION)(bench.context())
+    _undone_and_redone_held(
+        bench,
+        bench.set("physics", "exposed", item, field=f"exposed:{CONCENTRATION}:low", value=0.1),
+    )
+
+
+def test_ver111_b_the_note_of_a_model_chosen_is_set_back_and_forward(bench: Bench) -> None:
+    item = f"physics/{NAME}"
+    _undone_and_redone_held(
+        bench, bench.set("physics", "equations", item, field="physics.model", value="pnp")
+    )
+
+
+@pytest.mark.parametrize("edit", ["typed", "flip", "staged"])
+def test_ver111_b_prepares_values_and_staged_edits_are_set_back_and_forward(
+    pore_bench: Bench, edit: str
+) -> None:
+    bench = pore_bench
+    if edit == "staged":
+        item = f"molecular/{PREPARED}"
+        for field, value in (
+            ("edit.residue", "ASP 102"),
+            ("edit.kind", "charge_change_e"),
+            ("edit.number", 1),
+        ):
+            assert (
+                bench.written(bench.set("molecular", "edit", item, field=field, value=value))
+                is None
+            )
+        _undone_and_redone_held(bench, bench.set("molecular", "edit", item, action="add-edit"))
+        return
+    item = f"molecular/{PORE}"
+    call = (
+        bench.set("molecular", "prepare", item, field="prepare.tilt", value=12.0)
+        if edit == "typed"
+        else bench.set("molecular", "prepare", item, action="flip")
+    )
+    _undone_and_redone_held(bench, call)

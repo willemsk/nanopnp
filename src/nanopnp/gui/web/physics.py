@@ -7,6 +7,8 @@ the drawings of its views. Today's pane and the rebuilt workbench's Physics side
 
 from __future__ import annotations
 
+import copy
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -67,6 +69,8 @@ __all__ = [
     "PhysicsModel",
     "corrections_in_force",
     "field_tex",
+    "held_chosen",
+    "hold_chosen",
     "move_chosen",
 ]
 
@@ -95,6 +99,24 @@ FIELD_WORDS = {
 # The change of model last made and the values it changed, by project and model, which Undo
 # writes back; kept across the pages that show the change.
 _CHOSEN: dict[tuple[Path, str], tuple[str, dict[str, Any]]] = {}
+
+
+def held_chosen(root: Path) -> dict[str, object]:
+    """Return a copy of each physics model's last change of model, which Undo writes back."""
+    return {
+        name: copy.deepcopy(held) for (where, name), held in list(_CHOSEN.items()) if where == root
+    }
+
+
+def hold_chosen(root: Path, states: Mapping[str, object | None]) -> None:
+    """Set each named model's last change of model to a copy of one given; None forgets it."""
+    for name, state in states.items():
+        if state is None:
+            _CHOSEN.pop((root, name), None)
+        elif isinstance(state, tuple):
+            _CHOSEN[(root, name)] = copy.deepcopy(state)
+        else:
+            raise TypeError("a change of model is held as a tuple")
 
 
 def move_chosen(root: Path, name: str, new: str | None) -> None:

@@ -134,6 +134,7 @@ class ContinuumSide:
         self.band: dict[Key, tuple[float, float]] = {}
         self.probes: dict[Key, tuple[float, float]] = {}
         self.exposing = Exposing("continuum")
+        opened.hold("continuum:ends", self.exposing.holder())
 
     # -- the model a call names ------------------------------------------------------------
 

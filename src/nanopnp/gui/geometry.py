@@ -42,6 +42,7 @@ __all__ = [
     "COLOUR_MAP_SIZE",
     "MODEL_FRAME",
     "STAGE_1_FRAME",
+    "EditorState",
     "ImageModel",
     "Palette",
     "ProfileEditor",
@@ -301,6 +302,17 @@ def _loader_text(error: ValidationError) -> str:
     return message[len(prefix) :] if message.startswith(prefix) else message
 
 
+@dataclass(frozen=True)
+class EditorState:
+    """What a hand edit of an outline is, frozen: its loop, where it started and its parent."""
+
+    vertices: tuple[Vertex, ...]
+    parent_digest: str
+    parent_name: str
+    start: tuple[Vertex, ...]
+    seeded: bool
+
+
 @dataclass
 class ProfileEditor:
     """A hand edit of a pore profile: the operations, their undo, and the document they make.
@@ -341,6 +353,31 @@ class ProfileEditor:
         return cls(
             vertices=loop, parent_digest=digest, parent_name=name, start=list(loop), seeded=True
         )
+
+    @classmethod
+    def from_state(cls, state: EditorState) -> ProfileEditor:
+        """Start from a state a history kept."""
+        editor = cls(vertices=[], parent_digest=state.parent_digest, parent_name=state.parent_name)
+        editor.restore(state)
+        return editor
+
+    def state(self) -> EditorState:
+        """Return the edit as it is now, frozen."""
+        return EditorState(
+            vertices=tuple(self.vertices),
+            parent_digest=self.parent_digest,
+            parent_name=self.parent_name,
+            start=tuple(self.start),
+            seeded=self.seeded,
+        )
+
+    def restore(self, state: EditorState) -> None:
+        """Set the edit to a state a history kept; the edit's own undo keeps its steps."""
+        self.vertices = list(state.vertices)
+        self.parent_digest = state.parent_digest
+        self.parent_name = state.parent_name
+        self.start = list(state.start)
+        self.seeded = state.seeded
 
     def _push(self) -> None:
         self._undo.append(list(self.vertices))
@@ -411,7 +448,7 @@ class ProfileEditor:
     @property
     def changed(self) -> bool:
         """Whether the loop is other than the outline it opened on: a seed, or an edit applied."""
-        return self.seeded or self.can_undo
+        return self.seeded or self.vertices != self.start
 
     @property
     def name(self) -> str:

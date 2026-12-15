@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -10,7 +11,7 @@ from nanopnp.api.project import BUILD_UPTO, own_outline
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.profile import PAYLOAD_NAME as PROFILE_PAYLOAD
 from nanopnp.geometry.profile import PoreProfile, load_profile
-from nanopnp.gui.geometry import ProfileEditor
+from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.web.builds import BuiltModel
 from nanopnp.io.case import PROFILE_FORMAT
 from nanopnp.io.models import ModelKind
@@ -33,6 +34,8 @@ __all__ = [
     "TOOL_STAGES",
     "WALL",
     "ContinuumModel",
+    "held_edits",
+    "hold_edits",
     "move_edits",
 ]
 
@@ -91,6 +94,26 @@ EDIT_HELD = (
 
 # A hand edit of each model's outline, kept for the server's life until it is saved or dropped.
 _EDITS: dict[tuple[Path, str], ProfileEditor] = {}
+
+
+def held_edits(root: Path) -> dict[str, object]:
+    """Return each continuum model's outline edit held in a project, frozen, by the model's name."""
+    return {name: editor.state() for (where, name), editor in list(_EDITS.items()) if where == root}
+
+
+def hold_edits(root: Path, states: Mapping[str, object | None]) -> None:
+    """Set each named model's outline edit to a frozen state; None drops it."""
+    for name, state in states.items():
+        if state is None:
+            _EDITS.pop((root, name), None)
+            continue
+        if not isinstance(state, EditorState):
+            raise TypeError("an outline edit is held as an EditorState")
+        editor = _EDITS.get((root, name))
+        if editor is None:
+            _EDITS[(root, name)] = ProfileEditor.from_state(state)
+        else:
+            editor.restore(state)
 
 
 def move_edits(root: Path, name: str, new: str | None) -> None:

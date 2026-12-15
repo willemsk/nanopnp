@@ -8,6 +8,7 @@ import math
 import shutil
 import tempfile
 import threading
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -24,12 +25,12 @@ from nanopnp.gui.assess import (
     AssessRequest,
     Seeded,
 )
-from nanopnp.gui.geometry import ProfileEditor
+from nanopnp.gui.geometry import EditorState, ProfileEditor
 from nanopnp.gui.render import RenderFailed
 from nanopnp.gui.web import meso
 from nanopnp.gui.web.builds import BUILDS, tool_states
 from nanopnp.gui.web.checks import POINT_GROUP, said
-from nanopnp.gui.web.continuum import SUPPLIED
+from nanopnp.gui.web.continuum import SUPPLIED, held_edits, hold_edits
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.web.meso import (
     IMAGE_TITLES,
@@ -63,7 +64,8 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
     ToolState,
 )
-from nanopnp.gui.workbench.interface import Text
+from nanopnp.gui.workbench.history import Holder
+from nanopnp.gui.workbench.interface import Context, Text
 from nanopnp.gui.workbench.suites.continuum import (
     BUILT_OVER,
     TOPIC,
@@ -88,7 +90,6 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.geometry import ImageModel
     from nanopnp.gui.web.screens import Tool
-    from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.artefact import Artefact
 
@@ -178,6 +179,7 @@ class MesoSide:
         self.opened = opened
         self.lock = threading.Lock()
         self.kept: dict[Key, _Held] = {}
+        opened.hold("outline", Holder("Outline", "continuum", held_edits, self._hold_outline))
 
     # -- the model a call names ------------------------------------------------------------
 
@@ -249,7 +251,13 @@ class MesoSide:
         # change, and a view read before it would keep drawing the tool before.
         with model.keyed_once():
             look = self.look(context, model, found.id)
-            sections = _MesoForm(context, model, found, held, look).sections()
+            history = self.opened.history()
+            steps = (
+                (None, None)
+                if history is None
+                else (history.next_undo() is not None, history.next_redo() is not None)
+            )
+            sections = _MesoForm(context, model, found, held, look, steps).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
 
     def states(self, context: Context, item: str = "") -> object:
@@ -636,6 +644,22 @@ class MesoSide:
 
     # -- what the writes do ------------------------------------------------------------------
 
+    def _hold_outline(self, root: Path, states: Mapping[str, object | None]) -> None:
+        # An outline set back by the history moves as an edit does: its last measure no longer
+        # holds, and the vertex chosen stays inside the loop.
+        hold_edits(root, states)
+        for name in states:
+            with self.lock:
+                held = self.kept.setdefault((str(root), name), _Held())
+            state = held_edits(root).get(name)
+            held.edits += 1
+            if held.assess is None:
+                held.assessed = None
+            if not isinstance(state, EditorState) or held.chosen is None:
+                held.chosen = None
+            else:
+                held.chosen = min(held.chosen, len(state.vertices) - 1)
+
     def _edited(self, context: Context, model: MesoModel, chosen: int | None) -> None:
         # An edit moved: its last measure no longer holds.
         held = self.held(model)
@@ -719,11 +743,15 @@ class MesoSide:
                 editor.delete(at)
                 self._edited(context, model, None)
             return
-        if not (editor.undo() if verb == "undo" else editor.redo()):
+        # Undo and Redo here run the project's history, as Ctrl+Z does: the last edit may be
+        # another model's or another suite's.
+        history = self.opened.history()
+        step = None
+        if history is not None:
+            step = (history.undo if verb == "undo" else history.redo)(self.opened, context)
+        if step is None:
             raise InvalidValueError(f"There is no edit to {verb}.")
-        self._edited(
-            context, model, chosen if chosen is None else min(chosen, len(editor.vertices) - 1)
-        )
+        context.changed(LOOK)
 
     def _assess(self, model: MesoModel, vertices: tuple[tuple[float, float], ...] | None) -> None:
         held = self.held(model)
@@ -757,6 +785,7 @@ class MesoSide:
         if held is None or process is None:
             return ()
         ended = not process.running
+        traced: tuple[str, ...] = ()
         for event in process.drain():
             if isinstance(event, Assessed):
                 # A measure of a loop the edit has since left marks places the outline lacks.
@@ -765,9 +794,7 @@ class MesoSide:
                 model = self._opened_model(root, name)
                 seed = event.seed
                 if model is not None:
-                    model.hold_edit(
-                        ProfileEditor.from_seed(seed.vertices, digest=seed.digest, name=seed.name)
-                    )
+                    traced = self._traced(model, seed.vertices, seed.digest, seed.name)
                 held.assessed, held.chosen = seed.assessment, None
             elif isinstance(event, AssessFailed):
                 held.assessed = plain(event.message)
@@ -783,7 +810,25 @@ class MesoSide:
         if held.folder is not None:
             shutil.rmtree(held.folder, ignore_errors=True)
             held.folder = None
-        return (TOPIC, LOOK)
+        return tuple(dict.fromkeys((TOPIC, LOOK, *traced)))
+
+    def _traced(
+        self, model: MesoModel, vertices: Sequence[tuple[float, float]], digest: str, name: str
+    ) -> tuple[str, ...]:
+        # A seed replaces the outline outside any write: the history keeps it as a step of its
+        # own, so that an earlier outline step is never undone over the traced loop. Answers the
+        # topics it changed.
+        editor = ProfileEditor.from_seed(vertices, digest=digest, name=name)
+        history = self.opened.history()
+        if history is None:
+            model.hold_edit(editor)
+            return ()
+        context = Context(project=model.project)
+        with history.recording(context, label="Outline traced"):
+            model.hold_edit(editor)
+            context.changed(TOPIC)
+            context.changed(LOOK)
+        return tuple(context.topics)
 
     def _opened_model(self, root: str, name: str) -> MesoModel | None:
         project = self.opened.project
@@ -935,8 +980,11 @@ class _MesoForm(_Form):
         tool: Tool,
         held: _Held,
         shown: MesoLook,
+        steps: tuple[bool | None, bool | None] = (None, None),
     ) -> None:
         super().__init__(context, model, tool, {})
+        self.steps = steps
+        """Whether the project's history holds a step to undo and one to redo."""
         self.meso = model
         self.held = held
         self.shown = shown
@@ -1167,8 +1215,8 @@ class _MesoForm(_Form):
                 label="Delete vertex",
                 held=none_chosen or ("A loop keeps three vertices." if count <= 3 else None),
             ),
-            Action(id="undo", label="Undo", held=None if editor.can_undo else "Nothing to undo."),
-            Action(id="redo", label="Redo", held=None if editor.can_redo else "Nothing to redo."),
+            Action(id="undo", label="Undo", held=None if self.steps[0] else "Nothing to undo."),
+            Action(id="redo", label="Redo", held=None if self.steps[1] else "Nothing to redo."),
             Action(
                 id="measure",
                 label="Measure",
