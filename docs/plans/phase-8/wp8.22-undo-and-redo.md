@@ -249,7 +249,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 3. `app.py`, `frame.py`, ADR-004's *Plugins* amended for the recorded write (D1, D5, D6); done when
   `tests/tier1/test_gui_workbench.py`'s VER-111 (g), `tests/tier1/test_gui_frame_side.py` and the land's push gate
   pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. `workbench-api.d.ts` and the example's copy, `platform/commands.ts`, `frame/commands.ts`, `store.ts`,
   `TitleBar.tsx`, `Palette.tsx`; VER-102 (t) and ADR-004's *Plugins* amended for `outsideText` (D5, D6); done when
   `tests/tier1/test_gui_plugins.py` and, `ci`, `tests/tier1/test_gui_frame.py` pass. **Executor:** main
