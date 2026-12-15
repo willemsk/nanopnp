@@ -31,7 +31,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, drawn_points, measure, read, still
+from gui_views import Served, browser, click_residue, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -48,7 +48,6 @@ if TYPE_CHECKING:
 __all__ = ["browser"]
 
 PREPARED = "pore-prepared"
-CLICK_SETTLE_POLLS = 5
 SOURCE = "structure.source.path"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
@@ -305,22 +304,15 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     by_keys = _picked(page, structure)
 
     # A residue is clicked where the fitted view draws one, once the view has stopped fitting. A
-    # click is drawn after a round trip to the server that a loaded runner stretches.
+    # click on the residue typed unpicks it, and the next point is clicked.
     still(page, structure)
     points = drawn_points(page, structure)
     assert points
-    clicked: list[str] = by_keys
     for x, y in points:
-        page.mouse.click(x, y)
-        for _ in range(CLICK_SETTLE_POLLS):
-            page.wait_for_timeout(100)
-            clicked = _picked(page, structure)
-            if clicked and clicked != by_keys:
-                break
-        if clicked and clicked != by_keys:
+        key = click_residue(page, structure, x, y)
+        if key is not None and [key] != by_keys:
             break
-    # A click drawn late may follow a later one: the drawn pick is compared once it has caught up
-    # with the scene the server holds.
+    # The drawn pick is compared once it has caught up with the scene the server holds.
     page.wait_for_function(
         """async ([id, model]) => {
           const query = new URLSearchParams({model, part: "structure"}).toString();

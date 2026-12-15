@@ -36,6 +36,8 @@ GALLERY = SCRIPTS / "gallery" / "gallery.py"
 
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
 READY_WAIT_MS = 90_000
+# A click's pick is a round trip to the server and a draw, which a loaded runner stretches.
+CLICK_WAIT_MS = 30_000
 
 
 def script(path: Path, name: str) -> ModuleType:
@@ -155,6 +157,29 @@ def measure(page: Page, view: str, name: str) -> Any:  # noqa: ANN401
     return page.evaluate("([id, name]) => window.__nanopnp.measure(id, name) ?? null", [view, name])
 
 
+def click_residue(page: Page, view: str, x: float, y: float) -> str | None:
+    """Click the molecule ``view`` at a page point; return the residue the click picked, once drawn.
+
+    The view counts a click once it has handled it, and names the residue the server answered it
+    picked: None where the click hit no residue, or picked again the one picked, which unpicks it.
+    """
+    before = probe(page, view)["clicks"]
+    page.mouse.click(x, y)
+    page.wait_for_function(
+        "([id, n]) => (window.__nanopnp.probe(id)?.clicks ?? 0) > n",
+        arg=[view, before],
+        timeout=CLICK_WAIT_MS,
+    )
+    key: str | None = probe(page, view)["clicked"]
+    if key is not None:
+        page.wait_for_function(
+            "([id, key]) => (window.__nanopnp.probe(id)?.picked ?? []).includes(key)",
+            arg=[view, key],
+            timeout=CLICK_WAIT_MS,
+        )
+    return key
+
+
 def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000) -> None:
     """Wait until ``view`` has drawn nothing for ``quiet_ms``: its camera has stopped fitting."""
     page.wait_for_function(
@@ -170,18 +195,19 @@ def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000)
 
 
 # A pixel is drawn where its colour lies this far from the background's, per channel summed; it is
-# deep in the drawing where every pixel within DEPTH of it is drawn too.
+# deep in the drawing where every pixel within DEPTH of it is drawn too, by default.
 INK = 60
 DEPTH = 3
 
 
 def drawn_points(
-    page: Page, view: str, count: int = 24, spacing_px: float = 8.0
+    page: Page, view: str, count: int = 24, spacing_px: float = 8.0, depth: int = DEPTH
 ) -> list[tuple[float, float]]:
     """Return page points deep inside what ``view``'s canvas draws, nearest its middle first.
 
     A click at one lands on the drawing wherever the camera's fit has put it on the canvas. The
-    background is the canvas's commonest colour; at most ``count`` points, ``spacing_px`` apart.
+    background is the canvas's commonest colour; at most ``count`` points, ``spacing_px`` apart,
+    each with every pixel within ``depth`` of it drawn.
     """
     canvas = page.locator(f'[data-view-id="{view}"] canvas')
     # The shot scrolls the canvas into view, which moves its box.
@@ -194,11 +220,11 @@ def drawn_points(
     back = np.array([background >> 16, (background >> 8) & 255, background & 255])
     ink = np.abs(shot - back).sum(axis=2) > INK
     # Beyond the canvas's edges nothing is drawn.
-    padded = np.pad(ink, DEPTH)
+    padded = np.pad(ink, depth)
     height, width = ink.shape
     deep = ink.copy()
-    for dy in range(2 * DEPTH + 1):
-        for dx in range(2 * DEPTH + 1):
+    for dy in range(2 * depth + 1):
+        for dx in range(2 * depth + 1):
             deep &= padded[dy : dy + height, dx : dx + width]
     rows, cols = np.nonzero(deep)
     if rows.size == 0:

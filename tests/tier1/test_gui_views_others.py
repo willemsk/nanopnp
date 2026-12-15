@@ -12,7 +12,17 @@ from xml.etree import ElementTree
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, drawn_points, execute, opened, read, served, still
+from gui_views import (
+    Served,
+    browser,
+    click_residue,
+    drawn_points,
+    execute,
+    opened,
+    read,
+    served,
+    still,
+)
 from PIL import Image
 
 from nanopnp.api.results import RunData
@@ -239,7 +249,6 @@ def test_ver103_k_a_stepped_series_table_has_a_row_per_interval(page: Page) -> N
 TABLE = _id("views:table", source="gallery/table")
 RESIDUES = {"A:1", "A:2", "A:3"}
 PICK_WAIT_MS = 30_000
-CLICK_SETTLE_POLLS = 5
 
 
 def _write(page: Page, name: str, values: dict[str, Any]) -> None:
@@ -263,28 +272,15 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
     _write(page, "gallery/clear", {})
     _molecule(page)
     # The tiny helix, a thin strip off the canvas's middle, is clicked where the fitted view draws
-    # it, once the view has stopped fitting. A hit is written after a round trip and a draw that a
-    # loaded runner stretches: each click is given time to be written before the next is made.
+    # it, once the view has stopped fitting.
     still(page, MOLECULE)
     points = drawn_points(page, MOLECULE)
     assert points
     found: list[str] = []
     for x, y in points:
-        page.mouse.click(x, y)
-        for _ in range(CLICK_SETTLE_POLLS):
-            page.wait_for_timeout(100)
+        if click_residue(page, MOLECULE, x, y) is not None:
             found = read(page, "gallery/molecule")["picked"]
-            if found:
-                break
-        if found:
             break
-    if not found:
-        page.wait_for_function(
-            "(id) => (window.__nanopnp.probe(id)?.picked ?? []).length > 0",
-            arg=MOLECULE,
-            timeout=PICK_WAIT_MS,
-        )
-        found = read(page, "gallery/molecule")["picked"]
     assert len(found) == 1
     assert found[0] in RESIDUES
 
