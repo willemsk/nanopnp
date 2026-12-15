@@ -1013,10 +1013,11 @@ code {
   padding: 0 8px;
 }
 
+/* A menu button shown open or under the pointer draws a control's edge, which reaches 3:1 against the bar. */
 .np-MenuButton[data-hovered],
 .np-MenuButton[aria-expanded="true"] {
   background: var(--bg);
-  border-color: var(--line);
+  border-color: var(--control-edge);
 }
 
 .np-Menu {
