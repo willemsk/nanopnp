@@ -19,7 +19,8 @@ the phase's largest step.
 **What could go wrong.** A fault late in so large a pull request delays all of it. Two of the three layouts are
 thrown away, and choosing one that departs from the frame reopens that ruling for Analysis.
 
-**Your call.** Will you merge the plan's pull request? *Recommendation:* merge, once its review has run.
+**Your call.** Is moving a probe or a cut, or setting the shown run, a step Ctrl+Z takes back? Then, will you merge
+the plan's pull request? *Recommendation:* answer, then merge once the answer is recorded.
 
 ## Position
 
@@ -44,5 +45,7 @@ thrown away, and choosing one that departs from the frame reopens that ruling fo
   fourteen items, its design round on three whole layouts, VER-112 new. It builds on
   [WP8.11](wp8.11-the-results-file.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
   [WP8.22](wp8.22-undo-and-redo.md), all merged.
-- **Next:** `/np-plan wp 8.12 review`, then `/np-implement wp 8.12` once the plan's pull request merges.
-- **Waiting on the author:** the merge of WP8.12's plan, once its review has run.
+- **Next:** the plan's review is fixed but for one question; its answer recorded, then `/np-implement wp 8.12` once
+  the plan's pull request merges.
+- **Waiting on the author:** whether moving a probe or a cut and setting the shown run are steps of the history,
+  then the merge of WP8.12's plan.

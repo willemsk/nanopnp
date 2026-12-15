@@ -17,9 +17,9 @@ Not asked again, as already ruled: the tree's five branches, a comparison a node
 shown run that follows the newest (WB-61); a new tree's defaults (WB-62); *Mirrored* first and a run named by what
 differs (WB-63); that a folded results tree hides (RUL-P8.4-4); that every edit is undone (RUL-P8.4-3); and that
 *Data*'s grouping and Wireframe B are put to the author at the round itself (the Phase 8 plan's decisions 4 and
-10). Decided by the plan and told to the author in the round's brief: setting the shown run is a step of the
-history, because it changes the results file; and the three tables are built now, through a registration of
-bottom-panel tabs, not left for WP8.23.
+10). Decided by the plan at its review: the three tables are tabs the bottom panel lists while Analysis is shown,
+and their registration by a plugin stays WP8.23's, as the phase plan enters it. Put to the author at the plan's
+review: whether moving a probe or a cut of the tree, and setting the shown run, are steps of the history.
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
