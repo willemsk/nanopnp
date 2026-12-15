@@ -1,9 +1,20 @@
 # WP8.22 — Undo and redo
 
-**Status: in progress since 15 December 2026.** Drafted at `a069e02` and finished, written on 15 December 2026 by Fable 5.2 at
+**Status: delivered, 15 December 2026.** Drafted at `a069e02` and finished, written on 15 December 2026 by Fable 5.2 at
 high, the author's choice; lanes where they pay; review fixes, Opus 5.5 at high. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md) and [the design
 document](../../design/workbench.md).
+
+**Delivered.** Undo and redo (WB-107, WB-110; RUL-P8.4-3; RUL-8.22-1 to RUL-8.22-5; criterion 17): one history per
+project in the server's memory, 1,000 steps shared by its tabs, records every served write but `export` and `quit`,
+a plugin's too, as the tracked files and held edits it changed; no write names its inverse. Ctrl+Z and Ctrl+Shift+Z
+(`outsideText`), the *Edit* menu naming the step, and the palette's *Edit* reach it; a notice with *Show* says what
+was undone. An undo never overwrites an outside change, never undoes a build, and keeps a copied input (RUL-8.22-4).
+Reset, *Stop exposing*, *Remove variable*, *Remove axis* and *Discard edit* ask nothing (RUL-8.22-2). VER-111 (a) to
+(g), VER-102 (t) and (u), VER-107 (k) and VER-108 (g) pass; K1 to K4 and K11 met ([the measures](../../design/audit/wp8.22.json),
+[the walk](../../design/audit/wp8.22-criteria.md)); the ledger's 3-18 and 3-20 fixed; the digest's nine cards kept
+([the review](../../design/reviews/2026-12-15-frame.md)). Plugin interface still version 0, its additions in the
+changelog.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.22 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
