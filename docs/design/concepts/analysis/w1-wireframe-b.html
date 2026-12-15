@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W1 Wireframe B whole</title>
+<link rel="stylesheet" href="board.css">
+<script src="../tree/data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@3.1.1/plotly.min.js"></script>
+<script src="../tree/draw.js"></script>
+<style>
+  .suite-area { grid-template-columns: 236px 250px 1fr; }
+  .views { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: auto 1fr 1fr auto; min-height: 0; min-width: 0; background: var(--bg); }
+  .views .tabs { grid-column: 1 / -1; display: flex; gap: 0; padding: 0 8px; height: 30px; align-items: stretch; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 13px; }
+  .views .tabs span { padding: 6px 12px; color: var(--muted); }
+  .views .tabs span.on { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); }
+  .views .map { grid-row: 2 / 4; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--canvas-plot); }
+  .views .side { display: flex; flex-direction: column; min-height: 0; background: var(--canvas-plot); border-bottom: 1px solid var(--line); }
+  .views .side .th { font-size: 12.5px; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .views .qoi { grid-column: 1 / -1; }
+  .pane .tree { flex: 1; min-height: 0; }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>W1 · Wireframe B, whole</h1>
+    <p>The audit's target for Analysis drawn whole: the tree of results at the left, the selected plot group's settings beside it, and the views with their own strip. Parts that later packages build are faded and marked <i>later</i>: streamlines, experimental data and export, the Python copy, and the diff of two runs.</p>
+    <span class="tag">2WCD, solved · drawn with Plotly</span>
+  </div>
+  <div class="screen">
+    <div class="titlebar"><b>nanopnp</b><span class="menus"><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Help</span></span><b>2wcd</b><span class="muted">› Analysis</span><span class="palette">Commands  Ctrl K</span></div>
+    <div class="body">
+      <div class="activity"><span class="suite"><b></b>Molecular</span><span class="suite"><b></b>Meso</span><span class="suite"><b></b>Continuum</span><span class="suite"><b></b>Physics</span><span class="suite"><b></b>Study</span><span class="suite on"><b></b>Analysis</span></div>
+      <div class="suite-area">
+        <div class="pane">
+          <h2>Analysis</h2>
+          <div class="tree">
+            <div class="node branch"><span class="tw">▾</span>Data</div>
+            <div class="node" style="--d:1"><span class="ic data">★</span>Shown run<span class="meta">+50 mV</span></div>
+            <div class="node" style="--d:1"><span class="tw">▾</span>Sweeps</div>
+            <div class="node" style="--d:2"><span class="ic">⇄</span>Bias sweep<span class="meta">4 points</span></div>
+            <div class="node" style="--d:1"><span class="tw">▾</span>Comparisons</div>
+            <div class="node" style="--d:2"><span class="ic">⇆</span>ASP neutral or charged<span class="meta">2 runs</span></div>
+            <div class="node later" style="--d:1"><span class="tw">▸</span>Experimental</div>
+            <div class="node branch"><span class="tw">▾</span>Definitions</div>
+            <div class="node" style="--d:1"><span class="ic">ƒ</span>E_mag = |∇φ|</div>
+            <div class="node branch"><span class="tw">▾</span>Probes and cuts</div>
+            <div class="node" style="--d:1"><span class="ic">┆</span>Axis, r = 0 nm</div>
+            <div class="node" style="--d:1"><span class="ic">•</span>P1, constriction</div>
+            <div class="node branch"><span class="tw">▾</span>Plot groups</div>
+            <div class="node sel" style="--d:1"><span class="ic plot"></span>Potential and cut</div>
+            <div class="node" style="--d:1"><span class="ic line"></span>Current against bias</div>
+            <div class="node" style="--d:1"><span class="ic tbl"></span>Quantities</div>
+          </div>
+        </div>
+        <div class="pane">
+          <h2>Map of potential φ</h2>
+          <div class="settings" style="border-top:none">
+            <div class="field"><label>Data</label><div class="box sel">Bias sweep</div></div>
+            <div class="field"><label>Mode</label><div class="box sel">Mirrored, two runs</div></div>
+            <div class="field"><label>Compare with</label><div class="box sel">ASP neutral</div></div>
+            <h2>Layers <span class="tools"><span class="btn" title="Add a layer">＋</span></span></h2>
+            <div class="check"><i class="on"></i>Surface, potential φ</div>
+            <div class="field"><label>Colour map</label><div class="box sel">Diverging, ±63 mV</div></div>
+            <div class="field"><label>Scale</label><span class="seg"><span class="on">Linear</span><span>Log</span></span></div>
+            <div class="check later"><i></i>Streamlines</div>
+            <div class="check"><i class="on"></i>Arrows, velocity u</div>
+            <div class="check"><i></i>Contours, 10 levels</div>
+            <div class="check"><i class="on"></i>Outline</div>
+            <div class="check"><i></i>Mesh edges</div>
+            <h2><span class="later">Export</span></h2>
+            <div class="field"><label class="later">Picture</label><span><span class="btn">SVG</span> <span class="btn">PNG</span> <span class="btn">CSV</span></span></div>
+            <div class="field"><label class="later">Python</label><span><span class="btn">Copy Python</span></span></div>
+          </div>
+        </div>
+        <div class="views">
+          <div class="tabs"><span class="on">Field: potential φ</span><span>Axial cut</span><span>Current against bias</span></div>
+          <div class="map">
+            <div class="strip"><span class="btn">Pan</span><span class="btn">Probe</span><span class="btn">Measure</span><span class="btn">Cut r</span><span class="btn">Cut z</span><span class="sep"></span><span class="btn">Link</span>
+              <span class="right"><span class="scrub"><span class="muted">bias</span><span class="track"><i style="left:0"></i><i style="left:33%"></i><i style="left:66%"></i><i style="left:100%"></i><b style="left:66%"></b></span><b class="num">+50 mV</b></span></span></div>
+            <div class="plot" id="map"></div>
+            <div class="qoi"><span class="num">P2: r 1.20 nm · z 3.00 nm · φ 2.58 mV · Na+ 200.8 mM</span><span class="muted" style="margin-left:auto">Drag pans · wheel zooms · R resets</span></div>
+          </div>
+          <div class="side"><div class="th"><b>Current and conductance against bias</b></div><div class="plot" id="iv"></div></div>
+          <div class="side"><div class="th"><b>Axial cut, r = 0 nm</b></div><div class="plot" id="cut"></div></div>
+          <div class="qoi"><b>ASP neutral against charged:</b><span>change in current, in conductance and in transport number</span><span class="mark">⚠ Differs in one setting: ASP 21 neutral</span><span class="btn later">Inspect diff</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom">
+      <div class="tabs"><span>Queue</span><span>Log</span><span>Problems</span><span class="on">Probes</span><span>Quantities</span><span>Cut values</span><span class="status">✓ Nothing running</span></div>
+      <div class="table">
+        <table class="t" data-probes><thead></thead><tbody></tbody></table>
+        <table class="t" data-quantities><thead><tr><th>Quantity</th><th>Value</th><th>Unit</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  draw.plotlyMap(document.getElementById("map"), { quantity: "potential", arrows: true, probes: true, cutline: true, mirrored: true });
+  draw.plotlyGlobal(document.getElementById("iv"), {});
+  draw.plotlyCut(document.getElementById("cut"), { quantity: "potential" });
+</script>
+</body>
+</html>

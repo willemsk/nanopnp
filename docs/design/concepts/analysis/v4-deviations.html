@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V4 A run away from the validated model</title>
+<link rel="stylesheet" href="board.css">
+<style>
+  .pair { grid-template-columns: 1fr 1fr; }
+  .inner { grid-template-columns: 250px 1fr; }
+  .inner .pane { border-right: 1px solid var(--line); }
+  .inner .settings { border-top: none; }
+  .warn { margin: 6px 10px; padding: 6px 8px; border-left: 3px solid var(--warn); background: var(--bg); font-size: 12.5px; }
+  .warn b { display: block; margin-bottom: 2px; }
+  .warn ul { margin: 2px 0 0; padding-left: 16px; }
+  .count { margin-left: auto; padding: 0 6px; border-radius: 8px; border: 1px solid var(--warn); color: var(--ink); font-size: 12px; }
+  .node .wm { color: var(--warn); }
+</style>
+</head>
+<body>
+<div class="board" data-screen>
+  <div class="caption">
+    <h1>V4 · A run away from the validated model</h1>
+    <p>Every run of the solved project sets seven values away from the validated model. A: as built, a mark on the run's node and the whole list heading its form. B: the count on the node and one line heading the form, the list behind a button. Which reads better?</p>
+    <span class="tag">The solved charged tube · drawn</span>
+  </div>
+  <div class="pair">
+    <section>
+      <h2>A · The list heads the form<small>as built</small></h2>
+      <div class="inner">
+        <div class="pane">
+          <div class="tree">
+            <div class="node branch"><span class="tw">▾</span>Data</div>
+            <div class="node sel" style="--d:1"><span class="ic data">★</span>Shown run<span class="wm" style="margin-left:auto">▲</span></div>
+            <div class="node" style="--d:1"><span class="ic">⇄</span>Bias sweep<span class="meta">2 points</span></div>
+            <div class="node" style="--d:2"><span class="ic data">▷</span>−50 mV<span class="wm" style="margin-left:auto">▲</span></div>
+            <div class="node" style="--d:2"><span class="ic data">▷</span>+50 mV<span class="wm" style="margin-left:auto">▲</span></div>
+          </div>
+        </div>
+        <div class="settings">
+          <div class="warn"><b>▲ Away from the validated model</b><ul>
+            <li>electrolyte.corrections.density.model: none, validated willems2020_nacl</li>
+            <li>electrolyte.corrections.diffusivity.model: none, validated willems2020_nacl</li>
+            <li>electrolyte.corrections.mobility.model: none, validated willems2020_nacl</li>
+            <li>electrolyte.corrections.permittivity.model: none, validated willems2020_nacl</li>
+            <li>electrolyte.corrections.steric.model: none, validated borukhov</li>
+            <li>electrolyte.corrections.viscosity.model: none, validated willems2020_nacl</li>
+            <li>physics.model: pnp-ns, validated epnp-ns</li></ul></div>
+          <div class="field"><label>Label</label><div class="box"></div></div>
+          <div class="field"><label>Study</label><div class="box">charged-tube</div></div>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>B · One line, the list on request<small>drawn</small></h2>
+      <div class="inner">
+        <div class="pane">
+          <div class="tree">
+            <div class="node branch"><span class="tw">▾</span>Data</div>
+            <div class="node sel" style="--d:1"><span class="ic data">★</span>Shown run<span class="count">▲ 7</span></div>
+            <div class="node" style="--d:1"><span class="ic">⇄</span>Bias sweep<span class="meta">2 points</span></div>
+            <div class="node" style="--d:2"><span class="ic data">▷</span>−50 mV<span class="count">▲ 7</span></div>
+            <div class="node" style="--d:2"><span class="ic data">▷</span>+50 mV<span class="count">▲ 7</span></div>
+          </div>
+        </div>
+        <div class="settings">
+          <div class="warn"><b>▲ 7 settings away from the validated model</b>PNP-NS in place of ePNP-NS, and no electrolyte corrections. <span class="btn">Show the 7</span></div>
+          <div class="field"><label>Label</label><div class="box"></div></div>
+          <div class="field"><label>Study</label><div class="box">charged-tube</div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
