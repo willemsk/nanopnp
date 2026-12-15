@@ -1,8 +1,8 @@
 # WP8.22 — Undo and redo
 
 **Status: planned, not started.** A draft, written on 15 December 2026 by Fable 5.2 at high, the author's choice;
-lanes where they pay. D3, D6 and D7 wait for the author, and the sections after *Grounding* are written at the plan's
-completion. Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md),
+lanes where they pay. D3, D6 and D7 wait for the author; *Implementation details* is drafted, and the other
+sections are written at the plan's completion. Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md),
 [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md) and [the design document](../../design/workbench.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.22 entry. `SPECIFICATION.md` governs;
@@ -130,6 +130,48 @@ it calls a side's methods with a `Context`, as `test_gui_physics_side.py`, `test
 `tests/tier1/test_gui_workbench.py:served` starts `nanopnp gui --state …` and speaks HTTP with no browser, on the
 built front end: the route's wiring is tested there. `test_gui_frame.py` holds VER-102's browser letters, (s) the
 last.
+
+### Implementation details
+
+Drafted by part; the completion orders it by work item.
+
+**The history.** `gui/workbench/history.py`. A `Holder` has `title`, `held(root) -> dict[str, object]`, each
+model's state by its name, frozen or a private copy and compared by `==`, and `hold(root, states)`, which sets each
+named state and removes one given as None. A `Step` is frozen: `label`, `item` and `path` (what *Show* opens, either
+None), `files: dict[Path, tuple[bytes | None, bytes | None]]`, `keys: dict[str, tuple[JsonValue, JsonValue]]` of the
+project file, `held: dict[str, dict[str, tuple[object | None, object | None]]]` by holder and model, and `topics`.
+`History(root)` keeps an `RLock`, the steps done and undone, and:
+
+- `recording(context, values=None, label=None)`, a context manager under the lock. Before and after its body it
+  reads `results.yaml`, each `<FOLDERS[kind]>/*.yaml` and each `sweeps/*.sweep.yaml` as bytes, the project file as
+  `yaml.safe_load` gives it, and each holder's `held(root)`. A step is kept where a file, a key outside the
+  window's five, or a held state differs; it then carries every key that differs, the window's too, and
+  `context.topics`. Kept, it empties the undone steps, drops the oldest beyond 1,000 and names `frame:history`;
+  with no context, as in `_poll_assess`, the caller names it from the recording's `kept`.
+- The label where none is given: `values["field"]` worded by `label_of` where `FIELDS` holds it, then "of" and the
+  item in words ("Temperature of physics model default"); else by the files, "New …", "Deletion of …", "Rename of …
+  to …" for one created and one removed of a kind, "Change of …"; for held states alone, the holder's `title` and the
+  model.
+- `undo(opened, context)` and `redo(opened, context)`, under the lock. A file of the step that no longer holds the
+  bytes the history last left there raises `InvalidValueError` and empties both lists. A queue entry not ended
+  whose `item` is one whose file would be removed raises as `frame.py:_idle` words it, the lists kept. Then each
+  file is written by `atomic_write_bytes` or unlinked; each key of the project file that still holds the value the
+  history last left is set, the file written by `write_project` over `ProjectFile.model_validate` and read by
+  `Project.reload()`; each holder is set by `hold`. Each removed item goes from `builds` by `move_held(root, kind,
+  name, None)` with its entries' `again` cleared, and each changed model by `dismiss_held`. The step's topics,
+  `frame:history` and `frame:log` are named, and the queue says "undid" or "redid" and the label. Called inside a
+  recording, it makes that recording keep nothing.
+
+**The route and the frame.** `Opened.histories`, `history()` and `hold(name, holder)`. `app.py`'s `write` enters
+`recording(context, values)` around `_call`, except for `frame.UNRECORDED` (`export`, `quit`). `FrameSide` gains the
+read `history`, `{undo, redo}`, each the next step's label or null, and the writes `undo` and `redo`, which answer
+`{label, item, path}`; `frame.TOPICS` gains `frame:history`.
+
+**The page.** `store.ts`: `history` in the state, read at `frame:history`; `undo` and `redo` in `PROJECT_WRITES`.
+`commands.ts`: `app:undo` (`Accel Z`) and `app:redo` (`Accel Shift Z`), each `outsideText` and enabled while the
+store names a step. `platform/commands.ts:listen` returns before Lumino where `typing(event.target)` and the event's
+keystroke is bound to a command marked `outsideText`. `TitleBar.tsx:MENUS` gains *Edit* after *File*, and
+`Palette.tsx:AREAS` an area *Edit*.
 
 ### Open questions
 
