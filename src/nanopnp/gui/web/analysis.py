@@ -625,7 +625,7 @@ def field_title(quantity: str, names: Mapping[str, str] | None = None) -> str:
 
 def probe_quantities(fields: SolutionFields) -> tuple[str, ...]:
     """Return the fields a probe and a cut are read for: the potential, each ion's concentration."""
-    return ("potential", *fields.bulk_mol_m3)
+    return ("potential", *fields.species)
 
 
 def cut_extremes(
