@@ -1,0 +1,1799 @@
+"""Analysis's Python side: the tree of results, its forms, its views' scenes and its writes."""
+
+from __future__ import annotations
+
+import math
+import threading
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, cast
+
+from pydantic import BaseModel, ValidationError
+
+from nanopnp.api.project.results import SHOWN
+from nanopnp.api.results import RunData, differences
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import listed as listed_words
+from nanopnp.gui.web.analysis import (
+    UNKNOWN_DEVIATIONS,
+    AnalysisModel,
+    GlobalRun,
+    GlobalSweep,
+    cut_chart,
+    global_chart,
+    quantities_of,
+)
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.forms import (
+    Action,
+    Choice,
+    FormField,
+    FormNote,
+    FormSection,
+    FormTable,
+    ServedForm,
+    TableRow,
+    ToolEntry,
+)
+from nanopnp.gui.workbench.interface import Arrays
+from nanopnp.gui.workbench.suites.served import project_of, refused
+from nanopnp.io.case import said
+from nanopnp.io.results import (
+    ComparisonNode,
+    Cut,
+    DataNode,
+    GlobalGroup,
+    LineGroup,
+    MapGroup,
+    MapView,
+    PlotGroup,
+    PointGroup,
+    Probe,
+    ResultsFile,
+    RunNode,
+    SweepNode,
+)
+from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
+from nanopnp.io.variables import Variable
+from nanopnp.plot.data import ARROWS_ACROSS, field_arrows
+from nanopnp.post.fields import quantity_name
+from nanopnp.sweep.collect import SweepCollectionError, read_members
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    import numpy as np
+
+    from nanopnp.api.project import Project
+    from nanopnp.core.plugins import Handler
+    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.post.fields import SolutionFields
+
+__all__ = ["NAME", "SCENE_TOPICS", "TOOLS", "TOPIC", "AnalysisSide", "Grouping", "node_id"]
+
+NAME = "analysis"
+"""The plugin Analysis's front end reads and writes through."""
+
+TOPIC = "analysis:results"
+"""The topic a write of the results file names: the tree, forms and views read again on it."""
+
+SCENE_TOPICS = (TOPIC, "frame:queue")
+"""The topics on which Analysis's tree, forms and views read again: a run ended too."""
+
+TOOLS: dict[str, str] = {
+    "data": "Data",
+    "definitions": "Definitions",
+    "marks": "Probes and cuts",
+    "quantities": "Quantities",
+    "group": "Plot group",
+}
+"""Analysis's tools by their noun: each the form of one branch's nodes."""
+
+BRANCHES: dict[str, tuple[str, str]] = {
+    "data": ("Data", "data"),
+    "definitions": ("Definitions", "definitions"),
+    "marks": ("Probes and cuts", "marks"),
+    "quantities": ("Quantities", "quantities"),
+    "groups": ("Plot groups", "group"),
+}
+"""Each branch of the tree by its id: its title and the tool its nodes show."""
+
+Grouping = Literal["kind", "study"]
+
+NO_RUN = "No run yet. Run a study, and its results are listed here."
+LAYERS = ("surface", "contours", "outline")
+ARROW_HEAD = 0.25
+"""An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
+_HEAD_ANGLE = math.radians(30.0)
+VECTORS = ("u_m_s",)
+"""The vector fields a map's arrows can draw besides each ion's current density."""
+
+
+def node_id(branch: str, key: str) -> str:
+    """Return a node's id in the frame: ``analysis/<branch>:<key>``."""
+    return f"{NAME}/{branch}:{key}"
+
+
+def _parts(node: str) -> tuple[str, str]:
+    head, colon, key = node.partition(":")
+    branch = head.removeprefix(f"{NAME}/")
+    if not colon or branch == head or branch not in BRANCHES:
+        raise InvalidValueError(f"Analysis's tree has no node {node}.")
+    return branch, key
+
+
+def _relative(project: Project, run: Path) -> str:
+    try:
+        return run.relative_to(project.root).as_posix()
+    except ValueError:
+        return run.as_posix()
+
+
+def _time_of(run: Path) -> str:
+    try:
+        stamp = (run / RUN_RECORD_FILENAME).stat().st_mtime
+    except OSError:
+        return ""
+    return datetime.fromtimestamp(stamp, tz=UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
+def _number(value: object) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value) if math.isfinite(value) else None
+
+
+def _free(prefix: str, held: Sequence[str]) -> str:
+    count = 1
+    while f"{prefix}{count}" in held:
+        count += 1
+    return f"{prefix}{count}"
+
+
+def _validated(results: ResultsFile, **lists: object) -> ResultsFile:
+    # The whole file with some of its parts replaced, checked as a file read is; a refusal says
+    # the first thing the file refuses in plain words.
+    dumped = results.model_dump(by_alias=True)
+    for key, value in lists.items():
+        dumped[key] = [
+            each.model_dump() if isinstance(each, BaseModel) else each
+            for each in cast("list[object]", value)
+        ]
+    try:
+        return ResultsFile.model_validate(dumped)
+    except ValidationError as error:
+        raise InvalidValueError(said(error.errors()[0])) from None
+
+
+class _Run:
+    """A run the tree lists: its folder, its study, its label and its sweep point, if one."""
+
+    def __init__(self, folder: Path, study: str, label: str, *, point: bool = False) -> None:
+        self.folder = folder
+        self.study = study
+        self.label = label
+        self.point = point
+
+
+class AnalysisSide:
+    """Analysis's reads and writes, each over the project ``opened`` holds when it is called.
+
+    The tree's nodes name what the results file holds by its id, and a run or a sweep it does not
+    hold by its folder: ``run/<folder>`` and ``sweep/<folder>``. What no file holds, the tree's
+    grouping, is held here by project folder.
+    """
+
+    def __init__(self, opened: Opened) -> None:
+        self.opened = opened
+        self.lock = threading.Lock()
+        self.grouping: dict[str, Grouping] = {}
+
+    # -- the project and its results ---------------------------------------------------------
+
+    @staticmethod
+    def project(context: Context) -> Project:
+        """Return the project open."""
+        if context.project is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        return context.project
+
+    @staticmethod
+    def results(project: Project) -> ResultsFile:
+        """Return the project's results file, refused in plain words where it does not read."""
+        with refused(project):
+            return project.results.read()
+
+    @staticmethod
+    def fields(project: Project, run: Path) -> SolutionFields:
+        """Return a run's fields, writing its fields file first where it is not written."""
+        found = AnalysisModel(project).fields(run, write=True)
+        if found is None:
+            raise InvalidValueError(
+                f"The run {run.name}'s solve is not in the project's store. Solve it again."
+            )
+        return found
+
+    def runs(self, project: Project) -> list[_Run]:
+        """Return each run of each study: its own runs newest first, then its sweeps' points."""
+        found: list[_Run] = []
+        for study in project.items("study"):
+            for run in project.runs.newest_first(study):
+                found.append(_Run(run, study, _run_words(study, run)))
+            for sweep in project.runs.sweeps(study):
+                found += _points(study, sweep)
+        _told_apart(found)
+        return found
+
+    def label_of(self, project: Project, run: Path) -> str:
+        """Return a run's name: its study with its bias or its sweep's values, and its time."""
+        listed = next((each for each in self.runs(project) if each.folder == run), None)
+        return listed.label if listed is not None else run.name
+
+    def entry_label(self, project: Project, node: DataNode) -> str:
+        """Return an entry's name: its label, else what it reads said."""
+        if node.label:
+            return node.label
+        if isinstance(node, RunNode):
+            try:
+                runs = project.results.runs_of(node.id)
+            except NanopnpError:
+                runs = ()
+            shown = self.label_of(project, runs[0]) if runs else "no run yet"
+            if node.run is None:
+                return f"Newest of {node.study}: {shown}"
+            return shown
+        if isinstance(node, SweepNode):
+            return f"Sweep {Path(node.sweep).name}"
+        if isinstance(node, ComparisonNode):
+            return _compared(project, node)
+        return f"{node.of} revolved"
+
+    # -- the reads ---------------------------------------------------------------------------
+
+    def tools(self, context: Context) -> object:
+        """Return Analysis's tools in their order, each with its title and topics."""
+        return [
+            ToolEntry(id=f"{NAME}:{noun}", title=title, topics=list(SCENE_TOPICS)).model_dump(
+                mode="json"
+            )
+            for noun, title in TOOLS.items()
+        ]
+
+    def tree(self, context: Context) -> object:
+        """Return the tree of results: Data, Definitions, Probes and cuts, Quantities, Plot groups.
+
+        The first read once a run reached its quantities writes the tree's defaults.
+        """
+        project = self.project(context)
+        with refused(project):
+            project.results.defaults()
+        results = self.results(project)
+        branches = [
+            {"id": "data", "title": "Data", "nodes": self._data_nodes(project, results)},
+            {
+                "id": "definitions",
+                "title": "Definitions",
+                "nodes": [
+                    _node("definitions", name, name, "definition", actions=[_delete(name)])
+                    for name in results.definitions.own
+                ],
+                "add": Action(id="add", label="Add a definition").model_dump(mode="json"),
+            },
+            {
+                "id": "marks",
+                "title": "Probes and cuts",
+                "nodes": [
+                    _node(
+                        "marks",
+                        f"probe/{probe.id}",
+                        _probe_label(probe),
+                        "probe",
+                        actions=[_delete(probe.id)],
+                    )
+                    for probe in results.probes
+                ]
+                + [
+                    _node(
+                        "marks", f"cut/{cut.id}", _cut_label(cut), "cut", actions=[_delete(cut.id)]
+                    )
+                    for cut in results.cuts
+                ],
+                "add": Action(id="add", label="Add a probe").model_dump(mode="json"),
+            },
+            {
+                "id": "quantities",
+                "title": "Quantities",
+                "nodes": [
+                    _node(
+                        "quantities",
+                        key,
+                        quantity_name(key),
+                        "quantity",
+                        actions=_moves(results.quantities, key),
+                    )
+                    for key in results.quantities
+                ],
+            },
+            {
+                "id": "groups",
+                "title": "Plot groups",
+                "nodes": [
+                    _node(
+                        "groups",
+                        f"{group.kind}/{group.id}",
+                        _group_label(group),
+                        group.kind,
+                        actions=[_delete(group.label or group.id)],
+                    )
+                    for group in results.plot_groups
+                ],
+                "add": Action(id="add", label="Add a map of the shown run").model_dump(mode="json"),
+            },
+        ]
+        studies = project.items("study")
+        empty = FormNote(
+            id="no-run",
+            tone="info",
+            title="No results yet",
+            lines=[NO_RUN],
+            actions=[Action(id="runs", label="Open Study's Runs")] if studies else [],
+        )
+        return {"branches": branches, "empty": empty.model_dump(mode="json", exclude_none=True)}
+
+    def _data_nodes(self, project: Project, results: ResultsFile) -> list[dict[str, Any]]:
+        runs = self.runs(project)
+        named = {
+            (project.root / node.run).resolve()
+            for node in results.data
+            if isinstance(node, RunNode) and node.run is not None
+        }
+        swept = {
+            (project.root / n.sweep).resolve() for n in results.data if isinstance(n, SweepNode)
+        }
+        entries = sorted(results.data, key=lambda node: node.id != SHOWN)
+        nodes = [self._entry_node(project, node, runs) for node in entries]
+        derived: list[tuple[str, dict[str, Any]]] = []
+        for run in runs:
+            if run.point or run.folder.resolve() in named:
+                continue
+            derived.append((run.study, self._run_node(project, run)))
+        for study in project.items("study"):
+            for sweep in project.runs.sweeps(study):
+                if sweep.resolve() in swept:
+                    continue
+                key = f"sweep/{_relative(project, sweep)}"
+                derived.append(
+                    (
+                        study,
+                        _node(
+                            "data",
+                            key,
+                            f"Sweep {sweep.name}",
+                            "sweep",
+                            actions=_sweep_actions(),
+                            nodes=[self._run_node(project, p) for p in _points(study, sweep)],
+                        ),
+                    )
+                )
+        if self.grouping.get(str(project.root), "kind") == "study":
+            for study in dict.fromkeys(study for study, _ in derived):
+                nodes.append(
+                    _node(
+                        "data",
+                        f"study/{study}",
+                        f"Study {study}",
+                        "data",
+                        tool=None,
+                        nodes=[node for owner, node in derived if owner == study],
+                    )
+                )
+        else:
+            nodes += [node for _, node in derived]
+        return nodes
+
+    def _run_node(self, project: Project, run: _Run) -> dict[str, Any]:
+        mark, word = _deviation_mark(project, run.folder)
+        return _node(
+            "data",
+            f"run/{_relative(project, run.folder)}",
+            run.label,
+            "run",
+            mark=mark,
+            word=word,
+            actions=[
+                Action(id="show", label="Show this run"),
+                Action(id="compare", label="Compare with the shown run"),
+                Action(id="map", label="Plot a map"),
+                Action(id="line", label="Plot along the axis"),
+            ],
+        )
+
+    def _entry_node(self, project: Project, node: DataNode, runs: list[_Run]) -> dict[str, Any]:
+        label = self.entry_label(project, node)
+        actions: list[Action] = []
+        mark: str | None = None
+        word: str | None = None
+        children: list[dict[str, Any]] = []
+        if isinstance(node, RunNode):
+            if node.id == SHOWN:
+                label = f"Shown run: {label}"
+                if node.run is not None:
+                    actions.append(Action(id="follow", label="Follow newest"))
+            else:
+                actions.append(Action(id="show", label="Show this run"))
+                actions.append(Action(id="compare", label="Compare with the shown run"))
+            actions += [
+                Action(id="map", label="Plot a map"),
+                Action(id="line", label="Plot along the axis"),
+            ]
+            try:
+                read = project.results.runs_of(node.id)
+            except NanopnpError:
+                read = ()
+            if read:
+                mark, word = _deviation_mark(project, read[0])
+        elif isinstance(node, SweepNode):
+            actions += _sweep_actions()
+            members = {run.folder.resolve() for run in _points("", project.root / node.sweep)}
+            children = [
+                self._run_node(project, run)
+                for run in runs
+                if run.point and run.folder.resolve() in members
+            ]
+        elif isinstance(node, ComparisonNode):
+            actions.append(Action(id="map", label="Plot a map"))
+        if node.id != SHOWN:
+            actions.append(_delete(label))
+        return _node(
+            "data",
+            node.id,
+            label,
+            node.kind,
+            mark=mark,
+            word=word,
+            actions=actions,
+            nodes=children,
+        )
+
+    def pane(self, context: Context, item: str, tool: str) -> object:
+        """Return the form of ``tool`` for the node ``item``."""
+        project = self.project(context)
+        noun = _noun(tool)
+        branch, key = _parts(item)
+        if BRANCHES[branch][1] != noun:
+            raise InvalidValueError(f"The node {item} is shown by {BRANCHES[branch][1]}'s form.")
+        results = self.results(project)
+        builders: dict[str, Callable[[Context, Project, ResultsFile, str], list[FormSection]]] = {
+            "data": self._data_form,
+            "definitions": _definition_form,
+            "marks": _marks_form,
+            "quantities": _quantities_form,
+            "group": self._group_form,
+        }
+        with refused(project):
+            sections = builders[noun](context, project, results, key)
+        return ServedForm(sections=sections).model_dump(mode="json")
+
+    def map(self, context: Context, group: str, **view: str) -> Arrays:
+        """Return a map group's scene: its quantity over its entry's run, with its layers.
+
+        A sweep draws its first point on one scale over every point: the group's range, else the
+        lowest and highest nodal value over the sweep's points.
+        """
+        project = self.project(context)
+        found = self._group(project, group, MapGroup)
+        with refused(project):
+            node = _entry(self.results(project), found.data)
+            if isinstance(node, ComparisonNode):
+                raise InvalidValueError(
+                    f"{found.data} compares two runs. Its map is drawn as a pair or a difference."
+                )
+            runs = project.results.runs_of(found.data)
+            if not runs:
+                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+            run = runs[0]
+            fields = self.fields(project, run)
+            colours = scenes.colours_of(view)
+            colours = self._colours(project, found, node, colours)
+            drawn = scenes.field(
+                fields,
+                found.quantity,
+                look=context.look,
+                colours=colours,
+                marks=f"{NAME}/marks",
+                topics=SCENE_TOPICS,
+                names=_names(run),
+            )
+        return _layered(drawn, fields, found)
+
+    def _colours(
+        self,
+        project: Project,
+        group: MapGroup,
+        node: DataNode,
+        colours: dict[str, scenes.BarColours],
+    ) -> dict[str, scenes.BarColours]:
+        chosen = colours.get("field", scenes.BarColours())
+        palette = chosen.palette or group.colour_map
+        kind = chosen.kind if "field" in colours else group.scale
+        ends = chosen.typed
+        if ends is None:
+            span = group.range
+            if span is None and isinstance(node, SweepNode):
+                span = project.results.scale_of(group.data, group.quantity)
+            if span is not None:
+                factor = scenes.display_of(group.quantity)[1]
+                ends = (span[0] * factor, span[1] * factor)
+        low, high = (None, None) if ends is None else ends
+        return {
+            **colours,
+            "field": scenes.BarColours(
+                palette=palette, kind=kind, low=low, high=high, width=chosen.width
+            ),
+        }
+
+    def line(self, context: Context, group: str, **_view: str) -> object:
+        """Return a line group's plot: each quantity along its cut, a series per run."""
+        project = self.project(context)
+        found = self._group(project, group, LineGroup)
+        with refused(project):
+            results = self.results(project)
+            cut = next(each for each in results.cuts if each.id == found.cut)
+            runs = project.results.runs_of(found.data)
+            if not runs:
+                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+            names = _names(runs[0])
+            pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
+            quantity = found.quantities[0] if found.quantities else "potential"
+            chart = cut_chart(pairs, quantity, axis=cut.axis, at_nm=cut.at_nm, names=names)
+        return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+
+    def global_(self, context: Context, group: str, **_view: str) -> object:
+        """Return a global group's plot: its quantity over its sweeps' points and its runs.
+
+        A point or a run clicked sets the shown run.
+        """
+        project = self.project(context)
+        found = self._group(project, group, GlobalGroup)
+        results = self.results(project)
+        sweeps: list[GlobalSweep] = []
+        runs: list[GlobalRun] = []
+        with refused(project):
+            for entry in found.data:
+                node = _entry(results, entry)
+                if isinstance(node, SweepNode):
+                    folder = project.root / node.sweep
+                    try:
+                        members = read_members(folder)
+                    except SweepCollectionError:
+                        continue
+                    sweeps.append(
+                        GlobalSweep(
+                            self.entry_label(project, node),
+                            tuple(member.row() for member in members),
+                            tuple(
+                                None
+                                if member.directory is None
+                                else _relative(project, folder / member.directory)
+                                for member in members
+                            ),
+                        )
+                    )
+                elif isinstance(node, RunNode):
+                    for run in project.results.runs_of(entry):
+                        record = held_record(run)
+                        if record is not None:
+                            runs.append(
+                                GlobalRun(
+                                    self.label_of(project, run),
+                                    record.quantities,
+                                    _relative(project, run),
+                                )
+                            )
+            quantity = found.quantities[0] if found.quantities else "current_A"
+            chart, picks = global_chart(tuple(sweeps), tuple(runs), quantity, label=found.label)
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=SCENE_TOPICS,
+            picks=picks,
+            pick=f"{NAME}/picked",
+            context={"root": str(project.root)},
+        )
+
+    def marks(self, context: Context, group: str = "", **_view: str) -> object:
+        """Return a map's marks: the file's probes, each with the map's value there, and cuts."""
+        project = self.project(context)
+        results = self.results(project)
+        values: list[float | None] = [None] * len(results.probes)
+        unit = ""
+        found = next((each for each in results.plot_groups if each.id == group), None)
+        if isinstance(found, MapGroup) and results.probes:
+            try:
+                runs = project.results.runs_of(found.data)
+                if runs:
+                    fields = self.fields(project, runs[0])
+                    unit, factor = scenes.display_of(found.quantity)
+                    values = self._probe_values(fields, found.quantity, results.probes, factor)
+            except NanopnpError:
+                values = [None] * len(results.probes)
+        probes = [
+            {
+                "r_nm": probe.r_nm,
+                "z_nm": probe.z_nm,
+                "value": value,
+                "text": f"{_probe_label(probe)}: "
+                + (context.look.text(value, unit) if value is not None else "no value here"),
+            }
+            for probe, value in zip(results.probes, values, strict=True)
+        ]
+        cuts = [
+            {"id": cut.id, "axis": cut.axis, "at_nm": cut.at_nm, "text": _cut_label(cut)}
+            for cut in results.cuts
+        ]
+        return scenes.marks(
+            probes=probes,
+            cuts=cuts,
+            writes={"probe": f"{NAME}/probe", "cut": f"{NAME}/cut"},
+            topics=list(SCENE_TOPICS),
+            context={"root": str(project.root), "group": group},
+        )
+
+    @staticmethod
+    def _probe_values(
+        fields: SolutionFields, quantity: str, probes: Sequence[Probe], factor: float
+    ) -> list[float | None]:
+        import numpy as np
+
+        r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
+        z = np.array([probe.z_nm for probe in probes], dtype=np.float64)
+        read = fields.locate(r, z).read(quantity)
+        return [_number(float(value) * factor) for value in np.asarray(read)]
+
+    def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup](
+        self, project: Project, group: str, kind: type[G]
+    ) -> G:
+        found = next((each for each in self.results(project).plot_groups if each.id == group), None)
+        if not isinstance(found, kind):
+            raise InvalidValueError(
+                f"The results hold no {kind.model_fields['kind'].default} group {group}."
+            )
+        return found
+
+    def reads(self) -> dict[str, Handler]:
+        """Return the reads by the names the page calls them by."""
+        return {
+            "tools": self.tools,
+            "tree": self.tree,
+            "pane": self.pane,
+            "map": self.map,
+            "line": self.line,
+            "global": self.global_,
+            "marks": self.marks,
+        }
+
+    def writes(self) -> dict[str, Handler]:
+        """Return the writes by the names the page calls them by."""
+        return {
+            "set": self.set,
+            "act": self.act,
+            "probe": self.probe,
+            "cut": self.cut,
+            "show": self.show,
+            "picked": self.picked,
+            "arrange": self.arrange,
+        }
+
+    # -- the writes --------------------------------------------------------------------------
+
+    def _write(self, context: Context, project: Project, results: ResultsFile) -> None:
+        with refused(project):
+            project.results.write(results)
+        context.changed(TOPIC)
+
+    def act(self, context: Context, root: str, node: str | None, action: str) -> object:
+        """Run a node's or a head's action: delete, show, plot, add, move; answer what to select."""
+        project = project_of(context, root)
+        if node is None:
+            if action != "runs":
+                raise InvalidValueError(f"The tree has no action {action}.")
+            studies = project.items("study")
+            if not studies:
+                raise InvalidValueError("The project holds no study. Make one in Physics first.")
+            return {"select": f"study/{studies[0]}", "tool": "study:runs", "suite": "study"}
+        results = self.results(project)
+        if ":" not in node:
+            return self._add(context, project, results, node.removeprefix(f"{NAME}/"), action)
+        branch, key = _parts(node)
+        acts: dict[str, Callable[..., object]] = {
+            "data": self._act_data,
+            "definitions": self._act_definition,
+            "marks": self._act_mark,
+            "quantities": self._act_quantity,
+            "groups": self._act_group,
+        }
+        return acts[branch](context, project, results, key, action)
+
+    def _add(
+        self, context: Context, project: Project, results: ResultsFile, branch: str, action: str
+    ) -> object:
+        if action != "add" or branch not in ("definitions", "marks", "groups"):
+            raise InvalidValueError(f"The branch {branch} has no action {action}.")
+        if branch == "definitions":
+            name = _free("d", list(results.definitions.own))
+            with refused(project):
+                project.results.set_definition(name, Variable(value=0.0))
+            context.changed(TOPIC)
+            return {"select": node_id("definitions", name)}
+        if branch == "marks":
+            made = Probe(id=_free("p", [p.id for p in results.probes]), r_nm=0.0, z_nm=0.0)
+            self._write(context, project, _validated(results, probes=[*results.probes, made]))
+            return {"select": node_id("marks", f"probe/{made.id}")}
+        if not any(node.id == SHOWN for node in results.data):
+            raise InvalidValueError("No run is shown yet. Show a run first.")
+        group = MapGroup(id=_free("map", [g.id for g in results.plot_groups]), data=SHOWN)
+        self._write(
+            context, project, _validated(results, plot_groups=[*results.plot_groups, group])
+        )
+        return {"select": node_id("groups", f"map/{group.id}")}
+
+    def _entry_of(
+        self, project: Project, results: ResultsFile, key: str
+    ) -> tuple[ResultsFile, str]:
+        # The entry a node names, made in the file where the node is a run or a sweep it lacks.
+        kind, _, folder = key.partition("/")
+        if not folder:
+            _entry(results, key)
+            return results, key
+        held = [node.id for node in results.data]
+        name = Path(folder).name[:56]
+        if kind == "run":
+            made: DataNode = RunNode(
+                id=_free(f"{name}-", held) if name in held else name,
+                study=self._study_of(project, project.root / folder),
+                run=folder,
+            )
+        elif kind == "sweep":
+            made = SweepNode(id=_free(f"{name}-", held) if name in held else name, sweep=folder)
+        else:
+            raise InvalidValueError(f"Analysis's tree has no entry {key}.")
+        return _validated(results, data=[*results.data, made]), made.id
+
+    def _study_of(self, project: Project, run: Path) -> str:
+        found = next((each.study for each in self.runs(project) if each.folder == run), None)
+        if found is None:
+            raise InvalidValueError(f"{_relative(project, run)} is no run of the project.")
+        return found
+
+    def _act_data(
+        self, context: Context, project: Project, results: ResultsFile, key: str, action: str
+    ) -> object:
+        if action == "show":
+            kind, _, folder = key.partition("/")
+            if kind == "run" and folder:
+                return self.show(context, str(project.root), "", run=folder)
+            node = _entry(results, key)
+            if not isinstance(node, RunNode):
+                raise InvalidValueError(f"{key} is no run.")
+            return self.show(
+                context, str(project.root), node.study, run=node.run, follow=node.run is None
+            )
+        if action == "compare":
+            return self._compare(context, project, results, key)
+        if action == "follow":
+            node = _entry(results, SHOWN)
+            assert isinstance(node, RunNode)
+            return self.show(context, str(project.root), node.study, follow=True)
+        if action == "delete":
+            if key == SHOWN:
+                raise InvalidValueError("The shown run is not deleted. Show another run instead.")
+            kept = [node for node in results.data if node.id != key]
+            if len(kept) == len(results.data):
+                raise InvalidValueError(f"The results hold no entry {key}.")
+            self._write(context, project, _validated(results, data=kept))
+            return True
+        if action in ("map", "line", "global"):
+            made, entry = self._entry_of(project, results, key)
+            groups = list(made.plot_groups)
+            held = [group.id for group in groups]
+            cuts = list(made.cuts)
+            group: PlotGroup
+            if action == "map":
+                view: MapView | None = (
+                    "mirrored" if isinstance(_entry(made, entry), ComparisonNode) else None
+                )
+                group = MapGroup(id=_free(f"{entry[:50]}-map", held), data=entry, view=view)
+            elif action == "line":
+                if not any(cut.id == "axis" for cut in cuts):
+                    cuts.append(Cut(id="axis", axis="r", at_nm=0.0))
+                group = LineGroup(id=_free(f"{entry[:50]}-line", held), data=entry, cut="axis")
+            else:
+                group = GlobalGroup(id=_free(f"{entry[:50]}-iv", held), data=[entry])
+            self._write(context, project, _validated(made, cuts=cuts, plot_groups=[*groups, group]))
+            return {"select": node_id("groups", f"{group.kind}/{group.id}")}
+        raise InvalidValueError(f"A data node has no action {action}.")
+
+    def _compare(
+        self, context: Context, project: Project, results: ResultsFile, key: str
+    ) -> object:
+        shown = project.results.runs_of(SHOWN) if any(n.id == SHOWN for n in results.data) else ()
+        if not shown:
+            raise InvalidValueError("No run is shown yet. Show a run first.")
+        kind, _, folder = key.partition("/")
+        if kind == "run" and folder:
+            other = project.root / folder
+        else:
+            read = project.results.runs_of(key)
+            if not read:
+                raise InvalidValueError(f"The entry {key} reads no run yet. Run its study.")
+            other = read[0]
+        if other.resolve() == shown[0].resolve():
+            raise InvalidValueError("This is the shown run. Compare it with another run.")
+        made = ComparisonNode(
+            id=_free("comparison-", [node.id for node in results.data]),
+            runs=(_relative(project, shown[0]), _relative(project, other)),
+        )
+        self._write(context, project, _validated(results, data=[*results.data, made]))
+        return {"select": node_id("data", made.id)}
+
+    def _act_definition(
+        self, context: Context, project: Project, results: ResultsFile, key: str, action: str
+    ) -> object:
+        if action != "delete" or key not in results.definitions.own:
+            raise InvalidValueError(f"The definition {key} has no action {action}.")
+        with refused(project):
+            project.results.set_definition(key, None)
+        context.changed(TOPIC)
+        return True
+
+    def _act_mark(
+        self, context: Context, project: Project, results: ResultsFile, key: str, action: str
+    ) -> object:
+        kind, _, ident = key.partition("/")
+        if action != "delete":
+            raise InvalidValueError(f"A probe or a cut has no action {action}.")
+        if kind == "probe":
+            kept_probes = [probe for probe in results.probes if probe.id != ident]
+            self._write(context, project, _validated(results, probes=kept_probes))
+        elif kind == "cut":
+            kept_cuts = [cut for cut in results.cuts if cut.id != ident]
+            self._write(context, project, _validated(results, cuts=kept_cuts))
+        else:
+            raise InvalidValueError(f"Analysis's tree has no mark {key}.")
+        return True
+
+    def _act_quantity(
+        self, context: Context, project: Project, results: ResultsFile, key: str, action: str
+    ) -> object:
+        shown = list(results.quantities)
+        if key not in shown:
+            raise InvalidValueError(f"The quantity {key} is not shown.")
+        at = shown.index(key)
+        if action == "remove":
+            shown.pop(at)
+        elif action in ("up", "down"):
+            to = at - 1 if action == "up" else at + 1
+            if not 0 <= to < len(shown):
+                raise InvalidValueError(f"{quantity_name(key)} is already at that end.")
+            shown[at], shown[to] = shown[to], shown[at]
+        else:
+            raise InvalidValueError(f"A quantity has no action {action}.")
+        self._write(context, project, results.model_copy(update={"quantities": shown}))
+        return True
+
+    def _act_group(
+        self, context: Context, project: Project, results: ResultsFile, key: str, action: str
+    ) -> object:
+        ident = key.partition("/")[2]
+        if action != "delete":
+            raise InvalidValueError(f"A plot group has no action {action}.")
+        kept = [group for group in results.plot_groups if group.id != ident]
+        if len(kept) == len(results.plot_groups):
+            raise InvalidValueError(f"The results hold no plot group {ident}.")
+        self._write(context, project, _validated(results, plot_groups=kept))
+        return True
+
+    def set(
+        self,
+        context: Context,
+        root: str,
+        item: str,
+        tool: str,
+        field: str | None = None,
+        value: object = None,
+        reset: bool = False,
+        action: str | None = None,
+    ) -> object:
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of the node ``item``."""
+        project = project_of(context, root)
+        noun = _noun(tool)
+        branch, key = _parts(item)
+        if action is not None and noun != "quantities" and noun != "group":
+            return self.act(context, root, item, action)
+        if field is None and action is None:
+            raise InvalidValueError("A write of a form names a field or an action.")
+        results = self.results(project)
+        written = None if reset else value
+        setters: dict[str, Callable[..., ResultsFile | None]] = {
+            "data": _set_data,
+            "definitions": _set_definition,
+            "marks": _set_mark,
+            "quantities": _set_quantities,
+            "group": _set_group,
+        }
+        del branch
+        with refused(project, field):
+            made = setters[noun](project, results, key, field, written, action)
+        if made is not None:
+            self._write(context, project, made)
+        else:
+            context.changed(TOPIC)
+        return True
+
+    def probe(
+        self,
+        context: Context,
+        root: str,
+        r_nm: object,
+        z_nm: object,
+        id: str | None = None,
+        **_context: object,
+    ) -> object:
+        """Place a probe at ``(r_nm, z_nm)``, a new one each time, or move the probe ``id``."""
+        project = project_of(context, root)
+        r, z = (_finite(value, f"A probe's {axis}") for value, axis in ((r_nm, "r"), (z_nm, "z")))
+        results = self.results(project)
+        probes = list(results.probes)
+        if id is None:
+            made = Probe(id=_free("p", [p.id for p in probes]), r_nm=r, z_nm=z)
+            probes.append(made)
+        else:
+            at = next((k for k, p in enumerate(probes) if p.id == id), None)
+            if at is None:
+                raise InvalidValueError(f"The results hold no probe {id}.")
+            probes[at] = probes[at].model_copy(update={"r_nm": r, "z_nm": z})
+        self._write(context, project, _validated(results, probes=probes))
+        return True
+
+    def cut(
+        self,
+        context: Context,
+        root: str,
+        axis: str,
+        at_nm: object,
+        id: str | None = None,
+        **_context: object,
+    ) -> object:
+        """Place a cut at ``axis`` = ``at_nm``, or move the cut ``id`` there."""
+        project = project_of(context, root)
+        if axis not in ("r", "z"):
+            raise InvalidValueError(f"A cut is along r or z, not {axis}.")
+        at = _finite(at_nm, "A cut's position")
+        results = self.results(project)
+        cuts = list(results.cuts)
+        if id is None:
+            cuts.append(Cut(id=_free("c", [c.id for c in cuts]), axis=axis, at_nm=at))  # type: ignore[arg-type]
+        else:
+            index = next((k for k, c in enumerate(cuts) if c.id == id), None)
+            if index is None:
+                raise InvalidValueError(f"The results hold no cut {id}.")
+            cuts[index] = cuts[index].model_copy(update={"axis": axis, "at_nm": at})
+        self._write(context, project, _validated(results, cuts=cuts))
+        return True
+
+    def show(
+        self,
+        context: Context,
+        root: str,
+        study: str = "",
+        run: str | None = None,
+        follow: bool = False,
+    ) -> object:
+        """Set the shown run: ``run``'s folder, or with ``follow`` its study's newest.
+
+        The study is the run record's where ``study`` is empty. Where the tree's defaults are not
+        written, they are written in the same step.
+        """
+        project = project_of(context, root)
+        results = self.results(project)
+        if follow:
+            if study not in project.items("study"):
+                raise UnknownNameError(f"The project has no study {study}.")
+            shown = RunNode(id=SHOWN, study=study)
+        else:
+            if not run:
+                raise InvalidValueError("Show a run by its folder, or follow a study's newest.")
+            folder = Path(run) if Path(run).is_absolute() else project.root / run
+            if held_record(folder) is None:
+                raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
+            study = study or self._study_of(project, folder)
+            shown = RunNode(id=SHOWN, study=study, run=_relative(project, folder))
+        data = [shown if node.id == SHOWN else node for node in results.data]
+        if all(node.id != SHOWN for node in data):
+            data.insert(0, shown)
+        self._write(context, project, _validated(results, data=data))
+        with refused(project):
+            project.results.defaults()
+        return {"select": node_id("data", SHOWN)}
+
+    def picked(self, context: Context, root: str, key: str | None = None) -> object:
+        """Show the run a point clicked on a global plot names by its folder."""
+        if not key:
+            return None
+        return self.show(context, root, run=key)
+
+    def arrange(self, context: Context, root: str, grouping: str) -> object:
+        """Hold how *Data* lists its runs: by ``kind`` or under each ``study``; no file changes."""
+        project = project_of(context, root)
+        if grouping not in ("kind", "study"):
+            raise InvalidValueError(f"Data is grouped by kind or by study, not {grouping}.")
+        with self.lock:
+            self.grouping[str(project.root)] = cast("Grouping", grouping)
+        context.changed(TOPIC)
+        return True
+
+    # -- the forms ---------------------------------------------------------------------------
+
+    def _data_form(
+        self, context: Context, project: Project, results: ResultsFile, key: str
+    ) -> list[FormSection]:
+        kind, _, folder = key.partition("/")
+        if kind == "study" and folder:
+            return [
+                FormSection(
+                    title=f"Study {folder}",
+                    notes=[
+                        _info(
+                            "study",
+                            ["Each run and sweep of the study the results file does not name."],
+                        )
+                    ],
+                )
+            ]
+        if kind in ("run", "sweep") and folder:
+            run = project.root / folder
+            if kind == "sweep":
+                return [
+                    FormSection(
+                        title=f"Sweep {run.name}", fields=[_shown("folder", "Folder", folder)]
+                    )
+                ]
+            return self._run_sections(context, project, run, None)
+        node = _entry(results, key)
+        label = FormField(
+            id="label",
+            label="Label",
+            kind="text",
+            value=node.label or "",
+            hint=self.entry_label(project, node.model_copy(update={"label": None})),
+            resets=node.label is not None,
+        )
+        if isinstance(node, RunNode):
+            runs = project.results.runs_of(node.id)
+            heading = [
+                label,
+                _shown("study", "Study", node.study),
+                _shown(
+                    "follows",
+                    "Follows",
+                    "the study's newest run" if node.run is None else "one run",
+                ),
+            ]
+            if not runs:
+                return [FormSection(fields=heading, notes=[_info("none", [NO_RUN])])]
+            return self._run_sections(context, project, runs[0], heading)
+        if isinstance(node, ComparisonNode):
+            first, second = (project.root / each for each in node.runs)
+            rows = [
+                TableRow(id=path, label=path, lines=[f"{_said(a)} and {_said(b)}"])
+                for path, a, b in differences(RunData.open(first), RunData.open(second))
+            ]
+            return [
+                FormSection(
+                    fields=[
+                        label,
+                        _shown("first", "First", node.runs[0]),
+                        _shown("second", "Second", node.runs[1]),
+                    ],
+                    tables=[
+                        FormTable(
+                            id="differences",
+                            title="How they differ",
+                            rows=rows,
+                            empty="The two cases are equal.",
+                        )
+                    ],
+                )
+            ]
+        if isinstance(node, SweepNode):
+            return [FormSection(fields=[label, _shown("folder", "Folder", node.sweep)])]
+        return [FormSection(fields=[label, _shown("of", "Revolves", node.of)])]
+
+    def _run_sections(
+        self, context: Context, project: Project, run: Path, heading: list[FormField] | None
+    ) -> list[FormSection]:
+        model = AnalysisModel(project)
+        lines = model.deviations(run)
+        notes: list[FormNote] = []
+        if lines:
+            notes.append(
+                FormNote(
+                    id="deviations",
+                    tone="warning",
+                    title="Away from the validated model"
+                    if lines != [UNKNOWN_DEVIATIONS]
+                    else "Deviations unknown",
+                    list=lines,
+                )
+            )
+        if model.state(run) == "removed":
+            notes.append(
+                FormNote(
+                    id="removed",
+                    tone="warning",
+                    title="The solve was cleaned from the store",
+                    lines=["Its fields cannot be read until it is solved again."],
+                )
+            )
+        rows = [
+            TableRow(
+                id=row["quantity"],
+                label=row["quantity"],
+                lines=[f"{row['value']} {row['unit']}".strip()],
+            )
+            for row in model.quantity_rows(run)
+        ]
+        fields = [
+            *(heading or []),
+            _shown("run", "Run", self.label_of(project, run)),
+            _shown("folder", "Folder", _relative(project, run)),
+            _shown("time", "Written", _time_of(run)),
+        ]
+        return [
+            FormSection(
+                notes=notes,
+                fields=fields,
+                tables=[
+                    FormTable(
+                        id="quantities",
+                        title="Recorded quantities",
+                        rows=rows,
+                        empty="The run recorded no quantity.",
+                    )
+                ],
+                actions=[Action(id="show", label="Show this run")],
+            )
+        ]
+
+    def _group_form(
+        self, context: Context, project: Project, results: ResultsFile, key: str
+    ) -> list[FormSection]:
+        ident = key.partition("/")[2]
+        group = next((each for each in results.plot_groups if each.id == ident), None)
+        if group is None:
+            raise InvalidValueError(f"The results hold no plot group {ident}.")
+        entries = [
+            Choice(value=node.id, label=self.entry_label(project, node)) for node in results.data
+        ]
+        fields = [
+            FormField(
+                id="label",
+                label="Label",
+                kind="text",
+                value=group.label or "",
+                hint=_group_label(group.model_copy(update={"label": None})),
+                resets=group.label is not None,
+            ),
+        ]
+        tables: list[FormTable] = []
+        if isinstance(group, MapGroup | LineGroup | PointGroup):
+            fields.append(
+                FormField(id="data", label="Data", kind="choice", value=group.data, choices=entries)
+            )
+        offered = self._quantities(project, group)
+        if isinstance(group, MapGroup):
+            fields += [
+                FormField(
+                    id="quantity",
+                    label="Quantity",
+                    kind="choice",
+                    value=group.quantity,
+                    choices=[Choice(value=q, label=quantity_name(q)) for q in offered],
+                ),
+                FormField(
+                    id="scale",
+                    label="Colour scale",
+                    kind="choice",
+                    value=group.scale,
+                    choices=[
+                        Choice(value=v, label=v.capitalize()) for v in ("linear", "log", "symlog")
+                    ],
+                ),
+                *(
+                    FormField(
+                        id=f"layers.{layer}",
+                        label=layer.capitalize(),
+                        kind="toggle",
+                        value=getattr(group.layers, layer),
+                    )
+                    for layer in LAYERS
+                ),
+                FormField(id="mesh", label="Mesh", kind="toggle", value=group.mesh),
+                FormField(
+                    id="layers.arrows",
+                    label="Arrows",
+                    kind="choice",
+                    value=group.layers.arrows or "",
+                    choices=[
+                        Choice(value="", label="None"),
+                        *(
+                            Choice(value=v, label=quantity_name(v))
+                            for v in self._vectors(project, group)
+                        ),
+                    ],
+                ),
+            ]
+        elif isinstance(group, LineGroup):
+            fields.append(
+                FormField(
+                    id="cut",
+                    label="Cut",
+                    kind="choice",
+                    value=group.cut,
+                    choices=[Choice(value=c.id, label=_cut_label(c)) for c in results.cuts],
+                )
+            )
+            tables.append(_checks("quantities", "Quantities", offered, group.quantities))
+        elif isinstance(group, PointGroup):
+            fields.append(
+                FormField(
+                    id="quantity",
+                    label="Quantity",
+                    kind="choice",
+                    value=group.quantity,
+                    choices=[Choice(value=q, label=quantity_name(q)) for q in offered],
+                )
+            )
+            tables.append(_checks("probe", "Probes", [p.id for p in results.probes], group.probes))
+        else:
+            tables.append(
+                _checks(
+                    "data",
+                    "Data",
+                    [n.id for n in results.data if isinstance(n, RunNode | SweepNode)],
+                    group.data,
+                )
+            )
+            recorded = ["current_A", "conductance_S", "transport_number", "bias_V"]
+            tables.append(_checks("quantities", "Quantities", recorded, group.quantities))
+        return [FormSection(fields=fields, tables=tables)]
+
+    def _quantities(self, project: Project, group: PlotGroup) -> list[str]:
+        if isinstance(group, GlobalGroup):
+            return []
+        try:
+            runs = project.results.runs_of(group.data)
+            if runs:
+                return list(quantities_of(self.fields(project, runs[0])))
+        except NanopnpError:
+            pass
+        return ["potential"]
+
+    def _vectors(self, project: Project, group: MapGroup) -> list[str]:
+        try:
+            runs = project.results.runs_of(group.data)
+            if not runs:
+                return []
+            fields = self.fields(project, runs[0])
+        except NanopnpError:
+            return []
+        held = {**fields.whole[2], **fields.fluid[2]}
+        return [key for key, array in held.items() if array.ndim == 2 and array.shape[1] == 2]
+
+
+# -- the tree's parts ------------------------------------------------------------------------
+
+
+def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
+    branch: str,
+    key: str,
+    label: str,
+    icon: str,
+    *,
+    tool: str | None = "",
+    mark: str | None = None,
+    word: str | None = None,
+    actions: Sequence[Action] = (),
+    nodes: Sequence[dict[str, Any]] = (),
+) -> dict[str, Any]:
+    found: dict[str, Any] = {"id": node_id(branch, key), "label": label, "icon": icon}
+    own = f"{NAME}:{BRANCHES[branch][1]}" if tool == "" else tool
+    if own is not None:
+        found["tool"] = own
+    if mark is not None:
+        found["mark"] = mark
+        found["word"] = word or ""
+    if actions:
+        found["actions"] = [action.model_dump(mode="json", exclude_none=True) for action in actions]
+    if nodes:
+        found["nodes"] = list(nodes)
+    return found
+
+
+def _delete(what: str) -> Action:
+    return Action(id="delete", label="Delete", confirm=f"{what} is removed from the results.")
+
+
+def _moves(keys: Sequence[str], key: str) -> list[Action]:
+    at = list(keys).index(key)
+    held_up = "It is first." if at == 0 else None
+    held_down = "It is last." if at == len(keys) - 1 else None
+    return [
+        Action(id="up", label="Move up", held=held_up),
+        Action(id="down", label="Move down", held=held_down),
+        Action(id="remove", label="Remove"),
+    ]
+
+
+def _sweep_actions() -> list[Action]:
+    return [
+        Action(id="global", label="Plot the current against the bias"),
+        Action(id="map", label="Plot a map"),
+    ]
+
+
+def _noun(tool: str) -> str:
+    noun = tool.removeprefix(f"{NAME}:")
+    if noun == tool or noun not in TOOLS:
+        raise InvalidValueError(f"Analysis has no tool {tool}.")
+    return noun
+
+
+def _entry(results: ResultsFile, key: str) -> DataNode:
+    found = next((node for node in results.data if node.id == key), None)
+    if found is None:
+        raise InvalidValueError(f"The results hold no entry {key}.")
+    return found
+
+
+def _names(run: Path) -> dict[str, str]:
+    try:
+        return RunData.open(run).names()
+    except (NanopnpError, ValueError):
+        return {}
+
+
+def _deviation_mark(project: Project, run: Path) -> tuple[str | None, str | None]:
+    lines = AnalysisModel(project).deviations(run)
+    if not lines:
+        return None, None
+    if lines == [UNKNOWN_DEVIATIONS]:
+        return "warning", "Deviations unknown"
+    count = len(lines)
+    return "warning", f"{count} deviation{'' if count == 1 else 's'} from the validated model"
+
+
+def _run_words(study: str, run: Path) -> str:
+    record = held_record(run)
+    bias = None if record is None else _number(record.quantities.get("bias_V"))
+    return f"{study}, {'no bias' if bias is None else f'{bias * 1e3:+.4g} mV'}"
+
+
+def _points(study: str, sweep: Path) -> list[_Run]:
+    try:
+        members = read_members(sweep)
+    except SweepCollectionError:
+        return []
+    found = []
+    for member in members:
+        if member.directory is None:
+            continue
+        values = ", ".join(
+            f"{path.rsplit('.', 1)[-1]} {_said(value)}"
+            for path, value in member.assignments.items()
+        )
+        directory = Path(member.directory)
+        folder = directory if directory.is_absolute() else sweep / directory
+        found.append(
+            _Run(folder, study, f"{study}, {values or f'point {member.index + 1}'}", point=True)
+        )
+    return found
+
+
+def _told_apart(runs: list[_Run]) -> None:
+    # Two runs of one name are told apart by their time.
+    counts: dict[str, int] = {}
+    for run in runs:
+        counts[run.label] = counts.get(run.label, 0) + 1
+    for run in runs:
+        if counts[run.label] > 1:
+            run.label = f"{run.label}, {_time_of(run.folder)}"
+
+
+def _compared(project: Project, node: ComparisonNode) -> str:
+    try:
+        found = differences(
+            RunData.open(project.root / node.runs[0]), RunData.open(project.root / node.runs[1])
+        )
+    except (NanopnpError, ValueError):
+        return f"{node.id}, two runs compared"
+    if not found:
+        return f"{node.id}, two equal cases"
+    path, first, second = found[0]
+    more = f" and {len(found) - 1} more" if len(found) > 1 else ""
+    return f"{path.rsplit('.', 1)[-1]} {_said(first)} and {_said(second)}{more}"
+
+
+def _said(value: object) -> str:
+    if isinstance(value, float):
+        return f"{value:.6g}"
+    if value is None:
+        return "unset"
+    if isinstance(value, list | tuple):
+        return listed_words([_said(each) for each in value])
+    return str(value)
+
+
+def _probe_label(probe: Probe) -> str:
+    return probe.label or f"Probe {probe.id} at r = {probe.r_nm:.4g} nm, z = {probe.z_nm:.4g} nm"
+
+
+def _cut_label(cut: Cut) -> str:
+    return cut.label or f"Cut {cut.id}, {cut.axis} = {cut.at_nm:.4g} nm"
+
+
+def _group_label(group: PlotGroup) -> str:
+    if group.label:
+        return group.label
+    if isinstance(group, MapGroup):
+        return f"Map of {quantity_name(group.quantity)}, {group.data}"
+    if isinstance(group, LineGroup):
+        named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
+        return f"{named} along {group.cut}, {group.data}"
+    if isinstance(group, PointGroup):
+        return f"{quantity_name(group.quantity)} at the probes, {group.data}"
+    named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
+    return f"{named} against the swept value"
+
+
+def _info(ident: str, lines: list[str]) -> FormNote:
+    return FormNote(id=ident, tone="info", lines=lines)
+
+
+def _shown(ident: str, label: str, value: str) -> FormField:
+    return FormField(
+        id=ident,
+        label=label,
+        kind="text",
+        value=value,
+        held="It is read from the run and not set here.",
+    )
+
+
+def _checks(prefix: str, title: str, offered: Sequence[str], checked: Sequence[str]) -> FormTable:
+    every = [*checked, *(each for each in offered if each not in checked)]
+    return FormTable(
+        id=prefix,
+        title=title,
+        rows=[
+            TableRow(
+                id=f"{prefix}:{each}",
+                label=quantity_name(each) if prefix == "quantities" else each,
+                pressed=each in checked,
+                actions=[Action(id=f"{prefix}:{each}", label="Show or hide")],
+            )
+            for each in every
+        ],
+        empty="Nothing to choose yet.",
+    )
+
+
+def _label(value: object) -> str | None:
+    return (str(value).strip() or None) if value else None
+
+
+def _finite(value: object, what: str) -> float:
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        number = math.nan
+    if not math.isfinite(number):
+        raise InvalidValueError(f"{what} is a finite number in nm, not {value}.")
+    return number
+
+
+# -- the form's writes -----------------------------------------------------------------------
+
+
+def _set_data(
+    project: Project,
+    results: ResultsFile,
+    key: str,
+    field: str | None,
+    value: object,
+    action: str | None,
+) -> ResultsFile:
+    if field != "label":
+        raise InvalidValueError(f"A data entry has no value {field}.")
+    node = _entry(results, key)
+    label = str(value).strip() if value else None
+    data = [
+        each.model_copy(update={"label": label}) if each is node else each for each in results.data
+    ]
+    return _validated(results, data=data)
+
+
+def _set_definition(
+    project: Project,
+    results: ResultsFile,
+    key: str,
+    field: str | None,
+    value: object,
+    action: str | None,
+) -> None:
+    held = results.definitions.own.get(key)
+    if held is None:
+        raise InvalidValueError(f"The results hold no definition {key}.")
+    if field == "expression":
+        text = "0" if value is None else str(value).strip()
+        try:
+            number: float | None = float(text)
+        except ValueError:
+            number = None
+        made = (
+            Variable(value=number, unit=held.unit)
+            if number is not None and math.isfinite(number)
+            else Variable(expression=text, unit=held.unit)
+        )
+    elif field == "unit":
+        made = held.model_copy(update={"unit": str(value or "1")})
+        made = Variable.model_validate(made.model_dump())
+    else:
+        raise InvalidValueError(f"A definition has no value {field}.")
+    project.results.set_definition(key, made)
+
+
+def _set_mark(
+    project: Project,
+    results: ResultsFile,
+    key: str,
+    field: str | None,
+    value: object,
+    action: str | None,
+) -> ResultsFile:
+    kind, _, ident = key.partition("/")
+    if kind == "probe":
+        probes = list(results.probes)
+        at = next((k for k, p in enumerate(probes) if p.id == ident), None)
+        if at is None or field not in ("label", "r_nm", "z_nm"):
+            raise InvalidValueError(f"The probe {ident} has no value {field}.")
+        moved: dict[str, object] = (
+            {"label": _label(value)}
+            if field == "label"
+            else {field: _finite(value, f"A probe's {field[0]}")}
+        )
+        probes[at] = probes[at].model_copy(update=moved)
+        return _validated(results, probes=probes)
+    if kind == "cut":
+        cuts = list(results.cuts)
+        at = next((k for k, c in enumerate(cuts) if c.id == ident), None)
+        if at is None or field not in ("label", "axis", "at_nm"):
+            raise InvalidValueError(f"The cut {ident} has no value {field}.")
+        if field == "label":
+            update: dict[str, object] = {"label": _label(value)}
+        elif field == "axis":
+            update = {"axis": value}
+        else:
+            update = {"at_nm": _finite(value, "A cut's position")}
+        cuts[at] = Cut.model_validate({**cuts[at].model_dump(), **update})
+        return _validated(results, cuts=cuts)
+    raise InvalidValueError(f"Analysis's tree has no mark {key}.")
+
+
+def _set_quantities(
+    project: Project,
+    results: ResultsFile,
+    key: str,
+    field: str | None,
+    value: object,
+    action: str | None,
+) -> ResultsFile:
+    shown = list(results.quantities)
+    word, _, quantity = (action or "").partition(":")
+    if word != "quantities" or not quantity:
+        raise InvalidValueError("A quantity is checked or unchecked in the list.")
+    shown = [q for q in shown if q != quantity] if quantity in shown else [*shown, quantity]
+    return results.model_copy(update={"quantities": shown})
+
+
+def _set_group(
+    project: Project,
+    results: ResultsFile,
+    key: str,
+    field: str | None,
+    value: object,
+    action: str | None,
+) -> ResultsFile:
+    ident = key.partition("/")[2]
+    groups = list(results.plot_groups)
+    at = next((k for k, g in enumerate(groups) if g.id == ident), None)
+    if at is None:
+        raise InvalidValueError(f"The results hold no plot group {ident}.")
+    dumped = groups[at].model_dump()
+    if action is not None:
+        part, _, chosen = action.partition(":")
+        listed_part = {"quantities": "quantities", "data": "data", "probe": "probes"}.get(part)
+        held = dumped.get(listed_part or "")
+        if listed_part is None or not isinstance(held, list):
+            raise InvalidValueError(f"A plot group has no action {action}.")
+        dumped[listed_part] = (
+            [x for x in held if x != chosen] if chosen in held else [*held, chosen]
+        )
+    elif field == "label":
+        dumped["label"] = _label(value)
+    elif field is not None and field.startswith("layers."):
+        part = field.removeprefix("layers.")
+        if part == "arrows":
+            dumped["layers"]["arrows"] = str(value) if value else None
+        elif part in LAYERS:
+            dumped["layers"][part] = bool(value) if value is not None else True
+        else:
+            raise InvalidValueError(f"A map has no layer {part}.")
+    elif field in ("data", "quantity", "scale", "cut", "mesh") and field in dumped:
+        defaults = {"quantity": "potential", "scale": "linear", "mesh": False}
+        dumped[field] = value if value is not None else defaults.get(field, dumped[field])
+    else:
+        raise InvalidValueError(f"The plot group {ident} has no value {field}.")
+    groups[at] = type(groups[at]).model_validate(dumped)
+    return _validated(results, plot_groups=groups)
+
+
+# -- a map's layers --------------------------------------------------------------------------
+
+
+def _layered(drawn: Arrays, fields: SolutionFields, group: MapGroup) -> Arrays:
+    head = dict(drawn.head)
+    arrays = dict(drawn.arrays)
+    layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
+    for layer in layers:
+        if layer["id"] == "field":
+            layer["shown"] = group.layers.surface
+            if not group.layers.contours:
+                layer["contours"] = {"levels": [], "texts": []}
+        elif layer["id"] == "outline":
+            layer["shown"] = group.layers.outline
+        elif layer["id"] == "mesh":
+            layer["shown"] = group.mesh
+    if group.layers.arrows:
+        window = cast("tuple[float, float, float, float]", tuple(head["window_nm"]))  # type: ignore[arg-type]
+        segments = arrow_segments(fields, group.layers.arrows, window)
+        if segments.size:
+            arrays["arrows.points"] = segments
+            layers.append(
+                scenes.LinesLayer(
+                    id="arrows",
+                    title=f"Arrows of {quantity_name(group.layers.arrows)}",
+                    points="arrows.points",
+                    segments=True,
+                    role="outline",
+                ).model_dump(mode="json")
+            )
+    head["layers"] = layers
+    return Arrays(head=head, arrays=arrays)
+
+
+def arrow_segments(
+    fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
+) -> np.ndarray:
+    """Return a vector field's arrows over a window as segments' ends, ``[3n * 2, 2]`` in nm.
+
+    Each arrow stands centred on its cell, the longest one cell long, the others in proportion
+    to their size, with a head of two strokes a quarter of its length.
+    """
+    import numpy as np
+
+    found = field_arrows(fields, vector, window_nm)
+    size = np.hypot(found.v_r, found.v_z)
+    top = float(size.max()) if size.size else 0.0
+    if not math.isfinite(top) or top <= 0.0:
+        return np.zeros((0, 2), dtype=np.float32)
+    cell = min(window_nm[1] - window_nm[0], window_nm[3] - window_nm[2]) / ARROWS_ACROSS
+    keep = size > 0.0
+    length = cell * size[keep] / top
+    d_r, d_z = found.v_r[keep] / size[keep], found.v_z[keep] / size[keep]
+    r, z = found.r_nm[keep], found.z_nm[keep]
+    tail = np.stack([r - 0.5 * length * d_r, z - 0.5 * length * d_z], axis=1)
+    tip = np.stack([r + 0.5 * length * d_r, z + 0.5 * length * d_z], axis=1)
+    heads = []
+    for turn in (_HEAD_ANGLE, -_HEAD_ANGLE):
+        back_r = -(d_r * math.cos(turn) - d_z * math.sin(turn))
+        back_z = -(d_r * math.sin(turn) + d_z * math.cos(turn))
+        heads.append(tip + ARROW_HEAD * length[:, None] * np.stack([back_r, back_z], axis=1))
+    ends = np.stack([tail, tip, tip, heads[0], tip, heads[1]], axis=1).reshape(-1, 2)
+    return np.ascontiguousarray(ends, dtype=np.float32)
+
+
+# -- the branches' forms ---------------------------------------------------------------------
+
+
+def _definition_form(
+    context: Context, project: Project, results: ResultsFile, key: str
+) -> list[FormSection]:
+    held = results.definitions.own.get(key)
+    if held is None:
+        raise InvalidValueError(f"The results hold no definition {key}.")
+    written = held.expression if held.expression is not None else f"{held.value:g}"
+    return [
+        FormSection(
+            fields=[
+                _shown("name", "Name", key),
+                FormField(
+                    id="expression",
+                    label="Value or expression",
+                    kind="text",
+                    value=written,
+                    hint="A number, or an expression of the fields and the other definitions.",
+                ),
+                FormField(id="unit", label="Unit", kind="text", value=held.unit),
+            ]
+        )
+    ]
+
+
+def _marks_form(
+    context: Context, project: Project, results: ResultsFile, key: str
+) -> list[FormSection]:
+    kind, _, ident = key.partition("/")
+    if kind == "probe":
+        probe = next((each for each in results.probes if each.id == ident), None)
+        if probe is None:
+            raise InvalidValueError(f"The results hold no probe {ident}.")
+        return [
+            FormSection(
+                fields=[
+                    FormField(id="label", label="Label", kind="text", value=probe.label or ""),
+                    FormField(id="r_nm", label="r", kind="number", value=probe.r_nm, unit="nm"),
+                    FormField(id="z_nm", label="z", kind="number", value=probe.z_nm, unit="nm"),
+                ]
+            )
+        ]
+    cut = next((each for each in results.cuts if each.id == ident), None)
+    if kind != "cut" or cut is None:
+        raise InvalidValueError(f"The results hold no mark {key}.")
+    return [
+        FormSection(
+            fields=[
+                FormField(id="label", label="Label", kind="text", value=cut.label or ""),
+                FormField(
+                    id="axis",
+                    label="Line",
+                    kind="choice",
+                    value=cut.axis,
+                    choices=[
+                        Choice(value="r", label="Along z, at a fixed r"),
+                        Choice(value="z", label="Along r, at a fixed z"),
+                    ],
+                ),
+                FormField(id="at_nm", label="At", kind="number", value=cut.at_nm, unit="nm"),
+            ]
+        )
+    ]
+
+
+def _quantities_form(
+    context: Context, project: Project, results: ResultsFile, key: str
+) -> list[FormSection]:
+    recorded: list[str] = []
+    try:
+        runs = project.results.runs_of(SHOWN)
+    except NanopnpError:
+        runs = ()
+    record = held_record(runs[0]) if runs else None
+    if record is not None:
+        recorded = list(record.quantities)
+    return [
+        FormSection(
+            title=quantity_name(key),
+            tables=[_checks("quantities", "Quantities shown", recorded, results.quantities)],
+        )
+    ]

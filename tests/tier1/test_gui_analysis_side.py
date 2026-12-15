@@ -1,0 +1,375 @@
+"""Analysis's Python side over the solved project, without a browser: the tree, scenes, writes."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.analysis import field_title
+from nanopnp.gui.web.states import boot
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.history import Step
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.analysis import (
+    ARROW_HEAD,
+    AnalysisSide,
+    _Run,
+    _told_apart,
+    arrow_segments,
+)
+from nanopnp.io.results import (
+    RESULTS_FILENAME,
+    GlobalGroup,
+    MapGroup,
+    ResultsFile,
+    RunNode,
+    SweepNode,
+    read_results,
+    write_results,
+)
+from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows
+from nanopnp.post.fields import field_values, quantity_name
+from nanopnp.sweep.collect import read_members
+
+Call = Callable[[Context], object]
+
+
+class Bench:
+    def __init__(self, opened: Opened) -> None:
+        self.opened = opened
+        self.side = AnalysisSide(opened)
+        project = opened.project
+        assert project is not None
+        self.project: Project = project
+        self.root = str(project.root)
+        self.file = project.root / RESULTS_FILENAME
+
+    def context(self) -> Context:
+        return Context(project=self.project)
+
+    def results(self) -> ResultsFile:
+        found = read_results(self.project.root)
+        assert found is not None
+        return found
+
+    def written(self, call: Call) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        context = self.context()
+        with history.recording(context, None) as recording:
+            call(context)
+        return recording.kept
+
+    def undo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.undo(self.opened, self.context())
+
+    def redo(self) -> Step | None:
+        history = self.opened.history()
+        assert history is not None
+        return history.redo(self.opened, self.context())
+
+    def sweep(self) -> SweepNode:
+        return next(node for node in self.results().data if isinstance(node, SweepNode))
+
+    def points(self) -> list[str]:
+        sweep = self.project.root / self.sweep().sweep
+        return [
+            Path(member.directory).relative_to(self.project.root).as_posix()
+            for member in read_members(sweep)
+            if member.directory is not None
+        ]
+
+    def shown_run(self) -> Path:
+        return self.project.results.runs_of("shown")[0]
+
+
+@pytest.fixture(scope="module")
+def booted(tmp_path_factory: pytest.TempPathFactory) -> tuple[Opened, bytes]:
+    opened = Opened(boot("solved", tmp_path_factory.mktemp("analysis-side")))
+    held = Bench(opened)
+    held.side.tree(held.context())
+    return opened, held.file.read_bytes()
+
+
+@pytest.fixture
+def bench(booted: tuple[Opened, bytes]) -> Iterator[Bench]:
+    opened, text = booted
+    held = Bench(opened)
+    held.file.write_bytes(text)
+    opened.histories.clear()
+    yield held
+    held.file.write_bytes(text)
+    opened.histories.clear()
+
+
+def _ids(results: ResultsFile) -> tuple[set[str], set[str]]:
+    return {node.id for node in results.data}, {group.id for group in results.plot_groups}
+
+
+# -- (b) the defaults ------------------------------------------------------------------------
+
+
+def test_ver112_b_the_first_tree_read_adds_the_defaults_once_by_what_the_model_declares(
+    bench: Bench,
+) -> None:
+    write_results(bench.project.root, ResultsFile())
+    bench.side.tree(bench.context())
+    first = bench.file.read_bytes()
+    bench.side.tree(bench.context())
+    results = bench.results()
+    data, groups = _ids(results)
+    flow = next(g for g in results.plot_groups if g.id == "u_z")
+    shown = next(node for node in results.data if node.id == "shown")
+    assert bench.file.read_bytes() == first
+    assert results.defaults_written
+    assert isinstance(shown, RunNode) and shown.run is None
+    assert {"shown", bench.sweep().id} <= data
+    assert {"potential", "u_z", "axial", "current-bias"} <= groups
+    assert any(g.startswith("c_Na") for g in groups) and any(g.startswith("c_Cl") for g in groups)
+    assert isinstance(flow, MapGroup) and flow.layers.arrows == "u_m_s"
+    assert [(cut.id, cut.axis, cut.at_nm) for cut in results.cuts] == [("axis", "r", 0.0)]
+    assert results.quantities[:2] == ["current_A", "conductance_S"]
+
+
+def test_ver112_b_a_shown_run_set_before_the_first_read_writes_the_defaults_with_it(
+    bench: Bench,
+) -> None:
+    point = bench.points()[0]
+    write_results(bench.project.root, ResultsFile())
+    bench.side.show(bench.context(), bench.root, run=point)
+    results = bench.results()
+    shown = next(node for node in results.data if node.id == "shown")
+    assert results.defaults_written
+    assert isinstance(shown, RunNode) and shown.run == point
+    assert "potential" in _ids(results)[1]
+
+
+def test_ver112_b_the_shown_run_is_refused_deletion_and_the_file_unchanged(bench: Bench) -> None:
+    before = bench.file.read_bytes()
+    with pytest.raises(InvalidValueError, match="shown run"):
+        bench.side.act(bench.context(), bench.root, "analysis/data:shown", "delete")
+    assert bench.file.read_bytes() == before
+
+
+# -- (f) the scenes hold the library's numbers -----------------------------------------------
+
+
+def test_ver112_f_a_maps_values_are_the_fields_nodal_values_in_the_display_unit(
+    bench: Bench,
+) -> None:
+    drawn = bench.side.map(bench.context(), "potential")
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    factor = scenes.display_of("potential")[1]
+    expected = np.asarray(field_values(fields, "potential")[2], dtype=np.float64) * factor
+    assert np.array_equal(
+        np.asarray(drawn.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
+    )
+    assert drawn.head["title"] == quantity_name("potential")
+
+
+def test_ver112_f_a_field_is_titled_by_the_runs_names_else_the_catalogues_label() -> None:
+    names = {"phi": "psi", "u": "w"}
+    assert field_title("potential", names) == "psi"
+    assert field_title("phi_V", names) == "psi"
+    assert field_title("u_r", names) == "w_r"
+    assert field_title("potential", {}) == quantity_name("potential")
+
+
+def test_ver112_f_a_scene_takes_the_title_its_names_give(bench: Bench) -> None:
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    drawn = scenes.field(fields, "potential", look=bench.context().look, names={"phi": "psi"})
+    assert drawn.head["title"] == "psi"
+
+
+def test_ver112_f_a_lines_values_are_the_librarys_axial_cut(bench: Bench) -> None:
+    plot = bench.side.line(bench.context(), "axial")
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    z_nm, (values,) = axial_cuts((fields,), "potential", r_nm=0.0)
+    series = plot["series"][0]
+    assert series["x"] == [float(z) for z in z_nm]
+    assert series["y"] == [float(v) if math.isfinite(v) else None for v in values]
+
+
+def test_ver112_f_two_runs_whose_names_tie_are_told_apart_by_their_time(
+    bench: Bench,
+) -> None:
+    runs = [_Run(bench.shown_run(), "s", "s, +50 mV"), _Run(Path("/nowhere"), "s", "s, +50 mV")]
+    other = _Run(bench.shown_run(), "s", "s, -50 mV")
+    _told_apart([*runs, other])
+    assert runs[0].label.startswith("s, +50 mV, ") and runs[0].label != runs[1].label
+    assert other.label == "s, -50 mV"
+
+
+def test_ver112_f_a_maps_arrows_are_the_located_reads_scaled_to_one_cell(bench: Bench) -> None:
+    drawn = bench.side.map(bench.context(), "u_z")
+    window = tuple(drawn.head["window_nm"])
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    found = field_arrows(fields, "u_m_s", window)
+    ends = np.asarray(arrow_segments(fields, "u_m_s", window), dtype=np.float64).reshape(-1, 6, 2)
+    size = np.hypot(found.v_r, found.v_z)
+    kept = size > 0
+    shaft = ends[:, 1] - ends[:, 0]
+    middle = 0.5 * (ends[:, 0] + ends[:, 1])
+    cell = min(window[1] - window[0], window[3] - window[2]) / ARROWS_ACROSS
+    # The segments are float32 at coordinates of tens of nm: 1e-5 nm is their spacing.
+    head = np.hypot(*(ends[:, 3] - ends[:, 2]).T)
+    assert "arrows" in [layer["id"] for layer in drawn.head["layers"]]
+    assert np.allclose(middle, np.stack([found.r_nm[kept], found.z_nm[kept]], axis=1), atol=1e-5)
+    assert np.allclose(np.hypot(*shaft.T), cell * size[kept] / size.max(), atol=1e-5)
+    assert np.allclose(head, ARROW_HEAD * np.hypot(*shaft.T), atol=1e-5)
+
+
+# -- (g) global plots and a sweep's one scale ------------------------------------------------
+
+
+def _global_with_run(bench: Bench) -> dict[str, Any]:
+    group = next(g for g in bench.results().plot_groups if isinstance(g, GlobalGroup))
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        f"analysis/groups:global/{group.id}",
+        "analysis:group",
+        action="data:shown",
+    )
+    plot = bench.side.global_(bench.context(), group.id)
+    assert isinstance(plot, dict)
+    return plot
+
+
+def test_ver112_g_a_global_group_joins_a_sweeps_points_in_order_and_marks_each_run_alone(
+    bench: Bench,
+) -> None:
+    plot = _global_with_run(bench)
+    sweeps = [s for s in plot["series"] if s["id"].startswith("sweep-")]
+    runs = [s for s in plot["series"] if s["id"].startswith("run-")]
+    assert len(sweeps) == 1 and len(sweeps[0]["x"]) == 2
+    assert sweeps[0]["x"] == sorted(sweeps[0]["x"])
+    assert len(runs) == 1 and len(runs[0]["x"]) == 1
+    assert plot["picks"][runs[0]["id"]] == [
+        bench.shown_run().relative_to(bench.project.root).as_posix()
+    ]
+
+
+def test_ver112_g_a_point_and_a_run_of_one_bias_share_their_place(bench: Bench) -> None:
+    plot = _global_with_run(bench)
+    sweep = next(s for s in plot["series"] if s["id"].startswith("sweep-"))
+    run = next(s for s in plot["series"] if s["id"].startswith("run-"))
+    assert run["x"][0] in sweep["x"]
+    at = sweep["x"].index(run["x"][0])
+    assert math.isclose(sweep["y"][at], run["y"][0], rel_tol=1e-12)
+
+
+def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_points(
+    bench: Bench,
+) -> None:
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    assert isinstance(answer, dict)
+    group = answer["select"].rpartition("/")[2]
+    drawn = bench.side.map(bench.context(), group)
+    factor = scenes.display_of("potential")[1]
+    values = [
+        np.asarray(
+            field_values(bench.side.fields(bench.project, bench.project.root / p), "potential")[2]
+        )
+        for p in bench.points()
+    ]
+    bar = drawn.head["bars"]["field"]
+    assert bar["low"] == min(float(np.nanmin(v)) for v in values) * factor
+    assert bar["high"] == max(float(np.nanmax(v)) for v in values) * factor
+
+
+# -- (h) each write of the tree undone and redone byte for byte ------------------------------
+
+
+def _set(bench: Bench, item: str, tool: str, **values: object) -> Call:
+    return lambda c: bench.side.set(c, bench.root, item, f"analysis:{tool}", **values)
+
+
+def _act(bench: Bench, node: str, action: str) -> Call:
+    return lambda c: bench.side.act(c, bench.root, node, action)
+
+
+Prepare = Callable[[Bench], object] | None
+WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
+    "group made": (None, lambda b: _act(b, "analysis/data:shown", "map")),
+    "group set": (
+        None,
+        lambda b: _set(b, "analysis/groups:map/potential", "group", field="scale", value="symlog"),
+    ),
+    "group deleted": (None, lambda b: _act(b, "analysis/groups:map/potential", "delete")),
+    "probe placed": (None, lambda b: lambda c: b.side.probe(c, b.root, 0.5, 1.0)),
+    "probe moved": (
+        lambda b: b.side.probe(b.context(), b.root, 0.5, 1.0),
+        lambda b: lambda c: b.side.probe(c, b.root, 0.25, -2.0, id="p1"),
+    ),
+    "cut placed": (None, lambda b: lambda c: b.side.cut(c, b.root, "z", 1.5)),
+    "cut moved": (None, lambda b: lambda c: b.side.cut(c, b.root, "r", 0.75, id="axis")),
+    "quantity checked": (
+        None,
+        lambda b: _set(
+            b, "analysis/quantities:current_A", "quantities", action="quantities:transport_number"
+        ),
+    ),
+    "quantity reordered": (None, lambda b: _act(b, "analysis/quantities:conductance_S", "up")),
+    "definition set": (
+        lambda b: b.side.act(b.context(), b.root, "analysis/definitions", "add"),
+        lambda b: _set(
+            b, "analysis/definitions:d1", "definitions", field="expression", value="2.5"
+        ),
+    ),
+    "comparison made": (
+        None,
+        lambda b: _act(b, f"analysis/data:run/{b.points()[0]}", "compare"),
+    ),
+    "label set": (
+        None,
+        lambda b: _set(
+            b, f"analysis/data:{b.sweep().id}", "data", field="label", value="The bias swept"
+        ),
+    ),
+    "shown run set": (None, lambda b: lambda c: b.side.show(c, b.root, run=b.points()[1])),
+    "follow newest": (
+        lambda b: b.side.show(b.context(), b.root, run=b.points()[1]),
+        lambda b: _act(b, "analysis/data:shown", "follow"),
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", list(WRITES))
+def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byte_for_byte(
+    bench: Bench, kind: str
+) -> None:
+    prepare, edit = WRITES[kind]
+    if prepare is not None:
+        prepare(bench)
+        bench.opened.histories.clear()
+    before = bench.file.read_bytes()
+    step = bench.written(edit(bench))
+    after = bench.file.read_bytes()
+    assert after != before, f"{kind} changed nothing"
+    assert step is not None
+    assert bench.undo() == step
+    assert bench.file.read_bytes() == before
+    assert bench.redo() == step
+    assert bench.file.read_bytes() == after
+
+
+def test_ver112_h_holding_the_grouping_changes_no_file_and_records_no_step(bench: Bench) -> None:
+    before = bench.file.read_bytes()
+    step = bench.written(lambda c: bench.side.arrange(c, bench.root, "study"))
+    tree = bench.side.tree(bench.context())
+    data = next(branch for branch in tree["branches"] if branch["id"] == "data")
+    bench.side.arrange(bench.context(), bench.root, "kind")
+    assert step is None
+    assert bench.file.read_bytes() == before
+    assert any(node["id"].startswith("analysis/data:study/") for node in data["nodes"])

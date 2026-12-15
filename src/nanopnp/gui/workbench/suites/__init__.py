@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import MolecularSide
@@ -34,6 +35,7 @@ class Side(Protocol):
 
 SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
     {
+        "analysis": AnalysisSide,
         "continuum": ContinuumSide,
         "meso": MesoSide,
         "molecular": MolecularSide,

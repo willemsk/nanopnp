@@ -164,7 +164,9 @@ its tree of results. Register it with
   its views.
 - The `write` handler receives `{root, node, action}` for a row's menu entry or a head's +, where
   `node` is the head's `<plugin>/<branch>` for a +. It may return `{"select": "<node id>"}` to select
-  a node, such as the one it just made. The workbench reads the tree again on each of `topics`.
+  a node, such as the one it just made, or `{"select": "<kind>/<name>", "tool": ..., "suite": ...}`
+  to show another suite with a project item and its tool selected. The empty note's actions are
+  sent with `node` set to `null`. The workbench reads the tree again on each of `topics`.
 
 A plot can also send the point a user clicks, or picks with the arrow keys and Enter: pass
 `scenes.plot(chart, picks={series_id: [key, ...]}, pick="<plugin>/<write>", context={"root": ...})`,

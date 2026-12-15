@@ -40,12 +40,17 @@ interface Found {
   read: Read;
 }
 
-/** Send a row's or a head's action to its tree's write; an answer `{select}` selects that node. */
+/**
+ * Send a row's or a head's action to its tree's write; an answer `{select}` selects that node or item, with `tool` its
+ * tool, after showing `suite` where one is named.
+ */
 async function act(tree: ServedTree, node: string | null, action: string): Promise<void> {
   try {
     const { value } = await server.send<unknown>(tree.owner, tree.write, { root: store.laidOut(), node, action });
-    const select = (value as Record<string, unknown> | null)?.select;
-    if (typeof select === "string" && select !== "") selectItem(select);
+    const answer = (value as Record<string, unknown> | null) ?? {};
+    const { select, tool, suite } = answer;
+    if (typeof suite === "string" && suite !== "") store.set({ suite });
+    if (typeof select === "string" && select !== "") selectItem(select, typeof tool === "string" ? tool : null);
   } catch (error) {
     notices.notify(tree.owner, reasonOf(error));
   }
