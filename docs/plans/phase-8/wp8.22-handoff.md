@@ -1,36 +1,39 @@
 # WP8.22 hand-off
 
-**Step:** implement, item 9 (the records and the user guide) done and ticked; item 10 (the digest) is next. Written
-by Opus 5.5 at high, a `/np-carry` helper, on the branch whose last push was `6cc5d45`.
+**Step:** implement, item 10 (the digest): `/np-gui publish` steps 1 to 6 and 9 done, round 3 of the `frame` topic
+built and committed; publishing it (steps 7 and 8) is the main session's, then the marks. Written by Opus 5.5 at
+high, a `/np-carry` helper, on the branch whose last push was `25f1c4a`.
 
 **Done:**
 
-- `121b4c8` docs: WP8.22's records: the ledger's lines, the changelog and the user guide (WP8.22 item 9)
-- `e0ca74a` docs: tick WP8.22 item 9
-- `docs: WP8.22 hand-off, item 9 done` (this commit)
+- `docs: WP8.22's digest, round 3 of the frame (WP8.22 item 10)`: `docs/design/frame/round-3/{picks.json,digest.json,shots/}`.
+- `docs: WP8.22 hand-off, digest built` (this commit)
 
-**Measured:** `uv run just docs` passed (0 user-docs findings over 45 files); `uv run pytest -m records` 3 passed;
-the static Tier 1 checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`) 38 passed.
+**Measured:** 9 cards (1 feel, 8 detail) cover 11 of the 90 shots built from the kit's `frame` and `molecular`
+renders; the rest fall under `unjudged`.
 
 **Decided:**
 
-- The ledger's 3-18 and 3-20 are marked `fixed`, 3-20's package cell now citing RUL-8.22-2. Line 4.2-1 stays open
-  for WP8.26.
-- `changelog.d/wp8.22.md` also names `Project.reload` and `ProjectWindow.close_item` as added, since both are on the
-  public `nanopnp.api.project` path.
-- `docs/guide/workbench.md` gains *Undo and redo* under the rebuilt workbench's layout, and its Meso paragraph says
-  the outline's *Undo* and *Redo* buttons run the same history. `docs/guide/plugins.md` gains the recorded write
-  (what is tracked, that held values in a plugin's memory are not), `outsideText` and `app:show-item`.
-- No knowledge note: item 9 names none, and the findings of items 1 to 8 are held by the plan's Outcomes and the
-  specification.
+- The topic is `frame`, round 3, its earlier render `docs/design/frame/round-2/shots` (the title bar's before).
+- Only the `frame` and `molecular` renders are built: the six suites' shot ids collide (`frame-exposed`, `frame-log`,
+  `frame-new-study`), and physics, continuum, meso and study changed on screen only by gaining the Edit menu. Meso's
+  outline *Undo* and *Redo* sit below the form's fold in every meso shot, so no card shows them.
+- Steps 2 and 6's Haiku describers were not started (a helper has no agent tool): every card's shot, crop and
+  thumbnail was read by eye instead, and the light shots of the frame suite looked over for defects.
+- The cards: `feel-undone`; `title-bar` (against round 2); `edit-menu`, whose hint explains the study's ✕ (301.25 K
+  outside the 298.15 K fit); `menu-edge-dark` (7a2a5e0's fix); `undone-notice`, whose hint names the model's name
+  breaking at its hyphen; `palette-edit` (Redo listed before Undo, alphabetical); `guard-setting` (the setting's name
+  *Ask before resetting or quitting* now that Reset no longer asks); `reset-at-once`; `discard-staged`.
+- The built page is copied to `$(git rev-parse --git-common-dir)/wp8.22/digest/frame/` (`index.html`, `shots/`,
+  `cards/`, `digest.json`).
 
 **Open:** none.
 
-**Next:** The main session lands these commits. The next helper, Opus 5.5 at high, does item 10 of
-`docs/plans/phase-8/wp8.22-undo-and-redo.md`: it reads `.claude/skills/np-gui/SKILL.md` and `publish.md` and runs
-steps 1 to 6 and 9 over the kit at `$(git rev-parse --git-common-dir)/wp8.22/kit/` (the `edit-menu` and `undone`
-shots are under `frame/shots`), starting with
-`uv run python .claude/scripts/gui/digest.py similar <kit>/<suite>/index.json...`. The `edit-menu` state's study ✕
-(301.25 K outside the 298.15 K fit) is a look to put on a card, not a fault. It commits the round under
-`docs/design/<topic>/round-1/` and hands back `PUBLISH`; once published, `MARKS`, then acts on the marks per
-`collect.md` and ticks item 10.
+**Next:** The main session publishes `$(git rev-parse --git-common-dir)/wp8.22/digest/frame/` per
+`.claude/skills/np-gui/publish.md` steps 7 and 8 (republishing to the `frame` topic's page from WP8.20 if its URL is
+held; otherwise a new page) and gives the author the URL. Once the author's marks are in, the main session reads them
+(`collect.md` step 1) and starts the next helper, Opus 5.5 at high, with the rows: it follows
+`.claude/skills/np-gui/collect.md` from step 2 over `docs/design/frame/round-3/digest.json`, acts on each mark (a
+`change` on `guard-setting` or `palette-edit` is a small fix in `src/nanopnp/gui/web/settings.py` or
+`web/src/frame/Palette.tsx`), records the outcome in the plan's Outcomes and ticks item 10 of
+`docs/plans/phase-8/wp8.22-undo-and-redo.md`.
