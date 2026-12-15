@@ -246,7 +246,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 - [x] 2. `gui/geometry.py`, `gui/web/{continuum,molecular,physics}.py`, `suites/served.py`,
   `suites/{meso,molecular,physics,continuum}.py` (D3, D5); done when `test_gui_history.py`'s VER-111 (b),
   `tests/tier1/test_meso.py` and, `ci`, `tests/tier1/test_gui_meso.py` pass. **Executor:** main
-- [ ] 3. `app.py`, `frame.py`, ADR-004's *Plugins* amended for the recorded write (D1, D5, D6); done when
+- [x] 3. `app.py`, `frame.py`, ADR-004's *Plugins* amended for the recorded write (D1, D5, D6); done when
   `tests/tier1/test_gui_workbench.py`'s VER-111 (g), `tests/tier1/test_gui_frame_side.py` and the land's push gate
   pass. **Executor:** main
 - [ ] 4. Compaction checkpoint. **Executor:** main
