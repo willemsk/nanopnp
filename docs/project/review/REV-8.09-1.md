@@ -3,8 +3,8 @@ id: REV-8.09-1
 title: A moved project's solved run draws no field on the mesh
 area: interface
 severity: low
-status: deferred
-ruling: 'a finding of WP8.09''s measures outside Meso, deferred to WP8.12, which moves Analysis into a plugin (RUL-P8.3-4)'
+status: fixed
+ruling: 'a finding of WP8.09''s measures outside Meso, deferred to WP8.12, which moves Analysis into a plugin (RUL-P8.3-4); fixed in WP8.12 (item 1): `Project.results.fields` writes a run''s fields from the project''s store first, and the new Analysis reads through it'
 ---
 
 # REV-8.09-1: A moved project's solved run draws no field on the mesh
@@ -25,3 +25,11 @@ moves a solved project as the charge's test does. It reaches the library's run r
 
 *Recommendation:* WP8.12, which moves Analysis into a plugin and serves these drawings, reads the project's store
 first and adds the moved project's test.
+
+**Fixed** in WP8.12's item 1. `Project.results.fields(run)` writes a run's fields file from the project's store
+first and else from the store its record names; `Project.results.definitions` and `values`, and
+`AnalysisModel.fields(run, write=True)`, which the rebuilt workbench's Analysis reads through, call it.
+`test_project_results.py::test_ver112_e_a_moved_project_reads_its_runs_fields_from_its_own_store` moves a solved
+project and evaluates a definition over its run. Today's Analysis screen keeps its own render requests, which read
+the store the record names, until WP8.13 removes it with the classic workbench. REV-8.12-1 holds the move of a
+run whose inputs were copied into the project.

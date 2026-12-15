@@ -190,6 +190,11 @@ Verified at `3d30323`, the draft's base, and the review's facts at `c3864ab`. Me
   map's nodes at 0° and at `sweep_deg` as `(r cos θ, r sin θ, z)` with their triangles and values, and `shell`, the
   outline swept in `steps` bands, with no value.
 
+> **Outcome — the explorer's fields write on request.** `AnalysisModel.fields(run, write=True)` calls
+> `ProjectResults.fields`; without `write` it returns None as before, so today's screen keeps its own render request
+> (D1). REV-8.09-1 is fixed for the new side; a sweep varies the bias where its points' assigned or recorded
+> `bias_V` differ.
+
 **Item 2, the seam.** In `workbench-api.d.ts`:
 
 ```ts
@@ -254,7 +259,7 @@ published.
 
 ### Work items
 
-- [ ] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
+- [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
   `plot/data.py`, §5.3.5, REV-8.09-1 (D5 to D9, D11, D12); done when `tests/tier1/test_project_results.py` and
   `tests/tier1/test_analysis.py` pass. **Executor:** main
 - [ ] 2. The seam: `workbench-api.d.ts`, `web/src/frame/`, `web/src/platform/`, `scenes.py`, `plot/view.ts`,

@@ -17,6 +17,7 @@ from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
+from nanopnp.plot.data import field_arrows, fluid_outline_nm, revolved
 from nanopnp.post.export import (
     SolutionFields,
     field_scale,
@@ -362,3 +363,74 @@ def test_fr25_a_contributed_deviation_is_listed_and_none_is_said_only_at_count_z
     ):
         (run / MANIFEST_FILENAME).write_text(json.dumps({"deviations": group}), encoding="utf-8")
         assert model.deviations(run) == expected
+
+
+def test_ver112_c_each_arrow_is_the_located_read_and_the_linear_vectors_closed_form(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A swapped component, a scale lost or a grid shifted by half a cell moves an arrow by far
+    # more than round-off; a point in the membrane would draw the flow where none is solved.
+    first, _, solution = runs
+    window = (0.0, 6.0, -8.0, 8.0)
+    arrows = field_arrows(first, "u_m_s", window, across=24)
+    located = first.locate(arrows.r_nm, arrows.z_nm)
+    np.testing.assert_array_equal(arrows.v_r, located.read("u_m_s", 0))
+    np.testing.assert_array_equal(arrows.v_z, located.read("u_m_s", 1))
+    scale = _scale("velocity_r", solution)
+    for found, field in ((arrows.v_r, "velocity_r"), (arrows.v_z, "velocity_z")):
+        expected = scale * FIRST_FIELDS[field](arrows.r_nm, arrows.z_nm)
+        np.testing.assert_allclose(found, expected, rtol=1e-12, atol=1e-12 * np.abs(expected).max())
+    side = 6.0 / 24
+    steps = np.diff(np.unique(arrows.r_nm))
+    np.testing.assert_allclose(steps, side, rtol=0.0, atol=1e-12)
+    np.testing.assert_allclose(np.diff(np.unique(arrows.z_nm)), side, rtol=0.0, atol=1e-12)
+    # The membrane spans r > the pore's radius at |z| < its half thickness: no arrow there.
+    in_membrane = (arrows.r_nm > FIRST.pore_radius_nm) & (
+        np.abs(arrows.z_nm) < FIRST.half_thickness_nm
+    )
+    assert not in_membrane.any()
+    every = 24 * int(np.floor(16.0 / side + 1e-9))
+    assert 0 < len(arrows.r_nm) < every
+
+
+def test_ver112_d_the_revolved_faces_are_the_map_at_0_and_270_degrees_and_the_shell_its_outline(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A sine and a cosine swapped, an angle in degrees read as radians, or a face's triangles not
+    # offset to its own nodes draws a revolution that looks whole and is not the map.
+    first, _, _ = runs
+    points_m, cells, values = first.fluid[0], first.fluid[1], first.fluid[2]["c_Na+_mol_m3"]
+    points = points_m[:, :2] * 1e9
+    triangles = subdivided(cells)
+    outline = fluid_outline_nm(first)
+    turned = revolved(points, triangles, values, outline, sweep_deg=270.0, steps=12)
+    count = len(points)
+    r, z = points[:, 0], points[:, 1]
+    np.testing.assert_allclose(
+        turned.faces.points[:count], np.column_stack([r, np.zeros(count), z]), atol=1e-12
+    )
+    np.testing.assert_allclose(
+        turned.faces.points[count:], np.column_stack([np.zeros(count), -r, z]), atol=1e-12
+    )
+    np.testing.assert_array_equal(
+        turned.faces.triangles, np.concatenate([triangles, triangles + count])
+    )
+    assert turned.faces.values is not None
+    np.testing.assert_array_equal(turned.faces.values, np.concatenate([values, values]))
+
+    ends = outline.reshape(-1, 2, 2)
+    rings = turned.shell.points.reshape(len(ends), 13, 2, 3)
+    theta = np.deg2rad(270.0) * np.arange(13) / 12
+    for end in (0, 1):
+        radius, height = ends[:, end, 0][:, None], ends[:, end, 1][:, None]
+        np.testing.assert_allclose(rings[:, :, end, 0], radius * np.cos(theta), atol=1e-12)
+        np.testing.assert_allclose(rings[:, :, end, 1], radius * np.sin(theta), atol=1e-12)
+        np.testing.assert_allclose(rings[:, :, end, 2], np.broadcast_to(height, (len(ends), 13)))
+    assert turned.shell.values is None
+    assert turned.shell.triangles.shape == (2 * 12 * len(ends), 3)
+    # Each band's two triangles cover its quad: the four corners of the band, no other node.
+    corners = turned.shell.triangles.reshape(2, len(ends), 12, 3)
+    for segment, band in ((0, 0), (len(ends) - 1, 11)):
+        held = set(corners[0, segment, band]) | set(corners[1, segment, band])
+        base = (segment * 13 + band) * 2
+        assert held == {base, base + 1, base + 2, base + 3}
