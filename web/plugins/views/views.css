@@ -140,3 +140,25 @@
   background: var(--panel);
   color: var(--ink);
 }
+/* A chooser of checks: each choice a toggle, pressed where checked, as a pressed tool is drawn. */
+.np-views-chooser button {
+  min-height: var(--target-min, 24px);
+  max-width: 20em;
+  padding: 2px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+}
+.np-views-chooser button[aria-pressed="true"] {
+  background: var(--sel);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.np-views-chooser button:focus-visible,
+.np-views-chooser select:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: 1px;
+}

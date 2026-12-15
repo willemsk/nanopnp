@@ -312,7 +312,8 @@ class Chooser(_Head):
     """A choice a view's strip draws, as the run a plot group draws or the point of its sweep.
 
     A choice made is sent to the write ``write``, ``<plugin>/<name>``, as ``context`` with ``key``
-    set to the value chosen.
+    set to the value chosen. Where ``checked`` is given, the chooser is a set of checks, each
+    choice in it checked, and a choice pressed is sent to toggle it.
     """
 
     id: str
@@ -322,6 +323,7 @@ class Chooser(_Head):
     write: str
     context: dict[str, Any]
     key: str
+    checked: list[str] | None = None
 
 
 class MapHead(_Head):
@@ -662,10 +664,12 @@ def chooser(
     write: str,
     context: Mapping[str, Any],
     key: str,
+    checked: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Return a chooser a view's strip draws: ``choices`` are ``(value, label)`` pairs.
 
-    A choice made is sent to ``write`` as ``context`` with ``key`` set to its value.
+    A choice made is sent to ``write`` as ``context`` with ``key`` set to its value. With
+    ``checked``, the values checked, the chooser is a set of checks, each pressed to toggle it.
     """
     return _checked(
         Chooser,
@@ -676,6 +680,7 @@ def chooser(
         write=write,
         context=dict(context),
         key=key,
+        checked=None if checked is None else list(checked),
     ).model_dump(mode="json")
 
 

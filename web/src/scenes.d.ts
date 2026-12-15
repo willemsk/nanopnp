@@ -139,6 +139,8 @@ export interface Chooser {
   write: string;
   context: Record<string, unknown>;
   key: string;
+  /** Where given, the chooser is a set of checks: the values checked, each choice pressed to toggle it. */
+  checked?: string[] | null;
 }
 
 /** The head of a map's scene. */

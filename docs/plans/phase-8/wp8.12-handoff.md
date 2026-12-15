@@ -1,38 +1,38 @@
-# WP8.12 hand-off, item 8, parts 3 and 4
+# WP8.12 hand-off, item 8 done
 
-- **Step:** Implement, item 8 (the side as ruled), parts 1 to 4 committed; item 8 stays unticked.
-  Opus 5.5 at high.
+- **Step:** Implement. Item 8 (the side as ruled) is complete and ticked; next is item 9. Opus 5.5 at high.
 - **Done:**
-  - `3897cbc` feat: Analysis's Probes, Quantities and Cut values as bottom-panel tabs (WP8.12 item 8, part 3)
-  - `613bb65` feat: Result on a queue line and Show result in Study's Runs show the run in Analysis (WP8.12 item 8,
-    part 4)
-  - this note's commit
-- **Measured:** `test_gui_frame.py`, `test_gui_analysis_side.py` and the static checks 148 passed (89 s, `-n 4
-  --dist load`); `test_gui_study.py`, `test_gui_study_side.py`, `test_gui_frame_side.py` and `test_gui_plugins.py` 43
-  passed (61 s); `test_project.py`, `test_analysis.py` and `test_project_results.py` passed. Browser tests ran under
-  `NANOPNP_REQUIRE_BROWSER=1` with
-  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`;
-  set `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` for `test_project.py`.
+  - `5f8843c` feat: Analysis draws two runs, a revolution's numbers, a point graph and a sweep's scrubbed point
+    (WP8.12 item 8, part 5)
+  - `18becb2` feat: a plot group's views choose its data, its sweep's point and its two runs' view in their
+    strips (WP8.12 item 8, part 6)
+  - `9282679` feat: a global group's strip checks each of its sweeps and runs (WP8.12 item 8, part 7)
+  - the tick and this note's commits
+- **Measured:** `test_gui_analysis_side.py` 46 passed (15 s, `-n 4 --dist load`); `test_gui_frame.py`,
+  `test_gui_study_side.py`, `test_gui_views_map.py`, `test_gui_views_linked.py`, `test_gui_views_others.py` and
+  `test_gui_scenes.py` 171 passed (150 s); `test_project.py` and `test_project_results.py` 34 passed (25 s); the
+  static checks and `test_gui_plugins.py` passed. Browser tests ran under `NANOPNP_REQUIRE_BROWSER=1` with
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  `render_workbench.py --kit <r> --states .claude/scripts/gui/analysis.states.json --only k1 --state-ids
+  b-map,b-comparison,b-line,b-global`: K1 0 of 10 runs with a violation, no page error; the kit needs
+  `npm ci` in `.claude/scripts/gui/` first in a fresh worktree.
 - **Decided:**
-  - *Probes* lists each probe's r, z, potential and each ion's concentration over the shown run;
-    *Cut values* lists, under each cut, those fields' lowest and highest value along it and where
-    (`gui/web/analysis.py:probe_quantities`, `cut_extremes`). The read `values` is now `quantities`.
-  - The frame mounts a suite's table outside the dock through `workspace.embed(element, place, kind, subject,
-    refuse)`, its id `bottom:<view id>`; `workspace.refused` routes an embedded view's refusal to it.
-    `BottomPanel.tsx:SUITE_TABS` holds Analysis's three; the saved tab stands while another suite shows the queue.
-  - A probe's row edits no r or z: REV-8.12-2, open, for the review.
-  - A served form's `Action` takes `command` and `args`, which the host runs in place of the write
-    (`served.ts`; `docs/guide/plugins.md`). `_result_of` gives a study's run alone a result, not a build.
-  - `analysis:show-run` (`web/plugins/analysis/index.ts:showRun`) shows the suite, reads `tree`, writes `show`
-    with `root` from `frame/project`, then runs `app:show-item` on the answer's `select`.
+  - The plan's item 8 Outcome *two runs, a revolution, a point graph and the strip's choices* records the
+    reads, writes and scene fields.
+  - A group's tree node carries `draws` (`map`, `mirrored`, `side_by_side`, `difference`, `revolved`, `line`,
+    `point`, `global`); `web/plugins/analysis/index.ts:GROUP_VIEWS` opens the views by it. A subject
+    `linked: "yes"` mounts `views:map` linked; an unlinked map keeps `linked: false`.
+  - The scrubber's point is 0-based, held per (project folder, group id) in `AnalysisSide.scrubbed`; the
+    tools' topics include `analysis:scrub`, so the form follows the strip.
+  - `scenes.revolved` (with `RevolvedHead`) is written: item 9 owes the view, `scenes.d.ts`'s revolved
+    head, and WB-118's materials (opacity per material, grey where unmapped). Until item 9, a map group
+    over a revolution opens `views:revolved`, which no plugin registers yet.
+  - `point` reads its quantity as a field at the probes; a name the fields lack is a definition, read
+    through `ProjectResults.values` in its own unit, shown with no unit.
 - **Open:** None.
-- **Next:** Continue item 8 with what is left of its list, in this order, each a part committed with its tests:
-  1. The reads `point`, `pair` (mirrored; side by side as two linked `views:map`), `difference` and `revolved`'s
-     numbers, replacing `map`'s refusal of a comparison; `scrub`, the sweep group's point held per project folder.
-  2. The strip's chooser (WB-114) and the scrubber and two-run choice in strip and form (WB-117): a scene field the
-     views' strips draw as a chooser, writing the group's `data` (one step) or the scrub point (no step).
-  First action: read `AnalysisSide.map` in `src/nanopnp/gui/workbench/suites/analysis.py` (its refusal of a
-  comparison) and `mirrored_map`, `pair_maps` and `difference_map` in `src/nanopnp/gui/web/analysis.py`.
-  Item 8 is done when `uv run pytest tests/tier1/test_gui_analysis_side.py tests/tier1/test_gui_study_side.py
-  tests/tier1/test_gui_frame.py tests/tier1/test_project.py tests/tier1/test_project_results.py` pass, after
-  `uv run just web`.
+- **Next:** Start item 9 (`views:revolved`): read `scenes.revolved` and `RevolvedHead` in
+  `src/nanopnp/gui/workbench/scenes.py`, then write `web/plugins/views/revolved/view.ts` after
+  `web/plugins/views/map/view.ts` and `map/draw.ts`, registering the kind in `web/plugins/views/index.ts:chunks`,
+  and add the revolved head to `web/src/scenes.d.ts`. Item 9 is done when `uv run just web`, then
+  `uv run pytest tests/tier1/test_gui_scenes.py tests/tier1/test_gui_views_others.py`, pass (the latter under
+  `NANOPNP_REQUIRE_BROWSER=1`).
