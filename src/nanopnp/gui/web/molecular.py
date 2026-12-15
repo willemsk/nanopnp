@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 import tempfile
 import typing
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from pathlib import Path
 from typing import Any, ClassVar, Literal
 
@@ -42,6 +43,10 @@ __all__ = [
     "draft",
     "edit_text",
     "estimate",
+    "held_drafts",
+    "held_staged",
+    "hold_drafts",
+    "hold_staged",
     "move_drafts",
     "prepare_choices",
     "save_prepared",
@@ -116,6 +121,46 @@ class Draft:
 _DRAFTS: dict[tuple[Path, str], Draft] = {}
 # Edits staged on each model that is no variant, until they are saved as one or removed.
 _STAGED: dict[tuple[Path, str], list[dict[str, Any]]] = {}
+
+
+def held_drafts(root: Path) -> dict[str, object]:
+    """Return a copy of each molecular model's draft typed in Prepare, by the model's name."""
+    return {
+        name: replace(held)
+        for (where, name), held in list(_DRAFTS.items())
+        if where == root and held.typed
+    }
+
+
+def hold_drafts(root: Path, states: Mapping[str, object | None]) -> None:
+    """Set each named model's draft to a copy of a typed one; None drops it for the record's."""
+    for name, state in states.items():
+        if state is None:
+            _DRAFTS.pop((root, name), None)
+        elif isinstance(state, Draft):
+            _DRAFTS[(root, name)] = replace(state)
+        else:
+            raise TypeError("a draft is held as a Draft")
+
+
+def held_staged(root: Path) -> dict[str, object]:
+    """Return a copy of each molecular model's staged edits, by the model's name."""
+    return {
+        name: copy.deepcopy(edits)
+        for (where, name), edits in list(_STAGED.items())
+        if where == root
+    }
+
+
+def hold_staged(root: Path, states: Mapping[str, object | None]) -> None:
+    """Set each named model's staged edits to a copy of those given; None drops them."""
+    for name, state in states.items():
+        if state is None:
+            _STAGED.pop((root, name), None)
+        elif isinstance(state, list):
+            _STAGED[(root, name)] = copy.deepcopy(state)
+        else:
+            raise TypeError("staged edits are held as a list")
 
 
 def move_drafts(root: Path, name: str, new: str | None) -> None:

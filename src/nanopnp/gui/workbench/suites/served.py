@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
@@ -20,12 +20,15 @@ from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import Action, Choice, FormField, FormSection, FormTable, TableRow
+from nanopnp.gui.workbench.history import Holder
 from nanopnp.io.case import asked
 from nanopnp.io.case_paths import UnknownCasePathError, schema_default
 from nanopnp.io.models import exposable_paths, read_model_file
 from nanopnp.io.variables import typed_number
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from pathlib import Path
+
     from nanopnp.api.project import Project
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.io.models import ExposedValue, ModelKind
@@ -288,6 +291,33 @@ class Exposing:
 
     def _held(self, model: Named, path: str) -> tuple[str, str, str]:
         return str(model.project.root), model.name, path
+
+    def held(self, root: Path) -> dict[str, object]:
+        """Return each range typed at one end in a project, by ``<model>:<path>``."""
+        with self.lock:
+            return {
+                f"{name}:{path}": ends
+                for (where, name, path), ends in self.ends.items()
+                if where == str(root)
+            }
+
+    def hold(self, root: Path, states: Mapping[str, object | None]) -> None:
+        """Set each range named by ``<model>:<path>`` to the ends given; None forgets it."""
+        with self.lock:
+            for key, ends in states.items():
+                name, _, path = key.partition(":")
+                if ends is None:
+                    self.ends.pop((str(root), name, path), None)
+                elif isinstance(ends, tuple):
+                    self.ends[(str(root), name, path)] = cast(
+                        "tuple[float | None, float | None]", ends
+                    )
+                else:
+                    raise TypeError("a range's ends are held as a tuple")
+
+    def holder(self) -> Holder:
+        """Return the holder by which a history sets the ranges typed at one end back."""
+        return Holder("Range", self.kind, self.held, self.hold)
 
     def expose(self, model: Named, value: object) -> None:
         """List ``value``, a case path, among the values the model exposes."""
