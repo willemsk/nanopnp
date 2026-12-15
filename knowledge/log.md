@@ -2,9 +2,6 @@
 
 Entries are the dated events the notes record, newest first; git holds every earlier edit.
 
-## 2026-12-15
-* **Record**: two Python threads restoring solves in NGSolve at once end the process with a segmentation fault in `ngcomp::SetValues`, so the workbench's server writes a run's fields file under one lock for the process (WP8.12; VER-112) ([NGSolve traps and measured numerics facts](06-numerics-fem/09-ngsolve-traps-found-by-implementing.md#817-two-threads-restoring-solves-at-once-crash-the-process))
-
 ## 2026-12-06
 * **Record**: ClyA-AS on the shipped reference outline with the paper's 50 charge frames at −72 e, 44,316 elements, stabilisation `none`, converges at all 27 points of 0.05, 0.5 and 3 M by nine biases; its current and conductance lie within 1.2 % of the paper's COMSOL values, the transport number within 0.0019, the water flow within 1.1 % and the rectification within 1.5 %, and three meshes move the current 0.003 % at 0.5 M and +50 mV, so the gap is not the mesh's (WP7.17; BC8; RUL-7.17-1 to RUL-7.17-3) ([The first comparison with the paper](08-validation-benchmarks/the-first-comparison-with-the-paper.md))
 * **Record**: the paper's charge frames do not register to the prod5 trajectory at CG of HIS 292 of chain C, 1.06 Å off in 33 of 50 frames, so the five frozen points on the outline stages 1 to 5 build are refused at the charge step (WP7.17; RUL-7.17-5; REV-7.17-1) ([The first comparison with the paper](08-validation-benchmarks/the-first-comparison-with-the-paper.md))

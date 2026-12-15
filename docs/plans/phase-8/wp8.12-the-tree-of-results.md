@@ -283,7 +283,7 @@ published.
   `tests/tier1/test_gui_scenes.py` pass. **Executor:** main
 - [x] 3. The first cut: `suites/analysis.py`, `SIDES`, `web/plugins/analysis/` (D1, D3 to D8); done when
   `tests/tier1/test_gui_analysis_side.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 4. Compaction checkpoint. **Executor:** main
+- [x] 4. Compaction checkpoint. **Executor:** main
 - [ ] 5. The boards: `.claude/scripts/gui/analysis.states.json`, `.claude/scripts/gui/boards/` (D3); done when the
   digest is published. **Executor:** main
 - [ ] 6. Compaction checkpoint; the round: the digest's record in `docs/design/reviews/` (D3, D5, D12); done when
