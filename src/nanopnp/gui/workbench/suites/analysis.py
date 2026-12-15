@@ -105,8 +105,6 @@ LAYERS = ("surface", "contours", "outline")
 ARROW_HEAD = 0.25
 """An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
 _HEAD_ANGLE = math.radians(30.0)
-VECTORS = ("u_m_s",)
-"""The vector fields a map's arrows can draw besides each ion's current density."""
 
 
 def node_id(branch: str, key: str) -> str:
