@@ -13,7 +13,14 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
+from nanopnp.gui.web.analysis import (
+    MAP_CELLS,
+    AnalysisModel,
+    cut_extremes,
+    field_title,
+    pore_window,
+    probe_quantities,
+)
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
@@ -21,6 +28,7 @@ from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.analysis import (
     ARROW_HEAD,
+    SCRUB_TOPIC,
     AnalysisSide,
     _Run,
     _told_apart,
@@ -30,15 +38,24 @@ from nanopnp.io.results import (
     RESULTS_FILENAME,
     GlobalGroup,
     MapGroup,
+    PointGroup,
+    Probe,
     ResultsFile,
+    RevolutionNode,
     RunNode,
     SweepNode,
     read_results,
     write_results,
 )
 from nanopnp.io.runs import held_record
-from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows, qoi_rows
-from nanopnp.post.fields import FIELDS_FILENAME, field_values, quantity_name
+from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows, map_scale, qoi_rows
+from nanopnp.post.fields import (
+    FIELDS_FILENAME,
+    SolutionFields,
+    field_difference,
+    field_values,
+    quantity_name,
+)
 from nanopnp.sweep.collect import read_members
 
 Call = Callable[[Context], object]
@@ -453,6 +470,179 @@ def test_ver112_g_a_map_over_a_sweep_draws_on_the_lowest_and_highest_over_its_po
     assert bar["high"] == max(float(np.nanmax(v)) for v in values) * factor
 
 
+# -- (f) two runs, a revolution and a point graph ---------------------------------------------
+
+
+def _compared(bench: Bench, view: str) -> tuple[SolutionFields, SolutionFields]:
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        "analysis/groups:map/tube-bias",
+        "analysis:group",
+        field="view",
+        value=view,
+    )
+    first, second = bench.project.results.runs_of("tube-bias")
+    return bench.side.fields(bench.project, first), bench.side.fields(bench.project, second)
+
+
+def _nodal(fields: SolutionFields, quantity: str = "potential") -> tuple[np.ndarray, np.ndarray]:
+    points, _, values = field_values(fields, quantity)
+    factor = scenes.display_of(quantity)[1]
+    return np.asarray(points)[:, :2] * 1e9, np.asarray(values, dtype=np.float64) * factor
+
+
+def test_ver112_f_a_mirrored_pair_draws_each_runs_own_values_the_first_at_minus_r_on_one_bar(
+    bench: Bench,
+) -> None:
+    # A pair drawn on the difference's grid, or each on its own bar, reads as equal colours
+    # values that differ.
+    first, second = _compared(bench, "mirrored")
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    (p1, v1), (p2, v2) = _nodal(first), _nodal(second)
+    points = np.asarray(drawn.arrays["field.points"], dtype=np.float64)
+    values = np.asarray(drawn.arrays["field.values"])
+    count = len(p1)
+    assert np.allclose(points[:count], p1 * [-1.0, 1.0], rtol=1e-6)
+    assert np.allclose(points[count:], p2, rtol=1e-6)
+    assert np.array_equal(values, np.concatenate([v1, v2]).astype(np.float32), equal_nan=True)
+    pooled = np.concatenate([v1, v2])
+    finite = pooled[np.isfinite(pooled)]
+    scale = map_scale(pooled, (float(finite.min()), float(finite.max())))
+    bar = drawn.head["bars"]["field"]
+    assert (bar["low"], bar["high"]) == (scale.low, scale.high)
+    assert drawn.head["window_nm"][0] == -drawn.head["window_nm"][1] < 0
+
+
+def test_ver112_f_two_runs_side_by_side_are_each_runs_own_map_on_one_bar(bench: Bench) -> None:
+    first, second = _compared(bench, "side_by_side")
+    left = bench.side.pair(bench.context(), "tube-bias", side="first")
+    right = bench.side.pair(bench.context(), "tube-bias", side="second")
+    assert np.array_equal(
+        np.asarray(right.arrays["field.values"]),
+        _nodal(second)[1].astype(np.float32),
+        equal_nan=True,
+    )
+    assert np.array_equal(
+        np.asarray(left.arrays["field.values"]),
+        _nodal(first)[1].astype(np.float32),
+        equal_nan=True,
+    )
+    assert left.head["bars"]["field"]["low"] == right.head["bars"]["field"]["low"]
+    assert left.head["bars"]["field"]["high"] == right.head["bars"]["field"]["high"]
+    tree = bench.side.tree(bench.context())
+    groups = next(b for b in tree["branches"] if b["id"] == "groups")["nodes"]
+    assert next(n for n in groups if n["id"].endswith("/tube-bias"))["draws"] == "side_by_side"
+
+
+def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline(
+    bench: Bench,
+) -> None:
+    first, second = _compared(bench, "difference")
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    found = field_difference(
+        first, second, "potential", window_nm=pore_window(first, second), cells=MAP_CELLS
+    )
+    factor = scenes.display_of("potential")[1]
+    expected = (np.asarray(found.difference) * factor).astype(np.float32)
+    assert np.array_equal(np.asarray(drawn.arrays["field.values"]), expected, equal_nan=True)
+    layers = {layer["id"]: layer for layer in drawn.head["layers"]}
+    assert layers["field"]["kind"] == "grid" and layers["outline"]["shown"]
+    r_edges = np.asarray(drawn.arrays["field.r"], dtype=np.float64)
+    assert np.allclose(0.5 * (r_edges[:-1] + r_edges[1:]), found.r_nm, rtol=1e-6)
+
+
+def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point(
+    bench: Bench,
+) -> None:
+    results = bench.results()
+    sweep = bench.sweep().id
+    groups = [
+        PointGroup(id="at-p", data=sweep, quantity="potential", probes=["p"]),
+        PointGroup(id="speed-p", data=sweep, quantity="speed", probes=["p"]),
+    ]
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={
+                "probes": [Probe(id="p", r_nm=0.25, z_nm=-1.0)],
+                "plot_groups": [*results.plot_groups, *groups],
+            }
+        ),
+    )
+    r, z = np.array([0.25]), np.array([-1.0])
+    runs = bench.project.results.runs_of(sweep)
+    factor = scenes.display_of("potential")[1]
+    located = [
+        float(bench.side.fields(bench.project, run).locate(r, z).read("potential")[0]) * factor
+        for run in runs
+    ]
+    defined = [float(v[0]) for v in bench.project.results.values(sweep, "speed", r, z)]
+    for group, expected in (("at-p", located), ("speed-p", defined)):
+        plot = bench.side.point(bench.context(), group)
+        assert isinstance(plot, dict)
+        (series,) = plot["series"]
+        assert sorted(series["y"]) == pytest.approx(sorted(expected), rel=1e-12)
+
+
+def test_ver112_d_a_revolutions_map_holds_the_nodes_at_0_and_270_degrees(bench: Bench) -> None:
+    results = bench.results()
+    write_results(
+        bench.project.root,
+        results.model_copy(
+            update={
+                "data": [*results.data, RevolutionNode(id="turned", of="shown")],
+                "plot_groups": [
+                    *results.plot_groups,
+                    MapGroup(id="turned-map", data="turned", quantity="potential"),
+                ],
+            }
+        ),
+    )
+    drawn = bench.side.revolved(bench.context(), "turned-map")
+    points, values = _nodal(bench.side.fields(bench.project, bench.shown_run()))
+    count = len(points)
+    faces = np.asarray(drawn.arrays["faces.points"], dtype=np.float64)
+    r, z = points[:, 0], points[:, 1]
+    assert np.allclose(faces[:count], np.stack([r, 0 * r, z], axis=1), rtol=1e-6, atol=1e-6)
+    assert np.allclose(faces[count:], np.stack([0 * r, -r, z], axis=1), rtol=1e-6, atol=1e-5)
+    assert np.array_equal(
+        np.asarray(drawn.arrays["faces.values"]),
+        np.concatenate([values, values]).astype(np.float32),
+        equal_nan=True,
+    )
+    assert len(drawn.arrays["shell.triangles"]) > 0
+    tree = bench.side.tree(bench.context())
+    groups = next(b for b in tree["branches"] if b["id"] == "groups")["nodes"]
+    assert next(n for n in groups if n["id"].endswith("/turned-map"))["draws"] == "revolved"
+
+
+# -- (g) the scrubber ------------------------------------------------------------------------
+
+
+def test_ver112_g_the_scrubber_moves_the_point_a_sweeps_map_draws_with_no_file_change_or_step(
+    bench: Bench,
+) -> None:
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{bench.sweep().id}", "map")
+    assert isinstance(answer, dict)
+    group = answer["select"].rpartition("/")[2]
+    before = bench.file.read_bytes()
+    first = bench.side.map(bench.context(), group)
+    context = bench.context()
+    step = bench.written(lambda c: bench.side.scrub(c, bench.root, group, 1))
+    bench.side.scrub(context, bench.root, group, "1")
+    second = bench.side.map(bench.context(), group)
+    expected = _nodal(bench.side.fields(bench.project, bench.project.root / bench.points()[1]))[1]
+    assert step is None and bench.file.read_bytes() == before
+    assert context.topics == [SCRUB_TOPIC] and SCRUB_TOPIC in second.head["topics"]
+    assert np.array_equal(
+        np.asarray(second.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
+    )
+    assert first.head["bars"]["field"]["low"] == second.head["bars"]["field"]["low"]
+    with pytest.raises(InvalidValueError, match="points, 0 to"):
+        bench.side.scrub(bench.context(), bench.root, group, len(bench.points()))
+
+
 # -- (h) each write of the tree undone and redone byte for byte ------------------------------
 
 
@@ -470,6 +660,10 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     "group set": (
         None,
         lambda b: _set(b, "analysis/groups:map/potential", "group", field="scale", value="symlog"),
+    ),
+    "two runs' view set": (
+        None,
+        lambda b: _set(b, "analysis/groups:map/tube-bias", "group", field="view", value="mirrored"),
     ),
     "group deleted": (None, lambda b: _act(b, "analysis/groups:map/potential", "delete")),
     "probe placed": (None, lambda b: lambda c: b.side.probe(c, b.root, 0.5, 1.0)),

@@ -12,7 +12,7 @@ import numbers
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -33,7 +33,8 @@ from nanopnp.plot.data import (
     fluid_outline_nm,
     map_scale,
 )
-from nanopnp.post.fields import field_values, subdivided
+from nanopnp.plot.data import revolved as revolved_field
+from nanopnp.post.fields import field_difference, field_values, subdivided
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -78,6 +79,7 @@ __all__ = [
     "PointsLayer",
     "ProbeMark",
     "RegionsLayer",
+    "RevolvedHead",
     "Rule",
     "SentenceList",
     "SentenceTable",
@@ -88,6 +90,7 @@ __all__ = [
     "Vertices",
     "Writes",
     "colours_of",
+    "difference",
     "display_of",
     "equations",
     "field",
@@ -95,8 +98,10 @@ __all__ = [
     "grid_of",
     "hovered",
     "marks",
+    "mirrored",
     "molecule",
     "plot",
+    "revolved",
     "table",
 ]
 
@@ -766,6 +771,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     values: str = "",
     topics: Sequence[str] = (),
     names: Mapping[str, str] | None = None,
+    others: Sequence[SolutionFields] = (),
 ) -> Arrays:
     """Return the map of one field: its nodal surface and contours, the fluid's outline, the mesh.
 
@@ -790,16 +796,21 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     names
         The run's ``physics.names``, which title the field; the catalogue's label where it
         names none.
+    others
+        Other runs' fields the bar spans as well, so that maps drawn beside each other share it.
     """
     import numpy as np
 
     points_m, cells, values_si = field_values(fields, quantity)
     unit, factor = display_of(quantity)
     shown = np.asarray(values_si, dtype=np.float64) * factor
-    finite = shown[np.isfinite(shown)]
+    pooled = np.concatenate(
+        [shown, *(np.asarray(field_values(other, quantity)[2]) * factor for other in others)]
+    )
+    finite = pooled[np.isfinite(pooled)]
     nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
     chosen = (colours or {}).get("field", BarColours())
-    scale = map_scale(shown, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    scale = map_scale(pooled, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
     name = field_title(quantity, names)
     arrays: dict[str, Any] = {
@@ -868,6 +879,225 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
         values=values or None,
         topics=list(topics),
         notes=notes,
+    )
+    return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+def mirrored(
+    first: SolutionFields,
+    second: SolutionFields,
+    quantity: str,
+    *,
+    look: Look,
+    colours: Mapping[str, BarColours] | None = None,
+    marks: str = "",
+    topics: Sequence[str] = (),
+    names: Mapping[str, str] | None = None,
+) -> Arrays:
+    """Return two runs' maps of one field as one: the first reflected to negative r.
+
+    Each run draws its own nodal values, the first at ``(-r, z)`` and the second at ``(r, z)``,
+    with its outline and mesh, on one bar over both runs' values, as :func:`field` draws one.
+    The window is the close-up of both pores, on both sides of the axis.
+    """
+    import numpy as np
+
+    window = pore_window(first, second)
+    left, right = (
+        field(
+            one,
+            quantity,
+            look=look,
+            window_nm=window,
+            colours=colours,
+            marks=marks,
+            topics=topics,
+            names=names,
+            others=(other,),
+        )
+        for one, other in ((first, second), (second, first))
+    )
+    flip = np.asarray([-1.0, 1.0], dtype=np.float32)
+    arrays = dict(right.arrays)
+    for key in ("field.points", "outline.points", "mesh.points"):
+        arrays[key] = np.ascontiguousarray(
+            np.concatenate([left.arrays[key] * flip, right.arrays[key]]), dtype=np.float32
+        )
+    count = len(left.arrays["field.points"])
+    arrays["field.triangles"] = np.ascontiguousarray(
+        np.concatenate([left.arrays["field.triangles"], right.arrays["field.triangles"] + count]),
+        dtype=np.uint32,
+    )
+    arrays["field.values"] = np.ascontiguousarray(
+        np.concatenate([left.arrays["field.values"], right.arrays["field.values"]]),
+        dtype=np.float32,
+    )
+    head = dict(right.head)
+    head["window_nm"] = [-window[1], window[1], window[2], window[3]]
+    return Arrays(head=head, arrays=arrays)
+
+
+def _edges_of(centres: np.ndarray) -> np.ndarray:
+    """Return the edges of uniform cells about their centres: one more than the centres."""
+    import numpy as np
+
+    found = np.asarray(centres, dtype=np.float64)
+    half = 0.5 * float(found[1] - found[0]) if len(found) > 1 else 0.5
+    return np.append(found - half, found[-1] + half)
+
+
+def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
+    first: SolutionFields,
+    second: SolutionFields,
+    quantity: str,
+    *,
+    look: Look,
+    cells: int,
+    colours: Mapping[str, BarColours] | None = None,
+    marks: str = "",
+    topics: Sequence[str] = (),
+    names: Mapping[str, str] | None = None,
+) -> Arrays:
+    """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
+
+    The values are :func:`~nanopnp.post.fields.field_difference`'s over the close-up of both
+    pores, ``cells`` cells, in the display unit; the bar is :func:`field`'s over them, and the
+    first run's fluid is outlined.
+    """
+    import numpy as np
+
+    window = pore_window(first, second)
+    found = field_difference(first, second, quantity, window_nm=window, cells=cells)
+    unit, factor = display_of(quantity)
+    shown = np.asarray(found.difference, dtype=np.float64) * factor
+    finite = shown[np.isfinite(shown)]
+    nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
+    chosen = (colours or {}).get("field", BarColours())
+    scale = map_scale(shown, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    light = map_palette(scale.signed, chosen.palette, look.positive)
+    name = f"{field_title(quantity, names)}, second less first"
+    arrays: dict[str, Any] = {
+        "field.r": np.asarray(_edges_of(found.r_nm), dtype=np.float32),
+        "field.z": np.asarray(_edges_of(found.z_nm), dtype=np.float32),
+        "field.values": np.ascontiguousarray(scale.coordinate(shown), dtype=np.float32),
+        "outline.points": _pairs(fluid_outline_nm(first)),
+    }
+    bar = _bar(
+        "field",
+        name,
+        unit,
+        scale,
+        clipped=(scale.clipped, scale.clipped and scale.kind != "log"),
+        tables=(lookup_table(light), lookup_table(dark_palette(light))),
+        look=look,
+        arrays=arrays,
+        reversed_=chosen.reversed,
+    )
+    layers: list[Any] = [
+        GridLayer(
+            id="field", title=name, r="field.r", z="field.z", values="field.values", bar="field"
+        ),
+        LinesLayer(
+            id="outline",
+            title="Fluid's boundary",
+            points="outline.points",
+            segments=True,
+            role="outline",
+        ),
+    ]
+    head = _checked(
+        MapHead,
+        title=name,
+        axes=AXES,
+        window_nm=window,
+        layers=layers,
+        bars={"field": bar},
+        marks=marks or None,
+        topics=list(topics),
+        notes=_fell_back(colours or {}, {"field": bar}),
+    )
+    return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
+
+
+class RevolvedHead(_Head):
+    """The head of a revolution's scene; its strings name the read's arrays.
+
+    ``faces`` are the map at 0° and at the sweep's end, each point ``(x, y, z)`` in nm with its
+    value in the bar's coordinate; ``shell`` is the fluid's boundary swept between, with no value.
+    """
+
+    title: str
+    sweep_deg: float
+    faces: dict[str, str]
+    shell: dict[str, str]
+    bars: dict[str, Bar]
+    topics: list[str]
+    notes: list[str]
+
+
+def revolved(
+    fields: SolutionFields,
+    quantity: str,
+    *,
+    look: Look,
+    colours: Mapping[str, BarColours] | None = None,
+    topics: Sequence[str] = (),
+    names: Mapping[str, str] | None = None,
+    sweep_deg: float = 270.0,
+) -> Arrays:
+    """Return one field revolved about the axis: :func:`~nanopnp.plot.data.revolved`'s numbers.
+
+    The faces hold the field's nodes at 0° and at ``sweep_deg`` with its nodal values in the
+    display unit, drawn in the bar's coordinate; the shell sweeps the fluid's outline between.
+    The bar is :func:`field`'s.
+    """
+    import numpy as np
+
+    points_m, cells, values_si = field_values(fields, quantity)
+    unit, factor = display_of(quantity)
+    shown = np.asarray(values_si, dtype=np.float64) * factor
+    finite = shown[np.isfinite(shown)]
+    nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
+    chosen = (colours or {}).get("field", BarColours())
+    scale = map_scale(shown, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    light = map_palette(scale.signed, chosen.palette, look.positive)
+    name = field_title(quantity, names)
+    found = revolved_field(
+        np.asarray(points_m, dtype=np.float64)[:, :2] * _NM,
+        subdivided(np.asarray(cells)),
+        shown,
+        fluid_outline_nm(fields),
+        sweep_deg=sweep_deg,
+    )
+    # The faces carry the map's values; the shell carries none.
+    face_values = cast("np.ndarray", found.faces.values)
+    arrays: dict[str, Any] = {
+        "faces.points": np.ascontiguousarray(found.faces.points, dtype=np.float32),
+        "faces.triangles": np.ascontiguousarray(found.faces.triangles, dtype=np.uint32),
+        "faces.values": np.ascontiguousarray(scale.coordinate(face_values), dtype=np.float32),
+        "shell.points": np.ascontiguousarray(found.shell.points, dtype=np.float32),
+        "shell.triangles": np.ascontiguousarray(found.shell.triangles, dtype=np.uint32),
+    }
+    bar = _bar(
+        "field",
+        name,
+        unit,
+        scale,
+        clipped=(scale.clipped, scale.clipped and scale.kind != "log"),
+        tables=(lookup_table(light), lookup_table(dark_palette(light))),
+        look=look,
+        arrays=arrays,
+        reversed_=chosen.reversed,
+    )
+    head = _checked(
+        RevolvedHead,
+        title=name,
+        sweep_deg=sweep_deg,
+        faces={"points": "faces.points", "triangles": "faces.triangles", "values": "faces.values"},
+        shell={"points": "shell.points", "triangles": "shell.triangles"},
+        bars={"field": bar},
+        topics=list(topics),
+        notes=_fell_back(colours or {}, {"field": bar}),
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 

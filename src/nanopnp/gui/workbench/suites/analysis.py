@@ -19,6 +19,7 @@ from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.analysis import (
+    MAP_CELLS,
     UNKNOWN_DEVIATIONS,
     AnalysisModel,
     GlobalRun,
@@ -27,6 +28,8 @@ from nanopnp.gui.web.analysis import (
     cut_extremes,
     field_title,
     global_chart,
+    point_chart,
+    pore_window,
     probe_quantities,
     quantities_of,
     recorded_name,
@@ -78,7 +81,16 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["NAME", "SCENE_TOPICS", "TOOLS", "TOPIC", "AnalysisSide", "node_id"]
+__all__ = [
+    "MAP_TOPICS",
+    "NAME",
+    "SCENE_TOPICS",
+    "SCRUB_TOPIC",
+    "TOOLS",
+    "TOPIC",
+    "AnalysisSide",
+    "node_id",
+]
 
 NAME = "analysis"
 """The plugin Analysis's front end reads and writes through."""
@@ -88,6 +100,12 @@ TOPIC = "analysis:results"
 
 SCENE_TOPICS = (TOPIC, "frame:queue")
 """The topics on which Analysis's tree, forms and views read again: a run ended too."""
+
+SCRUB_TOPIC = "analysis:scrub"
+"""The topic the scrubber's write names: the point of a sweep a map draws moved."""
+
+MAP_TOPICS = (*SCENE_TOPICS, SCRUB_TOPIC)
+"""The topics on which a map reads again: the scrubber's too."""
 
 TOOLS: dict[str, str] = {
     "data": "Data",
@@ -117,6 +135,12 @@ TERMS = {
 }
 """The glossary's terms each part of the forms names."""
 LAYERS = ("surface", "contours", "outline")
+TWO_RUNS: dict[str, str] = {
+    "mirrored": "Mirrored",
+    "side_by_side": "Side by side",
+    "difference": "Difference",
+}
+"""The three ways a map draws two runs compared, by the value its group holds."""
 ARROW_HEAD = 0.25
 """An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
 _HEAD_ANGLE = math.radians(30.0)
@@ -201,6 +225,9 @@ class AnalysisSide:
         # The runs whose list of deviations is shown, by project folder and run folder: what no
         # file holds and no step takes back.
         self.unfolded: set[tuple[str, str]] = set()
+        # The point of its sweep each map group draws, by project folder and group: what the
+        # scrubber moves, which no file holds and no step takes back.
+        self.scrubbed: dict[tuple[str, str], int] = {}
 
     # -- the project and its results ---------------------------------------------------------
 
@@ -392,13 +419,16 @@ class AnalysisSide:
                 "id": "groups",
                 "title": "Plot groups",
                 "nodes": [
-                    _node(
-                        "groups",
-                        f"{group.kind}/{group.id}",
-                        (named := self.group_label(project, results, group)),
-                        group.kind,
-                        actions=[_delete(named)],
-                    )
+                    {
+                        **_node(
+                            "groups",
+                            f"{group.kind}/{group.id}",
+                            (named := self.group_label(project, results, group)),
+                            group.kind,
+                            actions=[_delete(named)],
+                        ),
+                        "draws": _draws(results, group),
+                    }
                     for group in results.plot_groups
                 ],
                 "add": Action(id="add", label="Add a map of the shown run").model_dump(mode="json"),
@@ -564,35 +594,191 @@ class AnalysisSide:
     def map(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group's scene: its quantity over its entry's run, with its layers.
 
-        A sweep draws its first point on one scale over every point: the group's range, else the
-        lowest and highest nodal value over the sweep's points.
+        A sweep draws the point the scrubber holds on one scale over every point: the group's
+        range, else the lowest and highest nodal value over the sweep's points. Two runs compared
+        are drawn as the group's view says: mirrored, the first's side alone, or the difference.
         """
         project = self.project(context)
         found = self._group(project, group, MapGroup)
         with refused(project):
             node = _entry(self.results(project), found.data)
             if isinstance(node, ComparisonNode):
+                if found.view == "difference":
+                    return self.difference(context, group, **view)
+                return self.pair(context, group, **view)
+            if isinstance(node, RevolutionNode):
                 raise InvalidValueError(
-                    "Two runs are drawn mirrored, side by side or as a difference in a later "
-                    "step. Until then, map each run on its own."
+                    f"The group {group} draws a revolution, which its 3D view shows. Select it "
+                    "in the tree to open that view."
                 )
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
-            run = runs[0]
+            run = runs[self.point_of(project, group, len(runs))]
             fields = self.fields(project, run)
-            colours = scenes.colours_of(view)
-            colours = self._colours(project, found, node, colours)
+            colours = self._colours(project, found, node, scenes.colours_of(view))
             drawn = scenes.field(
                 fields,
                 found.quantity,
                 look=context.look,
                 colours=colours,
                 marks=f"{NAME}/marks",
-                topics=SCENE_TOPICS,
+                topics=MAP_TOPICS,
                 names=_names(run),
             )
-        return _layered(drawn, fields, found)
+            if isinstance(node, SweepNode):
+                drawn = _titled(drawn, self.label_of(project, run))
+        return _layered(drawn, ((fields, 1.0),), found)
+
+    def pair(self, context: Context, group: str, side: str = "", **view: str) -> Arrays:
+        """Return a comparison's two runs on one bar: mirrored, or one ``side`` of the two.
+
+        Mirrored, the first run is drawn at negative r beside the second; ``side``, ``first`` or
+        ``second``, draws that run alone, as side by side draws each of two maps.
+        """
+        project = self.project(context)
+        found = self._group(project, group, MapGroup)
+        if side not in ("", "first", "second"):
+            raise InvalidValueError(f"A side is first or second, not {side}.")
+        with refused(project):
+            node = _entry(self.results(project), found.data)
+            if not isinstance(node, ComparisonNode):
+                raise InvalidValueError(f"The group {group} draws no two runs compared.")
+            runs = project.results.runs_of(found.data)
+            first, second = (self.fields(project, run) for run in runs)
+            colours = self._colours(project, found, node, scenes.colours_of(view))
+            names = _names(runs[0])
+            if side:
+                one, other = (first, second) if side == "first" else (second, first)
+                drawn = scenes.field(
+                    one,
+                    found.quantity,
+                    look=context.look,
+                    window_nm=pore_window(first, second),
+                    colours=colours,
+                    marks=f"{NAME}/marks",
+                    topics=MAP_TOPICS,
+                    names=names,
+                    others=(other,),
+                )
+                run = runs[0] if side == "first" else runs[1]
+                return _layered(_titled(drawn, self.label_of(project, run)), ((one, 1.0),), found)
+            drawn = scenes.mirrored(
+                first,
+                second,
+                found.quantity,
+                look=context.look,
+                colours=colours,
+                marks=f"{NAME}/marks",
+                topics=MAP_TOPICS,
+                names=names,
+            )
+        return _layered(drawn, ((first, -1.0), (second, 1.0)), found)
+
+    def difference(self, context: Context, group: str, **view: str) -> Arrays:
+        """Return a comparison's second run less its first, with the fluid's outline."""
+        project = self.project(context)
+        found = self._group(project, group, MapGroup)
+        with refused(project):
+            node = _entry(self.results(project), found.data)
+            if not isinstance(node, ComparisonNode):
+                raise InvalidValueError(f"The group {group} draws no two runs compared.")
+            runs = project.results.runs_of(found.data)
+            first, second = (self.fields(project, run) for run in runs)
+            drawn = scenes.difference(
+                first,
+                second,
+                found.quantity,
+                look=context.look,
+                cells=MAP_CELLS,
+                colours=self._colours(project, found, node, scenes.colours_of(view)),
+                marks=f"{NAME}/marks",
+                topics=MAP_TOPICS,
+                names=_names(runs[0]),
+            )
+        return _layered(drawn, (), found)
+
+    def revolved(self, context: Context, group: str, **view: str) -> Arrays:
+        """Return a map group over a revolution: its quantity revolved about the axis."""
+        project = self.project(context)
+        found = self._group(project, group, MapGroup)
+        with refused(project):
+            node = _entry(self.results(project), found.data)
+            if not isinstance(node, RevolutionNode):
+                raise InvalidValueError(f"The group {group} draws no revolution.")
+            runs = project.results.runs_of(found.data)
+            if not runs:
+                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+            return scenes.revolved(
+                self.fields(project, runs[0]),
+                found.quantity,
+                look=context.look,
+                colours=self._colours(project, found, node, scenes.colours_of(view)),
+                topics=SCENE_TOPICS,
+                names=_names(runs[0]),
+            )
+
+    def point(self, context: Context, group: str, **_view: str) -> object:
+        """Return a point group's plot: its quantity at each of its probes over its sweep's points.
+
+        A field is read where it is located; another name is a definition, evaluated over each
+        point by the results' definitions.
+        """
+        project = self.project(context)
+        found = self._group(project, group, PointGroup)
+        results = self.results(project)
+        with refused(project):
+            node = _entry(results, found.data)
+            folder = project.root / cast("SweepNode", node).sweep
+            try:
+                members = [m for m in read_members(folder) if m.directory is not None]
+            except SweepCollectionError as error:
+                raise InvalidValueError(f"The sweep {node.id} reads no point: {error}") from None
+            runs = project.results.runs_of(found.data)
+            probes = [p for key in found.probes for p in results.probes if p.id == key]
+            read = self._at_probes(project, found, runs, probes)
+            unit, factor = read[1]
+            values = tuple(
+                (
+                    _probe_label(probe),
+                    tuple(float(at[k]) * factor for at in read[0]),
+                )
+                for k, probe in enumerate(probes)
+            )
+            name = field_title(found.quantity, _names(runs[0])) if runs else found.quantity
+            chart = point_chart(
+                tuple(member.row() for member in members),
+                values,
+                name,
+                unit,
+                label=found.label,
+            )
+        return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+
+    def _at_probes(
+        self,
+        project: Project,
+        group: PointGroup,
+        runs: Sequence[Path],
+        probes: Sequence[Probe],
+    ) -> tuple[list[np.ndarray], tuple[str, float]]:
+        import numpy as np
+
+        r = np.array([probe.r_nm for probe in probes], dtype=np.float64)
+        z = np.array([probe.z_nm for probe in probes], dtype=np.float64)
+        try:
+            found = [self.fields(project, run).locate(r, z).read(group.quantity) for run in runs]
+        except UnknownNameError:
+            values = project.results.values(group.data, group.quantity, r, z) if runs else ()
+            return [np.asarray(each, dtype=np.float64) for each in values], ("", 1.0)
+        return [np.asarray(each, dtype=np.float64) for each in found], scenes.display_of(
+            group.quantity
+        )
+
+    def point_of(self, project: Project, group: str, count: int) -> int:
+        """Return the point of a group's sweep the scrubber holds, 0 until it is moved."""
+        held = self.scrubbed.get((str(project.root), group), 0)
+        return max(0, min(held, count - 1))
 
     def _colours(
         self,
@@ -879,6 +1065,10 @@ class AnalysisSide:
             "tree": self.tree,
             "pane": self.pane,
             "map": self.map,
+            "pair": self.pair,
+            "difference": self.difference,
+            "revolved": self.revolved,
+            "point": self.point,
             "line": self.line,
             "global": self.global_,
             "marks": self.marks,
@@ -896,6 +1086,7 @@ class AnalysisSide:
             "cut": self.cut,
             "show": self.show,
             "picked": self.picked,
+            "scrub": self.scrub,
         }
 
     # -- the writes --------------------------------------------------------------------------
@@ -1280,6 +1471,33 @@ class AnalysisSide:
             return None
         return self.show(context, root, run=key)
 
+    def scrub(self, context: Context, root: str, group: str, point: int | str) -> object:
+        """Move the point of its sweep a map group draws, counted from 0; no file changes.
+
+        The point is held for the project's folder, and the maps read again on its topic.
+        """
+        project = project_of(context, root)
+        found = self._group(project, group, MapGroup)
+        with refused(project):
+            node = _entry(self.results(project), found.data)
+            if not isinstance(node, SweepNode):
+                raise InvalidValueError(
+                    f"The group {group} draws no sweep. Only a sweep's points are stepped through."
+                )
+            count = len(project.results.runs_of(found.data))
+        try:
+            index = int(point)
+        except ValueError:
+            index = -1
+        if not 0 <= index < count:
+            raise InvalidValueError(
+                f"The sweep {node.id} has {count} points, 0 to {count - 1}. "
+                f"{point} is not one of them."
+            )
+        self.scrubbed[(str(project.root), group)] = index
+        context.changed(SCRUB_TOPIC)
+        return {"point": index, "count": count}
+
     # -- the forms ---------------------------------------------------------------------------
 
     def _data_form(
@@ -1532,6 +1750,19 @@ class AnalysisSide:
                     value=group.quantity,
                     choices=[Choice(value=q, label=quantity_name(q)) for q in offered],
                 ),
+                *(
+                    [
+                        FormField(
+                            id="view",
+                            label="Two runs",
+                            kind="choice",
+                            value=group.view or "mirrored",
+                            choices=[Choice(value=v, label=w) for v, w in TWO_RUNS.items()],
+                        )
+                    ]
+                    if _draws(results, group) in TWO_RUNS
+                    else []
+                ),
                 FormField(
                     id="scale",
                     label="Colour scale",
@@ -1657,6 +1888,17 @@ def _node(  # noqa: PLR0913 - a node's parts, each a keyword of its own
     if nodes:
         found["nodes"] = list(nodes)
     return found
+
+
+def _draws(results: ResultsFile, group: PlotGroup) -> str:
+    # How a group is drawn, which picks the views its node opens: a map over two runs compared
+    # by its view, over a revolution in 3D; any other group by its kind.
+    if not isinstance(group, MapGroup):
+        return group.kind
+    node = next((each for each in results.data if each.id == group.data), None)
+    if isinstance(node, ComparisonNode):
+        return group.view or "mirrored"
+    return "revolved" if isinstance(node, RevolutionNode) else "map"
 
 
 def _delete(what: str) -> Action:
@@ -2090,6 +2332,13 @@ def _set_group(
             dumped["layers"][part] = bool(value) if value is not None else True
         else:
             raise InvalidValueError(f"A map has no layer {part}.")
+    elif field == "view" and "view" in dumped:
+        if value not in TWO_RUNS:
+            raise InvalidValueError(
+                f"Two runs are drawn {listed_words(list(TWO_RUNS.values()), 'or').lower()}, "
+                f"not {_said(value)}."
+            )
+        dumped["view"] = value
     elif field in ("data", "quantity", "scale", "cut", "mesh") and field in dumped:
         defaults = {"quantity": "potential", "scale": "linear", "mesh": False}
         dumped[field] = value if value is not None else defaults.get(field, dumped[field])
@@ -2102,22 +2351,42 @@ def _set_group(
 # -- a map's layers --------------------------------------------------------------------------
 
 
-def _layered(drawn: Arrays, fields: SolutionFields, group: MapGroup) -> Arrays:
+def _titled(drawn: Arrays, run: str) -> Arrays:
+    # A map of one run of several names the run after its field.
+    head = dict(drawn.head)
+    head["title"] = f"{head['title']}, {run}"
+    return Arrays(head=head, arrays=drawn.arrays)
+
+
+def _layered(
+    drawn: Arrays, sides: Sequence[tuple[SolutionFields, float]], group: MapGroup
+) -> Arrays:
+    # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
+    # is drawn at, carries its arrows, the longest over all of them one cell long.
     head = dict(drawn.head)
     arrays = dict(drawn.arrays)
     layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
     for layer in layers:
         if layer["id"] == "field":
             layer["shown"] = group.layers.surface
-            if not group.layers.contours:
+            if not group.layers.contours and "contours" in layer:
                 layer["contours"] = {"levels": [], "texts": []}
         elif layer["id"] == "outline":
             layer["shown"] = group.layers.outline
         elif layer["id"] == "mesh":
             layer["shown"] = group.mesh
-    if group.layers.arrows:
-        window = cast("tuple[float, float, float, float]", tuple(head["window_nm"]))  # type: ignore[arg-type]
-        segments = arrow_segments(fields, group.layers.arrows, window)
+    if group.layers.arrows and sides:
+        import numpy as np
+
+        low, high, z_low, z_high = (float(end) for end in cast("list[float]", head["window_nm"]))
+        window = (max(low, 0.0), max(abs(low), high), z_low, z_high)
+        top = max(_arrow_top(fields, group.layers.arrows, window) for fields, _ in sides)
+        parts = [
+            arrow_segments(fields, group.layers.arrows, window, top=top)
+            * np.asarray([sign, 1.0], dtype=np.float32)
+            for fields, sign in sides
+        ]
+        segments = np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
         if segments.size:
             arrays["arrows.points"] = segments
             layers.append(
@@ -2133,19 +2402,35 @@ def _layered(drawn: Arrays, fields: SolutionFields, group: MapGroup) -> Arrays:
     return Arrays(head=head, arrays=arrays)
 
 
-def arrow_segments(
+def _arrow_top(
     fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
+) -> float:
+    import numpy as np
+
+    found = field_arrows(fields, vector, window_nm)
+    size = np.hypot(found.v_r, found.v_z)
+    return float(size.max()) if size.size else 0.0
+
+
+def arrow_segments(
+    fields: SolutionFields,
+    vector: str,
+    window_nm: tuple[float, float, float, float],
+    *,
+    top: float | None = None,
 ) -> np.ndarray:
     """Return a vector field's arrows over a window as segments' ends, ``[3n * 2, 2]`` in nm.
 
     Each arrow stands centred on its cell, the longest one cell long, the others in proportion
-    to their size, with a head of two strokes a quarter of its length.
+    to their size, with a head of two strokes a quarter of its length. ``top``, where given, is
+    the size one cell long, as over two runs drawn together.
     """
     import numpy as np
 
     found = field_arrows(fields, vector, window_nm)
     size = np.hypot(found.v_r, found.v_z)
-    top = float(size.max()) if size.size else 0.0
+    if top is None:
+        top = float(size.max()) if size.size else 0.0
     if not math.isfinite(top) or top <= 0.0:
         return np.zeros((0, 2), dtype=np.float32)
     cell = min(window_nm[1] - window_nm[0], window_nm[3] - window_nm[2]) / ARROWS_ACROSS
