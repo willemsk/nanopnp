@@ -264,7 +264,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
   gate and, `ci`, `test_gui_frame.py`, `test_gui_meso.py` and `tests/tier1/test_gui_study.py` pass.
   **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. The measures (D9): `frame.states.json`, a `RUN`, K4's walk, a miss fixed or put to the author
+- [x] 8. The measures (D9): `frame.states.json`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.22.json` holds them and the land's push gate passes.
   **Executor:** main
 - [ ] 9. Records: the ledger's 3-18 and 3-20, `changelog.d/wp8.22.md` (the interface's additions),
