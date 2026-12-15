@@ -263,7 +263,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
   the five suites' states files; VER-102 (u), VER-107 (k) and VER-108 (g) amended (D7); done when the land's push
   gate and, `ci`, `test_gui_frame.py`, `test_gui_meso.py` and `tests/tier1/test_gui_study.py` pass.
   **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. The measures (D9): `frame.states.json`, a `RUN`, K4's walk, a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.22.json` holds them and the land's push gate passes.
   **Executor:** main
