@@ -639,6 +639,10 @@ def test_ver103_j_a_handle_moved_by_an_arrow_a_click_and_a_drag_is_written_along
         # Under *Move*, by its key, a click moves the chosen handle to it, along its axis alone.
         page.keyboard.press("m")
         assert _probe(page, view)["tool"] == "move"
+        # The mode says itself in the readout: where the map is narrow, as an area split earlier in
+        # the module leaves it, the line takes another height, and the map fits its new plot box
+        # once it is laid out again. The click aims at the probe read after that.
+        probe = _settled(page, view)
         x, y = _pixel(probe, 1.0, -1.0)
         page.mouse.click(x, y)
         _wait_probe(page, view, "probe.handles[0].at_nm !== argument", moved)
