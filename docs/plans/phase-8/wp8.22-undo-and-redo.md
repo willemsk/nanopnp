@@ -1,6 +1,6 @@
 # WP8.22 — Undo and redo
 
-**Status: planned, not started.** Drafted at `a069e02` and finished, written on 15 December 2026 by Fable 5.2 at
+**Status: in progress since 15 December 2026.** Drafted at `a069e02` and finished, written on 15 December 2026 by Fable 5.2 at
 high, the author's choice; lanes where they pay; review fixes, Opus 5.5 at high. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md) and [the design
 document](../../design/workbench.md).
@@ -240,7 +240,7 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
 
 ### Work items
 
-- [ ] 1. `gui/workbench/history.py`, new, `opened.py`, `api/project/__init__.py:Project.reload`,
+- [x] 1. `gui/workbench/history.py`, new, `opened.py`, `api/project/__init__.py:Project.reload`,
   `api/project/window.py:close_item`, `api/project/models.py`, `gui/web/builds.py:dismiss_held` (D1, D2, D4, D8); done when `tests/tier1/test_gui_history.py`'s VER-111 (a) and
   (c) to (f) pass. **Executor:** main
 - [ ] 2. `gui/geometry.py`, `gui/web/{continuum,molecular,physics}.py`, `suites/served.py`,
