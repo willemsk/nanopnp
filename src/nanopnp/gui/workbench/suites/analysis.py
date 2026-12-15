@@ -2663,7 +2663,10 @@ def _set_group(
         dumped[field] = value if value is not None else defaults.get(field, dumped[field])
     else:
         raise InvalidValueError(f"The plot group {ident} has no value {field}.")
-    groups[at] = type(groups[at]).model_validate(dumped)
+    try:
+        groups[at] = type(groups[at]).model_validate(dumped)
+    except ValidationError as error:
+        raise InvalidValueError(said(error.errors()[0])) from None
     return _validated(results, plot_groups=groups)
 
 
