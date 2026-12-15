@@ -187,6 +187,8 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
         className="np-Views"
         data-region="views"
         aria-label="Views"
+        // A pane folded over the focus while no view stands gives the focus here, not to the page's body.
+        tabIndex={-1}
         hidden={start && workspace.empty()}
         ref={(element) => void (element && onWorkspace(element))}
       />
