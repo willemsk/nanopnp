@@ -1,7 +1,7 @@
 # WP8.22 — Undo and redo
 
 **Status: planned, not started.** Drafted at `a069e02` and finished, written on 15 December 2026 by Fable 5.2 at
-high, the author's choice; lanes where they pay. Inherits the Phase 8 plan's entry, [the audit's
+high, the author's choice; lanes where they pay; review fixes, Opus 5.5 at high. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md), [WP8.20](wp8.20-the-frame-tightened-and-made-robust.md) and [the design
 document](../../design/workbench.md).
 
@@ -14,17 +14,18 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 from the keyboard, a new Edit menu and the command palette. Every edit is covered: a value set or reset, a model or
 study made, renamed or deleted, an outline's vertices and, as you chose, the values a tool holds before saving, such
 as Prepare structure's orientation and staged charge edits. The menu names the step, and a notice says what was
-undone, with a Show link, because one history serves the whole project and an undo can reach another suite. Reset,
+undone, with a Show link, as an undo can reach another suite. Reset,
 Stop exposing, Remove variable, Remove axis and Discard edit no longer ask first; deleting a model, Cancel all, Reset
 the layout and Quit still do. The history lasts until the workbench stops, and the project's tabs share it.
 
 **Cost.** One to two sessions, 6 to 12 agent hours and three more touches: this plan's merge, the digest's cards and
-the package's merge. Nothing runs slower, and no dependency is added.
+the package's merge. No dependency is added. A project's edits now run one at a time, so a long one, such as a large
+import, holds the next back.
 
 **What could go wrong.** A kind of edit the history missed would not undo; the test lists each kind and compares the
 files byte for byte. An undo never overwrites a file changed outside the workbench: it is refused and the history is
-emptied, which a message says. A structure file copied into the project stays there after its undo. A stray click
-on Discard edit now acts at once; Ctrl+Z restores it until the workbench stops.
+emptied. A structure file copied into the project stays there after its undo. A stray Discard edit now acts at
+once, Ctrl+Z restoring it.
 
 **Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
 merge; the three open choices are ruled.
@@ -42,13 +43,13 @@ record](../../../specification/history/wp8.22-undo-and-redo.md) (RUL-8.22-1 to R
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. How a step is recorded | The one write route runs every plugin's write inside `History.recording`, which reads the project's tracked files and held edits before and after, and keeps what changed as one step; a write that changes none records none. No write names its inverse | RUL-P8.4-3's "every served write" then holds by construction, a plugin's writes too; decided by the plan |
-| D2. What is tracked | The project file by key, `results.yaml`, each item's file and each `sweeps/<study>.sweep.yaml`. Not `inputs/`, the store, the runs or the user's settings: an input a write added stays after its undo. A change of the window's keys alone (`open`, `current`, `layout`, `workspace`, `settings`) is no step | RUL-P8.4-3 (no build is undone); an input has no size limit and is only ever added; decided by the plan |
+| D2. What is tracked | The project file by key, `results.yaml`, each item's file and each `sweeps/<study>.sweep.yaml`. Not `inputs/`, the store, the runs or the user's settings: an input a write added stays after its undo. A change of the window's keys alone (`open`, `current`, `layout`, `workspace`, `settings`) or of `schema` is no step | RUL-P8.4-3 (no build is undone); an input has no size limit and is only ever added; decided by the plan |
 | D3. A tool's unsaved values | Each held edit is in the history through a holder: the outline's edit, Prepare's draft while typed, the staged charge edits, a range's typed end and the note of a model chosen. A pick, a probe, an overlay and a row being typed are not | Ruled by the author (RUL-8.22-1) |
-| D4. Undo and redo | Undo sets each file of the last step back to its bytes before, each key of the project file back where it still holds the step's value, and each held edit back; redo is the reverse; a new step empties redo. A tracked file changed since outside the history refuses the undo in words and empties the history; a queue entry not ended that names an item whose file would be removed refuses it too. No build, run or stored result is touched: a stage's state is read from the files as before | RUL-P8.4-3; decided by the plan |
-| D5. Reaching it | `app:undo` (Ctrl+Z) and `app:redo` (Ctrl+Shift+Z), rebound in the settings; an *Edit* menu after *File*; the palette's area *Edit*. A command marked `outsideText` leaves its chord to a box that takes typed text. Meso's *Undo* and *Redo* buttons run the same history | Ruled by the author (RUL-P8.4-3; WB-107) |
+| D4. Undo and redo | Undo sets the last step's files, project-file keys and held edits back; redo is the reverse; a new step empties redo. A tracked file or a key outside the window's changed since outside the history refuses the undo in words and empties the history; a window key is set back only where it still holds the step's value, and an item whose file goes leaves the open items, the current one and the saved views. A build not ended of an item whose file would go refuses the undo, the history kept. No build, run or stored result is touched: a stage's state is read from the files as before | RUL-P8.4-3; decided by the plan |
+| D5. Reaching it | `app:undo` (Ctrl+Z) and `app:redo` (Ctrl+Shift+Z), rebound in the settings; an *Edit* menu after *File*; the palette's area *Edit*. A command marked `outsideText` leaves its chord to a box that takes typed text. Meso's *Undo* and *Redo* buttons run the same history | The keys, the menu and the palette ruled by the author (RUL-P8.4-3; WB-107); `outsideText` and Meso's buttons decided by the plan |
 | D6. What an undo says | The *Edit* menu names the step. After an undo or a redo a notice says it, with *Show*, which opens its item, and its field where the step names one; nothing moves by itself, and the log keeps a line | Ruled by the author (RUL-8.22-3) |
 | D7. Questions no longer asked | The suites' own actions that the history reverses ask nothing: a value's *Reset*, *Stop exposing*, *Remove variable*, *Remove axis* and *Discard edit*. *Delete*, *Cancel all*, *Reset the layout* and *Quit* still ask, and a plugin's `confirm` still works | Ruled by the author (RUL-P8.4-3, RUL-8.22-2; RUL-8.20-1) |
-| D8. Limits | One history per project folder for the server's life, shared by its tabs; 1,000 steps, the oldest dropped; one step per write, none merged; a project's writes run one at a time; `export` and `quit` are not recorded | Ruled by the author (RUL-P8.4-3) and decided by the plan |
+| D8. Limits | One history per project folder for the server's life, shared by its tabs; 1,000 steps, the oldest dropped; one step per write, none merged; a project's writes run one at a time; `export`, which writes outside the project, and `quit` are not recorded | Ruled by the author (RUL-P8.4-3) and decided by the plan |
 | D9. Verification | VER-111, new, Tier 1 with no browser: criterion 17 over each kind of step; the menu, the keys, the notice and the questions as VER-102 (t) and (u); K1 to K4 and K11 on the states files; the digest | Criteria 4 and 17; decided by the plan |
 | D10. Lanes | Serial | 570 minutes serial, 495 in lanes (the holders beside the page): under a quarter saved; ruled by the author (RUL-p722-1) and decided by the plan |
 
@@ -57,19 +58,23 @@ record](../../../specification/history/wp8.22-undo-and-redo.md) (RUL-8.22-1 to R
 Facts at `a069e02`.
 
 **D1.**
-- `gui/workbench/app.py:install`'s `write` route is the one path by which a page changes anything: it builds a
-  `Context`, runs `_call("writes", …)` in the threadpool and publishes `context.topics` on a 200. The recording goes
-  in this route, around `_call`, over the history of the project open before the handler runs, so that a write that
-  swaps the project records against the one it left.
+- `gui/workbench/app.py:install`'s `write` route, `async`, is the one path by which a page changes anything: it
+  builds a `Context` on the loop's thread, runs `_call("writes", …)` by `run_in_threadpool` and publishes
+  `context.topics` on a 200; `_call` builds the answer, topics included, once the handler returns. The recording
+  therefore goes inside `_call`, around the handler alone, in the worker's thread: on the loop's thread its `RLock`
+  would admit a second write, block the loop and deadlock `frame/undo`. It is over the history of the project open
+  when the write arrives, so that a write that swaps the project records against the one it left.
 - `_call` answers 422 for a `NanopnpError` raised after the handler has written, as Physics' `undo` action may: a
-  step is kept whatever the status.
-- `opened.py:Opened` keeps `queues: dict[Path, Queue]` by project root across `switch`; `histories` goes beside it,
-  with `history()` for the project open, None with none.
-- Outside the route, only the pump's `Opened.later` calls act. `ContinuumSide._rebuild` starts a build.
-  `MesoSide._poll_assess` replaces a model's outline editor on `Seeded` (`hold_edit`), so it records itself through
-  `History.recording`: an earlier outline step is then never undone over the traced loop.
-- `history.py` is a new module of `gui/workbench`. `gui` already imports `api`, `io` and `core`
-  (`docs/project/modularity-layering.yaml`), so no row changes; no registry gains an entry.
+  step is kept whatever the status, and its topics are published with it.
+- `FrameSide.switched`, `import_case` and `new_study` name `frame._PROJECT_TOPICS`, which the page reads again after
+  a switch; `frame:history` joins them, so the Edit menu follows the project open.
+- `opened.py:Opened` keeps `queues: dict[Path, Queue]` by root across `switch`; `histories` goes beside it, with
+  `history()` for the project open, else None.
+- Outside the route only the pump's `Opened.later` calls act, in a worker thread: `ContinuumSide._rebuild` starts a
+  build, and `MesoSide._poll_assess` replaces a model's outline editor on `Seeded` (`hold_edit`), so it records
+  itself through `History.recording`: an earlier outline step is then never undone over the traced loop.
+- `history.py`, new in `gui/workbench`, adds no `docs/project/modularity-layering.yaml` row, `gui` importing `api`,
+  `io` and `core` already, and no registry entry.
 
 **D2.**
 - An item's file is `ProjectFolder.path`: `<FOLDERS[kind]>/<name>.yaml` over the five `ITEM_KINDS`;
@@ -80,7 +85,8 @@ Facts at `a069e02`.
   `layout`, `workspace` and `settings`. `main.tsx:save` writes `frame/workspace` by itself after a layout change,
   `commands.ts:selectItem` writes `open-item`, and `frame/setting` with the scope `project` writes `settings`: none
   is an edit. `ProjectModels.rename` and `delete` change `library`, `built_with`, `open`, `current` and, through
-  `_without_views`, `workspace` in one write.
+  `_without_views`, `workspace` in one write. `read_project` reads an `UPGRADED_SCHEMAS` file as this release's, which
+  the next write saves: `schema` is no key of a step.
 - `ProjectInputs.add` copies a file under its own name, answers the one there where its hash is equal and refuses a
   different one. Inputs are written inside a write by `MolecularSide._take` (an upload of at most `FILE_MOST_BYTES`,
   64 MB), `_write`'s `SOURCE` (a path, of any size), `gui/web/molecular.py:save_prepared` and
@@ -94,8 +100,8 @@ Facts at `a069e02`.
   cis end, registration, centre, `typed`) and `_STAGED`; `gui/web/physics.py:_CHOSEN`; `suites/served.py:Exposing.ends`,
   one `Exposing` as `self.exposing` of `PhysicsSide`, `ContinuumSide` and `MolecularSide`.
 - `molecular.py:draft` runs in reads and fills an untyped draft from the prepared record; `save_prepared` sets
-  `typed` False. A draft is therefore a held edit only while `typed`, a holder is set back with no comparison, and
-  states are compared per model, so that one model's step leaves another's alone.
+  `typed` False. A draft is therefore held only while `typed`; a holder is set back without comparison, and states
+  are compared per model, so one model's step leaves another's alone.
 - `gui/geometry.py:ProfileEditor` keeps `_undo` and `_redo`, and `changed` is `seeded or can_undo`; today's shell
   (`gui/web/meso_tools.py`) calls `undo`, `redo` and `can_undo` until WP8.13. The holder's state is the editor's
   `vertices`, `parent_digest`, `parent_name`, `start` and `seeded`, frozen; `changed` becomes `seeded or vertices !=
@@ -117,9 +123,14 @@ Facts at `a069e02`.
   `move_chosen`, and each entry's `again`. `builds.refusals` lists a refusal for every name `_MODELS` holds, so an
   undo forgets a removed item's by `move_held(root, kind, name, None)` and a changed model's as `BuiltModel.dismiss`
   does, by `builds.dismiss_held(root, kind, name)`, new.
+- `ProjectModels.delete` takes the item from `open`, `current` and, by `models.py:_without_views`, the workspace;
+  an undone creation would not, the page writing `open-item` apart after a creation's `select`
+  (`commands.ts:selectItem`). `_without_views` moves to `api/project/window.py`, and `ProjectWindow.close_item(item)`,
+  new, does those three and writes the file.
+- `ProjectResults._forget`, run by a read, changes `library` outside any write, as the console will (WP8.25).
 - `FrameSide._once` keeps the problems and changes by `events.published` and the files' stamps: an undo's event and
   writes renew both. The page closes the views of an item its `project` read no longer lists (`commands.ts`'s
-  `listed`), so an undone creation or rename needs nothing more there.
+  `listed`).
 - Meso's form actions `undo` and `redo` (`MesoSide._step`) run inside `meso/set`, itself recorded: `History.undo`
   called inside a recording makes that recording keep nothing, and `frame/undo` uses the same path.
 
@@ -153,8 +164,10 @@ in `.claude/scripts/gui/` do (`[role="alertdialog"]`).
 it calls a side's methods with a `Context`, as the other `test_gui_*_side.py` files do. `gui_molecular.py:pore`
 loads `.claude/scripts/gui/pore.py`, whose `build(folder, residues)` makes a project with a structure, with no
 browser. `tests/tier1/test_gui_workbench.py:served` starts `nanopnp gui --state …` by `_start` and speaks HTTP by
-`_get`, on the built front end. `test_gui_frame.py` holds VER-102's browser letters, (s) the last, over its own
-fixture plugin.
+`_get`, on the built front end, which the push gate builds, its `NANOPNP_REQUIRE_BROWSER=1` failing (g) rather than
+skipping it. `test_gui_frame.py` holds VER-102's browser
+letters, (s) the last; its fixture plugin's `set_value` changes no file, so its writes record no step, and its
+`charged` server's Physics form is reached by `gui_physics.py`'s `show_physics`, `select_tool`, `field` and `root`.
 
 ### Implementation details
 
@@ -165,10 +178,11 @@ None), `files: dict[Path, tuple[bytes | None, bytes | None]]`, `keys: dict[str, 
 project file, `held: dict[str, dict[str, tuple[object | None, object | None]]]` by holder and key, and `topics`.
 `History(root)` keeps an `RLock`, the steps done and undone, and:
 
-- `recording(context, values=None, label=None)`, a context manager under the lock. Before and after its body it
+- `recording(context, values=None, label=None)` answers a `Recording`, a context manager under the lock whose
+  `kept` is the step kept, else None. Before and after its body it
   reads `results.yaml`, each `<FOLDERS[kind]>/*.yaml` and each `sweeps/*.sweep.yaml` as bytes, the project file as
   `yaml.safe_load` gives it, and each holder's `held(root)`. A step is kept where a file, a key outside the
-  window's five, or a held state differs; it then carries every key that differs, the window's too, and
+  window's five and `schema`, or a held state differs; it then carries every key that differs but `schema`, and
   `context.topics`. Kept, it empties the undone steps, drops the oldest beyond 1,000 and names `frame:history`;
   with no context the caller names it from the recording's `kept`.
 - The label where none is given: `values["field"]` worded by `label_of` where `FIELDS` holds it, then "of" and the
@@ -176,13 +190,13 @@ project file, `held: dict[str, dict[str, tuple[object | None, object | None]]]` 
   of …", "Rename of … to …" for one created and one removed of a kind, "Change of …"; for held states alone, the
   holder's `title`, "of" and the model. `item` is the one item named or changed.
 - `undo(opened, context)` and `redo(opened, context)`, under the lock, each answering the step. A file of the step
-  that no longer holds the bytes the history last left there raises `InvalidValueError` ("`<file>` was changed
+  that no longer holds the bytes the history last left there, or such a key that no longer holds its value, raises `InvalidValueError` ("`<file>` was changed
   outside the workbench since this edit, so it is not undone. The history is cleared.") and empties both lists. A
   queue entry not ended whose `item` is one whose file would be removed raises "`<name>` is being built. Wait for
   the build to end, or cancel it, before you undo this.", the lists kept. Then each file is written by
-  `atomic_write_bytes` or unlinked; each key of the project file that still holds the value the history last left
-  is set, the file written by `write_project` over `ProjectFile.model_validate` and read by `Project.reload()`;
-  each holder is set by `hold`. Each removed item goes from `builds` by `move_held(root, kind, name, None)` with its
+  `atomic_write_bytes` or unlinked; each key is set, a window key only where it still holds the value the history
+  last left, the file written by `write_project` over `ProjectFile.model_validate` and read by `Project.reload()`;
+  each item whose file was unlinked is closed by `ProjectWindow.close_item`; each holder is set by `hold`. Each removed item goes from `builds` by `move_held(root, kind, name, None)` with its
   entries' `again` cleared, and each changed model by `dismiss_held`. The step's topics, `frame:history` and
   `frame:log` are named, and the queue says "undid" or "redid" and the label. Called inside a recording, it makes
   that recording keep nothing.
@@ -200,10 +214,12 @@ and "staged" (*Staged edits*); `PhysicsSide` "chosen" (*Model chosen*); each `Ex
 `MesoSide._step`'s `undo` and `redo` call the history, the form's two buttons `held` by its labels;
 `_poll_assess` holds a seed inside `recording(None, label="Outline traced")`.
 
-**Item 3.** `app.py`'s `write` enters `recording(context, values)` around `_call`, except for `frame.UNRECORDED`
-(`export`, `quit`), and publishes after it. `FrameSide` gains the read `history`, `{undo, redo}`, each the next
+**Item 3.** `app.py:_call` gains `recording: Recording | None = None`, entered by `with` around
+`handler(context, **parameters)` alone, so that `frame:history` is named before the answer is built. The `write`
+route passes `history.recording(context, values)`, none for `frame.UNRECORDED` (`export`, `quit`) or with no project,
+and publishes `context.topics` on a 200, or whatever the status where the recording's `kept` is a step. `FrameSide` gains the read `history`, `{undo, redo}`, each the next
 step's label or null, and the writes `undo` and `redo`, which answer `{label, item, path}`, `item` null where the
-project no longer holds it; `frame.TOPICS` gains `frame:history`.
+project no longer holds it; `frame.TOPICS` and `_PROJECT_TOPICS` gain `frame:history`.
 
 **Item 5.** `store.ts`: `history` in the state, read at `frame:history`; `undo` and `redo` in `PROJECT_WRITES`.
 `commands.ts`: `app:undo` (`Accel Z`) and `app:redo` (`Accel Shift Z`), each `outsideText` and enabled while the
@@ -214,9 +230,10 @@ returns before Lumino where `typing(event.target)` and the event's keystroke is 
 store's label; `Palette.tsx:AREAS` gains *Edit*.
 
 **Item 6.** `Form.tsx`'s reset and `BottomPanel.tsx:askReset` write at once. `confirm` leaves the four actions of
-D7's grounding, *Discard edit* losing its ellipsis. The setting's description becomes "Reset layout, Cancel all and
-Quit ask first."; `Dialogs.tsx:Confirm`'s comment follows. Each test and states file of D7's grounding loses its
-confirming press and gains Ctrl+Z bringing the value back.
+D7's grounding, *Discard edit* losing its ellipsis. The setting's description becomes "When off, an action that asks
+first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.", which holds in both shells;
+`Dialogs.tsx:Confirm`'s comment follows. Each test and states file of D7's grounding loses its confirming press;
+`test_gui_study.py`'s (c) and (g) and `test_gui_meso.py`'s (k) also press Ctrl+Z and read the value back.
 
 **Item 8.** `frame.states.json` gains a state with *Edit* open after a write and one showing the notice.
 `render_workbench.py --kit` runs over it and the five suites' states files, handed back as `RUN`.
@@ -224,7 +241,7 @@ confirming press and gains Ctrl+Z bringing the value back.
 ### Work items
 
 - [ ] 1. `gui/workbench/history.py`, new, `opened.py`, `api/project/__init__.py:Project.reload`,
-  `gui/web/builds.py:dismiss_held` (D1, D2, D4, D8); done when `tests/tier1/test_gui_history.py`'s VER-111 (a) and
+  `api/project/window.py:close_item`, `api/project/models.py`, `gui/web/builds.py:dismiss_held` (D1, D2, D4, D8); done when `tests/tier1/test_gui_history.py`'s VER-111 (a) and
   (c) to (f) pass. **Executor:** main
 - [ ] 2. `gui/geometry.py`, `gui/web/{continuum,molecular,physics}.py`, `suites/served.py`,
   `suites/{meso,molecular,physics,continuum}.py` (D3, D5); done when `test_gui_history.py`'s VER-111 (b),
@@ -253,9 +270,9 @@ confirming press and gains Ctrl+Z bringing the value back.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/test_gui_history.py` | 1 | VER-111 (a) to (f); criterion 17 | `Opened(boot("charged-tube", …))`, each side built over it and each write run by `written`; the tracked files' bytes read before each edit. (b)'s molecular holders on `gui_molecular.pore().build(…)`, opened as a `Workbench` | Exact: bytes, and `==` of held states |
-| `tests/tier1/test_gui_workbench.py` | 1 | VER-111 (g) | `_start("--state", "charged-tube", …)`; the model's file under the folder the `project` read names; a POST beside `_get` | Exact |
-| `tests/tier1/test_gui_frame.py` | 1, `ci` | VER-102 (t), (u) | The module's fixture plugin's served form; its writes counted by `_writes`; `page.keyboard` in and outside a box; a second page for the shared history | Exact |
+| `tests/tier1/test_gui_history.py` | 1 | VER-111 (a) to (f); criterion 17 | `Opened(boot("charged-tube", …))`, each side built over it and each write run by `written`, `open-item` too between a creation and its undo; the tracked files' bytes read before each edit. (b)'s molecular holders on `gui_molecular.pore().build(…)`, opened as a `Workbench` | Exact: bytes, and `==` of held states |
+| `tests/tier1/test_gui_workbench.py` | 1 | VER-111 (g) | `_start("--state", "charged-tube", …)`; the model's file under the folder the `project` read names; a POST beside `_get`, `open-project` of that folder for the switch | Exact |
+| `tests/tier1/test_gui_frame.py` | 1, `ci` | VER-102 (t), (u) | The `charged` server: Physics' `electrolyte.temperature_K` typed and reset, its model's file read under `gui_physics.root`; `page.keyboard` in and outside a box; a second page for the shared history. The fixture form only for its reset written at once, counted by `_writes` | Exact |
 | `tests/tier1/test_gui_meso.py`, `test_gui_study.py` | 1, `ci` | VER-107 (k), VER-108 (g) | Each file's own served project; the action pressed with the confirmations on, the file or the held edit read, then Ctrl+Z | Exact |
 
 Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`; the marks by kept scripts.
