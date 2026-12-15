@@ -313,6 +313,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let loading: Promise<void> = Promise.resolve();
   // The scenes read and not yet shown: the probe's `busy` while a file is read, parsed and drawn.
   let pending = 0;
+  // The clicks on the molecule handled, and the residue the last of them picked as the server answered, if any.
+  let clicks = 0;
+  let clicked: string | null = null;
+  const handled = (answer: string | null): void => {
+    clicked = answer;
+    clicks += 1;
+  };
   let disposed = false;
 
   const build = async (): Promise<Viewer> => {
@@ -349,16 +356,30 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       line.set(scene?.writes?.pick ? `${name}: a click picks it.` : name);
     });
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
+    // Each click is counted once handled: at once where it picks nothing, else once the server has answered. Mol*'s
+    // click is a behaviour subject, which hands a new listener its empty first value: that is no click.
+    let replayed = false;
     made.plugin.behaviors.interaction.click.subscribe(({ current }) => {
+      if (!replayed) {
+        replayed = true;
+        return;
+      }
       const pick = scene?.writes?.pick;
       const { loci } = current;
-      if (!pick || !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) return;
+      if (!pick || !lib.StructureElement.Loci.is(loci) || lib.StructureElement.Loci.isEmpty(loci)) {
+        handled(null);
+        return;
+      }
       const location = lib.StructureElement.Loci.getFirstLocation(loci);
       const key = keyOf(location);
       names.set(key, nameOf(location));
       void workbench.server
         .write(pick, { ...(scene?.context ?? {}), key })
-        .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
+        .then((answer) => handled(typeof answer === "string" ? answer : null))
+        .catch((error: unknown) => {
+          line.set(`Refused: ${reasonOf(error)}`);
+          handled(null);
+        });
     });
     canvas = host.querySelector("canvas");
     if (canvas) {
@@ -553,15 +574,6 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       }
     }
     return { picks, ahead, cut: cut !== null };
-  };
-
-  // The measures poll the probe: the grid is picked again only once the canvas has drawn since, or drawn another scene.
-  let frontKept: { draws: number; drawn: MoleculeScene | null; found: ReturnType<typeof front> } | null = null;
-  const frontNow = (): ReturnType<typeof front> => {
-    if (frontKept === null || frontKept.draws !== draws || frontKept.drawn !== drawnScene) {
-      frontKept = { draws, drawn: drawnScene, found: front() };
-    }
-    return frontKept.found;
   };
 
   const show = async (next: MoleculeScene): Promise<void> => {
@@ -888,9 +900,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         background: shownBackground,
         switches: (scene?.switches ?? []).map((each) => ({ id: each.id, on: each.on })),
         keys: (scene?.keys ?? []).map((each) => each.text),
-        front: frontNow(),
+        cut: cutOf(drawnScene?.document ?? null) !== null,
+        clicks,
+        clicked,
       };
     },
+    // A grid of picks, each reading the canvas's pixels back: found only when the measures ask for it.
+    measures: { front },
     dispose() {
       disposed = true;
       unpin(context.id);

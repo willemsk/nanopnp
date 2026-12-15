@@ -88,7 +88,7 @@ class Recorder:
 
 def probe(page: Page, view: str) -> dict[str, Any]:
     """Return a view's probe, as the page reports it."""
-    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.state().probes[id]", view)
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 

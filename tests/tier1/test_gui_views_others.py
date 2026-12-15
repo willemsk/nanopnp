@@ -151,7 +151,7 @@ def test_ver103_f_a_square_root_axis_is_ticked_in_its_own_units(page: Page) -> N
 
 
 def _probe(page: Page, view: str) -> dict[str, Any]:
-    found: dict[str, Any] = _state(page)["probes"][view]
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 
@@ -280,7 +280,7 @@ def test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key(page
             break
     if not found:
         page.wait_for_function(
-            "(id) => (window.__nanopnp.state().probes[id]?.picked ?? []).length > 0",
+            "(id) => (window.__nanopnp.probe(id)?.picked ?? []).length > 0",
             arg=MOLECULE,
             timeout=PICK_WAIT_MS,
         )
@@ -297,7 +297,7 @@ def test_ver103_l_the_scenes_picked_residues_are_drawn_selected_with_no_file_rea
     page.on("request", lambda request: asked.append(request.url))
     _write(page, "gallery/molecule-look", {"picked": "A:2"})
     page.wait_for_function(
-        "(id) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) === '[\"A:2\"]'",
+        "(id) => JSON.stringify(window.__nanopnp.probe(id)?.picked) === '[\"A:2\"]'",
         arg=MOLECULE,
         timeout=PICK_WAIT_MS,
     )
@@ -337,7 +337,7 @@ def test_ver103_l_a_theme_background_follows_the_theme(page: Page) -> None:
         )
         expected = _canvas_plot(page)
         page.wait_for_function(
-            "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+            "([id, colour]) => window.__nanopnp.probe(id)?.background === colour",
             arg=[MOLECULE, expected],
             timeout=PICK_WAIT_MS,
         )
@@ -419,7 +419,7 @@ def test_ver103_o_a_molecules_switch_pressed_is_written_and_drawn_as_the_scene_s
     before = button.get_attribute("aria-pressed")
     button.click()
     page.wait_for_function(
-        "(id) => window.__nanopnp.state().probes[id].switches[0].on === true",
+        "(id) => window.__nanopnp.probe(id).switches[0].on === true",
         arg=MOLECULE,
         timeout=PICK_WAIT_MS,
     )
@@ -480,7 +480,7 @@ def _plot_probe(page: Page, view: str) -> dict[str, Any]:
 
 def _drew(page: Page, view: str, draws: int) -> None:
     page.wait_for_function(
-        "([id, n]) => (window.__nanopnp.state().probes[id]?.draws ?? 0) > n",
+        "([id, n]) => (window.__nanopnp.probe(id)?.draws ?? 0) > n",
         arg=[view, draws],
         timeout=DRAWN_WAIT_MS,
     )
@@ -538,7 +538,7 @@ def _drag(page: Page, start: tuple[float, float], end: tuple[float, float]) -> N
 
 def _kept(page: Page, view: str, axis: str = "xaxis") -> None:
     page.wait_for_function(
-        "([id, axis]) => window.__nanopnp.state().probes[id]?.ranges?.[axis] !== undefined",
+        "([id, axis]) => window.__nanopnp.probe(id)?.ranges?.[axis] !== undefined",
         arg=[view, axis],
         timeout=DRAWN_WAIT_MS,
     )
@@ -616,7 +616,7 @@ def test_ver103_u_a_double_click_gives_back_the_scenes_range(page: Page) -> None
     page.mouse.dblclick(area["left"] + 0.5 * area["width"], area["top"] + 0.5 * area["height"])
     _drew(page, CUT, draws)
     page.wait_for_function(
-        "(id) => Object.keys(window.__nanopnp.state().probes[id].ranges).length === 0",
+        "(id) => Object.keys(window.__nanopnp.probe(id).ranges).length === 0",
         arg=CUT,
         timeout=DRAWN_WAIT_MS,
     )
@@ -643,7 +643,7 @@ def _shown_again(page: Page) -> None:
     if any(each != True for each in _visible(page, IV)):  # noqa: E712 - Plotly's visible is true or a word
         page.locator(f"{_panel(IV)} .legend .traces").first.dblclick()
         page.wait_for_function(
-            "(id) => window.__nanopnp.state().probes[id].hidden.length === 0",
+            "(id) => window.__nanopnp.probe(id).hidden.length === 0",
             arg=IV,
             timeout=DRAWN_WAIT_MS,
         )
@@ -655,7 +655,7 @@ def test_ver103_u_a_legend_entry_clicked_hides_its_series_which_a_read_keeps_hid
     _shown_again(page)
     page.locator(f"{_panel(IV)} .legend .traces").nth(1).click()
     page.wait_for_function(
-        "(id) => window.__nanopnp.state().probes[id].hidden.length === 1",
+        "(id) => window.__nanopnp.probe(id).hidden.length === 1",
         arg=IV,
         timeout=DRAWN_WAIT_MS,
     )
@@ -673,7 +673,7 @@ def test_ver103_u_a_legend_entry_double_clicked_leaves_its_series_alone_shown(pa
     _shown_again(page)
     page.locator(f"{_panel(IV)} .legend .traces").nth(1).dblclick()
     page.wait_for_function(
-        "(id) => window.__nanopnp.state().probes[id].hidden.length === 1",
+        "(id) => window.__nanopnp.probe(id).hidden.length === 1",
         arg=IV,
         timeout=DRAWN_WAIT_MS,
     )
@@ -924,7 +924,7 @@ def test_ver103_v_the_sort_a_fold_and_the_scroll_stand_through_a_read(page: Page
     draws = _table_probe(page)["draws"]
     _write(page, "gallery/clear", {})
     page.wait_for_function(
-        "([id, n]) => window.__nanopnp.state().probes[id].draws > n",
+        "([id, n]) => window.__nanopnp.probe(id).draws > n",
         arg=[TABLE, draws],
         timeout=DRAWN_WAIT_MS,
     )
@@ -1023,7 +1023,7 @@ def _near(a: dict[str, list[float]], b: dict[str, list[float]], within: float = 
 
 def _loaded(page: Page, view: str, loads: int) -> None:
     page.wait_for_function(
-        "([id, n]) => { const probe = window.__nanopnp.state().probes[id];"
+        "([id, n]) => { const probe = window.__nanopnp.probe(id);"
         " return probe !== undefined && probe.loads > n && !probe.busy; }",
         arg=[view, loads],
         timeout=BUILT_WAIT_MS,
@@ -1062,7 +1062,7 @@ def test_ver103_w_a_molecule_fits_again_once_its_framing_changes(page: Page) -> 
     _write(page, "gallery/refile", {})
     page.wait_for_function(
         """([id, turned]) => {
-          const now = window.__nanopnp.state().probes[id].camera.position;
+          const now = window.__nanopnp.probe(id).camera.position;
           return Math.hypot(...now.map((value, k) => value - turned[k])) > 1e-3;
         }""",
         arg=[MOLECULE, turned["position"]],

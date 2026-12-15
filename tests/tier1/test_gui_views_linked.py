@@ -48,14 +48,13 @@ def _drawn(page: Page, view: str, at_least: int = 1) -> None:
 
 
 def _probe(page: Page, view: str) -> dict[str, Any]:
-    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.state().probes[id]", view)
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 
 def _wait_probe(page: Page, view: str, test: str, argument: Any = None) -> None:  # noqa: ANN401
     page.wait_for_function(
-        "([id, argument]) => { const probe = window.__nanopnp.state().probes[id]; "
-        f"return {test}; }}",
+        f"([id, argument]) => {{ const probe = window.__nanopnp.probe(id); return {test}; }}",
         arg=[view, argument],
         timeout=WRITTEN_WAIT_MS,
     )

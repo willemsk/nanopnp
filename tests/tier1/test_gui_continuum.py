@@ -231,7 +231,7 @@ def test_ver105_b_a_typed_value_stands_in_the_file_unbuilds_both_rows_and_region
     row_state(page, shown.item, "mesh", "empty")
     titles = [page.locator(row(shown.item, tool)).get_attribute("title") for tool in TOOLS]
     page.wait_for_function(
-        "(id) => { const p = window.__nanopnp.state().probes[id]; return p !== undefined"
+        "(id) => { const p = window.__nanopnp.probe(id); return p !== undefined"
         " && p.handles.some((h) => h.id === 'thickness:cis' && h.at_nm === 1.65)"
         " && !p.layers.some((l) => l.startsWith('domain-')); }",
         arg=view,
@@ -270,7 +270,7 @@ def test_ver105_c_build_region_then_build_mesh_run_through_the_queue_and_each_ma
     row_state(page, shown.item, "region", "built", BUILD_WAIT_MS)
     faces = _region_faces(shown)
     page.wait_for_function(
-        "([id, n]) => (window.__nanopnp.state().probes[id]?.layers ?? [])"
+        "([id, n]) => (window.__nanopnp.probe(id)?.layers ?? [])"
         ".filter((l) => l.startsWith('domain-')).length === n",
         arg=[region_view, len(faces)],
         timeout=WRITTEN_WAIT_MS,
@@ -283,7 +283,7 @@ def test_ver105_c_build_region_then_build_mesh_run_through_the_queue_and_each_ma
     elements = mesh_of(stored["mesh"], None)
     assert elements is not None
     page.wait_for_function(
-        "([id, n]) => window.__nanopnp.state().probes[id]?.triangles === n",
+        "([id, n]) => window.__nanopnp.probe(id)?.triangles === n",
         arg=[mesh_view, len(elements.triangles)],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -314,7 +314,7 @@ def _rebuilt(shown: Shown, view: str, before: int) -> set[str]:
     row_state(page, shown.item, "region", "built", BUILD_WAIT_MS)
     faces = _region_faces(shown)
     page.wait_for_function(
-        "([id, n]) => (window.__nanopnp.state().probes[id]?.layers ?? [])"
+        "([id, n]) => (window.__nanopnp.probe(id)?.layers ?? [])"
         ".filter((l) => l.startsWith('domain-')).length === n",
         arg=[view, len(faces)],
         timeout=WRITTEN_WAIT_MS,
@@ -387,7 +387,7 @@ def test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_
 
 def _picked(page: Page, view: str, domain: str) -> None:
     page.wait_for_function(
-        "([id, layer]) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) "
+        "([id, layer]) => JSON.stringify(window.__nanopnp.probe(id)?.picked) "
         "=== JSON.stringify([layer])",
         arg=[view, f"domain-{domain}"],
         timeout=WRITTEN_WAIT_MS,
@@ -461,8 +461,7 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     page.locator(f"{arc} [aria-pressed]").first.click()
     page.wait_for_selector(f"{arc} [aria-pressed='true']", timeout=WRITTEN_WAIT_MS)
     page.wait_for_function(
-        "(id) => (window.__nanopnp.state().probes[id]?.picked ?? [])"
-        ".some((l) => l.startsWith('part'))",
+        "(id) => (window.__nanopnp.probe(id)?.picked ?? []).some((l) => l.startsWith('part'))",
         arg=view,
         timeout=WRITTEN_WAIT_MS,
     )
@@ -498,7 +497,7 @@ def test_ver105_f_a_part_drawn_and_sized_in_its_row_a_band_outlined_and_the_hist
     assert elements is not None
     outlined = int(np.count_nonzero(in_band(elements.sicn, low, high)))
     page.wait_for_function(
-        "([id, n]) => window.__nanopnp.state().probes[id]?.outlined === n",
+        "([id, n]) => window.__nanopnp.probe(id)?.outlined === n",
         arg=[view, outlined],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -561,7 +560,7 @@ def test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the
     page.keyboard.press("ArrowUp")
     page.keyboard.press("Enter")
     page.wait_for_function(
-        "(id) => (window.__nanopnp.state().probes[id]?.probes ?? []).length === 1",
+        "(id) => (window.__nanopnp.probe(id)?.probes ?? []).length === 1",
         arg=view,
         timeout=WRITTEN_WAIT_MS,
     )
@@ -578,7 +577,7 @@ def test_ver105_g_a_probe_placed_by_keys_says_its_elements_sicn_and_gamma_as_the
 
     choose(page, field("mesh", "colour"), "gamma")
     page.wait_for_function(
-        "([id, v]) => { const p = window.__nanopnp.state().probes[id]?.probes ?? [];"
+        "([id, v]) => { const p = window.__nanopnp.probe(id)?.probes ?? [];"
         " return p.length === 1 && p[0].value !== v; }",
         arg=[view, by_sicn],
         timeout=WRITTEN_WAIT_MS,

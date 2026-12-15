@@ -28,11 +28,14 @@ interface Saved {
 
 const current = (): Saved => ({ frame: store.get().frame, suite: store.get().suite, dock: workspace.save() });
 
-// The kept scripts and the tests read the page through this object alone.
+// The kept scripts and the tests read the page through this object alone. A wait polls `probe` or `state`, so
+// neither holds a costly measure: those `measure` finds only when it is asked.
 const nanopnp = {
   ready: false,
   error: null as string | null,
   execute: (id: string, args?: Record<string, unknown>) => commands.execute(id, args),
+  probe: (viewId: string) => workspace.probe(viewId),
+  measure: (viewId: string, name: string) => workspace.measure(viewId, name),
   state() {
     const frame = store.get();
     return {

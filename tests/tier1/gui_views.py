@@ -145,11 +145,21 @@ def read(page: Page, name: str, parameters: dict[str, Any] | None = None) -> Any
     )
 
 
+def probe(page: Page, view: str) -> Any:  # noqa: ANN401
+    """Return what ``view`` draws, as its probe gives it, or None where it gives none."""
+    return page.evaluate("(id) => window.__nanopnp.probe(id) ?? null", view)
+
+
+def measure(page: Page, view: str, name: str) -> Any:  # noqa: ANN401
+    """Return ``view``'s measure ``name``, found now, which its probe is too costly to hold."""
+    return page.evaluate("([id, name]) => window.__nanopnp.measure(id, name) ?? null", [view, name])
+
+
 def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000) -> None:
     """Wait until ``view`` has drawn nothing for ``quiet_ms``: its camera has stopped fitting."""
     page.wait_for_function(
         """async ([id, quiet]) => {
-          const draws = () => window.__nanopnp.state().probes[id]?.draws;
+          const draws = () => window.__nanopnp.probe(id)?.draws;
           const before = draws();
           await new Promise((resolve) => setTimeout(resolve, quiet));
           return before !== undefined && draws() === before;

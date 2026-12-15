@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, execute, opened, read, served
+from gui_views import Served, browser, execute, measure, opened, read, served
 from PIL import Image
 
 from nanopnp.api.results import RunData
@@ -58,7 +58,7 @@ def _view(page: Page, view: str) -> str:
 
 
 def _probe(page: Page, view: str) -> dict[str, Any]:
-    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.state().probes[id]", view)
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 
@@ -209,8 +209,7 @@ def _press_towards(page: Page, start: float, end: float, more: str, less: str) -
 
 def _wait_probe(page: Page, view: str, test: str, argument: Any = None) -> None:  # noqa: ANN401
     page.wait_for_function(
-        "([id, argument]) => { const probe = window.__nanopnp.state().probes[id]; "
-        f"return {test}; }}",
+        f"([id, argument]) => {{ const probe = window.__nanopnp.probe(id); return {test}; }}",
         arg=[view, argument],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -226,7 +225,7 @@ def _settled(page: Page, view: str) -> dict[str, Any]:
     page.wait_for_function(
         """(id) => new Promise((resolve) => {
           const key = () => {
-            const p = window.__nanopnp.state().probes[id];
+            const p = window.__nanopnp.probe(id);
             return JSON.stringify([p.camera, p.plot, p.vertices, p.pending, p.outline]);
           };
           let last = key();
@@ -1123,7 +1122,7 @@ def _scaled(
         page,
         view,
         "probe.scene > argument[2] && probe.bars[argument[0]]?.scale === argument[1]"
-        " && probe.coloured[argument[3]] !== undefined",
+        " && probe.coloured.includes(argument[3])",
         [bar, kind, after, layer],
     )
     found = _probe(page, view)
@@ -1142,7 +1141,7 @@ def _scaled(
     assert shown["span"] == pytest.approx(
         list(_coordinate(np.array([low, high]), kind, low, high, width)), rel=1e-12
     )
-    drawn = found["coloured"][layer]
+    drawn = measure(page, view, "values")[layer]
     assert drawn["range"] == pytest.approx(shown["span"], rel=1e-6)
     values = np.array([np.nan if each is None else each for each in drawn["values"]])
     scale = np.nanmax(np.abs(expected))
@@ -1162,8 +1161,8 @@ def _back(at: float, kind: str, low: float, high: float, width: float | None) ->
 
 
 def _linear(page: Page, view: str, layer: str) -> np.ndarray:
-    _wait_probe(page, view, "probe.coloured[argument] !== undefined", layer)
-    values = _probe(page, view)["coloured"][layer]["values"]
+    _wait_probe(page, view, "probe.coloured.includes(argument)", layer)
+    values = measure(page, view, "values")[layer]["values"]
     return np.array([np.nan if each is None else each for each in values], dtype=np.float64)
 
 
@@ -1211,7 +1210,7 @@ def test_ver103_t_a_bar_set_to_log_and_symlog_is_read_with_them_and_draws_the_se
         )
 
         field_map = _opened_map(page)
-        _wait_probe(page, field_map, "Object.keys(probe.coloured).length === 1")
+        _wait_probe(page, field_map, "probe.coloured.length === 1")
         (surface,) = _probe(page, field_map)["coloured"]
         linear = _linear(page, field_map, surface)
         page.locator(_property("bar:field:scale")).wait_for(timeout=DRAWN_WAIT_MS)

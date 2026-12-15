@@ -330,6 +330,11 @@ export class Drawing {
     return total;
   }
 
+  /** The ids of the layers drawn coloured by a bar's table. */
+  colouredLayers(): string[] {
+    return this.drawn.filter((each) => each.values !== undefined && each.bar !== null).map((each) => each.id);
+  }
+
   /** Each coloured layer's values as drawn and the range its table spans, by the layer's id. */
   coloured(): Record<string, { values: number[]; range: [number, number] }> {
     const found: Record<string, { values: number[]; range: [number, number] }> = {};

@@ -474,15 +474,26 @@ export const workspace = {
 
   probes(): Record<string, Record<string, unknown>> {
     const found: Record<string, Record<string, unknown>> = {};
-    for (const [id, widget] of views) {
-      try {
-        const probe = widget.handle?.probe?.();
-        if (probe) found[id] = probe;
-      } catch {
-        /* a probe that throws reports nothing */
-      }
+    for (const id of views.keys()) {
+      const probe = workspace.probe(id);
+      if (probe) found[id] = probe;
     }
     return found;
+  },
+
+  /** The view's probe; undefined where the view is not mounted, gives none, or its probe throws. */
+  probe(id: string): Record<string, unknown> | undefined {
+    try {
+      return views.get(id)?.handle?.probe?.();
+    } catch {
+      return undefined;
+    }
+  },
+
+  /** The view's measure `name`, found now; undefined where the view is not mounted or has no measure of that name. */
+  measure(id: string, name: string): unknown {
+    const measures = views.get(id)?.handle?.measures;
+    return measures && Object.hasOwn(measures, name) ? measures[name]() : undefined;
   },
 
   /** The active view's form for the properties pane; null where it gives none or throws. */
