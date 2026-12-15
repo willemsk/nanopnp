@@ -26,6 +26,7 @@ from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
     CUTLINE_POINTS,
     MAP_PERCENTILE,
+    axial_cutline,
     axial_cuts,
     cis_referenced_bias_V,
     colour_scale,
@@ -63,6 +64,7 @@ __all__ = [
     "Positive",
     "RunChoice",
     "cut_chart",
+    "cut_extremes",
     "dark_palette",
     "difference_map",
     "field_map",
@@ -74,6 +76,7 @@ __all__ = [
     "mirrored_map",
     "pair_maps",
     "pore_window",
+    "probe_quantities",
     "quantities_of",
     "recorded_name",
     "scene_field",
@@ -618,6 +621,33 @@ def field_title(quantity: str, names: Mapping[str, str] | None = None) -> str:
     if named is None:
         return quantity_name(quantity)
     return named if component is None else f"{named}_{'rz'[component]}"
+
+
+def probe_quantities(fields: SolutionFields) -> tuple[str, ...]:
+    """Return the fields a probe and a cut are read for: the potential, each ion's concentration."""
+    return ("potential", *fields.bulk_mol_m3)
+
+
+def cut_extremes(
+    fields: SolutionFields, quantity: str, axis: Literal["r", "z"], at_nm: float
+) -> tuple[tuple[float, float] | None, tuple[float, float] | None]:
+    """Return the lowest and the highest value along a cut, each ``(place_nm, value)``, in SI.
+
+    ``axis`` ``r`` is the line ``r = at_nm``, sampled along z over the fields' axial extent;
+    ``z`` the line ``z = at_nm``, sampled along r from the axis to their outer edge. The place
+    is the sample's z or r. Both are None where the line misses the quantity's domain.
+    """
+    import numpy as np
+
+    if axis == "r":
+        along, values = axial_cutline(fields, quantity, r_nm=at_nm)
+    else:
+        along, values = radial_cutline(fields, quantity, z_nm=at_nm)
+    if not np.isfinite(values).any():
+        return None, None
+    low = int(np.nanargmin(values))
+    high = int(np.nanargmax(values))
+    return (float(along[low]), float(values[low])), (float(along[high]), float(values[high]))
 
 
 def cut_chart(

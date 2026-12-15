@@ -96,7 +96,8 @@ class SuiteLayout(_Strict):
 PROPERTIES_PX_LIMITS = (200, 560)
 """The narrowest and widest properties pane of the rebuilt workbench, in pixels."""
 
-BottomTab = Literal["queue", "log", "problems", "changes"]
+BottomTab = Literal["queue", "log", "problems", "changes", "probes", "quantities", "cut-values"]
+"""The bottom panel's tab shown: the frame's four, or one of Analysis's three tables."""
 
 
 class FrameSizes(_Strict):

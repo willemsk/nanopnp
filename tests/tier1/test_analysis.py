@@ -12,12 +12,12 @@ import pytest
 from nanopnp.api.project import Project
 from nanopnp.core.typing import Expression, Mesh, Numeric
 from nanopnp.geometry.pore import CylinderPore
-from nanopnp.gui.web.analysis import UNKNOWN_DEVIATIONS, AnalysisModel
+from nanopnp.gui.web.analysis import UNKNOWN_DEVIATIONS, AnalysisModel, cut_extremes
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, mesh_cylinder_pore
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
-from nanopnp.plot.data import field_arrows, fluid_outline_nm, revolved
+from nanopnp.plot.data import CUTLINE_POINTS, field_arrows, fluid_outline_nm, revolved
 from nanopnp.post.export import (
     SolutionFields,
     field_scale,
@@ -30,6 +30,7 @@ from nanopnp.post.fields import (
     field_at,
     field_difference,
     field_grid,
+    field_values,
     joint_range,
     subdivided,
 )
@@ -391,6 +392,36 @@ def test_ver112_c_each_arrow_is_the_located_read_and_the_linear_vectors_closed_f
     assert not in_membrane.any()
     every = 24 * int(np.floor(16.0 / side + 1e-9))
     assert 0 < len(arrows.r_nm) < every
+
+
+def test_ver112_k_a_cuts_lowest_and_highest_are_the_linear_fields_at_the_lines_ends_in_the_fluid(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A lowest and a highest swapped, a cut read along the wrong axis, or a sample in the membrane
+    # counted gives a value the closed form at the line's end does not.
+    first, _, solution = runs
+    z_nm = field_values(first, "potential")[0][:, 1] / 1e-9
+    low, high = cut_extremes(first, "potential", "r", 0.0)
+    assert low is not None and high is not None
+    # The potential falls along z: its lowest at the box's top, its highest at its bottom.
+    assert low[0] == pytest.approx(z_nm.max(), abs=1e-12)
+    assert high[0] == pytest.approx(z_nm.min(), abs=1e-12)
+    scale = _scale("potential", solution)
+    for place, value in (low, high):
+        expected = scale * FIRST_FIELDS["potential"](0.0, place)
+        assert value == pytest.approx(expected, rel=1e-12, abs=1e-12 * abs(scale))
+    low, high = cut_extremes(first, "c_Na+_mol_m3", "z", 0.0)
+    assert low is not None and high is not None
+    # Across the pore's middle the fluid ends at its radius: the lowest stands at the last sample
+    # inside it, the highest on the axis.
+    step = FIRST.reservoir_radius_nm / (CUTLINE_POINTS - 1)
+    assert FIRST.pore_radius_nm - step < low[0] <= FIRST.pore_radius_nm + 1e-12
+    assert high[0] == 0.0
+    scale = _scale("c_Na+", solution)
+    for place, value in (low, high):
+        expected = scale * FIRST_FIELDS["c_Na+"](place, 0.0)
+        assert value == pytest.approx(expected, rel=1e-12)
+    assert cut_extremes(first, "c_Na+_mol_m3", "z", 10 * z_nm.max()) == (None, None)
 
 
 def test_ver112_d_the_revolved_faces_are_the_map_at_0_and_270_degrees_and_the_shell_its_outline(

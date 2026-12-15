@@ -23,6 +23,9 @@ const views = new Map<string, ViewWidget>();
 const dock = new Dock();
 dock.id = "workspace";
 const propertyListeners = new Set<() => void>();
+const kindListeners = new Set<() => void>();
+/** The views shown outside the dock, as the bottom panel's tables are: each one's refusal, by its id. */
+const embedded = new Map<string, (reason: string | null) => void>();
 const layoutListeners = new Set<() => void>();
 let active: string | null = null;
 let serial = 0;
@@ -365,9 +368,59 @@ export const workspace = {
     }
     if (kinds.has(kind.kind)) throw new Error(`the view kind ${kind.kind} is already registered`);
     kinds.set(kind.kind, kind);
+    for (const listener of [...kindListeners]) listener();
     return () => {
       kinds.delete(kind.kind);
       for (const widget of [...views.values()]) if (widget.context.kind === kind.kind) widget.dispose();
+      for (const listener of [...kindListeners]) listener();
+    };
+  },
+
+  /** Whether a view kind is registered. */
+  hasKind: (kind: string): boolean => kinds.has(kind),
+
+  /** Call `listener` whenever a view kind is registered or removed; returns what stops it. */
+  onKinds(listener: () => void): () => void {
+    kindListeners.add(listener);
+    return () => void kindListeners.delete(listener);
+  },
+
+  /**
+   * Mount a view of a registered kind in `element`, outside the dock, as the bottom panel's tables are. Its id is
+   * `<place>:` before the view's id, so that it is told apart from the same view open in the dock; its refusals go to
+   * `refuse`. Returns what disposes it.
+   */
+  embed(
+    element: HTMLElement,
+    place: string,
+    kind: string,
+    subject: Record<string, string>,
+    refuse: (reason: string | null) => void,
+  ): () => void {
+    const viewKind = kinds.get(kind);
+    if (!viewKind) throw new Error(`there is no view kind ${kind}`);
+    const id = `${place}:${viewId(kind, subject)}`;
+    embedded.set(id, refuse);
+    let handle: ViewHandle | null = null;
+    let disposed = false;
+    Promise.resolve()
+      .then(() => viewKind.mount(element, { id, kind, subject: { ...subject } }))
+      .then((mounted) => {
+        if (disposed) mounted.dispose();
+        else handle = mounted;
+      })
+      .catch((error: unknown) => {
+        console.error(`${id}: the view failed to open`, error);
+        if (!disposed) refuse(`This view failed to open: ${message(error)}`);
+      });
+    return () => {
+      disposed = true;
+      if (embedded.get(id) === refuse) embedded.delete(id);
+      try {
+        handle?.dispose();
+      } catch (error) {
+        console.error(`${id}: its dispose failed`, error);
+      }
     };
   },
 
@@ -414,6 +467,11 @@ export const workspace = {
   },
 
   refused(id: string, reason: string | null): void {
+    const refuse = embedded.get(id);
+    if (refuse) {
+      refuse(reason);
+      return;
+    }
     const widget = views.get(id);
     if (!widget) throw new Error(`there is no open view ${id}`);
     widget.refuse(reason);
