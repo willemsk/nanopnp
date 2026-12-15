@@ -290,6 +290,14 @@ first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.",
   > stays between File and View, the palette's Edit group stays alphabetical (Redo before Undo), the setting keeps
   > the name *Ask before resetting or quitting*, and Reset and *Discard edit* act at once as D7 built them.
 
+  > **Outcome — the review found three faults and fixed them.** [The report](../../code_reviews/wp8.22-2.md): a
+  > sweep file made or gone was treated as its study's own removal or creation (`History.is_sweep` now sets it
+  > apart); a project file that could not be read made every recorded write answer a server error (the write now
+  > runs unrecorded and the history empties); an undo that failed partway was kept as a new step. Outline's
+  > *Undo* and *Redo* follow `frame:history`, the frame's reset names its step by its `path`, and `_stored` compares
+  > bytes. Two tests outside the scope were dropped. Open: REV-8.22-1 (the history's cost) and REV-8.22-2 (a typed-in
+  > box after a commit). Measured (`usage.py --summary`): not measured here, the main session's log carries it.
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
