@@ -1,35 +1,34 @@
-# WP8.12 hand-off, item 12's measures
+# WP8.12 hand-off, item 12 done
 
-- **Step:** Implement, item 12. Every mark but K4 is measured and met in `docs/design/audit/wp8.12.json`. K4's walk
-  goes to `np-reviewer` (hand-back `WORKER`), and item 12 stays unticked until it is recorded. Opus 5.5 at high.
+- **Step:** Implement. Item 12 is done and ticked, and every mark in `docs/design/audit/wp8.12.json` is met. Item 13
+  is next. Opus 5.5 at high.
 - **Done:**
-  - `52616e6` chore: Analysis's measures in the kit (WP8.12 item 12)
-  - this note's commit, with `docs/design/audit/wp8.12.json`
-- **Measured:** All at `52616e6`, 1440 x 900, Chromium 158.0.8127.88 on SwiftShader, no page error. The note's numbers
-  repeat `wp8.12.json`'s.
-  - K1: 24 runs, 0 failing. K2: 48 runs, 0 failing. Both over 12 states, taking 1 min 46 s.
-  - K3: 14 of 14 actions in each theme. The Tab walk takes 40 or 42 presses forward and 41 back.
-  - K11: met. P3: built once, one canvas, 7 frames hidden and 9 shown, no new WebGL context.
-  - C1: 272 to 304 ms over 5 pages for 4,188 triangles. C2: p95 48.1 ms over 94 steps.
-  - C3: a maximum relative difference of 0 over 22 probes, the 400-point axial line, 110 values in *Probes* and 36 in
-    *Cut values*, with every text equal. *Quantities* has 5 rows, all equal.
+  - `de8c3a2` to `c7f1254`: np-reviewer's K4 walk, its six fixes and `wp8.12-criteria.md`, taken onto the branch.
+  - `3e608e4` test: VER-112 (j)'s comparison waits for its drawing's views (WP8.12 item 12). The commit also adds
+    `marks.K4`, K4's six `faults_fixed` and the walk to `about`, and the plan's item 12 outcome.
+  - `4c8e9ca` docs: tick WP8.12 item 12, the measures
+  - this note's commit.
+- **Measured:**
+  - K4: 55 criteria, with 38 passing, 0 failing and 17 not applicable. Level A has 21, 0 and 10, and level AA has
+    17, 0 and 7. Six faults were fixed, the last at `93fc812`.
+  - K1 and K2 were run again at `c7f1254` over all 12 states, because the fixes reach every state. K1 had 0 of 24
+    runs failing, K2 had 0 of 48, and there were no page errors.
+  - VER-112 (j), run with `test_gui_plugins.py`: the walk saw 2 of 5 runs fail. A first attempt that only waited for
+    the drawing's views still failed in 3 of 6 runs. The committed fix passed in 6 of 6.
 - **Decided:**
-  - `analysis.states.json` is rewritten for what was built. It uses one server, `{"project": "solved"}`, which
-    `solved.py` builds in place for each run (about 10 s). It is not copied, because the store's records and the
-    sweep's plan name their folders by absolute path. The project outlives the server so that `exact.py analysis`
-    can read it.
-  - C3's route is `kit.cjs:analysisC3` with `exact.py analysis`. The check uses `field_at` for the map and *Probes*,
-    `axial_cutline` for the line, the lowest and highest of `axial_cutline` or `radial_cutline` for *Cut values*,
-    and `qoi_rows` of the record for *Quantities*. P3 uses `kit.cjs:revolvedP3`, where the canvas is marked and found
-    marked again.
-  - C1 is reported on the charged tube's 4,188 triangles. The 100,000-triangle line remains the shared views' (WP8.05,
-    WP8.21), and the `about` text says so.
-  - Seen on the shots and noted for item 13's digest, with no mark missed: *Cut values* gives the potential's lowest
-    along the axis as `2.929e-17` mV, which is the library's rounding noise at the bath's 0 mV.
+  - The flaky test was a race in the test, not a criterion fault. The test saw the written `draws` in the file, then
+    reset the layout and selected the group again before the plugin's topic-driven read of the tree held the new
+    choice, so the old drawing's views opened. Because of WB-117, the open view is not corrected afterwards. The test
+    now loops (`_reopened`): it resets the layout, selects the group and checks that the chosen drawing's views are
+    open, waiting up to 5 s for side by side's second view. The product behaviour is left as it is, because WB-117's
+    redraw is the author's call.
+  - The walk's other three findings go to the author with item 13's digest: WB-117's missing redraw, a picked point
+    that shows its run with no feedback, and the single undo-step name "Change of the results". The recommendations
+    are in `wp8.12-criteria.md`.
+  - K3, K11, C1 to C3 and P3 stand at `52616e6` and were not measured again.
 - **Open:** None.
-- **Next:** Once K4's walk returns, a fresh helper adds `marks.K4` to `docs/design/audit/wp8.12.json` (shaped like
-  `wp8.10.json`'s: counts by level, `failing`, `faults_fixed`, `walk`) and appends the walk to `about`. It then
-  ticks item 12 in `docs/plans/phase-8/wp8.12-the-tree-of-results.md` in its own commit and starts item 13. If the
-  walk fixed code, the helper first reruns the K1 and K2 states the fix touches:
-  `uv run python .claude/scripts/gui/render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json --only k1,k2 --state-ids <ids> --json`.
-  It also runs `npm ci` in `.claude/scripts/gui/` and `uv run just web` first.
+- **Next:** A fresh helper starts item 13 of `docs/plans/phase-8/wp8.12-the-tree-of-results.md`: `changelog.d/wp8.12.md`,
+  `docs/guide/workbench.md`, `docs/project/review/` (REV-267, REV-268, REV-275 and REV-7.18-1 set by what was
+  built), the ledger's lines in `docs/plans/phase-8/audit-ledger.md`, Appendix A, and the digest through
+  `/np-gui publish` (hand back `PUBLISH` at its steps 7 and 8). Its first action is to read the plan's D12 and D13
+  and the item 13 paragraph (`grep -n "Item 13" docs/plans/phase-8/wp8.12-the-tree-of-results.md`).

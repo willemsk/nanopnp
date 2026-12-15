@@ -311,6 +311,14 @@ reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 probe, a cut and the three tables; the marks K1 to K3, K11, C1 to C3 and P3 to `docs/design/audit/wp8.12.json`, K4's
 walk to `wp8.12-criteria.md`.
 
+> **Outcome — every mark met.** K1 to K3, K11, C1 to C3 and P3 were measured at `52616e6`. K4's walk read 38 pass,
+> none failing and 17 not applicable, after six small faults it fixed (`de8c3a2` to `93fc812`). K1 and K2 were run
+> again after those fixes and stayed at 0 failing. Four findings fail no criterion and go to the author with item 13's
+> digest: the two-run choice does not redraw the open view (WB-117), a picked point shows its run in silence, and
+> every write of the tree is one undo step named "Change of the results". The fourth was VER-112 (j)'s comparison
+> test, which read the views before the plugin's read of the tree had caught up with the written choice. The test
+> now resets the layout and selects the group again until the chosen drawing's views open.
+
 **Item 13.** REV-267, REV-268, REV-275 and REV-7.18-1 set by what was built; the ledger's lines; the digest
 published.
 
@@ -340,7 +348,7 @@ published.
 - [x] 10. Compaction checkpoint. **Executor:** main
 - [x] 11. VER-112's browser tests, with `tests/tier1/gui_analysis.py` (D13); done when
   `tests/tier1/test_gui_analysis.py` passes. **Executor:** main
-- [ ] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
+- [x] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
   mark. **Executor:** main, K4's walk `np-reviewer`
 - [ ] 13. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
   Appendix A, the digest (D12, D13); done when the land's push gate passes. **Executor:** main
