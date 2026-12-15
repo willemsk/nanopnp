@@ -34,7 +34,7 @@ from gui_meso import (
     write,
 )
 from gui_physics import FOCUSED, WRITTEN_WAIT_MS
-from gui_views import Served, browser, read, still
+from gui_views import Served, browser, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.geometry.contour import ContourGateError
@@ -285,7 +285,7 @@ def _layers(shown: Shown) -> list[str]:
 
 def _wait_layers(shown: Shown, test: str, arg: object = None) -> None:
     shown.page.wait_for_function(
-        f"([id, arg]) => {{ const layers = window.__nanopnp.state().probes[id]?.layers ?? [];"
+        f"([id, arg]) => {{ const layers = window.__nanopnp.probe(id)?.layers ?? [];"
         f" return {test}; }}",
         arg=[shown.map, arg],
         timeout=WRITTEN_WAIT_MS,
@@ -322,7 +322,7 @@ def _wait_rows(shown: Shown, keys: list[str]) -> None:
 
 def _wait_picked(shown: Shown, keys: list[str]) -> None:
     shown.page.wait_for_function(
-        "([id, keys]) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked)"
+        "([id, keys]) => JSON.stringify(window.__nanopnp.probe(id)?.picked)"
         " === JSON.stringify(keys)",
         arg=[shown.structure, keys],
         timeout=WRITTEN_WAIT_MS,
@@ -416,7 +416,7 @@ def test_ver107_b_structure_builds_its_viewer_once_and_map_its_canvas_once_each_
         _show(shown, tool)
         _until_layers(shown, expected_layers[tool])
         page.wait_for_function(
-            "([id, n]) => window.__nanopnp.state().probes[id]?.columns === n",
+            "([id, n]) => window.__nanopnp.probe(id)?.columns === n",
             arg=[shown.residues, expected_columns[tool]],
             timeout=WRITTEN_WAIT_MS,
         )
@@ -438,12 +438,12 @@ def test_ver107_c_structure_opens_side_on_and_cut_with_no_atom_in_front_of_the_c
     page = shown.page
     _show(shown, "density")
     page.wait_for_function(
-        "(id) => window.__nanopnp.state().probes[id]?.front?.cut === true",
+        "(id) => window.__nanopnp.probe(id)?.cut === true",
         arg=shown.structure,
         timeout=WRITTEN_WAIT_MS,
     )
     still(page, shown.structure)
-    front = probe(page, shown.structure)["front"]
+    front = measure(page, shown.structure, "front")
     assert front["ahead"] == 0
     assert front["picks"] >= 1
     assert shown.errors == []
@@ -482,7 +482,7 @@ def _press_switch(shown: Shown, on: bool) -> str | None:
     button = f"[data-view-id='{shown.structure}'] [data-switches] button[data-tool='subunit']"
     shown.page.locator(button).click()
     shown.page.wait_for_function(
-        "([id, on]) => (window.__nanopnp.state().probes[id]?.switches ?? [])"
+        "([id, on]) => (window.__nanopnp.probe(id)?.switches ?? [])"
         ".some((each) => each.id === 'subunit' && each.on === on)",
         arg=[shown.structure, on],
         timeout=WRITTEN_WAIT_MS,
@@ -807,7 +807,7 @@ def test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_de
     _type(page, field("charge", "map.range"), "5")
     span = 5 * shown_range.factor
     page.wait_for_function(
-        "([id, high]) => { const range = window.__nanopnp.state().probes[id]?.range ?? [];"
+        "([id, high]) => { const range = window.__nanopnp.probe(id)?.range ?? [];"
         " return range.length === 1 && Math.abs(range[0][1] - high) <= 1e-9 * high; }",
         arg=[shown.map, span],
         timeout=WRITTEN_WAIT_MS,
@@ -842,7 +842,7 @@ def _edit(shown: Shown) -> list[tuple[float, float]]:
     _show(shown, "outline")
     page.locator(action("outline", "edit")).click()
     page.wait_for_function(
-        "(id) => (window.__nanopnp.state().probes[id]?.vertices ?? []).length > 0",
+        "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length > 0",
         arg=shown.map,
         timeout=WRITTEN_WAIT_MS,
     )
@@ -859,7 +859,7 @@ def _agree(shown: Shown, loop: list[tuple[float, float]], chosen: int | None) ->
     page = shown.page
     until(lambda: shown.loop() == loop, f"the server's loop {loop[:3]}", WRITTEN_WAIT_MS)
     page.wait_for_function(
-        "([id, loop]) => JSON.stringify(window.__nanopnp.state().probes[id]?.vertices)"
+        "([id, loop]) => JSON.stringify(window.__nanopnp.probe(id)?.vertices)"
         " === JSON.stringify(loop)",
         arg=[shown.map, [list(each) for each in loop]],
         timeout=WRITTEN_WAIT_MS,
@@ -1183,7 +1183,7 @@ def test_ver107_m_a_typed_density_value_unbuilds_the_rows_and_build_charge_map_b
     row_state(page, shown.item, "charge", "building", WRITTEN_WAIT_MS)
     loads = probe(page, shown.structure)["loads"]
     refused_while = page.locator(VIEW_REFUSAL).count()
-    picks_while = probe(page, shown.structure)["front"]["picks"]
+    picks_while = measure(page, shown.structure, "front")["picks"]
     for tool in TOOLS:
         row_state(page, shown.item, tool, "built", BUILD_WAIT_MS)
     statuses = [each["status"] for each in shown.entries("charge")]
@@ -1221,7 +1221,7 @@ def test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_its
         drawn(page, mapped)
         page.locator(action("outline", "edit")).click()
         page.wait_for_function(
-            "(id) => (window.__nanopnp.state().probes[id]?.vertices ?? []).length > 0",
+            "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length > 0",
             arg=mapped,
             timeout=WRITTEN_WAIT_MS,
         )

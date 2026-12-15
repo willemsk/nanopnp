@@ -31,7 +31,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, drawn_points, read, still
+from gui_views import Served, browser, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -298,7 +298,7 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     box.fill("GLU 129")
     box.press("Enter")
     page.wait_for_function(
-        "(id) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) === '[\"A:129\"]'",
+        "(id) => JSON.stringify(window.__nanopnp.probe(id)?.picked) === '[\"A:129\"]'",
         arg=structure,
         timeout=WRITTEN_WAIT_MS,
     )
@@ -326,7 +326,7 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
           const query = new URLSearchParams({model, part: "structure"}).toString();
           const answer = await fetch(`api/read/molecular/scene?${query}`);
           const held = (await answer.json()).value.picked;
-          const drawn = window.__nanopnp.state().probes[id]?.picked;
+          const drawn = window.__nanopnp.probe(id)?.picked;
           return JSON.stringify(drawn) === JSON.stringify(held);
         }""",
         arg=[structure, PREPARED],
@@ -386,7 +386,7 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
     page.keyboard.press("Enter")
     entered = rows[2]["key"]
     page.wait_for_function(
-        "([id, key]) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked)"
+        "([id, key]) => JSON.stringify(window.__nanopnp.probe(id)?.picked)"
         " === JSON.stringify([key])",
         arg=[structure, entered],
         timeout=WRITTEN_WAIT_MS,
@@ -595,7 +595,7 @@ def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_rest
     drawn(page, structure)
     choose(page, field("view", "look.background"), "white")
     page.wait_for_function(
-        "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+        "([id, colour]) => window.__nanopnp.probe(id)?.background === colour",
         arg=[structure, WHITE],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -603,7 +603,7 @@ def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_rest
     others = view_ids("view", other)[0]
     drawn(page, others)
     page.wait_for_function(
-        "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+        "([id, colour]) => window.__nanopnp.probe(id)?.background === colour",
         arg=[others, NEAR_BLACK],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -612,7 +612,7 @@ def test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_rest
     drawn(page, structure)
     choose(page, field("view", "look.background"), "settings")
     page.wait_for_function(
-        "([id, colour]) => window.__nanopnp.state().probes[id]?.background === colour",
+        "([id, colour]) => window.__nanopnp.probe(id)?.background === colour",
         arg=[structure, NEAR_BLACK],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -632,12 +632,12 @@ def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_
     drawn(page, structure)
     shown.write("set", item=item, tool="molecular:view", field="look.clip", value=True)
     page.wait_for_function(
-        "(id) => window.__nanopnp.state().probes[id]?.front?.cut === true",
+        "(id) => window.__nanopnp.probe(id)?.cut === true",
         arg=structure,
         timeout=WRITTEN_WAIT_MS,
     )
     still(page, structure)
-    front = probe(page, structure)["front"]
+    front = measure(page, structure, "front")
     shown.write("set", item=item, tool="molecular:view", field="look.clip", reset=True)
     assert front["ahead"] == 0
     assert front["picks"] >= 1

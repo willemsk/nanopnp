@@ -38,6 +38,10 @@ verified:
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back
   at: '2026-12-14T00:00:00Z'
+- by: process:tests/tier1/test_gui_meso.py::test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked
+  at: '2026-12-15T00:00:00Z'
+- by: process:tests/tier1/test_gui_views_others.py::test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key
+  at: '2026-12-15T00:00:00Z'
 generated:
   by: claude-code/0.9.0-alpha.9
   at: '2026-12-14T00:00:00Z'
@@ -69,10 +73,28 @@ them.[^plan] [verified]
   than the 1 s without a draw that the tests' `still` waits for. `Canvas3D.didDraw` is an RxJS `BehaviorSubject`, so
   a new subscriber hears the last frame at once, and waiting on it for the next frame returns before any is drawn. A
   measure of what the view draws therefore reads the scene last shown, not the one loading: the molecule's `front`
-  probe takes its cut from the scene whose `show` has finished. Taking it from the scene being loaded made VER-106 (m)
+  measure takes its cut from the scene whose `show` has finished. Taking it from the scene being loaded made VER-106 (m)
   read the unclipped drawing against the clip's plane, 7 atoms in front of it, whenever earlier tests had left five
   more molecule views in the restored dock; the pick buffer was never stale.
   [tested: test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut]
+- **Mol*'s click is a behaviour subject, and it picks at once.** `plugin.behaviors.interaction.click` is an RxJS
+  `BehaviorSubject`, so a new listener hears an empty click as it subscribes, and the molecule's count of clicks
+  handled skips it. `Canvas3dInteractionHelper.handleClick` identifies synchronously, rendering the pick pass first
+  where it is dirty, so a click that hears an empty or non-structure locus hit no atom: it is no click made too soon
+  after a draw. On Meso's side view of the cut test pore the helices are thin ribbons: in a run on 15 December
+  2026, of 81 points 12 px apart about the canvas's middle, six hit an atom and none a charged residue, so
+  VER-107 (f) clicks points on the drawn ribbons instead.
+  [tested: test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key] and
+  [tested: test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked]
+- **A probe the tests poll must stay small, or a timeout kills Playwright's connection.** On 15 December 2026 the
+  map's probe carried every value of each coloured layer, 346,860 numbers on Meso's charge map, about 3.9 MB of JSON
+  and about 3 s for each `state()` read, and the molecule's probe ran 289 Mol* picks after each draw. VER-107 (f)
+  polled them after each of its clicks and ran past pytest-timeout's 600 s. The timeout's signal was raised inside
+  Playwright's `Transport.run` while it read a large reply, which closed the driver's connection, so every later test
+  on that worker's shared browser failed with *connection closed*. Those two measures are now found only when a test
+  asks for them by name (`window.__nanopnp.measure`), and `window.__nanopnp.probe(id)` reads one view's probe; the
+  test then took 33 s on two cores against 217 s before.
+  [tested: test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked]
 - **Plotly pans with Shift under `dragmode: "zoom"`.** In Plotly 4.3.1, a drag with Shift held pans with no code of
   the view's, and `doubleClick: "reset"` with `plotly_doubleclick` gives back every panel's range. Plotly's layout
   holds a log axis's range in log10 and a square-root axis's in roots, so the view keeps each panel's range in the

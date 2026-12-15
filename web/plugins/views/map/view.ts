@@ -1694,6 +1694,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       schedule();
     },
     properties,
+    // A coloured layer's values are as many as its points, megabytes on a charge map: the probe names the layers.
+    measures: { values: () => drawing.coloured() },
     probe() {
       const box = plot.getBoundingClientRect();
       return {
@@ -1721,7 +1723,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             },
           ]),
         ),
-        coloured: drawing.coloured(),
+        coloured: drawing.colouredLayers(),
         linked: isPinned(context.id),
         probes: marks?.probes ?? [],
         hovered,

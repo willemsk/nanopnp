@@ -242,8 +242,13 @@ export interface Tool {
 export interface ViewHandle {
   /** The view's box changed, or it was shown again after being hidden. */
   resize?(): void;
-  /** Numbers the measures read, for example a renderer's `{ frames, contextLost }`. */
+  /**
+   * Numbers the measures read, for example a renderer's `{ frames, contextLost }`. The measures read it on every
+   * poll, so it holds only what is cheap to find and small to pass.
+   */
   probe?(): Record<string, unknown>;
+  /** The measures too costly for `probe`, by name, each found afresh when the measures ask for it by name. */
+  measures?: Record<string, () => unknown>;
   /** The values the properties pane shows, as one form, while this view is active; none where absent. */
   properties?(): Form;
   /** The view is closed for good. A move between groups, a split or a hidden tab never calls it. */

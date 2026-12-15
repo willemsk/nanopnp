@@ -89,7 +89,7 @@ def state(page: Page) -> dict[str, Any]:
 
 def probe(page: Page, view: str) -> dict[str, Any]:
     """Return what the map ``view`` draws, as its test hook gives it."""
-    found: dict[str, Any] = state(page)["probes"][view]
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 

@@ -331,7 +331,7 @@ def test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_se
 
 
 def _probe(page: Page, view: str) -> dict[str, Any]:
-    found: dict[str, Any] = state(page)["probes"][view]
+    found: dict[str, Any] = page.evaluate("(id) => window.__nanopnp.probe(id)", view)
     return found
 
 
@@ -346,7 +346,7 @@ def _pixel(probe: dict[str, Any], r: float, z: float) -> tuple[float, float]:
 
 def _picked(page: Page, view: str, role: str) -> None:
     page.wait_for_function(
-        "([id, role]) => JSON.stringify(window.__nanopnp.state().probes[id]?.picked) "
+        "([id, role]) => JSON.stringify(window.__nanopnp.probe(id)?.picked) "
         "=== JSON.stringify([`role-${role}`])",
         arg=[view, role],
         timeout=WRITTEN_WAIT_MS,
@@ -391,7 +391,7 @@ def test_ver104_f_a_boundary_picked_by_keys_and_by_a_click_is_drawn_picked_and_t
 
         page.locator(f"{field('conditions', 'mesh')} input[role='switch']").click(force=True)
         page.wait_for_function(
-            "(id) => (window.__nanopnp.state().probes[id]?.triangles ?? 0) > 0",
+            "(id) => (window.__nanopnp.probe(id)?.triangles ?? 0) > 0",
             arg=view,
             timeout=WRITTEN_WAIT_MS,
         )
