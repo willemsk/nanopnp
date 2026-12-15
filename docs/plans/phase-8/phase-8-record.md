@@ -410,3 +410,19 @@ The plan's criterion 8 read:
 > 8. **Every number shown is the library's**: a probe, a cut and a table's value equal its read within 10⁻¹²
 >    (C3), by `exact.py`, a probe's check that WP8.05 extends to a cut and a table, at each package that shows
 >    one; QR-13 by review.
+
+## Amended 15 December 2026 (RUL-8.22-1 to RUL-8.22-3)
+
+With `/np-plan wp 8.22`, the author ruled that undo reaches every value a tool holds before it is saved, that the
+workbench asks first only where undo cannot bring an action back, and that an undo says what it undid, with a link
+([the record](../../../specification/history/wp8.22-undo-and-redo.md)). WP8.22's entry read:
+
+> - **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3). One history per project in the server's memory, over every
+>   served write, an item's creation, rename and deletion, and an outline's edit, Meso's own history merged into it;
+>   Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu and the palette; a reset with no dialog; an undone value
+>   marks its builds stale. Criterion 17.
+
+The plan's criterion 17 read:
+
+> 17. **Undo restores**: an undone edit restores a project's files byte for byte, and a redone one restores the edit,
+>     Tier 1 (WP8.22). Predicted: passes.

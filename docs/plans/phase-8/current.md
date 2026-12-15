@@ -1,26 +1,29 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13 and 14 December; WP8.01 to WP8.11 and WP8.20 delivered and
-merged; the audit folded in on 13 December; WP8.21 delivered, reviewed, merged and tagged (the open series' next alpha); WP8.22 next.** Navigation;
+**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14 and 15 December; WP8.01 to WP8.11 and WP8.20 delivered and
+merged; the audit folded in on 13 December; WP8.21 delivered, reviewed, merged and tagged (the open series' next alpha); WP8.22
+planned on 15 December, its plan waiting for the author's merge.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Nothing is waiting on you from the shared views. Their second pass is merged: maps read out the value
-under the pointer, measure with a ruler, take each colour bar's colours, range and log scale in the settings pane, and
-move a chosen point; a range typed from its greater end runs the colours backwards, as you asked. Plots zoom to a
-dragged box and pan; tables sort and fold their groups; the molecule keeps its camera; views can be linked, copied and
-saved. The review found and fixed three faults, among them a linked map that lost the shared view when reopened.
+**What changes.** The plan for undo and redo is written and waits for your merge. Ctrl+Z will take back the last edit
+and Ctrl+Shift+Z put it back, from the keyboard, a new Edit menu and the command palette. As you ruled, it reaches
+every edit, the values a tool holds before saving among them, such as Prepare structure's orientation and staged
+charge edits; the menu names the step and a notice says what was undone, with a Show link; and Reset, Stop exposing,
+Remove variable, Remove axis and Discard edit stop asking first, while deleting a model, Cancel all, Reset the layout
+and Quit still ask.
 
-**Cost.** The package took about 6.8 agent hours and 7 of your touches. The next package, undo and redo, is planned
-at the usual size and needs your merge, one touch.
+**Cost.** The package is planned at one to two sessions, 6 to 12 agent hours and three more of your touches: the
+plan's merge, the digest's cards and the package's merge.
 
-**What could go wrong.** Undo and redo reach every edit the workbench makes, so a missed edit would not undo; the
-package's tests restore the files to check this.
+**What could go wrong.** A kind of edit the history missed would not undo; the package's test lists each kind and
+compares the files byte for byte. A file changed outside the workbench is never overwritten by an undo: the undo is
+refused, and a message says so.
 
-**Your call.** None until the next package's pull request asks for its merge. *Recommendation:* merge it once its
-review and checks pass.
+**Your call.** Merge the plan's pull request to approve it, or name the decision to change. *Recommendation:* merge
+it once its review's findings are fixed.
 
 ## Position
 
@@ -40,7 +43,10 @@ review and checks pass.
 - **WP8.21's record:** [WP8.21, the shared views' second pass](wp8.21-the-shared-views-second-pass.md)
   ([RUL-8.21-1 to RUL-8.21-3](../../../specification/history/wp8.21-the-shared-views-second-pass.md)): items 1 to 14
   done, REV-8.06-2 and REV-8.07-1 fixed, the digest's marks acted on ([the record](../../design/reviews/2026-12-14-views.md)),
-  REV-8.21-1 and REV-8.21-2 deferred to WP8.16. VER-106 (m)'s whole-file failure fixed: its probe read the clip's plane before the clipped scene was drawn.
-  WP8.22 follows it.
-- **Next:** WP8.22, undo and redo: `/np-plan` or `/np-implement` per its plan.
-- **Waiting on the author:** nothing until the package's pull request asks for its merge.
+  REV-8.21-1 and REV-8.21-2 deferred to WP8.16.
+- **WP8.22's plan:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
+  ([RUL-8.22-1 to RUL-8.22-3](../../../specification/history/wp8.22-undo-and-redo.md)); it depends on nothing
+  unmerged; VER-111 is new.
+- **Next:** the plan's review in a fresh context (`/np-plan wp 8.22 review`), then, once merged,
+  `/np-implement wp 8.22`.
+- **Waiting on the author:** the merge of the plan's pull request.
