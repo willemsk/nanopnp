@@ -19,8 +19,8 @@ the phase's largest step.
 **What could go wrong.** A fault late in so large a pull request delays all of it. Two of the three layouts are
 thrown away, and choosing one that departs from the frame reopens that ruling for Analysis.
 
-**Your call.** Is moving a probe or a cut, or setting the shown run, a step Ctrl+Z takes back? Then, will you merge
-the plan's pull request? *Recommendation:* answer, then merge once the answer is recorded.
+**Your call.** Will you merge the plan's pull request? *Recommendation:* merge: its review is fixed, and your answer
+on undo is recorded.
 
 ## Position
 
@@ -41,11 +41,10 @@ the plan's pull request? *Recommendation:* answer, then merge once the answer is
   ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)): VER-111 new, the digest's
   nine cards kept ([the record](../../design/reviews/2026-12-15-frame.md)).
 - **WP8.12's plan:** [WP8.12, the tree of results](wp8.12-the-tree-of-results.md)
-  ([RUL-8.12-1 and RUL-8.12-2](../../../specification/history/wp8.12-the-tree-of-results.md)): one package of
+  ([RUL-8.12-1 to RUL-8.12-3](../../../specification/history/wp8.12-the-tree-of-results.md)): one package of
   fourteen items, its design round on three whole layouts, VER-112 new. It builds on
   [WP8.11](wp8.11-the-results-file.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
   [WP8.22](wp8.22-undo-and-redo.md), all merged.
-- **Next:** the plan's review is fixed but for one question; its answer recorded, then `/np-implement wp 8.12` once
-  the plan's pull request merges.
-- **Waiting on the author:** whether moving a probe or a cut and setting the shown run are steps of the history,
-  then the merge of WP8.12's plan.
+- **Next:** `/np-implement wp 8.12` once the plan's pull request merges; its review is fixed, and moving a probe or
+  a cut and setting the shown run are steps of the history (RUL-8.12-3).
+- **Waiting on the author:** the merge of WP8.12's plan.

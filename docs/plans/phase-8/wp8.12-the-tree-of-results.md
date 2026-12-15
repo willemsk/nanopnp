@@ -17,9 +17,10 @@ points, comparisons and 3D revolutions. A plot group is a map with its layers (c
 mesh), a line along a cut, or a plot against a swept value. Two runs are shown mirrored, side by side or as a
 difference; a sweep is stepped through on one colour scale; the current against the bias joins only one sweep's points.
 The step opens with your design round: as you ruled, three whole layouts of Analysis to try on a solved project.
+Ctrl+Z takes back every edit of the tree, a probe moved among them.
 
-**Cost.** As you ruled, one step: about five sessions, 36 to 44 agent hours, and about seven times you act: one
-question now, this plan's merge, the round's marks and up to two calls of questions, the digest's marks, and the
+**Cost.** As you ruled, one step: about five sessions, 36 to 44 agent hours, and about seven times you act: the
+review's question, this plan's merge, the round's marks and up to two calls of questions, the digest's marks, and the
 merge.
 
 **What could go wrong.** A fault late in so large a pull request delays all of it; you would notice a long wait. Two of
@@ -28,7 +29,7 @@ Analysis. A long sweep's first map reads every point to fix its scale, which may
 it.
 
 **Your call.** Will you merge this plan's pull request, or name a decision to change?
-*Recommendation:* answer the question on undo, then merge: the rest follows your rulings.
+*Recommendation:* merge: your rulings settle every open choice.
 
 ## Execution brief
 
@@ -50,8 +51,8 @@ plan:** VER-112, new, and Appendix A; the record `specification/history/wp8.12-t
 | D7. What each plot draws | One library function gives each scene's numbers. Arrows are located reads on a grid, sent as segments. `views:revolved`, new: a quarter's two cut faces and the fluid's boundary swept through 270°. A difference opens with its outline on | Criterion 9; QR-13; WB-56, WB-63; REV-267; decided by the plan |
 | D8. Sweeps | A map over a sweep keeps one scale through the scrubber: the group's range, else the joint range over its points. A `global` group joins one sweep's points alone, a line per value of its other axes, at the cis-referenced bias as the library's figures; a study's own runs are markers, never joined | The ledger's 5-3 and 5-10; decided by the plan |
 | D9. Names | A field takes the run's `physics.names` name, else the catalogue's; over two runs, the first run's. A run takes its label, else its study with its sweep's values or bias, and its time where names tie; a comparison its label, else its runs' differing values | REV-7.18-1; RUL-7.18-2; WB-63; decided by the plan |
-| D10. Marks and tables | Probes and cuts are the map's marks, kept in the file. *Probes*, *Quantities* and *Cut values* are tabs the bottom panel lists while Analysis is shown, each a `views:table`; plugins' tabs stay WP8.23's | WB-59, WB-74; decided by the plan |
-| D11. Shown run, defaults | *Result* on a queue line, *Show result* in Study's *Runs* and a point clicked on a `global` plot set *Shown run*, never deleted, and show Analysis; *Follow newest* sets it back. A solved project's tree gets WB-62's defaults once, from what the model declares, keeping each id the file holds | WB-45, WB-61, WB-62; decided by the plan |
+| D10. Marks and tables | Probes and cuts are the map's marks, kept in the file, each move a step of the history. *Probes*, *Quantities* and *Cut values* are tabs the bottom panel lists while Analysis is shown, each a `views:table`; plugins' tabs stay WP8.23's | WB-59, WB-74; RUL-8.12-3; decided by the plan |
+| D11. Shown run, defaults | *Result* on a queue line, *Show result* in Study's *Runs* and a point clicked on a `global` plot set *Shown run*, a step of the history never deleted, and show Analysis; *Follow newest* sets it back. A solved project's tree gets WB-62's defaults once, from what the model declares, keeping each id the file holds | WB-45, WB-61, WB-62; RUL-8.12-3; decided by the plan |
 | D12. Review items | A run's deviations are a mark on its node and a note heading its form. A run whose solve left the store offers *Solve again*; with no run, the tree links to Study's *Runs*. Fields come from the project's own store. REV-267's points on today's tiles lapse at WP8.13 | REV-267; REV-275's point 2; REV-8.09-1; the mark's place put to the round; decided by the plan |
 | D13. Verification | VER-112, new: the library's parts in the push gate, the screens in a browser on `solved`, marked `ci`. The digest's *before* is today's Analysis | Criterion 9; RUL-P8.3-5; N1; decided by the plan |
 | D14. Lanes | Serial | Lanes save under a quarter: 2,165 minutes against 2,390; RUL-p722-1; decided by the plan |
@@ -303,5 +304,4 @@ published.
 
 ### Open questions
 
-One, from the review, put to the author: are moving a probe or a cut, and setting *Shown run*, steps of the history?
-WB-107 calls a probe no edit, yet each changes `results.yaml`. D10, D11 and VER-112 (h) wait on the ruling.
+None: D2, D3 and the review's question on undo are ruled (RUL-8.12-1 to RUL-8.12-3).

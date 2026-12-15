@@ -5,7 +5,7 @@
 amendments (VER-112, Appendix A, the record), against `SPECIFICATION.md`, RUL-8.12-1, RUL-8.12-2, RUL-8.11-1,
 RUL-P8.4-3, RUL-8.22-1 to RUL-8.22-5 and `np-plan/wp.md` · reviewer: the main session of `/np-carry`, `code-review`
 at medium on the landed head, reporting only (RUL-p855-1); the fixes by a fresh `np-planner`, Opus 5.5 at high, the
-author's choice · status: completed but for finding 6, put to the author.
+author's choice · status: completed, finding 6 ruled by the author (RUL-8.12-3).
 
 Checks run by the fixer: each finding read against the code at `c3864ab` (`ProjectResults.read`,
 `_move_comparisons` and `_taken`; `io/results.py`'s `RunNode`, `Probe`, `Cut`, `MapGroup` and `ResultsFile`;
@@ -28,7 +28,7 @@ section. No test and no `gate.sh run`: the land gates the tree.
 | 3 | Important | Item 1; VER-112 (b) | The defaults made a map per one-dimensional array, so no flow map or arrows, and never used `provided` as WB-62 asks | Fixed: the maps follow `provided(declaration(model))`: the potential, each ion's concentration where `transport` is offered, and `u_z` with `layers.arrows` `u_m_s` where `flow` is offered and solved; grounding names `declaration`; VER-112 (b) amended |
 | 4 | Important | D8; item 8; VER-112 (g) | A sweep's points at their assigned bias mirror the study's own runs at their recorded bias under `ground: trans` | Fixed: `global_chart` places sweep points at `cis_referenced_bias_V` and runs at their recorded `bias_V`; grounding names the library's figures; VER-112 (g) amended |
 | 5 | Important | Verification; VER-112 (e) | Moving the module-scoped `solved` breaks later tests, and its fields file may already be written | Fixed: (e)'s oracle is a project solved in the test, its run's `FIELDS_FILENAME` deleted, then moved; grounding states `solved` is shared |
-| 6 | Important | D10; D11; VER-112 (h) | Making a probe's or a cut's move, and *Shown run*, steps of the history departs from WB-107's "a probe ... no edit" without a ruling | Put to the author: listing the writes in `frame.UNRECORDED` would not do, because each changes `results.yaml` and `History._check` would then refuse the next undo and empty the history. D10, D11 and VER-112 (h) wait on the answer, the plan's open question |
+| 6 | Important | D10; D11; VER-112 (h) | Making a probe's or a cut's move, and *Shown run*, steps of the history departs from WB-107's "a probe ... no edit" without a ruling | Ruled: listing the writes in `frame.UNRECORDED` would not do, because each changes `results.yaml` and `History._check` would then refuse the next undo and empty the history; put to the author in one call, who chose "Steps of the history (Recommended)" (RUL-8.12-3). WB-107's probe that is no edit now reads as a view's unsaved probe; D10, D11 and VER-112 cite the ruling |
 | 7 | Important | D10; item 2 | `panels.register` widened WP8.12 into WP8.23's entry without the author | Fixed: the three tables are tabs `BottomPanel.tsx` lists while Analysis is shown; registration by a plugin stays WP8.23's; *Out of scope* and the record say so |
 | 8 | Important | Item 1; grounding D1 | `AnalysisModel.fields` returns None where no fields file is written, so the new side would keep REV-8.09-1's fault | Fixed: `AnalysisModel.fields` calls `ProjectResults.fields` where no file is written; item 1 names `gui/web/analysis.py`; grounding states today's path |
 | 9 | Nit | D5 | When a derived node becomes a file entry was unsaid | Fixed: the file holds `shown`, the defaults' and what a user made or named; a derived node becomes an entry in the step that names or plots it |
@@ -45,6 +45,6 @@ section. No test and no `gate.sh run`: the land gates the tree.
 
 ## The caps
 
-After the fixes: 3,785 words in the plan, 1,649 outside *Grounding* and *Implementation details*, 1,099 in the
-details, the In brief 261: each within its cap's 10% allowance. The prose was trimmed to fit; no check or grounding
+After the fixes and RUL-8.12-3: 3,778 words in the plan, 1,642 outside *Grounding* and *Implementation
+details*, 1,099 in the details, the In brief 268: each within its cap's 10% allowance. The prose was trimmed to fit; no check or grounding
 fact was dropped.
