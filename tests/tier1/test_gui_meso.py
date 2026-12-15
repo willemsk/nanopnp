@@ -34,7 +34,7 @@ from gui_meso import (
     write,
 )
 from gui_physics import FOCUSED, WRITTEN_WAIT_MS
-from gui_views import Served, browser, measure, read, still
+from gui_views import Served, browser, click_residue, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.geometry.contour import ContourGateError
@@ -66,7 +66,10 @@ AXIS_R_NM = 0.05
 WEDGE_RTOL = 1e-9
 """VER-107 (d): a wedge plane's azimuth against the chain's centre, to 10^-9."""
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
-CLICK_SETTLE_POLLS = 5
+CLICKED_POINTS = 64
+"""VER-107 (f): the drawn points clicked, nearest the middle first, to find a charged residue."""
+CLICKED_DEPTH = 1
+"""VER-107 (f): the drawn pixels each side of a clicked point, which a side-on ribbon spans."""
 LOOK = Look(figures=int(str(SETTINGS["significant_figures"].default)))
 """How the test servers show numbers: the settings' defaults, each server's configuration empty."""
 
@@ -614,30 +617,21 @@ def test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_picks_
 
 
 def _click_a_residue(
-    shown: Shown, before: list[str], charged: Callable[[str], bool]
+    shown: Shown, charged: Callable[[str], bool]
 ) -> tuple[list[str], tuple[float, float]]:
     page = shown.page
     still(page, shown.structure)
-    canvas = page.locator(f"[data-view-id='{shown.structure}'] canvas").first.bounding_box()
-    assert canvas is not None
-    # The pore fills the middle of the fitted view. An uncharged residue picks too but has no row
-    # to follow, so the first point whose pick is a charged residue is taken.
-    seen = before
-    for ring in range(1, 10):
-        for dx, dy in [(i, j) for i in (-ring, 0, ring) for j in (-ring, 0, ring)]:
-            at = (
-                canvas["x"] + canvas["width"] / 2 + dx * 12,
-                canvas["y"] + canvas["height"] / 2 + dy * 12,
-            )
-            page.mouse.click(*at)
-            for _ in range(CLICK_SETTLE_POLLS):
-                page.wait_for_timeout(100)
-                picked: list[str] = probe(page, shown.structure)["picked"]
-                if picked and picked != seen:
-                    if charged(picked[0]):
-                        return picked, at
-                    seen = picked
-                    break
+    # The side view draws the cut pore's helices apart, thin ribbons with little between them, so a
+    # residue is clicked where the fitted view draws one. An uncharged residue picks too but has no
+    # row to follow, and a residue clicked again unpicks, so the first point whose pick is a
+    # charged residue is taken.
+    points = drawn_points(page, shown.structure, count=CLICKED_POINTS, depth=CLICKED_DEPTH)
+    for at in points:
+        if click_residue(page, shown.structure, *at) is None:
+            continue
+        picked: list[str] = probe(page, shown.structure)["picked"]
+        if charged(picked[0]):
+            return picked, at
     pytest.fail("no click on the molecule picked a charged residue")
 
 
@@ -663,7 +657,7 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
         with model.keyed_once():
             return charges.group(key) in keys
 
-    picked, at = _click_a_residue(shown, [], charged)
+    picked, at = _click_a_residue(shown, charged)
     with model.keyed_once():
         clicked = charges.group(picked[0])
         markers = charges.markers(clicked)
@@ -719,8 +713,7 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
         WRITTEN_WAIT_MS,
     )
     before = probe(page, shown.structure)["picked"]
-    page.mouse.click(*at)
-    page.wait_for_timeout(1000)
+    unlinked_pick = click_residue(page, shown.structure, *at)
     unlinked_rows = [each["key"] for each in _cells(page, shown.residues) if each["picked"]]
     unlinked_molecule = probe(page, shown.structure)["picked"]
     scene_pick = shown.scene()["writes"].get("pick")
@@ -730,6 +723,7 @@ def test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_un
     assert ringed == _as_drawn([(r, z) for r, z, _ in markers])
     assert by_probe == [probed]
     assert unlinked_rows == [probed]
+    assert unlinked_pick is None
     assert unlinked_molecule == before
     assert scene_pick is None
     assert shown.errors == []
