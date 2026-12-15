@@ -1,44 +1,34 @@
-# WP8.12 hand-off, item 10 done
+# WP8.12 hand-off, item 11 done
 
-- **Step:** Implement. Item 9 (`views:revolved`) is built and ticked, and the item 10 compaction checkpoint is
-  ticked; next is item 11. The author asked to compact here. Opus 5.5 at high.
+- **Step:** Implement. Item 11, VER-112's browser tests, is built and ticked; next is item 12, the measures. Opus 5.5
+  at high.
 - **Done:**
-  - `335d154` feat: views:revolved turns a run in 3D, its faces parted by material (WP8.12 item 9)
-  - `f96d43e` docs: tick WP8.12 item 9, views:revolved
-  - `131e2ea` docs: tick WP8.12 item 10, the compaction checkpoint
+  - `93260a2` test: VER-112's browser tests over Analysis in solved (WP8.12 item 11)
+  - `15cd089` docs: tick WP8.12 item 11, VER-112's browser tests
   - this note's commit
-- **Measured:** `test_gui_scenes.py`, `test_gui_views_others.py` and `test_gui_plugins.py`: 67 passed (38 s,
-  `-n 4 --dist load`), and `test_gui_views_others.py` alone 46 passed serially (61 s), all under
-  `NANOPNP_REQUIRE_BROWSER=1` with
+- **Measured:** All runs used `NANOPNP_REQUIRE_BROWSER=1` and
   `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-  `test_gui_analysis_side.py`: 49 passed (15 s). `test_project_results.py`, `test_analysis.py` and the static
-  checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`): 71 passed (27 s). `uv run just docs`
-  passed. `render_workbench.py --kit <r> --states .claude/scripts/gui/analysis.states.json --only k1 --state-ids
-  b-revolved`: K1 0 of 2 runs with a violation. Reading a run's mesh (`ProjectResults.mesh`) takes about 10 ms on
-  `solved`.
+  - `test_gui_analysis.py`: 15 passed serially (37 s).
+  - `test_gui_analysis_side.py`, `test_gui_plugins.py` and `test_gui_frame.py`: 134 passed (74 s, `-n 4 --dist load`).
+  - `test_gui_study.py -k ver112`: 1 passed (19 s).
+  - Static checks (`test_error_base.py`, `test_layering.py`, `test_public_api.py`): 38 passed (32 s).
 - **Decided:**
-  - The plan's item 9 Outcome *a revolution's materials* records the build.
-  - A revolution's head is `parts` (a material's name, `faces` with no mesh, or `boundary`), replacing `faces` and
-    `shell`; the arrays `faces.points`, `faces.values`, `faces.triangles` and `shell.*` keep their names, and each
-    mapped material adds `faces.<k>.triangles`, each unmapped one `solid.<k>.points` and `.triangles`, `k` its
-    index in `mesh.materials`.
-  - `MapGroup.materials` (by mesh material name, `MaterialLook`: `opacity` 0 to 1, `colour` `#rrggbb` or none) and
-    `MapGroup.boundary` (opacity 0.7, `io/results.py:BOUNDARY_OPACITY`, the board's) are new keys with defaults;
-    §5.3.5 and VER-112 (d), (h) are amended. The form's fields are `materials.<name>.opacity`, `.colour` (for an
-    unmapped material alone) and `boundary.opacity`, `.colour`; a material set back to its defaults leaves the
-    file's `materials` map.
-  - A run's node in *Data* offers *Turn it in 3D* (`act` action `revolve`), which adds the revolution
-    `<entry>-3d-<n>` and its map group `<revolution>-map-<n>` in one step. Without it no user could make a
-    revolution, which item 11's (j) needs.
-  - The view's grey for an unmapped part is `#b4b4b4` light and `#6e727b` dark; `0` fits and resets the view angle
-    to 30°. The view's probe gives `parts` (each id, mapped, opacity, shown, triangles and plain colour),
-    `camera`, `frames` and `contextLost`.
-  - The browser tests wait on the view's own probe (`_turned_open`), not on `revs`: in a page that opened the view
-    before, `revs` is already counted while the new mount is still loading.
+  - The plan's Outcome *the browser tests and two faults they found* records the build. (l)'s *Result* and *Show
+    result* stay in `test_gui_study.py:test_ver112_l_...`, beside the run they need. The rest of (i) to (m) are in
+    `test_gui_analysis.py`.
+  - A write of the tree that answers `{select}` with a node it made now also names that node's tool:
+    `suites/analysis.py:_selected` gives `analysis:<noun>`, with `group` for `groups`. The plugin's `views` returns
+    none for a group its last read lacks, reads the tree, then runs `app:show-tool` if that node is still selected.
+    Before this fix, *Turn it in 3D* opened no view.
+  - `workspace.refused` no longer throws for a closed view. It drops the refusal (`workbench-api.d.ts` says so, and
+    the example plugin's copy matches). Before this fix, a reset of the layout logged `there is no open view` for
+    restored views still opening.
+  - No board was rendered for the plugin's change, because nothing on screen differs; the browser tests cover it.
 - **Open:** None.
-- **Next:** Start item 11 (VER-112's browser tests, (i) to (m)). First run `git reset`, `uv sync --all-extras
-  --frozen` and `uv run just web` as the prompt directs. Then write `tests/tier1/gui_analysis.py` after
-  `tests/tier1/gui_physics.py:served` and `tests/tier1/gui_study.py`, serving `states.boot("solved")`, and write
-  `tests/tier1/test_gui_analysis.py`, marked `ci`. For (j)'s revolution, act `revolve` on
-  `analysis/data:shown` and open `analysis/groups:map/shown-3d-1-map-1`, as `analysis.states.json`'s `b-revolved`
-  does. Item 11 is done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_analysis.py` passes.
+- **Next:** Start item 12, the measures. First run `git reset`, `uv sync --all-extras --frozen` and `uv run just web`
+  as the prompt directs. Then run `uv run .claude/scripts/gui/render_workbench.py --kit <out> --states
+  .claude/scripts/gui/analysis.states.json`, run `exact.py` over a probe, a cut and the three tables, and write the
+  marks K1 to K3, K11, C1 to C3 and P3 to `docs/design/audit/wp8.12.json`, after an earlier package's
+  `docs/design/audit/wp8.<n>.json`. K4's walk goes to `np-reviewer`, so hand back `WORKER` for it, with its result
+  bound for `wp8.12-criteria.md`. `analysis.states.json` still names the removed query `layout` (`b`, `tiles`, `bar`)
+  in its `about` text and in its states; read it before shooting.

@@ -1258,18 +1258,18 @@ class AnalysisSide:
             with refused(project):
                 project.results.set_definition(name, Variable(value=0.0))
             context.changed(TOPIC)
-            return {"select": node_id("definitions", name)}
+            return _selected("definitions", name)
         if branch == "marks":
             made = Probe(id=_free("p", [p.id for p in results.probes]), r_nm=0.0, z_nm=0.0)
             self._write(context, project, _validated(results, probes=[*results.probes, made]))
-            return {"select": node_id("marks", f"probe/{made.id}")}
+            return _selected("marks", f"probe/{made.id}")
         if not any(node.id == SHOWN for node in results.data):
             raise InvalidValueError("No run is shown yet. Show a run first.")
         group = MapGroup(id=_free("map", [g.id for g in results.plot_groups]), data=SHOWN)
         self._write(
             context, project, _validated(results, plot_groups=[*results.plot_groups, group])
         )
-        return {"select": node_id("groups", f"map/{group.id}")}
+        return _selected("groups", f"map/{group.id}")
 
     def _entry_of(
         self, project: Project, results: ResultsFile, key: str
@@ -1353,7 +1353,7 @@ class AnalysisSide:
             else:
                 group = GlobalGroup(id=_free(f"{entry[:50]}-iv", held), data=[entry])
             self._write(context, project, _validated(made, cuts=cuts, plot_groups=[*groups, group]))
-            return {"select": node_id("groups", f"{group.kind}/{group.id}")}
+            return _selected("groups", f"{group.kind}/{group.id}")
         raise InvalidValueError(f"A data node has no action {action}.")
 
     def _revolve(
@@ -1379,7 +1379,7 @@ class AnalysisSide:
                 plot_groups=[*made.plot_groups, group],
             ),
         )
-        return {"select": node_id("groups", f"map/{group.id}")}
+        return _selected("groups", f"map/{group.id}")
 
     def _act_run(self, context: Context, project: Project, key: str, action: str) -> object:
         # A run's list of deviations shown or hidden, held here; or its solve queued again.
@@ -1436,7 +1436,7 @@ class AnalysisSide:
             runs=(_relative(project, shown[0]), _relative(project, other)),
         )
         self._write(context, project, _validated(results, data=[*results.data, made]))
-        return {"select": node_id("data", made.id)}
+        return _selected("data", made.id)
 
     def _act_definition(
         self, context: Context, project: Project, results: ResultsFile, key: str, action: str
@@ -1621,7 +1621,7 @@ class AnalysisSide:
         self._write(context, project, _validated(results, data=data))
         with refused(project):
             project.results.defaults()
-        return {"select": node_id("data", SHOWN)}
+        return _selected("data", SHOWN)
 
     def picked(self, context: Context, root: str, key: str | None = None) -> object:
         """Show the run a point clicked on a global plot names by its folder."""
@@ -2229,6 +2229,13 @@ def _sweep_actions() -> list[Action]:
         Action(id="global", label="Plot the current against the bias"),
         Action(id="map", label="Plot a map"),
     ]
+
+
+def _selected(branch: str, key: str) -> dict[str, str]:
+    # A write's answer selecting a node names its tool too: the frame's tree has not yet read the
+    # node the write made, so it cannot find the tool by the node.
+    noun = "group" if branch == "groups" else branch
+    return {"select": node_id(branch, key), "tool": f"{NAME}:{noun}"}
 
 
 def _noun(tool: str) -> str:

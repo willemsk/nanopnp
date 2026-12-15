@@ -472,9 +472,9 @@ export const workspace = {
       refuse(reason);
       return;
     }
-    const widget = views.get(id);
-    if (!widget) throw new Error(`there is no open view ${id}`);
-    widget.refuse(reason);
+    // A read answered after its view closed, as a reset of the layout closes views still opening, has no panel to
+    // show it in.
+    views.get(id)?.refuse(reason);
   },
 
   /** A view's properties changed: whoever shows the active view's reads them again. */

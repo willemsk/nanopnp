@@ -406,7 +406,7 @@ export interface WorkbenchApi {
     active(): ViewContext | null;
     /** The view's `properties()` changed: the pane draws them again. */
     changed(viewId: string): void;
-    /** Show the reason a view's read was refused in its panel, or clear it with null. */
+    /** Show the reason a view's read was refused in its panel, or clear it with null; a closed view's is dropped. */
     refused(viewId: string, reason: string | null): void;
   };
   commands: {

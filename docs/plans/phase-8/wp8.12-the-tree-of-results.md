@@ -300,6 +300,13 @@ reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 > and its map in one step. The view lights and smooths each part, each at its opacity, the bar beneath. The gallery
 > opens it (`gallery:revolved`), and `analysis.states.json` shoots it (`b-revolved`).
 
+> **Outcome — the browser tests and two faults they found.** `test_gui_analysis.py` holds (i) to (m) over
+> `gui_analysis.py:served`; (l)'s *Result* and *Show result* stay in `test_gui_study.py`, beside the run they need.
+> *Turn it in 3D* selected its new group before any tree had read it, so no view opened: a write's answer that
+> selects a node now names its tool, and the plugin opens a group it has not yet read once its read names it. A
+> reset of the layout closed views still opening, whose reads then threw `there is no open view` into the console:
+> `views.refused` drops a closed view's refusal.
+
 **Item 12.** `render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json`; `exact.py` over a
 probe, a cut and the three tables; the marks K1 to K3, K11, C1 to C3 and P3 to `docs/design/audit/wp8.12.json`, K4's
 walk to `wp8.12-criteria.md`.
@@ -331,7 +338,7 @@ published.
 - [x] 9. `views:revolved`: `scenes.py`, `scenes.d.ts`, `web/plugins/views/` (D7); done when
   `tests/tier1/test_gui_scenes.py` and `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
 - [x] 10. Compaction checkpoint. **Executor:** main
-- [ ] 11. VER-112's browser tests, with `tests/tier1/gui_analysis.py` (D13); done when
+- [x] 11. VER-112's browser tests, with `tests/tier1/gui_analysis.py` (D13); done when
   `tests/tier1/test_gui_analysis.py` passes. **Executor:** main
 - [ ] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
   mark. **Executor:** main, K4's walk `np-reviewer`
