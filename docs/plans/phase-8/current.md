@@ -2,7 +2,7 @@
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14 and 15 December; WP8.01 to WP8.11 and WP8.20 delivered and
 merged; the audit folded in on 13 December; WP8.21 delivered, reviewed, merged and tagged (the open series' next alpha); WP8.22
-planned on 15 December, its plan waiting for the author's merge.** Navigation;
+planned and its plan reviewed on 15 December, waiting for the author's merge.** Navigation;
 `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page (§8.4.4); its
 word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -23,7 +23,7 @@ compares the files byte for byte. A file changed outside the workbench is never 
 refused, and a message says so.
 
 **Your call.** Merge the plan's pull request to approve it, or name the decision to change. *Recommendation:* merge
-it once its review's findings are fixed.
+it; its review's findings are fixed.
 
 ## Position
 
@@ -45,8 +45,7 @@ it once its review's findings are fixed.
   done, REV-8.06-2 and REV-8.07-1 fixed, the digest's marks acted on ([the record](../../design/reviews/2026-12-14-views.md)),
   REV-8.21-1 and REV-8.21-2 deferred to WP8.16.
 - **WP8.22's plan:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
-  ([RUL-8.22-1 to RUL-8.22-3](../../../specification/history/wp8.22-undo-and-redo.md)); it depends on nothing
-  unmerged; VER-111 is new.
-- **Next:** the plan's review in a fresh context (`/np-plan wp 8.22 review`), then, once merged,
-  `/np-implement wp 8.22`.
+  ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)); it depends on nothing
+  unmerged; VER-111 is new; [its review](../../code_reviews/wp8.22.md) fixed.
+- **Next:** once the plan is merged, `/np-implement wp 8.22`.
 - **Waiting on the author:** the merge of the plan's pull request.

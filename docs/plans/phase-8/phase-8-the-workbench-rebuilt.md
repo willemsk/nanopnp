@@ -152,10 +152,10 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 - **WP8.20 — The frame tightened and made robust.** Delivered 14 December 2026, [the plan](wp8.20-the-frame-tightened-and-made-robust.md). Live: the panes at 188 and 230 px, narrowed to keep the views 420 px and grown above 1440 px (WB-103); the drawer from 768 to 960 px (WB-104); a tree's level set in by 12 px; `ProjectModels.rename` and `delete`, and `typed_number`, for every later screen that names or types; a number field's `set` and a served write receive the text typed, and a served tool's `states` answers for every item, plugin interface version 0; a queue per project (REV-8.07-2); `Command.hidden` and a note's `verdict`.
 - **WP8.21 — The shared views' second pass.** Delivered 14 December 2026, [the plan](wp8.21-the-shared-views-second-pass.md). Live: a map read's colours from `scenes.colours_of`, a bar asked by `<bar>.palette`, `.scale`, `.low` with `.high` and `.width`, its values and levels in the bar's coordinate and a range typed from its greater end reversing the colours (WB-111); a map's `values` read answered by `scenes.hovered`, for every later map, WP8.26's charge map among them; the shared read `views/ruler`; a table scene's `values`, a form row's `group`; a molecule scene's `framing`, `axis` and `empty`; *Link* for maps and molecules; *Copy CSV*, *Copy LaTeX*, *Save PNG* and a plot's *Save SVG* (WB-26, WB-112), all plugin interface version 0. REV-8.21-1 and REV-8.21-2 wait for WP8.16.
-- **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3; RUL-8.22-1 to RUL-8.22-3). Planned,
-  [the plan](wp8.22-undo-and-redo.md). One history per project in the server's memory, over every served write, an
-  item's creation, rename and deletion, an outline's edit, Meso's own history merged into it, and every value a tool
-  holds before it is saved; Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu, which names the step, and the
+- **WP8.22 — Undo and redo** (WB-107; RUL-P8.4-3; RUL-8.22-1 to RUL-8.22-5). Planned,
+  [the plan](wp8.22-undo-and-redo.md). One history per project in the server's memory, over every served write but
+  a setting's, an item's creation, rename and deletion, an outline's edit, Meso's own history merged into it, and
+  every value a tool holds before it is saved; Ctrl+Z and Ctrl+Shift+Z outside a text box, the Edit menu, which names the step, and the
   palette; a notice of what was undone, with a link; no question before an action the history reverses; an undone
   value never undoes a build. Criterion 17.
 
@@ -364,8 +364,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     > the colours' file, so the camera is kept while the scene's `framing` and the document's own `camera` node are
     > unchanged; VER-103 (w)'s two camera tests pass ([the plan](wp8.21-the-shared-views-second-pass.md), item 9).
 17. **Undo restores**: an undone edit restores the project file, the results file and each item's and each sweep's
-    file byte for byte, and a redone one restores the edit; an input file the edit added stays, Tier 1 (VER-111;
-    WP8.22). Predicted: passes.
+    file byte for byte, and a redone one restores the edit; an input file the edit added stays (RUL-8.22-4), Tier 1
+    (VER-111; WP8.22). Predicted: passes.
 18. **Each new library number is tested**, Tier 1: streamlines of an analytic axisymmetric flow within 10⁻⁶,
     relative, of its closed form, the integrator's tolerance set below it (WP8.24); the current through every
     cross-section, by the indicator form with its band there (NUM-24), equal to the run's within the tolerance of the

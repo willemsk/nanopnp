@@ -5,7 +5,7 @@
 VER-111, Appendix A, the Phase 8 plan's entry and criterion 17), against `SPECIFICATION.md`, RUL-8.22-1 to
 RUL-8.22-3, RUL-P8.4-3, RUL-8.20-1 and `np-plan/wp.md` · reviewer: the main session of `/np-carry`, `code-review` at
 medium on the landed head, reporting only (RUL-p855-1); the fixes by a fresh `np-planner`, Opus 5.5 at high, the
-author's choice · status: fixes applied, finding 7 put to the author.
+author's choice · status: completed, finding 7 ruled by the author (RUL-8.22-4, RUL-8.22-5).
 
 Checks run by the fixer: each finding read against the code at `cf8b417` (`app.py:_call` and the `write` route's
 `run_in_threadpool`; `opened.py:pump`'s `asyncio.to_thread`; `frame.py:TOPICS`, `_PROJECT_TOPICS`, `switched`,
@@ -27,7 +27,7 @@ the plan's words counted by section. No test and no `gate.sh run`: the land gate
 | 4 | Important | D4; item 1; VER-111 (e) | A key of the project file changed outside the history (the console, `ProjectResults._forget`) was skipped silently while the item files were still set back | Fixed: a key outside the window's changed since refuses the undo and empties the history, as a file does; the window's keys are still set only where they hold the step's value; (e) amended |
 | 5 | Important | Item 3; VER-111 (g) | A switch names `_PROJECT_TOPICS` only, so the page kept the previous project's history | Fixed: `_PROJECT_TOPICS` gains `frame:history`; (g) checks that `open-project` names it |
 | 6 | Important | D4; item 1; VER-111 (a) | An undone creation left `open`, `current` and the saved views naming the removed item, the page writing `open-item` apart | Fixed: `_without_views` moves to `window.py` and `ProjectWindow.close_item`, new, closes each item whose file an undo or a redo removes; (a) runs `open-item` between a creation and its undo and checks no key names the item |
-| 7 | Important | D2; D8; criterion 17; the phase record | An input file kept through its undo and a project setting that is no edit narrow RUL-P8.4-3's "every served write" without a ruling; the record files criterion 17's change under rulings that do not cover it | Put to the author: the two choices are asked as one round's two questions. `export` is no narrowing, since it writes outside the project and its recording would keep nothing; D8 says so. The record's heading and the attributions follow the answers |
+| 7 | Important | D2; D8; criterion 17; the phase record | An input file kept through its undo and a project setting that is no edit narrow RUL-P8.4-3's "every served write" without a ruling; the record files criterion 17's change under rulings that do not cover it | Ruled: put to the author in a second call, who kept the copied file (RUL-8.22-4) and ruled a setting no edit (RUL-8.22-5), each the recommendation; D2 cites both, WB-107, VER-111, the Phase 8 entry and criterion 17 cite them, and the phase record's heading reads RUL-8.22-1 to RUL-8.22-5. `export` is no narrowing, since it writes outside the project and its recording would keep nothing; D8 says so |
 | 8 | Nit | D5 | The cell attributed `outsideText` and Meso's buttons to the author | Fixed: the cell names what the author ruled and what the plan decided |
 | 9 | Nit | Decisions | Ten decisions against roughly six, with no reason given | Kept, the reason given here and in the hand-off: three rows are the round's rulings, four state what RUL-P8.4-3 settles for different surfaces (recording, tracking, limits, questions), and the *Lanes* row is required (RUL-p722-1); merging them would hide a choice the implementer must not re-decide |
 | 10 | Nit | Item 6 | The new description of *Ask before resetting or quitting* was wrong for today's shell and silent on a plugin's questions | Fixed: "When off, an action that asks first, such as Reset layout, Cancel all, Quit or a plugin's own, acts at once.", which holds in both shells |
@@ -38,6 +38,6 @@ the plan's words counted by section. No test and no `gate.sh run`: the land gate
 
 ## The caps
 
-After the fixes: 3,848 words in the plan, 1,639 outside *Grounding* and *Implementation details*, 922 in the details,
-the In brief 273: each within its cap's 10% allowance. The prose was trimmed to fit; no check or grounding fact was
+After the fixes: 3,845 words in the plan, 1,646 outside *Grounding* and *Implementation details*, 922 in the details,
+the In brief 275: each within its cap's 10% allowance. The prose was trimmed to fit; no check or grounding fact was
 dropped.
