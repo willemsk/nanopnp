@@ -284,7 +284,9 @@ reads its tree before it writes `show`. *Solve again* calls `queue_rebuild`.
 > The write `scrub` holds a map's sweep point per project folder and group and names `analysis:scrub`;
 > `choose` sets a group's data from its strip, a run the file lacks becoming an entry in that step.
 > A scene's `choosers`, drawn by `views/chrome.ts:choosers` in the map's and the plot's strips, list
-> the data, the sweep's point and the two runs' view; the group's form offers the point and the view.
+> the data, the sweep's point and the two runs' view, and a `global` group's sweeps and runs as checks;
+> the group's form offers the point and the view. A side by side group read with no `side` draws its first
+> run and says how to open the second.
 
 **Item 9.** `scenes.py:revolved` returns `Arrays`: `faces.points`, `faces.triangles`, `faces.values`,
 `shell.points`, `shell.triangles`, and the bar as `field`'s. `web/plugins/views/revolved/view.ts`, after
@@ -314,7 +316,7 @@ published.
   each board has its verdict and each question its answer. **Executor:** main
 - [x] 7. The rulings: `docs/design/workbench.md`, the record, VER-112, `audit-ledger.md`, the phase plan (D3, D5,
   D12); done when `uv run just docs` passes. **Executor:** main
-- [ ] 8. The side as ruled: `suites/analysis.py`, `web/plugins/analysis/`, `gui/web/analysis.py`, `frame.py`,
+- [x] 8. The side as ruled: `suites/analysis.py`, `web/plugins/analysis/`, `gui/web/analysis.py`, `frame.py`,
   `BottomPanel.tsx`, `io/project.py`, `suites/study.py` (D5 to D12); done when
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_study_side.py`, `tests/tier1/test_gui_frame.py`
   and `tests/tier1/test_project.py` pass. **Executor:** main

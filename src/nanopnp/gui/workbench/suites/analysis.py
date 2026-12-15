@@ -794,12 +794,33 @@ class AnalysisSide:
 
         Each map, line and point group chooses its data entry, listed as *Data* lists it: a map
         or a line the shown run, each study's runs and sweeps, the comparisons and revolutions;
-        a point group the sweeps. A map over a sweep chooses the point the scrubber holds, and one
-        over two runs compared how it draws them.
+        a point group the sweeps; a ``global`` group checks each of its sweeps and runs. A map
+        over a sweep chooses the point the scrubber holds, and one over two runs compared how it
+        draws them.
         """
-        if isinstance(group, GlobalGroup):
-            return []
         root = str(project.root)
+        if isinstance(group, GlobalGroup):
+            # Its sweeps and runs, each checked or not, as its form lists them.
+            return [
+                scenes.chooser(
+                    "data",
+                    "Data",
+                    "",
+                    [
+                        (f"data:{node.id}", self.entry_label(project, node))
+                        for node in results.data
+                        if isinstance(node, RunNode | SweepNode)
+                    ],
+                    write=f"{NAME}/set",
+                    context={
+                        "root": root,
+                        "item": node_id("groups", f"global/{group.id}"),
+                        "tool": f"{NAME}:group",
+                    },
+                    key="action",
+                    checked=[f"data:{key}" for key in group.data],
+                )
+            ]
         kinds = {"sweep"} if isinstance(group, PointGroup) else {"run", "comparison", "revolution"}
         if isinstance(group, MapGroup):
             kinds.add("sweep")
@@ -958,7 +979,7 @@ class AnalysisSide:
                             )
             quantity = found.quantities[0] if found.quantities else "current_A"
             chart, picks = global_chart(tuple(sweeps), tuple(runs), quantity, label=found.label)
-        return scenes.plot(
+        scene = scenes.plot(
             chart,
             look=context.look,
             topics=SCENE_TOPICS,
@@ -966,6 +987,8 @@ class AnalysisSide:
             pick=f"{NAME}/picked",
             context={"root": str(project.root)},
         )
+        scene["choosers"] = self.choosers(project, results, found)
+        return scene
 
     def marks(self, context: Context, group: str = "", **_view: str) -> object:
         """Return a map's marks: the file's probes, each with the map's value there, and cuts."""

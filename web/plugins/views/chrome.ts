@@ -422,6 +422,31 @@ export interface Choosing {
   write: string;
   context: Record<string, unknown>;
   key: string;
+  /** Where given, the chooser is a set of checks: the values checked, each choice pressed to toggle it. */
+  checked?: string[] | null;
+}
+
+/** A chooser of checks: a labelled group of toggles, each choice sent as it is pressed. */
+function checks(choosing: Choosing, send: (value: string) => void): HTMLElement {
+  const group = document.createElement("div");
+  group.className = "np-views-chooser";
+  group.setAttribute("role", "group");
+  const words = document.createElement("span");
+  words.id = `np-chooser-${choosing.id}-${Math.random().toString(36).slice(2, 8)}`;
+  words.textContent = choosing.label;
+  group.setAttribute("aria-labelledby", words.id);
+  group.append(words);
+  for (const choice of choosing.choices) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.chooser = `${choosing.id}:${choice.value}`;
+    button.textContent = choice.label;
+    button.title = choice.label;
+    button.setAttribute("aria-pressed", String(choosing.checked?.includes(choice.value) ?? false));
+    button.addEventListener("click", () => send(choice.value));
+    group.append(button);
+  }
+  return group;
 }
 
 /**
@@ -446,6 +471,13 @@ export function choosers(
       drawn = key;
       const focused = (document.activeElement as HTMLElement | null)?.dataset.chooser;
       const parts = given.map((choosing) => {
+        if (choosing.checked !== undefined && choosing.checked !== null) {
+          return checks(choosing, (value) => {
+            send(choosing.write, { ...choosing.context, [choosing.key]: value }).catch((error: unknown) =>
+              say(`Refused: ${reasonOf(error)}`),
+            );
+          });
+        }
         const label = document.createElement("label");
         label.className = "np-views-chooser";
         const words = document.createElement("span");

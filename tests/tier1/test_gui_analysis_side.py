@@ -702,6 +702,17 @@ def test_ver112_l_two_runs_choose_their_view_in_the_strip(bench: Bench) -> None:
     assert next(g for g in bench.results().plot_groups if g.id == "tube-bias").view == "mirrored"
 
 
+def test_ver112_l_a_global_groups_strip_checks_its_sweeps_and_runs(bench: Bench) -> None:
+    plot = bench.side.global_(bench.context(), "current-bias")
+    assert isinstance(plot, dict)
+    data = _chooser(plot, "data")
+    sweep = f"data:{bench.sweep().id}"
+    assert data["checked"] == [sweep] and sweep in [c["value"] for c in data["choices"]]
+    bench.side.set(bench.context(), **data["context"], **{data["key"]: sweep})
+    group = next(g for g in bench.results().plot_groups if g.id == "current-bias")
+    assert isinstance(group, GlobalGroup) and group.data == []
+
+
 # -- (h) each write of the tree undone and redone byte for byte ------------------------------
 
 
