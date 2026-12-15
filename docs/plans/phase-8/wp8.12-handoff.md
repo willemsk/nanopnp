@@ -1,28 +1,41 @@
-# WP8.12 hand-off, items 6 and 7, the round's answers and rulings recorded
+# WP8.12 hand-off, item 8, parts 1 and 2
 
-- **Step:** Implement. Items 5, 6 (the checkpoint and the round) and 7 (the rulings) are ticked; item 8 is next.
+- **Step:** Implement, item 8 (the side as ruled), parts 1 and 2 of it committed; item 8 stays unticked.
   Opus 5.5 at high.
 - **Done:**
-  - `4c65ffc` docs: Analysis's design round, the author's three answers (WP8.12 item 6)
-  - `c33e837` docs: tick WP8.12 items 5 and 6
-  - `ed8bff4` docs: Analysis's design-round rulings, WB-113 to WB-118 (WP8.12 item 7)
-  - `c0abceb` docs: tick WP8.12 item 7
+  - `32733f4` feat: Data grouped by study, the shown run following the project's newest, tiles by command (WP8.12
+    item 8, part 1)
+  - `8ba14e4` feat: a run's deviations as one line with Show the N, and Solve again (WP8.12 item 8, part 2)
   - this note's commit
-- **Measured:** `uv run just docs` passed; `uv run pytest -m records` 3 passed; `decisions.py --check` clean.
-- **Decided:** The author's answers, unchanged: "B opens; tiles one command away (Recommended)"; "A run chooser in
-  each view's strip (Recommended)"; and, free text, "Choose the most extensible, long-term maintainable option." The
-  session chose that *Shown run* follows the project's newest run, whichever study: `RunNode.study` becomes optional,
-  its absence following the newest quantified run of every study (RUL-8.12-6; §5.3.5). Item 8 builds, beyond the
-  plan's list, these names fixed by the rulings: the command *Lay out as tiles* (palette and View menu, Analysis
-  only), and the deviations line's button *Show the N*. Everything else is in WB-113 to WB-118, RUL-8.12-4 to
-  RUL-8.12-6 and VER-112 as amended.
+- **Measured:** `test_gui_analysis_side.py` 32 passed (12 s, `-n 4`); `test_project_results.py` 21 passed;
+  `test_gui_frame.py` and `test_gui_plugins.py` 84 passed under `NANOPNP_REQUIRE_BROWSER=1`; `test_project.py` 14
+  passed; the static checks 38 passed. Two traps of this host: Playwright's browser is absent, so set
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`;
+  and `test_project.py`'s rebuild test misses its 10⁻⁶ on `route_agreement.relative_difference` unless
+  `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1` are set, as `CLAUDE.md`'s parallel row says.
+- **Decided:**
+  - *Lay out as tiles* is generic: `Tree.layouts`, `{id, label, layOut}` in `workbench-api.d.ts` (and the example's
+    copy), each registered by the host in `frame/commands.ts:syncLayoutCommands` as `<plugin>:lay-out-<id>`, asking
+    first as *Reset the layout* does, enabled only while its suite is shown, and listed after *Reset the layout* in
+    the View menu (`TitleBar.tsx`). `docs/guide/plugins.md` lists it. Analysis registers no `layOut`, so it opens in B.
+  - `show(follow=True)` with no study writes `RunNode(id="shown")`; a pinned shown run still names its study.
+  - The deviations' *Show the N* toggle is held in `AnalysisSide.unfolded` (no file, no step); the note's action
+    `deviations` and *Solve again*'s `again` go through `_act_run`.
+  - `.claude/scripts/gui/analysis.states.json` still uses the removed queries `layout` and `grouping`; item 12
+    rewrites it (tiles by `"execute": "analysis:lay-out-tiles"` with `{asked: true}`).
 - **Open:** None.
-- **Next:** Start item 8 (the side as ruled), reading WB-113 to WB-118 in `docs/design/workbench.md` and VER-112 (b),
-  (g), (h) with `uv run .claude/scripts/clause.py VER-112`. First action: make `RunNode.study` optional in
-  `src/nanopnp/io/results.py` and give `Project.results`' `_newest`, `runs_of`, `defaults` and `problems`
-  (`src/nanopnp/api/project/results.py`) the project-wide rule; then in `src/nanopnp/gui/workbench/suites/analysis.py`
-  remove the `kind` grouping and `arrange`, group *Data* by study, write `shown` with no study from *Follow newest*,
-  and add the strip's run chooser; in `web/plugins/analysis/index.ts` drop the `layout` and `grouping` queries and
-  `analysis:pick` (`pick.ts`), keep the tiles arrangement behind the command `analysis:lay-out-tiles`. Done when
-  `uv run pytest tests/tier1/test_gui_analysis_side.py tests/tier1/test_gui_study_side.py tests/tier1/test_gui_frame.py tests/tier1/test_project.py tests/tier1/test_project_results.py`
-  pass, after `uv run just web`.
+- **Next:** Continue item 8 with what is left of its list, in this order, each a part committed with its tests:
+  1. `BottomTab` in `src/nanopnp/io/project.py` admits `probes`, `quantities`, `cut-values`; `web/src/frame/BottomPanel.tsx`
+     lists them after `TABS` while Analysis is shown, each a `views:table` of `source: analysis/<read>`; a saved one
+     not listed shows `queue`. The side gains the reads `probes`, `quantities` (rename or alias `values`) and `cuts`.
+  2. `frame.py:_result_of`'s folder becomes the queue line's *Result* button; Study's *Runs* gains *Show result*;
+     both run the command `analysis:show-run`, registered in `web/plugins/analysis/index.ts`, which shows Analysis,
+     reads its tree, then writes `show` with the run's folder.
+  3. The reads `point`, `pair` (mirrored; side by side as two linked `views:map`), `difference` and `revolved`'s
+     numbers, replacing `map`'s refusal of a comparison; `scrub`, the sweep group's point held per project folder.
+  4. The strip's chooser (WB-114) and the scrubber and two-run choice in strip and form (WB-117): a scene field the
+     views' strips draw as a chooser, writing the group's `data` (one step) or the scrub point (no step).
+  First action: read `BottomTab` in `src/nanopnp/io/project.py` and `TABS` in `web/src/frame/BottomPanel.tsx`.
+  Item 8 is done when `uv run pytest tests/tier1/test_gui_analysis_side.py tests/tier1/test_gui_study_side.py
+  tests/tier1/test_gui_frame.py tests/tier1/test_project.py tests/tier1/test_project_results.py` pass, after
+  `uv run just web`.
