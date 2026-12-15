@@ -126,6 +126,21 @@ class Project:
             project._folder.write()
         return project
 
+    def reload(self) -> None:
+        """Read the project file again, after it was written outside this object.
+
+        Raises
+        ------
+        ProjectError
+            If the folder no longer holds a project file of this release.
+        """
+        try:
+            self._folder.file = read_project(self.root)
+        except ProjectFormatError as error:
+            raise ProjectError(
+                error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
+            ) from None
+
     def items(self, kind: ItemKind) -> tuple[str, ...]:
         """Return the names of the indexed items of one kind."""
         return tuple(self._folder.names(kind))

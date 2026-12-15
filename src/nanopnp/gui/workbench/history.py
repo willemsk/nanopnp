@@ -1,0 +1,512 @@
+"""The workbench's history of a project's edits: each write kept as one step, undone and redone.
+
+A step is what a write changed: the project's tracked files as bytes, the keys of its project
+file, and the values its tools hold before saving. No write names its inverse: the history reads
+what it tracks before and after each write and keeps the difference.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import TracebackType
+from typing import TYPE_CHECKING
+
+import yaml
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.builds import dismiss_held, move_held
+from nanopnp.gui.web.fields import FIELDS, label_of
+from nanopnp.gui.web.queue import LOCK
+from nanopnp.io.models import MODEL_KINDS
+from nanopnp.io.project import (
+    FOLDERS,
+    ITEM_KINDS,
+    PROJECT_FILENAME,
+    SWEEPS_FOLDER,
+    ItemKind,
+    ProjectFile,
+    split_reference,
+    write_project,
+)
+from nanopnp.io.results import RESULTS_FILENAME
+from nanopnp.io.store import atomic_write_bytes
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.gui.web.queue import Queue
+    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.gui.workbench.opened import Opened
+
+__all__ = [
+    "LIMIT",
+    "TOPIC",
+    "WINDOW_KEYS",
+    "History",
+    "Holder",
+    "Recording",
+    "Step",
+]
+
+LIMIT = 1000
+"""The most steps a history keeps; the oldest goes first."""
+
+TOPIC = "frame:history"
+"""The topic named when a history's steps change."""
+
+WINDOW_KEYS: frozenset[str] = frozenset({"open", "current", "layout", "workspace", "settings"})
+"""The project file's keys of the window: a change of them alone is no edit."""
+
+_SWEEP_SUFFIX = ".sweep.yaml"
+
+
+class _Absent:
+    # What a file or a key that is not there reads as, distinct from a key whose value is null.
+    def __repr__(self) -> str:
+        return "absent"
+
+
+_ABSENT = _Absent()
+
+
+@dataclass(frozen=True)
+class Holder:
+    """Values a tool holds before saving, by model, which the history sets back and forward.
+
+    Parameters
+    ----------
+    title
+        What a step of these values alone is called, such as ``Outline``.
+    kind
+        The kind of model the values are held for.
+    held
+        Return each value held in a project folder by its key, a model's name or
+        ``<model>:<more>``; a value is frozen or a private copy, compared by ``==``.
+    hold
+        Set each value named in a project folder; a value given as None is removed.
+    """
+
+    title: str
+    kind: ItemKind
+    held: Callable[[Path], dict[str, object]]
+    hold: Callable[[Path, Mapping[str, object | None]], None]
+
+
+@dataclass(frozen=True)
+class Step:
+    """One write's change: what it was called, what *Show* opens, and each value before and after.
+
+    Parameters
+    ----------
+    label
+        The step in words, as the *Edit* menu names it.
+    item
+        The item *Show* opens, ``<kind>/<name>``, or None.
+    path
+        The field *Show* opens in the item, or None.
+    files
+        Each tracked file's bytes before and after; None where it is not there.
+    keys
+        Each project file key's value before and after; absent where it is not there.
+    held
+        Each held value before and after, by holder and key; None where none is held.
+    topics
+        The topics the write named, which its undo and redo name again.
+    """
+
+    label: str
+    item: str | None
+    path: str | None
+    files: dict[Path, tuple[bytes | None, bytes | None]]
+    keys: dict[str, tuple[object, object]]
+    held: dict[str, dict[str, tuple[object | None, object | None]]]
+    topics: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class _Snapshot:
+    files: dict[Path, bytes]
+    keys: dict[str, object]
+    held: dict[str, dict[str, object]]
+
+
+class Recording:
+    """One write recorded by a history: entered around the write, its step ``kept`` once left.
+
+    The history's lock is held from entering to leaving, so that a project's writes run one at a
+    time. A write that raises is recorded too: what it wrote before raising is an edit.
+    """
+
+    def __init__(
+        self,
+        history: History,
+        context: Context | None,
+        values: Mapping[str, object] | None,
+        label: str | None,
+    ) -> None:
+        self.history = history
+        self.context = context
+        self.values = dict(values or {})
+        self.label = label
+        self.kept: Step | None = None
+        self._before: _Snapshot | None = None
+        self._turns = 0
+
+    def __enter__(self) -> Recording:
+        """Take the history's lock and read what it tracks."""
+        history = self.history
+        history.lock.acquire()
+        try:
+            self._before = history.snapshot()
+            self._turns = history.turns
+        except BaseException:
+            history.lock.release()
+            raise
+        return self
+
+    def __exit__(
+        self,
+        kind: type[BaseException] | None,
+        error: BaseException | None,
+        trace: TracebackType | None,
+    ) -> None:
+        """Keep what changed as one step, unless an undo or a redo ran inside; free the lock."""
+        history = self.history
+        try:
+            if self._before is None or history.turns != self._turns:
+                return
+            topics = () if self.context is None else tuple(self.context.topics)
+            step = history.step_of(
+                self._before, history.snapshot(), self.values, self.label, topics
+            )
+            if step is None:
+                return
+            history.keep(step)
+            self.kept = step
+            if self.context is not None:
+                self.context.changed(TOPIC)
+        finally:
+            history.lock.release()
+
+
+@dataclass
+class History:
+    """One project folder's history, kept for the server's life and shared by its tabs.
+
+    Parameters
+    ----------
+    root
+        The project folder.
+    holders
+        The holders of the tools' values, by name; the same mapping the sides register on.
+    """
+
+    root: Path
+    holders: Mapping[str, Holder] = field(default_factory=dict)
+    lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
+    done: list[Step] = field(default_factory=list)
+    undone: list[Step] = field(default_factory=list)
+    turns: int = 0
+    """How many undos and redos ran: a recording around one keeps nothing."""
+
+    def recording(
+        self,
+        context: Context | None,
+        values: Mapping[str, object] | None = None,
+        label: str | None = None,
+    ) -> Recording:
+        """Return a recording of one write, called with ``values``; ``label`` names its step.
+
+        With no ``context`` the step's topics are none, and the caller names :data:`TOPIC` where
+        the recording's ``kept`` is a step.
+        """
+        return Recording(self, context, values, label)
+
+    def next_undo(self) -> Step | None:
+        """Return the step an undo would set back, or None."""
+        with self.lock:
+            return self.done[-1] if self.done else None
+
+    def next_redo(self) -> Step | None:
+        """Return the step a redo would set forward, or None."""
+        with self.lock:
+            return self.undone[-1] if self.undone else None
+
+    def clear(self) -> None:
+        """Forget every step, done and undone."""
+        with self.lock:
+            self.done.clear()
+            self.undone.clear()
+
+    def keep(self, step: Step) -> None:
+        """Keep a step as the last done: the steps undone go, and the oldest beyond the limit."""
+        with self.lock:
+            self.done.append(step)
+            self.undone.clear()
+            del self.done[:-LIMIT]
+
+    # -- what is read ---------------------------------------------------------------------------
+
+    def tracked(self) -> list[Path]:
+        """Return each tracked file there now: the results, each item's and each sweep's."""
+        found = [self.root / RESULTS_FILENAME]
+        for kind in ITEM_KINDS:
+            found += sorted((self.root / FOLDERS[kind]).glob("*.yaml"))
+        found += sorted((self.root / SWEEPS_FOLDER).glob(f"*{_SWEEP_SUFFIX}"))
+        return [path for path in found if path.is_file()]
+
+    def snapshot(self) -> _Snapshot:
+        """Read every tracked file, the project file's keys and each holder's values."""
+        files = {path: path.read_bytes() for path in self.tracked()}
+        document = self.root / PROJECT_FILENAME
+        raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
+        keys = dict(raw) if isinstance(raw, dict) else {}
+        held = {name: dict(holder.held(self.root)) for name, holder in self.holders.items()}
+        return _Snapshot(files, keys, held)
+
+    def step_of(
+        self,
+        before: _Snapshot,
+        after: _Snapshot,
+        values: Mapping[str, object],
+        label: str | None,
+        topics: tuple[str, ...],
+    ) -> Step | None:
+        """Return what changed between two readings as a step, or None where no edit did."""
+        files = {
+            path: (before.files.get(path), after.files.get(path))
+            for path in sorted({*before.files, *after.files})
+            if before.files.get(path) != after.files.get(path)
+        }
+        keys = {
+            key: (before.keys.get(key, _ABSENT), after.keys.get(key, _ABSENT))
+            for key in [*before.keys, *(k for k in after.keys if k not in before.keys)]
+            if key != "schema" and before.keys.get(key, _ABSENT) != after.keys.get(key, _ABSENT)
+        }
+        held: dict[str, dict[str, tuple[object | None, object | None]]] = {}
+        for name in [*before.held, *(n for n in after.held if n not in before.held)]:
+            was, now = before.held.get(name, {}), after.held.get(name, {})
+            changed = {
+                key: (was.get(key), now.get(key))
+                for key in [*was, *(k for k in now if k not in was)]
+                if was.get(key) != now.get(key)
+            }
+            if changed:
+                held[name] = changed
+        if not files and not held and all(key in WINDOW_KEYS for key in keys):
+            return None
+        named, item, path = self._named(files, held, values)
+        return Step(label or named, item, path, files, keys, held, topics)
+
+    # -- what a step is called ------------------------------------------------------------------
+
+    def item_of(self, path: Path) -> str | None:
+        """Return the item a tracked file is, ``<kind>/<name>``; a sweep's is its study."""
+        if path.name.endswith(_SWEEP_SUFFIX) and path.parent == self.root / SWEEPS_FOLDER:
+            return f"study/{path.name.removesuffix(_SWEEP_SUFFIX)}"
+        for kind in ITEM_KINDS:
+            if path.parent == self.root / FOLDERS[kind] and path.suffix == ".yaml":
+                return f"{kind}/{path.stem}"
+        return None
+
+    def _named(
+        self,
+        files: Mapping[Path, tuple[bytes | None, bytes | None]],
+        held: Mapping[str, Mapping[str, object]],
+        values: Mapping[str, object],
+    ) -> tuple[str, str | None, str | None]:
+        given = values.get("item")
+        item = given if isinstance(given, str) and _is_item(given) else None
+        field_path = values.get("field")
+        if isinstance(field_path, str) and field_path in FIELDS and item is not None:
+            return f"{label_of(field_path)} of {_words(item)}", item, field_path
+        made = [self.item_of(path) for path, (was, now) in files.items() if was is None]
+        gone = [self.item_of(path) for path, (was, now) in files.items() if now is None]
+        made_items = [each for each in made if each is not None]
+        gone_items = [each for each in gone if each is not None]
+        if (
+            len(made_items) == 1
+            and len(gone_items) == 1
+            and made_items[0].partition("/")[0] == gone_items[0].partition("/")[0]
+        ):
+            new, old = made_items[0], gone_items[0]
+            return f"Rename of {_words(old)} to {new.partition('/')[2]}", new, None
+        if made_items:
+            first = made_items[0]
+            return f"New {_and([_words(each) for each in made_items])}", item or first, None
+        if gone_items:
+            return f"Deletion of {_and([_words(each) for each in gone_items])}", item, None
+        changed = list(dict.fromkeys(self.item_of(path) for path in files))
+        if changed:
+            words = [_words(each) if each is not None else "the results" for each in changed]
+            single = [each for each in changed if each is not None]
+            return (
+                f"Change of {_and(words)}",
+                item or (single[0] if len(single) == 1 else None),
+                None,
+            )
+        for name, keyed in held.items():
+            holder = self.holders.get(name)
+            if holder is None or not keyed:
+                continue
+            model = next(iter(keyed)).partition(":")[0]
+            reference = f"{holder.kind}/{model}"
+            return f"{holder.title} of {_words(reference)}", item or reference, None
+        return "Change of the project", item, None
+
+    # -- undo and redo --------------------------------------------------------------------------
+
+    def undo(self, opened: Opened, context: Context | None = None) -> Step | None:
+        """Set the last step done back, and answer it; None where no step is done.
+
+        Raises
+        ------
+        InvalidValueError
+            If a file or key of the step changed outside the history, which empties it, or the
+            undo would remove a model whose build has not ended, which keeps it.
+        """
+        with self.lock:
+            if not self.done:
+                return None
+            step = self.done[-1]
+            self._apply(opened, step, back=True)
+            self.done.pop()
+            self.undone.append(step)
+            self._said(opened, context, step, "undid")
+            return step
+
+    def redo(self, opened: Opened, context: Context | None = None) -> Step | None:
+        """Set the last step undone forward again, and answer it; None where none is undone.
+
+        Raises
+        ------
+        InvalidValueError
+            As :meth:`undo` does.
+        """
+        with self.lock:
+            if not self.undone:
+                return None
+            step = self.undone[-1]
+            self._apply(opened, step, back=False)
+            self.undone.pop()
+            self.done.append(step)
+            self._said(opened, context, step, "redid")
+            return step
+
+    def _said(self, opened: Opened, context: Context | None, step: Step, verb: str) -> None:
+        self.turns += 1
+        opened.queues_for(self.root).say(f"{verb} {step.label[:1].lower()}{step.label[1:]}")
+        if context is not None:
+            for topic in (*step.topics, TOPIC, "frame:log"):
+                context.changed(topic)
+
+    def _apply(self, opened: Opened, step: Step, *, back: bool) -> None:
+        # ``back`` sets each value to the one before the step, else to the one after it.
+        keys = self._keys()
+        self._check(step, keys, back=back)
+        removed = [
+            item
+            for path, pair in step.files.items()
+            if _wanted(pair, back) is None and (item := self.item_of(path)) is not None
+        ]
+        queue = opened.queues_for(self.root)
+        with LOCK:
+            busy = [
+                entry.item for entry in queue.entries if entry.item in removed and not entry.ended
+            ]
+        if busy:
+            raise InvalidValueError(
+                f"{str(busy[0]).partition('/')[2]} is being built. Wait for the build to end, or "
+                f"cancel it, before you {'undo' if back else 'redo'} this."
+            )
+        for path, pair in step.files.items():
+            target = _wanted(pair, back)
+            if isinstance(target, bytes):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                atomic_write_bytes(path, target)
+            else:
+                path.unlink(missing_ok=True)
+        if step.keys:
+            for key, key_pair in step.keys.items():
+                # A window key the user moved on since is left as it is.
+                if key in WINDOW_KEYS and keys.get(key, _ABSENT) != _wanted(key_pair, not back):
+                    continue
+                value = _wanted(key_pair, back)
+                if value is _ABSENT:
+                    keys.pop(key, None)
+                else:
+                    keys[key] = value
+            write_project(self.root, ProjectFile.model_validate(keys))
+        project = opened.project
+        if project is not None and project.root == self.root:
+            project.reload()
+            for item in removed:
+                project.window.close_item(item)
+        self._forget(queue, step, removed, back=back)
+        for name, keyed in step.held.items():
+            holder = self.holders.get(name)
+            if holder is not None:
+                holder.hold(self.root, {key: _wanted(pair, back) for key, pair in keyed.items()})
+
+    def _keys(self) -> dict[str, object]:
+        document = self.root / PROJECT_FILENAME
+        raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
+        return dict(raw) if isinstance(raw, dict) else {}
+
+    def _check(self, step: Step, keys: Mapping[str, object], *, back: bool) -> None:
+        # What the history last left of the step must still be there.
+        verb = "undone" if back else "redone"
+        for path, pair in step.files.items():
+            now = path.read_bytes() if path.is_file() else None
+            if now != _wanted(pair, not back):
+                self.clear()
+                raise InvalidValueError(
+                    f"{path.relative_to(self.root).as_posix()} was changed outside the workbench "
+                    f"since this edit, so it is not {verb}. The history is cleared."
+                )
+        for key, key_pair in step.keys.items():
+            if key not in WINDOW_KEYS and keys.get(key, _ABSENT) != _wanted(key_pair, not back):
+                self.clear()
+                raise InvalidValueError(
+                    f"The project file's {key} was changed outside the workbench since this "
+                    f"edit, so it is not {verb}. The history is cleared."
+                )
+
+    def _forget(self, queue: Queue, step: Step, removed: list[str], *, back: bool) -> None:
+        # What the server holds of a model whose file went goes, a failed build's Retry with it;
+        # a model whose file changed has its refusal forgotten, as a value's change does.
+        for item in removed:
+            kind, name = split_reference(item)
+            if kind in MODEL_KINDS:
+                move_held(self.root, kind, name, None)
+            with LOCK:
+                for entry in queue.entries:
+                    if entry.item == item:
+                        entry.again = None
+        for path, pair in step.files.items():
+            changed = self.item_of(path)
+            if _wanted(pair, back) is not None and changed is not None:
+                kind, name = split_reference(changed)
+                if kind in MODEL_KINDS:
+                    dismiss_held(self.root, kind, name)
+
+
+def _wanted[T](pair: tuple[T, T], back: bool) -> T:
+    # The value a step sets: the one before it going back, else the one after it.
+    return pair[0] if back else pair[1]
+
+
+def _is_item(reference: str) -> bool:
+    kind, _, name = reference.partition("/")
+    return kind in ITEM_KINDS and bool(name)
+
+
+def _words(item: str) -> str:
+    kind, _, name = item.partition("/")
+    noun = kind if kind in ("study", "comparison") else f"{kind} model"
+    return f"{noun} {name}"
+
+
+def _and(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"

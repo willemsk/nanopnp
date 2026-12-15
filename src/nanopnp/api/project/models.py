@@ -7,7 +7,6 @@ from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 from typing import Any, Literal
-from urllib.parse import parse_qsl
 
 import yaml
 
@@ -22,6 +21,7 @@ from nanopnp.api.project.folder import (
     _linked,
     _text,
 )
+from nanopnp.api.project.window import without_views
 from nanopnp.io import case as schema
 from nanopnp.io.case import SCHEMA, CaseValidationError, FieldValue
 from nanopnp.io.case_paths import UnknownCasePathError, field_at, schema_default
@@ -38,13 +38,7 @@ from nanopnp.io.models import (
     owner_of,
     read_model_file,
 )
-from nanopnp.io.project import (
-    SWEEPS_FOLDER,
-    DockSplit,
-    DockTabs,
-    Workspace,
-    item_reference,
-)
+from nanopnp.io.project import SWEEPS_FOLDER, item_reference
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.io.switches import SWITCHES
 from nanopnp.materials.corrections import load_corrections
@@ -346,7 +340,7 @@ class ProjectModels:
         file.open[:] = [after if entry == before else entry for entry in file.open]
         if file.current == before:
             file.current = after
-        file.workspace = _without_views(file.workspace, before)
+        file.workspace = without_views(file.workspace, before)
         folder.write()
         source.unlink()
         return target
@@ -414,7 +408,7 @@ class ProjectModels:
         file.open[:] = [entry for entry in file.open if entry != reference]
         if file.current == reference:
             file.current = None
-        file.workspace = _without_views(file.workspace, reference)
+        file.workspace = without_views(file.workspace, reference)
         folder.write()
         folder.path(kind, name).unlink(missing_ok=True)
 
@@ -774,37 +768,6 @@ def _named(one: str, many: str, names: list[str]) -> str:
 
 def _and(words: list[str]) -> str:
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def _without_views(workspace: Workspace, item: str) -> Workspace:
-    # A view's id is `<kind>?<key>=<value>&...`, its subject's `item` the item it shows; an area
-    # or a suite left with no view goes too.
-    def shows(view: str) -> bool:
-        return dict(parse_qsl(view.partition("?")[2], keep_blank_values=True)).get("item") == item
-
-    def kept(node: DockTabs | DockSplit) -> DockTabs | DockSplit | None:
-        if isinstance(node, DockTabs):
-            tabs = [view for view in node.tabs if not shows(view)]
-            if not tabs:
-                return None
-            # The tab shown stays shown; else the one that took its place.
-            before = sum(1 for view in node.tabs[: node.current] if not shows(view))
-            return DockTabs(tabs=tabs, current=min(before, len(tabs) - 1))
-        left = [
-            (found, size)
-            for child, size in zip(node.children, node.sizes, strict=True)
-            if (found := kept(child)) is not None
-        ]
-        if not left:
-            return None
-        return DockSplit(
-            split=node.split,
-            children=[child for child, _ in left],
-            sizes=[size for _, size in left],
-        )
-
-    dock = {suite: found for suite, area in workspace.dock.items() if (found := kept(area))}
-    return workspace.model_copy(update={"dock": dock})
 
 
 def _exposes(entry: object, path: str) -> bool:
