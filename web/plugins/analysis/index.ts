@@ -188,6 +188,15 @@ const plugin: Plugin = {
     const quietly = (): void => void reread().catch(() => undefined);
     for (const topic of [...TOPICS, "frame:project"]) workbench.server.on(topic, quietly);
     quietly();
+    // A group a write made and selected at once, as *Turn it in 3D* does, is asked for its views before the tree's
+    // read names it, and so before its drawing is known: its views open once the read names it, where it is still
+    // selected.
+    const openOnceNamed = async (item: string): Promise<void> => {
+      remember(await workbench.server.read<ReadTree>("tree"));
+      if (named.has(item) && workbench.state.selection() === item) {
+        await workbench.commands.execute("app:show-tool", { item, tool: `${NAME}:group` });
+      }
+    };
     const listed = await workbench.server.read<Listed[]>("tools");
     for (const tool of listed) {
       const noun = tool.id.slice(NAME.length + 1);
@@ -198,7 +207,13 @@ const plugin: Plugin = {
         paths: tool.paths,
         topics: tool.topics,
         served: { read: `${NAME}/pane`, write: `${NAME}/set` },
-        views: (item) => views(noun, item),
+        views: (item) => {
+          if (noun === "group" && item !== null && !named.has(item)) {
+            void openOnceNamed(item).catch(() => undefined);
+            return [];
+          }
+          return views(noun, item);
+        },
       });
     }
   },
