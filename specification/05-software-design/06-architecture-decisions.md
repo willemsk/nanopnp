@@ -98,8 +98,9 @@ wheel lacks them, and the documented install of the
 workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
 where Node has built it, and without its built files `nanopnp gui` SHALL say that the front end is not
 built and name the command that builds it, `uv run just web` (RUL-P8.3-3; WP8.03). The server's self-test, `nanopnp gui --selftest`, SHALL exercise once each, failing
-naming the payload: NGSolve and Netgen meshing a square, and a server child serving the shipped
-renderer, compared by its bytes; MDAnalysis and gemmi reading a structure, scikit-image's contour
+naming the payload: NGSolve and Netgen meshing a square, and a server child serving the built
+workbench's files, compared by their bytes with the installed ones, a front end not built failing
+naming `uv run just web`; MDAnalysis and gemmi reading a structure, scikit-image's contour
 extraction and Shapely's polygon checks through GEOS, and Gmsh where its extra is installed; PDB2PQR
 and PROPKA protonating a nine-residue peptide at two pH values, whose two net charges it requires, so
 that PROPKA's parameter file out of reach fails naming PROPKA. An extension that imports and then

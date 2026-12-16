@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from gui_server import require_front_end
 from test_structure_axis import _tilted_ring_pdb
 
 from nanopnp import Case, Session
@@ -315,11 +316,12 @@ GUI_ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.
 def test_ver78_nanopnp_gui_opens_or_creates_a_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    require_front_end()
     monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
     folder = tmp_path / "fresh"
     folder.mkdir()
     process = subprocess.Popen(
-        [sys.executable, *GUI_ENTRY, "--no-browser", "--classic", str(folder)],
+        [sys.executable, *GUI_ENTRY, "--no-browser", str(folder)],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

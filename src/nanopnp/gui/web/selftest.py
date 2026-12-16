@@ -1,4 +1,4 @@
-"""The installation's self-test: each compiled payload exercised once, and the server's renderer."""
+"""The installation's self-test: each compiled payload exercised once, and the built workbench."""
 
 from __future__ import annotations
 
@@ -18,9 +18,15 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import EXIT_CASE, ComputedValueError, NanopnpError, listed
+from nanopnp.core.errors import (
+    EXIT_CASE,
+    ComputedValueError,
+    MissingFileError,
+    NanopnpError,
+    listed,
+)
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
-from nanopnp.gui.render import RENDERER_DIRECTORY, RENDERER_URL, host_page
+from nanopnp.gui.workbench.app import STATIC, require_built
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Callable, Collection
@@ -31,6 +37,8 @@ __all__ = [
     "PAYLOADS",
     "SERVER_MODULE",
     "SERVER_TIMEOUT_S",
+    "WORKBENCH",
+    "WORKBENCH_FILES",
     "PayloadError",
     "exercise_payloads",
     "notice_line",
@@ -39,7 +47,7 @@ __all__ = [
 PAYLOADS: tuple[str, ...] = (
     "ngsolve",
     "netgen",
-    "ngsolve.webgui",
+    "workbench",
     "MDAnalysis",
     "gemmi",
     "skimage.measure",
@@ -49,8 +57,14 @@ PAYLOADS: tuple[str, ...] = (
     "propka",
 )
 
+WORKBENCH = "workbench"
+"""The payload that is the built front end, served by a server child, rather than a module."""
+
+WORKBENCH_FILES: tuple[str, ...] = ("plugins/views/index.js", "plugins/views/molstar/molstar.js")
+"""The built files the server child must serve unchanged, relative to the built front end."""
+
 SERVER_MODULE = "nanopnp.gui.web.server"
-"""The module the self-test starts as a child, to ask it for the shipped renderer."""
+"""The module the self-test starts as a child, to ask it for the built workbench's files."""
 
 SERVER_TIMEOUT_S = 60.0
 """How long the server child has to print its ready line."""
@@ -245,17 +259,13 @@ def _exercise_mesh() -> str:
         # Before NGSolve, which imports Netgen itself: a broken Netgen is Netgen's failure.
         raise PayloadError("netgen", error) from error
     import ngsolve
-    from ngsolve.webgui import Draw
 
     mesh = ngsolve.Mesh(unit_square.GenerateMesh(maxh=0.3))
     if mesh.ne == 0:
         raise ComputedValueError("meshed the unit square into no triangles")
-    data = Draw(mesh, show=False).GetData()
-    if not data:
-        raise ComputedValueError("the renderer's scene of the unit square holds no data")
     return (
         f"NGSolve {ngsolve.__version__} with Netgen {netgen.version.__version__}: meshed the "
-        f"unit square into {mesh.ne} triangles and drew its scene"
+        f"unit square into {mesh.ne} triangles"
     )
 
 
@@ -294,8 +304,13 @@ def _ready_address(child: subprocess.Popen[str]) -> str:
     )
 
 
-def _exercise_renderer(expected: Path) -> str:
-    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--classic", "--state", "empty"]
+def _exercise_workbench(static: Path) -> str:
+    try:
+        require_built(static)
+    except MissingFileError as error:
+        raise PayloadError(WORKBENCH, error) from error
+    command = [sys.executable, "-m", SERVER_MODULE, "--no-browser", "--state", "empty"]
+    served: dict[str, bytes] = {}
     with subprocess.Popen(
         command,
         stdin=subprocess.PIPE,
@@ -309,7 +324,7 @@ def _exercise_renderer(expected: Path) -> str:
             except RuntimeError as error:
                 raise PayloadError(SERVER_MODULE, error) from error
             root, _, token = address.partition("/?token=")
-            # The first answer sets the launch cookie, which the renderer's request then carries.
+            # The first answer sets the launch cookie, which each later request then carries.
             # No proxy: one set in the environment would be asked for the child's loopback port.
             opener = urllib.request.build_opener(
                 urllib.request.ProxyHandler({}),
@@ -318,8 +333,9 @@ def _exercise_renderer(expected: Path) -> str:
             with opener.open(f"{root}/api/health?token={token}", timeout=30) as answer:
                 if answer.status != 200:
                     raise ComputedValueError(f"the server's health answered {answer.status}")
-            with opener.open(f"{root}{RENDERER_URL}", timeout=30) as answer:
-                served = answer.read()
+            for name in WORKBENCH_FILES:
+                with opener.open(f"{root}/{name}", timeout=30) as answer:
+                    served[name] = answer.read()
         finally:
             assert child.stdin is not None
             child.stdin.close()
@@ -328,18 +344,22 @@ def _exercise_renderer(expected: Path) -> str:
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()
-    if served != expected.read_bytes():
-        raise ComputedValueError(
-            f"the server serves {RENDERER_URL} as {len(served)} bytes that are not the shipped "
-            f"renderer {expected}"
-        )
-    if RENDERER_URL not in host_page("/scene", RENDERER_URL, "self-test"):
-        raise ComputedValueError(f"a field's page does not load the renderer from {RENDERER_URL}")
-    return f"ngsolve.webgui: a server child served the shipped renderer, {len(served)} bytes"
+    for name, content in served.items():
+        expected = static / name
+        if not expected.is_file() or content != expected.read_bytes():
+            raise ComputedValueError(
+                f"the server serves /{name} as {len(content)} bytes that are not the built file "
+                f"{expected}"
+            )
+    size = sum(len(content) for content in served.values())
+    return (
+        f"workbench: a server child served the built front end's views and Mol* unchanged, "
+        f"{size} bytes"
+    )
 
 
 def exercise_payloads(
-    only: Collection[str] | None = None, *, renderer: Path | None = None
+    only: Collection[str] | None = None, *, static: Path = STATIC
 ) -> dict[str, str]:
     """Exercise each payload once; return one line per payload.
 
@@ -347,17 +367,16 @@ def exercise_payloads(
     ----------
     only
         Payload names to exercise; all of them by default.
-    renderer
-        The file the served renderer must equal; the shipped one by default.
+    static
+        The built front end whose files the served ones must equal; the installed one by default.
     """
-    expected = renderer if renderer is not None else RENDERER_DIRECTORY / "webgui.js"
     report: dict[str, str] = {}
     with tempfile.TemporaryDirectory(prefix="nanopnp-selftest-") as scratch:
         structure = Path(scratch) / "three-atoms.pdb"
         structure.write_text(_THREE_ATOMS, encoding="utf-8")
         exercises: tuple[tuple[str, Callable[[], str]], ...] = (
             ("ngsolve", _exercise_mesh),
-            ("ngsolve.webgui", lambda: _exercise_renderer(expected)),
+            (WORKBENCH, lambda: _exercise_workbench(static)),
             ("MDAnalysis", lambda: _exercise_mdanalysis(structure)),
             ("gemmi", lambda: _exercise_gemmi(structure)),
             ("skimage.measure", _exercise_skimage),

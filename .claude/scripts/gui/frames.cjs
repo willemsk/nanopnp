@@ -21,7 +21,7 @@
 // the nearest-rank 95th percentile (redraw.cjs). The route chosen is the one passing C1 and C2 with
 // the lowest C2 median; `chosen` names it, or null.
 //
-// The browser: Playwright's Chromium with BROWSER_ARGS (tests/tier1/test_gui_screens.py), or the
+// The browser: Playwright's Chromium with BROWSER_ARGS (tests/tier1/gui_server.py), or the
 // executable NANOPNP_CHROMIUM names with the flags NANOPNP_CHROMIUM_ARGS lists, space-separated, in
 // their place. Viewport 1440 x 900. Exits 0 once measured, whether or not a line is met; 1 if a page
 // never readies.

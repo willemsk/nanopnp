@@ -409,7 +409,7 @@ that every screen keeps:
 
 Mol* is served as its unmodified standalone bundle, `molstar.js` and `molstar.css`, from separate files
 (`assets/molstar/NOTICE.md`); the server's contract is ADR-004's NOTE (the desktop wrapper), kept by
-`tests/tier1/test_gui_screens.py::test_ver78_the_server_keeps_its_contract`.
+`tests/tier1/test_gui_server.py::test_ver78_the_server_keeps_its_contract`.
 
 ### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/tier1/test_gui_screens.py::test_ver78_a_rebound_shortcut_runs_its_command_and_the_old_chord_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}
 

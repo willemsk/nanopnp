@@ -10,9 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from test_gui_screens import CLI, _start, _stop
-
-from nanopnp.gui.workbench.app import STATIC, built
+from gui_server import CLI, _start, _stop, require_front_end
 
 FIXTURE_PACKAGE = "nanopnp-fixture-plugin"
 FIXTURE_SOURCE = """
@@ -38,15 +36,6 @@ def register(registrar):
         writes={"touch": touch},
     )
 """
-
-
-def require_front_end() -> None:
-    if built():
-        return
-    message = f"the front end is not built ({STATIC / 'index.html'}): run `uv run just web`"
-    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
-        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
-    pytest.skip(message)
 
 
 @pytest.fixture(scope="module")
