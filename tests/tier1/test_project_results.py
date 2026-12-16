@@ -37,6 +37,7 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.variables import Variable
+from nanopnp.post import export
 from nanopnp.post.fields import FIELDS_FILENAME
 
 
@@ -486,7 +487,9 @@ def test_ver112_e_a_moved_project_reads_its_runs_fields_from_its_own_store(
 
 
 @pytest.fixture
-def copied_in(tmp_path: Path, cylindrical_pore_case: Path) -> tuple[Path, Path, Path]:
+def copied_in(
+    tmp_path: Path, cylindrical_pore_case: Path, monkeypatch: pytest.MonkeyPatch
+) -> tuple[Path, Path, Path]:
     # A project whose mesh is copied into it, exported with its store, then moved: the copy and
     # the moved project each stand where no run of theirs was solved, the original gone.
     project = Project.create(tmp_path / "built")
@@ -496,6 +499,9 @@ def copied_in(tmp_path: Path, cylindrical_pore_case: Path) -> tuple[Path, Path, 
     (run / FIELDS_FILENAME).unlink(missing_ok=True)
     exported = project.export(tmp_path / "exported", store=True)
     moved = Path(shutil.move(project.root, tmp_path / "moved"))
+    # Fields restored from the same solve, by another test or this one's run, are kept in memory
+    # by the solve's hash and would be read without the mesh.
+    monkeypatch.setattr(export, "_RESTORED_FIELDS", {})
     return moved, exported, relative
 
 
