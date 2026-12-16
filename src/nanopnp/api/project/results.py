@@ -596,7 +596,7 @@ class ProjectResults:
         if isinstance(node, SweepNode):
             sweep = root / node.sweep
             return tuple(
-                sweep / member.directory
+                self._runs.member(sweep, member.directory)
                 for member in read_members(sweep)
                 if member.directory is not None
             )

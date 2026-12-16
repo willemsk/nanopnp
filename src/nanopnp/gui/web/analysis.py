@@ -221,12 +221,12 @@ class AnalysisModel:
             for member in members:
                 if member.directory is None:
                     continue
-                directory = Path(member.directory)
+                directory = self.project.runs.member(sweep, member.directory)
                 quantities = member.quantities or {}
                 bias = _number(quantities.get("bias_V"))
                 found.append(
                     RunChoice(
-                        directory if directory.is_absolute() else sweep / directory,
+                        directory,
                         study,
                         f"Sweep {sweep.name}, point {member.index + 1}, {_bias_text(bias)}",
                         bias,

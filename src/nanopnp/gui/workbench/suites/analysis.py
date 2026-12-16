@@ -269,7 +269,7 @@ class AnalysisSide:
             for run in project.runs.newest_first(study):
                 found.append(_Run(run, study, _run_words(study, run)))
             for sweep in project.runs.sweeps(study):
-                found += _points(study, sweep)
+                found += _points(project, study, sweep)
         _told_apart(found)
         return found
 
@@ -497,7 +497,7 @@ class AnalysisSide:
                         _sweep_words(study, sweep),
                         "sweep",
                         actions=_sweep_actions(),
-                        nodes=[self._run_node(project, p) for p in _points(study, sweep)],
+                        nodes=[self._run_node(project, p) for p in _points(project, study, sweep)],
                     )
                 )
             if held:
@@ -560,7 +560,8 @@ class AnalysisSide:
                 mark, word, count = _deviation_mark(project, read[0])
         elif isinstance(node, SweepNode):
             actions += _sweep_actions()
-            members = {run.folder.resolve() for run in _points("", project.root / node.sweep)}
+            points = _points(project, "", project.root / node.sweep)
+            members = {run.folder.resolve() for run in points}
             children = [
                 self._run_node(project, run)
                 for run in runs
@@ -866,7 +867,7 @@ class AnalysisSide:
         node = next((each for each in results.data if each.id == group.data), None)
         if isinstance(node, SweepNode):
             folder = project.root / node.sweep
-            points = _points(_sweep_study(project, folder), folder)
+            points = _points(project, _sweep_study(project, folder), folder)
             if points:
                 found.append(
                     scenes.chooser(
@@ -981,7 +982,9 @@ class AnalysisSide:
                             tuple(
                                 None
                                 if member.directory is None
-                                else _relative(project, folder / member.directory)
+                                else _relative(
+                                    project, project.runs.member(folder, member.directory)
+                                )
                                 for member in members
                             ),
                         )
@@ -2099,7 +2102,7 @@ class AnalysisSide:
         if not isinstance(node, SweepNode):
             return []
         folder = project.root / node.sweep
-        points = _points(_sweep_study(project, folder), folder)
+        points = _points(project, _sweep_study(project, folder), folder)
         if not points:
             return []
         return [
@@ -2397,7 +2400,7 @@ def _along(cut: Cut) -> str:
     return f"along r at z = {cut.at_nm:.4g} nm"
 
 
-def _points(study: str, sweep: Path) -> list[_Run]:
+def _points(project: Project, study: str, sweep: Path) -> list[_Run]:
     try:
         members = read_members(sweep)
     except SweepCollectionError:
@@ -2407,8 +2410,7 @@ def _points(study: str, sweep: Path) -> list[_Run]:
         if member.directory is None:
             continue
         values = ", ".join(_assigned(path, value) for path, value in member.assignments.items())
-        directory = Path(member.directory)
-        folder = directory if directory.is_absolute() else sweep / directory
+        folder = project.runs.member(sweep, member.directory)
         found.append(
             _Run(folder, study, f"{study}, {values or f'point {member.index + 1}'}", point=True)
         )

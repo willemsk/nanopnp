@@ -9,7 +9,7 @@ import shutil
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import yaml
 
@@ -18,7 +18,7 @@ from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.core.errors import NanopnpError
-from nanopnp.core.hashing import file_hash
+from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats, file_hash
 from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import moved_inputs, rewrite_inputs
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
@@ -36,7 +36,9 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import RUN_RECORD_FILENAME, RunRecord, read_record, write_record
-from nanopnp.io.store import LOCKS, Store
+from nanopnp.io.store import LOCKS, Store, atomic_write_bytes
+from nanopnp.sweep.collect import DATASET_FILENAME
+from nanopnp.sweep.run import MEMBERS_DIRNAME, member_from_row
 
 __all__ = ["export", "import_case"]
 
@@ -270,6 +272,7 @@ def _write_export(
     sweeps = root / SWEEPS_FOLDER
     if sweeps.is_dir():
         shutil.copytree(sweeps, partial / SWEEPS_FOLDER)
+        _moved_sweeps(root, partial, target)
     if held:
         shutil.copytree(
             root / STORE_FOLDER,
@@ -378,6 +381,42 @@ def _moved_case(root: Path, run: Path, place: Path, partial: Path, target: Path)
     if isinstance(body, dict) and moved_inputs(body, root.resolve(), target, where=partial):
         text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
         dataclasses.replace(manifest, case_text=text).write(place)
+
+
+def _moved_sweeps(root: Path, copied: Path, target: Path) -> None:
+    # Each member's run folder named at its place in the copy, in its member record and in its
+    # sweep's dataset alike; a folder outside the project, or a run the copy left out, is kept.
+    base = root.resolve()
+
+    def moved(directory: Canonicalisable) -> Canonicalisable:
+        if not isinstance(directory, str) or not Path(directory).is_absolute():
+            return directory
+        try:
+            place = Path(directory).resolve().relative_to(base)
+        except ValueError:
+            return directory
+        if not (copied / place / RUN_RECORD_FILENAME).is_file():
+            return directory
+        return str(target / place)
+
+    for sweep in sorted(p for p in (copied / SWEEPS_FOLDER).iterdir() if p.is_dir()):
+        for path in sorted((sweep / MEMBERS_DIRNAME).glob("*.json")):
+            raw = decode_floats(json.loads(path.read_bytes()))
+            if not isinstance(raw, dict):
+                continue
+            member = member_from_row(raw)
+            named = moved(member.directory)
+            if named != member.directory:
+                dataclasses.replace(member, directory=cast("str", named)).write(path.parent)
+        dataset = sweep / DATASET_FILENAME
+        if dataset.is_file():
+            document = decode_floats(json.loads(dataset.read_bytes()))
+            rows = document.get("rows") if isinstance(document, dict) else None
+            if isinstance(rows, list):
+                for row in rows:
+                    if isinstance(row, dict) and "directory" in row:
+                        row["directory"] = moved(row["directory"])
+                atomic_write_bytes(dataset, canonical(document) + b"\n")
 
 
 def _take(places: dict[str, Path], place: str, source: Path) -> None:
