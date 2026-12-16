@@ -179,7 +179,9 @@ def _form_fields(page: Page, tool: str) -> list[str]:
 
 
 def _number(page: Page, tool: str, path: str) -> float:
-    return float(page.locator(f"{field(tool, path)} input").input_value())
+    return float(
+        page.locator(f"{field(tool, path)} input").input_value().replace("\N{MINUS SIGN}", "-")
+    )
 
 
 @pytest.mark.parametrize("state_name", ["charged_tube", "uncharged", "refused"])
@@ -342,7 +344,8 @@ def test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_
         "the stepped thickness written",
     )
     page.wait_for_function(
-        "([selector, value]) => Number(document.querySelector(selector)?.value) === value",
+        "([selector, value]) => Number((document.querySelector(selector)?.value ?? '')"
+        ".replace(/\\u2212/g, '-')) === value",
         arg=[f"{field('region', THICKNESS)} input", stepped],
         timeout=WRITTEN_WAIT_MS,
     )
@@ -370,7 +373,8 @@ def test_ver105_d_a_grip_stepped_by_keys_and_one_dragged_write_their_values_and_
     )
     dragged = float(str(shown.value(RESERVOIR)))
     page.wait_for_function(
-        "([selector, value]) => Number(document.querySelector(selector)?.value) === value",
+        "([selector, value]) => Number((document.querySelector(selector)?.value ?? '')"
+        ".replace(/\\u2212/g, '-')) === value",
         arg=[f"{field('region', RESERVOIR)} input", dragged],
         timeout=WRITTEN_WAIT_MS,
     )

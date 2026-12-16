@@ -42,6 +42,7 @@ from nanopnp.gui.web.molview import (
     wedge_planes,
 )
 from nanopnp.gui.web.molview import scene as molecule_scene
+from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.plane import (
     DRAWING_DEPLOYED,
     IMAGES,
@@ -411,16 +412,6 @@ MOVED_TITLES = {"out": "Into the water", "in": "Into the protein"}
 """The two ways an edit moves a residue's atoms across the outline."""
 
 _SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
-
-
-def science(value: float, figures: int = 3) -> str:
-    """Return a number as a mantissa times a power of ten, its minus signs U+2212."""
-    if value == 0:
-        return "0"
-    mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
-    power = f"10{str(int(exponent)).translate(_SUPERSCRIPT)}"
-    text = power if float(mantissa) == 1.0 else f"{mantissa}\u2009\u00d7\u200910" + power[2:]
-    return text.replace("-", "\u2212")
 
 
 def power(value: float) -> int:

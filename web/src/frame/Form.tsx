@@ -253,11 +253,12 @@ function symbolsKept(title: string): ReactNode {
   );
 }
 
-/** A number as its box shows it: empty where unset, never 0, and to `digits` decimals at most where given. */
+/** A number as its box shows it: empty where unset, never 0, to `digits` decimals at most where given, and its minus
+ * U+2212, as the workbench writes every number. */
 function shownNumber(value: FieldSpec["value"], digits: number | undefined): string {
   if (value === null || value === "") return "";
-  if (typeof value !== "number" || digits === undefined) return String(value);
-  return String(Number(value.toFixed(digits)));
+  if (typeof value !== "number") return String(value);
+  return String(digits === undefined ? value : Number(value.toFixed(digits))).replace(/-/g, "\u2212");
 }
 
 function Control({
@@ -353,6 +354,7 @@ function Control({
 // `1e-6` or `100 mM`, for the library to read in the field's unit, and an emptied number as null, which removes it.
 // The text last committed is kept, so leaving the box after Enter writes nothing again; text typed back to the value
 // the box holds writes nothing, and a refusal of what was typed before no longer stands. Escape puts the value back.
+// A number's minus is shown U+2212 and sent as the hyphen-minus every reader of a number parses.
 function TypedControl({
   field,
   commit,
@@ -380,7 +382,8 @@ function TypedControl({
     if (typed === sent.current) return;
     sent.current = typed;
     if (typed === given) kept();
-    else commit(number && typed.trim() === "" ? null : typed);
+    else if (!number) commit(typed);
+    else commit(typed.trim() === "" ? null : typed.replace(/\u2212/g, "-"));
   };
   return (
     <TextField

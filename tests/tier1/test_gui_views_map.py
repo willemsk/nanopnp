@@ -697,7 +697,11 @@ TEXT_SPACING = (
     " word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }"
 )
 # The deployed charge's ends, the longest a bar holds: a sign, a number and a unit with a power.
-LONG_ENDS = {"high": "4.165e9", "low": "\N{MINUS SIGN}4.165e9"}
+LONG_ENDS = {
+    "high": "4.165\N{THIN SPACE}\N{MULTIPLICATION SIGN}\N{THIN SPACE}10\N{SUPERSCRIPT NINE}",
+    "low": "\N{MINUS SIGN}4.165\N{THIN SPACE}\N{MULTIPLICATION SIGN}\N{THIN SPACE}10"
+    "\N{SUPERSCRIPT NINE}",
+}
 BAR_ENDS = """([id, ends]) => {
   const map = document.querySelector(`[data-view-id='${CSS.escape(id)}']`);
   const column = map.querySelector('.np-map-column');

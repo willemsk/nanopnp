@@ -169,9 +169,18 @@ const nm = (value: number): string => `${hundredths(value).toFixed(2).replace("-
  * and the bar read alike; the end's value where the text reads as no number close to it.
  */
 function endShown(value: number, text: string): number {
-  const read = Number(text.replace(/\u2212/g, "-").replace(/[^0-9eE+\-.]/g, ""));
+  const read = shownValue(text);
   const near = Number.isFinite(read) && Math.abs(read - value) <= 1e-2 * Math.max(Math.abs(value), 1e-300);
   return near ? read : value;
+}
+const RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+/** A number as the workbench writes it, `−4.165 × 10⁹` or `10⁻³` with its power raised, or `2.5`; NaN where none. */
+function shownValue(text: string): number {
+  const plain = text.replace(/\u2212/g, "-");
+  const power = /(?:(-?[0-9.]+)\s*\u00d7\s*)?10(\u207b?)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)/.exec(plain);
+  if (power === null) return Number(plain.replace(/[^0-9eE+\-.]/g, ""));
+  const exponent = [...power[3]].map((digit) => RAISED.indexOf(digit)).join("");
+  return Number(`${power[1] ?? "1"}e${power[2] ? "-" : ""}${exponent}`);
 }
 export function parseColour(text: string): Colour {
   const value = text.trim();

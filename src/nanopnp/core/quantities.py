@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Literal
 
@@ -13,6 +14,7 @@ __all__ = [
     "Domain",
     "Quantity",
     "Unit",
+    "ion_label",
     "plain",
     "quantity",
     "shown",
@@ -145,6 +147,21 @@ FIELDS: tuple[Quantity, ...] = (
 
 _CONCENTRATION = ("c_", "_mol_m3")
 
+_RAISED = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+_CHARGE = re.compile(r"\d?[+-]+$")
+
+
+def ion_label(name: str) -> str:
+    """Return an ion's name with its trailing charge raised: ``Na⁺`` for ``Na+``, ``Ca²⁺``.
+
+    The charge is one digit at most and its signs, so ``SO42-`` reads ``SO4²⁻``; a name with no
+    trailing sign is returned as it is.
+    """
+    charge = _CHARGE.search(name)
+    if charge is None or charge.start() == 0:
+        return name
+    return name[: charge.start()] + charge.group(0).translate(_RAISED)
+
 
 def quantity(name: str) -> Quantity:
     """Return the quantity a key or an alias names.
@@ -159,6 +176,7 @@ def quantity(name: str) -> Quantity:
     prefix, suffix = _CONCENTRATION
     species = name.removeprefix(prefix).removesuffix(suffix)
     if name.startswith(prefix) and name.endswith(suffix) and species:
-        return Quantity(name, None, f"{species} concentration", None, "fluid", UNITS[suffix])
+        label = f"{ion_label(species)} concentration"
+        return Quantity(name, None, label, None, "fluid", UNITS[suffix])
     domain: Domain = next((field.domain for field in FIELDS if field.key == name), "run")
     return Quantity(name, None, name, None, domain, unit_of(name))

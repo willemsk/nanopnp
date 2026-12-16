@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import ComputedValueError, InvalidValueError, UnknownNameError
+from nanopnp.core.quantities import ion_label
 from nanopnp.core.stages import describe
 from nanopnp.density.map import PAYLOAD_NAME as DENSITY_PAYLOAD
 from nanopnp.density.map import DensityMap
@@ -1445,8 +1446,7 @@ def unit_text(units: str) -> str:
 
 def ion_text(name: str) -> str:
     """Return an ion's name with its charge raised, as Na⁺ for ``Na+``."""
-    base = name.rstrip("+-0123456789")
-    return base + name[len(base) :].translate(_SUPERSCRIPT) if base else name
+    return ion_label(name)
 
 
 def _curve_style(name: str, ions: list[str]) -> tuple[str, list[int]]:

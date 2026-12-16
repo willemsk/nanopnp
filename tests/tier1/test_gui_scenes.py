@@ -9,9 +9,11 @@ import pytest
 from test_analysis import FIRST, FIRST_FIELDS, _populated
 
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.quantities import DISPLAY
+from nanopnp.core.quantities import DISPLAY, ion_label
+from nanopnp.core.quantities import quantity as catalogued
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
+from nanopnp.gui.web.numbers import Style, science, shown
 from nanopnp.gui.web.plane import Plane
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import (
@@ -466,3 +468,46 @@ def test_scenes_a_revolutions_faces_are_parted_once_each_by_the_material_whose_e
         boundary = parts[BOUNDARY]
         assert (boundary["values"], boundary["opacity"]) == (None, 0.7)
         assert boundary["triangles"] == "shell.triangles"
+
+
+_THIN, _GAP = "\N{THIN SPACE}", "\N{NARROW NO-BREAK SPACE}"
+_TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "style", "expected"),
+    [
+        (-0.02, "volt", "prefixes", f"\N{MINUS SIGN}20{_GAP}mV"),
+        (-0.02, "volt", "powers", f"\N{MINUS SIGN}2{_TIMES}10⁻²{_GAP}V"),
+        (1.024e-16, "dimensionless", "prefixes", f"1.02{_TIMES}10⁻¹⁶"),
+        (1.024e-16, "dimensionless", "powers", f"1.02{_TIMES}10⁻¹⁶"),
+        (-4.2e-5, "dimensionless", "prefixes", f"\N{MINUS SIGN}4.2{_TIMES}10⁻⁵"),
+        (1e9, "dimensionless", "prefixes", "10⁹"),
+        (-3, "dimensionless", "prefixes", "\N{MINUS SIGN}3"),
+        (-0.5, "dimensionless", "prefixes", "\N{MINUS SIGN}0.5"),
+    ],
+)
+def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
+    value: float, unit: str, style: Style, expected: str
+) -> None:
+    # A hyphen-minus reads as a dash in the workbench's type, and 1.02e-16 as code: each says
+    # the number wrongly to the eye, in either style.
+    assert shown(value, unit, figures=3, style=style) == expected
+
+
+def test_a_conservation_leg_keeps_its_mantissas_figures() -> None:
+    # The legs of the charge's conservation read as they did before the number style moved.
+    assert science(1.2e-3) == f"1.20{_TIMES}10⁻³"
+    assert science(-2.5e-7, 1) == f"\N{MINUS SIGN}2{_TIMES}10⁻⁷"
+    assert science(0.0) == "0"
+
+
+@pytest.mark.parametrize(
+    ("species", "label"),
+    [("Na+", "Na⁺"), ("Cl-", "Cl⁻"), ("Ca2+", "Ca²⁺"), ("SO42-", "SO4²⁻"), ("H2O", "H2O")],
+)
+def test_a_concentration_is_labelled_with_its_ions_charge_raised(species: str, label: str) -> None:
+    # A charge written inline, Na+, reads as a sum; a digit of the formula raised would change
+    # the ion named.
+    assert ion_label(species) == label
+    assert catalogued(f"c_{species}_mol_m3").label == f"{label} concentration"

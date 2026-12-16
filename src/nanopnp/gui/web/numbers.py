@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping
 from typing import Literal
 
-__all__ = ["Style", "shown"]
+__all__ = ["MINUS", "Style", "science", "shown"]
 
 Style = Literal["prefixes", "powers"]
 
@@ -33,6 +33,30 @@ _CLOSE = frozenset({"°", "\u2032", "\u2033"})
 _PREFIXES = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G", 12: "T"}
 _PLAIN = (1e-3, 1e6)
 """A number without a unit is written out between these magnitudes, else with a power of ten."""
+MINUS = "\u2212"
+"""The minus sign a number is written with, as typeset text writes it."""
+_SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+_TIMES = "\u2009\u00d7\u2009"
+"""The multiplication sign between a mantissa and its power of ten, with thin spaces."""
+
+
+def _raised(mantissa: str, exponent: int) -> str:
+    # A mantissa of one is the power alone.
+    power = f"10{str(exponent).translate(_SUPERSCRIPT)}"
+    text = power if float(mantissa) == 1.0 else f"{mantissa}{_TIMES}{power}"
+    return text.replace("-", MINUS)
+
+
+def science(value: float, figures: int = 3) -> str:
+    """Return a number as a mantissa times a power of ten raised, its minus signs U+2212.
+
+    The mantissa keeps its trailing zeros, as 1.20 times ten to the minus three; a mantissa of
+    one is the power alone.
+    """
+    if value == 0:
+        return "0"
+    mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
+    return _raised(mantissa, int(exponent))
 
 
 def _figures(value: float, figures: int) -> str:
@@ -44,19 +68,23 @@ def _figures(value: float, figures: int) -> str:
 
 
 def _power(value: float, figures: int) -> str:
+    # As science writes it, the mantissa's trailing zeros stripped.
+    if value == 0:
+        return "0"
     mantissa, exponent = f"{value:.{figures - 1}e}".split("e")
     if "." in mantissa:
         mantissa = mantissa.rstrip("0").rstrip(".")
-    return f"{mantissa}e{int(exponent)}"
+    return _raised(mantissa, int(exponent))
 
 
 def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str:
     """Return ``value`` as the workbench shows it, its unit after it where it has one.
 
     ``unit`` is a field's unit as the case schema names it (``io.variables.field_unit``), or None
-    for a value that is not a number. A whole number and a value that is not a number are shown
-    as they are; None reads "not set". A mapping lists each key with its value, a list its values,
-    and an empty one reads "none".
+    for a value that is not a number. A number's minus is U+2212 and its power of ten is raised;
+    a whole number is shown with its minus so, and a value that is not a number as it is; None
+    reads "not set". A mapping lists each key with its value, a list its values, and an empty
+    one reads "none".
     """
     if value is None:
         return "not set"
@@ -84,7 +112,7 @@ def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str
         if power < max(_PREFIXES) and abs(float(text)) >= 1000:
             power += 3
             text = _figures(base / 10**power, figures)
-        return f"{text}{_GAP}{_PREFIXES[power]}{symbol}"
+        return f"{text.replace('-', MINUS)}{_GAP}{_PREFIXES[power]}{symbol}"
     symbol = _SYMBOL.get(unit, unit)
     if isinstance(value, int):
         text = str(value)
@@ -92,6 +120,7 @@ def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str
         text = _power(float(value), figures)
     else:
         text = _figures(float(value), figures)
+    text = text.replace("-", MINUS)
     if not symbol or symbol in _CLOSE:
         return f"{text}{symbol}"
     return f"{text}{_GAP}{symbol}"
