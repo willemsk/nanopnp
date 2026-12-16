@@ -1,7 +1,9 @@
-# WP8.13 hand-off, item 15's digest committed, out to publish
+# WP8.13 hand-off, item 15's digest published, out for marks
 
 - **Step:** Implement, item 15 (the digest, `/np-gui publish frame`, round 4). Steps 1 to 6 and 9 of
-  `.claude/skills/np-gui/publish.md` are done; steps 7 and 8 are the main session's `PUBLISH`. Next comes `MARKS`, then
+  `.claude/skills/np-gui/publish.md` are done, and the main session published the page (steps 7 and 8) at
+  https://claude.ai/artifact/9WWDD2ZEPtwqcyWNnhiUJN with the `db` capability, saved in
+  `/home/user/nanopnp/.git/wp8.13/gallery/frame/url`. The `MARKS` hand-back for round 4 is out; next comes
   `.claude/skills/np-gui/collect.md` step 2.
 - **Done:** `docs: WP8.13's digest, round 4 of the frame (WP8.13 item 15)`: `docs/design/frame/round-4/` holds
   `picks.json`, `digest.json` and the nine shots the cards show. The built page is in
@@ -19,11 +21,10 @@
   - The crops' `cut` notes (titles above `about-licence`, `modified-only` and `store-ask`; a control below
     `your-theme`) are only neighbours at the crop edge, so no region moved.
   - The frame's earlier rounds have no recorded URL and no round-3 page, so round 4 publishes as a new page
-    (`url: none`); the main session saves the new URL in `/home/user/nanopnp/.git/wp8.13/gallery/frame/url`.
+    (`url: none`).
 - **Open:** None.
 - **Next:**
-  1. With the URL and round the main session passes after publishing, hand back `MARKS` with `url:` that URL,
-     `topic: frame`, `round: 4` and `digest: docs/design/frame/round-4/digest.json` (`.claude/workflow/handbacks.md`).
-  2. With the author's round-4 rows, run `.claude/skills/np-gui/collect.md` from step 2.
-  3. Tick item 15 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md` and continue at
+  1. With the author's round-4 rows (passed as JSON in the prompt), run `.claude/skills/np-gui/collect.md` from step 2
+     against `docs/design/frame/round-4/digest.json`.
+  2. Tick item 15 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md` and continue at
      `.claude/skills/np-implement/finish.md`.
