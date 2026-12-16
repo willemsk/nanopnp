@@ -157,18 +157,18 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 5-1 | Keep the mirrored comparison, the close-up and the persisted tree | Holds in today's workbench | WP8.12 (WB-50, WB-53, WB-54 to WB-63) | open |
+| 5-1 | Keep the mirrored comparison, the close-up and the persisted tree | Holds in today's workbench | WP8.12 (WB-50, WB-53, WB-54 to WB-63): *Mirrored* first, each map opening on the pore's close-up (`pore_window`), the tree kept in `results.yaml` | fixed |
 | 5-2 | Wireframe B | A board for the round | WP8.12's design round (decision 10): marked prefer; layout B opens, tiles one command away (WB-113; RUL-8.12-4) | ruled |
-| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1; grouped by study, WB-115); the datasets WP8.24 | open |
-| 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12 | open |
-| 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12 | open |
+| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1; grouped by study, WB-115), fixed: a `global` group joins one sweep's points, a study's runs markers (VER-112 (g)); the datasets WP8.24 | open |
+| 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12: the defaults by the model's declared outputs (VER-112 (b)) | fixed |
+| 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12: `field_arrows`, `views:revolved` through 270° (VER-112 (c), (d), (j)) | fixed |
 | 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18) | open |
 | 5-7 | A log or symmetric-log colour scale | Partly: a matplotlib panel alone | WP8.21 | fixed |
-| 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12; WP8.24 | open |
+| 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12, fixed: a cut on either axis, its `line` group (VER-112 (f)); a cut between two points WP8.24 | open |
 | 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18) | open |
-| 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12 | open |
+| 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12: the scrubber in the strip and the form, on the group's or the sweep's joint range (VER-112 (g)) | fixed |
 | 5-11 | Sets of N runs overlaid; relative differences; a strip of the quantities' differences | Holds: absent | WP8.24 | open |
-| 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63); *Diff two runs* WP8.28 | open |
+| 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28 | open |
 | 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18) | open |
 | 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24 | open |
 | 5-15 | *Copy Python* | Holds: absent | WP8.25 | open |

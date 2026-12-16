@@ -3,8 +3,8 @@ id: REV-7.18-1
 title: A map's, a cut's and a plot's labels, and the Analysis suite's lists, keep the library's names of the fields
 area: interface
 severity: low
-status: deferred
-ruling: 'deferred by WP7.18''s plan (D7) to Phase 8''s rebuild of the results side; RUL-7.05-4 asks that every run, map and formula of a physics model carry its names, and WP7.18 delivers the formulas; RUL-P8.3-4: WP8.12, the tree of results'
+status: fixed
+ruling: 'deferred by WP7.18''s plan (D7) to Phase 8''s rebuild of the results side; RUL-7.05-4 asks that every run, map and formula of a physics model carry its names, and WP7.18 delivers the formulas; RUL-P8.3-4: WP8.12, the tree of results; fixed in WP8.12 (its D9; VER-112 (f))'
 ---
 
 # REV-7.18-1: A map's, a cut's and a plot's labels, and the Analysis suite's lists, keep the library's names of the fields
@@ -24,3 +24,9 @@ those names. RUL-7.05-4 has "every run, map and formula of that model" carry the
 RUL-7.18-2's first-run rule.
 
 **Placed** (RUL-P8.3-4, 6 December 2026): WP8.12, the tree of results.
+
+**Fixed** (WP8.12, 16 December 2026; its D9): the rebuilt workbench's Analysis titles a map and a cut by the
+name the run's `physics.names` gives the field, else by the catalogue's label
+(`post/fields.py:quantity_name`); over two runs, the first run's names, as RUL-7.18-2's first-run rule has it. A
+comparison still matches stored keys. VER-112 (f) checks both a map's and a cut's titles. Today's Analysis screen keeps
+the stored keys until WP8.13 removes it with the classic workbench.
