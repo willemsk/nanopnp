@@ -368,8 +368,8 @@ print(project.results.problems())
   project from opening. An entry following a study you have not run yet is not a problem: it shows
   no run until you run the study.
 
-The first time a project's results are read, any comparisons saved by the classic workbench's
-Comparison screen move into the file, each as a comparison entry and a map group with its runs,
+The first time a project's results are read, any comparisons saved by an earlier release's
+workbench move into the file, each as a comparison entry and a map group with its runs,
 quantity, view, colour map and range, and their files are removed. Opening a project moves nothing,
 and writing the file moves nothing either, so a file you build whole never drops a comparison waiting
 to move. The id `shown` belongs to the run Analysis shows, so a comparison saved as `shown` moves in

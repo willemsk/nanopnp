@@ -20,9 +20,9 @@ You can also install directly from the repository with `pip`:
 pip install "nanopnp @ git+https://github.com/willemsk/nanopnp"
 ```
 
-Note that installing directly from git does not compile the rebuilt workbench front end, so
-`nanopnp gui` will require `--classic` unless you build the front end from a local checkout (see
-[From a checkout](#from-a-checkout) below).
+Note that installing directly from git does not build the workbench's front end, so `nanopnp gui`
+stops with a message saying that the front end is not built. To use the workbench, install a release
+wheel or build the front end from a local checkout (see [From a checkout](#from-a-checkout) below).
 
 ### Optional extras
 
@@ -46,7 +46,7 @@ pip install "nanopnp[structure,gui] @ git+https://github.com/willemsk/nanopnp"
 
 ### From a checkout
 
-For development or to try the latest rebuilt workbench from source, clone the repository with its
+For development or to run the latest workbench from source, clone the repository with its
 full git history (so `hatch-vcs` can resolve the version tag) and install with
 [uv](https://docs.astral.sh/uv/):
 

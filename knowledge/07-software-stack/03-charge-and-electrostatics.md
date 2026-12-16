@@ -70,7 +70,7 @@ PDB2PQR ignores PROPKA's `chains` option (relevant for homo-oligomeric pores) bu
 warning — surface it rather than swallowing it.
 
 **Package facts, read from PyPI's metadata.** **[verified][^wp17-plan]** `pdb2pqr` is BSD-3 and a
-pure-Python wheel. 3.7.1 pins `docutils==0.17.1`, which NiceGUI 3 cannot take; 3.8.0 has no
+pure-Python wheel. 3.7.1 pins `docutils==0.17.1`, which NiceGUI 3, then the workbench's shell, could not take; 3.8.0 has no
 `docutils` requirement, and its `CHARMM.DAT` is byte-identical to 3.7.1's, so the radii of the
 stage-2 density map are unchanged **[verified][^rev175]**, 3 November 2026 (REV-175). `propka`
 3.5.1 is **LGPL-2.1** by its licence field and classifier, and is a pure-Python wheel. There is no

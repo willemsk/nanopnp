@@ -13,8 +13,8 @@ protein structures and run its full self-test):
 $ uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
 ```
 
-To try the rebuilt workbench currently under development for `v0.9`, install from a source checkout
-and build the front end with [Node.js](https://nodejs.org) 22.12 or later:
+A release wheel carries the workbench's front end already built. To run the workbench from a source
+checkout instead, build the front end once with [Node.js](https://nodejs.org) 22.12 or later:
 
 ```console
 $ git clone https://github.com/willemsk/nanopnp
@@ -23,8 +23,8 @@ $ uv sync --all-extras
 $ uv run just web
 ```
 
-*(Installing directly from git with `pip` does not compile the rebuilt front end; in that case, use
-`nanopnp gui --classic`.)*
+*(Installing directly from git with `pip` does not build the front end. In that case `nanopnp gui`
+stops with a message saying that the front end is not built and naming the command that builds it.)*
 
 Verify that all native dependencies work on your machine:
 
@@ -61,16 +61,6 @@ To convert an existing YAML case file into a workbench project:
 $ nanopnp project import case.yaml <project-folder>
 ```
 
-### Rebuilt workbench vs classic workbench
-
-`nanopnp gui` launches the rebuilt workbench rolling out through `v0.9`, which now holds all six
-suites: **Physics**, **Continuum**, **Molecular**, **Meso**, **Study**, and **Analysis**. The
-classic six-suite workbench remains available at any time:
-
-```console
-$ nanopnp gui --classic
-```
-
 ## Background mode and remote workstations
 
 Use `--detach` to start the workbench server in the background so it keeps running after you close
@@ -100,9 +90,10 @@ Then open the printed URL (`http://127.0.0.1:8765/?token=…` or `http://localho
 your local browser. VS Code Remote sessions forward ports automatically, and WSL servers are
 directly reachable at `localhost` from Windows.
 
-## Workspace layout (rebuilt workbench)
+## Workspace layout
 
-The top bar provides menus, the active project name, a counter of modified settings, and the
+The workbench has six suites: **Molecular**, **Meso**, **Continuum**, **Physics**, **Study**, and
+**Analysis**. The top bar provides menus, the active project name, a counter of modified settings, and the
 command palette (`Ctrl+K`). Below it sit five coordinated regions:
 
 - **Suite bar (far left):** switches between model-building suites (**Molecular**, **Meso**,
@@ -122,6 +113,30 @@ in a single scrollable column.
 Numbers are written with a true minus sign (−) and, where no SI prefix fits, a raised power of ten
 (`1.02 × 10⁻¹⁶`), and each ion's concentration carries its charge raised (*Na⁺ concentration*). A
 number box shows its minus the same way and accepts either − or `-` as you type.
+
+### Settings
+
+In Settings, type in the search box to find a setting by its title, description, or keywords, or press *Modified only* to list just the settings you have changed from their
+defaults. Each setting shows whether your own value or the project's applies, with a button that
+resets it.
+
+**Colour themes.** *Theme* offers the system's choice of light or dark, the light and dark themes,
+and any themes of your own, each marked *(yours)*. Press *Colours* under *Theme* to list the chosen
+theme's colours. The light and dark themes are read-only: *Duplicate this theme* saves a copy under a
+new name (such as `light-copy`) and switches to it. In a theme of your own, type a new value into any
+colour's box as `#` followed by six hex digits (such as `#5b3fd6`); the page and its views take the
+colour at once. Your themes are saved in the `themes` folder of your configuration directory
+(`nanopnp --env` prints where it is). The workbench does not check a theme of your own for colour contrast, so make sure its text stays
+readable. If a theme you chose no longer loads (for example, because you deleted its file), the
+workbench follows the system's choice of light or dark.
+
+**The store.** At the end of the *Runs* section, *The store* shows how much disk space the
+project's stored results take, and how much of that the project's runs and the open window still
+use. *Remove the unused results…* deletes every stored result that no run, sweep, or open window
+uses; *Remove every result…* deletes them all, and a later run computes again whatever it needs.
+Both buttons always ask first, even if you turned off *Ask before resetting or quitting*, and an
+undo does not bring the results back. The *Store size cap (GB)* setting in the same section removes
+the least recently used results that no run uses once the store grows past it.
 
 ### Undo and redo
 
@@ -162,6 +177,8 @@ curves with data tables, and interactive `(r, z)` boundary maps (select boundari
 with `[`, `]`, and `Enter`, and toggle *Show mesh*). Incompatible fields are marked in place, and
 clicking an item in Problems or Changed values jumps straight to the corresponding field.
 
+![The Electrolyte tool of the Physics suite: the electrolyte's parameter set, ions, concentration, temperature and corrections beside a plot of correction factor against average concentration](img/workbench-physics.png)
+
 ### Continuum
 
 **Region**, **Mesh**, and **Exposed values** display build status badges and progress bars. In
@@ -170,6 +187,8 @@ clicking an item in Problems or Changed values jumps straight to the correspondi
 automatic debounced rebuilds. **Mesh** colours elements by material, SICN, or gamma, provides
 element probes and per-part sizing controls, and plots element-quality histograms with interactive
 band highlighting.
+
+![The Mesh tool of the Continuum suite: the mesher, size scale and mesh parts with the quality gate passed, beside a mesh in r and z coloured by protein, membrane and electrolyte](img/workbench-continuum.png)
 
 ### Molecular
 
@@ -182,6 +201,8 @@ edit**, and **View** opening the filterable *Titratable groups* table beside it�
 searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
 **Charge edit** stages per-residue overrides before saving a linked or independent variant.
 
+![The Protonation tool of the Molecular suite: the pH, force field and titration beside the pore seen from above, coloured by residue charge, and the table of titratable groups with each group's pKa and charge](img/workbench-molecular.png)
+
 ### Meso
 
 **Density**, **Outline**, and **Charge map** share a synchronised three-view layout: a cutaway 3D
@@ -192,6 +213,8 @@ searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises acro
 new continuum model. Its *Undo* and *Redo* buttons step through the same history as `Ctrl+Z`.
 **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
 overlay over the structure, and a *One subunit* wedge toggle.
+
+![The Charge map tool of the Meso suite: the conservation checks and charges beside the cut molecule in 3D, the residues table, and a map of areal charge density in r and z with the two worst planes marked](img/workbench-meso.png)
 
 ### Study
 
@@ -213,6 +236,8 @@ and physics model into a new study.
   a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
   bottom queue jumps directly to that run's convergence history. *Show result* on a run, or
   *Result* on an ended run's line in the bottom queue, opens that run in **Analysis**.
+
+![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance](img/workbench-study.png)
 
 ### Analysis
 
@@ -262,72 +287,4 @@ including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes.
 and the notice after an undo name each step by what it did to which node, such as *Probe p1 placed*
 or *Shown run follows the newest*.
 
-## Classic workbench suites (`nanopnp gui --classic`)
-
-The classic workbench provides all six suites in one window—**Molecular**, **Meso**, **Continuum**,
-**Physics**, **Study**, and **Analysis**—alongside the project tree, bottom *Queue and log* panel,
-and `Ctrl+K` command palette.
-
-| Suite | Tools |
-|---|---|
-| Molecular | Prepare structure, Ensemble, Protonation, Charge edit, View, Exposed values |
-| Meso | Density, Outline, Charge map |
-| Continuum | Region, Mesh, Exposed values |
-| Physics | Equations, Electrolyte, Conditions, Variable names, Exposed values |
-| Study | Overview, Study setup, Sweep, Runs |
-| Analysis | Results explorer, Comparison |
-
-### Molecular
-
-Prepare a structure, align its pore axis, configure pH, force field, and titration, and inspect
-per-residue charges in 3D:
-
-![Protonation on 2WCD: the molecule coloured by residue charge, beside the pH, force field and titration settings](img/workbench-molecular.png)
-
-### Meso
-
-Inspect 2D density sections, edit pore outlines, and build and verify axisymmetric fixed-charge
-maps alongside the cutaway 3D protein structure:
-
-![The Charge map: the cut molecule beside a map of areal charge density in r and z, above a list of charged residues](img/workbench-meso.png)
-
-### Continuum
-
-Configure membrane and reservoir geometry, choose Netgen or Gmsh, tune per-part mesh sizes, and
-review quality-gate results on the finite-element mesh:
-
-![The Mesh tool: a mesh in r and z coloured by material, with the quality gate passed and a list of mesh parts](img/workbench-continuum.png)
-
-### Physics
-
-Inspect governing equations, boundary conditions, and concentration- and wall-distance electrolyte
-correction curves:
-
-![The Electrolyte tool: its settings and corrections table beside two plots of correction factors](img/workbench-physics.png)
-
-### Study
-
-Combine a molecular, continuum, and physics model into a study, configure parameter sweeps, and
-monitor live Newton and continuation convergence:
-
-![Study, Runs: the convergence plot of a run, the rung table and the recorded runs](img/workbench-study.png)
-
-### Analysis
-
-Explore 2D spatial fields, cutlines, and I–V curves, and compare runs side by side:
-
-![The results explorer: a map of potential in r and z beside its settings, and a graph of current against bias](img/workbench-analysis.png)
-
-## Known limitations of the classic workbench
-
-Several UX and accessibility limitations of the classic workbench are being addressed in the `v0.9`
-rebuild:
-
-- **Keyboard and direct manipulation (fixed in rebuilt workbench):** the classic workbench lacks
-  keyboard vertex/handle controls, vertex dragging, and shortcut unbinding—all implemented in the
-  rebuilt **Meso**, **Continuum**, and **Settings** views.
-- **Additional inspection details (progressively moving into the rebuilt workbench):** detailed
-  stage alignment/grid/wall-size summaries, failed outline marker locations (*now shown in rebuilt
-  Meso*), deployed dielectric visualisation, extended conservation breakdowns (*now shown in
-  rebuilt Meso*), and multi-frame protonation views. Every underlying number is always available in
-  the run record and via the CLI.
+![A map plot group in the Analysis suite: the tree of results and the group's layers and colour settings beside a map of the potential in r and z, with its contours, the fluid's outline and a colour bar](img/workbench-analysis.png)

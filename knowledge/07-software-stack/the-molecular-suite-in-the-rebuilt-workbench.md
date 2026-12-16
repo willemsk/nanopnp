@@ -29,7 +29,7 @@ generated:
 
 Molecular is the third suite in the rebuilt workbench, served as Physics and Continuum are
 ([The Continuum suite in the rebuilt workbench](the-continuum-suite-in-the-rebuilt-workbench.md)): its six tools'
-forms are plain data from `suites/molecular.py`, which calls the logic the classic pane calls,
+forms are plain data from `suites/molecular.py`, which calls the logic the first shell's pane called,
 `gui/web/molecular.py`, and the look, the picks, Prepare's draft and Charge edit's staged edits are kept by the
 server by project and model.[^plan] [verified]
 

@@ -1,6 +1,6 @@
 # Workbench plugins
 
-Plugins add custom views, commands, and suite tools to the rebuilt browser workbench launched by
+Plugins add custom views, commands, and suite tools to the browser workbench launched by
 `nanopnp gui`. Each plugin consists of:
 
 - a **front-end ES module** (compiled from TypeScript or written in plain JavaScript) that mounts
