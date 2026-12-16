@@ -53,8 +53,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { checkPage, act: shootStep } = require("./shoot.cjs");
-const { VIEWPORT } = require("./redraw.cjs");
-const { launch, open, state, run, until, machine, openMap } = require("./frames.cjs");
+const { launch, open, state, run, until, machine, openMap, VIEWPORT } = require("./frames.cjs");
 
 const AXE = require.resolve("axe-core/axe.min.js");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

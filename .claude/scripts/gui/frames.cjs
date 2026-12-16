@@ -18,7 +18,7 @@
 // one a step; each from the pointer's move to the frame at which the vertex's drawn marker is within
 // 1 px of the pointer.
 // K7, C2 and P2 drop their first three samples, per gesture, as warm-up; the lines bind the median and
-// the nearest-rank 95th percentile (redraw.cjs). The route chosen is the one passing C1 and C2 with
+// the nearest-rank 95th percentile (`percentile`, below). The route chosen is the one passing C1 and C2 with
 // the lowest C2 median; `chosen` names it, or null.
 //
 // The browser: Playwright's Chromium with BROWSER_ARGS (tests/tier1/gui_server.py), or the
@@ -41,7 +41,8 @@
 "use strict";
 
 const { chromium } = require("playwright");
-const { percentile, summary, gpuOf, VIEWPORT } = require("./redraw.cjs");
+
+const VIEWPORT = { width: 1440, height: 900 };
 
 const BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"];
 const ROUTES = ["heatmap", "contour", "mesh3d", "canvas", "vtk"];
@@ -54,6 +55,29 @@ const READY_MS = 90000;
 const STEP_MS = 5000;
 const WARMUP = 3;
 const LINES = { c1_ms: 5000, c2_ms: 100, c2_gpu_ms: 33, k7_ms: 200, p2_ms: 100 };
+
+// Nearest rank: the smallest value with at least p of the sample at or below it.
+function percentile(values, p) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];
+}
+
+function summary(values) {
+  values = values.filter((v) => v !== null);
+  return { count: values.length, median: percentile(values, 0.5), p95: percentile(values, 0.95) };
+}
+
+async function gpuOf(page) {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+    if (!gl) return { renderer: null, vendor: null, note: "no WebGL context" };
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    if (!info) return { renderer: null, vendor: null, note: "WEBGL_debug_renderer_info is unavailable" };
+    return { renderer: gl.getParameter(info.UNMASKED_RENDERER_WEBGL), vendor: gl.getParameter(info.UNMASKED_VENDOR_WEBGL) };
+  });
+}
 
 function launchOptions() {
   const options = { args: BROWSER_ARGS };
@@ -628,7 +652,7 @@ async function main() {
   if (errors.length) say("page errors", `${errors.length}: ${errors[0]}`);
 }
 
-module.exports = { BROWSER_ARGS, launch, open, state, run, until, machine, openMap, tenth, percentile };
+module.exports = { BROWSER_ARGS, launch, open, state, run, until, machine, openMap, tenth, percentile, summary, gpuOf, VIEWPORT };
 
 if (require.main === module) {
   (process.argv.includes("--states") ? viewsMain(process.argv.slice(2)) : main()).catch((error) => {

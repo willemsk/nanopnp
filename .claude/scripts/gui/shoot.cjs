@@ -19,8 +19,8 @@
 // next; the servers' entries run side by side, `NANOPNP_SHOOT_JOBS` at a time (default: one fewer
 // than the CPUs, at most 3; more starves the software-GL pages, and a menu opens after the shot's
 // wait). `index.json` keeps the manifest's order. Writes
-// `<out>/<id>.png` and `<out>/index.json`; a shot's `viewer` is the shell's host-document flag, or
-// null on another page, and `unmeasured` lists the text the contrast check could not measure.
+// `<out>/<id>.png` and `<out>/index.json`; a shot's `viewer` is the page's `window.__nanopnp_viewer` flag, or
+// null on a page that sets none, and `unmeasured` lists the text the contrast check could not measure.
 // A shot's `boxes` names where its parts are, `[x, y, w, h]` in the PNG's pixels, so that the
 // digest can crop a part by name (publish.md): each visible `[data-region]` by its value, the open
 // dialog, menu or list box, and the entry's own `boxes`, a name to a CSS selector each, the first
@@ -34,7 +34,6 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFileSync } = require("child_process");
 const { pathToFileURL } = require("url");
 const { chromium } = require("playwright");
 
@@ -310,8 +309,8 @@ function checkPage() {
   return { contrast, nontext, targets, unmeasured };
 }
 
-// The shell's host document reports whether its scene initialised (gui/render.py, READY_FLAG): a
-// renderer that never arrived or a WebGL context that failed is caught there, not a page error.
+// A page reports whether its scene initialised through `window.__nanopnp_viewer`, `{ready, error}`: a
+// WebGL context that failed is caught there, not as a page error.
 function viewerState() {
   const flag = window.__nanopnp_viewer;
   if (typeof flag !== "object" || flag === null) return null;
@@ -706,28 +705,62 @@ async function shoot(manifest, out) {
   return failed ? 2 : 0;
 }
 
-// A unit-square P1 scene through the shell's own host_document, as the field viewer writes it.
-const SELF_CHECK_PAGE = `
-import sys
-from pathlib import Path
-from netgen.geom2d import unit_square
-from ngsolve import Mesh, H1, GridFunction, x, y
-from ngsolve.webgui import Draw
-from nanopnp.gui.render import RENDERER_SOURCE, host_document
-import json
-mesh = Mesh(unit_square.GenerateMesh(maxh=0.1))
-gf = GridFunction(H1(mesh, order=1))
-gf.Set(x * y)
-scene = Draw(gf, mesh, show=False).GetData()
-Path(sys.argv[1]).write_text(host_document(json.dumps(scene), renderer=RENDERER_SOURCE, title="unit square"), encoding="utf-8")
+// The self-check's page: a WebGL2 canvas that draws one red triangle and reads back the pixel at its
+// centre. It sets `window.__nanopnp_viewer` as a viewer page does: `ready` is true when that pixel is the
+// triangle's colour, and otherwise `error` says why (no WebGL2 context, a failed shader, a wrong pixel).
+const SELF_CHECK_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>WebGL2 triangle</title></head>
+<body style="margin:0">
+<canvas id="c" width="256" height="256"></canvas>
+<script>
+(function () {
+  function fail(error) {
+    window.__nanopnp_viewer = { ready: false, error: error };
+  }
+  var gl = document.getElementById("c").getContext("webgl2");
+  if (!gl) return fail("no WebGL2 context");
+  function compile(type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+  }
+  var vertex = compile(gl.VERTEX_SHADER, "#version 300 es\\nin vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }");
+  var fragment = compile(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision mediump float; out vec4 c; void main() { c = vec4(1.0, 0.0, 0.0, 1.0); }");
+  if (!vertex || !fragment) return fail("a shader did not compile");
+  var program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return fail("the program did not link");
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.8, -0.8, 0.8, -0.8, 0.0, 0.8]), gl.STATIC_DRAW);
+  var at = gl.getAttribLocation(program, "p");
+  gl.enableVertexAttribArray(at);
+  gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // The triangle's centroid is (0, -4/15) in clip space: pixel (128, 93) of 256 x 256, y up from the bottom.
+  var pixel = new Uint8Array(4);
+  gl.readPixels(128, 93, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  var read = Array.prototype.join.call(pixel, ",");
+  if (read === "255,0,0,255") window.__nanopnp_viewer = { ready: true, error: "" };
+  else fail("the pixel at the triangle's centre read " + read + ", not 255,0,0,255");
+})();
+</script>
+</body>
+</html>
 `;
 
 async function selfCheck(out) {
   fs.mkdirSync(out, { recursive: true });
-  const page = path.resolve(out, "unit-square.html");
-  execFileSync("uv", ["run", "python", "-c", SELF_CHECK_PAGE, page], { stdio: "inherit" });
+  const page = path.resolve(out, "triangle.html");
+  fs.writeFileSync(page, SELF_CHECK_PAGE, "utf8");
   const status = await shoot(
-    [{ id: "unit-square", url: pathToFileURL(page).href, viewport: [800, 600], wait_ms: 1500 }],
+    [{ id: "triangle", url: pathToFileURL(page).href, viewport: [800, 600], wait_ms: 1500 }],
     out,
   );
   const [record] = JSON.parse(fs.readFileSync(path.join(out, "index.json"), "utf8"));

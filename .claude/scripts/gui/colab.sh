@@ -95,9 +95,9 @@ colab usage >&2 || failed login
 # --- the build, packed and split ------------------------------------------------------------------
 mkdir -p "$work/stage"
 ln -s "$static" "$work/stage/static"
-cp "$here/frames.cjs" "$here/redraw.cjs" "$work/stage/"
+cp "$here/frames.cjs" "$work/stage/"
 printf '{"machine": "%s", "frames": %s}\n' "$machine" "$frames_args" > "$work/stage/args.json"
-tar -czhf "$work/t4-build.tgz" -C "$work/stage" static frames.cjs redraw.cjs args.json || failed pack
+tar -czhf "$work/t4-build.tgz" -C "$work/stage" static frames.cjs args.json || failed pack
 split -b 3M -d -a 2 "$work/t4-build.tgz" "$work/t4-build.tgz.part"
 say "build: $(du -h "$work/t4-build.tgz" | cut -f1), $(ls "$work"/t4-build.tgz.part* | wc -l) parts"
 

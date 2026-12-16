@@ -2,7 +2,7 @@
 
 ``colab.sh`` uploads ``t4-build.tgz`` in parts beside the Jupyter root and runs this file in the
 session's kernel by ``colab exec -f``. The archive holds ``static/`` (a static build),
-``frames.cjs``, ``redraw.cjs`` and ``args.json``: ``{"machine": <name>, "frames": [<frames.cjs's
+``frames.cjs`` and ``args.json``: ``{"machine": <name>, "frames": [<frames.cjs's
 arguments after the URL>]}``. The steps: Google's guide (``vulkan-tools``, the
 ``libnvidia-gl-<major>`` of the driver ``nvidia-smi`` reports, ``google-chrome-stable``, Node 22
 by ``n`` where the VM's is older), ``npm install playwright@1.63.0 axe-core@4.14.1``, the build
