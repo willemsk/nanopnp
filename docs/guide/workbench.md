@@ -63,10 +63,9 @@ $ nanopnp project import case.yaml <project-folder>
 
 ### Rebuilt workbench vs classic workbench
 
-`nanopnp gui` launches the rebuilt workbench rolling out through `v0.9`—currently featuring the
-**Physics**, **Continuum**, **Molecular**, **Meso**, and **Study** suites. Until **Analysis**
-finishes migrating, its view displays a notice pointing to the classic six-suite workbench, which
-remains available at any time:
+`nanopnp gui` launches the rebuilt workbench rolling out through `v0.9`, which now holds all six
+suites: **Physics**, **Continuum**, **Molecular**, **Meso**, **Study**, and **Analysis**. The
+classic six-suite workbench remains available at any time:
 
 ```console
 $ nanopnp gui --classic
@@ -109,7 +108,7 @@ command palette (`Ctrl+K`). Below it sit five coordinated regions:
 - **Suite bar (far left):** switches between model-building suites (**Molecular**, **Meso**,
   **Continuum**, **Physics**) and execution/inspection suites (**Study**, **Analysis**).
 - **Project tree:** lists the project's models and studies along with each suite's tools (`Ctrl+B`
-  collapses or expands it).
+  collapses or expands it). In **Analysis**, a tree of results takes its place.
 - **Properties pane:** displays settings, validation messages, and per-field reset buttons for the
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
@@ -208,7 +207,54 @@ and physics model into a new study.
 - **Runs** launches studies through the queue and displays three coordinated panels (stacked into
   tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table, and
   a *Runs* list with bias, current, and conductance columns. Clicking a row in *Runs* or the
-  bottom queue jumps directly to that run's convergence history.
+  bottom queue jumps directly to that run's convergence history. *Show result* on a run, or
+  *Result* on an ended run's line in the bottom queue, opens that run in **Analysis**.
+
+### Analysis
+
+**Analysis** replaces the project tree with a tree of results, saved beside the project file in
+`results.yaml`. Its five branches are:
+
+- **Data:** *Shown run* first, then each study with its runs and sweeps (each sweep lists its
+  points), then comparisons of two runs and 3D revolutions. *Shown run* follows the project's newest
+  run until you choose one with *Show this run*; *Follow newest* sets it back. A run whose solve
+  departs from the validated defaults carries a mark, and its form opens with one line counting the
+  deviations, with a button (such as *Show the 7*) that lists them. A run whose solve has left the
+  store offers *Solve again*.
+- **Definitions:** your own constants and expressions, evaluated by the library over a run.
+- **Probes and cuts:** points and lines of the `(r, z)` plane. Place them on a map, then drag them
+  or type their coordinates.
+- **Quantities:** the scalar results shown, checked and ordered.
+- **Plot groups:** what the views draw. A *map* shows a field with its layers (surface, contours,
+  flow arrows, the outline and the mesh) on a linear, logarithmic, or symmetric-logarithmic colour
+  scale. A *line* shows quantities along a cut, a *point* graph shows a field at the probes across a
+  sweep, and a *global* plot shows a quantity, such as the current, against a swept value.
+
+When you first open a solved project, Analysis adds default plot groups from what the run's model
+solves: maps of the potential, of each ion's concentration and, where flow is solved, of the flow
+with its arrows; the potential along the axis; and the current against the bias where a sweep
+varies it. Use a node's actions (for example *Plot a map*, *Compare with the shown run*, or *Turn it
+in 3D*) to add more.
+
+- **Two runs:** a comparison draws mirrored (the first run at negative r), side by side on one
+  colour scale, or as their difference with the fluid's outline. Choose the drawing in the view's
+  strip or the group's form; the open views redraw at once.
+- **Sweeps:** a map over a sweep keeps one colour scale while you step through the points with the
+  scrubber in the view's strip. A plot against the bias joins only the points of one sweep, one line
+  per value of its other axes; a study's single runs are shown as unjoined markers. Click a point,
+  or choose it with the arrow keys and press `Enter`, to make its run the shown run; the plot's
+  readout names the run.
+- **3D:** a revolution turns the map about the axis through 270°, its materials parted and each
+  given an opacity and colour in the group's form. Drag or use the arrow keys to turn it, `+` and
+  `-` to zoom, and `0` to fit.
+- **Tables:** while Analysis is shown, the bottom panel adds *Probes*, *Quantities*, and *Cut
+  values* tabs. Type a probe's r or z in its row and press `Enter` to move it; `Escape` restores the
+  value read.
+
+Analysis opens with the tree, the selected node's form, and its views; *Lay out as tiles* (in the
+View menu and the command palette) lays out a map, a line, the plot against the bias, and the
+quantities two by two, and *Reset the layout* returns to the default. Every change to the tree,
+including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes.
 
 ## Classic workbench suites (`nanopnp gui --classic`)
 

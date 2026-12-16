@@ -1,0 +1,28 @@
+---
+id: REV-8.12-4
+title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
+area: interface
+severity: low
+status: open
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish'
+---
+
+# REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
+
+*Area:* interface. *Severity:* low. *Found:* WP8.12's item 5, the `gui-reviewer`'s review of the design round's
+first render. Items 5 and 8 fixed the review's other findings on the frame; these three reach the shared views or the
+catalogue, which other screens share, and no record held them until item 18.
+
+1. **An empty margin at r < 0.** A single map in `views:map` centres its window on the pore's close-up, so it opens
+   with an empty box from about −4.5 nm to 0 at 1440 px wide (−10 nm under *Lay out as tiles*), which reads as a
+   missing mirrored half. A trial that anchored the window at the axis broke VER-103 (c)'s keyboard probe and was
+   reverted. The change: frame a one-sided map from r = 0, or fill the margin as the canvas, keeping VER-103 (c).
+2. **Hyphen-minus and plain ion labels.** The map's numbers, its bar's ends and the form's values write a minus as
+   U+002D ("-49.97 mV", "-0.05", a tick "-2") while the plots write U+2212, and the catalogue labels ions `Cl-` and
+   `Na+`, not Cl⁻ and Na⁺. The minus is the shared number style's, as REV-261's sweep values are (WP8.16); the
+   labels are `post/fields.py`'s catalogue.
+3. **Pale contours in dark.** In the dark theme, the map's white contours over the pale reservoir fill are hard to
+   see. Non-text contrast of a drawn line is not measured (REV-138), so WB-24's 3:1 is unverified.
+
+*Recommendation:* WP8.16, the audit and polish, beside REV-261's true minus, with a render of Analysis's `map`
+state light and dark and VER-103 (c) kept.
