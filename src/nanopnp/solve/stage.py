@@ -125,9 +125,10 @@ def _input_hashes(mesh: Artefact, materials: Artefact, fields: Artefact | None) 
 @contextmanager
 def _task_manager() -> Iterator[int]:
     # The assembly runs on the count the run was pinned to, and on every core where none was;
-    # a threaded assembly writes the serial one's values. The BLAS under the direct solver is
-    # held to one thread inside it: its threads oversubscribe the cores the task manager holds,
-    # which slows a small solve threefold, and buy nothing on a large one.
+    # a threaded assembly agrees with the serial one at rounding, not bit for bit, so two
+    # threaded solves of one case differ in their last digits (RUL-p888-1). The BLAS under the
+    # direct solver is held to one thread inside it: its threads oversubscribe the cores the task
+    # manager holds, which slows a small solve threefold, and buy nothing on a large one.
     import ngsolve as ngs
 
     count = thread_count()

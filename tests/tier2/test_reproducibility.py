@@ -291,6 +291,20 @@ def test_ver35_compare_localises_a_drift_to_the_scalar_that_moved() -> None:
         compare(recorded, {"currents_A": {"Na+": 1.0}}, tolerance=DEFAULT_TOLERANCE)
 
 
+# Two current routes agree near rounding, so their gap's own last digits are noise: held relative
+# to itself, the gap failed a rebuild solved on several threads whose currents agreed to 1e-15.
+def test_qr08_a_route_agreements_gap_is_compared_by_how_far_it_moved() -> None:
+    recorded = {"current_A": 1.0, "route_agreement": {"relative_difference": 1.99248e-10}}
+    rounded = {"current_A": 1.0, "route_agreement": {"relative_difference": 1.99247e-10}}
+    drifts, worst = compare(recorded, rounded, tolerance=DEFAULT_TOLERANCE)
+    assert drifts == (), drifts
+    assert worst is not None and worst < 1e-14
+
+    parted = {"current_A": 1.0, "route_agreement": {"relative_difference": 2e-6}}
+    drifts, _ = compare(recorded, parted, tolerance=DEFAULT_TOLERANCE)
+    assert [drift.path for drift in drifts] == ["route_agreement.relative_difference"]
+
+
 @pytest.mark.parametrize(
     ("recorded", "reproduced", "drifted"),
     [

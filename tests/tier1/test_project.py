@@ -15,6 +15,7 @@ from test_models import split_case
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.session import Session
+from nanopnp.core.threads import PINNING_VARIABLES
 from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
 from nanopnp.io.case import CaseValidationError
 from nanopnp.io.project import (
@@ -730,11 +731,15 @@ def solved_tube(tmp_path_factory: pytest.TempPathFactory) -> tuple[Project, str,
 
 
 def test_fr32_qr08_a_run_cleaned_from_the_store_is_rebuilt_to_its_record(
-    solved_tube: tuple[Project, str, Path, Path],
+    solved_tube: tuple[Project, str, Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A rebuild that served its solve from the store, or walked another case, would claim a run
     # it never re-entered; its solve hash and every recorded scalar must come back. The study was
-    # edited after the first run, which reads its own case.yaml and so does not drift.
+    # edited after the first run, which reads its own case.yaml and so does not drift. The rebuild
+    # assembles on four threads whatever the record ran on, so its last digits differ from the
+    # record's and every scalar must still come back within the tolerance.
+    for variable in PINNING_VARIABLES:
+        monkeypatch.setenv(variable, "4")
     project, study, first, second = solved_tube
     stopped = project.session().run(project.studies.case(study), upto="mesh").directory
     assert [project.runs.state(run) for run in (first, second, stopped)] == [
