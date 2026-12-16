@@ -32,7 +32,7 @@ are ruled.
 ## Execution brief
 
 **Scope.** The Phase 8 plan's WP8.13 entry, as RUL-8.13-1 and RUL-8.13-2 widen it, and [the
-list](wp8.13-what-todays-workbench-does.md). **Depends on** nothing unmerged. **Pointers:** VER-78, VER-43, VER-44,
+list](what-todays-workbench-does.md). **Depends on** nothing unmerged. **Pointers:** VER-78, VER-43, VER-44,
 VER-88, VER-102, VER-109, VER-111; FR-34; QR-16; ADR-004 and its NOTEs; §2.6; §5.1; §5.3.2's NOTE; §5.3.5; RUL-P8.3-1,
 RUL-P8.3-3, RUL-8.11-1, RUL-8.22-2, RUL-p827-4; §8.2.33 AI1; §8.2.38 AN5; criterion 3. **Amended with the plan:** the
 record `specification/history/wp8.13-todays-workbench-leaves.md`; the Phase 8 plan's WP8.13 entry. **To amend with the
@@ -42,7 +42,7 @@ build:** each item's clauses.
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The list | [The list](wp8.13-what-todays-workbench-does.md): 52 lines, 44 present, one WP8.27's, two leaving by ruling, two kept by the author (D2, D3), three restored: *About*'s licence line, *Modified only* and a suite's message that its plugin did not load. Item 1 confirms each present line by its symbol or test; one found absent goes to the author before any removal | Criterion 3; RUL-P8.3-1; FR-34 binds line 19; decided by the plan |
+| D1. The list | [The list](what-todays-workbench-does.md): 52 lines, 44 present, one WP8.27's, two leaving by ruling, two kept by the author (D2, D3), three restored: *About*'s licence line, *Modified only* and a suite's message that its plugin did not load. Item 1 confirms each present line by its symbol or test; one found absent goes to the author before any removal | Criterion 3; RUL-P8.3-1; FR-34 binds line 19; decided by the plan |
 | D2. A user's own colour themes | *Theme* lists the user's themes beside system, light and dark; *Duplicate this theme* copies a shipped one and chooses the copy; a user's theme is edited colour by colour; a chosen one colours the page and its views through the page's theme, and one that no longer loads follows the system. Served from `gui/web/theme.py` | Ruled by the author (RUL-8.13-1) |
 | D3. The store in Settings | *The store* ends Settings' *Runs*: its size and what the project keeps; *Remove the unused results…* and *Remove every result…*, each asking first whatever the confirmations setting, making no history step | RUL-8.22-2; ruled by the author (RUL-8.13-2) |
 | D4. What leaves | Every module, asset, route and script only today's shell uses (item 9), `webgui` and `post/scenes.py` with them; `--classic`, then refused by the parser; NiceGUI from the `gui` extra, `uvicorn[standard]` named so the server's stack stays. Mol* and KaTeX move to `web/vendor/`, so the wheel carries them once. The view-models stay in `gui/web/`. The guide's classic sections go, its pictures retaken on the rebuilt workbench | RUL-P8.3-1; ADR-004's packaging NOTE; moving the view-models gives a user nothing before the re-plan (RUL-P8.4-13); decided by the plan |

@@ -39,7 +39,7 @@ workbench any more; a release carries it built.
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **WP8.13, planned:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
-  [the list of what today's workbench does](wp8.13-what-todays-workbench-does.md) and
+  [the list of what today's workbench does](what-todays-workbench-does.md) and
   [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md) (your own themes and
   the store kept, built here); the Phase 8 plan's entry widened with them; its review's nine findings fixed
   ([the review](../../code_reviews/wp8.13.md)).
