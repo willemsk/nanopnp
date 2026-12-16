@@ -588,12 +588,12 @@ since no layout changes.
   ADR-004, VER-112 (h) and its rulings' list, REV-8.12-3 `fixed` (D21); done when
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_history.py` and `tests/tier1/test_gui_frame.py`
   pass. **Executor:** main
-- [ ] 23. The number style and ion labels: `gui/web/numbers.py`, `gui/web/meso.py`, `web/src/frame/Form.tsx`,
+- [x] 23. The number style and ion labels: `gui/web/numbers.py`, `gui/web/meso.py`, `web/src/frame/Form.tsx`,
   `web/plugins/views/table/view.ts`, `web/plugins/views/map/view.ts`, `core/quantities.py`, `gui/web/plane.py`,
   WB-21 (D22, D23); done when `uv run just web`, `tests/tier1/test_gui_scenes.py`,
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_meso.py`, `tests/tier1/test_gui_views_map.py`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
-- [ ] 24. Compaction checkpoint. **Executor:** main
+- [x] 24. Compaction checkpoint. **Executor:** main
 - [ ] 25. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, Appendix A
   (D19 to D23); done when the land's push gate passes. **Executor:** main
 - [ ] 26. The pull-ins' review: `np-reviewer` at medium over items 20 to 23's diff (§8.2.56 BF8), its report

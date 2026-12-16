@@ -458,8 +458,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const key = box.closest<HTMLElement>("tr[data-key]")?.dataset.key;
     const field = box.dataset.field;
     if (!name || key === undefined || field === undefined) return;
-    const value = box.value;
-    box.dataset.sent = value;
+    box.dataset.sent = box.value;
+    // The box shows a minus as U+2212, as every number is written; it is sent as the hyphen-minus a reader parses.
+    const value = box.value.replace(/\u2212/g, "-");
     void workbench.server.write(name, { ...(scene?.context ?? {}), key, field, value }).then(
       () => {
         if (box.isConnected && box.getAttribute("aria-invalid") === "true") describe(box, null);

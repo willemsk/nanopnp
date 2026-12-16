@@ -245,7 +245,7 @@ def test_ver106_c_estimate_shows_the_records_tilt_and_save_prepared_builds_both_
         arg=tilt_box,
         timeout=WRITTEN_WAIT_MS,
     )
-    estimated = float(page.locator(tilt_box).input_value())
+    estimated = float(page.locator(tilt_box).input_value().replace("\N{MINUS SIGN}", "-"))
     (record_file,) = (shown.root / "inputs").glob("pore-*.prepare.json")
     record = PreparationRecord.model_validate_json(record_file.read_text(encoding="utf-8"))
     before = shown.value(PORE, SOURCE)

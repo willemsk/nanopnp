@@ -878,7 +878,8 @@ def _agree(shown: Shown, loop: list[tuple[float, float]], chosen: int | None) ->
             WRITTEN_WAIT_MS,
         )
         page.wait_for_function(
-            "([selector, value]) => Math.abs(Number(document.querySelector(selector)?.value)"
+            "([selector, value]) => Math.abs(Number((document.querySelector(selector)?.value ?? '')"
+            ".replace(/\\u2212/g, '-'))"
             " - value) <= 0.005 + 1e-12",
             arg=[f"{field('outline', f'vertex.{axis}')} input", value],
             timeout=WRITTEN_WAIT_MS,
