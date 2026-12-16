@@ -315,6 +315,15 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
   the controls' column, About's tagline and the store's wording changed, a form's number box widened; REV-8.13-1 holds
   the other boxes.
 
+> **Outcome — the package's review (16 December 2026; RUL-8.13-2, VER-102 (y)).** The `code-review` hunt at high on
+> head `11dbb633` found one lead, `web/src/frame/Settings.tsx:290`: a refused store clean-up's message was lost.
+> `np-reviewer` reviewed base `6844f1cd`, head `11dbb633` ([the report](../../code_reviews/wp8.13-2.md)), confirmed the
+> lead and found three nits: VER-102 (y)'s quoted store line (`specification/07-verification/02-tier-1.md:82`), the
+> NiceGUI-only `SIM117` ignore (`pyproject.toml:190`) and `shoot.cjs:561` looking for NiceGUI's "Connection lost.". All
+> four are fixed in `9c9e64f1`; none is left open and none has a `REV` row. Cost against the In brief's estimate of
+> three to four sessions and 10 to 16 agent hours: 1 session, 21 sub-agents, 5.3 agent hours, 8 touches; Opus 5.5 0.93 M
+> output tokens, Sonnet 5.5 0.03 M, Haiku 5.5 0.03 M (`usage.py --summary`, branch `claude/adoring-mayer-aipwai`).
+
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
