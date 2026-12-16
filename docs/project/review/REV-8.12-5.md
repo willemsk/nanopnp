@@ -3,8 +3,8 @@ id: REV-8.12-5
 title: In an exported project, a sweep's members still name the original project's runs
 area: provenance
 severity: medium
-status: open
-ruling: 'none; found by the review of WP8.12 (finding 7), left to the author because §5.3.5 states that an export copies each sweep''s records unchanged, so the fix moves a ruling; the behaviour predates WP8.12 (WP8.11''s runs_of)'
+status: fixed
+ruling: 'RUL-8.12-12; found by the review of WP8.12 (finding 7), left to the author because §5.3.5 stated that an export copies each sweep''s records unchanged, so the fix moved a ruling; the behaviour predates WP8.12 (WP8.11''s runs_of); fixed at WP8.12''s item 20'
 ---
 
 # REV-8.12-5: In an exported project, a sweep's members still name the original project's runs
@@ -21,3 +21,10 @@ the copy is opened elsewhere (WB-61). The runs' own cases are already rewritten 
 *Recommendation:* a chore that rewrites each member's directory into the copy at export, as `_moved_case` does for a
 run's case, and reads an absolute member directory under the recorded project folder from the sweep's own project,
 with §5.3.5's sentence on an export's sweep records amended in the same commit.
+
+*Resolution (WP8.12's item 20; RUL-8.12-12):* `api/project/transfer.py:_moved_sweeps` names each member's run folder
+at its place in the copy, in its member record and its sweep's `dataset.json`, where the copy holds that run.
+`api/project/runs.py:ProjectRuns.member` reads an absolute member folder ending in `runs/<folder>/<run>` as the
+project's own run of that place where it holds a run record, so a moved project's sweep reads its own runs too;
+`ProjectResults.runs_of`, Analysis's points, its `global` plot and the run choices read through it. VER-112 (e)
+exports a sweep and moves the copy, the first copy gone.

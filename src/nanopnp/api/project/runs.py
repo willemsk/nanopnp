@@ -69,6 +69,24 @@ class ProjectRuns:
             )
         )
 
+    def member(self, sweep: Path, directory: str | Path) -> Path:
+        """Return the run folder a sweep's member names.
+
+        A relative folder is read under the sweep. An absolute one that ends in
+        ``runs/<folder>/<run>`` is read as the project's own run of that place where that holds a
+        run record, since a project moved or copied by hand keeps its members' old folders; any
+        other is read as written.
+        """
+        named = Path(directory)
+        if not named.is_absolute():
+            return sweep / named
+        parts = named.parts
+        if len(parts) >= 3 and parts[-3] == RUNS_FOLDER:
+            own = self._folder.root / RUNS_FOLDER / parts[-2] / parts[-1]
+            if held_record(own) is not None:
+                return own
+        return named
+
     def state(self, run: str | Path) -> RunState:
         """Return whether a run's solve is in the store, cleaned from it, or never reached.
 

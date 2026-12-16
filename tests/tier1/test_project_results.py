@@ -15,6 +15,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.results import RunData, differences
 from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.manifest import Manifest
 from nanopnp.io.project import read_project
@@ -39,6 +40,8 @@ from nanopnp.io.results import (
 from nanopnp.io.variables import Variable
 from nanopnp.post import export
 from nanopnp.post.fields import FIELDS_FILENAME
+from nanopnp.sweep.collect import DATASET_FILENAME, read_members
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
 
 
 @dataclass(frozen=True)
@@ -557,3 +560,51 @@ def test_ver112_e_two_runs_differing_in_their_bias_alone_list_that_one_path(
     assert path == "boundary_conditions.bias_V"
     assert (first, second) == (one.record.quantities["bias_V"], -0.02)
     assert differences(one, one) == ()
+
+
+@pytest.fixture
+def swept_copy(solved: _Solved, tmp_path: Path) -> tuple[Path, list[str]]:
+    # An export of solved holding a sweep whose two members name its two runs absolute, as a sweep
+    # writes them, and a sweep entry over it; then exported again.
+    first = Project.open(Project.open(solved.root).export(tmp_path / "first"))
+    runs = [solved.relative(solved.first), solved.relative(solved.second)]
+    sweep = first.root / "sweeps" / "bias"
+    rows = []
+    for index, run in enumerate(runs):
+        member = MemberResult(
+            index=index,
+            point_id=f"p{index}",
+            assignments={"boundary_conditions.bias_V": -0.01 * index},
+            wave=0,
+            status="ok",
+            directory=str(first.root / run),
+        )
+        member.write(sweep / MEMBERS_DIRNAME)
+        rows.append(member.row())
+    (sweep / DATASET_FILENAME).write_bytes(canonical({"schema": "test", "rows": rows}) + b"\n")
+    first.results.write(ResultsFile(data=[SweepNode(id="bias", sweep="sweeps/bias")]))
+    second = first.export(tmp_path / "second")
+    shutil.rmtree(first.root)
+    return second, runs
+
+
+def test_ver112_e_an_exported_sweeps_members_name_the_copys_runs(
+    swept_copy: tuple[Path, list[str]],
+) -> None:
+    # A member left naming the first copy's run would read it, and nothing once it is gone.
+    second, runs = swept_copy
+    sweep = second / "sweeps" / "bias"
+    named = [member.directory for member in read_members(sweep)]
+    assert named == [str(second / run) for run in runs]
+    dataset = decode_floats(json.loads((sweep / DATASET_FILENAME).read_bytes()))
+    assert isinstance(dataset, dict)
+    assert [row["directory"] for row in dataset["rows"]] == [str(second / run) for run in runs]
+
+
+def test_ver112_e_a_moved_projects_sweep_reads_its_own_runs(
+    swept_copy: tuple[Path, list[str]], tmp_path: Path
+) -> None:
+    # A move rewrites no member; one read as written would name a folder that no longer exists.
+    second, runs = swept_copy
+    moved = Path(shutil.move(second, tmp_path / "moved"))
+    assert Project.open(moved).results.runs_of("bias") == tuple(moved / run for run in runs)

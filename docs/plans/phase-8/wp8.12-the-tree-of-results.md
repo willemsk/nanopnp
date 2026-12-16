@@ -578,7 +578,7 @@ since no layout changes.
   Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
 - [x] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
   has its verdict. **Executor:** main
-- [ ] 20. A sweep's members: `api/project/runs.py`, `api/project/transfer.py`, `api/project/results.py`,
+- [x] 20. A sweep's members: `api/project/runs.py`, `api/project/transfer.py`, `api/project/results.py`,
   `suites/analysis.py`, `gui/web/analysis.py`, §5.3.5, VER-112 (e), REV-8.12-5 `fixed` (D19); done when
   `tests/tier1/test_project_results.py`, `tests/tier1/test_project.py` and the land's push gate pass. **Executor:** main
 - [ ] 21. `shown` reserved: `api/project/results.py`, `suites/analysis.py`, §5.3.5, VER-112 (b), REV-8.12-6 `fixed`
