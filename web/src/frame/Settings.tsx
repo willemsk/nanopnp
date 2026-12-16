@@ -237,6 +237,15 @@ interface StoreView {
 /** The clean-up whose question is open, so that its button takes the focus back as the settings open again. */
 let asked: "unused" | "every" | null = null;
 
+// A clean-up's refusal, kept outside the block: the question unmounts the block that asked, so the refusal goes to
+// the block the settings open again with.
+let cleanRefusal: string | null = null;
+const refusalHeard = new Set<(text: string | null) => void>();
+function refuseClean(text: string | null): void {
+  cleanRefusal = text;
+  for (const each of refusalHeard) each(text);
+}
+
 const CLEAN_WORDS = {
   unused: (frees: string) => `Removes the results no run, sweep or this window uses and frees about ${frees}.`,
   every: (frees: string) =>
@@ -249,7 +258,12 @@ const CLEAN_WORDS = {
  */
 function StoreBlock() {
   const [usage, setUsage] = useState<StoreView | null | undefined>(undefined);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  // A block opened by the question's answer shows its refusal; one opened afresh starts clear.
+  const [refusal, setRefusal] = useState<string | null>(() => (asked === null ? null : cleanRefusal));
+  useEffect(() => {
+    refusalHeard.add(setRefusal);
+    return () => void refusalHeard.delete(setRefusal);
+  }, []);
   const shown = useRef<HTMLDivElement>(null);
   // The question replaces the settings, which open again at their start: the focus goes back to the button that
   // asked, once the store is read (WCAG 2.2 2.4.3).
@@ -275,6 +289,7 @@ function StoreBlock() {
   }, []);
   const ask = (everything: boolean, frees: string): void => {
     asked = everything ? "every" : "unused";
+    refuseClean(null);
     store.set({
       dialog: "confirm",
       asking: {
@@ -284,10 +299,9 @@ function StoreBlock() {
         always: true,
         run: () => {
           store.set({ dialog: "settings" });
-          setRefusal(null);
           return store.write("store-clean", { everything }).then(
             () => undefined,
-            (error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)),
+            (error: unknown) => refuseClean(error instanceof Error ? error.message : String(error)),
           );
         },
         cancel: () => store.set({ dialog: "settings" }),
