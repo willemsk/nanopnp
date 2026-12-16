@@ -269,7 +269,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
 
 ### Work items
 
-- [ ] 1. The list's *Held by* (D1); done when the code and review say so. **Executor:** main
+- [x] 1. The list's *Held by* (D1); done when the code and review say so. **Executor:** main
 - [ ] 2. `Help.tsx`, `Settings.tsx`, `ViewArea.tsx`, `frame.states.json`; VER-102 (w) added (D1); done when, `ci`,
   `tests/tier1/test_gui_frame.py` passes. **Executor:** main
 - [ ] 3. `theme.py`, `pyproject.toml`, `gui/workbench/frame.py`, `store.ts`, `main.tsx`, `Settings.tsx`; VER-102 (x)
