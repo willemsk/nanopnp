@@ -1,6 +1,6 @@
 # The equation renderer
 
-`katex.min.js`, `katex.min.css` and the WOFF2 fonts in `fonts/` draw the equations the Physics suite shows, so an
+`katex.min.js`, `katex.min.css` and the WOFF2 fonts in `fonts/` draw the equations the workbench's Physics suite shows, so an
 equation draws on a machine with no network (WB-42). They are redistributed **unmodified** and are loaded at run time
 as separate files. Nothing in nanopnp is linked against them, and the nanopnp library remains BSD-3-Clause
 (`SPECIFICATION.md` CON-09; ADR-004's NOTE on the front end rebuilt, its *Renderers*).

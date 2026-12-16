@@ -32,13 +32,10 @@ text in its `*.dist-info/` directory.
 | PDB2PQR 3.8.0, with its `pdb2pqr/dat/` force-field files | BSD-3-Clause | Stage 7's protonation, partial charges and radii, unmodified. Its notice and licence are below |
 | PROPKA 3.5.1 | LGPL-2.1 | The pKa calculation PDB2PQR titrates with, unmodified |
 | PDB2PQR 3.8.0 `CHARMM.DAT` (radius column only) | BSD-3-Clause | The stage-2 density map's van der Waals radii, transcribed as data into `nanopnp/data/radii/pdb2pqr_charmm.yaml`; its notice and licence are below |
-| NiceGUI | MIT | The workbench's browser shell (the `gui` extra) |
 | FastAPI, with Starlette and uvicorn | MIT / BSD-3-Clause | The workbench's local server (the `gui` extra) |
 | Matplotlib | PSF-based (Matplotlib licence) | The workbench's colour maps and the figures of `nanopnp.plot` |
-| `webgui` 0.2.39 (npm), bundling three.js r152 and dat.gui 0.7 | LGPL-2.1-or-later; MIT; Apache-2.0 | The field viewer's renderer, redistributed unmodified as `nanopnp/gui/assets/webgui/webgui.js` beside its three licence texts and a `NOTICE.md` naming its source |
-| Mol* (`molstar` 5.13.1, npm) | MIT | The molecule viewer, redistributed unmodified in `nanopnp/gui/web/assets/molstar/` with its licence and `NOTICE.md` |
-| uPlot 1.6.32 (npm) | MIT | The workbench's charts, redistributed unmodified in `nanopnp/gui/web/assets/uplot/` with its licence and `NOTICE.md` |
-| KaTeX 0.19.1 (npm) | MIT | The Physics suite's equations, redistributed unmodified in `nanopnp/gui/web/assets/katex/` with its licence and `NOTICE.md` |
+| Mol* (`molstar` 5.13.1, npm) | MIT | The molecule viewer, redistributed unmodified as the separate files `molstar.js` and `molstar.css` in `nanopnp/gui/workbench/static/plugins/views/molstar/`, beside its licence text `licences/LICENSE.molstar`; the repository and the source distribution carry them verbatim in `web/vendor/molstar/` with a `NOTICE.md` naming their source |
+| KaTeX 0.19.1 (npm) | MIT | The Physics suite's equations, redistributed unmodified as separate files in `nanopnp/gui/workbench/static/katex/`, beside its licence text `licences/LICENSE.katex`; the repository and the source distribution carry them verbatim in `web/vendor/katex/` with a `NOTICE.md` naming their source |
 | Lumino: `@lumino/widgets` 2.11.0 and `@lumino/commands` 2.3.4 (npm), with the eleven `@lumino/*` packages they pull in | BSD-3-Clause | The rebuilt workbench's dock and commands, bundled into `nanopnp/gui/workbench/static/` beside their licence text, `licences/lumino.txt`, and `licences/packages.json`, which names each package and version |
 | React and React DOM 19.3.1 (npm), with `scheduler`, `use-sync-external-store` and `client-only` | MIT | The rebuilt workbench's frame, bundled into `nanopnp/gui/workbench/static/` beside `licences/react.txt`; `client-only` ships no licence file, and its text is its repository's, React's |
 | React Aria Components 1.23.0 (npm), with `react-aria`, `react-stately`, `@react-types/*` and `@internationalized/*` | Apache-2.0 | The frame's accessible controls, bundled beside `licences/react-spectrum.txt` |
@@ -46,11 +43,10 @@ text in its `*.dist-info/` directory.
 
 ## Your rights under the LGPL components
 
-NGSolve, Netgen, Open CASCADE, `webgui`, MDAnalysis, GridDataFormats, PROPKA and GEOS are used under
+NGSolve, Netgen, Open CASCADE, MDAnalysis, GridDataFormats, PROPKA and GEOS are used under
 their LGPL options, which give you the right to replace them with your own versions. Each is an
 ordinary installed package or file and may be replaced in place: nothing in nanopnp is statically
-linked against an LGPL component. The renderer is the file `nanopnp/gui/assets/webgui/webgui.js`,
-and the workbench serves whatever build is at that path.
+linked against an LGPL component.
 
 ## PDB2PQR, and its radius table
 
@@ -77,9 +73,7 @@ distribution:
 
 nanopnp's source is at <https://github.com/willemsk/nanopnp>. The upstream sources of every
 component above are available from their own projects; NGSolve at <https://ngsolve.org> and
-SuiteSparse at <https://people.engr.tamu.edu/davis/suitesparse.html>. The corresponding source of
-`webgui` is the npm tarball <https://registry.npmjs.org/webgui/-/webgui-0.2.39.tgz>, kept verbatim
-in nanopnp's repository as `third_party/webgui-0.2.39.tgz`.
+SuiteSparse at <https://people.engr.tamu.edu/davis/suitesparse.html>.
 
 ## Checking an installation
 

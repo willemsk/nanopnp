@@ -115,7 +115,7 @@ def test_ver78_the_server_cancels_the_solves_it_started() -> None:
 
 @pytest.mark.parametrize("library", ["molstar", "katex"])
 def test_con09_the_vendored_libraries_are_unmodified(library: str) -> None:
-    folder = Path(server.__file__).parent / "assets" / library
+    folder = Path(__file__).resolve().parents[2] / "web" / "vendor" / library
     notice = (folder / "NOTICE.md").read_text(encoding="utf-8")
     shipped = [
         path
