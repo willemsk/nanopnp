@@ -14,14 +14,14 @@ with their layers, lines along cuts, plots against a swept value, two runs compa
 scale, and a 3D revolution. The four pieces you pulled in are built: a probe typed in its row, a moved project's
 copied inputs, a comparison redrawn as you choose it, and a picked point that says its run.
 
-**Cost.** The review, its fixes, your verdicts on the digest and the merge remain: about two sessions, and three
-times you act.
+**Cost.** The ship's records, CI and the merge remain: about one session, and once you act.
 
 **What could go wrong.** A fault the review finds late in so large a pull request delays all of it. Three small
-faults of the maps' look, seen at the design round, are filed for the polish pass.
+faults of the maps' look, seen at the design round, are filed for the polish pass; the third, the maps' empty band
+left of the axis, is fixed here as you chose.
 
-**Your call.** Which icon stands for a map in the tree of results, and when the maps lose their empty band left of
-the axis? *Recommendation:* a square shaded in bands, drawn in one colour; the band fixed in WP8.12 before the merge.
+**Your call.** Merge WP8.12 once its CI is green? *Recommendation:* merge, since your verdicts are built and its
+review's findings are fixed.
 
 ## Position
 
@@ -45,5 +45,7 @@ the axis? *Recommendation:* a square shaded in bands, drawn in one colour; the b
   ([RUL-8.12-1 to RUL-8.12-11](../../../specification/history/wp8.12-the-tree-of-results.md)): items 1 to 18 built
   on its branch, four pulled in before its records (REV-8.12-1 and REV-8.12-2 fixed); VER-112 new; REV-268,
   REV-275, REV-7.18-1 and REV-8.09-1 fixed, REV-267 in part; its digest's verdicts are item 19, marked on 16 December 2026: ten cards `keep`, three `change`.
-- **Next:** item 19's two answers built or filed, then `/np-ship wp 8.12`.
-- **Waiting on the author:** two questions from WP8.12's round-2 verdicts ([the record](../../design/reviews/2026-12-16-analysis.md)): the map plot group's icon, and the package that fixes the maps' empty band (REV-8.12-4).
+  Item 19 built both answers: a banded square for a map in the tree, and the maps framed from r = 0 with the
+  difference sampled to the fluid's end (REV-8.12-4's first point).
+- **Next:** `/np-ship wp 8.12`.
+- **Waiting on the author:** nothing until the merge.

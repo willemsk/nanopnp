@@ -17,8 +17,8 @@ from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     AnalysisModel,
     cut_extremes,
+    difference_grid,
     field_title,
-    pore_window,
     probe_quantities,
 )
 from nanopnp.gui.web.states import boot
@@ -563,9 +563,8 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
 ) -> None:
     first, second = _compared(bench, "difference")
     drawn = bench.side.map(bench.context(), "tube-bias")
-    found = field_difference(
-        first, second, "potential", window_nm=pore_window(first, second), cells=MAP_CELLS
-    )
+    box, cells = difference_grid(first, second, MAP_CELLS)
+    found = field_difference(first, second, "potential", window_nm=box, cells=cells)
     factor = scenes.display_of("potential")[1]
     expected = (np.asarray(found.difference) * factor).astype(np.float32)
     assert np.array_equal(np.asarray(drawn.arrays["field.values"]), expected, equal_nan=True)
@@ -573,6 +572,9 @@ def test_ver112_f_a_difference_is_the_librarys_field_difference_with_its_outline
     assert layers["field"]["kind"] == "grid" and layers["outline"]["shown"]
     r_edges = np.asarray(drawn.arrays["field.r"], dtype=np.float64)
     assert np.allclose(0.5 * (r_edges[:-1] + r_edges[1:]), found.r_nm, rtol=1e-6)
+    # Framed from r = 0, the plot reaches past the close-up: the grid runs on to the fluid's end.
+    assert box[1] > drawn.head["window_nm"][1]
+    assert r_edges[-1] == pytest.approx(box[1], rel=1e-6)
 
 
 def test_ver112_f_a_point_graph_is_the_located_read_at_its_probe_over_each_point(

@@ -21,7 +21,13 @@ from nanopnp.core.quantities import DISPLAY
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette, pore_window
+from nanopnp.gui.web.analysis import (
+    dark_palette,
+    difference_grid,
+    field_title,
+    map_palette,
+    pore_window,
+)
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
@@ -1034,14 +1040,16 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
 ) -> Arrays:
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
-    The values are :func:`~nanopnp.post.fields.field_difference`'s over the close-up of both
-    pores, ``cells`` cells, in the display unit; the bar is :func:`field`'s over them, and the
-    first run's fluid is outlined.
+    The values are :func:`~nanopnp.post.fields.field_difference`'s over the box
+    :func:`~nanopnp.gui.web.analysis.difference_grid` gives, ``cells`` cells over the close-up of
+    both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
+    over them, and the first run's fluid is outlined.
     """
     import numpy as np
 
     window = pore_window(first, second)
-    found = field_difference(first, second, quantity, window_nm=window, cells=cells)
+    box, sampled = difference_grid(first, second, cells)
+    found = field_difference(first, second, quantity, window_nm=box, cells=sampled)
     unit, factor = display_of(quantity)
     shown = np.asarray(found.difference, dtype=np.float64) * factor
     finite = shown[np.isfinite(shown)]

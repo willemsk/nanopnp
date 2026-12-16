@@ -380,7 +380,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     if (scene === null || at.plot.width <= 0 || at.plot.height <= 0) return;
     const [r0, r1, z0, z1] = scene.head.window_nm;
     const scale = Math.min(at.plot.width / Math.max(r1 - r0, 1e-9), at.plot.height / Math.max(z1 - z0, 1e-9));
-    camera = { centre: [(r0 + r1) / 2, (z0 + z1) / 2], scale };
+    // A window on one side of the axis starts at its left edge, the plot's spare width to its right: the space at
+    // r < 0 holds nothing.
+    const r = r0 >= 0 ? r0 + at.plot.width / (2 * scale) : (r0 + r1) / 2;
+    camera = { centre: [r, (z0 + z1) / 2], scale };
     fitted = true;
   };
 

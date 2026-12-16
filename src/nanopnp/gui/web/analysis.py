@@ -45,6 +45,7 @@ from nanopnp.post.fields import (
     field_grid,
     field_unit,
     field_values,
+    fluid_box_nm,
     joint_range,
     quantity_name,
 )
@@ -369,6 +370,20 @@ def pore_window(*fields: SolutionFields) -> Window:
     r_nm = max(r for r, _ in windows)
     z_nm = max(z for _, z in windows)
     return (0.0, r_nm, -z_nm, z_nm)
+
+
+def difference_grid(
+    first: SolutionFields, second: SolutionFields, cells: int
+) -> tuple[Window, int]:
+    """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
+
+    A map on one side of the axis is framed from r = 0 in a plot wider than the close-up, so the
+    box runs on in r to where both fluids end, at the close-up's spacing.
+    """
+    window = pore_window(first, second)
+    reach = (window[0], max(window[1], fluid_box_nm(first, second)[1]), window[2], window[3])
+    widened = (reach[1] - reach[0]) / (window[1] - window[0])
+    return reach, math.ceil(cells * widened)
 
 
 Positive = Literal["blue", "red"]
