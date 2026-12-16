@@ -1632,13 +1632,15 @@ def test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head(
     assert unfolded
 
 
-def _verdict(page: Page, value: str) -> None:
+def _verdict(page: Page, value: str, tone: str) -> None:
+    # The module's server keeps the last test's verdict, so its note may already be drawn: wait for
+    # this verdict's tone rather than for any checks note.
     page.evaluate(
         "async (value) => await fetch('api/write/panes/verdict', {method: 'POST', headers: "
         "{'content-type': 'application/json'}, body: JSON.stringify({value})})",
         value,
     )
-    page.wait_for_selector(f"{FOOTER} [data-note='checks']", timeout=10_000)
+    page.wait_for_selector(f"{FOOTER} [data-note='checks'][data-tone='{tone}']", timeout=10_000)
 
 
 IN_PANE = (
@@ -1654,7 +1656,7 @@ def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in
 ) -> None:
     page = browser.new_page(viewport=WIDE)
     _at_defaults(page, tight.url)
-    _verdict(page, "ok")
+    _verdict(page, "ok", "ok")
     in_form = page.locator(
         f"{SERVED}.np-Tool [data-action='build'], {SERVED}.np-Tool [data-note='checks']"
     )
@@ -1695,7 +1697,7 @@ def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
 ) -> None:
     page = browser.new_page(viewport=WIDE)
     _at_defaults(page, tight.url)
-    _verdict(page, "refused")
+    _verdict(page, "refused", "error")
     note = page.locator(f"{FOOTER} [data-note='checks']")
     tone = note.get_attribute("data-tone")
     actions = note.locator("[data-action]").evaluate_all(
