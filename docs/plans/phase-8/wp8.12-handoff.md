@@ -1,36 +1,24 @@
 # WP8.12 hand-off
 
-- **Step:** implement. Items 20 to 23 are built and ticked, and the checkpoint (item 24) is ticked; items 25 and 26
-  are open. PR 876 stays open; its CI reflects the head before these commits.
-- **Done:** `7c8b090` fix: an exported or moved project's sweep reads its own runs (item 20); `1a1a4c5` fix: the id
-  shown is reserved for the shown run (item 21); `3b288ca` feat: each write of the results tree names its undo step
-  (item 22); `9458838` feat: the true minus, raised powers of ten and raised ion charges (item 23); each with its tick
-  commit; this commit, the checkpoint's tick.
-- **Measured:** the non-`ci` Tier 1 suite on 4 workers, 2,238 passed in 178.6 s. Under `NANOPNP_REQUIRE_BROWSER=1`,
-  with `--dist load` on 4 workers after item 23: `test_gui_screens.py` 153 passed in 171.7 s; `test_gui_frame.py` 76
-  passed in 84.7 s; `test_gui_molecular.py`, `test_gui_physics.py` and `test_gui_views_others.py` 72 passed in 147.7 s;
-  `test_gui_study.py`, `test_gui_plugins.py` and `test_gui_views_linked.py` 28 passed in 78.8 s;
-  `test_gui_continuum.py` 12 passed in 34.1 s; `test_gui_views_map.py`, `test_gui_analysis.py`, `test_gui_meso.py`,
-  `test_gui_analysis_side.py` and `test_gui_scenes.py` all passed, three tests of the meso file after the fix below.
-- **Decided:** these choices were settled during the build, beyond the plan's text:
-  - A quantity's step names it with `recorded_name`, the catalogue's label else the key's words (`Quantity
-    conductance moved up`), because `quantity_name` gives a record key back raw. The plan's item 22 detail says so.
-    *Quantities*' "already at that end" refusal reads the same name.
-  - A probe's or a cut's label set is `<Probe|Cut> <id> changed`, since D21's table names only moves.
-  - Any entry `shown` that is no run is renamed, whatever its kind, and the log names its kind.
-  - `ion_label` raises one digit at most and the trailing signs, so `SO42-` reads `SO4²⁻`. A name with no trailing
-    sign is unchanged.
-  - The number style puts thin spaces (U+2009) around ×, as `science` did. A mantissa of one is the power alone
-    (`10⁹`), and the powers style keeps `× 10⁰`.
-  - Only a number box sends U+2212 as U+002D. A text box sends what was typed.
-  - The browser tests that read a number box as a number (`test_gui_meso.py:_agree`, `test_gui_continuum.py`,
-    `test_gui_molecular.py`) now read U+2212 as a minus. Three meso tests failed on it before.
-  - `/np-gui render` was not run, because a helper has no skill runner. Each changed screen's browser file passed with
-    no page error.
+- **Step:** implement. Item 25 is built and ticked; item 26, the pull-ins' review at medium, is open and handed back
+  as `REVIEW`. PR 876's body is brought up to date with items 20 to 25, its review line for item 26 unticked; its CI
+  reflects the head before these commits.
+- **Done:** `ddb66c0` docs: the pull-ins' records, the changelog, the guide, REV-8.12-4 and Appendix A (item 25);
+  `2393ecd` docs: tick WP8.12 item 25; this commit.
+- **Measured:** `uv run just docs` passed in 27.6 s; the `records` tests, 3 passed; the static Tier 1 checks
+  (`test_error_base.py`, `test_layering.py`, `test_public_api.py`), 38 passed in 45.0 s.
+- **Decided:**
+  - The history record's *Clause changed* cells and the holds of RUL-8.12-7 to RUL-8.12-10 were stale too, still
+    "open" after items 13 to 16; item 25 set them with RUL-8.12-12 to RUL-8.12-15's to the clauses each item amended
+    (a small finding, fixed in place).
+  - The number style (WB-21) is tested by `tests/tier1/test_gui_scenes.py` under no `VER-` clause, so Appendix A's
+    IF-09 row is unchanged; the FR-32 row gains VER-112 (b), (e), (h)'s new parts, WB-107 and RUL-8.12-12 to
+    RUL-8.12-14.
+  - The guide's number style and ion labels went to *Workspace layout* in `docs/guide/workbench.md`, since every
+    suite shares them; the reserved `shown` and an export's sweeps went to `docs/guide/python.md`'s results file.
 - **Open:** none.
-- **Next:** the main session lands these commits. The next helper builds item 25 of
-  `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, which covers `changelog.d/wp8.12.md`, `docs/guide/workbench.md`,
-  REV-8.12-4's point 2 fixed in part (`docs/project/review/REV-8.12-4.md`), Appendix A
-  (`specification/a-traceability-matrix.md`) and the history record's *Clause changed* cells for RUL-8.12-12 to
-  RUL-8.12-15. REV-8.12-3, REV-8.12-5 and REV-8.12-6 are already `fixed`. It then hands back `REVIEW` for item 26
-  (`np-reviewer` at medium over `fd0b1aa..f4108ae`, report `docs/code_reviews/wp8.12-4.md`).
+- **Next:** the main session lands these commits and starts the review handed back for item 26 (`np-reviewer` at
+  medium over `fd0b1aa..f4108ae`, report `docs/code_reviews/wp8.12-4.md`). The next helper reads that report, fixes
+  or files any finding left, ticks item 26 in `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, ticks the PR's
+  review line (`gh api -X PATCH repos/willemsk/nanopnp/pulls/876 -F body=@<file>`), and hands back `DONE` for the
+  ship to resume at CI.

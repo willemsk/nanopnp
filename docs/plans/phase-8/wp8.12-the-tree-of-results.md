@@ -1,6 +1,6 @@
 # WP8.12 — The tree of results
 
-**Status: in progress, items 1 to 19 built; items 20 to 26 open.** Drafted at `cc8f74a` and finished on 15 December
+**Status: in progress, items 1 to 25 built; item 26 open.** Drafted at `cc8f74a` and finished on 15 December
 2026 by Fable 5.2 at high, the author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in
 flight on 16 December 2026 by Opus 5.5 at high, the author's choice: items 13 to 16 added before the records
 (RUL-8.12-7 to RUL-8.12-11); and again at its ship, by Opus 5.5 at high, the author's choice: items 20 to 26, four
@@ -17,6 +17,12 @@ comparison redrawn at once, a picked point that says its run); VER-112 new, VER-
 ([the report](../../code_reviews/wp8.12-2.md)) found twelve, ten fixed, one test dropped, REV-8.12-5 and REV-8.12-6
 left to the author; REV-8.12-3 and REV-8.12-7 are the author's, REV-8.12-4's second and third points wait for WP8.16.
 The digest's verdicts are built (item 19).
+
+**Built through item 25.** The four review items pulled in at the ship (RUL-8.12-12 to RUL-8.12-15): an exported or
+moved project's sweep reads its own runs (REV-8.12-5); `shown` is reserved as the shown run's id (REV-8.12-6); each
+write of the tree names its undo step (REV-8.12-3); every number takes U+2212 and a raised power of ten, and an ion
+its raised charge (REV-8.12-4's second point, its *Quantities*' record keys left for WP8.16). §5.3.5, ADR-004's
+interface paragraph, WB-21, WB-107 and VER-112 (b), (e), (h) amended; REV-8.12-7 stays a package of its own.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.12 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.
@@ -529,6 +535,13 @@ becomes `−4.165 × 10⁹`, both ends kept whole. WB-21's text gains "every min
 REV-8.12-4's point 2 fixed in part, its *Quantities*' record keys and the rest WP8.16's; Appendix A; no digest,
 since no layout changes.
 
+> **Outcome — the pull-ins' records.** `changelog.d/wp8.12.md`, the guide's workspace and Analysis
+> (`docs/guide/workbench.md`) and its results file (`docs/guide/python.md`) over items 20 to 23; REV-8.12-4's second
+> point fixed in part; Appendix A's FR-32 row over VER-112 (b), (e), (h); the history record's cells and holds for
+> RUL-8.12-7 to RUL-8.12-10 and RUL-8.12-12 to RUL-8.12-15 set to the clauses their items amended. The number style
+> (WB-21) is checked by `tests/tier1/test_gui_scenes.py` under no `VER-` clause, so Appendix A's IF-09 row is
+> unchanged; REV-8.12-3, REV-8.12-5 and REV-8.12-6 were set `fixed` by items 20 to 22.
+
 ### Work items
 
 - [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
@@ -594,7 +607,7 @@ since no layout changes.
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_meso.py`, `tests/tier1/test_gui_views_map.py`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
 - [x] 24. Compaction checkpoint. **Executor:** main
-- [ ] 25. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, Appendix A
+- [x] 25. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, Appendix A
   (D19 to D23); done when the land's push gate passes. **Executor:** main
 - [ ] 26. The pull-ins' review: `np-reviewer` at medium over items 20 to 23's diff (§8.2.56 BF8), its report
   `docs/code_reviews/wp8.12-4.md`, each finding fixed or filed (D19 to D23); done when the code and review say so.

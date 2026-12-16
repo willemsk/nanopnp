@@ -4,7 +4,7 @@ title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pal
 area: interface
 severity: low
 status: open
-ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in part in WP8.12 as the author chose, the difference sampled on in r but not above and below the close-up; that rest, and the second and third points, for WP8.16'
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in part in WP8.12 as the author chose, the difference sampled on in r but not above and below the close-up; the second point fixed in part at WP8.12''s item 23 as the author chose (RUL-8.12-15), the true minus, raised powers of ten and raised ion charges; the rest of the first point, the record keys of *Quantities* and the third point, for WP8.16'
 ---
 
 # REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
@@ -52,3 +52,13 @@ the fluids: the whole overlap at the close-up's spacing, 1.38 million cells, rea
 values are a 5.5 MB read. VER-103 (c) and (r) start their keys from the
 mark's own start, which the page reports, since the camera's centre now moves as the readout's lines change the
 plot's height. The second and third points stay for WP8.16.
+
+**Second point fixed in part** (WP8.12, 16 December 2026; item 23): asked about the rest of this item, the author
+chose "Pull REV-8.12-4's minus and labels in now" (RUL-8.12-15). `gui/web/numbers.py:shown` writes every minus as
+U+2212 and a power of ten raised, `1.02 × 10⁻¹⁶`, in both number styles, so *Cut values*' round-off zero no longer
+reads "-1.024e-16"; `science` moves there from `gui/web/meso.py`, so the conservation legs read as before. A form's
+number box and a table's number cell show U+2212 and send U+002D, which every reader parses; the map's bar reads its
+raised ends back. `core/quantities.py:ion_label` raises an ion's trailing charge, `Na⁺ concentration`, `Ca²⁺`, which
+the catalogue's labels and `gui/web/plane.py:ion_text` use (WB-21). What stays for WP8.16: a record's keys as
+*Quantities* lists them (`currents_A.Na+`, from `plot/data.py:qoi_rows`, which the command line shares), the
+difference above and below the close-up, and the pale contours in dark.
