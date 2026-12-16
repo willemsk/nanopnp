@@ -119,6 +119,10 @@ Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unboun
 `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
 in a single scrollable column.
 
+Numbers are written with a true minus sign (−) and, where no SI prefix fits, a raised power of ten
+(`1.02 × 10⁻¹⁶`), and each ion's concentration carries its charge raised (*Na⁺ concentration*). A
+number box shows its minus the same way and accepts either − or `-` as you type.
+
 ### Undo and redo
 
 Press `Ctrl+Z` to undo your last edit to the project and `Ctrl+Shift+Z` to redo it, or use the
@@ -254,7 +258,9 @@ in 3D*) to add more.
 Analysis opens with the tree, the selected node's form, and its views; *Lay out as tiles* (in the
 View menu and the command palette) lays out a map, a line, the plot against the bias, and the
 quantities two by two, and *Reset the layout* returns to the default. Every change to the tree,
-including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes.
+including a probe moved and the shown run set, is one step that `Ctrl+Z` undoes. The **Edit** menu
+and the notice after an undo name each step by what it did to which node, such as *Probe p1 placed*
+or *Shown run follows the newest*.
 
 ## Classic workbench suites (`nanopnp gui --classic`)
 

@@ -372,5 +372,9 @@ The first time a project's results are read, any comparisons saved by the classi
 Comparison screen move into the file, each as a comparison entry and a map group with its runs,
 quantity, view, colour map and range, and their files are removed. Opening a project moves nothing,
 and writing the file moves nothing either, so a file you build whole never drops a comparison waiting
-to move. A results file of another version is never written over: each call raises an error naming
-the file, and the project still opens. Exporting a project copies `results.yaml` unchanged.
+to move. The id `shown` belongs to the run Analysis shows, so a comparison saved as `shown` moves in
+as `shown-comparison`, and an entry `shown` that is no run is renamed the same way when the file is
+read, each rename written to the log. A results file of another version is never written over: each
+call raises an error naming the file, and the project still opens. Exporting a project copies
+`results.yaml` unchanged and names each sweep's runs at their place in the copy, so the copy's sweeps
+read the copy's own runs; a project folder you move reads its sweeps' runs from its new place too.
