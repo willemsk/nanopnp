@@ -1,38 +1,31 @@
-# WP8.13 hand-off, item 13 done
+# WP8.13 hand-off, item 14 done
 
-- **Step:** Implement. Item 13 (the measures) is done and ticked; item 14 (records) is next. No package PR is open yet:
-  `finish.md` opens it at the package's end.
+- **Step:** Implement. Item 14 (the records) is done and ticked; item 15 (the digest) is next and last. No package PR
+  is open yet: `finish.md` opens it at the package's end, after the digest's marks and the review.
 - **Done:**
-  - `a7215d1` fix: Analysis's probe keys measured once the map's marks are read (WP8.13 item 13).
-  - `51363eb` fix: Settings' new parts walked against WCAG 2.2 (WP8.13 item 13).
-  - This step's records commit: `docs/design/audit/wp8.13.json`, `docs/design/audit/wp8.13-criteria.md`, the
-    guide's six pictures (`docs/guide/img/workbench-<suite>.png`, the `RUN`'s light shots, now 1440 × 900 where they
-    were 1280 × 800), item 13 ticked, and this note.
+  - `3104968` docs: the records of today's workbench leaving (WP8.13 item 14).
+  - `2d44ae2` docs: WP8.13 item 14 ticked.
+  - This note.
 - **Measured:**
-  - The `RUN` at `fef0841`, over 111 states in seven files: K1 0 of 220 runs failing; K2 0 of 440; K11 met in 7 of 7
-    files; no page error.
-  - K3 in the `RUN`: 136 of 137 in each theme. Analysis's probe checks raced the map's marks; after `a7215d1`, 14 of
-    14 in each theme in 4 of 4 runs.
-  - K4: 55 criteria, 36 pass, 0 fail, 19 not applicable (A 20/0/11, AA 16/0/8). The walk found five faults, fixed at
-    `51363eb`: 2.4.3 twice, 3.3.1, 4.1.3 and 1.4.10.
-  - After `51363eb`, 10 frame states (Settings and Help): K1 0 of 18, K2 0 of 36, K3 20 of 20 in each theme.
-    `test_gui_frame.py -k "ver102_e or ver102_w or ver102_x or ver102_y or ver102_f or settings"` and
-    `test_gui_frame_side.py`, with the browser required: 16 passed.
+  - `uv run just docs`: exit 0 (2,848 relative links, 0 broken; 45 user-facing files, 0 findings; the strict
+    build passed).
+  - `links.py --anchors`: 6 findings, all older than WP8.13 (README's changelog anchors, two phase-1 plans).
+  - `pytest -m records`: 3 passed. `test_error_base.py`, `test_layering.py`, `test_public_api.py`: 38 passed.
 - **Decided:**
-  - The 1.4.10 fix changes a layout older than WP8.13: below 600 px the settings and the help are one column, the
-    sections' list above the section (`web/src/frame/frame.css`). The keys' table alone scrolls sideways at 320 px,
-    as a table of two dimensions.
-  - A colour box takes only hex digits and #, so the new refusal ("#12 is not a colour, so Accent keeps its own. Write
-    # and six hex digits, such as #5b3fd6.") meets only a short colour.
-  - The digest (item 15) carries one look: a user's own theme takes any colour typed, so it can fall under 4.5:1. The
-    shipped themes are measured; a user's choice is not content the workbench delivers.
-  - For item 14: `changelog.d/wp8.13.md` should name the five fixes a user sees: the focus after *Duplicate this
-    theme* and after a store question, the colour box's refusal, the empty *Modified only* said, and the one-column
-    settings and help below 600 px.
-  - On this host the pytest browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`;
-    `kit.cjs` runs on Playwright's own browser, and `.claude/scripts/gui` needs `npm ci` for axe-core.
+  - The guide's `workbench.md` lost *Rebuilt workbench vs classic workbench*, *Classic workbench suites* and *Known
+    limitations of the classic workbench*; no link pointed at their anchors. It gained *Settings* (search, *Modified
+    only*, your own themes, *The store*) under *Workspace layout*, and each suite's section ends with its picture.
+  - The knowledge note `05-gui-and-packaging.md` keeps its NiceGUI, Quasar and `webgui` sections, framed as what the
+    removed shell measured, as it already did for PySide6: `wp7.01`'s plan links one of their anchors, and the library
+    facts still hold for those versions. Its table and the licence summary drop them as dependencies.
+  - `docs/design/workbench.md` drops the renderers table's four rows of the first shell (`webgui`, the canvas,
+    uPlot, NiceGUI's Mermaid) and the `webgui` controls table; the decision log's rows stay verbatim.
+  - The changelog note's *Fixed* bullet names the five faults the item 13 walk fixed.
 - **Open:** None.
-- **Next:** Begin item 14 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md`, starting with
-  `docs/guide/workbench.md`. Give the six pictures their alt texts there; they now show the rebuilt workbench at
-  1440 × 900 (Molecular `protonation`, Meso `charge`, Continuum `mesh`, Physics `electrolyte`, Study `runs`, Analysis
-  `map`). Then write the other records the item lists and run `uv run just docs`.
+- **Next:** Begin item 15 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md`: `/np-gui publish frame`
+  (`.claude/skills/np-gui/publish.md`), its cards the plan's D1 to D3 on screen (About's licence line, *Modified
+  only*, a suite whose plugin did not load, *Colours* and *Duplicate this theme*, *The store* and its question), drawn
+  from a `render_workbench.py --kit` render of `frame.states.json`'s Settings states. Step 2's Haiku describers are
+  a `WORKER` hand-back; steps 7 and 8 are the main session's `PUBLISH`. Earlier rounds of the topic are under
+  `docs/design/frame/round-<n>/`. On this host the pytest browser tests need
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, and `.claude/scripts/gui` needs `npm ci`.
