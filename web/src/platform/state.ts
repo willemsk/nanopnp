@@ -3,6 +3,11 @@
 // is open. The server holds no tab's state. The theme is the user's, from the settings.
 
 export type Theme = "light" | "dark";
+/** A user's own theme: its base, light or dark, and the rule that sets its colours on the root. */
+export interface UserTheme {
+  base: Theme;
+  css: string;
+}
 export type Topic = "theme" | "selection" | "state";
 
 interface Saved {
@@ -42,7 +47,7 @@ const saved = load();
 const prefersDark = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 let theme: Theme = prefersDark() ? "dark" : "light";
-let chosenTheme = "system";
+let userCss = "";
 const listeners = new Map<Topic, Set<() => void>>();
 
 function persist(): void {
@@ -69,15 +74,33 @@ function emit(...topics: Topic[]): void {
 export const state = {
   /** The theme the page shows: the user's, or the system's where the user follows it. */
   theme: (): Theme => theme,
-  /** Show the user's theme, `system` following the system's light or dark. */
-  setTheme(chosen: string): void {
-    chosenTheme = chosen;
+  /**
+   * Show the theme chosen: light or dark; a user's own, `user` its base and colours; or, for `system` and a theme
+   * that does not load, the system's light or dark. Emits `theme` when the colours drawn change.
+   */
+  setTheme(chosen: string, user: UserTheme | null = null): void {
     const root = document.documentElement;
-    if (chosen === "light" || chosen === "dark") root.dataset.theme = chosen;
+    const base: Theme | null = user !== null ? user.base : chosen === "light" || chosen === "dark" ? chosen : null;
+    if (base !== null) root.dataset.theme = base;
     else delete root.dataset.theme;
-    const now: Theme = chosen === "light" || chosen === "dark" ? chosen : prefersDark() ? "dark" : "light";
-    if (now === theme) return;
+    const css = user?.css ?? "";
+    let style = document.getElementById("np-user-theme");
+    if (user !== null) {
+      root.dataset.userTheme = chosen;
+      if (style === null) {
+        style = document.createElement("style");
+        style.id = "np-user-theme";
+        document.head.append(style);
+      }
+      style.textContent = css;
+    } else {
+      delete root.dataset.userTheme;
+      style?.remove();
+    }
+    const now: Theme = base ?? (prefersDark() ? "dark" : "light");
+    if (now === theme && css === userCss) return;
     theme = now;
+    userCss = css;
     emit("theme");
   },
   /** The workspace this tab keeps where no project is open. */
@@ -111,7 +134,14 @@ export const state = {
   },
 };
 
-// A theme that follows the system's follows it when it changes, the views' colours with the frame's.
+// A theme that follows the system's follows it when it changes, the views' colours with the frame's; a theme
+// chosen, shipped or the user's, stays.
 if (typeof matchMedia === "function") {
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => state.setTheme(chosenTheme));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    if (document.documentElement.dataset.theme !== undefined) return;
+    const now: Theme = prefersDark() ? "dark" : "light";
+    if (now === theme) return;
+    theme = now;
+    emit("theme");
+  });
 }

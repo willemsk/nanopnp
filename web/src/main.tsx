@@ -70,15 +70,19 @@ const nanopnp = {
 // The user's look and keys, from the settings, on the root and the commands.
 function applySettings(): void {
   const root = document.documentElement;
-  state.setTheme(String(store.setting("theme") ?? "system"));
+  const chosen = store.get().theme;
+  state.setTheme(
+    String(store.setting("theme") ?? "system"),
+    chosen?.editable ? { base: chosen.base, css: chosen.css } : null,
+  );
   root.dataset.density = String(store.setting("density") ?? "medium");
   root.dataset.spacing = String(store.setting("spacing") ?? "default");
   const motion = store.setting("reduced_motion");
   if (motion === "on") root.dataset.motion = "reduce";
   else if (motion === "off") root.dataset.motion = "full";
   else delete root.dataset.motion;
-  const chosen = store.setting("keys");
-  keys.set(chosen && typeof chosen === "object" ? (chosen as Record<string, string>) : {});
+  const bound = store.setting("keys");
+  keys.set(bound && typeof bound === "object" ? (bound as Record<string, string>) : {});
 }
 
 const asSaved = (value: unknown): Saved | null => {
@@ -128,10 +132,11 @@ async function start(): Promise<void> {
   await store.start();
   applySettings();
   // The look and the keys are set again only as the settings change, not at every change of the frame's state.
-  let applied = store.get().settings;
+  let applied = [store.get().settings, store.get().theme];
   store.subscribe(() => {
-    if (store.get().settings === applied) return;
-    applied = store.get().settings;
+    const { settings, theme } = store.get();
+    if (settings === applied[0] && theme === applied[1]) return;
+    applied = [settings, theme];
     applySettings();
   });
 

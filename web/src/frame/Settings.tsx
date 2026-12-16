@@ -9,9 +9,12 @@ import { CommandRegistry } from "@lumino/commands";
 import { useEffect, useRef, useState } from "react";
 import {
   Button,
+  ColorField,
+  ColorSwatch,
   Dialog,
   Heading,
   Input,
+  Label,
   Modal,
   ModalOverlay,
   SearchField,
@@ -23,7 +26,7 @@ import { keys } from "../platform/keys";
 import type { Field } from "../workbench-api";
 import { chordOf, shownChord } from "./commands";
 import { FieldRow, IconButton } from "./Form";
-import { type SettingView, store, useFrame } from "./store";
+import { type SettingView, store, type ThemeView, useFrame } from "./store";
 
 type Scope = "user" | "project";
 
@@ -100,6 +103,78 @@ function ScopeChoice({ setting, scope, choose }: { setting: SettingView; scope: 
           This project
         </ToggleButton>
       </ToggleButtonGroup>
+    </div>
+  );
+}
+
+/**
+ * The chosen theme's colours, folded under *Colours*: the system's choice says how to see them, a shipped theme's
+ * are read-only with *Duplicate this theme*, and a user's own are each edited in a field of their own.
+ */
+function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | null }) {
+  const [open, setOpen] = useState(false);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const write = (name: string, values: Record<string, unknown>): void => {
+    setRefusal(null);
+    store
+      .write(name, values)
+      .catch((error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)));
+  };
+  return (
+    <div className="np-ThemeColours" data-theme-colours="">
+      <Button className="np-Button np-Quiet" aria-expanded={open} onPress={() => setOpen(!open)}>
+        Colours
+      </Button>
+      {open && theme === null && (
+        <p className="np-Help">
+          {chosen === "system"
+            ? "The system's choice of light or dark; pick one to see its colours."
+            : `The theme ${chosen} does not load, so the page follows the system's choice of light or dark.`}
+        </p>
+      )}
+      {open && theme !== null && !theme.editable && (
+        <>
+          <p className="np-Help">A shipped theme's colours are read-only; duplicate it to change them.</p>
+          <Button className="np-Button" onPress={() => write("theme-duplicate", { name: theme.name })}>
+            Duplicate this theme
+          </Button>
+          <ul className="np-Colours">
+            {theme.colours.map((each) => (
+              <li key={each.token} className="np-Colour" data-colour={each.token}>
+                <ColorSwatch className="np-Swatch" color={each.value} aria-hidden="true" />
+                <span>{each.title}</span>
+                <code className="np-Muted">{each.value}</code>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {open && theme !== null && theme.editable && (
+        <ul className="np-Colours">
+          {theme.colours.map((each) => (
+            <li key={each.token} className="np-Colour" data-colour={each.token}>
+              <ColorSwatch className="np-Swatch" color={each.value} aria-hidden="true" />
+              <ColorField
+                className="np-ColourField"
+                value={each.value}
+                onChange={(color) => {
+                  const value = color?.toString("hex").toLowerCase();
+                  if (value && value !== each.value.toLowerCase())
+                    write("theme-colour", { name: theme.name, token: each.token, value });
+                }}
+              >
+                <Label>{each.title}</Label>
+                <Input className="np-Input" />
+              </ColorField>
+            </li>
+          ))}
+        </ul>
+      )}
+      {refusal !== null && (
+        <p className="np-Refusal" role="alert">
+          {refusal}
+        </p>
+      )}
     </div>
   );
 }
@@ -212,7 +287,7 @@ function KeyList({ words }: { words: string[] }) {
 }
 
 export function Settings() {
-  const { dialog, settings, opening, project } = useFrame();
+  const { dialog, settings, opening, project, theme } = useFrame();
   const [text, setText] = useState(opening);
   const [modifiedOnly, setModifiedOnly] = useState(false);
   // The scope each setting a project may hold is written to, where chosen; else the project's where it holds one.
@@ -330,6 +405,7 @@ export function Settings() {
                             choose={(to) => setScopes({ ...scopes, [each.id]: to })}
                           />
                         )}
+                        {each.id === "theme" && <ThemeColours chosen={String(each.value)} theme={theme} />}
                       </div>
                     ))}
                   {showKeys && section === keysSection && (

@@ -7,13 +7,17 @@ import threading
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
+import yaml
 
 from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.paths import config_root
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Rung, Stage, Started
-from nanopnp.gui.web import builds
+from nanopnp.gui.web import builds, theme
 from nanopnp.gui.web.continuum import ContinuumModel
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
@@ -224,3 +228,82 @@ def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_
     assert row["steps"] == {"done": 7, "of": 20}
     assert "rung 7 of 20" in row["progress"]
     again.status = "failed"
+
+
+@pytest.fixture
+def configured(opened: Opened, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FrameSide:
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    opened.reload_settings()
+    return FrameSide(opened, stop=lambda: None)
+
+
+def _theme(side: FrameSide) -> dict[str, Any] | None:
+    found = side.chosen_theme(_context(side.opened))
+    return None if found is None else dict(cast("dict[str, Any]", found))
+
+
+def test_ver102_x_a_duplicated_theme_is_chosen_listed_as_the_users_and_reads_its_own_rule(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    assert _theme(configured) is None, "the system's choice reads no theme"
+    name = configured.duplicate_theme(context, "dark")
+    chosen = _theme(configured)
+    listed = {
+        each["id"]: each
+        for each in cast("list[dict[str, Any]]", configured.listed_settings(context))
+    }
+    assert name == "dark-copy"
+    assert configured.opened.settings.theme == "dark-copy"
+    assert listed["theme"]["choices"]["dark-copy"] == "dark-copy (yours)"
+    assert chosen is not None
+    assert (chosen["base"], chosen["editable"]) == ("dark", True)
+    assert chosen["css"].startswith(':root[data-user-theme="dark-copy"][data-theme]{')
+    dark = theme.shipped()["dark"].colours
+    assert {each["token"]: each["value"] for each in chosen["colours"]} == dark
+
+
+def test_ver102_x_a_colour_set_stands_in_the_theme_file_and_its_rule(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    name = configured.duplicate_theme(context, "light")
+    configured.theme_colour(context, name, "accent", "#123456")
+    written = yaml.safe_load((config_root() / "themes" / f"{name}.yaml").read_text())
+    chosen = _theme(configured)
+    assert written["colours"]["accent"] == "#123456"
+    assert chosen is not None
+    assert "--accent:#123456;" in chosen["css"]
+
+
+def test_ver102_x_a_shipped_theme_reads_no_rule_and_takes_no_colour(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    configured.setting(context, "theme", "light")
+    chosen = _theme(configured)
+    assert chosen is not None
+    assert (chosen["editable"], chosen["css"]) == (False, "")
+    with pytest.raises(InvalidValueError, match="not a theme of your own"):
+        configured.theme_colour(context, "light", "accent", "#123456")
+
+
+def test_ver102_x_a_colour_not_rrggbb_or_not_a_token_is_refused(configured: FrameSide) -> None:
+    context = _context(configured.opened)
+    name = configured.duplicate_theme(context, "light")
+    with pytest.raises(InvalidValueError, match="#rrggbb"):
+        configured.theme_colour(context, name, "accent", "blue")
+    with pytest.raises(InvalidValueError, match="not a colour of a theme"):
+        configured.theme_colour(context, name, "no-such-token", "#123456")
+
+
+def test_ver102_x_a_deleted_theme_reads_none_and_refuses_its_colours(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    name = configured.duplicate_theme(context, "dark")
+    (config_root() / "themes" / f"{name}.yaml").unlink()
+    assert configured.opened.reload_settings().theme == name
+    assert _theme(configured) is None
+    with pytest.raises(InvalidValueError, match="not a theme of your own"):
+        configured.theme_colour(context, name, "accent", "#123456")

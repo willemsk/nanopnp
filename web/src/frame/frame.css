@@ -1613,6 +1613,55 @@ code {
   box-shadow: inset 0 -1px 0 var(--accent);
 }
 
+/* The theme's colours under *Theme*: a swatch, the colour's title and its value, or its field, a row each. */
+.np-ThemeColours {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 0 8px;
+}
+
+.np-Colours {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+  width: 100%;
+}
+
+.np-Colour {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--target-min, 24px);
+}
+
+.np-Swatch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+}
+
+.np-ColourField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.np-ColourField label {
+  flex: 1;
+}
+
+.np-ColourField .np-Input {
+  width: 8em;
+}
+
 /* A table in the settings or the help starts at its section's title: its first column has no inset (WB-86). */
 .np-SheetBody .np-Table :is(th, td):first-child {
   padding-left: 0;
