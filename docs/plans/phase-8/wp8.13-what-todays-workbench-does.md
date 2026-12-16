@@ -1,14 +1,14 @@
 # WP8.13: what today's workbench does, line by line
 
-**Status: drafted 16 December 2026 at `/np-plan wp 8.13`, at `f8714cb`, by Opus 5.5 at `xhigh` effort; each line is
-present, owned by a later package, restored by WP8.13, put to the author, or leaves with the shell. WP8.13's first
-item walks it again in both workbenches before anything is removed, and the close reports it (the Phase 8 plan's
-criterion 3 and its *End-of-phase report*).** Planning, not requirements: `SPECIFICATION.md` governs.
+**Status: written 16 December 2026 at `/np-plan wp 8.13`, at `f8714cb`, by Opus 5.5 at `xhigh` effort, and ruled
+by the author the same day (RUL-8.13-1, RUL-8.13-2); each line is present, owned by a later package, restored by
+WP8.13, kept by the author's ruling, or leaves with the shell. WP8.13's first item confirms it again before anything
+is removed, and the close reports it (the Phase 8 plan's criterion 3 and its *End-of-phase report*).** Planning, not requirements: `SPECIFICATION.md` governs.
 
 One line per thing a user does in today's workbench (`nanopnp gui --classic`, `gui/web/*_tools.py`, `gui/web/frame.py`,
 `gui/web/settings_page.py`). *Rebuilt* says where the rebuilt workbench does it. *Line* is **present**, **later**
-(the package that owns it, by its own entry), **restored** (WP8.13 builds it, D1), **asked** (the author's, D2 and
-D3), or **leaves** (it goes with the shell and nothing replaces it, by a ruling named).
+(the package that owns it, by its own entry), **restored** (WP8.13 builds it, D1), **kept** (the author's ruling,
+WP8.13 building it, D2 and D3), or **leaves** (it goes with the shell and nothing replaces it, by a ruling named).
 
 ## The frame
 
@@ -38,8 +38,8 @@ D3), or **leaves** (it goes with the shell and nothing replaces it, by a ruling 
 | 17 | Theme (system, light, dark), density, spacing, motion, charge colours, 3D background | The same settings, read by `main.tsx` and the suites | present |
 | 18 | Shortcuts rebound, unbound and reset; a chord the browser keeps refused | `KeyList` (VER-102 (f)) | present |
 | 19 | *Modified only*: the settings filtered to those set away from their defaults | None | restored (FR-34) |
-| 20 | A theme of the user's own: a shipped theme duplicated, each colour edited, saved per user (§8.2.33 AI1) | None: a user's theme name follows the system | asked (D2) |
-| 21 | *The store*: its size and what the project keeps, *Remove the unused results…* and *Remove every result…* (§8.2.38 AN5) | None: the size cap alone | asked (D3) |
+| 20 | A theme of the user's own: a shipped theme duplicated, each colour edited, saved per user (§8.2.33 AI1) | None: a user's theme name follows the system | kept (RUL-8.13-1) |
+| 21 | *The store*: its size and what the project keeps, *Remove the unused results…* and *Remove every result…* (§8.2.38 AN5) | None: the size cap alone | kept (RUL-8.13-2) |
 
 ## Molecular, Meso, Continuum, Physics
 

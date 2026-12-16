@@ -7,7 +7,8 @@ delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and th
 to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
 WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
-(RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+(RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
+things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -171,9 +172,11 @@ WP8.13 a library change that moves a screen is made in both shells.
   Pulled in at its ship (RUL-8.12-12 to RUL-8.12-15): an exported project's sweep reading the copy's runs
   (REV-8.12-5), `shown` reserved as the shown run's id (REV-8.12-6), each undo step named by its write (REV-8.12-3),
   and the true minus, raised powers of ten and raised ion charges (REV-8.12-4's point 2).
-- **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
-  present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
-  their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
+- **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1; RUL-8.13-1, RUL-8.13-2). The list of what
+  it does, each line present or dropped by the author's ruling; the rebuilt Settings given the two things only today's
+  has, a user's own colour themes and the store's size with its two clean-ups; then NiceGUI, uPlot, `webgui`, the
+  canvas and `--classic` leave with their tests, the comparison item and `Project.runs`' three comparison methods with
+  them, and VER-78 is restated.
 
 ### The platform and the results extended (from the audit)
 
