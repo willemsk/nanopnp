@@ -106,10 +106,13 @@ function useServedTrees(suite: string): { found: Found[]; refusals: string[] } {
         }
       };
       for (const { read } of next) for (const branch of read.branches) walk(branch.nodes);
-      // A node a read no longer lists was deleted, here or in another tab: its views close.
-      for (const id of treebox.know(nodes)) {
-        workspace.forget(id);
-        if (state.selection() === id) state.select(null);
+      // A node a read no longer lists was deleted, here or in another tab: its views close. A refused read lists
+      // nothing and deletes nothing, so the nodes known stay until every read answers.
+      if (refusals.length === 0) {
+        for (const id of treebox.know(nodes)) {
+          workspace.forget(id);
+          if (state.selection() === id) state.select(null);
+        }
       }
       setFound({ found: next, refusals });
     });

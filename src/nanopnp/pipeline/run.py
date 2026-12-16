@@ -67,6 +67,7 @@ from nanopnp.io.manifest import (
     merged,
 )
 from nanopnp.io.models import read_mapping
+from nanopnp.io.project import PROJECT_FILENAME
 from nanopnp.io.runs import (
     RUN_RECORD_FILENAME,
     RUN_SCHEMA,
@@ -529,17 +530,19 @@ def read_run(
 
 def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocument:
     # A run read where its record was not written takes each input of its project's folder, as
-    # the case names it, from the folder the run now stands in, where the file is there.
+    # the case names it, from the folder the run now stands in, where the file is there. Only
+    # the project's folder moves: an input beside it, outside, is read where the case names it.
     here = source.resolve()
-    if recorded.resolve() != here:
-        old, new = recorded.parts, here.parts
-        shared = 0
-        while shared < min(len(old), len(new)) - 1 and old[-1 - shared] == new[-1 - shared]:
-            shared += 1
-        body = yaml.safe_load(text)
-        before, after = Path(*old[: len(old) - shared]), Path(*new[: len(new) - shared])
-        if isinstance(body, dict) and moved_inputs(body, before, after):
-            return check_document(read_mapping(body, source=name), source=name)
+    root = next((each for each in here.parents if (each / PROJECT_FILENAME).is_file()), None)
+    if root is None or recorded.resolve() == here:
+        return loads_case(text, source=name)
+    place = here.relative_to(root).parts
+    old = recorded.parts
+    if len(old) <= len(place) or old[len(old) - len(place) :] != place:
+        return loads_case(text, source=name)
+    body = yaml.safe_load(text)
+    if isinstance(body, dict) and moved_inputs(body, Path(*old[: len(old) - len(place)]), root):
+        return check_document(read_mapping(body, source=name), source=name)
     return loads_case(text, source=name)
 
 

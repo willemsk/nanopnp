@@ -90,6 +90,9 @@ class ProjectResults:
     # Held while a fields file is written: two threads restoring solves in NGSolve at once crash
     # the process, as two views read on one press do in the workbench's server.
     _writing: ClassVar[threading.Lock] = threading.Lock()
+    # Held while the defaults read the file and write it back, and around every write, so that
+    # no write lands between the defaults' read and their write.
+    _file: ClassVar[threading.RLock] = threading.RLock()
 
     def __init__(self, folder: ProjectFolder, runs: ProjectRuns) -> None:
         """Keep the results of the project in ``folder``, its runs found by ``runs``."""
@@ -194,11 +197,12 @@ class ProjectResults:
         ProjectError
             If the file held is not one this release reads: it is never written over.
         """
-        try:
-            read_results(self._folder.root)
-            return write_results(self._folder.root, results)
-        except ResultsFormatError as error:
-            raise ProjectError(error.message, file=error.file, rule=error.rule) from None
+        with self._file:
+            try:
+                read_results(self._folder.root)
+                return write_results(self._folder.root, results)
+            except ResultsFormatError as error:
+                raise ProjectError(error.message, file=error.file, rule=error.rule) from None
 
     def _folder_of(self, run: str | Path) -> Path:
         return Path(run) if Path(run).is_absolute() else self._folder.root / run
@@ -323,8 +327,7 @@ class ProjectResults:
         ProjectError
             If the file held is not one this release reads.
         """
-        results = self.read()
-        if results.defaults_written:
+        if self.read().defaults_written:
             return False
         newest = self._newest()
         if newest is None:
@@ -334,45 +337,56 @@ class ProjectResults:
             fields = self.fields(run)
         except NanopnpError:
             return False
-        data: list[DataNode] = list(results.data)
-        held = {node.id for node in data}
+        sweeps = [folder for folder in self._runs.sweeps(study) if valid_name(folder.name)]
+        biased = self._biased(sweeps)
+        record = RunData.open(run).record
+        # Read again and written under the file's lock, after the slow reads above: a write
+        # made meanwhile is kept, not overwritten by the file as it was read first.
+        with self._file:
+            results = self.read()
+            if results.defaults_written:
+                return False
+            data: list[DataNode] = list(results.data)
+            held = {node.id for node in data}
 
-        def add(node: DataNode) -> None:
-            if node.id not in held:
-                data.append(node)
-                held.add(node.id)
+            def add(node: DataNode) -> None:
+                if node.id not in held:
+                    data.append(node)
+                    held.add(node.id)
 
-        add(RunNode(id=SHOWN))
-        sweeps = []
-        for folder in self._runs.sweeps(study):
-            if valid_name(folder.name):
+            add(RunNode(id=SHOWN))
+            for folder in sweeps:
                 add(
                     SweepNode(
                         id=folder.name, sweep=folder.relative_to(self._folder.root).as_posix()
                     )
                 )
-                sweeps.append(folder)
-        groups: list[PlotGroup] = list(results.plot_groups)
-        for group in _default_groups(fields, self._biased(data, sweeps)):
-            if all(held_group.id != group.id for held_group in groups):
-                groups.append(group)
-        cuts = list(results.cuts)
-        if all(cut.id != "axis" for cut in cuts):
-            cuts.append(Cut(id="axis", axis="r", at_nm=0.0))
-        record = RunData.open(run).record
-        quantities = list(results.quantities)
-        quantities += [
-            key for key in _RECORDED if key in record.quantities and key not in quantities
-        ]
-        self.write(
-            _extended(
-                results.model_copy(
-                    update={"cuts": cuts, "quantities": quantities, "defaults_written": True}
-                ),
-                data,
-                groups,
-            )
-        )
+            ids = {node.sweep: node.id for node in data if isinstance(node, SweepNode)}
+            groups: list[PlotGroup] = list(results.plot_groups)
+            for group in _default_groups(fields, [ids[each] for each in biased if each in ids]):
+                if all(held_group.id != group.id for held_group in groups):
+                    groups.append(group)
+            cuts = list(results.cuts)
+            if all(cut.id != "axis" for cut in cuts):
+                cuts.append(Cut(id="axis", axis="r", at_nm=0.0))
+            quantities = list(results.quantities)
+            quantities += [
+                key for key in _RECORDED if key in record.quantities and key not in quantities
+            ]
+            try:
+                written = _extended(
+                    results.model_copy(
+                        update={"cuts": cuts, "quantities": quantities, "defaults_written": True}
+                    ),
+                    data,
+                    groups,
+                )
+            except ValidationError as error:
+                # An entry the file already holds under a default's id, such as a comparison
+                # named shown, leaves the defaults unwritten rather than the tree unread.
+                _LOG.warning("The tree's defaults are not written: %s", error.errors()[0]["msg"])
+                return False
+            self.write(written)
         return True
 
     def _newest(self) -> tuple[str, Path] | None:
@@ -387,9 +401,8 @@ class ProjectResults:
         _, study, run = max(found, key=lambda one: one[0])
         return study, run
 
-    def _biased(self, data: list[DataNode], sweeps: list[Path]) -> list[str]:
-        # The ids of the sweep entries whose points vary the bias.
-        ids = {node.sweep: node.id for node in data if isinstance(node, SweepNode)}
+    def _biased(self, sweeps: list[Path]) -> list[str]:
+        # The folders, relative to the project, of the sweeps whose points vary the bias.
         found = []
         for folder in sweeps:
             try:
@@ -403,9 +416,8 @@ class ProjectResults:
                 for member in members
                 if member.quantities is not None
             }
-            relative = folder.relative_to(self._folder.root).as_posix()
-            if max(len(assigned), len(recorded)) > 1 and relative in ids:
-                found.append(ids[relative])
+            if max(len(assigned), len(recorded)) > 1:
+                found.append(folder.relative_to(self._folder.root).as_posix())
         return found
 
     def set_definition(self, name: str, variable: Variable | None) -> Path:
@@ -636,7 +648,11 @@ def _taken(
 def _default_groups(fields: SolutionFields, biased: list[str]) -> list[PlotGroup]:
     # A map of each field the run's model declares, the line along the axis, and the current
     # against the bias where a sweep varies it.
-    offered = [OUTPUTS.get(name).needs for name in provided(declaration(fields.model))]
+    try:
+        offered = [OUTPUTS.get(name).needs for name in provided(declaration(fields.model))]
+    except NanopnpError:
+        # A model no longer registered, its plugin gone, still has its potential drawn.
+        offered = []
     groups: list[PlotGroup] = [MapGroup(id="potential", data=SHOWN, quantity="potential")]
     if any("transport" in needs for needs in offered):
         groups += [MapGroup(id=_id_of(key), data=SHOWN, quantity=key) for key in fields.bulk_mol_m3]

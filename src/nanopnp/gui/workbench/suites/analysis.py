@@ -34,6 +34,7 @@ from nanopnp.gui.web.analysis import (
     probe_quantities,
     quantities_of,
     recorded_name,
+    stacked,
 )
 from nanopnp.gui.web.plane import DOMAINS
 from nanopnp.gui.web.runs import queue_rebuild
@@ -457,7 +458,7 @@ class AnalysisSide:
 
     def _data_nodes(self, project: Project, results: ResultsFile) -> list[dict[str, Any]]:
         # Shown run first; then each study with its runs, newest first, and its sweeps with their
-        # points; then what belongs to no study: the comparisons and the revolutions (WB-115).
+        # points; then what belongs to no study: the comparisons and the revolutions.
         runs = self.runs(project)
         nodes = [self._entry_node(project, node, runs) for node in results.data if node.id == SHOWN]
         entries = [node for node in results.data if node.id != SHOWN]
@@ -940,9 +941,14 @@ class AnalysisSide:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
             names = _names(runs[0])
             pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
-            quantity = found.quantities[0] if found.quantities else "potential"
-            chart = cut_chart(
-                pairs, quantity, axis=cut.axis, at_nm=cut.at_nm, names=names, display=True
+            chart = stacked(
+                tuple(
+                    cut_chart(
+                        pairs, quantity, axis=cut.axis, at_nm=cut.at_nm, names=names, display=True
+                    )
+                    for quantity in found.quantities or ["potential"]
+                ),
+                label=found.label,
             )
             choosers = self.choosers(project, results, found)
         scene = scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
@@ -950,7 +956,7 @@ class AnalysisSide:
         return scene
 
     def global_(self, context: Context, group: str, **_view: str) -> object:
-        """Return a global group's plot: its quantity over its sweeps' points and its runs.
+        """Return a global group's plot: each of its quantities over its sweeps' points and runs.
 
         A point or a run clicked sets the shown run.
         """
@@ -991,8 +997,20 @@ class AnalysisSide:
                                     _relative(project, run),
                                 )
                             )
-            quantity = found.quantities[0] if found.quantities else "current_A"
-            chart, picks = global_chart(tuple(sweeps), tuple(runs), quantity, label=found.label)
+            drawn = [
+                global_chart(tuple(sweeps), tuple(runs), quantity, label=found.label)
+                for quantity in found.quantities or ["current_A"]
+            ]
+            chart = stacked(tuple(each for each, _ in drawn), label=found.label)
+            picks = (
+                drawn[0][1]
+                if len(drawn) == 1
+                else {
+                    f"{index}-{ident}": keys
+                    for index, (_, held) in enumerate(drawn)
+                    for ident, keys in held.items()
+                }
+            )
         scene = scenes.plot(
             chart,
             look=context.look,
@@ -2050,7 +2068,7 @@ class AnalysisSide:
         return [FormSection(fields=fields, tables=tables)]
 
     def _materials(self, project: Project, group: MapGroup) -> list[FormField]:
-        # A revolution's materials (WB-118): each an opacity, and a colour where the field does not
+        # A revolution's materials: each an opacity, and a colour where the field does not
         # map it; then the fluid's boundary, swept about the axis.
         fields: list[FormField] = []
         runs = project.results.runs_of(group.data)
@@ -2076,7 +2094,7 @@ class AnalysisSide:
         return fields
 
     def _scrubber(self, project: Project, results: ResultsFile, group: MapGroup) -> list[FormField]:
-        # A map over a sweep steps through its points here as in its view's strip (WB-117).
+        # A map over a sweep steps through its points here as in its view's strip.
         node = next((each for each in results.data if each.id == group.data), None)
         if not isinstance(node, SweepNode):
             return []
@@ -2689,6 +2707,13 @@ def _set_group(
     elif field in ("data", "quantity", "scale", "cut", "mesh") and field in dumped:
         defaults = {"quantity": "potential", "scale": "linear", "mesh": False}
         dumped[field] = value if value is not None else defaults.get(field, dumped[field])
+        if field == "data" and "view" in dumped:
+            # A map over two runs compared draws them as its view says, and any other map has none.
+            compared = isinstance(
+                next((node for node in results.data if node.id == dumped["data"]), None),
+                ComparisonNode,
+            )
+            dumped["view"] = (dumped["view"] or "mirrored") if compared else None
     else:
         raise InvalidValueError(f"The plot group {ident} has no value {field}.")
     try:
