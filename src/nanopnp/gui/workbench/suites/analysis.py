@@ -1307,7 +1307,8 @@ class AnalysisSide:
         if not folder:
             _entry(results, key)
             return results, key
-        held = [node.id for node in results.data]
+        # The shown run's id is never a new entry's: a folder of that name takes the next.
+        held = [SHOWN, *(node.id for node in results.data)]
         name = Path(folder).name[:56]
         if kind == "run":
             made: DataNode = RunNode(

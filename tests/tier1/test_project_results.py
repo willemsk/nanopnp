@@ -608,3 +608,52 @@ def test_ver112_e_a_moved_projects_sweep_reads_its_own_runs(
     second, runs = swept_copy
     moved = Path(shutil.move(second, tmp_path / "moved"))
     assert Project.open(moved).results.runs_of("bias") == tuple(moved / run for run in runs)
+
+
+def test_ver112_b_a_comparison_named_shown_is_read_in_under_another_id_and_said(
+    solved: _Solved, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A comparison taking the shown run's id leaves no run to show and no defaults to write.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    (copy.root / RESULTS_FILENAME).unlink(missing_ok=True)
+    first, second = copy.runs.of(solved.study)
+    copy.runs.new_comparison("shown", first, second)
+    with caplog.at_level("WARNING", logger="nanopnp.api.project.results"):
+        results = Project.open(copy.root).results.read()
+    assert [node.id for node in results.data] == ["shown-comparison"]
+    assert [group.data for group in results.plot_groups] == ["shown-comparison"]
+    assert "read in as shown-comparison" in caplog.text
+
+
+def test_ver112_b_a_held_entry_shown_that_is_no_run_is_renamed_with_its_group(
+    solved: _Solved, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # A file read in before shown was reserved keeps the fault unless its read renames the entry.
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    runs = (solved.relative(solved.first), solved.relative(solved.second))
+    copy.results.write(
+        ResultsFile(
+            data=[ComparisonNode(id="shown", runs=runs)],
+            plot_groups=[
+                MapGroup(id="shown", data="shown", view="difference"),
+                MapGroup(id="other", data="shown", view="mirrored"),
+            ],
+        )
+    )
+    with caplog.at_level("WARNING", logger="nanopnp.api.project.results"):
+        results = copy.results.read()
+    assert results.data == [ComparisonNode(id="shown-comparison", runs=runs)]
+    groups = {group.id: group.data for group in results.plot_groups}
+    assert groups == {"shown-comparison": "shown-comparison", "other": "shown-comparison"}
+    assert "comparison shown is read in as shown-comparison" in caplog.text
+
+
+def test_ver112_b_the_defaults_write_the_shown_run_once_shown_is_renamed(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    runs = (solved.relative(solved.first), solved.relative(solved.second))
+    copy.results.write(ResultsFile(data=[ComparisonNode(id="shown", runs=runs)]))
+    assert copy.results.defaults()
+    shown = next(node for node in copy.results.read().data if node.id == "shown")
+    assert shown == RunNode(id="shown")

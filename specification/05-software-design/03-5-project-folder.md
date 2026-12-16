@@ -94,7 +94,10 @@ that is neither a run nor a sweep are refused (WP8.12). An id matches the item n
 project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side` or `difference`) and on no
 other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
 `side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
-by another takes `<stem>-2`, then `-3`. `Project.results.read` reads the file, an empty one where the project holds
+by another takes `<stem>-2`, then `-3`. The id `shown` is the shown run's: a comparison file `shown.yaml` is read in
+as `shown-comparison` (then `-2`, `-3`), a file's entry `shown` that is no run is renamed so at its read, with its map
+group and each group naming it, each rename said in the log, and no entry made of a run's or a sweep's folder takes
+it (RUL-8.12-13). `Project.results.read` reads the file, an empty one where the project holds
 none, and moves the waiting comparisons first, which wait while the project's folder cannot be written; `write` replaces it only once the text reads back equal, and moves
 nothing, so a file built whole cannot drop a comparison; a file its reader refuses is never written over: each call
 raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar

@@ -120,6 +120,15 @@ class ProjectResults:
                     error.filename,
                     error.strerror,
                 )
+            try:
+                self._reserve_shown()
+            except OSError as error:
+                _LOG.warning(
+                    "The entry %s keeps its id: %s cannot be written (%s).",
+                    SHOWN,
+                    error.filename,
+                    error.strerror,
+                )
             found = read_results(self._folder.root)
         except ResultsFormatError as error:
             raise ProjectError(error.message, file=error.file, rule=error.rule) from None
@@ -151,6 +160,13 @@ class ProjectResults:
             if taken is not None:
                 data.append(taken[0])
                 groups.append(taken[1])
+                if path.stem == SHOWN:
+                    _LOG.warning(
+                        "The comparison %s is read in as %s: %s is the run Analysis shows.",
+                        path.stem,
+                        taken[0].id,
+                        SHOWN,
+                    )
             moved.append(path)
         if not moved:
             return
@@ -165,6 +181,29 @@ class ProjectResults:
             path.unlink()
         if not any(folder.iterdir()):
             folder.rmdir()
+
+    def _reserve_shown(self) -> None:
+        # An entry shown that is no run, as a comparison read in before shown was reserved, takes
+        # the id a comparison file of that name is read in as, its group and their readers with it.
+        with self._file:
+            results = read_results(self._folder.root)
+            held = None if results is None else _entry_named(results.data, SHOWN)
+            if results is None or held is None or isinstance(held, RunNode):
+                return
+            free = _free_id(results.data, results.plot_groups, _stem(SHOWN))
+            data = [
+                node.model_copy(update={"id": free}) if node is held else node
+                for node in results.data
+            ]
+            groups = [_renamed(group, SHOWN, free) for group in results.plot_groups]
+            write_results(self._folder.root, _extended(results, data, groups))
+            _LOG.warning(
+                "The %s %s is read in as %s: %s is the run Analysis shows.",
+                held.kind,
+                SHOWN,
+                free,
+                SHOWN,
+            )
 
     def _forget(self, names: set[str]) -> None:
         file = self._folder.file
@@ -625,9 +664,10 @@ def _taken(
     view, mesh = _VIEWS[comparison.view]
     held_data = {node.id: node for node in data}
     held_groups = {group.id: group for group in groups}
+    first = _stem(stem)
     count = 1
     while True:
-        name = stem if count == 1 else f"{stem}-{count}"
+        name = first if count == 1 else f"{first}-{count}"
         node = ComparisonNode(id=name, runs=comparison.runs)
         group = MapGroup(
             id=name,
@@ -643,6 +683,38 @@ def _taken(
         if name not in held_data and name not in held_groups:
             return node, group
         count += 1
+
+
+def _stem(stem: str) -> str:
+    # The first id a comparison of this file stem takes: shown is the shown run's.
+    return f"{SHOWN}-comparison" if stem == SHOWN else stem
+
+
+def _entry_named(data: list[DataNode], name: str) -> DataNode | None:
+    return next((node for node in data if node.id == name), None)
+
+
+def _free_id(data: list[DataNode], groups: list[PlotGroup], first: str) -> str:
+    # The first of first, first-2, first-3, … that neither an entry nor a group holds.
+    held = {node.id for node in data} | {group.id for group in groups}
+    count = 1
+    while (name := first if count == 1 else f"{first}-{count}") in held:
+        count += 1
+    return name
+
+
+def _renamed(group: PlotGroup, old: str, new: str) -> PlotGroup:
+    # A group naming an entry renamed names it by its new id; a map of the entry's own id takes
+    # the new id too, as a comparison's group does.
+    update: dict[str, object] = {}
+    if isinstance(group.data, list):
+        if old in group.data:
+            update["data"] = [new if each == old else each for each in group.data]
+    elif group.data == old:
+        update["data"] = new
+        if group.id == old and isinstance(group, MapGroup):
+            update["id"] = new
+    return group.model_copy(update=update) if update else group
 
 
 def _default_groups(fields: SolutionFields, biased: list[str]) -> list[PlotGroup]:
