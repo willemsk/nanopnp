@@ -1,27 +1,26 @@
 # Phase 8: where the stream stands
 
-**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.11 and WP8.20 to
-WP8.22 delivered, merged and tagged; the audit folded in on 13 December; WP8.12 built on its branch, its records
-written on 16 December.**
+**Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.12 and WP8.20 to
+WP8.22 delivered; the audit folded in on 13 December; WP8.12's records written on 16 December, merged with its PR.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Analysis is built as the last suite of the new workbench. A tree of results stands where the
-project tree stands: data, definitions, probes and cuts, quantities and plot groups. Its plots open beside it: maps
-with their layers, lines along cuts, plots against a swept value, two runs compared, a sweep stepped through on one
-scale, and a 3D revolution. The four pieces you pulled in are built: a probe typed in its row, a moved project's
-copied inputs, a comparison redrawn as you choose it, and a picked point that says its run.
+**What changes.** Analysis is built as the last suite of the new workbench, and its package is shipped. A tree of
+results stands where the project tree stands: data, definitions, probes and cuts, quantities and plot groups. Its
+plots open beside it: maps with their layers, lines along cuts, plots against a swept value, two runs compared, a
+sweep stepped through on one scale, and a 3D revolution. The four pieces you pulled in and your two answers from the
+digest are built.
 
-**Cost.** The ship's records, CI and the merge remain: about one session, and once you act.
+**Cost.** The next package is WP8.13, where today's workbench leaves: about one session to plan it and a few to
+build it, and one choice from you at its start, which items of today's screens stay.
 
-**What could go wrong.** A fault the review finds late in so large a pull request delays all of it. Three small
-faults of the maps' look, seen at the design round, are filed for the polish pass; the third, the maps' empty band
-left of the axis, is fixed here as you chose.
+**What could go wrong.** Removing today's screens can drop a feature nobody listed; the plan lists each one first and
+you rule on every line. Four small review items of WP8.12 wait for your call and are harmless meanwhile.
 
-**Your call.** Merge WP8.12 once its CI is green? *Recommendation:* merge, since your verdicts are built and its
-review's findings are fixed.
+**Your call.** Nothing waits on you before WP8.13's plan. *Recommendation:* start it once WP8.12 has merged, since
+WP8.13 removes screens the merged tree replaces.
 
 ## Position
 
@@ -30,7 +29,7 @@ review's findings are fixed.
   [RUL-P8.2](../../../specification/history/phase-8.2-the-kit-ruled-before-its-trial.md),
   [RUL-P8.3](../../../specification/history/phase-8.3-the-rebuild-planned.md) and
   [RUL-P8.4](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md)), `v0.9`.
-- **Merged:** WP8.01 to WP8.11 and WP8.20 to WP8.22, the last [undo and
+- **Merged:** WP8.01 to WP8.11 (WP8.12 with its PR) and WP8.20 to WP8.22, the last [undo and
   redo](wp8.22-undo-and-redo.md), tagged with the open series' next alpha. Open: REV-8.06-1 and REV-8.06-3 (WP8.16), REV-8.08-1 and
   REV-8.08-3 (WP8.17), REV-8.12-3, REV-8.12-5, REV-8.12-6 and REV-8.12-7 (the author's), REV-8.12-4 (WP8.16), REV-8.10-5 (WP8.28), REV-274's points 1, 3 and 5 (WP8.14, WP8.16),
   REV-8.05-2 (Phase 10), REV-8.20-1 (the author's nit), REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's).
@@ -41,11 +40,10 @@ review's findings are fixed.
 - **WP8.22's record:** [WP8.22, undo and redo](wp8.22-undo-and-redo.md)
   ([RUL-8.22-1 to RUL-8.22-5](../../../specification/history/wp8.22-undo-and-redo.md)): VER-111 new, the digest's
   nine cards kept ([the record](../../design/reviews/2026-12-15-frame.md)).
-- **WP8.12, in flight:** [WP8.12, the tree of results](wp8.12-the-tree-of-results.md)
-  ([RUL-8.12-1 to RUL-8.12-11](../../../specification/history/wp8.12-the-tree-of-results.md)): items 1 to 18 built
-  on its branch, four pulled in before its records (REV-8.12-1 and REV-8.12-2 fixed); VER-112 new; REV-268,
+- **WP8.12, shipped:** [WP8.12, the tree of results](wp8.12-the-tree-of-results.md)
+  ([RUL-8.12-1 to RUL-8.12-11](../../../specification/history/wp8.12-the-tree-of-results.md)): items 1 to 19 built, four pulled in before its records (REV-8.12-1 and REV-8.12-2 fixed); VER-112 new; REV-268,
   REV-275, REV-7.18-1 and REV-8.09-1 fixed, REV-267 in part; its digest's verdicts are item 19, marked on 16 December 2026: ten cards `keep`, three `change`.
   Item 19 built both answers: a banded square for a map in the tree, and the maps framed from r = 0 with the
   difference sampled to the fluid's end (REV-8.12-4's first point).
-- **Next:** `/np-ship wp 8.12`.
-- **Waiting on the author:** nothing until the merge.
+- **Next:** `/np-plan wp 8.13` once WP8.12 has merged.
+- **Waiting on the author:** the merge of WP8.12.
