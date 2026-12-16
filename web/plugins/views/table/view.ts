@@ -13,8 +13,7 @@
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyButton, copyText, csv, frame, readout, strip, tabular } from "../chrome";
-import { rules } from "../molecule/assets";
+import { copyButton, copyText, csv, frame, readout, rules, strip, tabular } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";

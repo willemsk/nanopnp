@@ -509,3 +509,15 @@ export function choosers(
     },
   };
 }
+
+/**
+ * Add a view's own rules to the page once, under `name`: the rules of a view whose renderer is loaded
+ * at its first mount, so that a page that opens none holds none.
+ */
+export function rules(name: string, css: string): void {
+  if (document.head.querySelector(`style[data-np-views="${name}"]`)) return;
+  const element = document.createElement("style");
+  element.dataset.npViews = name;
+  element.textContent = css;
+  document.head.append(element);
+}

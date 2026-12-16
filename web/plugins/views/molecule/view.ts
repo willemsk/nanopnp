@@ -14,11 +14,11 @@
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
+import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";
-import { rules, script, sheet } from "./assets";
+import { script, sheet } from "./assets";
 
 type Vec3 = [number, number, number];
 

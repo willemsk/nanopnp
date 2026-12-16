@@ -18,8 +18,7 @@ import vtkRenderWindow from "@kitware/vtk.js/Rendering/Core/RenderWindow";
 import vtkOpenGLRenderWindow from "@kitware/vtk.js/Rendering/OpenGL/RenderWindow";
 import type { Bar, RevolvedHead, RevolvedPart } from "../../../src/scenes";
 import type { Arrays, NamedArray, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
-import { rules } from "../molecule/assets";
+import { fileName, frame, readout, rules, type StripTool, saveFile, strip } from "../chrome";
 import { Source } from "../source";
 import { reasonOf } from "../words";
 

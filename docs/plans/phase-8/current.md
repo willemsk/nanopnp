@@ -20,8 +20,8 @@ times you act.
 **What could go wrong.** A fault the review finds late in so large a pull request delays all of it. Three small
 faults of the maps' look, seen at the design round, are filed for the polish pass.
 
-**Your call.** Will you mark the digest of the built Analysis? *Recommendation:* mark it when the link arrives; the
-review and the pull request go ahead meanwhile, as you asked.
+**Your call.** Which icon stands for a map in the tree of results, and when the maps lose their empty band left of
+the axis? *Recommendation:* a square shaded in bands, drawn in one colour; the band fixed in WP8.12 before the merge.
 
 ## Position
 
@@ -32,7 +32,7 @@ review and the pull request go ahead meanwhile, as you asked.
   [RUL-P8.4](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md)), `v0.9`.
 - **Merged:** WP8.01 to WP8.11 and WP8.20 to WP8.22, the last [undo and
   redo](wp8.22-undo-and-redo.md), tagged with the open series' next alpha. Open: REV-8.06-1 and REV-8.06-3 (WP8.16), REV-8.08-1 and
-  REV-8.08-3 (WP8.17), REV-8.12-3, REV-8.12-5 and REV-8.12-6 (the author's), REV-8.12-4 (WP8.16), REV-8.10-5 (WP8.28), REV-274's points 1, 3 and 5 (WP8.14, WP8.16),
+  REV-8.08-3 (WP8.17), REV-8.12-3, REV-8.12-5, REV-8.12-6 and REV-8.12-7 (the author's), REV-8.12-4 (WP8.16), REV-8.10-5 (WP8.28), REV-274's points 1, 3 and 5 (WP8.14, WP8.16),
   REV-8.05-2 (Phase 10), REV-8.20-1 (the author's nit), REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's).
 - **The amendment of 13 December** ([RUL-P8.4-1 to RUL-P8.4-17](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
@@ -44,7 +44,6 @@ review and the pull request go ahead meanwhile, as you asked.
 - **WP8.12, in flight:** [WP8.12, the tree of results](wp8.12-the-tree-of-results.md)
   ([RUL-8.12-1 to RUL-8.12-11](../../../specification/history/wp8.12-the-tree-of-results.md)): items 1 to 18 built
   on its branch, four pulled in before its records (REV-8.12-1 and REV-8.12-2 fixed); VER-112 new; REV-268,
-  REV-275, REV-7.18-1 and REV-8.09-1 fixed, REV-267 in part; its digest's verdicts are item 19.
-- **Next:** the review of WP8.12's build and its pull request, then item 19 once the author marks the digest;
-  then `/np-ship wp 8.12`.
-- **Waiting on the author:** the marks on WP8.12's digest.
+  REV-275, REV-7.18-1 and REV-8.09-1 fixed, REV-267 in part; its digest's verdicts are item 19, marked on 16 December 2026: ten cards `keep`, three `change`.
+- **Next:** item 19's two answers built or filed, then `/np-ship wp 8.12`.
+- **Waiting on the author:** two questions from WP8.12's round-2 verdicts ([the record](../../design/reviews/2026-12-16-analysis.md)): the map plot group's icon, and the package that fixes the maps' empty band (REV-8.12-4).
