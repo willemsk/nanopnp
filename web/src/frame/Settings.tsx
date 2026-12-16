@@ -25,7 +25,7 @@ import { commands } from "../platform/commands";
 import { keys } from "../platform/keys";
 import { server } from "../platform/server";
 import type { Field } from "../workbench-api";
-import { chordOf, shownChord } from "./commands";
+import { chordOf } from "./commands";
 import { FieldRow, IconButton } from "./Form";
 import { type SettingView, store, type ThemeView, useFrame } from "./store";
 
@@ -147,13 +147,13 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
       {open && theme === null && (
         <p className="np-Help">
           {chosen === "system"
-            ? "The system's choice of light or dark; pick one to see its colours."
-            : `The theme ${chosen} does not load, so the page follows the system's choice of light or dark.`}
+            ? "Choose a theme to see its colours."
+            : `The theme ${chosen} does not load, so the system's theme is used.`}
         </p>
       )}
       {open && theme !== null && !theme.editable && (
         <>
-          <p className="np-Help">A shipped theme's colours are read-only; duplicate it to change them.</p>
+          <p className="np-Help">Read-only. Duplicate it to edit the colours.</p>
           <Button
             className="np-Button"
             onPress={() => {
@@ -238,8 +238,9 @@ interface StoreView {
 let asked: "unused" | "every" | null = null;
 
 const CLEAN_WORDS = {
-  unused: "Every result no run, sweep or this window uses goes.",
-  every: "Every stored result goes, and a run rebuilds what it next needs.",
+  unused: (frees: string) => `Removes the results no run, sweep or this window uses and frees about ${frees}.`,
+  every: (frees: string) =>
+    `Removes every stored result and frees about ${frees}. Results are solved again when needed.`,
 } as const;
 
 /**
@@ -278,7 +279,7 @@ function StoreBlock() {
       dialog: "confirm",
       asking: {
         title: "Remove stored results?",
-        text: `${everything ? CLEAN_WORDS.every : CLEAN_WORDS.unused} This frees about ${frees}.`,
+        text: (everything ? CLEAN_WORDS.every : CLEAN_WORDS.unused)(frees),
         action: "Remove",
         always: true,
         run: () => {
@@ -300,8 +301,7 @@ function StoreBlock() {
       {usage && (
         <>
           <p className="np-Help" role="status" data-store-usage="">
-            The store holds {usage.total} in {usage.entries} results; the project's runs and this window keep{" "}
-            {usage.kept} of it.
+            {usage.total} in {usage.entries} results, {usage.kept} of it in use.
           </p>
           <div className="np-StoreActions">
             <Button className="np-Button" data-clean="unused" onPress={() => ask(false, usage.unused)}>
@@ -559,8 +559,8 @@ export function Settings() {
                     <>
                       <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>
                       <p className="np-Help">
-                        {keysSetting?.description} The keyboard button takes the next keys pressed with Ctrl or Alt, or
-                        a function key; Tab leaves it. {shownChord("Accel")} stands for Ctrl, or ⌘ on a Mac.
+                        {keysSetting?.description} To change them, press the keyboard button, then Ctrl or Alt with a
+                        key, or a function key. Ctrl is ⌘ on a Mac.
                       </p>
                       <KeyList words={words} />
                     </>

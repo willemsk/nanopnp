@@ -112,8 +112,7 @@ function About() {
   return (
     <>
       <p>
-        nanopnp <span className="np-Num">{project?.version}</span>: the ePNP-NS model of a biological nanopore, from its
-        structure to its current.
+        nanopnp <span className="np-Num">{project?.version}</span>
       </p>
       <p>Open source under the BSD 3-Clause licence.</p>
       <Button
