@@ -277,7 +277,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
   **Executor:** main
 - [x] 4. `numbers.py`, `errors.py`, `frame.py`, `Settings.tsx`; VER-102 (y) (D3; RUL-8.13-2); done when
   `test_gui_frame_side.py` and, `ci`, `test_gui_frame.py` pass. **Executor:** main
-- [ ] 5. Compaction checkpoint. **Executor:** main
+- [x] 5. Compaction checkpoint. **Executor:** main
 - [ ] 6. `selftest.py`, `THIRD-PARTY-LICENSES.md`'s payload row, CI's legs, `gui_server.py` and its importers,
   `test_gui_server.py`, `test_gui_selftest.py`, `test_cli.py`, `test_gui_detach.py`; VER-43 amended (D6, D7); done
   when the four `test_` files and, `ci`, `test_gui_frame.py` pass. **Executor:** main
