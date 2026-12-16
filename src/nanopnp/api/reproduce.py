@@ -154,13 +154,35 @@ def _relative(recorded: float, reproduced: float) -> float:
     return difference / abs(recorded) if recorded != 0.0 else difference
 
 
+GAP = "route_agreement.relative_difference"
+"""A quantity that is already the relative gap between two routes to one current."""
+
+
+def _gap(path: str) -> bool:
+    return path == GAP or path.endswith(f".{GAP}")
+
+
+def _moved(recorded: float, reproduced: float) -> float:
+    # The two routes agree near rounding, so the gap's own digits are rounding noise: it is held
+    # to how far it moved, as a share of the current it is already relative to (RUL-p888-1).
+    if recorded == reproduced or (math.isnan(recorded) and math.isnan(reproduced)):
+        return 0.0
+    if not (math.isfinite(recorded) and math.isfinite(reproduced)):
+        return math.inf
+    return abs(reproduced - recorded)
+
+
 def compare(
     recorded: Mapping[str, Canonicalisable],
     reproduced: Mapping[str, Canonicalisable],
     *,
     tolerance: float = DEFAULT_TOLERANCE,
 ) -> tuple[tuple[Drift, ...], float | None]:
-    """Compare two quantity records; return the drifts and the worst relative difference."""
+    """Compare two quantity records; return the drifts and the worst relative difference.
+
+    Each number is compared relative to itself, except a route agreement's relative difference,
+    which is compared by how far it moved.
+    """
     left, right = _flatten(dict(recorded)), _flatten(dict(reproduced))
     missing = sorted(set(left) - set(right))
     if missing:
@@ -181,7 +203,8 @@ def compare(
         if isinstance(other, bool) or not isinstance(other, (int, float)):
             drifts.append(Drift(path=path, recorded=value, reproduced=other, relative=None))
             continue
-        difference = _relative(float(value), float(other))
+        measure = _moved if _gap(path) else _relative
+        difference = measure(float(value), float(other))
         worst = difference if worst is None else max(worst, difference)
         if not difference <= tolerance:
             drifts.append(Drift(path=path, recorded=value, reproduced=other, relative=difference))
