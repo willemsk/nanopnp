@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.12 and WP8.20 to
-WP8.22 delivered, WP8.13 delivered on its branch on 16 December; the audit folded in on 13 December; WP8.13's PR
-awaits its review.**
+WP8.22 delivered, WP8.13 delivered and reviewed on 16 December; the audit folded in on 13 December; WP8.13's PR
+awaits CI and the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -15,15 +15,16 @@ ruled; the guide has lost its classic chapter and shows the new workbench in six
 are acted on: shorter setting descriptions, the colours beside their controls, and a form's number box wide enough
 for its value.
 
-**Cost.** A review of the package, its findings fixed, then CI and the merge; you act once more, at the merge. After
-it, a small chore writes two of your marks down as general rules: short setting descriptions, and no box cutting its
-value.
+**Cost.** The package's review is done: its four findings are fixed and none is left open. CI and the merge remain, and
+you act once more, at the merge. The package took 1 session, 5.3 agent hours and 8 touches. After the
+merge, a small chore writes two of your marks down as general rules: short setting descriptions, and no box cutting
+its value.
 
 **What could go wrong.** A theme you make is not checked for contrast, as you ruled. An install from the source
 without Node has no workbench; a release carries it built. A few number boxes outside the forms may still cut a long
 value until each screen is next changed.
 
-**Your call.** Nothing until the merge. *Recommendation:* merge once the review's findings are fixed and CI is green.
+**Your call.** Nothing until the merge. *Recommendation:* merge once CI is green; the review's findings are fixed.
 
 ## Position
 
@@ -40,10 +41,11 @@ value until each screen is next changed.
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **WP8.13, delivered on its branch:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
+- **WP8.13, delivered and reviewed:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
   [the list of what today's workbench does](what-todays-workbench-does.md) and
   [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md); all 15 items built,
   the measures in [its audit](../../design/audit/wp8.13.json), round 4's marks in
-  [the record](../../design/reviews/2026-12-16-frame.md). Open: REV-8.13-1 (the next change of each screen).
-- **Next:** WP8.13's review (`/np-ship`), then the follow-up chore of the two general rules, then WP8.23's plan.
+  [the record](../../design/reviews/2026-12-16-frame.md); [its review](../../code_reviews/wp8.13-2.md) fixed four
+  findings and left none open. Open: REV-8.13-1 (the next change of each screen).
+- **Next:** CI on WP8.13's PR and its merge (`/np-ship`), then the follow-up chore of the two general rules, then WP8.23's plan.
 - **Waiting on the author:** the merge of WP8.13's PR.
