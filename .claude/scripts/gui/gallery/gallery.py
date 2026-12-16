@@ -148,6 +148,7 @@ class Gallery:
         self.region: str | None = None
         self.residues: list[str] = []
         self.row: str | None = None
+        self.cells: dict[str, str] = {}
         self.background = "#ffffff"
         self.representation = "cartoon"
         self.framing = 0
@@ -670,8 +671,9 @@ class Gallery:
     def table(self, context: Context) -> object:
         """Return a table alone: the symbols of the project's first study's equations.
 
-        Each row's *Order* is a number out of the rows' order, a column to sort by; the rows
-        stand in two groups, and a last row's meaning holds :data:`SPECIAL`.
+        Each row's *Order* is a number out of the rows' order, a column to sort by, and a box
+        whose text typed :meth:`edit_cell` holds and the row then shows; the rows stand in two
+        groups, and a last row's meaning holds :data:`SPECIAL`.
         """
         from nanopnp.gui.workbench import scenes
 
@@ -681,11 +683,14 @@ class Gallery:
         symbols = [*self.symbols(texts), ("$q$", SPECIAL, "1")]
         count = len(symbols)
         orders = [float((7 * k + 3) % (count + 1)) for k in range(count)]
-        rows = [
-            (*row, context.look.text(order, "")) for row, order in zip(symbols, orders, strict=True)
-        ]
+        keys = [f"s{k}" for k in range(count)]
         with self.lock:
             row = self.row
+            cells = dict(self.cells)
+        rows = [
+            (*row, cells.get(key, context.look.text(order, "")))
+            for row, order, key in zip(symbols, orders, keys, strict=True)
+        ]
         return scenes.table(
             "Symbols",
             ("Symbol", "Meaning", "Unit", "Order"),
@@ -694,10 +699,12 @@ class Gallery:
             groups=["First" if k < count // 2 else "Second" for k in range(count)],
             notes=["Each symbol the equations use."],
             topics=[TOPIC],
-            keys=[f"s{k}" for k in range(len(rows))],
+            keys=keys,
             picked=[] if row is None else [row],
             filter=True,
             pick=f"{NAME}/pick-row",
+            edits=[[None, None, None, "order"] for _ in keys],
+            edit=f"{NAME}/edit-cell",
             context={"source": NAME},
         )
 
@@ -831,6 +838,20 @@ class Gallery:
         context.changed(TOPIC)
         return key
 
+    def edit_cell(
+        self, context: Context, key: str, field: str, value: str, source: str = ""
+    ) -> object:
+        """Hold the text typed in the table's row ``key``, as its *Order* box writes it."""
+        from nanopnp.core.errors import InvalidValueError
+
+        self._ours(source)
+        if field != "order":
+            raise InvalidValueError(f"The table edits a row's order, not its {field}.")
+        with self.lock:
+            self.cells[key] = value
+        context.changed(TOPIC)
+        return value
+
     def molecule_look(
         self,
         context: Context,
@@ -865,6 +886,7 @@ class Gallery:
         with self.lock:
             self.residues = []
             self.row = None
+            self.cells = {}
             self.background = "#ffffff"
             self.representation = "cartoon"
             self.probes.clear()
@@ -1043,6 +1065,11 @@ def pick_row(context: Context, key: str, source: str = "") -> object:
     return HELD.pick_row(context, key, source)
 
 
+def edit_cell(context: Context, key: str, field: str, value: str, source: str = "") -> object:
+    """Hold the text typed in a row of the table."""
+    return HELD.edit_cell(context, key, field, value, source)
+
+
 def molecule_look(
     context: Context, background: str = "#ffffff", picked: str = "", representation: str = "cartoon"
 ) -> object:
@@ -1091,6 +1118,7 @@ def register(registrar: Registrar) -> None:
             "pick-region": pick_region,
             "pick-residue": pick_residue,
             "pick-row": pick_row,
+            "edit-cell": edit_cell,
             "molecule-look": molecule_look,
             "refile": refile,
         },

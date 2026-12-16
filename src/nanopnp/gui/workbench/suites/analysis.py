@@ -1095,7 +1095,8 @@ class AnalysisSide:
         """Return each probe's place and the shown run's fields there, as a table.
 
         The fields are the potential and each ion's concentration, in their display units; a
-        probe outside the fluid has no concentration there.
+        probe outside the fluid has no concentration there. Each row's r and z are edited in
+        place, the text typed sent to :meth:`edit` with the row's key, ``probe/<id>``.
         """
         project = self.project(context)
         results = self.results(project)
@@ -1127,6 +1128,10 @@ class AnalysisSide:
             notes=[] if rows else [NO_PROBE],
             topics=SCENE_TOPICS,
             values=values,
+            keys=[f"probe/{probe.id}" for probe in results.probes],
+            edits=[[None, "r_nm", "z_nm", *(None for _ in held)] for _ in results.probes],
+            edit=f"{NAME}/edit",
+            context={"root": str(project.root)},
         )
 
     def cuts(self, context: Context, **_view: str) -> object:
@@ -1211,6 +1216,7 @@ class AnalysisSide:
             "act": self.act,
             "probe": self.probe,
             "cut": self.cut,
+            "edit": self.edit,
             "show": self.show,
             "picked": self.picked,
             "scrub": self.scrub,
@@ -1560,6 +1566,10 @@ class AnalysisSide:
             probes[at] = probes[at].model_copy(update={"r_nm": r, "z_nm": z})
         self._write(context, project, _validated(results, probes=probes))
         return True
+
+    def edit(self, context: Context, root: str, key: str, field: str, value: object) -> object:
+        """Set a mark's ``field`` to the text typed in its row, as its node's form sets it."""
+        return self.set(context, root, node_id("marks", key), f"{NAME}:marks", field, value)
 
     def cut(
         self,

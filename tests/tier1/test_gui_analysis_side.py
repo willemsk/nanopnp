@@ -322,6 +322,38 @@ def test_ver112_k_a_probes_row_holds_the_located_read_and_moves_with_its_probe(
     assert table["columns"][3].startswith(field_title("potential"))
 
 
+def test_ver112_k_a_probes_r_and_z_typed_in_its_row_move_that_probe_and_no_other(
+    bench: Bench,
+) -> None:
+    # A row's box sent with another row's key, or its z written as r, moves the wrong probe.
+    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    bench.side.probe(bench.context(), bench.root, r_nm=0.75, z_nm=3.0)
+    table = bench.side.probes(bench.context())
+    assert isinstance(table, dict)
+    ids = [probe.id for probe in bench.results().probes]
+    held = len(table["columns"]) - 3
+    assert table["keys"] == [f"probe/{ident}" for ident in ids]
+    assert table["edits"] == [[None, "r_nm", "z_nm", *[None] * held] for _ in ids]
+    assert table["writes"]["edit"] == "analysis/edit"
+    assert table["context"] == {"root": bench.root}
+    first, second = ids
+    bench.side.edit(bench.context(), bench.root, f"probe/{first}", "r_nm", "0.25")
+    bench.side.edit(bench.context(), bench.root, f"probe/{first}", "z_nm", "-2")
+    probes = {probe.id: (probe.r_nm, probe.z_nm) for probe in bench.results().probes}
+    assert probes == {first: (0.25, -2.0), second: (0.75, 3.0)}
+    assert bench.side.probes(bench.context())["values"][0][1:3] == [0.25, -2.0]  # type: ignore[index]
+
+
+def test_ver112_k_a_probes_text_that_is_no_number_is_refused_and_the_file_unchanged(
+    bench: Bench,
+) -> None:
+    bench.side.probe(bench.context(), bench.root, r_nm=0.5, z_nm=1.0)
+    before = bench.file.read_bytes()
+    with pytest.raises(InvalidValueError, match=r"A probe's r is a finite number in nm, not abc\."):
+        bench.side.edit(bench.context(), bench.root, "probe/p1", "r_nm", "abc")
+    assert bench.file.read_bytes() == before
+
+
 def test_ver112_k_cut_values_are_the_librarys_lowest_and_highest_along_each_cut(
     bench: Bench,
 ) -> None:
@@ -840,6 +872,10 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     "probe moved": (
         lambda b: b.side.probe(b.context(), b.root, 0.5, 1.0),
         lambda b: lambda c: b.side.probe(c, b.root, 0.25, -2.0, id="p1"),
+    ),
+    "probe's r set in its row": (
+        lambda b: b.side.probe(b.context(), b.root, 0.5, 1.0),
+        lambda b: lambda c: b.side.edit(c, b.root, "probe/p1", "r_nm", "0.25"),
     ),
     "cut placed": (None, lambda b: lambda c: b.side.cut(c, b.root, "z", 1.5)),
     "cut moved": (None, lambda b: lambda c: b.side.cut(c, b.root, "r", 0.75, id="axis")),

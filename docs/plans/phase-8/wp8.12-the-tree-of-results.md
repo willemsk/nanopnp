@@ -440,7 +440,7 @@ the guide over items 13 to 16 too; the digest published.
   `tests/tier1/test_gui_analysis.py` passes. **Executor:** main
 - [x] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
   mark. **Executor:** main, K4's walk `np-reviewer`
-- [ ] 13. The table's number cell: `scenes.py`, `scenes.d.ts`, `web/plugins/views/table/view.ts`,
+- [x] 13. The table's number cell: `scenes.py`, `scenes.d.ts`, `web/plugins/views/table/view.ts`,
   `suites/analysis.py`, `.claude/scripts/gui/gallery/gallery.py`, `docs/guide/plugins.md`, ADR-004, VER-112 (h),
   (k) and its rulings' list, VER-103 (m), REV-8.12-2 `fixed` (D15); done when `uv run just web`,
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_views_others.py` and

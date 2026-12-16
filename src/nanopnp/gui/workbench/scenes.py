@@ -93,6 +93,7 @@ __all__ = [
     "Series",
     "SurfaceLayer",
     "TableScene",
+    "TableWrites",
     "Tick",
     "Vertices",
     "Writes",
@@ -477,6 +478,12 @@ class PickWrites(_Head):
     pick: str | None = None
 
 
+class TableWrites(PickWrites):
+    """The writes of a table: a row picked, and a number cell's text typed with its field."""
+
+    edit: str | None = None
+
+
 class MoleculeSwitch(_Head):
     """A toggle button of the molecule's strip: its id, its label and whether it is pressed."""
 
@@ -572,6 +579,8 @@ class TableScene(_Head):
     row of each run of a group, and a row's head that starts with its group and a dot shows the
     rest. ``tips`` gives each row's head a tooltip, None for none. ``values`` gives each row's
     cells' numbers, None for a cell that holds none: a column holding one sorts by them.
+    ``edits`` gives each row's cells the field each edits, None for a cell drawn as text: the text
+    typed in one is sent to ``writes.edit`` with ``context``, the row's key and the field.
     """
 
     title: str
@@ -582,11 +591,12 @@ class TableScene(_Head):
     keys: list[str | None] | None = None
     picked: list[str] = Field(default_factory=list)
     filter: bool = False
-    writes: PickWrites = Field(default_factory=PickWrites)
+    writes: TableWrites = Field(default_factory=TableWrites)
     context: dict[str, str] = Field(default_factory=dict)
     groups: list[str | None] | None = None
     tips: list[str | None] | None = None
     values: list[list[float | None]] | None = None
+    edits: list[list[str | None]] | None = None
 
 
 @dataclass(frozen=True)
@@ -1776,6 +1786,8 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     groups: Sequence[str | None] | None = None,
     tips: Sequence[str | None] | None = None,
     values: Sequence[Sequence[float | None]] | None = None,
+    edits: Sequence[Sequence[str | None]] | None = None,
+    edit: str | None = None,
 ) -> dict[str, Any]:
     """Return a table alone as ``views:table`` draws it: its cells sentences, every number text.
 
@@ -1783,7 +1795,9 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     ``keys``, where given, holds a key per row, which a row picked sends to ``pick`` with
     ``context``; ``groups`` a group per row, drawn as a header over its rows, and ``tips`` a
     tooltip per row's head. ``values``, where given, holds a number per cell of each row, None (or
-    a number that is not finite) for a cell that holds none: a column sorts by them.
+    a number that is not finite) for a cell that holds none: a column sorts by them. ``edits``,
+    where given, holds per cell of each keyed row the field it edits, None for a cell drawn as
+    text: the text typed in one is sent to ``edit`` with ``context``, the row's key and the field.
     """
     listed = [list(map(str, row)) for row in rows]
     ragged = next((k for k, row in enumerate(listed) if len(row) != len(columns)), None)
@@ -1798,6 +1812,7 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     numbers = (
         None if values is None else [_row_values(k, row, columns) for k, row in enumerate(values)]
     )
+    edited = None if edits is None else _edits(edits, listed, columns, keys, edit)
     return _checked(
         TableScene,
         title=title,
@@ -1808,12 +1823,35 @@ def table(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         keys=None if keys is None else list(keys),
         picked=list(picked),
         filter=filter,
-        writes={"pick": pick},
+        writes={"pick": pick, "edit": edit},
         context=dict(context or {}),
         groups=None if groups is None else list(groups),
         tips=None if tips is None else list(tips),
         values=numbers,
+        edits=edited,
     ).model_dump(mode="json")
+
+
+def _edits(
+    edits: Sequence[Sequence[str | None]],
+    rows: Sequence[Sequence[str]],
+    columns: Sequence[str],
+    keys: Sequence[str | None] | None,
+    edit: str | None,
+) -> list[list[str | None]]:
+    if edit is None:
+        raise InvalidValueError("A table whose cells are edited names the write they are sent to.")
+    if len(edits) != len(rows):
+        raise InvalidValueError(f"The table holds {len(rows)} rows and {len(edits)} rows of edits.")
+    listed = [list(row) for row in edits]
+    for index, row in enumerate(listed):
+        if len(row) != len(columns):
+            raise InvalidValueError(
+                f"The table's row {index} holds {len(row)} edits for {len(columns)} columns."
+            )
+        if any(field is not None for field in row) and (keys is None or keys[index] is None):
+            raise InvalidValueError(f"The table's row {index} edits a cell and has no key.")
+    return listed
 
 
 def _row_values(

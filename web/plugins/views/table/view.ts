@@ -7,7 +7,9 @@
 // A scene's groups stand each over its rows as a small header, a row's head showing the rest of its path (WB-102).
 // A column's head sorts the rows within each group, ascending, descending and as read, by the scene's values where
 // the column holds them, else by text; a group's header folds its rows (WB-106). The sort, the folds and the scroll
-// stand through every read and the filter. The table copies as CSV and as LaTeX (WB-112).
+// stand through every read and the filter. The table copies as CSV and as LaTeX (WB-112). A keyed row's cell the
+// scene edits holds a box of its text: Enter, or leaving it changed, writes the text as typed with the row's key and
+// the cell's field, and Escape gives back the text read; a refusal marks the box and is said until the next read.
 
 import type { TableScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -76,7 +78,15 @@ const RULES = `
   .np-views-sheet tr[data-group] > th:first-child { padding-inline-start: calc(var(--pad) / 2 + 1em); }
 }
 .np-views-sheet-note { margin: var(--gap) var(--pad); color: var(--muted); }
-.np-views-sheet tr[data-key] { cursor: pointer; }
+.np-views-table-body[data-picks] .np-views-sheet tr[data-key] { cursor: pointer; }
+/* A number cell's box: end-aligned as its column, its figures as wide as each other. */
+.np-views-sheet input.np-views-cell-box {
+  width: 7em; min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
+  text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--control-edge, var(--line)); border-radius: 4px;
+}
+.np-views-sheet input.np-views-cell-box:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
+.np-views-sheet input.np-views-cell-box[aria-invalid="true"] { border-color: var(--err); color: var(--err); }
 .np-views-sheet tr[data-key]:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
@@ -134,6 +144,31 @@ function nameCell(cell: HTMLElement, text: string, column: string, shown = text)
   return cell;
 }
 
+/** A number cell: a box holding its text, named by its column and its row's head, its field the scene's. */
+function numberCell(cell: HTMLElement, text: string, field: string, label: string): HTMLElement {
+  const box = document.createElement("input");
+  box.type = "text";
+  box.inputMode = "decimal";
+  box.className = "np-views-cell-box";
+  box.value = text;
+  box.dataset.field = field;
+  box.dataset.read = text;
+  box.setAttribute("aria-label", label);
+  cell.append(box);
+  return cell;
+}
+
+/** A cell's text: its box's as typed, else its own. */
+function cellText(cell: Element | undefined): string {
+  if (cell === undefined) return "";
+  return cell.querySelector<HTMLInputElement>("input[data-field]")?.value ?? cell.textContent ?? "";
+}
+
+/** A number cell's box, where the element is one. */
+function boxOf(target: EventTarget | null): HTMLInputElement | null {
+  return target instanceof HTMLInputElement && target.dataset.field !== undefined ? target : null;
+}
+
 /** The columns that hold a number of the scene's in a row at least: each sorts by them, its cells end-aligned. */
 function valuedColumns(scene: TableScene): Set<number> {
   const found = new Set<number>();
@@ -180,6 +215,8 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
         const element = document.createElement("tr");
         const group = scene.groups?.[at] ?? null;
         const tip = scene.tips?.[at] ?? null;
+        const key = scene.keys?.[at];
+        const head = (row[0] ?? "").replaceAll("$", "");
         const cells = await Promise.all(
           row.map((text, index) => {
             const cell = document.createElement(index === 0 ? "th" : "td");
@@ -194,6 +231,10 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
               if (tip !== null) cell.title = tip;
             }
             if (valued.has(index)) cell.classList.add("np-views-num");
+            const field = scene.edits?.[at]?.[index] ?? null;
+            if (field !== null && typeof key === "string" && index > 0) {
+              return Promise.resolve(numberCell(cell, text, field, `${scene.columns[index] ?? field} of ${head}`));
+            }
             if (named.has(index)) return Promise.resolve(nameCell(cell, text, scene.columns[index] ?? "name", shown));
             if (!text.includes("$")) {
               cell.textContent = shown;
@@ -208,7 +249,6 @@ async function drawn(workbench: WorkbenchApi, scene: TableScene): Promise<HTMLEl
         element.append(...cells);
         element.dataset.index = String(at);
         if (group !== null) element.dataset.group = group;
-        const key = scene.keys?.[at];
         if (typeof key === "string") {
           element.dataset.key = key;
           element.tabIndex = -1;
@@ -270,7 +310,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   keys.id = `np-views-table-keys-${tables}`;
   keys.hidden = true;
   keys.textContent = "Up and down arrows move between the rows; Enter picks the row.";
-  element.append(keys);
+  // A number cell's keys, and a refusal of its text, said by its box.
+  const hint = document.createElement("p");
+  hint.id = `np-views-table-hint-${tables}`;
+  hint.hidden = true;
+  hint.textContent = "Enter writes the number typed; Escape gives back the number read.";
+  const refusal = document.createElement("p");
+  refusal.id = `np-views-table-refusal-${tables}`;
+  refusal.hidden = true;
+  element.append(keys, hint, refusal);
 
   let shown = { rows: 0, columns: 0, kept: 0 };
   let asked = 0;
@@ -280,6 +328,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let pickedHere: string | null = null;
   // The readout's words of the row this table picked, said before the count.
   let said = "";
+  // The refusal of a number cell's text, said first until the next read.
+  let refused = "";
+  // While a read replaces the body, a box taken out of it writes nothing.
+  let drawing = false;
 
   // The sort, a column and its way, and the groups folded, kept for the browser tab.
   type Sort = { column: number; way: "ascending" | "descending" } | null;
@@ -348,7 +400,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
     let kept = 0;
     for (const row of rowsOf()) {
-      const text = `${row.dataset.prefix ?? ""}${row.textContent ?? ""}`.toLowerCase();
+      const text = `${row.dataset.prefix ?? ""}${[...row.cells].map(cellText).join("")}`.toLowerCase();
       row.hidden = !words.every((word) => text.includes(word));
       if (!row.hidden) kept += 1;
     }
@@ -362,7 +414,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     count.textContent = words.length > 0 ? `${kept} of ${shown.rows} rows` : "";
     // The count is said once: beside the filter while its words keep rows, else in the readout.
     const total = `${shown.rows} ${shown.rows === 1 ? "row" : "rows"}`;
-    line.set([said, words.length > 0 ? "" : total].filter(Boolean).join(" "));
+    line.set([refused, said, words.length > 0 ? "" : total].filter(Boolean).join(" "));
   };
   box.addEventListener("input", keep);
 
@@ -393,6 +445,37 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`));
   };
 
+  // A number cell's text, written as typed with its row's key and its field; a refusal marks the box and is said.
+  const describe = (box: HTMLInputElement, reason: string | null): void => {
+    if (reason === null) box.removeAttribute("aria-invalid");
+    else box.setAttribute("aria-invalid", "true");
+    refusal.textContent = reason ?? "";
+    box.setAttribute("aria-describedby", reason === null ? hint.id : `${refusal.id} ${hint.id}`);
+    refused = reason === null ? "" : `Refused: ${reason}`;
+    keep();
+  };
+  const edit = (box: HTMLInputElement): void => {
+    const name = scene?.writes?.edit;
+    const key = box.closest<HTMLElement>("tr[data-key]")?.dataset.key;
+    const field = box.dataset.field;
+    if (!name || key === undefined || field === undefined) return;
+    const value = box.value;
+    box.dataset.sent = value;
+    void workbench.server.write(name, { ...(scene?.context ?? {}), key, field, value }).then(
+      () => {
+        if (box.isConnected && box.getAttribute("aria-invalid") === "true") describe(box, null);
+      },
+      (error: unknown) => {
+        if (box.isConnected) describe(box, reasonOf(error));
+      },
+    );
+  };
+  body.addEventListener("focusout", (event) => {
+    const box = boxOf(event.target);
+    if (drawing || box === null || !box.isConnected) return;
+    if (box.value !== box.dataset.read && box.value !== box.dataset.sent) edit(box);
+  });
+
   // Order each group's rows by the sort: by the scene's values where both rows hold one, a row with none after,
   // else by text, figures as numbers; as read where there is no sort.
   const order = (): void => {
@@ -414,8 +497,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         const vb = values[index(b)]?.[column] ?? null;
         if (va !== null && vb !== null && va !== vb) return sign * (va - vb);
         if ((va === null) !== (vb === null)) return va === null ? 1 : -1;
-        const ta = a.cells[column]?.textContent ?? "";
-        const tb = b.cells[column]?.textContent ?? "";
+        const ta = cellText(a.cells[column]);
+        const tb = cellText(b.cells[column]);
         return sign * ta.localeCompare(tb, undefined, { numeric: true }) || index(a) - index(b);
       });
       group.append(...sorted);
@@ -461,7 +544,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return;
     }
     const row = target.closest<HTMLTableRowElement>("tr[data-key]");
-    if (row && !(event.target as HTMLElement).closest("button")) pick(row);
+    if (row && !target.closest("button, input")) pick(row);
   });
   // A head's button sits in a sticky cell, which Chromium leaves partly out of the scrolled table when it takes the
   // focus, its middle under the area's edge (WCAG 2.2 2.4.11): the table scrolls it into view along the row.
@@ -476,6 +559,21 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   });
   // The arrows move between the rows kept, from the region or a row; Enter picks the row focused.
   body.addEventListener("keydown", (event) => {
+    // In a number cell's box, the keys edit its text: Enter writes it and Escape gives back the text read.
+    const box = boxOf(event.target);
+    if (box !== null) {
+      if (event.key === "Enter") {
+        edit(box);
+        event.preventDefault();
+      } else if (event.key === "Escape") {
+        box.value = box.dataset.read ?? "";
+        delete box.dataset.sent;
+        describe(box, null);
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return;
+    }
     const rows = rowsOf().filter(
       (row) => row.dataset.key !== undefined && !row.hidden && row.dataset.folded === undefined,
     );
@@ -500,18 +598,42 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       if (mine !== asked) return;
       const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("tr[data-key]")?.dataset
         .key;
+      // A focused box keeps the focus, and any text typed and not yet written, through the read.
+      const focusedBox = boxOf(document.activeElement);
+      const kept =
+        focusedBox === null || !body.contains(focusedBox)
+          ? null
+          : {
+              field: focusedBox.dataset.field,
+              typed:
+                focusedBox.value !== focusedBox.dataset.read && focusedBox.value !== focusedBox.dataset.sent
+                  ? focusedBox.value
+                  : null,
+            };
       scene = read;
       // The scroll stands through the read, as the sort and the folds do.
       const { scrollTop, scrollLeft } = body;
+      drawing = true;
       body.replaceChildren(...parts);
+      drawing = false;
+      refused = "";
+      refusal.textContent = "";
+      for (const box of body.querySelectorAll<HTMLInputElement>("input[data-field]")) {
+        box.setAttribute("aria-describedby", hint.id);
+      }
       order();
       fold();
       body.scrollTop = scrollTop;
       body.scrollLeft = scrollLeft;
       tools.enable(read.rows.length > 0);
       body.setAttribute("aria-label", read.title || context.subject.title || "Table");
-      if (read.writes?.pick) body.setAttribute("aria-describedby", keys.id);
-      else body.removeAttribute("aria-describedby");
+      if (read.writes?.pick) {
+        body.setAttribute("aria-describedby", keys.id);
+        body.dataset.picks = "";
+      } else {
+        body.removeAttribute("aria-describedby");
+        delete body.dataset.picks;
+      }
       shown = { rows: read.rows.length, columns: read.columns.length, kept: read.rows.length };
       const ours = pickedHere;
       const head =
@@ -530,11 +652,19 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const moved = JSON.stringify(next) !== JSON.stringify(picked);
       picked = [...next];
       mark(moved);
-      // The row focused before the read keeps the focus.
+      // The row focused before the read keeps the focus, or the box focused its row's box of the same field.
       if (focusedKey !== undefined) {
-        rowsOf()
-          .find((row) => row.dataset.key === focusedKey)
-          ?.focus();
+        const row = rowsOf().find((each) => each.dataset.key === focusedKey);
+        const box =
+          kept === null
+            ? null
+            : ([...(row?.querySelectorAll<HTMLInputElement>("input[data-field]") ?? [])].find(
+                (each) => each.dataset.field === kept.field,
+              ) ?? null);
+        if (box !== null && kept !== null) {
+          if (kept.typed !== null) box.value = kept.typed;
+          box.focus();
+        } else row?.focus();
       }
       draws += 1;
       workbench.drawn(context.id);

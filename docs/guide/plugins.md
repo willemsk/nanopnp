@@ -188,6 +188,15 @@ A plot can also send the point a user clicks, or picks with the arrow keys and E
 one key per point of each named series (`None` for a point that picks nothing). The write receives
 `context` with the point's `key`.
 
+A table's cells can also be edited in place. Give each row a key, pass `edits=` with the field each
+cell edits (`None` for a cell drawn as text) and name the write with `edit="<plugin>/<write>"`:
+`scenes.table(title, columns, rows, keys=[...], edits=[[None, "r_nm", "z_nm"], ...],
+edit="<plugin>/<write>", context={"root": ...})`. When the user presses Enter in a cell's box, or
+leaves it with its text changed, the write receives `context` with the row's `key`, the cell's
+`field` and the text typed as `value`; read the number from that text yourself. Escape gives the
+cell back the text the table read. If your write refuses the text, the box is marked and the table
+says your message until it reads its scene again.
+
 A map's head and a plot's scene can also carry `choosers`, choices the view draws as lists under its
 tools, such as which run a plot shows. Build each with
 `scenes.chooser(id, label, value, [(value, label), ...], write="<plugin>/<write>", context={...},
@@ -259,7 +268,7 @@ workbench.views.open("views:plot", { source: "example/debye", valence: "1", titl
 | `views:molecule` | `scenes.molecule(...)` | Interactive 3D Mol* molecular viewer with residue picking, colour bars, legends, toolbar switches, view presets along the pore's axis (`axis=`), a camera kept while `framing=` is unchanged, and a sentence shown when there is nothing to draw (`empty=`) |
 | `views:revolved` | `scenes.revolved(...)` | A field turned about the pore's axis in 3D: the field on two cut faces, coloured part by part by the mesh's materials (`mesh=`), and the fluid's boundary swept between, a quarter cut away. Each part takes an opacity, and a material the field does not cover takes a colour (`looks=`). Drag or the arrow keys turn it, + and − zoom, and 0 fits it again |
 | `views:equations` | `scenes.equations(...)` | KaTeX-rendered equations with definitions, lists, and notes |
-| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), and columns sorted by the numbers in `values=` (otherwise by their text) |
+| `views:table` | `scenes.table(...)` | Filterable, selectable data table with inline KaTeX, foldable row groups (`groups=`), header tooltips (`tips=`), columns sorted by the numbers in `values=` (otherwise by their text), and number cells the user can edit (`edits=` and `edit=`) |
 
 Every view adds copy and save buttons on its own: plots and tables copy as CSV and LaTeX, equations as
 LaTeX, and maps, plots and molecules save as PNG (plots also as SVG). Maps and molecules can be

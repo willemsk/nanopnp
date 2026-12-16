@@ -448,6 +448,31 @@ def test_ver103_m_a_tables_row_reached_by_the_arrows_and_entered_is_written(page
     assert read(page, "gallery/table")["picked"] == ["s1"]
 
 
+def test_ver103_m_a_number_typed_and_entered_is_written_picking_nothing_and_escape_writes_none(
+    page: Page,
+) -> None:
+    # A box whose Enter picks its row, or whose Escape still writes the text, sends what the user
+    # took back.
+    _write(page, "gallery/clear", {})
+    _table(page)
+    box = page.locator(f"{_panel(TABLE)} tbody tr[data-key='s1'] input[data-field='order']")
+    box.fill("12.5")
+    box.press("Enter")
+    page.wait_for_selector(
+        f"{_panel(TABLE)} tbody tr[data-key='s1'] input[data-read='12.5']", timeout=PICK_WAIT_MS
+    )
+    entered = read(page, "gallery/table")
+    box.fill("99")
+    box.press("Escape")
+    page.wait_for_timeout(500)
+    escaped = read(page, "gallery/table")["rows"][1][3]
+    shown = box.input_value()
+    _write(page, "gallery/clear", {})
+    assert entered["rows"][1][3] == "12.5"
+    assert entered["picked"] == []
+    assert (escaped, shown) == ("12.5", "12.5")
+
+
 def test_ver103_m_the_filter_leaves_the_rows_that_hold_each_typed_word(page: Page) -> None:
     _table(page)
     scene = read(page, "gallery/table")
