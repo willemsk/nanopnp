@@ -284,7 +284,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
 - [x] 7. The three `test_gui_states_*.py`; VER-78 restated, Appendix A's FR-31, FR-33 to FR-35 rows, RUL-p827-4's
   holds (D7); done when, `ci`, they pass. **Executor:** main
 - [x] 8. Compaction checkpoint. **Executor:** main
-- [ ] 9. The removal and its clauses, as *Implementation details* lists them (D4, D5); done when the land's push
+- [x] 9. The removal and its clauses, as *Implementation details* lists them (D4, D5); done when the land's push
   gate and, `ci`, `test_gui_analysis.py` pass. **Executor:** main
 - [ ] 10. Mol*, KaTeX, `biome.json`, `.gitattributes`, the `gui` extra, `uv.lock`, the licences (D4); done when
   `test_gui_server.py` and, `ci`, `test_gui_plugins.py` pass. **Executor:** `general-purpose` on Sonnet at high effort
