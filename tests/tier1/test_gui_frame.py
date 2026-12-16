@@ -511,6 +511,67 @@ def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_wri
     assert written["theme"] == "dark"
 
 
+LISTED_SETTINGS = (
+    "() => [...document.querySelectorAll('.np-SettingRow [data-field]')]"
+    ".map((e) => e.dataset.field)"
+)
+
+
+def test_ver102_w_about_says_the_licence(charged: Served, browser: Browser) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:help")
+    page.get_by_role("button", name="About", exact=True).click()
+    said = page.get_by_text("Open source under the BSD 3-Clause licence.", exact=True).count()
+    page.close()
+    assert said == 1
+
+
+def test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_alone(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "empty", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        _ready(page)
+        _open_settings_section(page, "Appearance and accessibility")
+        page.locator("[data-field='density'] button").first.click()
+        page.get_by_role("option", name="Compact", exact=True).click()
+        page.wait_for_function(
+            "() => document.querySelector('[data-field=density] [data-changed]') !== null"
+        )
+        every = page.evaluate(LISTED_SETTINGS)
+        page.get_by_role("button", name="Modified only", exact=True).click()
+        modified = page.evaluate(LISTED_SETTINGS)
+        keys_shown = page.get_by_role("heading", name="Keyboard shortcuts").count()
+        page.close()
+    assert len(every) > 1
+    assert modified == ["density"]
+    assert keys_shown == 0
+
+
+def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugins(
+    charged: Served, browser: Browser
+) -> None:
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.route("**/plugins/meso/index.js", lambda route: route.abort())
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:suite-meso")
+    banner = page.locator("[data-no-tools]")
+    banner.wait_for()
+    said = banner.inner_text()
+    banner.get_by_role("button", name="Show the plugins", exact=True).click()
+    page.wait_for_function("() => document.querySelector('[data-view-id]') !== null")
+    listed = page.evaluate(
+        "() => [...document.querySelectorAll('[data-view-id]')].map((e) => e.textContent ?? '')"
+    )
+    page.close()
+    assert "Meso has no tool: its plugin did not load." in said
+    assert any("meso" in text for text in listed)
+
+
 OPEN_DIALOG = "() => document.querySelectorAll('[role=dialog]').length"
 
 

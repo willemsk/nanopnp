@@ -115,6 +115,7 @@ function About() {
         nanopnp <span className="np-Num">{project?.version}</span>: the ePNP-NS model of a biological nanopore, from its
         structure to its current.
       </p>
+      <p>Open source under the BSD 3-Clause licence.</p>
       <Button
         className="np-Button"
         onPress={() => {

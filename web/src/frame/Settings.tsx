@@ -1,6 +1,7 @@
 // The settings: a window over the tool (WB-39), the sections listed on the left with the search above them
 // and the one in view marked, the settings on the right, each title and description beside its control
-// (WB-37), searched by their titles, descriptions and keywords. A setting a project may hold says, while a project
+// (WB-37), searched by their titles, descriptions and keywords, and with *Modified only* pressed filtered to those set
+// away from their defaults (FR-34). A setting a project may hold says, while a project
 // is open, whether a change is the user's or the project's. The keys are a list of the commands, each with its
 // chord, *Change*, *Unbind* and *Reset*.
 
@@ -213,6 +214,7 @@ function KeyList({ words }: { words: string[] }) {
 export function Settings() {
   const { dialog, settings, opening, project } = useFrame();
   const [text, setText] = useState(opening);
+  const [modifiedOnly, setModifiedOnly] = useState(false);
   // The scope each setting a project may hold is written to, where chosen; else the project's where it holds one.
   const [scopes, setScopes] = useState<Record<string, Scope>>({});
   const scopeOf = (setting: SettingView): Scope =>
@@ -230,6 +232,7 @@ export function Settings() {
   const found = settings.filter(
     (each) =>
       each.id !== "keys" &&
+      (!modifiedOnly || each.source !== "default") &&
       words.every((word) =>
         [each.title, each.description, each.id, ...(each.keywords ?? [])].join(" ").toLowerCase().includes(word),
       ),
@@ -239,6 +242,7 @@ export function Settings() {
   const keysSection = keysSetting?.section ?? "keys";
   const showKeys =
     keysSetting !== undefined &&
+    (!modifiedOnly || keysSetting.source !== "default") &&
     commands
       .list()
       .some(
@@ -279,6 +283,14 @@ export function Settings() {
               <SearchField aria-label="Search the settings" value={text} onChange={setText} autoFocus>
                 <Input className="np-Input" placeholder="Search the settings" />
               </SearchField>
+              <ToggleButton
+                className="np-Button np-Quiet np-ModifiedOnly"
+                data-control="modified-only"
+                isSelected={modifiedOnly}
+                onChange={setModifiedOnly}
+              >
+                Modified only
+              </ToggleButton>
               <ul>
                 {sections.map((section) => (
                   <li key={section}>
@@ -294,7 +306,13 @@ export function Settings() {
               </ul>
             </nav>
             <div className="np-SheetBody" ref={body} onScroll={scrolled}>
-              {sections.length === 0 && <p className="np-Empty">No setting matches.</p>}
+              {sections.length === 0 && (
+                <p className="np-Empty">
+                  {modifiedOnly && words.length === 0
+                    ? "No setting is set away from its default."
+                    : "No setting matches."}
+                </p>
+              )}
               {sections.map((section) => (
                 <section key={section} aria-labelledby={`np-section-${section}`} className="np-SettingsSection">
                   <h3 className="np-SectionHead" id={`np-section-${section}`}>

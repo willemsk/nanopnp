@@ -1251,7 +1251,7 @@ code {
   font-weight: 600;
 }
 
-/* A suite not moved yet: a banner across the view area, the command copyable. */
+/* A suite whose plugin did not load: a banner across the view area, with the button that lists the plugins. */
 .np-Banner {
   display: flex;
   flex-wrap: wrap;
@@ -1262,19 +1262,6 @@ code {
 
 .np-Banner p {
   margin: 0;
-}
-
-.np-Copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.np-Copy code {
-  padding: 3px 6px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg);
 }
 
 /* A long name in a table, as a case path, on one line: cut with an ellipsis, whole in its tooltip, its copy beside it
@@ -1536,6 +1523,11 @@ code {
   overflow: auto;
 }
 
+/* *Modified only*, under the search: pressed, it marks itself as the changed values' filter does. */
+.np-ModifiedOnly {
+  margin-top: 8px;
+}
+
 .np-SettingsNav ul {
   list-style: none;
   margin: 8px 0 0;
@@ -1716,7 +1708,8 @@ code {
   margin: 4px 0 4px 12px;
 }
 
-.np-FilterToggle[data-selected] {
+.np-FilterToggle[data-selected],
+.np-ModifiedOnly[data-selected] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }

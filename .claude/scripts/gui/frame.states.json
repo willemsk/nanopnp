@@ -56,7 +56,6 @@
     { "id": "start-first", "server": "fresh", "steps": ["@reset"] },
     { "id": "new-project", "server": "empty", "steps": ["@reset", { "execute": "app:new-project" }] },
     { "id": "new-from-case", "server": "fresh", "steps": ["@reset", { "execute": "app:import-case" }] },
-    { "id": "not-moved", "server": "charged-tube", "steps": ["@reset", { "execute": "app:suite-meso" }] },
     { "id": "frame-1280", "server": "charged-tube", "viewport": [1280, 800], "steps": ["@open-boards"] },
     { "id": "focus-1280", "server": "charged-tube", "viewport": [1280, 800], "steps": ["@open-boards", { "execute": "app:focus" }] },
     { "id": "drawer-900", "server": "charged-tube", "viewport": [900, 800], "steps": ["@open-boards", "[data-drawer]"] },
