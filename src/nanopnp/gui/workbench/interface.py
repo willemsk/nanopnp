@@ -67,16 +67,24 @@ class Context:
         ``changed`` event once the write returns.
     look
         The user's figures, number style and charge colours, which a scene's texts follow.
+    steps
+        The names a write gave the undo step it makes, by :meth:`named`, in order; the history
+        takes the last.
     """
 
     project: Project | None = None
     topics: list[str] = field(default_factory=list)
     look: Look = field(default_factory=Look)
+    steps: list[str] = field(default_factory=list)
 
     def changed(self, topic: str) -> None:
         """Name a topic the write changed, which every page listening on it reads again."""
         if topic not in self.topics:
             self.topics.append(topic)
+
+    def named(self, words: str) -> None:
+        """Name the undo step the write makes, as the *Edit* menu and the undo's notice say it."""
+        self.steps.append(words)
 
 
 def _padding(length: int) -> bytes:

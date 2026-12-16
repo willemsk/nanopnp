@@ -502,7 +502,7 @@ comparison read in gains the reservation.
 
 **Item 22, the steps named.** `Context.steps: list[str]` and `named(words)`; `Recording.__exit__` passes
 `self.label or (context.steps[-1] if context and context.steps else None)`. `AnalysisSide._write(..., *, said)`, and
-`named` before each write that bypasses it. `<id>` is the file's id; `<quantity>` is `quantity_name`'s.
+`named` before each write that bypasses it. `<id>` is the file's id; `<quantity>` is `recorded_name`'s, the catalogue's label else the key's words.
 
 | Write | Step |
 |---|---|
@@ -584,7 +584,7 @@ since no layout changes.
 - [x] 21. `shown` reserved: `api/project/results.py`, `suites/analysis.py`, §5.3.5, VER-112 (b), REV-8.12-6 `fixed`
   (D20); done when `tests/tier1/test_project_results.py` and `tests/tier1/test_gui_analysis_side.py` pass.
   **Executor:** main
-- [ ] 22. The steps named: `interface.py`, `history.py`, `suites/analysis.py`, `docs/guide/plugins.md`, WB-107,
+- [x] 22. The steps named: `interface.py`, `history.py`, `suites/analysis.py`, `docs/guide/plugins.md`, WB-107,
   ADR-004, VER-112 (h) and its rulings' list, REV-8.12-3 `fixed` (D21); done when
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_history.py` and `tests/tier1/test_gui_frame.py`
   pass. **Executor:** main

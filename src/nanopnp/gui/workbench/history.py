@@ -184,7 +184,11 @@ class Recording:
         error: BaseException | None,
         trace: TracebackType | None,
     ) -> None:
-        """Keep what changed as one step, unless an undo or a redo ran inside; free the lock."""
+        """Keep what changed as one step, unless an undo or a redo ran inside; free the lock.
+
+        The step takes the recording's label, else the name the write gave it last, else the
+        name of what it changed.
+        """
         history = self.history
         try:
             if self._before is None or history.turns != self._turns:
@@ -193,7 +197,11 @@ class Recording:
             after = self._read()
             if after is None:
                 return
-            step = history.step_of(self._before, after, self.values, self.label, topics)
+            named = (
+                None if self.context is None or not self.context.steps else self.context.steps[-1]
+            )
+            label = self.label or named
+            step = history.step_of(self._before, after, self.values, label, topics)
             if step is None:
                 return
             history.keep(step)

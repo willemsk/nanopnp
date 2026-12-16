@@ -936,3 +936,41 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
     assert bench.file.read_bytes() == before
     assert bench.redo() == step
     assert bench.file.read_bytes() == after
+
+
+STEPS: dict[str, Callable[[Bench], str]] = {
+    "group made": lambda b: "Plot group shown-map1 added",
+    "group set": lambda b: "Plot group potential changed",
+    "two runs' view set": lambda b: "Plot group tube-bias changed",
+    "group deleted": lambda b: "Plot group potential deleted",
+    "probe placed": lambda b: "Probe p1 placed",
+    "probe moved": lambda b: "Probe p1 moved",
+    "probe's r set in its row": lambda b: "Probe p1 moved",
+    "cut placed": lambda b: "Cut c1 placed",
+    "cut moved": lambda b: "Cut axis moved",
+    "quantity checked": lambda b: "Quantity transport number shown",
+    "quantity reordered": lambda b: "Quantity conductance moved up",
+    "definition set": lambda b: "Definition d1 changed",
+    "comparison made": lambda b: "Comparison comparison-1 added",
+    "label set": lambda b: f"Sweep {b.sweep().id} changed",
+    "data chosen in its strip": lambda b: "Plot group potential changed",
+    "shown run set": lambda b: (
+        f"Shown run: {b.side.label_of(b.project, b.project.root / b.points()[1])}"
+    ),
+    "follow newest": lambda b: "Shown run follows the newest",
+}
+
+
+@pytest.mark.parametrize("kind", list(WRITES))
+def test_ver112_h_each_write_of_the_tree_names_its_undo_step_by_what_it_did_to_which_node(
+    bench: Bench, kind: str
+) -> None:
+    # A step named by the file it changed says "Change of the results" for every write of the
+    # tree, so the Edit menu cannot tell a probe moved from a group deleted.
+    prepare, edit = WRITES[kind]
+    if prepare is not None:
+        prepare(bench)
+        bench.opened.histories.clear()
+    expected = STEPS[kind](bench)
+    step = bench.written(edit(bench))
+    assert step is not None and step.label == expected

@@ -120,7 +120,9 @@ models under Physics, and studies under Study).
   take it back with `Ctrl+Z` without your handler naming an inverse. The workbench compares the
   project's model, study, sweep and results files, and its project file apart from the window's
   layout and open items, before and after the write, and keeps whatever changed as one step; a
-  write that changes nothing records nothing. Files under `inputs/`, stored results and runs are not
+  write that changes nothing records nothing. The step is named by the file it changed, such as
+  "Change of the results"; call `context.named("Probe p1 placed")` in your write to give it the name
+  the *Edit* menu and the undo's notice show instead. Files under `inputs/`, stored results and runs are not
   tracked, so an undo leaves them in place, and neither are values your plugin holds in memory. A
   project's writes run one at a time, so a slow write holds back the next one.
 - The `states` read is called once per plugin with no `item`, and must then return every item's
