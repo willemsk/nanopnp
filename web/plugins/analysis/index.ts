@@ -180,10 +180,18 @@ const plugin: Plugin = {
       layouts: [{ id: "tiles", label: "tiles", layOut: () => layOutTiles(workbench) }],
     });
     // The names of the tree's nodes title their views: read once a project is open, and again on each of the
-    // tree's topics.
+    // tree's topics. A selected group whose drawing a read finds changed, as two runs chosen drawn mirrored, has its
+    // views shown again: the new drawing's open and the last one's close.
     const reread = async (): Promise<void> => {
       const project = await workbench.server.read<{ root: string | null }>("frame/project");
-      if (project.root) remember(await workbench.server.read<ReadTree>("tree"));
+      if (!project.root) return;
+      const tree = await workbench.server.read<ReadTree>("tree");
+      const selected = workbench.state.selection();
+      const before = selected === null ? undefined : drawn.get(selected);
+      remember(tree);
+      if (selected !== null && before !== undefined && drawn.get(selected) !== before) {
+        await workbench.commands.execute("app:reopen-views", { item: selected });
+      }
     };
     const quietly = (): void => void reread().catch(() => undefined);
     for (const topic of [...TOPICS, "frame:project"]) workbench.server.on(topic, quietly);

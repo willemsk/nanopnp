@@ -116,7 +116,8 @@ export function openViews(tool: Tool, item: string | null): boolean {
 
 /**
  * Select an item, and the tool `tool` under it, or its first where null (WB-75): its form shows that tool's, and
- * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views.
+ * where the shown suite edits its kind, the tool's views open, the first brought forward; else the item's views. A
+ * node's views its tool no longer names close in the dock, as a plot group drawn another way closes its last drawing's.
  */
 export function selectItem(item: string, tool: string | null = null): void {
   if (isNode(item)) {
@@ -126,6 +127,7 @@ export function selectItem(item: string, tool: string | null = null): void {
     state.select(item);
     const found = own === null ? undefined : toolbox.get(own);
     if (found === undefined || !openViews(found, item)) workspace.showItem(item);
+    else workspace.close(item, new Set((found.views?.(item) ?? []).map((view) => viewId(view.kind, view.subject))));
     return;
   }
   const before = state.selection();
@@ -445,6 +447,18 @@ const APP: Command[] = [
       const entry = typeof args?.entry === "number" ? args.entry : undefined;
       if (!item.includes("/") || tool === "") throw new Error("app:show-tool takes an item and a tool");
       showTool(item, tool, entry);
+    },
+  },
+  {
+    id: "app:reopen-views",
+    label: "Show a selected node's views again",
+    group: "app",
+    hidden: true,
+    run: (args) => {
+      // A node selected and listed by the shown suite's tree is selected again: its tool's views open, and those it
+      // no longer names close. Anything else is left as it is.
+      const item = typeof args?.item === "string" ? args.item : "";
+      if (isNode(item) && state.selection() === item && treebox.node(item) !== undefined) selectItem(item);
     },
   },
   {

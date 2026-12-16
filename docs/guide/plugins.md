@@ -105,7 +105,9 @@ models under Physics, and studies under Study).
   straight to the relevant tool and focus its field. Plugins can also navigate directly via
   `app:show-tool` (`{item, tool, entry?}`) or `app:show-item` (`{item}`, which shows the item in its
   suite), or prompt for user confirmation via `app:ask` (`{question, label}`, resolving `true` on
-  confirmation or when confirmations are disabled).
+  confirmation or when confirmations are disabled). When a node of your tree is selected, its tool's
+  views open and the node's views the tool no longer names close; if a write changes which views a
+  selected node's tool names, run `app:reopen-views` (`{item}`) to show its views again.
 - Instead of building forms in TypeScript, a tool can declare
   `served: {read: "form", write: "set", states?: "states", shown?: "shown"}` so its Python side
   returns plain `nanopnp.gui.workbench.forms.ServedForm` and `ToolState` (`none`, `empty`,

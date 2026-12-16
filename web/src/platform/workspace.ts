@@ -740,7 +740,17 @@ export const workspace = {
       if (left === null) kept.delete(suite);
       else kept.set(suite, left);
     }
-    for (const widget of [...views.values()]) if (inDock(widget) && itemOf(widget) === item) widget.close();
+    workspace.close(item, new Set());
+  },
+
+  /**
+   * Close each view of `item` in the dock whose id `keep` does not hold, as a node selected closes the views its tool
+   * no longer names; an area left with no view goes too.
+   */
+  close(item: string, keep: ReadonlySet<string>): void {
+    for (const widget of [...views.values()]) {
+      if (inDock(widget) && itemOf(widget) === item && !keep.has(widget.context.id)) widget.close();
+    }
     prune();
   },
 
