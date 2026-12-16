@@ -6,6 +6,7 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote
 
 import numpy as np
 import pytest
@@ -325,24 +326,19 @@ def _chosen_view(page: Page, view: str, value: str) -> None:
     page.locator(f"[data-view-id='{view}'] select[data-chooser='view']").select_option(value)
 
 
-def _reopened(page: Page, source: str, count: int) -> bool:
-    # The plugin opens a group's views by its last read of the tree, which a topic brings after
-    # the write the test has already seen in the file: until that read, a group selected again
-    # opens the drawing it had (WB-117), so the layout is reset and the group selected again.
-    execute(page, "workspace:reset-layout", {"asked": True})
-    page.wait_for_function(
-        "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
+def _compared_views(page: Page) -> list[str]:
+    return [view for view in opened_views(page, "views:map") if f"item={COMPARED}" in unquote(view)]
+
+
+def _redrawn(page: Page, source: str, sides: int) -> bool:
+    # The open views are the new drawing's alone, with no reset: its views opened, the last
+    # drawing's closed (WB-117). Side by side's two views name their side; mirrored's one none.
+    opened = _compared_views(page)
+    return (
+        len(opened) == max(sides, 1)
+        and all(f"source={source}" in unquote(view) for view in opened)
+        and all(("side=" in view) == (sides > 0) for view in opened)
     )
-    select(page, COMPARED, "group")
-    view_of(page, COMPARED, "views:map")
-    # Side by side opens its second view after its first.
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        opened = [view for view in opened_views(page, "views:map") if f"source={source}" in view]
-        if len(opened) >= count:
-            return True
-        time.sleep(0.1)
-    return False
 
 
 def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference_outlined(
@@ -352,12 +348,12 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
     select(page, COMPARED, "group")
     first = view_of(page, COMPARED, "views:map")
     drawn_as: dict[str, list[dict[str, Any]]] = {}
-    for how, source in (
-        ("mirrored", "analysis%2Fpair"),
-        ("side_by_side", "analysis%2Fpair"),
-        ("difference", "analysis%2Fdifference"),
+    for how, source, sides in (
+        ("mirrored", "analysis/pair", 0),
+        ("side_by_side", "analysis/pair", 2),
+        ("difference", "analysis/difference", 0),
     ):
-        _chosen_view(page, opened_views(page, "views:map")[-1], how)
+        _chosen_view(page, _compared_views(page)[-1], how)
         until(
             lambda how=how: (
                 next(n for n in shown.branch("groups") if n["id"] == COMPARED).get("draws") == how
@@ -365,13 +361,10 @@ def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference
             f"drawn {how}",
         )
         until(
-            lambda how=how, source=source: _reopened(
-                page, source, 2 if how == "side_by_side" else 1
-            ),
-            f"opened {how}",
+            lambda source=source, sides=sides: _redrawn(page, source, sides),
+            f"redrawn {how} with no reset",
         )
-        views = [view for view in opened_views(page, "views:map") if f"source={source}" in view]
-        drawn_as[how] = [_framed(page, view) for view in views]
+        drawn_as[how] = [_framed(page, view) for view in _compared_views(page)]
         if how == "mirrored":
             mirrored_head, mirrored = arrays(page, "analysis/pair", {"group": "tube-bias"})
     (pair,) = drawn_as["mirrored"]

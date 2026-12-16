@@ -208,10 +208,11 @@ export type Suite = string;
  * them, which shows that tool's suite and selects its row under the item. The host reads a served form again after
  * its own write and on each of `topics`.
  *
- * Two of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the tool's
- * suite and selects its row under the item, and `app:ask` with `{question, label?}` asks the question in the host's
- * dialog, its confirming button named `label`, and resolves true once it is confirmed and false where it is
- * cancelled.
+ * Three of the host's commands serve a plugin's own view: `app:show-tool` with `{item, tool, entry?}` shows the
+ * tool's suite and selects its row under the item; `app:reopen-views` with `{item}`, where that node of the shown
+ * suite's tree is selected, selects it again, so that its tool's views open and the node's views it no longer names
+ * close; and `app:ask` with `{question, label?}` asks the question in the host's dialog, its confirming button named
+ * `label`, and resolves true once it is confirmed and false where it is cancelled.
  */
 export interface Tool {
   /** `<plugin>:<noun>`, for example `example:settings`. */
