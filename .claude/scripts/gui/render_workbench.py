@@ -125,10 +125,10 @@ def register(registrar):
 """
 
 # The states and their servers, the boards' among them, are `frame.states.json`'s, which `kit.cjs`
-# measures too. Each board's steps open the boards' two views, put the cut in an area of its own
-# beside the map, and open one item of the tree, so that the open item's mark shows beside the
-# active view's form. A state that names its own `viewport` is the kit's alone, shot by `kit.cjs
-# --shots` at that size, since a board is shot at the two sizes of `SIZES`.
+# measures too. Each board's steps open the boards' two views on Analysis and put the cut in an
+# area of its own beside the map; Analysis's tree is the results', which lists no model to open. A
+# state that names its own `viewport` is the kit's alone, shot by `kit.cjs --shots` at that size,
+# since a board is shot at the two sizes of `SIZES`.
 STATES_FILE = HERE / "frame.states.json"
 SPEC: dict[str, Any] = json.loads(STATES_FILE.read_text(encoding="utf-8"))
 
@@ -148,8 +148,14 @@ OPEN_SPLIT = expand(["@open-split"])
 SERVERS: dict[str, tuple[str, bool]] = {
     name: (server["state"], server["recent"]) for name, server in SPEC["servers"].items()
 }
-BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]]]] = [
-    (state["id"], state["server"], expand(state["steps"]))
+# A state naming its `theme` chooses that theme in its steps, so it is shot in that scheme alone.
+BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]], tuple[str, ...]]] = [
+    (
+        state["id"],
+        state["server"],
+        expand(state["steps"]),
+        (state["theme"],) if "theme" in state else SCHEMES,
+    )
     for state in SPEC["states"]
     if not state["id"].startswith("layout-") and "viewport" not in state
 ]
@@ -373,8 +379,8 @@ def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
     return [
         entry(name, addresses[server_name], "a", scheme, click, size)
         for size in SIZES
-        for name, server_name, click in BOARDS_SHOTS
-        for scheme in SCHEMES
+        for name, server_name, click, schemes in BOARDS_SHOTS
+        for scheme in schemes
     ]
 
 

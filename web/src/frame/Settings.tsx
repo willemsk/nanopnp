@@ -123,7 +123,9 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
   };
   return (
     <div className="np-ThemeColours" data-theme-colours="">
-      <Button className="np-Button np-Quiet" aria-expanded={open} onPress={() => setOpen(!open)}>
+      {/* A plain button, not a quiet one: a quiet button under the pointer is told by its fill alone, 1.07:1 on the
+          sheet, whereas a control's edge reaches 3:1 (WCAG 2.2 1.4.11). */}
+      <Button className="np-Button" aria-expanded={open} onPress={() => setOpen(!open)}>
         Colours
       </Button>
       {open && theme === null && (
@@ -150,7 +152,7 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
           </ul>
         </>
       )}
-      {open && theme !== null && theme.editable && (
+      {open && theme?.editable && (
         <ul className="np-Colours">
           {theme.colours.map((each) => (
             <li key={each.token} className="np-Colour" data-colour={each.token}>
