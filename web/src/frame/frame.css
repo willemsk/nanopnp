@@ -1639,16 +1639,48 @@ code {
   box-shadow: inset 0 -1px 0 var(--accent);
 }
 
-/* The theme's colours under *Theme*: a swatch, the colour's title and its value, or its field, a row each. */
+/* The theme's colours under *Theme*: its buttons in the controls' column with its words beside them on the left, then
+   a swatch, the colour's title and its value, or its field, a row each across the row. The row's rule moves under it. */
+.np-SettingRow:has(.np-ThemeColours) > .np-Field-inline {
+  border-bottom: none;
+}
+
 .np-ThemeColours {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  column-gap: 24px;
+  row-gap: 6px;
+  grid-auto-flow: row dense;
+  align-items: center;
   padding: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-ThemeColours > .np-Button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.np-ThemeColours > p {
+  grid-column: 1;
+  margin: 0;
+}
+
+.np-ThemeColours > .np-Refusal {
+  grid-column: 1 / -1;
+}
+
+/* In one column, below 600 px, the buttons, words and colours stand one under the other. */
+@media (width < 600px) {
+  .np-ThemeColours {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
 .np-Colours {
+  grid-column: 1 / -1;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2381,9 +2413,11 @@ code {
   gap: 4px;
 }
 
+/* Beside its label, the controls' column always holds a number of seven figures whole, with a short unit and the
+   reset's place; the label's column gives way in a narrow pane, so that no value is cut at its box's edge. */
 @container (min-width: 220px) {
   .np-FieldHead {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 2fr) minmax(calc(7ch + 18px + var(--gap) + 1.5em + 6px + var(--icon-button)), 3fr);
     column-gap: 8px;
     align-items: center;
   }

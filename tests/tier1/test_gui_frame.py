@@ -588,13 +588,13 @@ def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_
         unused = _clean(page, "Remove the unused results…")
         page.wait_for_function("() => window.__nanopnp.state().dialog === 'settings'")
         every = _clean(page, "Remove every result…")
-        page.wait_for_function(f"() => ({STORE_LINE})()?.startsWith('The store holds 0 B in 0 ')")
+        page.wait_for_function(f"() => ({STORE_LINE})()?.startsWith('0 B in 0 ')")
         after = page.evaluate(STORE_LINE)
         page.close()
     assert before is not None and " 0 results" not in before
     assert (unused, every) == (1, 1)
     assert len(writes) == 2
-    assert after.startswith("The store holds 0 B in 0 results")
+    assert after.startswith("0 B in 0 results")
 
 
 LISTED_SETTINGS = (

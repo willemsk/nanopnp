@@ -298,7 +298,10 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
 - [x] 14. Records (D4): the guide, `README.md`, `docs/getting-started.md`, `changelog.d/wp8.13.md`, the knowledge's
   GUI and backend notes with a log line, `docs/design/workbench.md`, the list, `current.md`; done when `uv run just
   docs` passes and the code and review say so. **Executor:** main
-- [ ] 15. The digest (`/np-gui publish frame`; D7); done when its marks are collected. **Executor:** main
+- [x] 15. The digest (`/np-gui publish frame`; D7); done when its marks are collected. **Executor:** main. Round 4's
+  marks are in [the record](../../design/reviews/2026-12-16-frame.md): Settings' descriptions shortened, *Colours* in
+  the controls' column, About's tagline and the store's wording changed, a form's number box widened; REV-8.13-1 holds
+  the other boxes.
 
 ### Verification
 
