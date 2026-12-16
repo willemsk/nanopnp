@@ -68,16 +68,14 @@ constraint applies.
 Consequences: BSD-3 maximises adoption where both academic and industrial reuse matter and matches
 the scientific Python stack. Dependencies are compatible: NGSolve and Netgen LGPL-2.1 (dynamic
 linking), MDAnalysis LGPLv3, PDB2PQR BSD, APBS BSD-3, scikit-image BSD-3, Shapely BSD-3, meshio
-MIT, NiceGUI MIT, FastAPI BSD-3; the rebuilt front end's are in ADR-004's NOTE. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
+MIT, FastAPI BSD-3; the rebuilt front end's are in ADR-004's NOTE. Gmsh is GPLv2+, hence optional. The repository carries a `CITATION.cff`
 pointing at the Nanoscale paper and the software DOI (CON-14).
 
 #### ADR-004 Graphical interface
 
 Decision (§8.2.12 M3; §8.2.30 AF4; RUL-P8.2-10): a browser workbench on FastAPI, distributed as the
-`gui` extra (§8.2.17 S17). Its front end is NiceGUI in `gui/web/` until Phase 8 rebuilds it, and from
-that rebuild the project's own thin platform of the NOTE on the front end rebuilt. From the merge of
-the rebuilt frame, `nanopnp gui` opens the rebuilt workbench and `nanopnp gui --classic` today's, until
-the package that removes today's shell (RUL-P8.3-1). A background solver
+`gui` extra (§8.2.17 S17). Its front end is the project's own thin platform of the NOTE on the front end
+rebuilt, which `nanopnp gui` opens; the NiceGUI shell of Phases 5 to 7 is removed (RUL-P8.3-1). A background solver
 process communicates over a queue, so the interface stays responsive and shows live convergence.
 
 | Alternative | Assessment |
@@ -91,8 +89,7 @@ process communicates over a queue, so the interface stays responsive and shows l
 
 NOTE (packaging). The workbench SHALL be distributed as the package with its `gui` extra, installed
 by one documented `uv` command, with no bundle (§8.2.17 S12). Its front end SHALL ship prebuilt inside
-the wheel, so no user builds it (CON-07), and the shipped renderer SHALL stay an unmodified, separate
-file (CON-09). The rebuilt front end's built files SHALL NOT be committed: the repository holds their
+the wheel, so no user builds it (CON-07). The front end's built files SHALL NOT be committed: the repository holds their
 sources, CI builds them into the wheel that each release attaches, a release SHALL fail where its
 wheel lacks them, and the documented install of the
 workbench names a release's wheel. An install from the source tree holds the rebuilt workbench only
@@ -145,22 +142,6 @@ channel presents. A login, a relay or a listening interface beyond the loopback 
 and several people on one server, stay not precluded and not built: they need a hosted service, logins
 and encryption.
 
-NOTE (the front end, v0.6; from Phase 8's rebuild, its (r, z) views and 3D views are drawn by vtk.js through WebGL and Plotly keeps every plot of y against x, WB-57 amended by RUL-8.02-3). The workbench's front end SHALL be written in Python with NiceGUI, on the
-FastAPI server of the desktop-wrapper NOTE; it has no build step, and NiceGUI's own Vue layer ships
-prebuilt (CON-07). JavaScript SHALL be the bridge to a renderer and nothing else. The renderers are Mol*
-for the molecule, as its unmodified standalone bundle served as separate files (CON-09), and, in the rebuilt front end from its shared views' package, WP8.05 (the tree of results' package before
-RUL-P8.3-4; WP5.22 before §8.2.47 AW1), vtk.js for every (r, z) view, maps, meshes, drawings and the field
-turned about the axis, and Plotly (plotly.js, MIT), from its own release, for every plot of y against x, each
-axis linear or logarithmic, a
-square-root axis drawn as its root with ticks in its own units, its range typed by the user (WB-57,
-restating §8.2.45 AU1; RUL-8.02-3). In this shell, until WP8.13 removes it (RUL-P8.3-1), `webgui` draws meshes and fields (VER-44), a canvas the
-(r, z) maps, and uPlot 1.6.32 (MIT), vendored unmodified as separate files beside Mol* and KaTeX
-(CON-09), every plot of y against x. A call
-that starts the viewer from Python SHALL pass a timeout longer than the viewer's start, and a screen SHALL
-set `data-screen-ready` only when its viewer has built and drawn once. The author chose NiceGUI over
-a React application on the spike's six measures (`docs/design/spike/report.md`; §8.2.30 AF4). This
-NOTE binds the shell in `gui/web/` until Phase 8's rebuild replaces it.
-
 NOTE (the front end rebuilt, v0.9; RUL-P8.2-1 to RUL-P8.2-10, RUL-P8.2-13). From Phase 8's rebuild the workbench's
 front end SHALL be the project's own thin platform, written in TypeScript beside the server and the
 library in Python: a shell in React whose controls are React Aria Components (Apache-2.0); Lumino's dock
@@ -212,7 +193,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
 - **Renderers.** Plotly draws every plot of y against x, vtk.js through WebGL every (r, z) view and every 3D
   view (WB-57; RUL-8.02-3) and Mol* the molecule, each inside a plugin, at a pinned release, and loaded
   when the first view that draws with it opens (WP8.05). KaTeX sets every formula, the equations' among
-  them, and is the host's, loaded at the first formula a page shows (WP8.06). The dock
+  them, and is the host's, loaded at the first formula a page shows (WP8.06). Mol* and KaTeX SHALL ship as
+  their unmodified releases, served as separate files beside their licence texts (CON-09). The dock
   keeps a view's picture through a move, a split and a hidden tab, which the trial's probes test on Mol*
   and on a 3D view; a view whose picture it cannot keep takes a fixed pane (RUL-P8.2-12). A 3D picture
   is computed in the browser, behind a seam that another renderer can take. The shell and its plugins
@@ -234,9 +216,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   command line or the server requests and the page never does, on the user's command and, in the workbench, only
   once the user has enabled it.
 
-The desktop-wrapper NOTE and the packaging NOTE bind the rebuilt front end as they bind today's. The
-packaging NOTE's clause on the shipped renderer is the field viewer's, `webgui` under the LGPL, which
-leaves with today's shell; the **Dependencies** rule above governs every other file of the front end.
+The desktop-wrapper NOTE and the packaging NOTE bind the front end, and the **Dependencies** rule above
+governs each of its files.
 
 #### ADR-005 Three levels of pluggability
 

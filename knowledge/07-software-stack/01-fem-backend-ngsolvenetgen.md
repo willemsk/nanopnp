@@ -13,7 +13,7 @@ tested_with:
   ngsolve: 6.2.2608
   netgen-mesher: 6.2.2608
 verified:
-- by: process:tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api
+- by: process:tests/tier1/test_library_behaviour.py::test_ngsolve_newton_api
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/test_ngsolve_traps.py::test_ngsolve_trap_gouy_chapman_reaction_flux_and_solver_facts
   at: '2026-11-08T00:00:00Z'
@@ -29,9 +29,8 @@ verified:
 | Locked wheels | cp312–cp314, all three OSes. win_amd64 14–15.5 MB, macOS universal2 43–45 MB |
 | Compiler at runtime | **not needed** — forms are evaluated by the compiled C++ core. `Compile(realcompile=True)` is opt-in and *does* need one |
 | Mixed spaces | `X = V*Q` product spaces; Taylor–Hood directly |
-| Newton | `ngsolve.solvers.Newton(a, gfu, dampfactor=...)`, symbolic differentiation for the Jacobian **[tested: tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api]** |
+| Newton | `ngsolve.solvers.Newton(a, gfu, dampfactor=...)`, symbolic differentiation for the Jacobian **[tested: tests/tier1/test_library_behaviour.py::test_ngsolve_newton_api]** |
 | Axisymmetric | one-liner: `... * x * dx` where `x` is the radial coordinate. Natural but **undocumented** |
-| Rendering | `ngsolve.webgui` / `netgen.webgui`; `WebGLScene.GenerateHTML()` makes it embeddable **[tested: tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api]** |
 | Meshing | Netgen built in, with OpenCASCADE geometry — no external mesher needed |
 | API stability | stable across the releases the project has locked; the longer history is from the project's pages (unverified) |
 

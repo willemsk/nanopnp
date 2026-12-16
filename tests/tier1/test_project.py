@@ -98,6 +98,8 @@ def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     raw.pop("workspace")
     raw["schema"] = "nanopnp/project/v0.6"
+    # Today's workbench's sizes, which an earlier release wrote and this one drops.
+    raw["layout"] = {"study": {"rail_px": 240, "bottom_folded": True}}
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
 
     upgraded = read_project(project.root)
@@ -118,6 +120,7 @@ def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
 
     written = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert written["schema"] == "nanopnp/project/v0.9"
+    assert "layout" not in written
     assert written["workspace"]["dock"]["study"]["children"][0] == {
         "tabs": ["a:map", "b:plot?run=1"],
         "current": 1,

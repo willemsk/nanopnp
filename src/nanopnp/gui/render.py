@@ -1,17 +1,12 @@
-"""The field viewer's render side: one spawned process, one scene, written as a file."""
+"""The charge map's render side: one spawned process writing each element's deployed charge."""
 
 from __future__ import annotations
 
-import hashlib
-import html
-import json
 import logging
 import multiprocessing
 import queue as queue_module
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from string import Template
 from typing import TYPE_CHECKING, TypeAlias
 
 from nanopnp.core.errors import MissingFileError
@@ -21,7 +16,6 @@ from nanopnp.post.deployed import (
     deployed_coefficient,
     element_means,
 )
-from nanopnp.post.scenes import drawable_fields, field_scene
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
@@ -35,268 +29,16 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
-    "READY_FLAG",
-    "RENDERER_DIRECTORY",
-    "RENDERER_INTEGRITY",
-    "RENDERER_ROUTE",
-    "RENDERER_SOURCE",
-    "RENDERER_URL",
-    "RENDERER_VERSION",
     "VIEWER_DIRNAME",
     "ChargeRequest",
-    "FieldsRequest",
     "RenderFailed",
     "RenderProcess",
-    "RenderRequest",
-    "Rendered",
     "RenderedElements",
-    "RenderedFields",
-    "host_document",
-    "host_page",
-    "render",
     "render_charge_elements",
-    "render_fields",
-    "scene_stem",
 ]
-
-# The webgui version netgen.webgui's template pins for the locked NGSolve.
-RENDERER_VERSION = "0.2.39"
-
-RENDERER_INTEGRITY = (
-    "sha512-"
-    "yDd6YR7EjHGfeUC+rbn6/WvTWWkwJSU1KcsqWYzP5qJyN3IN9ax2vuUROvn8epKRKtuerLJ2qTSPp8A1yZubqw=="
-)
-
-RENDERER_DIRECTORY = Path(__file__).resolve().parent / "assets" / "webgui"
-
-# Shipped, not fetched (CON-09): the LGPL-2.1+ webgui build bundles three.js (MIT) and dat.gui
-# (Apache-2.0), redistributed unmodified beside their licence texts and a NOTICE.
-RENDERER_SOURCE = (RENDERER_DIRECTORY / "webgui.js").as_uri()
-
-RENDERER_ROUTE = "/vendor/webgui"
-"""Where the workbench's server serves :data:`RENDERER_DIRECTORY`."""
-
-RENDERER_URL = f"{RENDERER_ROUTE}/webgui.js"
-"""The URL a field's page loads the renderer from."""
 
 # Never an artefact and never hashed: a picture of a converged state is a view of a result (§5.3.2).
 VIEWER_DIRNAME = "viewer"
-
-READY_FLAG = "__nanopnp_viewer"
-
-# A string.Template: the document is mostly CSS and JavaScript, so neither an f-string nor
-# str.format fits.
-_DOCUMENT = Template("""<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8"/>
-    <title>$title</title>
-    <meta name="viewport" content="width=device-width, user-scalable=no"/>
-    <style>
-      /* The renderer centres its colour bar's first label on the bar's end, 13 px in: the
-         margin keeps a minus sign whole, and the root clips the canvas's overhang. */
-      html { overflow: hidden; }
-      body { margin: 0 0 0 16px; position: relative; background: #ffffff; }
-      canvas { cursor: grab; }
-      canvas:active { cursor: grabbing; }
-    </style>
-  </head>
-  <body>
-    <script src="$renderer"></script>
-    <script>
-      var render_data = $scene;
-      window.$flag = {
-        ready: false,
-        renderer_loaded: typeof webgui !== "undefined",
-        error: "",
-        renderer: $renderer_literal
-      };
-      try {
-        var scene = new webgui.Scene();
-        scene.init(document.body, render_data, {preserveDrawingBuffer: false});
-        window.$flag.ready = true;
-      } catch (error) {
-        window.$flag.error = String(error);
-      }
-    </script>
-  </body>
-</html>
-""")
-
-
-def host_document(scene: str, *, renderer: str, title: str) -> str:
-    """Return the HTML document that draws one scene.
-
-    Parameters
-    ----------
-    scene
-        The scene, already serialised as JSON.
-    renderer
-        The URL the document loads the renderer from.
-    title
-        The document title.
-    """
-    return _DOCUMENT.substitute(
-        title=title,
-        renderer=renderer,
-        renderer_literal=json.dumps(renderer),
-        # json.dumps leaves '/' unescaped: a '</script>' in a scene string would end this element
-        # early, reported as a renderer that never arrived.
-        scene=scene.replace("</", "<\\/"),
-        flag=READY_FLAG,
-    )
-
-
-_PAGE = Template("""<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8"/>
-    <title>$title</title>
-    <meta name="viewport" content="width=device-width, user-scalable=no"/>
-    <style>
-      /* The renderer centres its colour bar's first label on the bar's end, 13 px in: the
-         margin keeps a minus sign whole, and the root clips the canvas's overhang. */
-      html { overflow: hidden; }
-      body { margin: 0 0 0 16px; position: relative; background: #ffffff; color: #16181d; }
-      /* The renderer draws on dark grey where the text it sits in is light. */
-      html.dark body { background: #1a1a1a; color: #e8eaef; }
-      canvas { cursor: grab; }
-      canvas:active { cursor: grabbing; }
-    </style>
-  </head>
-  <body>
-    <script src="$renderer"></script>
-    <script>
-      window.$flag = {
-        ready: false,
-        renderer_loaded: typeof webgui !== "undefined",
-        error: "",
-        renderer: $renderer_literal
-      };
-      // The workbench around the frame sets the theme; a page opened alone stays light.
-      try {
-        if (window.parent !== window
-            && window.parent.document.body.classList.contains("body--dark")) {
-          document.documentElement.classList.add("dark");
-        }
-      } catch (error) {}
-      // [r0, r1, z0, z1] in the mesh's units: the camera opens on it, as the map's close-up.
-      var frame = $frame_literal;
-      // The colour range handed over high to low: the renderer's map then runs red to blue.
-      var reverse = $reverse_literal;
-      fetch($scene_literal)
-        .then(function (answer) {
-          if (!answer.ok) {
-            throw new Error("the scene " + $scene_literal + " answered " + answer.status);
-          }
-          return answer.json();
-        })
-        .then(function (render_data) {
-          if (frame) {
-            var x = (frame[0] + frame[1]) / 2, y = (frame[2] + frame[3]) / 2;
-            var k = 2 / Math.hypot(frame[1] - frame[0], frame[3] - frame[2]);
-            render_data.gui_settings = Object.assign({}, render_data.gui_settings, {
-              camera: {
-                mat: {elements: [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, -k * x, -k * y, 0, 1]},
-                center: {x: x, y: y, z: 0}
-              }
-            });
-          }
-          var settings = render_data.gui_settings;
-          if (reverse && settings && settings.colormap_min !== undefined) {
-            var low = settings.colormap_min;
-            settings.colormap_min = settings.colormap_max;
-            settings.colormap_max = low;
-          }
-          var scene = new webgui.Scene();
-          scene.init(document.body, render_data, {preserveDrawingBuffer: false});
-          window.$flag.ready = true;
-        })
-        .catch(function (error) {
-          window.$flag.error = String(error);
-        });
-    </script>
-  </body>
-</html>
-""")
-
-
-def host_page(
-    scene_url: str,
-    renderer_url: str,
-    title: str,
-    *,
-    frame_nm: tuple[float, float, float, float] | None = None,
-    reverse: bool = False,
-) -> str:
-    """Return the HTML page that fetches one scene and draws it.
-
-    The scene is not embedded, so a page is a few hundred bytes however large the scene. Its
-    background follows the workbench's theme; ``frame_nm``, ``(r0, r1, z0, z1)`` in the mesh's
-    units, is the region its camera opens on, the whole mesh where None; ``reverse`` hands the
-    renderer its fixed colour range high to low, so its map runs the other way.
-    """
-    return _PAGE.substitute(
-        title=html.escape(title),
-        renderer=html.escape(renderer_url, quote=True),
-        renderer_literal=json.dumps(renderer_url).replace("</", "<\\/"),
-        scene_literal=json.dumps(scene_url).replace("</", "<\\/"),
-        frame_literal=json.dumps(None if frame_nm is None else [float(v) for v in frame_nm]),
-        reverse_literal=json.dumps(reverse),
-        flag=READY_FLAG,
-    )
-
-
-def scene_stem(field: str, colour_range: tuple[float, float] | None = None) -> str:
-    """Return the file stem of one field's scene, ranged or not, under a run's ``viewer/``.
-
-    A fixed range adds the first eight hex digits of its digest, so two ranges of one field are
-    two files.
-    """
-    stem = "scene-" + "".join(character if character.isalnum() else "-" for character in field)
-    if colour_range is None:
-        return stem
-    digest = hashlib.sha256(json.dumps([float(value) for value in colour_range]).encode())
-    return f"{stem}-{digest.hexdigest()[:8]}"
-
-
-@dataclass(frozen=True)
-class RenderRequest:
-    """What the child is asked for: a finished run and one of its fields.
-
-    Parameters
-    ----------
-    field
-        The attribute name, or ``""`` for the model's first field.
-    document
-        Write the host document beside the scene; False writes the scene alone, for a page that
-        fetches it.
-    colour_range
-        The colour map's fixed ``(min, max)``; None autoscales.
-    """
-
-    run: str
-    field: str = ""
-    renderer: str = RENDERER_SOURCE
-    document: bool = True
-    colour_range: tuple[float, float] | None = None
-
-
-@dataclass(frozen=True)
-class Rendered:
-    """A scene was written; the paths and the field vocabulary of the solution.
-
-    Parameters
-    ----------
-    document
-        The host document's path; ``""`` where none was asked for.
-    """
-
-    document: str
-    scene: str
-    field: str
-    fields: tuple[str, ...]
-    elements: int
 
 
 @dataclass(frozen=True)
@@ -305,20 +47,6 @@ class RenderFailed:
 
     error: str
     message: str
-
-
-@dataclass(frozen=True)
-class FieldsRequest:
-    """What the analysis asks for: a run's solved fields, written for a server without NGSolve."""
-
-    run: str
-
-
-@dataclass(frozen=True)
-class RenderedFields:
-    """A run's fields were written to its fields file, the path."""
-
-    path: str
 
 
 CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
@@ -359,42 +87,7 @@ class RenderedElements:
     elements: int
 
 
-RenderEvent: TypeAlias = Rendered | RenderedElements | RenderedFields | RenderFailed
-
-
-def _state_path(run: Path) -> Path:
-    from nanopnp.io.runs import RUN_RECORD_FILENAME, read_record
-    from nanopnp.io.store import Store
-    from nanopnp.solve.state import STATE_KEY
-
-    record = read_record(run)
-    solve = record.artefacts.get("solve")
-    if solve is None:
-        walked = ", ".join(sorted(record.artefacts)) or "nothing"
-        raise MissingFileError(
-            f"{run / RUN_RECORD_FILENAME} records no solve artefact; the run produced {walked}, "
-            "so there is no converged state to draw"
-        )
-    root = record.store
-    if root is None:
-        raise MissingFileError(
-            f"{run / RUN_RECORD_FILENAME} names no artefact store, so the converged state it "
-            "refers to cannot be located"
-        )
-    artefact = Store(Path(root)).get(solve.schema_, solve.hash)
-    if artefact is None:
-        raise MissingFileError(
-            f"{solve.schema_} {solve.hash[:12]} is not in the store at {root}; the run "
-            "record refers to a converged state that has been removed"
-        )
-    payload = artefact.payload.get(STATE_KEY)
-    if payload is None:
-        carried = ", ".join(sorted(artefact.payload)) or "nothing"
-        raise MissingFileError(
-            f"the solve artefact carries no {STATE_KEY!r} payload; it carries {carried}, so there "
-            "is no state to restore"
-        )
-    return Path(payload)
+RenderEvent: TypeAlias = RenderedElements | RenderFailed
 
 
 def _recorded_artefact(
@@ -450,93 +143,6 @@ def _stage7_need(resolved: ResolvedCase) -> str | None:
     return None
 
 
-def _fix_range(scene: dict[str, object], colour_range: tuple[float, float]) -> None:
-    # webgui autoscales unless the scene's three keys and gui_settings' three all fix the range
-    # (knowledge/07-software-stack/05-gui-and-packaging.md).
-    scene["funcmin"], scene["funcmax"] = colour_range
-    scene["autoscale"] = False
-    settings = scene.get("gui_settings")
-    scene["gui_settings"] = {
-        **(settings if isinstance(settings, dict) else {}),
-        "autoscale": False,
-        "colormap_min": colour_range[0],
-        "colormap_max": colour_range[1],
-    }
-
-
-def _replace(path: Path, text: str) -> None:
-    part = path.with_name(f"{path.name}.part")
-    part.write_text(text, encoding="utf-8")
-    part.replace(path)
-
-
-def render(request: RenderRequest) -> Rendered:
-    """Restore a finished run and write one field's scene into its ``viewer/``.
-
-    Raises MissingFileError if the run records no converged state, and UnknownNameError if the field
-    is not one this solution carries.
-    """
-    from nanopnp.solve.state import restore
-
-    run = Path(request.run)
-    state = _state_path(run)
-    resolved = _resolved_run(run)
-    solution = restore(
-        state,
-        resolved=resolved,
-        mesh_artefact=_recorded_artefact(run, "mesh", needed=_mesh_need(resolved.mesh)),
-        charge_artefact=_recorded_artefact(run, "charge", needed=_stage7_need(resolved)),
-    )
-    drawn = field_scene(solution, request.field)
-    wanted, scene = drawn.name, drawn.data
-    if request.colour_range is not None:
-        _fix_range(scene, request.colour_range)
-
-    directory = run / VIEWER_DIRNAME
-    directory.mkdir(parents=True, exist_ok=True)
-    stem = scene_stem(wanted, request.colour_range)
-    scene_path = directory / f"{stem}.json"
-    document_path = directory / f"{stem}.html"
-    unranged = scene_stem(wanted)
-    # The field's latest other ranged scene stays too: the explorer's map range and a comparison's
-    # pair range are two scenes of one field, which would otherwise evict each other.
-    ranged = re.compile(rf"{re.escape(unranged)}-[0-9a-f]{{8}}\.json")
-    others = sorted(
-        (
-            path
-            for path in directory.glob(f"{unranged}-*.json")
-            if path != scene_path and ranged.fullmatch(path.name)
-        ),
-        key=lambda path: path.stat().st_mtime,
-    )[-1:]
-    kept = {
-        scene_path,
-        document_path,
-        directory / f"{unranged}.json",
-        directory / f"{unranged}.html",
-        *(path.with_suffix(suffix) for path in others for suffix in (".json", ".html")),
-    }
-    payload = json.dumps(scene)
-    # One field's scenes at a time, unranged and at most two ranges: each copy is tens of
-    # megabytes at the reference mesh size.
-    for stale in directory.glob("scene-*"):
-        if stale not in kept and stale.is_file():
-            stale.unlink()
-    # Written beside and renamed, so a render stopped part-way leaves no half-written document;
-    # a killed child's .part is swept on the next render.
-    _replace(scene_path, payload)
-    if request.document:
-        _replace(document_path, host_document(payload, renderer=request.renderer, title=wanted))
-    logger.info("scene for %s written to %s (%d bytes)", wanted, scene_path, len(payload))
-    return Rendered(
-        document=str(document_path) if request.document else "",
-        scene=str(scene_path),
-        field=wanted,
-        fields=drawable_fields(solution.model),
-        elements=drawn.elements,
-    )
-
-
 def _deployed(run: Path, quantity: ChargeQuantity, store: str | None) -> DeployedCoefficient:
     # The run's artefacts, found and refused here; the coefficient is the library's.
     resolved = _resolved_run(run)
@@ -576,33 +182,9 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     )
 
 
-def render_fields(request: FieldsRequest) -> RenderedFields:
-    """Restore a finished run and write its fields file, removing the one ``viewer/`` held.
-
-    Raises MissingFileError if the run records no converged state or the store lost it.
-    """
-    from nanopnp.api.results import RunData
-    from nanopnp.post.fields import FIELDS_FILENAME
-
-    run = Path(request.run)
-    # Its diagnostics name a run that never solved and a state the store lost.
-    _state_path(run)
-    path = RunData.open(run).write_fields()
-    (run / VIEWER_DIRNAME / FIELDS_FILENAME).unlink(missing_ok=True)
-    return RenderedFields(path=str(path))
-
-
-AnyRequest: TypeAlias = RenderRequest | ChargeRequest | FieldsRequest
-
-
-def _worker(request: AnyRequest, events: Queue[RenderEvent]) -> None:
+def _worker(request: ChargeRequest, events: Queue[RenderEvent]) -> None:
     try:
-        if isinstance(request, FieldsRequest):
-            events.put(render_fields(request))
-        elif isinstance(request, ChargeRequest):
-            events.put(render_charge_elements(request))
-        else:
-            events.put(render(request))
+        events.put(render_charge_elements(request))
     except BaseException as error:
         events.put(RenderFailed(error=type(error).__qualname__, message=str(error)))
 
@@ -611,7 +193,7 @@ def _worker(request: AnyRequest, events: Queue[RenderEvent]) -> None:
 class RenderProcess:
     """One background render: start it, then drain what it posted."""
 
-    request: AnyRequest
+    request: ChargeRequest
     _process: BaseProcess | None = field(default=None, repr=False)
     _events: Queue[RenderEvent] | None = field(default=None, repr=False)
     # The child always ends by posting one event, so an exit before any was drained means it died

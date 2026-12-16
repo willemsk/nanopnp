@@ -16,6 +16,7 @@ from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.results import RunData, differences
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
+from nanopnp.gui.web.states import legacy_comparison
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.manifest import Manifest
 from nanopnp.io.project import read_project
@@ -172,9 +173,10 @@ def test_ver109_b_the_comparisons_are_read_in_once_at_the_first_read_and_not_at_
         copied = copy.root / solved.relative(run) / "run.json"
         assert copied.stat().st_mtime_ns == (run / "run.json").stat().st_mtime_ns
     first, second = copy.runs.of(solved.study)
-    copy.runs.new_comparison("tube-bias", first, second)
-    copy.runs.new_comparison("side", second, first)
-    copy.runs.set_comparison("side", view="maps", range=[-0.1, 0.1], colour_map="viridis")
+    legacy_comparison(copy, "tube-bias", first, second)
+    legacy_comparison(
+        copy, "side", second, first, view="maps", range=[-0.1, 0.1], colour_map="viridis"
+    )
     folder = copy.root / "comparisons"
     target = copy.root / RESULTS_FILENAME
     # Another test may have written the original's results; this one starts with none.
@@ -275,7 +277,7 @@ def test_ver109_d_a_refused_results_file_is_never_written_over_and_the_project_o
     target = copy.root / RESULTS_FILENAME
     target.write_text("schema: nanopnp/results/v0.1\n", encoding="utf-8")
     first, second = copy.runs.of(solved.study)
-    waiting = copy.runs.new_comparison("waiting", first, second)
+    waiting = legacy_comparison(copy, "waiting", first, second)
     held = target.read_bytes(), waiting.read_bytes()
     reopened = Project.open(copy.root)
     with pytest.raises(ProjectError, match=r"v0\.1") as refused:
@@ -390,7 +392,7 @@ def test_ver112_a_a_comparison_moves_into_a_file_holding_a_line_group_over_its_c
         )
     )
     first, second = copy.runs.of(solved.study)
-    copy.runs.new_comparison("waiting", first, second)
+    legacy_comparison(copy, "waiting", first, second)
     results = Project.open(copy.root).results.read()
     assert {node.id for node in results.data} == {"shown", "waiting"}
     assert {group.id for group in results.plot_groups} == {"radial", "waiting"}
@@ -617,7 +619,7 @@ def test_ver112_b_a_comparison_named_shown_is_read_in_under_another_id_and_said(
     copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
     (copy.root / RESULTS_FILENAME).unlink(missing_ok=True)
     first, second = copy.runs.of(solved.study)
-    copy.runs.new_comparison("shown", first, second)
+    legacy_comparison(copy, "shown", first, second)
     with caplog.at_level("WARNING", logger="nanopnp.api.project.results"):
         results = Project.open(copy.root).results.read()
     assert [node.id for node in results.data] == ["shown-comparison"]

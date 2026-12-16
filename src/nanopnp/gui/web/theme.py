@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import functools
-import json
 import logging
 import re
 from pathlib import Path
@@ -14,20 +13,17 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
-from nanopnp.gui.web.settings import Settings, write_atomically
+from nanopnp.gui.web.settings import write_atomically
 
 __all__ = [
     "COLOUR_TITLES",
     "THEME_SCHEMA",
     "TOKENS",
     "Theme",
-    "appearance",
     "css",
-    "dark",
     "duplicate",
     "load",
     "save",
-    "script_json",
     "shipped",
     "user_themes",
 ]
@@ -190,11 +186,6 @@ def duplicate(source: Theme) -> Theme:
     return theme
 
 
-def script_json(value: object) -> str:
-    """Return ``value`` as JSON that is safe inside an inline ``<script>`` element."""
-    return json.dumps(value).replace("<", "\\u003c")
-
-
 def css(theme: Theme) -> str:
     """Return the style rule that sets a user theme's colours on the root it is chosen for.
 
@@ -207,49 +198,3 @@ def css(theme: Theme) -> str:
         if TOKEN_NAME.match(token) and HEX.match(value)
     )
     return f':root[data-user-theme="{theme.name}"][data-theme]{{{lines}}}'
-
-
-# The 3D view's background is a token of its own, which the setting points at the theme or white.
-_VIEWER = {
-    "near-black": "",
-    "theme": ":root{--canvas-3d:var(--canvas-plot);--canvas-3d-ink:var(--canvas-plot-ink)}",
-    "white": ":root{--canvas-3d:#ffffff;--canvas-3d-ink:#16181d}",
-}
-
-
-_MOTION = {"on": "reduce", "off": "full"}
-
-
-def dark(settings: Settings) -> bool | None:
-    """Return whether Quasar draws dark: None follows the system, else the chosen theme's base."""
-    chosen = load(settings.theme)
-    return None if chosen is None else chosen.base == "dark"
-
-
-def appearance(settings: Settings) -> str:
-    """Return the script that sets the root's theme, density, spacing and motion, and the colours.
-
-    A theme of the user's that is gone leaves the system's choice. The script runs in the head,
-    before the first paint, and again when the settings change.
-    """
-    chosen = load(settings.theme)
-    rules = _VIEWER[settings.viewer_background]
-    if chosen is not None and chosen.name not in shipped():
-        rules = css(chosen) + rules
-    attributes = {
-        "data-theme": chosen.base if chosen is not None else None,
-        "data-user-theme": chosen.name
-        if chosen is not None and chosen.name not in shipped()
-        else None,
-        "data-density": "compact" if settings.density == "compact" else None,
-        "data-spacing": "tight" if settings.spacing == "tight" else None,
-        "data-motion": _MOTION.get(settings.reduced_motion),
-    }
-    return (
-        "(()=>{const r=document.documentElement;"
-        f"for(const [k,v] of Object.entries({script_json(attributes)}))"
-        "{if(v===null){r.removeAttribute(k)}else{r.setAttribute(k,v)}}"
-        "let s=document.getElementById('user-theme');"
-        "if(!s){s=document.createElement('style');s.id='user-theme';document.head.appendChild(s)}"
-        f"s.textContent={script_json(rules)};}})();"
-    )

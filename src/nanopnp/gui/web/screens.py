@@ -1,67 +1,13 @@
-"""The workbench's screen registry: each screen's path and the controls it declares."""
+"""The workbench's suites and the tools whose panes set a model's or a study's values."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 
-from nanopnp.core.errors import UnknownNameError
-from nanopnp.io.project import ItemKind
 from nanopnp.io.project import Suite as SuiteId
 from nanopnp.io.switches import SWITCHES
 
-__all__ = [
-    "CORRECTED",
-    "FRAME_CONTROLS",
-    "GROUPS",
-    "SCREENS",
-    "STAGE_RUNNING",
-    "SUITES",
-    "TOOL_SUITES",
-    "VIEWS",
-    "Screen",
-    "Suite",
-    "Tool",
-    "View",
-    "field_control",
-    "place",
-    "screen",
-    "tool_controls",
-    "tool_for",
-    "tool_view",
-]
-
-STAGE_RUNNING = {
-    "structure": "Building the ensemble…",
-    "protonation": "Protonating…",
-    "density": "Smearing the density…",
-    "symmetry": "Reducing to (r, z)…",
-    "contour": "Tracing the contour…",
-    "region": "Assembling the region…",
-    "mesh": "Meshing…",
-}
-"""What a stage's build says while it runs, by stage: the Build button's and the view's words."""
-
-
-@dataclass(frozen=True)
-class Screen:
-    """One screen: its design identifier, its path and its ``data-control`` names.
-
-    Parameters
-    ----------
-    id
-        The identifier the design documents and mockups use.
-    controls
-        Every ``data-control`` the screen carries in every state, visible once the screen is ready.
-    """
-
-    id: str
-    path: str
-    controls: tuple[str, ...]
-
-
-View = Literal["molecule", "plane", "pair", "chart", "page"]
-"""What a tool shows beside its pane."""
+__all__ = ["CORRECTED", "SUITES", "Suite", "Tool"]
 
 
 @dataclass(frozen=True)
@@ -71,7 +17,7 @@ class Tool:
     Parameters
     ----------
     id
-        The last part of the tool's path, ``/<suite>/<id>``; empty for a tool with no page yet.
+        The tool's identifier within its suite.
     fields
         The dotted case paths the tool's pane sets, in the order it lists them.
     parts
@@ -80,10 +26,6 @@ class Tool:
     conditional
         The case paths the tool's pane sets for some models alone, such as an idealised pore's
         radius, which a problem or a change naming them opens it at.
-    view
-        What the tool shows beside its pane: ``molecule``, ``plane``, ``pair``, the two side by
-        side, or ``page``, a view the page draws itself in place of the frame's; None takes its
-        suite's ``VIEWS``.
     """
 
     id: str
@@ -91,45 +33,25 @@ class Tool:
     fields: tuple[str, ...] = ()
     parts: tuple[str, ...] = ()
     conditional: tuple[str, ...] = ()
-    view: View | None = None
 
 
 @dataclass(frozen=True)
 class Suite:
-    """One suite of the frame: what it builds and its tools (docs/design/workbench.md).
-
-    Parameters
-    ----------
-    group
-        The identifier in ``GROUPS`` of the group the suite belongs to.
-    icon
-        The Material Symbols name of the suite's icon.
-    edits
-        The kind of item the suite's tools edit, or None where they edit none.
-    """
+    """One suite of the frame and its tools (docs/design/workbench.md)."""
 
     id: SuiteId
     title: str
-    builds: str
     tools: tuple[Tool, ...]
-    group: str
-    icon: str
-    edits: ItemKind | None
 
 
 CORRECTED: tuple[str, ...] = ("diffusivity", "mobility", "viscosity", "permittivity", "density")
 """The properties an electrolyte corrects, each by a model with a concentration and a wall part."""
 
 
-GROUPS: dict[str, str] = {"build": "Build", "use": "Use"}
-"""The groups the suites fall into, by identifier, with the title each shows."""
-
-
 SUITES: tuple[Suite, ...] = (
     Suite(
         "molecular",
         "Molecular",
-        "a molecular model",
         (
             Tool(
                 "prepare",
@@ -158,16 +80,12 @@ SUITES: tuple[Suite, ...] = (
             Tool("edit", "Charge edit", ("charge.edits",)),
             Tool("view", "View"),
             # A molecular model's exposed values are chosen here alone.
-            Tool("exposed", "Exposed values", view="page"),
+            Tool("exposed", "Exposed values"),
         ),
-        "build",
-        "sym_o_hub",
-        "molecular",
     ),
     Suite(
         "meso",
         "Meso",
-        "a continuum model's pore from a molecular model",
         (
             Tool(
                 "density",
@@ -177,7 +95,6 @@ SUITES: tuple[Suite, ...] = (
                     "geometry.density.sharpness",
                     "geometry.density.atoms",
                 ),
-                view="pair",
             ),
             Tool(
                 "outline",
@@ -188,18 +105,13 @@ SUITES: tuple[Suite, ...] = (
                     "geometry.contour.simplify_tol_nm",
                 ),
                 conditional=("inputs.profile",),
-                view="pair",
             ),
-            Tool("charge", "Charge map", view="pair"),
+            Tool("charge", "Charge map"),
         ),
-        "build",
-        "sym_o_blur_on",
-        "continuum",
     ),
     Suite(
         "continuum",
         "Continuum",
-        "a continuum model",
         (
             Tool(
                 "region",
@@ -226,16 +138,12 @@ SUITES: tuple[Suite, ...] = (
                 ),
             ),
             # A continuum model's exposed values are chosen here alone.
-            Tool("exposed", "Exposed values", view="page"),
+            Tool("exposed", "Exposed values"),
         ),
-        "build",
-        "sym_o_grid_on",
-        "continuum",
     ),
     Suite(
         "physics",
         "Physics",
-        "a physics model",
         (
             Tool(
                 "equations",
@@ -246,7 +154,6 @@ SUITES: tuple[Suite, ...] = (
                     *(f"numerics.elements.{name}" for name in ("phi", "c", "u", "p")),
                     "numerics.stabilisation",
                 ),
-                view="page",
             ),
             Tool(
                 "electrolyte",
@@ -271,7 +178,6 @@ SUITES: tuple[Suite, ...] = (
                     "numerics.wall_distance.sources",
                     "numerics.wall_distance.max_distance_nm",
                 ),
-                view="chart",
             ),
             Tool(
                 "conditions",
@@ -284,21 +190,16 @@ SUITES: tuple[Suite, ...] = (
                     "physics.solid_permittivities",
                 ),
                 conditional=("boundary_conditions.wall_charge_C_m2",),
-                view="plane",
             ),
-            Tool("names", "Variable names", parts=("physics.names",), view="page"),
-            Tool("exposed", "Exposed values", view="page"),
+            Tool("names", "Variable names", parts=("physics.names",)),
+            Tool("exposed", "Exposed values"),
         ),
-        "build",
-        "sym_o_function",
-        "physics",
     ),
     Suite(
         "study",
         "Study",
-        "a study",
         (
-            Tool("overview", "Overview", view="page"),
+            Tool("overview", "Overview"),
             Tool(
                 "setup",
                 "Study setup",
@@ -309,177 +210,15 @@ SUITES: tuple[Suite, ...] = (
                     "outputs",
                     "numerics.continuation",
                 ),
-                view="page",
             ),
-            Tool("sweep", "Sweep", view="page"),
-            Tool("runs", "Runs", view="page"),
+            Tool("sweep", "Sweep"),
+            Tool("runs", "Runs"),
         ),
-        "use",
-        "sym_o_science",
-        "study",
     ),
     Suite(
         "analysis",
         "Analysis",
-        "results and comparisons",
-        (
-            Tool("explorer", "Results explorer", view="page"),
-            Tool("compare", "Comparison", view="page"),
-        ),
-        "use",
-        "sym_o_monitoring",
-        "comparison",
+        # The Analysis suite serves its own views and has no tool here.
+        (),
     ),
 )
-
-FRAME_CONTROLS: tuple[str, ...] = (
-    "menu-file",
-    "menu-view",
-    "menu-help",
-    "changed-count",
-    "palette-open",
-    *(f"suite-{suite.id}" for suite in SUITES),
-    "rail",
-    "rail-fold",
-    "queue-status",
-    "panel-toggle",
-    "problems-count",
-)
-"""The controls of the frame, which every screen carries in every state."""
-
-TOOL_SUITES: tuple[Suite, ...] = tuple(suite for suite in SUITES if suite.tools[0].id)
-"""The suites whose tools have pages: each opens its last tool used, beside its view."""
-
-VIEWS: dict[SuiteId, Literal["molecule", "plane", "pair"] | None] = {
-    "molecular": "molecule",
-    "meso": "pair",
-    "continuum": "plane",
-    "physics": "plane",
-    "study": "pair",
-    "analysis": None,
-}
-"""Each tool suite's view: the 3D molecule, the (r, z) plane, the two side by side, or none
-where each tool draws its own."""
-
-
-def tool_view(suite: Suite, tool: Tool) -> View:
-    """Return what a tool shows beside its pane: its own view, else its suite's."""
-    return tool.view or VIEWS[suite.id] or "page"
-
-
-def tool_controls(suite: Suite, tool: Tool) -> tuple[str, ...]:
-    """Return the controls a tool's page carries in every state.
-
-    Every tool's page has its view, its pane, its status and its suite's tool list; a tool that
-    sets values filters to the modified ones and has a field per value, and a tool that sets
-    parts has their list. A view the page draws itself is its ``tool-view``, and a pair is both
-    the frame's views.
-    """
-    own = ("tool-modified",) if tool.fields or tool.parts else ()
-    view = tool_view(suite, tool)
-    shown = {"page": ("tool-view",), "pair": ("molecule", "plane")}.get(view, (view,))
-    return (
-        *shown,
-        "tool-pane",
-        "tool-status",
-        *(f"tool-link-{entry.id}" for entry in suite.tools),
-        *own,
-        *(field_control(path) for path in tool.fields),
-        *(("tool-parts",) if tool.parts else ()),
-    )
-
-
-def field_control(path: str) -> str:
-    """Return the ``data-control`` name of the field that sets a dotted case path."""
-    return "field-" + path.replace(".", "-")
-
-
-def tool_for(suite: SuiteId, path: str) -> Tool | None:
-    """Return the tool of a suite whose pane sets a case path, or None where none does."""
-    for entry in SUITES:
-        if entry.id != suite:
-            continue
-        for tool in entry.tools:
-            if any(
-                path == held or path.startswith(f"{held}.")
-                for held in (*tool.fields, *tool.parts, *tool.conditional)
-            ):
-                return tool
-    return None
-
-
-def place(kind: ItemKind, path: str) -> tuple[Suite, Tool] | None:
-    """Return the suite and tool whose pane sets a case path of an item of a kind, or None.
-
-    Of the suites whose tools edit that kind, the first in the bar's order that holds the path.
-    """
-    for suite in SUITES:
-        if suite.edits != kind:
-            continue
-        tool = tool_for(suite.id, path)
-        if tool is not None:
-            return suite, tool
-    return None
-
-
-SCREENS: tuple[Screen, ...] = (
-    # A tool suite's path opens its last tool, its first in a fresh window.
-    *(
-        Screen(
-            suite.id,
-            f"/{suite.id}",
-            (
-                *FRAME_CONTROLS,
-                *(
-                    tool_controls(suite, suite.tools[0])
-                    if suite in TOOL_SUITES
-                    else ("suite-body",)
-                ),
-            ),
-        )
-        for suite in SUITES
-    ),
-    *(
-        Screen(
-            f"{suite.id[0]}-{tool.id}",
-            f"/{suite.id}/{tool.id}",
-            (*FRAME_CONTROLS, *tool_controls(suite, tool)),
-        )
-        for suite in TOOL_SUITES
-        for tool in suite.tools
-    ),
-    Screen("changes", "/study?panel=changes", (*FRAME_CONTROLS, "changes-list")),
-    Screen("problems", "/study?panel=problems", (*FRAME_CONTROLS, "problems-list")),
-    Screen(
-        "settings",
-        "/settings",
-        (
-            *FRAME_CONTROLS,
-            "settings-sections",
-            "settings-search",
-            "settings-scope",
-            "settings-modified",
-            "settings-theme",
-            "settings-density",
-            "settings-spacing",
-            "settings-viewer_background",
-            "theme-colours",
-            "theme-duplicate",
-            "settings-keys",
-            "store-usage",
-        ),
-    ),
-    Screen(
-        "palette", "/molecular?palette=suite", (*FRAME_CONTROLS, "palette-input", "palette-item")
-    ),
-)
-
-
-def screen(identifier: str) -> Screen:
-    """Return the screen with this identifier."""
-    for entry in SCREENS:
-        if entry.id == identifier:
-            return entry
-    raise UnknownNameError(
-        f"no screen {identifier!r}; the screens are {', '.join(s.id for s in SCREENS)}"
-    )

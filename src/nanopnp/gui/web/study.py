@@ -1,8 +1,7 @@
 """A study in the workbench: its walk to the charge, its run records, and what its tools show.
 
-What Study's tools decide without drawing lives here, so that the two shells, today's pages and
-the rebuilt workbench's side, show one study alike: its models and values, its graph, its sweep's
-plan and points, and its runs.
+What Study's tools decide without drawing lives here, apart from the Study suite's side that
+serves them: its models and values, its graph, its sweep's plan and points, and its runs.
 """
 
 from __future__ import annotations
@@ -175,7 +174,7 @@ RECORD_KINDS = frozenset({"potential", "current", "conductance"})
 """The kinds of quantity Runs lists as scalars: the bias, the current and the conductance."""
 
 RUNS_LISTED = 12
-"""How many of a study's run records today's Runs lists, the newest first."""
+"""How many of a study's run records Runs lists, the newest first."""
 
 PHYSICS_SHOWN: tuple[tuple[str, str], ...] = (
     ("physics.model", "Model"),

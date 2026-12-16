@@ -1,1 +1,1 @@
-"""The browser workbench: a local server and its screens (ADR-004; needs the ``gui`` extra)."""
+"""The workbench's view-models, fixture states and server (ADR-004; the ``gui`` extra)."""

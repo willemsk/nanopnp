@@ -5,7 +5,6 @@ from __future__ import annotations
 import ast
 import inspect
 import io
-import json
 import math
 import subprocess
 import sys
@@ -21,7 +20,6 @@ import meshio
 import netgen.occ as occ
 import netgen.read_gmsh as read_gmsh
 import ngsolve
-import ngsolve.webgui
 import numpy as np
 import pytest
 import shapely
@@ -43,7 +41,7 @@ from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.validation import okf
 
 
-def test_ngsolve_newton_and_webgui_api() -> None:
+def test_ngsolve_newton_api() -> None:
     sig = inspect.signature(ngsolve.solvers.Newton)
     assert "a" in sig.parameters and "u" in sig.parameters and "dampfactor" in sig.parameters
     shape = occ.Rectangle(1.0, 1.0).Face()
@@ -56,13 +54,6 @@ def test_ngsolve_newton_and_webgui_api() -> None:
     gfu.Set(ngsolve.x + ngsolve.y)
     form.AssembleLinearization(gfu.vec)
     assert np.linalg.norm(form.mat.AsVector().FV().NumPy()) > 0.0
-    scene = ngsolve.webgui.Draw(gfu, mesh, order=2, show=False)
-    data = scene.GetData()
-    dumped = json.dumps(data)
-    per_el = len(dumped.encode("utf-8")) / mesh.ne
-    assert 150.0 <= per_el <= 600.0
-    html = scene.GenerateHTML()
-    assert "webgui" in html
 
 
 def test_mdanalysis_and_gemmi_wheel_and_format_facts() -> None:
