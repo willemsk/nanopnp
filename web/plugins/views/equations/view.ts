@@ -4,8 +4,7 @@
 
 import type { EquationBlock, EquationsScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { copyText, frame, readout, strip } from "../chrome";
-import { rules } from "../molecule/assets";
+import { copyText, frame, readout, rules, strip } from "../chrome";
 import { sentence } from "../sentence";
 import { Source } from "../source";
 import { reasonOf } from "../words";

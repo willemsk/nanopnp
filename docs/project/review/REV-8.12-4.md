@@ -4,7 +4,7 @@ title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pal
 area: interface
 severity: low
 status: open
-ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish'
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2, the package that fixes it put to the author'
 ---
 
 # REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
@@ -17,6 +17,16 @@ catalogue, which other screens share, and no record held them until item 18.
    with an empty box from about −4.5 nm to 0 at 1440 px wide (−10 nm under *Lay out as tiles*), which reads as a
    missing mirrored half. A trial that anchored the window at the axis broke VER-103 (c)'s keyboard probe and was
    reverted. The change: frame a one-sided map from r = 0, or fill the margin as the canvas, keeping VER-103 (c).
+   The author pinned it on three cards of WP8.12's round 2 ([the record](../../design/reviews/2026-12-16-analysis.md)):
+   `tiles`, "Any space used for r<0 is useless in this case!"; `wide`, at 2560 px, "Useless whitespace!"; and
+   `two-runs`, "Why does it not plot beyond r=12.5 nm ?". The cause is one: `views:map`'s `fit` centres the scene's
+   `window_nm`, the pore's close-up from `gui/web/analysis.py:pore_window` (r from 0 to 12.5 nm on the charged tube),
+   in a plot wider than it. A single run's map draws its whole mesh, so its right side fills; a difference of two runs
+   is sampled by `post.fields.field_difference` over the window alone (`scenes.difference`), so both sides stay
+   empty, r from −7.5 to 0 and from 12.5 to 20 nm. The fix therefore also samples the difference as far as the framed
+   plot reaches, at the close-up's resolution, and the rule it serves ("a map on one side of the axis begins at
+   r = 0") goes to `docs/design/workbench.md` and the GUI reviewer's checklist by a chore after it merges
+   (RUL-p801-5).
 2. **Hyphen-minus and plain ion labels.** The map's numbers, its bar's ends and the form's values write a minus as
    U+002D ("-49.97 mV", "-0.05", a tick "-2") while the plots write U+2212, and the catalogue labels ions `Cl-` and
    `Na+`, not Cl⁻ and Na⁺. Seen again at item 18's render: *Cut values* writes the potential's lowest value along

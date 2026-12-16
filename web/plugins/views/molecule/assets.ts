@@ -1,6 +1,8 @@
 // A vendored library's files, loaded once for the page at a view's first mount: its script by one
-// script element, its style sheet by one link. The molecule's Mol* uses it, so a page that opens
-// no molecule asks for none.
+// script element, its style sheet by one link. The molecule's Mol* alone uses it, so it lies in the
+// molecule's chunk and a page that opens no molecule asks for none. A view's own rules lie in
+// `../chrome`, which every view imports: a module shared by some views but not all would be a chunk
+// of its own, asked for before the map opens (VER-103 (a)).
 
 const scripts = new Map<string, Promise<void>>();
 
@@ -31,16 +33,4 @@ export function sheet(url: string): void {
   link.rel = "stylesheet";
   link.href = url;
   document.head.append(link);
-}
-
-/**
- * Add a view's own rules to the page once, under `name`: the rules of a view whose renderer is loaded
- * at its first mount, so that a page that opens none holds none.
- */
-export function rules(name: string, css: string): void {
-  if (document.head.querySelector(`style[data-np-views="${name}"]`)) return;
-  const element = document.createElement("style");
-  element.dataset.npViews = name;
-  element.textContent = css;
-  document.head.append(element);
 }
