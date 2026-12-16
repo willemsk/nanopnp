@@ -1,8 +1,8 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.12 and WP8.20 to
-WP8.22 delivered; the audit folded in on 13 December; WP8.13 planned on 16 December, its plan's PR open for its review
-and your merge.**
+WP8.22 delivered; the audit folded in on 13 December; WP8.13 planned on 16 December, its plan reviewed and fixed, its PR open
+for your merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -21,8 +21,7 @@ Settings, then the package's merge. The installed package shrinks by about 7 MB.
 before anything is removed and brings one found missing to you. An install from the source without Node has no
 workbench any more; a release carries it built.
 
-**Your call.** Merge the plan to approve it once its fresh review is recorded on its pull request, or name a decision
-to change. *Recommendation:* merge; both choices are ruled.
+**Your call.** Merge the plan to approve it once its review's fixes have landed, or name a decision to change. *Recommendation:* merge; both choices are ruled.
 
 ## Position
 
@@ -42,6 +41,7 @@ to change. *Recommendation:* merge; both choices are ruled.
 - **WP8.13, planned:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
   [the list of what today's workbench does](wp8.13-what-todays-workbench-does.md) and
   [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md) (your own themes and
-  the store kept, built here); the Phase 8 plan's entry widened with them.
-- **Next:** `/np-plan wp 8.13 review`, then `/np-implement wp 8.13` once the plan has merged.
-- **Waiting on the author:** the merge of WP8.13's plan, after its review.
+  the store kept, built here); the Phase 8 plan's entry widened with them; its review's nine findings fixed
+  ([the review](../../code_reviews/wp8.13.md)).
+- **Next:** `/np-implement wp 8.13` once the plan has merged.
+- **Waiting on the author:** the merge of WP8.13's plan.
