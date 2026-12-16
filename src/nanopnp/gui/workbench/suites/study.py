@@ -1564,7 +1564,7 @@ class _Form:
 
 
 def _show_result(model: StudyModel, row: Listed | None) -> Action | None:
-    # A run that recorded its quantities is shown in Analysis as the shown run (WB-61).
+    # A run that recorded its quantities is shown in Analysis as the shown run.
     record = None if row is None or row.record is None else held_record(row.record)
     if row is None or row.record is None or record is None or not record.quantities:
         return None

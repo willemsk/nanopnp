@@ -6,7 +6,7 @@ import json
 import math
 import threading
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
@@ -18,7 +18,7 @@ from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import ImageModel
-from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
+from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.project import ComparisonFile
@@ -81,6 +81,7 @@ __all__ = [
     "quantities_of",
     "recorded_name",
     "scene_field",
+    "stacked",
 ]
 
 MAP_CELLS = 250_000
@@ -776,19 +777,25 @@ def global_chart(
     the axis's order; over the bias, a point stands at the bias its current is reported against
     (:func:`~nanopnp.plot.data.cis_referenced_bias_V`), so that a point and a run of one physical
     bias share their place. Each run is a marker of its own at its recorded ``bias_V``, joined to
-    none. Values are in each quantity's display unit, as the quantities' table shows them.
+    none. The first sweep drawn sets the axis: a sweep over another axis, and a run where that
+    axis is not the bias, is left out and said in a note. Values are in each quantity's display
+    unit, as the quantities' table shows them.
     """
     series: list[Series] = []
     unit, factor = _shown_unit(quantity)
     picks: dict[str, list[str | None]] = {}
     axis = _BIAS
     colour = 0
+    left: list[str] = []
     for number, sweep in enumerate(sweeps):
         curves = sweep_curves(list(sweep.rows))
         if curves is None or quantity not in curves.quantities:
             continue
         if not series:
             axis = curves.axis
+        elif curves.axis != axis:
+            left.append(sweep.label)
+            continue
         x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
         y = curves.quantities[quantity]
         keyed = dict(zip((int(row["index"]) for row in sweep.rows), sweep.keys, strict=False))
@@ -820,6 +827,9 @@ def global_chart(
         bias, value = _number(run.quantities.get("bias_V")), _number(run.quantities.get(quantity))
         if bias is None or value is None:
             continue
+        if axis != _BIAS:
+            left.append(run.label)
+            continue
         ident = f"run-{number}"
         series.append(
             Series(
@@ -837,6 +847,8 @@ def global_chart(
     across = _axis_words(axis)[0]
     panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
     notes = () if series else ("No point or run records this quantity yet.",)
+    if left:
+        notes = (*notes, f"Not drawn against {across.partition(' (')[0]}: {', '.join(left)}.")
     return (
         Chart(
             (panel,),
@@ -845,6 +857,38 @@ def global_chart(
             label=label or f"{name.capitalize()} against {across.partition(' (')[0]}",
         ),
         picks,
+    )
+
+
+def stacked(charts: tuple[Chart, ...], *, label: str | None = None) -> Chart:
+    """Return charts one above the other as one chart, each its own panel; one chart as it is.
+
+    A series, a band and a rule of the chart at ``k`` take the panel ``k``, and a series' id
+    becomes ``<k>-<id>`` so that two charts' ids stay apart.
+    """
+    if len(charts) == 1:
+        return charts[0]
+    panels: list[Panel] = []
+    series: list[Series] = []
+    bands: list[Band] = []
+    rules: list[Rule] = []
+    notes: list[str] = []
+    for index, chart in enumerate(charts):
+        base = len(panels)
+        panels.extend(chart.panels)
+        series += [
+            replace(each, id=f"{index}-{each.id}", panel=base + each.panel) for each in chart.series
+        ]
+        bands += [replace(each, panel=base + each.panel) for each in chart.bands]
+        rules += [replace(each, panel=base + each.panel) for each in chart.rules]
+        notes += [note for note in chart.notes if note not in notes]
+    return Chart(
+        tuple(panels),
+        tuple(series),
+        tuple(bands),
+        tuple(rules),
+        tuple(notes),
+        label=label or "; ".join(chart.label for chart in charts),
     )
 
 

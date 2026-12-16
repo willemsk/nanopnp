@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
+from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, read
 from nanopnp.io.runs import RunRecord, held_record, read_record
 from nanopnp.io.variables import Variable
@@ -144,12 +144,13 @@ class RunData:
         from nanopnp.pipeline.run import open_run
         from nanopnp.plot.data import mesh_elements
 
-        opened = open_run(self.directory, store=store)
-        if opened.resolved is None:
-            return None
         try:
+            opened = open_run(self.directory, store=store)
+            if opened.resolved is None:
+                return None
             ingested = deployed_mesh(opened.resolved, opened.artefacts.get("mesh"))
-        except UnknownNameError:
+        except NanopnpError:
+            # A mesh file gone, or one no longer read, leaves the run's mesh unheld.
             return None
         return mesh_elements(ingested.data, ingested.quality)
 
