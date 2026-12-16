@@ -10,12 +10,13 @@ from nicegui.elements.mixins.text_element import TextElement
 from pydantic import JsonValue, ValidationError
 
 from nanopnp.gui.web import commands, settings, theme
+from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.settings import SECTIONS, SETTINGS, Setting
 from nanopnp.gui.web.shell import Shell
 from nanopnp.io.case import said
 from nanopnp.io.store import StoreError
 
-__all__ = ["Frame", "SettingsPage", "size_text"]
+__all__ = ["Frame", "SettingsPage"]
 
 Scope = Literal["user", "project"]
 SYSTEM = "system"
@@ -33,16 +34,6 @@ class Frame(Protocol):
 
     def listen(self, event: str, handler: Callable[[events.GenericEventArguments], object]) -> None:
         """Route a page-wide event to ``handler``, replacing the last sub-page's."""
-
-
-def size_text(size_bytes: int) -> str:
-    """Return a size in bytes as the reader reads one: ``0 B``, ``12.3 MB``, ``1.05 GB``."""
-    value = float(size_bytes)
-    for unit in ("B", "kB", "MB", "GB"):
-        if value < 1000 or unit == "GB":
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.3g} {unit}"
-        value /= 1000
-    raise AssertionError("unreachable")
 
 
 def _heading(text: str, level: int) -> TextElement:

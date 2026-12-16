@@ -248,6 +248,7 @@ const PROJECT_WRITES = new Set([
   "delete-model",
   "undo",
   "redo",
+  "store-clean",
 ]);
 
 // The project this page laid out, by its folder, as the first read of the project found it; undefined before it.

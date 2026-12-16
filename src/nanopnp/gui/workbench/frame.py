@@ -24,7 +24,7 @@ from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.molecular import move_drafts
-from nanopnp.gui.web.numbers import Style, shown
+from nanopnp.gui.web.numbers import Style, shown, size_text
 from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
 from nanopnp.gui.web.study import QueuePlaces
@@ -38,6 +38,7 @@ from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
+from nanopnp.io.store import StoreError
 from nanopnp.io.variables import typed_number
 
 __all__ = [
@@ -54,6 +55,7 @@ __all__ = [
     "QueueView",
     "SettingView",
     "Steps",
+    "StoreView",
     "ThemeView",
     "look",
     "register",
@@ -72,6 +74,7 @@ TOPICS = (
     "frame:problems",
     "frame:changes",
     "frame:settings",
+    "frame:store",
     HISTORY,
 )
 """The topics the frame's writes and the queue's pump name."""
@@ -81,12 +84,15 @@ _PROJECT_TOPICS = (
     "frame:problems",
     "frame:changes",
     "frame:settings",
+    "frame:store",
     HISTORY,
 )
 
-UNRECORDED: frozenset[tuple[str, str]] = frozenset({(NAME, "export"), (NAME, "quit")})
+UNRECORDED: frozenset[tuple[str, str]] = frozenset(
+    {(NAME, "export"), (NAME, "quit"), (NAME, "store-clean")}
+)
 """The writes the history does not record, by plugin and name: an export writes outside the
-project, and Quit stops the workbench."""
+project, Quit stops the workbench, and a clean-up removes stored results a run rebuilds."""
 
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""
@@ -267,6 +273,21 @@ class ThemeView(BaseModel):
     editable: bool
     css: str
     colours: list[ColourView]
+
+
+class StoreView(BaseModel):
+    """The project's store: its results, its size and the part the project and the window keep.
+
+    Each size is in bytes and as the reader reads it; ``unused`` is what removing the unused
+    results frees.
+    """
+
+    entries: int
+    total_bytes: int
+    kept_bytes: int
+    total: str
+    kept: str
+    unused: str
 
 
 class Term(BaseModel):
@@ -647,6 +668,21 @@ class FrameSide:
             ],
         ).model_dump(mode="json")
 
+    def store(self, context: Context) -> object:
+        """Return the project's store's size and the part it keeps, or None with no project."""
+        current = context.project
+        if current is None:
+            return None
+        usage = current.storage.usage(self.opened.bench.held)
+        return StoreView(
+            entries=usage.entries,
+            total_bytes=usage.total_bytes,
+            kept_bytes=usage.kept_bytes,
+            total=size_text(usage.total_bytes),
+            kept=size_text(usage.kept_bytes),
+            unused=size_text(usage.total_bytes - usage.kept_bytes),
+        ).model_dump(mode="json")
+
     def saved_workspace(self, context: Context) -> object:
         """Return the project's saved workspace, or None with no project."""
         current = context.project
@@ -970,6 +1006,23 @@ class FrameSide:
                 item = None
         return {"label": step.label, "item": item, "path": step.path if item else None}
 
+    def clean_store(self, context: Context, everything: bool, root: str | None = None) -> object:
+        """Remove the stored results no run, sweep or this window uses, or every one.
+
+        The queue's log says how many went and their size, which the write answers.
+        """
+        current = _project(context, root)
+        try:
+            removed = current.storage.clean(everything=everything, holding=self.opened.bench.held)
+        except (StoreError, OSError) as error:
+            raise InvalidValueError(str(error)) from None
+        freed = sum(entry.size_bytes for entry in removed)
+        line = f"removed {len(removed)} stored results, {size_text(freed)}"
+        self.opened.bench.queue.say(line)
+        context.changed("frame:log")
+        context.changed("frame:store")
+        return line
+
     def quit_workbench(self, context: Context) -> object:
         """Stop the workbench, and its solves with it, as ``nanopnp gui --stop`` does."""
         self.stop()
@@ -985,6 +1038,7 @@ class FrameSide:
             "log": self.log,
             "settings": self.listed_settings,
             "theme": self.chosen_theme,
+            "store": self.store,
             "workspace": self.saved_workspace,
             "glossary": self.glossary,
             "folders": self.folders,
@@ -997,6 +1051,7 @@ class FrameSide:
             "setting": self.setting,
             "theme-duplicate": self.duplicate_theme,
             "theme-colour": self.theme_colour,
+            "store-clean": self.clean_store,
             "workspace": self.save_workspace,
             "open-project": self.open_project,
             "new-project": self.new_project,
