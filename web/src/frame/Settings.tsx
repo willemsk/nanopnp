@@ -115,6 +115,22 @@ function ScopeChoice({ setting, scope, choose }: { setting: SettingView; scope: 
 function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | null }) {
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // A colour box's text that is not a colour, which the box puts back to the colour it held: said under the box.
+  const [unread, setUnread] = useState<{ token: string; text: string } | null>(null);
+  const shown = useRef<HTMLDivElement>(null);
+  // *Duplicate this theme* goes as the copy is chosen: the focus moves on to the copy's first colour, not to the
+  // sheet's start (WCAG 2.2 2.4.3).
+  const copied = useRef(false);
+  useEffect(() => {
+    if (!copied.current || !theme?.editable) return;
+    copied.current = false;
+    shown.current?.querySelector<HTMLInputElement>(".np-ColourField input")?.focus();
+  }, [theme?.editable]);
+  // Read before the box's own handlers, which put its colour back: the text is gone after them.
+  const check = (token: string, target: EventTarget): void => {
+    const typed = target instanceof HTMLInputElement ? target.value.trim() : "";
+    if (typed !== "" && !HEX.test(typed)) setUnread({ token, text: typed });
+  };
   const write = (name: string, values: Record<string, unknown>): void => {
     setRefusal(null);
     store
@@ -122,7 +138,7 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
       .catch((error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)));
   };
   return (
-    <div className="np-ThemeColours" data-theme-colours="">
+    <div className="np-ThemeColours" data-theme-colours="" ref={shown}>
       {/* A plain button, not a quiet one: a quiet button under the pointer is told by its fill alone, 1.07:1 on the
           sheet, whereas a control's edge reaches 3:1 (WCAG 2.2 1.4.11). */}
       <Button className="np-Button" aria-expanded={open} onPress={() => setOpen(!open)}>
@@ -138,7 +154,13 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
       {open && theme !== null && !theme.editable && (
         <>
           <p className="np-Help">A shipped theme's colours are read-only; duplicate it to change them.</p>
-          <Button className="np-Button" onPress={() => write("theme-duplicate", { name: theme.name })}>
+          <Button
+            className="np-Button"
+            onPress={() => {
+              copied.current = true;
+              write("theme-duplicate", { name: theme.name });
+            }}
+          >
             Duplicate this theme
           </Button>
           <ul className="np-Colours">
@@ -155,20 +177,37 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
       {open && theme?.editable && (
         <ul className="np-Colours">
           {theme.colours.map((each) => (
-            <li key={each.token} className="np-Colour" data-colour={each.token}>
+            <li
+              key={each.token}
+              className="np-Colour"
+              data-colour={each.token}
+              onBlurCapture={(event) => check(each.token, event.target)}
+              onKeyDownCapture={(event) => event.key === "Enter" && check(each.token, event.target)}
+            >
               <ColorSwatch className="np-Swatch" color={each.value} aria-hidden="true" />
               <ColorField
                 className="np-ColourField"
                 value={each.value}
                 onChange={(color) => {
                   const value = color?.toString("hex").toLowerCase();
+                  if (value) setUnread(null);
                   if (value && value !== each.value.toLowerCase())
                     write("theme-colour", { name: theme.name, token: each.token, value });
                 }}
               >
                 <Label>{each.title}</Label>
-                <Input className="np-Input" />
+                <Input
+                  className="np-Input"
+                  aria-invalid={unread?.token === each.token || undefined}
+                  aria-describedby={unread?.token === each.token ? `np-unread-${each.token}` : undefined}
+                />
               </ColorField>
+              {unread?.token === each.token && (
+                <p className="np-Refusal" role="alert" id={`np-unread-${each.token}`}>
+                  {unread.text} is not a colour, so {each.title} keeps its own. Write # and six hex digits, such as
+                  #5b3fd6.
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -182,6 +221,9 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
   );
 }
 
+/** The text a colour box reads: # and three or six hex digits, the # optional. */
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
 /** The project's store, as the frame's read `store` gives it; null with no project. */
 interface StoreView {
   entries: number;
@@ -191,6 +233,9 @@ interface StoreView {
   kept: string;
   unused: string;
 }
+
+/** The clean-up whose question is open, so that its button takes the focus back as the settings open again. */
+let asked: "unused" | "every" | null = null;
 
 const CLEAN_WORDS = {
   unused: "Every result no run, sweep or this window uses goes.",
@@ -204,6 +249,15 @@ const CLEAN_WORDS = {
 function StoreBlock() {
   const [usage, setUsage] = useState<StoreView | null | undefined>(undefined);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const shown = useRef<HTMLDivElement>(null);
+  // The question replaces the settings, which open again at their start: the focus goes back to the button that
+  // asked, once the store is read (WCAG 2.2 2.4.3).
+  useEffect(() => {
+    if (usage === undefined || asked === null) return;
+    const which = asked;
+    asked = null;
+    if (usage) shown.current?.querySelector<HTMLButtonElement>(`[data-clean="${which}"]`)?.focus();
+  }, [usage]);
   useEffect(() => {
     let live = true;
     const again = (): void =>
@@ -218,7 +272,8 @@ function StoreBlock() {
       stop();
     };
   }, []);
-  const ask = (everything: boolean, frees: string): void =>
+  const ask = (everything: boolean, frees: string): void => {
+    asked = everything ? "every" : "unused";
     store.set({
       dialog: "confirm",
       asking: {
@@ -237,8 +292,9 @@ function StoreBlock() {
         cancel: () => store.set({ dialog: "settings" }),
       },
     });
+  };
   return (
-    <div className="np-StoreBlock" data-store="">
+    <div className="np-StoreBlock" data-store="" ref={shown}>
       <h4 className="np-SubHead np-Flush">The store</h4>
       {usage === null && <p className="np-Help">Open a project to see its store.</p>}
       {usage && (
@@ -248,10 +304,10 @@ function StoreBlock() {
             {usage.kept} of it.
           </p>
           <div className="np-StoreActions">
-            <Button className="np-Button" onPress={() => ask(false, usage.unused)}>
+            <Button className="np-Button" data-clean="unused" onPress={() => ask(false, usage.unused)}>
               Remove the unused results…
             </Button>
-            <Button className="np-Button np-Danger" onPress={() => ask(true, usage.total)}>
+            <Button className="np-Button np-Danger" data-clean="every" onPress={() => ask(true, usage.total)}>
               Remove every result…
             </Button>
           </div>
@@ -468,13 +524,16 @@ export function Settings() {
               </ul>
             </nav>
             <div className="np-SheetBody" ref={body} onScroll={scrolled}>
-              {sections.length === 0 && (
-                <p className="np-Empty">
-                  {modifiedOnly && words.length === 0
-                    ? "No setting is set away from its default."
-                    : "No setting matches."}
-                </p>
-              )}
+              {/* Always there, so that a list emptied by *Modified only* or the search is said (WCAG 2.2 4.1.3). */}
+              <div role="status">
+                {sections.length === 0 && (
+                  <p className="np-Empty">
+                    {modifiedOnly && words.length === 0
+                      ? "No setting is set away from its default."
+                      : "No setting matches."}
+                  </p>
+                )}
+              </div>
               {sections.map((section) => (
                 <section key={section} aria-labelledby={`np-section-${section}`} className="np-SettingsSection">
                   <h3 className="np-SectionHead" id={`np-section-${section}`}>
