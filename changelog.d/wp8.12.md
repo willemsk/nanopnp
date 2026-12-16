@@ -26,11 +26,14 @@ REV-8.12-2, REV-267 in part). The [plan](../docs/plans/phase-8/wp8.12-the-tree-o
 - **Added**: to `results.yaml` (`nanopnp/results/v0.9`, each new key with its default), `line`, `point` and `global`
   plot groups beside `map`, a map's `layers`, `scale`, `materials` and `boundary`, and `defaults_written`; a run entry
   naming no study follows the project's newest run. `Project.results.fields`, `scale_of`, `defaults` and `mesh`;
-  `api.results.differences`; `plot.data.field_arrows`, `revolved` and `cell_materials`.
+  `api.results.differences`; `plot.data.field_arrows`, `revolved` and `cell_materials`; `post.fields.fluid_box_nm`.
 - **Added**: to the plugin interface, still version 0: `workbench.trees.register` (a suite's own tree, its nodes,
   actions and `layOut()`); a plot's `picks` with a pick write that may answer `{said}`; `views:revolved`; a table's
   editable number cells (`edits=`, `edit=`); scenes' `choosers`; and the commands `app:reopen-views`,
   `app:toggle-rail` and `app:toggle-properties`, the last two taking `{folded, px}`.
+- **Changed**: in `nanopnp gui`, a map drawn on one side of the axis starts at r = 0 at the plot's left edge and uses
+  the rest of the width to the right, in every suite; the difference of two runs is sampled on in r to where both
+  fluids end. A map plot group's icon is a square shaded in bands.
 - **Changed**: a field is named in a map, a cut and a table by the run's `physics.names`, else the catalogue's label,
   the first run's over two runs; a run is named by its label, else its study with its bias or sweep values, and its
   time where names tie.

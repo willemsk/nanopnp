@@ -4,7 +4,7 @@ title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pal
 area: interface
 severity: low
 status: open
-ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2, the package that fixes it put to the author'
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in WP8.12 as the author chose; the second and third for WP8.16'
 ---
 
 # REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
@@ -38,3 +38,17 @@ catalogue, which other screens share, and no record held them until item 18.
 
 *Recommendation:* WP8.16, the audit and polish, beside REV-261's true minus, with a render of Analysis's `map`
 state light and dark and VER-103 (c) kept.
+
+**Fixed in part** (WP8.12, 16 December 2026; item 19): the first point. Asked "When should the maps stop giving room
+to the empty side of the axis?", the author chose "Fix it in WP8.12, before the merge (Recommended)": every map drawn
+on one side of the axis starts at r = 0 at its left edge and uses the rest of the width to the right, and the
+difference of two runs is computed as far as the plot reaches. `views:map`'s `fit` now sets a window with r ≥ 0 at
+the plot's left edge, the spare width to its right; a window across the axis, as the mirrored pair's, stays centred.
+`scenes.difference` samples `field_difference` over `gui/web/analysis.py:difference_grid`'s box, the close-up run on
+in r to where both fluids end, at the close-up's spacing (about 600,000 cells on the charged tube, where the close-up
+alone held 250,000); the head's window stays the close-up, so the map frames it as before. A plot taller than the
+close-up's proportions, or one zoomed out, still shows no difference above and below it, short of WB-53's overlap of
+the fluids: the whole overlap at the close-up's spacing, 1.38 million cells, read in 3.0 s against 1.8 s, and its
+values are a 5.5 MB read. VER-103 (c) and (r) start their keys from the
+mark's own start, which the page reports, since the camera's centre now moves as the readout's lines change the
+plot's height. The second and third points stay for WP8.16.

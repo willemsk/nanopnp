@@ -421,6 +421,14 @@ the guide over items 13 to 16 too; the digest published.
 > try, since the round-1 page's 13 MB of views could not be published. Published on 16 December 2026 as round 2 at
 > round 1's URL, `https://claude.ai/artifact/8PhPdqGhBwjky4r5cV983r`, with its `verdicts` collection.
 
+> **Outcome — the verdicts.** Ten cards `keep`, three `change` ([the record](../../design/reviews/2026-12-16-analysis.md)).
+> The author chose a banded square in one colour for a map plot group in the tree, built as Lucide's `square` with
+> three bands of the text's colour (`web/src/frame/icons.tsx`), and the maps' empty band left of the axis fixed here:
+> `views:map` frames a window with r ≥ 0 from the plot's left edge, and `scenes.difference` samples on in r to where
+> both fluids end, at the close-up's spacing (`gui/web/analysis.py:difference_grid`), REV-8.12-4's first point. VER-103
+> (c) and (r) start their keys from the mark's own start. The revolution's note on materials is REV-8.12-7, its own
+> package.
+
 ### Work items
 
 - [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
@@ -468,7 +476,7 @@ the guide over items 13 to 16 too; the digest published.
 - [x] 17. Compaction checkpoint. **Executor:** main
 - [x] 18. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
   Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
-- [ ] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
+- [x] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
   has its verdict. **Executor:** main
 
 ### Verification

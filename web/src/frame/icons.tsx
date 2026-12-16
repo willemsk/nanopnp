@@ -20,7 +20,6 @@ import {
   Hash,
   Keyboard,
   Layers,
-  Map as MapIcon,
   PanelLeftOpen,
   Play,
   Plus,
@@ -39,6 +38,29 @@ import {
   X,
 } from "lucide-static";
 import { useLayoutEffect, useRef } from "react";
+
+// A map plot group's icon: Lucide's `square` (ISC, lucide-static 1.89.0) with its inside shaded in
+// three bands of the text's colour, light at the top and dark at the bottom, COMSOL's heat-map square drawn in one
+// colour. The bands lie inside the 2 px stroke, which is drawn over them.
+const BANDED_SQUARE = `
+<svg
+  class="lucide lucide-square np-banded-square"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="16" height="5.333" x="4" y="4" fill="currentColor" fill-opacity="0.2" stroke="none" />
+  <rect width="16" height="5.334" x="4" y="9.333" fill="currentColor" fill-opacity="0.5" stroke="none" />
+  <rect width="16" height="5.333" x="4" y="14.667" fill="currentColor" fill-opacity="0.85" stroke="none" />
+  <rect width="18" height="18" x="3" y="3" rx="2" />
+</svg>
+`;
 
 /** Each suite's icon, by its id; an item's kind shows its own suite's. */
 export const SUITE_ICONS: Record<string, string> = {
@@ -80,7 +102,7 @@ export const TREE_ICONS: Record<string, string> = {
   probe: Crosshair,
   cut: Ruler,
   quantity: Hash,
-  map: MapIcon,
+  map: BANDED_SQUARE,
   line: Spline,
   point: ChartScatter,
   global: ChartLine,

@@ -43,6 +43,7 @@ __all__ = [
     "field_split",
     "field_unit",
     "field_values",
+    "fluid_box_nm",
     "joint_range",
     "joint_size_range",
     "quantity_name",
@@ -559,6 +560,11 @@ def _intersected(*boxes: Window | None) -> Window:
     )
 
 
+def fluid_box_nm(*fields: SolutionFields) -> Window:
+    """Return the box at ``r >= 0`` that every run's fluid spans, ``(r, r, z, z)`` in nm."""
+    return _intersected(*(_box_nm(each.fluid[0]) for each in fields))
+
+
 def _grid(box: Window, cells: int) -> tuple[np.ndarray, np.ndarray]:
     """Return the cell centres of a grid over ``box`` of at least ``cells`` near-square cells."""
     import numpy as np
@@ -665,7 +671,7 @@ def field_difference(
     import numpy as np
 
     _carried(first, second, quantity)
-    r, z = _grid(_intersected(_box_nm(first.fluid[0]), _box_nm(second.fluid[0]), window_nm), cells)
+    r, z = _grid(_intersected(fluid_box_nm(first, second), window_nm), cells)
     grid_r, grid_z = np.meshgrid(r, z)
     kept = np.ones(grid_r.shape, dtype=bool)
     sampled = []

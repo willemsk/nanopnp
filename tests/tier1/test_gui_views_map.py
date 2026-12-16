@@ -281,11 +281,13 @@ def test_ver103_c_a_probe_placed_by_keys_alone_holds_field_at_and_shows_the_serv
     try:
         execute(page, "gallery:clear")
         view = _opened_map(page)
-        centre = _probe(page, view)["camera"]["centre"]
         _focus(page, view)
         page.keyboard.press("p")
-        _press_towards(page, round(centre[0], 2), LUMEN_NM[0], "ArrowRight", "ArrowLeft")
-        _press_towards(page, round(centre[1], 2), LUMEN_NM[1], "ArrowUp", "ArrowDown")
+        # The probe starts at the camera's centre once focused: a map framed from r = 0 moves its
+        # centre as the readout's lines change the plot's height.
+        start = _probe(page, view)["pending"]["at"]
+        _press_towards(page, start[0], LUMEN_NM[0], "ArrowRight", "ArrowLeft")
+        _press_towards(page, start[1], LUMEN_NM[1], "ArrowUp", "ArrowDown")
         page.keyboard.press("Enter")
         _wait_probe(page, view, "probe.probes.length === 1")
         (placed,) = _probe(page, view)["probes"]
@@ -902,10 +904,10 @@ def test_ver103_r_a_ruler_set_by_keys_alone_shows_the_servers_texts_for_the_ends
     try:
         execute(page, "gallery:clear")
         view = _opened_map(page)
-        centre = _probe(page, view)["camera"]["centre"]
-        start = (round(centre[0], 2), round(centre[1], 2))
         _focus(page, view)
         page.keyboard.press("r")
+        # The first end starts at the camera's centre once focused (the probe's test says why).
+        start = tuple(_probe(page, view)["pending"]["at"])
         _press_towards(page, start[0], 0.5, "ArrowRight", "ArrowLeft")
         page.keyboard.press("Enter")
         _press_towards(page, start[1], start[1] + 1.23, "ArrowUp", "ArrowDown")
