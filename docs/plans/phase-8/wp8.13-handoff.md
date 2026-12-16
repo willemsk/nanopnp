@@ -1,8 +1,14 @@
 # WP8.13 hand-off
 
-- **Step:** ship, §5 (drive to green), PR #886 at head 759cfcc6.
-- **Done:** No commits this step. CI read on 759cfcc6: `lint`, `documentation (strict build)`, `tests (tier2)`, `protected paths` and `changes` passed; `tests (tier1)` failed, so `CI result` failed.
-- **Measured:** `tests (tier1)`: 1 failed, 2522 passed in 1046.78 s (job 153802321658).
-- **Decided:** The failure is a browser test assertion, not formatting or lint, so it goes to `np-builder` (§8.2.56 BF1). It is not a flaky-runner rerun candidate until the builder has judged whether it is a race.
+- **Step:** ship, §5 (drive to green), PR #886. CI on 759cfcc6 was red on `tests (tier1)` only.
+- **Done:** `c43a1848` fix: close the review gaps in the footer verdict test's wait (np-builder, VER-102), landed with
+  `9e19a02b`. `_verdict` in `tests/tier1/test_gui_frame.py` now waits for the footer note's `data-tone`, because the
+  module-scoped `tight` server keeps the previous test's `ok` note and the refused-verdict test could read it before the
+  redraw. No assertion weakened, nothing skipped, no sleep.
+- **Measured:** the builder reports 81 passed for the whole file under `-n auto --dist loadfile` with the thread
+  variables at 1, and 2 passed for the two verdict tests in order.
+- **Decided:** The failure was a test race, not a front-end defect, so no rerun was needed. The fix is a small finding
+  that gets an `np-reviewer` diff-only review at medium effort and no `REV` row (§8.2.58 BH1).
 - **Open:** None for the author.
-- **Next:** Serve the `WORKER` hand-back for `np-builder`: `tests/tier1/test_gui_frame.py::test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions` (line 1707) asserts `tone == "error"` but got `"ok"`. Then land the fix, hand back `WAIT` for PR #886's checks with `land: yes` first, and stop until the author says CI has run.
+- **Next:** After the `REVIEW` of `c43a1848`'s diff returns clean (or its fix is landed), hand back `WAIT` for PR #886's
+  checks with `land: yes` first, and stop until the author says CI has run.
