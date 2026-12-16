@@ -137,7 +137,7 @@ per user, with every theme held to the same accessibility target (WB-30, WB-31).
 - a near-black Molecular 3D viewport by default, adjustable in user settings (WB-26, WB-30), (r, z) views and plots
   matching the active theme (exported on white), and every colour bar outlined at 3:1 contrast (WB-26).
 
-**The words** follow seven rules (WB-52, WB-78, WB-80, WB-81):
+**The words** follow eight rules (WB-52, WB-78, WB-80, WB-81, WB-119):
 
 1. Every title, heading or field label is a plain noun phrase: *Rungs*, *Values*, *Boundary conditions*.
 2. Omit possessive "its" or "their" wherever the noun alone is clear.
@@ -151,6 +151,8 @@ per user, with every theme held to the same accessibility target (WB-30, WB-31).
 7. Write messages in plain words rather than Python representations (no braces, brackets or quoted keys), expressing
    constraints as short formulas where clearer (such as *Value > 0.* or *0 < r ≤ R.*), while still naming the rule,
    value, case path and remedy (WB-81).
+8. Give a setting or a field one short line of description, or none, saying only what its title and its choices do
+   not; never restate them or explain the mechanism (WB-119).
 
 **The accessibility target** is WCAG 2.2 AA with full keyboard operation (WB-24): 4.5:1 minimum contrast for text, 3:1 for
 controls, focus rings and colour bars, hit targets of at least 24 × 24 px, keyboard alternatives for every canvas action
@@ -367,7 +369,7 @@ request 801 chore on 9 December 2026, which made the notes from that digest stan
 (RUL-p801-1 to RUL-p801-4); the author answered WB-85's question on plot zoom during that chore. WB-87 and WB-88 came
 from the author's responses at `/np-plan wp 8.07` on 9 December 2026 (RUL-8.07-1, RUL-8.07-2). WB-103 to WB-109
 came from the author's rulings at `/np-plan amend 8` on 13 December 2026, which folded that day's workbench audit
-(`reviews/2026-12-13-workbench-audit.md`) into Phase 8 (RUL-P8.4-1, RUL-P8.4-3 to RUL-P8.4-8, RUL-P8.4-10). WB-110 came from the author's rulings at `/np-plan wp 8.20` on 13 December 2026 (RUL-8.20-1, RUL-8.20-2), which also amended WB-103's footer (RUL-8.20-3).
+(`reviews/2026-12-13-workbench-audit.md`) into Phase 8 (RUL-P8.4-1, RUL-P8.4-3 to RUL-P8.4-8, RUL-P8.4-10). WB-110 came from the author's rulings at `/np-plan wp 8.20` on 13 December 2026 (RUL-8.20-1, RUL-8.20-2), which also amended WB-103's footer (RUL-8.20-3). WB-119 and WB-120 came from the author's verdicts on WP8.13's digest, round 4 of the frame, on 16 December 2026 (`reviews/2026-12-16-frame.md`), which stated two rules beyond the screens they marked; a chore folded them in after WP8.13 merged (RUL-p801-5).
 
 | # | Question | Ruling (author's words) | Consequence |
 |---|---|---|---|
@@ -489,6 +491,8 @@ came from the author's rulings at `/np-plan amend 8` on 13 December 2026, which 
 | WB-116 | Where a run's deviations stand | At WP8.12's design round, the card `deviations`, the whole list heading the run's form (A) or one line with the list behind a button (B): "B" | A run's form heads with one line, the count of its settings away from the validated model with its plain summary ("7 settings away from the validated model"), and *Show the 7*, which opens the list of each the manifest records (FR-25); the run's node carries the mark of its deviations (REV-267) |
 | WB-117 | Where a sweep's scrubber and the two-run views are chosen | At WP8.12's design round, the card `scrubber`, the control that steps through a sweep's points in the view's strip (A) or in the plot group's settings (B): "Both!"; the card `two-runs`, mirrored, side by side and the difference as the three ways to show two runs: keep | The scrubber stands in both the view's strip and the plot group's form, each moving the one point the server holds, which is not saved and is no step of the history. The three ways of WB-63 are kept, and the choice among them also stands in both places. Refines WB-63 and WB-67 |
 | WB-118 | Materials in the 3D revolution | At WP8.12's design round, the card `revolution`, the field on two cut faces and the fluid's boundary swept through 270°, marked change: "We should be able to make materials (semi)transparent and also draw smoothly at edges. Not mapped materials should optionally be given a color/texture as well." | `views:revolved`'s group form lists each material with an opacity from 0 to 1. The cut faces and the swept boundary are drawn with smooth shading and anti-aliased edges, and meet without gaps. A material the field does not map, such as the protein and the membrane for a concentration, is drawn plain grey by default and takes an optional colour. A texture is a review item for WP8.16, and the rule for every drawing of materials in the workbench is folded in after WP8.12 (RUL-p801-5). Amends WB-56 |
+| WB-119 | How long a description under a setting or a field is | At WP8.13's digest, round 4 of the frame, the card `feel-settings`, marked change: "The subtitle wordings are a bit awkward again: \"The colors of every screen: ...\" --> such lengthy explanations are not needed. Perform some research on how other, similar programs phrase these kind of setting descriptions." | RUL-p801-5. A setting's description, a field's help line and every line that explains a control is one short line that says only what its title and its choices do not, as preference panes write them: no restating the title or the choices, no colon chain, no second sentence explaining the mechanism, and no line at all where the title and the choices say it all (*Density*: "Height of rows and controls."; *Threads per solve*: "More can change a result's last digits."). A note or a message says what happened and what to do, in as few words as rule 5 of *The words* allows. WP8.13 applied it to Settings; the chore that folded it in swept every suite's settings, tool panes, dialogs and notes |
+| WB-120 | A number box too narrow for its value | At WP8.13's digest, round 4 of the frame, the card `range-cut`, the colour range's highest value cut at its box's edge, marked change: "Widen. I've seen this in other places in the program as well. How do other programs solve this problem?" | RUL-p801-5. No box cuts its value: every box that shows a number holds it whole at the chosen significant figures, with its sign, its decimal point and an exponent, as desktop property panels do (Blender's and ParaView's give the field the panel's spare width and shrink the label's column; COMSOL puts the label above the field in a narrow window; Qt sizes a spin box to its widest value). A form's field beside its label keeps a controls' column of at least seven figures, a short unit and the reset's place, and the label's column gives way in a narrow pane (`.np-FieldHead`, WP8.13). Every other box, a table's cell and a row of several fields among them, is held to the same rule (REV-8.13-1) |
 
 ## Glossary
 
