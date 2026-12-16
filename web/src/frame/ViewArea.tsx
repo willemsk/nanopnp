@@ -1,5 +1,5 @@
 // The view area: the dock; with no project open the start, in the dock's place where no view is open and
-// above it otherwise; above it the banner of a suite no plugin has moved yet. The dock stays mounted, so
+// above it otherwise; above it the banner of a suite whose plugin did not load. The dock stays mounted, so
 // that a view keeps its state. One menu serves every area's menu button: it splits, maximises and restores,
 // and closes the area's other views.
 
@@ -10,21 +10,9 @@ import { AREA_MENU } from "../platform/dock";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
 import { chordOf, SUITES } from "./commands";
-import { CopyButton } from "./Form";
 import { RecentProject } from "./Recent";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
-
-const CLASSIC = "nanopnp gui --classic";
-
-function Copy({ text }: { text: string }) {
-  return (
-    <span className="np-Copy">
-      <code>{text}</code>
-      <CopyButton text={text} name={`Copy the command ${text}`} />
-    </span>
-  );
-}
 
 function StartPage() {
   const { project } = useFrame();
@@ -86,13 +74,16 @@ function StartPage() {
   );
 }
 
-function NotMoved({ title }: { title: string }) {
+/** A suite with no tool: every suite's plugin registers its tools, so its plugin did not load. */
+function NoTools({ title }: { title: string }) {
   return (
-    <section className="np-Banner" role="status" data-not-moved="">
+    <section className="np-Banner" role="status" data-no-tools="">
       <p>
-        <strong>{title} has not moved to the new workbench yet.</strong> The complete workbench still has it:
+        <strong>{title} has no tool: its plugin did not load.</strong>
       </p>
-      <Copy text={CLASSIC} />
+      <Button className="np-Button" onPress={() => void commands.execute("workspace:show-plugins")}>
+        Show the plugins
+      </Button>
     </section>
   );
 }
@@ -178,11 +169,11 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
   }, []);
   const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
   const start = project !== null && project.name == null;
-  const notMoved = !start && toolbox.of(suite).length === 0;
+  const noTools = !start && toolbox.of(suite).length === 0;
   return (
     <div className="np-ViewArea" data-region="view-area" data-docked={!workspace.empty() || undefined}>
       {start && <StartPage />}
-      {notMoved && <NotMoved title={title} />}
+      {noTools && <NoTools title={title} />}
       <main
         className="np-Views"
         data-region="views"
