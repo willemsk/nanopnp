@@ -1246,7 +1246,11 @@ class AnalysisSide:
 
     # -- the writes --------------------------------------------------------------------------
 
-    def _write(self, context: Context, project: Project, results: ResultsFile) -> None:
+    def _write(
+        self, context: Context, project: Project, results: ResultsFile, *, said: str
+    ) -> None:
+        # ``said`` names the undo step the write makes: what it did to which node.
+        context.named(said)
         with refused(project):
             project.results.write(results)
         context.changed(TOPIC)
@@ -1283,19 +1287,28 @@ class AnalysisSide:
             raise InvalidValueError(f"The branch {branch} has no action {action}.")
         if branch == "definitions":
             name = _free("d", list(results.definitions.own))
+            context.named(f"Definition {name} added")
             with refused(project):
                 project.results.set_definition(name, Variable(value=0.0))
             context.changed(TOPIC)
             return _selected("definitions", name)
         if branch == "marks":
             made = Probe(id=_free("p", [p.id for p in results.probes]), r_nm=0.0, z_nm=0.0)
-            self._write(context, project, _validated(results, probes=[*results.probes, made]))
+            self._write(
+                context,
+                project,
+                _validated(results, probes=[*results.probes, made]),
+                said=f"Probe {made.id} placed",
+            )
             return _selected("marks", f"probe/{made.id}")
         if not any(node.id == SHOWN for node in results.data):
             raise InvalidValueError("No run is shown yet. Show a run first.")
         group = MapGroup(id=_free("map", [g.id for g in results.plot_groups]), data=SHOWN)
         self._write(
-            context, project, _validated(results, plot_groups=[*results.plot_groups, group])
+            context,
+            project,
+            _validated(results, plot_groups=[*results.plot_groups, group]),
+            said=f"Plot group {group.id} added",
         )
         return _selected("groups", f"map/{group.id}")
 
@@ -1359,10 +1372,14 @@ class AnalysisSide:
         if action == "delete":
             if key == SHOWN:
                 raise InvalidValueError("The shown run is not deleted. Show another run instead.")
+            gone = _entry(results, key)
             kept = [node for node in results.data if node.id != key]
-            if len(kept) == len(results.data):
-                raise InvalidValueError(f"The results hold no entry {key}.")
-            self._write(context, project, _validated(results, data=kept))
+            self._write(
+                context,
+                project,
+                _validated(results, data=kept),
+                said=f"{_kind_word(gone)} {key} deleted",
+            )
             return True
         if action in ("map", "line", "global"):
             made, entry = self._entry_of(project, results, key)
@@ -1381,7 +1398,12 @@ class AnalysisSide:
                 group = LineGroup(id=_free(f"{entry[:50]}-line", held), data=entry, cut="axis")
             else:
                 group = GlobalGroup(id=_free(f"{entry[:50]}-iv", held), data=[entry])
-            self._write(context, project, _validated(made, cuts=cuts, plot_groups=[*groups, group]))
+            self._write(
+                context,
+                project,
+                _validated(made, cuts=cuts, plot_groups=[*groups, group]),
+                said=f"Plot group {group.id} added",
+            )
             return _selected("groups", f"{group.kind}/{group.id}")
         raise InvalidValueError(f"A data node has no action {action}.")
 
@@ -1407,6 +1429,7 @@ class AnalysisSide:
                 data=[*made.data, revolution],
                 plot_groups=[*made.plot_groups, group],
             ),
+            said=f"Revolution {revolution.id} added",
         )
         return _selected("groups", f"map/{group.id}")
 
@@ -1464,7 +1487,12 @@ class AnalysisSide:
             id=_free("comparison-", [node.id for node in results.data]),
             runs=(_relative(project, shown[0]), _relative(project, other)),
         )
-        self._write(context, project, _validated(results, data=[*results.data, made]))
+        self._write(
+            context,
+            project,
+            _validated(results, data=[*results.data, made]),
+            said=f"Comparison {made.id} added",
+        )
         return _selected("data", made.id)
 
     def _act_definition(
@@ -1472,6 +1500,7 @@ class AnalysisSide:
     ) -> object:
         if action != "delete" or key not in results.definitions.own:
             raise InvalidValueError(f"The definition {key} has no action {action}.")
+        context.named(f"Definition {key} deleted")
         with refused(project):
             project.results.set_definition(key, None)
         context.changed(TOPIC)
@@ -1485,10 +1514,17 @@ class AnalysisSide:
             raise InvalidValueError(f"A probe or a cut has no action {action}.")
         if kind == "probe":
             kept_probes = [probe for probe in results.probes if probe.id != ident]
-            self._write(context, project, _validated(results, probes=kept_probes))
+            self._write(
+                context,
+                project,
+                _validated(results, probes=kept_probes),
+                said=f"Probe {ident} deleted",
+            )
         elif kind == "cut":
             kept_cuts = [cut for cut in results.cuts if cut.id != ident]
-            self._write(context, project, _validated(results, cuts=kept_cuts))
+            self._write(
+                context, project, _validated(results, cuts=kept_cuts), said=f"Cut {ident} deleted"
+            )
         else:
             raise InvalidValueError(f"Analysis's tree has no mark {key}.")
         return True
@@ -1500,16 +1536,23 @@ class AnalysisSide:
         if key not in shown:
             raise InvalidValueError(f"The quantity {key} is not shown.")
         at = shown.index(key)
+        said = {"remove": "hidden", "up": "moved up", "down": "moved down"}.get(action, "")
         if action == "remove":
             shown.pop(at)
         elif action in ("up", "down"):
             to = at - 1 if action == "up" else at + 1
             if not 0 <= to < len(shown):
-                raise InvalidValueError(f"{quantity_name(key)} is already at that end.")
+                named = recorded_name(key)
+                raise InvalidValueError(f"{named[:1].upper()}{named[1:]} is already at that end.")
             shown[at], shown[to] = shown[to], shown[at]
         else:
             raise InvalidValueError(f"A quantity has no action {action}.")
-        self._write(context, project, results.model_copy(update={"quantities": shown}))
+        self._write(
+            context,
+            project,
+            results.model_copy(update={"quantities": shown}),
+            said=f"Quantity {recorded_name(key)} {said}",
+        )
         return True
 
     def _act_group(
@@ -1521,7 +1564,12 @@ class AnalysisSide:
         kept = [group for group in results.plot_groups if group.id != ident]
         if len(kept) == len(results.plot_groups):
             raise InvalidValueError(f"The results hold no plot group {ident}.")
-        self._write(context, project, _validated(results, plot_groups=kept))
+        self._write(
+            context,
+            project,
+            _validated(results, plot_groups=kept),
+            said=f"Plot group {ident} deleted",
+        )
         return True
 
     def set(
@@ -1556,10 +1604,12 @@ class AnalysisSide:
             "group": _set_group,
         }
         del branch
+        said = _set_said(results, noun, key, field, action)
+        context.named(said)
         with refused(project, field):
             made = setters[noun](project, results, key, field, written, action)
         if made is not None:
-            self._write(context, project, made)
+            self._write(context, project, made, said=said)
         else:
             context.changed(TOPIC)
         return True
@@ -1581,12 +1631,14 @@ class AnalysisSide:
         if id is None:
             made = Probe(id=_free("p", [p.id for p in probes]), r_nm=r, z_nm=z)
             probes.append(made)
+            said = f"Probe {made.id} placed"
         else:
             at = next((k for k, p in enumerate(probes) if p.id == id), None)
             if at is None:
                 raise InvalidValueError(f"The results hold no probe {id}.")
             probes[at] = probes[at].model_copy(update={"r_nm": r, "z_nm": z})
-        self._write(context, project, _validated(results, probes=probes))
+            said = f"Probe {id} moved"
+        self._write(context, project, _validated(results, probes=probes), said=said)
         return True
 
     def edit(self, context: Context, root: str, key: str, field: str, value: object) -> object:
@@ -1610,13 +1662,16 @@ class AnalysisSide:
         results = self.results(project)
         cuts = list(results.cuts)
         if id is None:
-            cuts.append(Cut(id=_free("c", [c.id for c in cuts]), axis=axis, at_nm=at))  # type: ignore[arg-type]
+            made = _free("c", [c.id for c in cuts])
+            cuts.append(Cut(id=made, axis=axis, at_nm=at))  # type: ignore[arg-type]
+            said = f"Cut {made} placed"
         else:
             index = next((k for k, c in enumerate(cuts) if c.id == id), None)
             if index is None:
                 raise InvalidValueError(f"The results hold no cut {id}.")
             cuts[index] = cuts[index].model_copy(update={"axis": axis, "at_nm": at})
-        self._write(context, project, _validated(results, cuts=cuts))
+            said = f"Cut {id} moved"
+        self._write(context, project, _validated(results, cuts=cuts), said=said)
         return True
 
     def show(
@@ -1640,6 +1695,7 @@ class AnalysisSide:
             if study and study not in project.items("study"):
                 raise UnknownNameError(f"The project has no study {study}.")
             shown = RunNode(id=SHOWN, study=study or None)
+            said = "Shown run follows the newest"
         else:
             if not run:
                 raise InvalidValueError("Show a run by its folder, or follow a study's newest.")
@@ -1648,10 +1704,11 @@ class AnalysisSide:
                 raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
             study = study or self._study_of(project, folder)
             shown = RunNode(id=SHOWN, study=study, run=_relative(project, folder))
+            said = f"Shown run: {self.label_of(project, folder)}"
         data = [shown if node.id == SHOWN else node for node in results.data]
         if all(node.id != SHOWN for node in data):
             data.insert(0, shown)
-        self._write(context, project, _validated(results, data=data))
+        self._write(context, project, _validated(results, data=data), said=said)
         with refused(project):
             project.results.defaults()
         return _selected("data", SHOWN)
@@ -1707,7 +1764,7 @@ class AnalysisSide:
         with refused(project):
             made, entry = self._entry_of(project, results, data)
             made = _set_group(project, made, f"{found.kind}/{group}", "data", entry, None)
-        self._write(context, project, made)
+        self._write(context, project, made, said=f"Plot group {group} changed")
         return True
 
     # -- the forms ---------------------------------------------------------------------------
@@ -2560,6 +2617,30 @@ def _finite(value: object, what: str) -> float:
 
 
 # -- the form's writes -----------------------------------------------------------------------
+
+
+def _kind_word(node: DataNode) -> str:
+    # An entry's kind as a step names it: Run, Sweep, Comparison or Revolution.
+    return node.kind.capitalize()
+
+
+def _set_said(
+    results: ResultsFile, noun: str, key: str, field: str | None, action: str | None
+) -> str:
+    # The undo step a form's write makes, named by what it does to which node.
+    if noun == "data":
+        return f"{_kind_word(_entry(results, key))} {key} changed"
+    if noun == "definitions":
+        return f"Definition {key} changed"
+    if noun == "marks":
+        kind, _, ident = key.partition("/")
+        verb = "changed" if field == "label" else "moved"
+        return f"{kind.capitalize()} {ident} {verb}"
+    if noun == "quantities":
+        quantity = (action or "").partition(":")[2]
+        verb = "hidden" if quantity in results.quantities else "shown"
+        return f"Quantity {recorded_name(quantity or key)} {verb}"
+    return f"Plot group {key.partition('/')[2]} changed"
 
 
 def _set_data(

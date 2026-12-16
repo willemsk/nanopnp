@@ -3,8 +3,8 @@ id: REV-8.12-3
 title: Every write of the results tree is one undo step named "Change of the results"
 area: interface
 severity: low
-status: open
-ruling: 'none; found by WP8.12''s K4 walk, failing no criterion; the author chose not to pull it into WP8.12 and asked that it be filed (RUL-8.12-11)'
+status: fixed
+ruling: 'RUL-8.12-14; found by WP8.12''s K4 walk, failing no criterion; first filed (RUL-8.12-11), then pulled into WP8.12 at its ship; fixed at WP8.12''s item 22'
 ---
 
 # REV-8.12-3: Every write of the results tree is one undo step named "Change of the results"
@@ -22,3 +22,8 @@ is undone as named, and the map, the tree and the tables show what changed.
 *Recommendation:* a suite's write names its step, such as "Probe p1 placed" or "Plot group potential deleted", and
 the history uses that name in place of the file's. The author did not pull this into WP8.12 (RUL-8.12-11); it waits
 for a package that touches the history's names, or the author's call.
+
+*Resolution (WP8.12's item 22; RUL-8.12-14):* `interface.py:Context.named` names the step a write makes, and
+`history.py:Recording` takes that name before the files' name. Each write of Analysis's tree names what it did to which
+node, such as "Probe p1 placed", "Plot group potential deleted" or "Shown run follows the newest"; the other suites'
+steps keep their names. VER-112 (h) checks each write's name.
