@@ -412,6 +412,14 @@ plot's pick write MAY answer a sentence its readout says (WP8.12)".
 **Item 18.** REV-267, REV-268, REV-275 and REV-7.18-1 set by what was built; the ledger's lines; the changelog and
 the guide over items 13 to 16 too; the digest published.
 
+> **Outcome — the records and the digest of Analysis as built.** `changelog.d/wp8.12.md`, the guide's Analysis,
+> REV-268, REV-275 and REV-7.18-1 fixed, REV-267 in part, the ledger and Appendix A over items 1 to 16. REV-8.12-4 files
+> three findings of item 5's review that no record held (the map's empty margin at r < 0, hyphen-minus and plain ion
+> labels, pale dark contours), with *Cut values*' "-1.024e-16" seen at this render. The digest is round 2 of
+> `analysis` ([its record](../../design/analysis/round-2/picks.json)): three feel and ten detail cards over the kit's
+> twelve states at `7b8460e` (K1 0 of 24 failing, no page error), four beside today's Analysis; it links no page to
+> try, since the round-1 page's 13 MB of views could not be published.
+
 ### Work items
 
 - [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
