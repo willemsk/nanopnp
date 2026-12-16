@@ -702,6 +702,7 @@ def test_ver112_h_turning_a_run_in_3d_adds_its_revolution_and_map_in_one_step_un
     assert isinstance(made, MapGroup)
     node = next(n for n in bench.results().data if n.id == made.data)
     assert isinstance(node, RevolutionNode) and node.of == "shown"
+    assert step.label == f"Revolution {node.id} added"
     assert bench.side.revolved(bench.context(), group).head["parts"]
     bench.undo()
     assert bench.file.read_bytes() == before
@@ -721,7 +722,7 @@ def test_ver112_h_a_materials_opacity_and_colour_are_steps_undone_byte_for_byte(
                 c, bench.root, item, "analysis:group", field=f, value=v
             )
         )
-        assert step is not None
+        assert step is not None and step.label == "Plot group turned-map changed"
     protein = next(
         p
         for p in bench.side.revolved(bench.context(), "turned-map").head["parts"]
