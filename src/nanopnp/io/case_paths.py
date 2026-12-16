@@ -740,6 +740,24 @@ def rewrite_inputs(body: dict[str, Any], rewrite: Callable[[str, str], str | Non
     return changed
 
 
+def moved_inputs(body: dict[str, Any], old: Path, new: Path, *, where: Path | None = None) -> bool:
+    """Name each absolute input path of ``body`` under ``old`` at its place under ``new``, in place.
+
+    A path moves only where a file stands at that place under ``where``, ``new`` by default. The
+    result says whether any value changed.
+    """
+    seen = new if where is None else where
+
+    def moved(_: str, value: str) -> str | None:
+        path = Path(value)
+        if not path.is_absolute() or not path.is_relative_to(old):
+            return None
+        relative = path.relative_to(old)
+        return str(new / relative) if (seen / relative).exists() else None
+
+    return rewrite_inputs(body, moved)
+
+
 def rebase_inputs(body: dict[str, Any], base: Path) -> dict[str, Any]:
     """Make each relative input path of ``body`` absolute beside ``base``, in place; return it."""
     directory = base.resolve()

@@ -445,7 +445,7 @@ the guide over items 13 to 16 too; the digest published.
   (k) and its rulings' list, VER-103 (m), REV-8.12-2 `fixed` (D15); done when `uv run just web`,
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_views_others.py` and
   `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
-- [ ] 14. A moved project's inputs: `io/case_paths.py`, `pipeline/run.py`, `api/project/transfer.py`, §5.3.3,
+- [x] 14. A moved project's inputs: `io/case_paths.py`, `pipeline/run.py`, `api/project/transfer.py`, §5.3.3,
   §5.3.5, VER-112 (e), REV-8.12-1 `fixed` (D16); done when `tests/tier1/test_project_results.py`,
   `tests/tier1/test_project.py` and the land's push gate pass. **Executor:** main
 - [ ] 15. The comparison redrawn: `web/src/frame/commands.ts`, `web/src/platform/workspace.ts`, both

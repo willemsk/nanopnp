@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+import json
 import os
 import shutil
 from collections.abc import Callable, Mapping
@@ -18,7 +20,8 @@ from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.hashing import file_hash
 from nanopnp.io.case import SCHEMA
-from nanopnp.io.case_paths import rewrite_inputs
+from nanopnp.io.case_paths import moved_inputs, rewrite_inputs
+from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, Manifest
 from nanopnp.io.models import MODEL_KINDS, SCHEMAS, ModelFile, read_model_file, split_case_layers
 from nanopnp.io.project import (
     FOLDERS,
@@ -93,7 +96,8 @@ def export(
     Every input an item names is copied into the copy's ``inputs/`` at its path there, with
     the items that name a linked one rewritten. Each run's record, resolved case and manifest
     come with its results, each at its path in the report it belongs to, and the copied
-    record names the copy's files; the store comes only with ``store``. The copy is written
+    record names the copy's files, its case the copy's inputs; the store comes only with
+    ``store``. The copy is written
     beside the destination and moved into place whole, so a refused or failed export leaves
     nothing.
 
@@ -341,6 +345,7 @@ def _export_runs(
             for name in _RUN_FILES:
                 if (run / name).is_file():
                     shutil.copyfile(run / name, place / name)
+            _moved_case(root, run, place, partial, target)
             files: list[str] = []
             for entry in record.files:
                 result = Path(entry)
@@ -360,6 +365,19 @@ def _export_runs(
             # A study's newest run is its record's time, so the copy keeps the original's.
             written = (run / RUN_RECORD_FILENAME).stat()
             os.utime(write_record(place, copied), ns=(written.st_atime_ns, written.st_mtime_ns))
+
+
+def _moved_case(root: Path, run: Path, place: Path, partial: Path, target: Path) -> None:
+    # The copy's case names each input copied into it at its place in the copy, in case.yaml and
+    # in the case its manifest embeds alike, which the run reader requires to match; the manifest's
+    # hash covers neither, and its Inputs group keeps the original's paths and hashes.
+    if not (run / MANIFEST_FILENAME).is_file() or not (run / CASE_FILENAME).is_file():
+        return
+    manifest = Manifest.from_document(json.loads((run / MANIFEST_FILENAME).read_bytes()))
+    body = yaml.safe_load(manifest.case_text)
+    if isinstance(body, dict) and moved_inputs(body, root.resolve(), target, where=partial):
+        text = yaml.safe_dump(body, sort_keys=False, allow_unicode=True)
+        dataclasses.replace(manifest, case_text=text).write(place)
 
 
 def _take(places: dict[str, Path], place: str, source: Path) -> None:

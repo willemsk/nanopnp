@@ -47,7 +47,13 @@ readable files: the project file, the items, `inputs/` with each input at its pa
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records. The
 copied run record names the copy's directory and files, and the copy's store, which goes only with
-`store=True`, and keeps the original record's time, by which a study's newest run is found. An input the project cannot find, and two inputs that take one path in the copy, are
+`store=True`, and keeps the original record's time, by which a study's newest run is found. The copied run's case
+names each input under the project's folder at its place in the copy, in its `case.yaml` and in the case its manifest
+embeds alike; the manifest's hash covers neither and is unchanged, and its Inputs group keeps the original's paths
+and hashes (RUL-8.12-8). A run read where its record was not written (`pipeline/run.py:read_run`) takes each input its
+case names under the folder its record names, less the run's place there, from the folder the run stands in, where
+the file is there, so a moved project's run reads the inputs copied into it; an input found only where the case
+names it is read there. An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
 Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`) holds `name`, `runs` (two run
