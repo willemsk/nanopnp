@@ -481,6 +481,15 @@ function plainNumber(value: unknown): number {
 /** A value in six figures, as a range's box shows it. */
 const shown = (value: number): number => Number(value.toPrecision(6));
 
+/** The chart's keys, said in its title. */
+const CHART_KEYS =
+  "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves; + and − zoom about it, 0 fits";
+
+/** The key that picks, said in the title and the description of a chart whose points pick. */
+const PICK_KEYS = "Enter picks the point chosen, as a click does.";
+
+let plots = 0;
+
 export async function mount(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): Promise<ViewHandle> {
   const { body, top, bottom } = frame(element, "plot");
   const line = readout();
@@ -490,8 +499,14 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   chart.tabIndex = 0;
   chart.setAttribute("role", "application");
   chart.setAttribute("aria-roledescription", "plot");
-  chart.title =
-    "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves; + and − zoom about it, 0 fits";
+  chart.title = CHART_KEYS;
+  // Where the scene's points pick, the chart's description says Enter picks too.
+  plots += 1;
+  const picking = document.createElement("p");
+  picking.id = `np-views-plot-picks-${plots}`;
+  picking.hidden = true;
+  picking.textContent = PICK_KEYS;
+  element.append(picking);
   const notes = document.createElement("p");
   notes.className = "np-views-notes";
   const holder = document.createElement("div");
@@ -520,7 +535,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let draws = 0;
   let plotted: Promise<unknown> = Promise.resolve();
 
+  // The sentence a pick's write answered, said until a point is named again.
+  let said = "";
+
   const name = (at: { series: number; sample: number } | null) => {
+    said = "";
     if (!scene || !at) return;
     const each = scene.series[at.series];
     const panel = scene.panels[each.panel];
@@ -715,6 +734,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     scene = read;
     chooser.draw(read.choosers);
     chart.setAttribute("aria-label", read.label);
+    if (read.writes?.pick) {
+      chart.title = `${CHART_KEYS}. ${PICK_KEYS}`;
+      chart.setAttribute("aria-describedby", picking.id);
+    } else {
+      chart.title = CHART_KEYS;
+      chart.removeAttribute("aria-describedby");
+    }
     notes.textContent = read.notes.join(" ");
     notes.hidden = read.notes.length === 0;
     if (chosen && (chosen.series >= read.series.length || chosen.sample >= samplesOf(read.series[chosen.series]))) {
@@ -722,7 +748,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     }
     draw();
     showTable();
+    const answered = said;
     name(chosen);
+    if (answered) line.set(answered);
   });
 
   let hooked = false;
@@ -780,7 +808,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const key = id === undefined ? undefined : scene?.picks?.[id]?.[at.sample];
     if (!write || key === undefined || key === null) return false;
     workbench.server
-      .write(write, { ...(scene?.context ?? {}), key })
+      .write<unknown>(write, { ...(scene?.context ?? {}), key })
+      .then((answer) => {
+        // A write may answer a sentence the readout says, as the run a point showed.
+        const text = typeof answer === "object" && answer !== null ? (answer as { said?: unknown }).said : undefined;
+        if (typeof text === "string" && text !== "") {
+          said = text;
+          line.set(text);
+        }
+      })
       .catch((error: unknown) => workbench.views.refused(context.id, reasonOf(error)));
     return true;
   };

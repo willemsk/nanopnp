@@ -1635,10 +1635,14 @@ class AnalysisSide:
         return _selected("data", SHOWN)
 
     def picked(self, context: Context, root: str, key: str | None = None) -> object:
-        """Show the run a point clicked on a global plot names by its folder."""
+        """Show the run a point clicked on a global plot names by its folder, and say which."""
         if not key:
             return None
-        return self.show(context, root, run=key)
+        shown = self.show(context, root, run=key)
+        project = project_of(context, root)
+        folder = Path(key) if Path(key).is_absolute() else project.root / key
+        assert isinstance(shown, dict)
+        return {**shown, "said": f"Shown run: {self.label_of(project, folder)}."}
 
     def scrub(self, context: Context, root: str, group: str, point: int | str) -> object:
         """Move the point of its sweep a map group draws, counted from 0; no file changes.

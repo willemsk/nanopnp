@@ -322,7 +322,10 @@ export interface PlotScene {
   table: { columns: string[]; rows: Cell[][] };
   /** By a series' id, each point's key, null for one that picks nothing; absent or null where no point picks. */
   picks?: Record<string, (string | null)[]> | null;
-  /** The write a point clicked, or chosen and Enter pressed, is sent to with `context` and `key`. */
+  /**
+   * The write a point clicked, or chosen and Enter pressed, is sent to with `context` and `key`; where it answers
+   * `{said}`, a sentence, the plot's readout says it.
+   */
   writes?: { pick: string | null };
   context?: Record<string, string>;
   /** The choices the view's strip draws beside its tools. */

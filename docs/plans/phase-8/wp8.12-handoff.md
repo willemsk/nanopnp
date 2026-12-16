@@ -1,33 +1,41 @@
-# WP8.12 hand-off, the plan amended in flight
+# WP8.12 hand-off, items 13 to 16 built
 
-- **Step:** Implement. Items 1 to 12 are done and ticked. The plan was amended in flight before the records: items
-  13 to 16 are new, item 17 is a compaction checkpoint, and the records and verdicts are now items 18 and 19. Item 13
-  is next. Opus 5.5 at high.
+- **Step:** Implement. Items 1 to 16 are done and ticked; item 17, the compaction checkpoint, is next, then item 18
+  (the records) and item 19 (the verdicts). Opus 5.5 at high.
 - **Done:**
-  - `06905d1` docs: amend the WP8.12 plan, four pieces pulled in before the records (RUL-8.12-7 to RUL-8.12-11):
-    the plan's D15 to D18, their grounding at `e3cce92`, implementation details, work items 13 to 19 and
-    verification rows; the record's rulings and holds; REV-8.12-3; the phase plan's entry with its record; the
-    position page.
+  - `39531f4` feat: a table's number cell is edited in place; Probes edits r and z (WP8.12 item 13); `dac6306` tick.
+  - `fb9c8e3` fix: a moved or exported project's run reads the inputs copied into it (WP8.12 item 14); `758a868`
+    tick.
+  - `a27dfe8` feat: choosing how two runs are drawn redraws the open view (WP8.12 item 15); `c432f2b` tick.
+  - `66a23c3` feat: a picked point says the run it shows (WP8.12 item 16); `ce62f41` tick.
   - this note's commit.
-- **Measured:** None.
+- **Measured:** Test runs on the 4-core host with `NANOPNP_REQUIRE_BROWSER=1`, none skipped: items 13's files
+  (`test_gui_views_others.py`, `test_gui_analysis.py`, `test_gui_scenes.py`, `test_gui_analysis_side.py`), 128
+  passed in 69 s; item 14's (`test_project_results.py`, `test_project.py`, `test_run_export.py` and five others
+  reaching export or the run reader), 143 passed in 39 s; item 15's (`test_gui_analysis.py`, `test_gui_frame.py`,
+  `test_gui_plugins.py`), 102 passed in 98 s; item 16's (`test_gui_analysis.py`, `test_gui_views_others.py`,
+  `test_gui_analysis_side.py`), 118 passed in 74 s. VER-88, VER-61 and VER-45's static checks, 38 passed; `uv run
+  just docs` passed.
 - **Decided:**
-  - The author's answers, 16 December 2026: REV-8.12-2, "Editable number cell", so that WB-59 holds as written
-    (item 13); REV-8.12-1, "Fix it in this PR" (item 14); K4's "Comparison redraw" (item 15) and "Feedback on a
-    picked point" (item 16), each as the walk recommends; "Every Analysis step has the same name" not chosen and
-    filed as REV-8.12-3. The rulings are RUL-8.12-7 to RUL-8.12-11.
-  - The table's contract is in `scenes.d.ts` and `scenes.py`, not `workbench-api.d.ts`, so item 13 leaves both
-    copies of the latter alone. Item 15 changes them both, because a plugin can close no view: it adds the hidden
-    host command `app:reopen-views`.
-  - Item 14 rewrites the copy's case in `case.yaml` and in the manifest's embedded case together, because
-    `read_run` refuses a `case.yaml` that differs from the manifest's case text. The manifest's hash covers neither,
-    so it is unchanged. The reader maps an input only where the file stands in the moved folder, so that a loose run
-    whose folder moved without its inputs still reads them where they are.
-  - Each item amends its own clauses (REV-8.11-3): ADR-004's interface paragraph in items 13, 15 and 16; §5.3.3 and
-    §5.3.5 in item 14; and VER-112 (e), (h), (j), (k), (l) and VER-103 (m) as the work items list.
-  - The plan now runs to about 6,600 words against a cap of 3,850 outside its Outcomes. The amendment added about
-    1,800 of them, mostly grounding.
+  - Item 13: `scenes.table` also refuses an edited cell in a row with no key. A number cell's box sends on Enter
+    always and on leaving only where its text differs from both the text read and the text last sent; a box keeps
+    any text typed and not yet sent through a read. Rows pick by pointer only where the scene names `pick`
+    (`data-picks` on the body), since *Probes* has keys but no pick. A refused write logs the browser's own
+    "Failed to load resource ... 422" console line, as every refused write does; VER-112 (i)'s no-error check does
+    not reach it. `bottom_rows` in `tests/tier1/gui_analysis.py` reads a box's value as its cell's text.
+  - Item 14: the reader's map is `pipeline/run.py:_moved_case`, which reads the moved mapping through
+    `check_document(read_mapping(...))` rather than dumping it to text again. `moved_inputs` tests that the place
+    `exists()`, not only that a file is there. The moved-project test passes without the reader's fix when another
+    test of the module ran first in the same process (a cache holds the mesh); alone it fails as REV-8.12-1 says,
+    and with the fix it passes either way.
+  - Item 15: a node whose tool names no views closes nothing (only an `openViews` that opened something closes the
+    others). `forget` now calls `workspace.close(item, new Set())` for the dock.
+  - Item 16: the plot holds the answered sentence through the read that the pick brings, and a point named by
+    hover or keys clears it. No separate render was taken for items 15 and 16 (no new control; readout text and a
+    hidden description only); item 13's Probes tab was rendered light and with a refusal, no page error.
 - **Open:** None.
-- **Next:** A fresh helper starts item 13 of `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, the table's
-  number cell. Its first action is to read the plan's D15, its grounding under **D15 to D18** and the item 13
-  paragraph (`grep -n "Item 13, the table" docs/plans/phase-8/wp8.12-the-tree-of-results.md`), then
-  `web/plugins/views/table/view.ts` and `src/nanopnp/gui/workbench/scenes.py:table`.
+- **Next:** The main session lands these commits, then the next helper runs item 17, the compaction checkpoint, as
+  `.claude/skills/np-implement/finish.md` describes, starting from `grep -n "\[ \] 17" docs/plans/phase-8/wp8.12-the-tree-of-results.md`,
+  then item 18, the records (`changelog.d/wp8.12.md`, `docs/guide/workbench.md`, the ledger, Appendix A and the
+  digest over items 13 to 16 too; the position page `docs/plans/phase-8/current.md` still says the plan awaits
+  its merge).

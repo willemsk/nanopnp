@@ -188,7 +188,9 @@ its tree of results. Register it with
 A plot can also send the point a user clicks, or picks with the arrow keys and Enter: pass
 `scenes.plot(chart, picks={series_id: [key, ...]}, pick="<plugin>/<write>", context={"root": ...})`,
 one key per point of each named series (`None` for a point that picks nothing). The write receives
-`context` with the point's `key`.
+`context` with the point's `key`. If it answers a mapping holding `said`, a sentence such as
+`{"said": "Shown run: tube, −50 mV."}`, the plot's readout shows it, so that a user who picked by
+the keys hears what the pick did. A plot whose points pick tells the user that Enter picks.
 
 A table's cells can also be edited in place. Give each row a key, pass `edits=` with the field each
 cell edits (`None` for a cell drawn as text) and name the write with `edit="<plugin>/<write>"`:
