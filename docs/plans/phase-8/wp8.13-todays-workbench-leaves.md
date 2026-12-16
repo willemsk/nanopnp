@@ -295,7 +295,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
 - [x] 13. The measures (D2 to D4): `frame.states.json`'s Settings states, a `RUN` of `render_workbench.py --kit`, K1 to
   K4 and K11, a miss fixed or put to the author (RUL-P7.1-8); the guide's six pictures from the suites' renders; done
   when `docs/design/audit/wp8.13.json` holds them and the code and review say so. **Executor:** main
-- [ ] 14. Records (D4): the guide, `README.md`, `docs/getting-started.md`, `changelog.d/wp8.13.md`, the knowledge's
+- [x] 14. Records (D4): the guide, `README.md`, `docs/getting-started.md`, `changelog.d/wp8.13.md`, the knowledge's
   GUI and backend notes with a log line, `docs/design/workbench.md`, the list, `current.md`; done when `uv run just
   docs` passes and the code and review say so. **Executor:** main
 - [ ] 15. The digest (`/np-gui publish frame`; D7); done when its marks are collected. **Executor:** main
