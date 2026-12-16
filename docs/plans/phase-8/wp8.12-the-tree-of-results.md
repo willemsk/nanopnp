@@ -456,7 +456,7 @@ the guide over items 13 to 16 too; the digest published.
   `docs/guide/plugins.md`, ADR-004, VER-112 (l) (D18); done when `uv run just web`,
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_analysis.py` and
   `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
-- [ ] 17. Compaction checkpoint. **Executor:** main
+- [x] 17. Compaction checkpoint. **Executor:** main
 - [ ] 18. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
   Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
 - [ ] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
