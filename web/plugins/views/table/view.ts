@@ -157,6 +157,21 @@ function numberCell(cell: HTMLElement, text: string, field: string, label: strin
   return cell;
 }
 
+const RAISED = "\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079";
+/**
+ * A number cell's text as it is sent. The cell shows a number as the workbench writes it, `−2.5 × 10⁻¹`; a reader
+ * parses ASCII, so its U+2212 is sent as U+002D and a raised power of ten as `e` notation, `-2.5e-1`.
+ */
+function typedText(text: string): string {
+  return text
+    .replace(/\u2212/g, "-")
+    .replace(
+      /(?:([0-9.]+)\s*\u00d7\s*)?10(\u207b?)([\u2070\u00b9\u00b2\u00b3\u2074-\u2079]+)/g,
+      (_whole, mantissa: string | undefined, minus: string, digits: string) =>
+        `${mantissa ?? "1"}e${minus ? "-" : ""}${[...digits].map((digit) => RAISED.indexOf(digit)).join("")}`,
+    );
+}
+
 /** A cell's text: its box's as typed, else its own. */
 function cellText(cell: Element | undefined): string {
   if (cell === undefined) return "";
@@ -459,8 +474,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const field = box.dataset.field;
     if (!name || key === undefined || field === undefined) return;
     box.dataset.sent = box.value;
-    // The box shows a minus as U+2212, as every number is written; it is sent as the hyphen-minus a reader parses.
-    const value = box.value.replace(/\u2212/g, "-");
+    const value = typedText(box.value);
     void workbench.server.write(name, { ...(scene?.context ?? {}), key, field, value }).then(
       () => {
         if (box.isConnected && box.getAttribute("aria-invalid") === "true") describe(box, null);
