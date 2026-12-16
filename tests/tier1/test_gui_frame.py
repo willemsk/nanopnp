@@ -511,6 +511,41 @@ def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_wri
     assert written["theme"] == "dark"
 
 
+ACCENT = "() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"
+
+
+def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_reload(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "empty", tmp_path_factory) as served:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        _ready(page)
+        _open_settings_section(page, "Appearance and accessibility")
+        page.locator("[data-field='theme'] button").first.click()
+        page.get_by_role("option", name="Light", exact=True).click()
+        page.get_by_role("button", name="Colours", exact=True).click()
+        page.get_by_role("button", name="Duplicate this theme", exact=True).click()
+        page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
+        before = page.evaluate(ACCENT)
+        box = page.get_by_role("textbox", name="Accent", exact=True)
+        box.fill("#123456")
+        box.press("Enter")
+        page.wait_for_function(f"() => ({ACCENT})() === '#123456'")
+        time.sleep(SAVED_WAIT_S)
+        page.reload()
+        _ready(page)
+        page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
+        kept = page.evaluate(ACCENT)
+        based = _theme(page)
+        page.close()
+        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    assert before != "#123456"
+    assert kept == "#123456"
+    assert based == "light"
+    assert written["theme"] == "light-copy"
+
+
 LISTED_SETTINGS = (
     "() => [...document.querySelectorAll('.np-SettingRow [data-field]')]"
     ".map((e) => e.dataset.field)"

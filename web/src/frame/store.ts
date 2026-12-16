@@ -102,6 +102,24 @@ export interface SettingView {
   keywords: string[];
 }
 
+/** One colour of the theme chosen: its token, its title in the settings and its value, `#rrggbb`. */
+export interface ColourView {
+  token: string;
+  title: string;
+  value: string;
+}
+
+/** The theme chosen, null where the page follows the system's or the theme is gone. */
+export interface ThemeView {
+  name: string;
+  base: "light" | "dark";
+  /** Whether it is the user's own, whose colours the settings edit. */
+  editable: boolean;
+  /** The rule that sets a user's theme's colours on the root; empty for a shipped theme. */
+  css: string;
+  colours: ColourView[];
+}
+
 export interface GlossaryTerm {
   id: string;
   name: string;
@@ -173,6 +191,7 @@ export interface FrameState {
   queue: QueueView;
   log: Line[];
   settings: SettingView[];
+  theme: ThemeView | null;
   glossary: GlossaryTerm[];
   history: HistoryView;
   frame: FrameSizes;
@@ -242,6 +261,7 @@ let current: FrameState = {
   queue: { entries: [], status: "Queue empty" },
   log: [],
   settings: [],
+  theme: null,
   glossary: [],
   history: { undo: null, redo: null },
   frame: { ...FRAME_DEFAULTS },
@@ -323,8 +343,12 @@ export const store = {
     const fresh = lines.filter((line) => line.number >= current.log.length);
     if (fresh.length > 0) set({ log: [...current.log, ...fresh] });
   },
+  /** Read the settings and the theme chosen, which a change of either names together. */
   async settings(): Promise<void> {
-    await latest<SettingView[]>("settings", (settings) => set({ settings }));
+    await Promise.all([
+      latest<SettingView[]>("settings", (settings) => set({ settings })),
+      latest<ThemeView | null>("theme", (theme) => set({ theme })),
+    ]);
   },
   async glossary(): Promise<void> {
     await latest<GlossaryTerm[]>("glossary", (glossary) => set({ glossary }));

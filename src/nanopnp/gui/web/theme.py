@@ -14,11 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
-from nanopnp.gui.web.assets import TOKENS
 from nanopnp.gui.web.settings import Settings, write_atomically
 
 __all__ = [
+    "COLOUR_TITLES",
     "THEME_SCHEMA",
+    "TOKENS",
     "Theme",
     "appearance",
     "css",
@@ -39,6 +40,38 @@ TOKEN_NAME = re.compile(r"^[a-z0-9-]+$")
 _TOKEN = re.compile(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\s*;")
 
 logger = logging.getLogger(__name__)
+
+# The wheel carries the design's tokens beside this module; a checkout reads the design's own copy.
+_BESIDE = Path(__file__).resolve().parent / "tokens.css"
+TOKENS = (
+    _BESIDE
+    if _BESIDE.is_file()
+    else Path(__file__).resolve().parents[4] / "docs" / "design" / "tokens.css"
+)
+"""The design's tokens, whose light and dark blocks are the two shipped themes."""
+
+COLOUR_TITLES = {
+    "bg": "Background",
+    "panel": "Panel",
+    "sel": "Selection",
+    "line": "Divider",
+    "control-edge": "Control edge",
+    "ink": "Text",
+    "muted": "Quiet text",
+    "accent": "Accent",
+    "accent-ink": "Text on the accent",
+    "focus": "Focus ring",
+    "ok": "Done",
+    "warn": "Warning",
+    "err": "Error",
+    "info": "Information",
+    "changed": "Changed mark",
+    "canvas-3d": "3D view background",
+    "canvas-3d-ink": "3D view text",
+    "canvas-plot": "Plot background",
+    "canvas-plot-ink": "Plot text",
+}
+"""Each theme colour's title in the settings; a colour not listed is titled by its token."""
 
 
 class Theme(BaseModel):
@@ -130,11 +163,14 @@ def save(theme: Theme) -> Path:
         or not a token of the default theme.
     """
     if not NAME.match(theme.name) or theme.name in shipped():
-        raise InvalidValueError(f"{theme.name!r} is not a name for a theme of your own")
+        raise InvalidValueError(f"{theme.name} is not a name for a theme of your own.")
     known = shipped()["light"].colours
     for token, value in theme.colours.items():
-        if token not in known or not HEX.match(value):
-            raise InvalidValueError(f"{token}: {value!r} is not a colour token set to #rrggbb")
+        if token not in known:
+            raise InvalidValueError(f"{token} is not a colour of a theme.")
+        if not HEX.match(value):
+            title = COLOUR_TITLES.get(token, token)
+            raise InvalidValueError(f"{title} takes a colour as #rrggbb, not {value}.")
     path = _folder() / f"{theme.name}.yaml"
     dumped = theme.model_dump(mode="json", by_alias=True)
     write_atomically(path, yaml.safe_dump(dumped, sort_keys=False))

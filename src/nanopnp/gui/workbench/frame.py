@@ -17,7 +17,7 @@ from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import recent_projects
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
 from nanopnp.core.public import __version__
-from nanopnp.gui.web import settings
+from nanopnp.gui.web import settings, theme
 from nanopnp.gui.web.builds import move_held, refusals
 from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
 from nanopnp.gui.web.continuum import move_edits
@@ -46,6 +46,7 @@ __all__ = [
     "TOPICS",
     "UNRECORDED",
     "ChangedItem",
+    "ColourView",
     "Folders",
     "FrameSide",
     "LogLines",
@@ -53,6 +54,7 @@ __all__ = [
     "QueueView",
     "SettingView",
     "Steps",
+    "ThemeView",
     "look",
     "register",
 ]
@@ -244,6 +246,27 @@ class SettingView(BaseModel):
     choices: dict[str, str] | None
     terms: list[str]
     keywords: list[str]
+
+
+class ColourView(BaseModel):
+    """One colour of a theme: its token, its title in the settings and its value, ``#rrggbb``."""
+
+    token: str
+    title: str
+    value: str
+
+
+class ThemeView(BaseModel):
+    """The theme chosen: its base, whether it is the user's to edit, the user's rule and colours.
+
+    ``css`` is the rule that sets a user's theme's colours on the root, empty for a shipped theme.
+    """
+
+    name: str
+    base: Literal["light", "dark"]
+    editable: bool
+    css: str
+    colours: list[ColourView]
 
 
 class Term(BaseModel):
@@ -580,6 +603,7 @@ class FrameSide:
     def listed_settings(self, context: Context) -> object:
         """Return every declared setting with its value and whose value it is."""
         held = self.opened.reload_settings()
+        own = {name: f"{name} (yours)" for name in theme.user_themes()}
         return [
             SettingView(
                 id=each.id,
@@ -592,12 +616,36 @@ class FrameSide:
                 default=each.default,
                 value=held.value(each.id),
                 source=held.source(each.id),
-                choices=None if each.choices is None else dict(each.choices),
+                choices=None
+                if each.choices is None
+                else {**each.choices, **own}
+                if each.id == "theme"
+                else dict(each.choices),
                 terms=list(each.terms),
                 keywords=list(each.keywords),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()
         ]
+
+    def chosen_theme(self, context: Context) -> object:
+        """Return the theme chosen, or None where the system's is followed or the theme is gone."""
+        name = self.opened.reload_settings().theme
+        chosen = None if name == "system" else theme.load(name)
+        if chosen is None:
+            return None
+        shipped = theme.shipped()
+        editable = chosen.name not in shipped
+        colours = {**shipped[chosen.base].colours, **chosen.colours}
+        return ThemeView(
+            name=chosen.name,
+            base=chosen.base,
+            editable=editable,
+            css=theme.css(chosen) if editable else "",
+            colours=[
+                ColourView(token=token, title=theme.COLOUR_TITLES.get(token, token), value=value)
+                for token, value in colours.items()
+            ],
+        ).model_dump(mode="json")
 
     def saved_workspace(self, context: Context) -> object:
         """Return the project's saved workspace, or None with no project."""
@@ -676,6 +724,29 @@ class FrameSide:
         context.changed("frame:settings")
         context.changed("frame:changes")
         return self.opened.settings.value(id)
+
+    def duplicate_theme(self, context: Context, name: str) -> object:
+        """Save a copy of a theme as the user's own and choose it; answer the copy's name."""
+        source = theme.load(name)
+        if source is None:
+            raise InvalidValueError(f"No theme is named {name}.")
+        copy = theme.duplicate(source)
+        settings.save(settings.load().with_user("theme", copy.name))
+        self.opened.reload_settings()
+        context.changed("frame:settings")
+        return copy.name
+
+    def theme_colour(self, context: Context, name: str, token: str, value: str) -> object:
+        """Set one colour of a user's theme; a shipped theme or one that is gone is refused."""
+        own = None if name in theme.shipped() else theme.user_themes().get(name)
+        if own is None:
+            raise InvalidValueError(
+                f"{name} is not a theme of your own; duplicate a theme to change its colours."
+            )
+        own.colours[token] = value
+        theme.save(own)
+        context.changed("frame:settings")
+        return value
 
     def save_workspace(
         self, context: Context, workspace: JsonValue, root: str | None = None
@@ -913,6 +984,7 @@ class FrameSide:
             "queue": self.queue,
             "log": self.log,
             "settings": self.listed_settings,
+            "theme": self.chosen_theme,
             "workspace": self.saved_workspace,
             "glossary": self.glossary,
             "folders": self.folders,
@@ -923,6 +995,8 @@ class FrameSide:
         """Return the writes by the names the page calls them by."""
         return {
             "setting": self.setting,
+            "theme-duplicate": self.duplicate_theme,
+            "theme-colour": self.theme_colour,
             "workspace": self.save_workspace,
             "open-project": self.open_project,
             "new-project": self.new_project,

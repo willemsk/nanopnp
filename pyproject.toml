@@ -140,8 +140,8 @@ packages = ["src/nanopnp"]
 # location.
 [tool.hatch.build.targets.wheel.force-include]
 "data" = "nanopnp/data"
-# The workbench's colours are the design's own tokens (docs/design/tokens.css); pages.py reads either.
-"docs/design/tokens.css" = "nanopnp/gui/web/assets/tokens.css"
+# The workbench's colours are the design's own tokens (docs/design/tokens.css); theme.py reads either.
+"docs/design/tokens.css" = "nanopnp/gui/web/tokens.css"
 
 [tool.uv]
 default-groups = ["dev", "apbs"]

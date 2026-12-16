@@ -23,27 +23,6 @@ TOGGLE_MOST = 3
 # The settings whose control is a block of its own, set under the text, not beside it.
 WIDE = frozenset({"theme", "keys"})
 """A list of at most this many choices is a toggle; a longer one is a select."""
-COLOUR_NAMES = {
-    "bg": "Background",
-    "panel": "Panel",
-    "sel": "Selection",
-    "line": "Divider",
-    "control-edge": "Control edge",
-    "ink": "Text",
-    "muted": "Quiet text",
-    "accent": "Accent",
-    "accent-ink": "Text on the accent",
-    "focus": "Focus ring",
-    "ok": "Done",
-    "warn": "Warning",
-    "err": "Error",
-    "changed": "Changed mark",
-    "canvas-3d": "3D view background",
-    "canvas-3d-ink": "3D view text",
-    "canvas-plot": "Plot background",
-    "canvas-plot-ink": "Plot text",
-}
-"""Each theme colour's name on the page; the token's own name is the file's."""
 
 
 class Frame(Protocol):
@@ -369,7 +348,7 @@ class SettingsPage:
                 )
                 if editable:
                     ui.input(
-                        COLOUR_NAMES.get(token, token),
+                        theme.COLOUR_TITLES.get(token, token),
                         value=value,
                         validation={"#rrggbb": lambda v: bool(theme.HEX.match(v))},
                         on_change=lambda e, n=chosen.name, t=token: self._edit_colour(
@@ -377,7 +356,7 @@ class SettingsPage:
                         ),
                     ).props("dense outlined")
                 else:
-                    ui.label(f"{COLOUR_NAMES.get(token, token)} {value}")
+                    ui.label(f"{theme.COLOUR_TITLES.get(token, token)} {value}")
 
     # -- the key bindings ---------------------------------------------------
 
