@@ -1,6 +1,6 @@
 # WP8.12 — The tree of results
 
-**Status: in progress, items 1 to 25 built; item 26 open.** Drafted at `cc8f74a` and finished on 15 December
+**Status: delivered, 16 December 2026.** Drafted at `cc8f74a` and finished on 15 December
 2026 by Fable 5.2 at high, the author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in
 flight on 16 December 2026 by Opus 5.5 at high, the author's choice: items 13 to 16 added before the records
 (RUL-8.12-7 to RUL-8.12-11); and again at its ship, by Opus 5.5 at high, the author's choice: items 20 to 26, four
@@ -18,11 +18,13 @@ comparison redrawn at once, a picked point that says its run); VER-112 new, VER-
 left to the author; REV-8.12-3 and REV-8.12-7 are the author's, REV-8.12-4's second and third points wait for WP8.16.
 The digest's verdicts are built (item 19).
 
-**Built through item 25.** The four review items pulled in at the ship (RUL-8.12-12 to RUL-8.12-15): an exported or
+**Delivered through item 26.** The four review items pulled in at the ship (RUL-8.12-12 to RUL-8.12-15): an exported or
 moved project's sweep reads its own runs (REV-8.12-5); `shown` is reserved as the shown run's id (REV-8.12-6); each
 write of the tree names its undo step (REV-8.12-3); every number takes U+2212 and a raised power of ten, and an ion
 its raised charge (REV-8.12-4's second point, its *Quantities*' record keys left for WP8.16). §5.3.5, ADR-004's
-interface paragraph, WB-21, WB-107 and VER-112 (b), (e), (h) amended; REV-8.12-7 stays a package of its own.
+interface paragraph, WB-21, WB-107 and VER-112 (b), (e), (h) amended; REV-8.12-7 stays a package of its own. The
+review of the four ([the report](../../code_reviews/wp8.12-4.md)) found two gaps, both fixed in `0bdbcd8`: a table's
+number cell sends a raised power in `e` notation, and the two undo-step tests assert their `Step.label`.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.12 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.
@@ -609,7 +611,7 @@ since no layout changes.
 - [x] 24. Compaction checkpoint. **Executor:** main
 - [x] 25. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, Appendix A
   (D19 to D23); done when the land's push gate passes. **Executor:** main
-- [ ] 26. The pull-ins' review: `np-reviewer` at medium over items 20 to 23's diff (§8.2.56 BF8), its report
+- [x] 26. The pull-ins' review: `np-reviewer` at medium over items 20 to 23's diff (§8.2.56 BF8), its report
   `docs/code_reviews/wp8.12-4.md`, each finding fixed or filed (D19 to D23); done when the code and review say so.
   **Executor:** main, the review `np-reviewer`
 
