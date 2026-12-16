@@ -53,8 +53,10 @@ def row(node: str) -> str:
 def show_analysis(page: Page) -> None:
     """Show Analysis with its tree read, laid out afresh as it opens: no view open."""
     execute(page, "app:suite-analysis")
-    page.wait_for_selector(row(SHOWN), timeout=FORM_WAIT_MS)
+    # The tree read; its row is drawn hidden where the project's saved frame folds the rail.
+    page.wait_for_selector(row(SHOWN), state="attached", timeout=FORM_WAIT_MS)
     execute(page, "workspace:reset-layout", {"asked": True})
+    page.wait_for_selector(row(SHOWN), timeout=FORM_WAIT_MS)
     page.wait_for_function(
         "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
     )

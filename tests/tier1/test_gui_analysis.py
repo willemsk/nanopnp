@@ -274,6 +274,10 @@ def test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no_c
     page.wait_for_function(
         "() => !window.__nanopnp.state().workspace.frame.rail_folded", timeout=FORM_WAIT_MS
     )
+    # The project's saved frame unfolded again: a fold saved last folds the next page's rail.
+    until(
+        lambda: not read(page, "frame/workspace")["frame"]["rail_folded"], "the unfolded rail saved"
+    )
     (analysis,) = [each["name"] for each in buttons if each["suite"] == "analysis"]
     assert width == 0
     assert analysis == "Analysis"
