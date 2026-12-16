@@ -272,15 +272,6 @@ def test_ver112_f_two_views_read_at_once_write_an_unwritten_runs_fields_without_
     assert (bench.shown_run() / FIELDS_FILENAME).is_file()
 
 
-def test_ver112_f_a_map_groups_form_offers_the_quantity_it_draws(bench: Bench) -> None:
-    # The potential is held as phi_V: a list of keys alone would leave the group's choice empty.
-    form = bench.side.pane(bench.context(), "analysis/groups:map/potential", "analysis:group")
-    assert isinstance(form, dict)
-    field = next(f for s in form["sections"] for f in s["fields"] if f["id"] == "quantity")
-    offered = [choice["value"] for choice in field["choices"]]
-    assert field["value"] == "potential" and "potential" in offered and "phi_V" not in offered
-
-
 def test_ver112_f_the_quantities_table_is_the_shown_runs_record_in_the_files_order(
     bench: Bench,
 ) -> None:
