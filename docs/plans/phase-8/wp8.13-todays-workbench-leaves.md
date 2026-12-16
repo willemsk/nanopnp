@@ -291,7 +291,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
 - [x] 11. `render_shell.py`, `redraw.cjs` removed; `frames.cjs`, `shoot.cjs`, `kit.cjs`, `colab.sh`, `colab_t4.py`,
   `np-gui/render.md`, `CONTRIBUTING.md` (D4); done when the code and review say so. **Executor:** `general-purpose` on
   Sonnet at high effort
-- [ ] 12. Compaction checkpoint. **Executor:** main
+- [x] 12. Compaction checkpoint. **Executor:** main
 - [ ] 13. The measures (D2 to D4): `frame.states.json`'s Settings states, a `RUN` of `render_workbench.py --kit`, K1 to
   K4 and K11, a miss fixed or put to the author (RUL-P7.1-8); the guide's six pictures from the suites' renders; done
   when `docs/design/audit/wp8.13.json` holds them and the code and review say so. **Executor:** main
