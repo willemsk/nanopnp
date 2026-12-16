@@ -443,3 +443,22 @@ run it shows. A fifth, each write of the tree named as its own undo step, stays 
 >   registers (WB-62); arrows, and the revolution with a quarter cut away (WB-56); axial and radial cuts; a sweep
 >   scrubber on a locked scale; a comparison mirrored, side by side or as a difference, named by what differs (WB-63);
 >   a current–voltage plot that never joins unrelated runs into one line. A folded results tree hides (WB-103).
+
+## Amended 16 December 2026 (RUL-8.12-12 to RUL-8.12-16)
+
+At WP8.12's ship, the author pulled four of its review items into the package before its merge: an exported
+project's sweep members (REV-8.12-5), the id `shown` reserved (REV-8.12-6), each undo step named by its write
+(REV-8.12-3, superseding RUL-8.12-11) and REV-8.12-4's minus and ion labels; REV-8.12-7 stays a package of its own
+([the record](../../../specification/history/wp8.12-the-tree-of-results.md)). The entry had been marked delivered by
+the ship's records, and goes back in flight for items 20 to 26. WP8.12's entry read:
+
+> - **WP8.12 — The tree of results** (FR-32; WB-54 to WB-63, WB-103; REV-267, REV-268, REV-273's point 1, REV-275's
+>   point 2, REV-7.18-1, REV-8.09-1; RUL-P8.4-4). Opens with its design round, the audit's Wireframe B and its
+>   grouping of *Data* among the boards; then Analysis as a plugin: *Data* grouped by the shown run, the project's runs
+>   and sweeps, comparisons and revolutions (REV-273's point 1, at the round); a plot group for every output a run
+>   registers (WB-62); arrows, and the revolution with a quarter cut away (WB-56); axial and radial cuts; a sweep
+>   scrubber on a locked scale; a comparison mirrored, side by side or as a difference, named by what differs (WB-63);
+>   a current–voltage plot that never joins unrelated runs into one line. A folded results tree hides (WB-103).
+>   Pulled in after its measures (RUL-8.12-7 to RUL-8.12-10): a probe's r and z edited in its row of *Probes*
+>   (REV-8.12-2), a moved or exported project's run reading the inputs copied into it (REV-8.12-1), a comparison
+>   redrawn as its view is chosen, and a picked point that says the run it shows.

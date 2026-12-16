@@ -1,13 +1,15 @@
 # WP8.12 — The tree of results
 
-**Status: delivered, 16 December 2026.** Drafted at `cc8f74a` and finished on 15 December 2026 by Fable 5.2 at high, the
-author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in flight on 16 December 2026 by
-Opus 5.5 at high, the author's choice: items 13 to 16 added before the records (RUL-8.12-7 to RUL-8.12-11).
+**Status: in progress, items 1 to 19 built; items 20 to 26 open.** Drafted at `cc8f74a` and finished on 15 December
+2026 by Fable 5.2 at high, the author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in
+flight on 16 December 2026 by Opus 5.5 at high, the author's choice: items 13 to 16 added before the records
+(RUL-8.12-7 to RUL-8.12-11); and again at its ship, by Opus 5.5 at high, the author's choice: items 20 to 26, four
+review items pulled in (RUL-8.12-12 to RUL-8.12-16).
 Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)
 (5-1 to 5-5, 5-8, 5-10, 5-12), [WP8.11](wp8.11-the-results-file.md), [WP8.22](wp8.22-undo-and-redo.md) and [the
 design document](../../design/workbench.md).
 
-**Delivered.** The tree of results as the workbench plugin `analysis` (FR-32; WB-113 to WB-118; RUL-8.12-1 to
+**Built through item 19.** The tree of results as the workbench plugin `analysis` (FR-32; WB-113 to WB-118; RUL-8.12-1 to
 RUL-8.12-11): *Data* grouped by study, definitions, probes and cuts, quantities and plot groups; maps with layers,
 lines along cuts, points and globals over a sweep, two runs mirrored, side by side or as a difference, a sweep stepped
 on one scale, and a revolution with each material's colour. Four pieces pulled in (REV-8.12-1, REV-8.12-2, a
@@ -48,7 +50,9 @@ design round; REV-267, REV-268, REV-273's point 1, REV-275's point 2, REV-7.18-1
 item 12, REV-8.12-1, REV-8.12-2 and two of K4's findings. **Depends on** nothing unmerged. **Pointers:** FR-32;
 §5.3.5; QR-13, QR-16; WB-54 to WB-63, WB-103, WB-107. **Amended with the plan:** VER-112, new, and Appendix A; the
 record `specification/history/wp8.12-the-tree-of-results.md`. **Amended by items 13 to 16:** VER-112 (e), (h), (j),
-(k), (l); VER-103 (m); ADR-004's interface paragraph; §5.3.3; §5.3.5.
+(k), (l); VER-103 (m); ADR-004's interface paragraph; §5.3.3; §5.3.5. **Pulled in at the ship, items 20 to 23:**
+REV-8.12-5, REV-8.12-6, REV-8.12-3 and REV-8.12-4's point 2, amending §5.3.5, ADR-004's interface paragraph, WB-21,
+WB-107 and VER-112 (b), (e), (h).
 
 ### Decisions
 
@@ -72,6 +76,11 @@ record `specification/history/wp8.12-the-tree-of-results.md`. **Amended by items
 | D16. A moved project's inputs | `read_run` takes each input its case names under the folder its record names, less the run's place there, from the folder the run stands in, where the file is there. The export writes the copy's case, and the case its manifest embeds, naming the copy's inputs; the manifest's hash is unchanged | REV-8.12-1; the embedded case rewritten too, since `read_run` refuses a case that differs from it, decided by the plan; ruled by the author (RUL-8.12-8) |
 | D17. A comparison redrawn | Where the plugin's read of the tree finds the selected group's `draws` changed, it runs `app:reopen-views`, new; a node selected opens its tool's views and closes its others | K4's finding; WB-117; the host's command decided by the plan, since a plugin can close no view; ruled by the author (RUL-8.12-9) |
 | D18. A picked point said | A plot whose scene picks names Enter in its description; a pick write may answer `{said}`, which the readout shows, Analysis's *picked* "Shown run: <name>." | K4's finding; WB-61; the words decided by the plan; ruled by the author (RUL-8.12-10) |
+| D19. A sweep's members in a copy | The export names each member's run folder at its place in the copy, in `members/*.json` and `dataset.json`; `ProjectRuns.member` reads a member's folder as the project's own `runs/<folder>/<run>` where that holds a run record, else as written | REV-8.12-5; the reader's rule decided by the plan, since a moved project's members name the old folder too and a copy made by hand reads the original's; ruled by the author (RUL-8.12-12) |
+| D20. `shown` reserved | A comparison file `shown.yaml` is read in as `shown-comparison` (then `-2`, `-3`); a file's entry `shown` that is no run is renamed so at the read, with its map group and each group naming it; each said in the log. `_entry_of` never makes an entry `shown` | REV-8.12-6; the held entry renamed too, since a file read before the fix keeps the fault, decided by the plan; ruled by the author (RUL-8.12-13) |
+| D21. Undo steps named | `Context.named(words)` names the step a write makes, which the history takes before the files' name; each write of Analysis's tree names what it did to which node, "Probe p1 placed" | REV-8.12-3; the names decided by the plan; ruled by the author (RUL-8.12-14, superseding RUL-8.12-11) |
+| D22. The number style | `numbers.shown` writes U+2212, and a power of ten raised, `1.02 × 10⁻¹⁶`, in both styles; the form's number box shows U+2212, and the host sends a number box's or a table cell's text with U+2212 as U+002D | REV-8.12-4's point 2; WB-21; the host's reading decided by the plan, since every reader parses ASCII; ruled by the author (RUL-8.12-15) |
+| D23. Ion labels | The catalogue labels a concentration `Na⁺ concentration`, the charge raised by `core/quantities.py:ion_label`, which `plane.ion_text` becomes; a record's keys (`currents_A.Na+`) stay as recorded | REV-8.12-4's point 2; IF-09's guard keeps `mol_m3` out of `gui/`; decided by the plan; ruled by the author (RUL-8.12-15) |
 
 > **Outcome — the round ruled D3, D5, D11 and D12 ([the record](../../design/reviews/2026-12-15-analysis.md);
 > RUL-8.12-4 to RUL-8.12-6; WB-113 to WB-118).** Layout B opens and tiles is kept as the command *Lay out as tiles*,
@@ -86,6 +95,12 @@ record `specification/history/wp8.12-the-tree-of-results.md`. **Amended by items
 > "Feedback on a picked point", each as the walk recommends. These are items 13 to 16 (D15 to D18), so that the
 > records and the digest describe them. The walk's third finding, every write of the tree one undo step named
 > "Change of the results", was not chosen and stands as REV-8.12-3.
+
+> **Outcome — decided: four review items pulled in at the ship (16 December 2026; RUL-8.12-12 to RUL-8.12-16).**
+> After the build's review, the author pulled into this pull request REV-8.12-5 ("Pull it into this PR"), REV-8.12-6
+> ("Pull it into this PR"), REV-8.12-3 ("Pull it into this PR"), and REV-8.12-4's minus and labels ("Pull REV-8.12-4's
+> minus and labels in now"); REV-8.12-7 stays a package of its own. These are items 20 to 23 (D19 to D23); the
+> difference above and below the close-up and the pale contours in dark stay REV-8.12-4's, for WP8.16.
 
 ### Grounding
 
@@ -224,6 +239,36 @@ Verified at `3d30323`, the draft's base, and the review's facts at `c3864ab`. Me
   key on `plotly_click` or Enter and drops the write's answer; the readout is a polite `status`. The table's view
   says its keys in a hidden paragraph its `aria-describedby` names. `AnalysisSide.picked` returns `show`'s
   `_selected("data", SHOWN)`, and `label_of(project, run)` names a run as *Data* does (D9).
+
+**D19 to D23**, verified at `accbe84`.
+
+- D19. `api/sweep.py` writes a member's `directory` as `str(result.directory)`, absolute, and its `manifest` and
+  `solution` as hashes; `sweep/collect.py:collect` writes the same rows into `dataset.json`, keyed by the plan's hash
+  alone. `transfer.py:_write_export` copies `sweeps/` by `shutil.copytree`; `_export_runs` copies every listed run
+  under `runs/`, a sweep's points (`runs/<study>-<hash>/<run>`) among them.
+- D19. Four readers resolve a member as `directory if absolute else sweep / directory`:
+  `ProjectResults._runs_of`, `suites/analysis.py:_points` and its `global_` read's `GlobalSweep` folders, and
+  `gui/web/analysis.py`'s `RunChoice` of a sweep's point. `suites/analysis.py:_relative` gives an outside folder
+  whole, which `show` then refuses.
+- D20. `api/project/results.py:_taken` gives a comparison its stem, else `<stem>-2`; `_move_comparisons` runs inside
+  `ProjectResults.read`, outside the history. Since `eca5571`, `defaults()` logs a `ValidationError` from an entry
+  `shown` and writes nothing. `suites/analysis.py:_entry_of` names an entry by its folder's name.
+- D21. `app.py:install`'s `write` calls `history.recording(context, values)` with no label; `Recording.__exit__`
+  passes `self.label` to `History.step_of`, whose `_named` calls a change of `results.yaml` "Change of the results";
+  `meso.py:_traced` alone passes a label. `interface.py:Context` is a frozen dataclass whose `topics` list a write
+  fills. `frame.py`'s `history` read and `History._said` show `Step.label`.
+- D21. Every write of `AnalysisSide` that changes the file goes through `_write`, but `set_definition` in `_add`,
+  `_act_definition` and `set`'s definitions branch. `test_gui_analysis_side.py:WRITES` names each write VER-112 (h)
+  undoes, and `bench.written` returns its `Step`.
+- D22. `gui/web/numbers.py:shown` writes `_figures`' and `_power`'s hyphen-minus and `1.024e-16`;
+  `interface.py:Look.text`, `scenes.py`'s ticks and bar ends, the tables and `frame.py`'s changes call it.
+  `meso.py:science` writes `1.02 × 10⁻¹⁶` with U+2212. `Form.tsx:shownNumber` writes `String(value)`; `TypedControl`
+  commits the text typed, which `typed_number`, `_finite`, `scenes._number` and `map/view.ts:plainNumber` read in
+  ASCII. `table/view.ts:edit` sends `box.value`. `map/view.ts:endShown` reads a bar's text by stripping all but
+  `[0-9eE+-.]`. `test_gui_views_map.py:LONG_ENDS` is the longest end, `−4.165e9`.
+- D23. `core/quantities.py:quantity` labels `c_<s>_mol_m3` `f"{species} concentration"` (measured: `Na+
+  concentration`); `post/fields.py:quantity_name`, `field_title`, `_headed` and the maps' titles read it.
+  `gui/web/plane.py:ion_text` raises a charge. `test_gui_viewmodels.py:VOCABULARY` holds `mol_m3`.
 
 ### Implementation details
 
@@ -438,6 +483,52 @@ the guide over items 13 to 16 too; the digest published.
 > (c) and (r) start their keys from the mark's own start. The revolution's note on materials is REV-8.12-7, its own
 > package.
 
+**Item 20, a sweep's members.** `api/project/runs.py:ProjectRuns.member(sweep, directory) -> Path`: a relative
+`directory` is `sweep / directory`; an absolute one whose parts end `runs/<folder>/<run>` gives
+`root / RUNS_FOLDER / <folder> / <run>` where `held_record` reads it, else `Path(directory)`. The four readers of D19
+call it. `transfer.py:_moved_sweeps(root, copied, target)`, after the copy of `sweeps/`: in each member record, read
+by `member_from_row(decode_floats(...))`, and each row of `dataset.json`, a `directory` under `root.resolve()`
+whose place relative to it holds `run.json` in the partial copy becomes `str(target / <that place>)`; a member is
+written by
+`MemberResult.write`, the dataset by `canonical(...) + b"\n"`. §5.3.5's "each sweep's records" gains "each member's
+run folder named at its place in the copy", and the reader's sentence names a sweep's members.
+
+**Item 21, `shown` reserved.** `_taken(data, groups, stem, comparison)`: stem `SHOWN` starts at
+`shown-comparison`. `ProjectResults._reserve_shown()`, in `read` after `_move_comparisons`: where the file's entry
+`shown` is no `RunNode`, it and the map group of that id that draws it take the first id free as `_taken` finds it,
+each group's `data` naming it renamed, written with `write_results`. Each rename logs a warning: "The comparison
+shown is read in as <id>: shown is the run Analysis shows.". `_entry_of` counts `SHOWN` as held. §5.3.5's sentence on a
+comparison read in gains the reservation.
+
+**Item 22, the steps named.** `Context.steps: list[str]` and `named(words)`; `Recording.__exit__` passes
+`self.label or (context.steps[-1] if context and context.steps else None)`. `AnalysisSide._write(..., *, said)`, and
+`named` before each write that bypasses it. `<id>` is the file's id; `<quantity>` is `quantity_name`'s.
+
+| Write | Step |
+|---|---|
+| a probe or a cut placed, moved (also its r, z, axis or place set), deleted | `Probe <id> placed`, `moved`, `deleted`; `Cut <id> …` |
+| a group added (the branch's add, a node's map, line or global), set, data chosen, deleted | `Plot group <id> added`, `changed`, `deleted` |
+| a run turned in 3D; a comparison made | `Revolution <id> added`; `Comparison <id> added` |
+| an entry's label set; deleted | `<Run, Sweep, Comparison or Revolution> <id> changed`, `deleted` |
+| a definition added, set, deleted | `Definition <id> added`, `changed`, `deleted` |
+| a quantity checked, removed, moved | `Quantity <quantity> shown`, `hidden`, `moved up`, `moved down` |
+| the shown run set, picked; *Follow newest* | `Shown run: <label_of>`; `Shown run follows the newest` |
+
+WB-107 gains "a write may name its step, as Analysis's do"; ADR-004 adds "a write MAY name the undo step it makes
+(WP8.12)"; `docs/guide/plugins.md`'s paragraph on the history names `context.named`.
+
+**Item 23, the number style and ion labels.** `numbers.py`: the text of a negative number takes U+2212; `science`
+moves there from `gui/web/meso.py`, which imports it, so the conservation legs read as today; `_power` writes
+`science`'s form, its mantissa's trailing zeros stripped. `Form.tsx`:
+`shownNumber` writes U+2212, and `TypedControl` commits `typed.replace(/\u2212/g, "-")`; `table/view.ts:edit` sends
+its value so. `endShown` reads `m × 10ⁿ` with raised digits. `core/quantities.py:ion_label(name)` raises a trailing
+charge (`Ca2+` → `Ca²⁺`); `quantity` labels a concentration with it; `plane.py:ion_text` calls it. `LONG_ENDS`
+becomes `−4.165 × 10⁹`, both ends kept whole. WB-21's text gains "every minus U+2212, a power of ten raised".
+
+**Item 25.** The changelog and the guide over items 20 to 23; REV-8.12-3, REV-8.12-5 and REV-8.12-6 `fixed`, and
+REV-8.12-4's point 2 fixed in part, its *Quantities*' record keys and the rest WP8.16's; Appendix A; no digest,
+since no layout changes.
+
 ### Work items
 
 - [x] 1. The library: `io/results.py`, `api/project/results.py`, `api/results.py`, `gui/web/analysis.py`,
@@ -487,6 +578,27 @@ the guide over items 13 to 16 too; the digest published.
   Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
 - [x] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
   has its verdict. **Executor:** main
+- [ ] 20. A sweep's members: `api/project/runs.py`, `api/project/transfer.py`, `api/project/results.py`,
+  `suites/analysis.py`, `gui/web/analysis.py`, §5.3.5, VER-112 (e), REV-8.12-5 `fixed` (D19); done when
+  `tests/tier1/test_project_results.py`, `tests/tier1/test_project.py` and the land's push gate pass. **Executor:** main
+- [ ] 21. `shown` reserved: `api/project/results.py`, `suites/analysis.py`, §5.3.5, VER-112 (b), REV-8.12-6 `fixed`
+  (D20); done when `tests/tier1/test_project_results.py` and `tests/tier1/test_gui_analysis_side.py` pass.
+  **Executor:** main
+- [ ] 22. The steps named: `interface.py`, `history.py`, `suites/analysis.py`, `docs/guide/plugins.md`, WB-107,
+  ADR-004, VER-112 (h) and its rulings' list, REV-8.12-3 `fixed` (D21); done when
+  `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_history.py` and `tests/tier1/test_gui_frame.py`
+  pass. **Executor:** main
+- [ ] 23. The number style and ion labels: `gui/web/numbers.py`, `gui/web/meso.py`, `web/src/frame/Form.tsx`,
+  `web/plugins/views/table/view.ts`, `web/plugins/views/map/view.ts`, `core/quantities.py`, `gui/web/plane.py`,
+  WB-21 (D22, D23); done when `uv run just web`, `tests/tier1/test_gui_scenes.py`,
+  `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_meso.py`, `tests/tier1/test_gui_views_map.py`,
+  `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
+- [ ] 24. Compaction checkpoint. **Executor:** main
+- [ ] 25. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, Appendix A
+  (D19 to D23); done when the land's push gate passes. **Executor:** main
+- [ ] 26. The pull-ins' review: `np-reviewer` at medium over items 20 to 23's diff (§8.2.56 BF8), its report
+  `docs/code_reviews/wp8.12-4.md`, each finding fixed or filed (D19 to D23); done when the code and review say so.
+  **Executor:** main, the review `np-reviewer`
 
 ### Verification
 
@@ -498,6 +610,8 @@ the guide over items 13 to 16 too; the digest published.
 | `tests/tier1/test_analysis.py` | 1 | VER-112 (c), (d) | The file's `runs`, a linear vector added by `_populated`: its closed form | Exact; 10⁻¹², VER-92's |
 | `tests/tier1/test_gui_analysis_side.py`, new | 1 | VER-112 (b), (f) to (h), (k), (l) | `states.boot("solved")`, no browser: the library's own call; a write as `test_gui_history.py:_undone_and_redone` checks one, `WRITES` with a probe's r set by `edit`; item 13: *Probes*' keys, `edits` and write; item 16: `picked`'s `said`, `label_of`'s | 10⁻¹², C3's; byte for byte |
 | `tests/tier1/test_gui_analysis.py`, new, `ci` | 1 | VER-112 (i) to (m) | `gui_analysis.py:served`, as `gui_physics.py:served` serves `solved`; item 13: a probe's r and z typed in its row, read back from `analysis/marks` and its form; item 15: each choice's views with no reset, the last drawing's closed; item 16: a point entered, the readout's text and the chart's description | Exact; 10⁻¹² |
+| `tests/tier1/test_project_results.py` | 1 | VER-112 (b), (e) | Items 20 and 21, each a separate assertion. (e): an export of `solved`, as VER-109 (b) makes one, holding a sweep whose two `MemberResult` records name its two runs absolute and a `SweepNode` over it: exported again, each copied member and dataset row names the second copy's run; moved by `shutil.move`, `runs_of` the sweep gives the moved project's runs, the first copy gone. (b): `new_comparison("shown", …)` on such an export reads in as `shown-comparison`, the log saying so; a file written with a comparison entry `shown` reads with it renamed and its group's `data` following; `defaults()` then writes the shown run | Exact |
+| `tests/tier1/test_gui_analysis_side.py` | 1 | VER-112 (h) | Item 22: each kind of `WRITES` with its step's name from D21's table, `bench.written`'s `Step.label`, one assertion per kind | Exact |
 | `tests/tier1/test_gui_views_others.py`, `ci` | 1 | VER-103 (m) | The gallery's `Gallery.table`, its *Order* typed and entered, then Escape: `edit-cell`'s held text, and none after Escape | Exact |
 
 ### Out of scope
@@ -505,9 +619,11 @@ the guide over items 13 to 16 too; the digest published.
 - Streamlines, a cut between two points, section averages, overlaid sets, experimental data, export: WP8.24.
   *Copy Python*: WP8.25. *Diff two runs*: WP8.28. The speed marks: WP8.15. Plugins' bottom-panel tabs: WP8.23.
 - Today's Analysis screens, `iv_chart` and VER-78 (o): WP8.13.
-- Each write of the tree named as one undo step, "Change of the results": REV-8.12-3, the author's, not pulled in.
+- REV-8.12-4's difference above and below the close-up, its pale contours in dark, and a record's keys in
+  *Quantities* (`currents_A.Na+`, `plot/data.py:qoi_rows`, which the command line shares): WP8.16. REV-8.12-7, a
+  material system: a package of its own (RUL-8.12-16). The other suites' step names stay the history's.
 
 ### Open questions
 
 None: D2, D3 and the review's question on undo are ruled (RUL-8.12-1 to RUL-8.12-3), and the pieces pulled in
-after item 12 (RUL-8.12-7 to RUL-8.12-11).
+after item 12 (RUL-8.12-7 to RUL-8.12-11) and at the ship (RUL-8.12-12 to RUL-8.12-16).
