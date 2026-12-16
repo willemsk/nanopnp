@@ -1,5 +1,5 @@
 RUL-p827-1: 'open: a chore, §8.4.4, §8.2.56 BF11''s wait on the land, RUL-p817-2''s overlap, RUL-p822-2, §7.6''s per-push and timings NOTEs, `np-carry/SKILL.md` §4, `helper.md`, `gate.sh`, `land.sh`'
 RUL-p827-2: '`np-carry/SKILL.md`''s worktree line, as RUL-p817-2 rules'
 RUL-p827-3: 'open: a chore, `np-plan/write.md`''s done criteria'
-RUL-p827-4: 'open: a chore, `tests/tier1/test_gui_screens.py` and the traceability matrix'
+RUL-p827-4: 'VER-78''s `tests/tier1/test_gui_states_charged.py`, `test_gui_states_uncharged.py` and `test_gui_states_empty_refused.py`, and the traceability matrix''s FR-31, FR-33, FR-34 and FR-35 rows (WP8.13)'
 RUL-p827-5: '`np-gui/render.md`''s frame phase, `kit.cjs`, `shoot.cjs`''s write step, `molecular.states.json`, `web/src/platform/state.ts`''s scheme listener, the molecule view''s probe'
