@@ -1,16 +1,16 @@
 # WP8.13 — Today's workbench leaves
 
-**Status: planned, not started.** Drafted and grounded at `f8714cb` on 16 December 2026 by Opus 5.5 at `xhigh`
-effort, the author's choice, and, resumed, finished on the author's answers at `d713a22` the same day. Lanes:
-serial (D8). Inherits the Phase 8 plan's WP8.13 entry, [WP8.04's `--classic`](wp8.04-the-frame.md),
-[WP8.11's comparisons](wp8.11-the-results-file.md) and [WP8.12's tree of results](wp8.12-the-tree-of-results.md).
+**Status: planned, not started.** Drafted at `f8714cb` on 16 December 2026 and finished at `d713a22` by Opus 5.5 at
+`xhigh`, its review fixed at `d682144` by Opus 5.5 at high, both the author's choice. Lanes: serial (D8). Inherits the
+Phase 8 plan's WP8.13 entry, [WP8.04's `--classic`](wp8.04-the-frame.md), [WP8.11's
+comparisons](wp8.11-the-results-file.md) and [WP8.12's tree of results](wp8.12-the-tree-of-results.md).
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.
 
 ## In brief
 
-**What changes.** Today's workbench, the one the classic flag opens, is removed; the new one becomes the only one.
+**What changes.** Today's workbench, which the classic flag opens, is removed, leaving the new one.
 The plan lists the 52 things today's workbench does: 44 are in the new one already, one waits for a later step, and
 three small gaps are filled here: the licence line in About, a filter showing only the settings you changed, and a
 clear message where a suite's plugin failed to load. As you ruled, Settings also gains the two things only today's
@@ -18,37 +18,37 @@ workbench had: colour themes of your own, and the store's size with its two clea
 classic chapter and gains pictures of the new workbench.
 
 **Cost.** About three to four sessions, 10 to 16 agent hours, and three touches: this plan's merge, the digest of the
-new Settings and the package's merge. The installed package shrinks by about 7 MB, and the old shell's toolkit and
-its dependencies are no longer installed.
+new Settings and the package's merge. The installed package shrinks by about 7 MB and no longer installs the
+old shell's toolkit.
 
 **What could go wrong.** A feature nobody listed could go with the old screens: the first step confirms each line
-again, and one found missing comes to you before anything is removed. An install from the source without Node has no
-workbench any more; a release's package carries it built. Remove every result deletes the stored solves, which are
-computed again when next needed, so it always asks first. A theme you make is not checked for contrast, as you ruled.
+again, and one found missing comes to you before anything is removed. An install from source without Node has no
+workbench; a release's package carries it built. *Remove every result* deletes stored solves, computed again when
+next needed, so it always asks first. A theme you make is not checked for contrast, as you ruled.
 
 **Your call.** Merge this plan to approve it, or name the decision to change. *Recommendation:* merge; both choices
 are ruled.
 
 ## Execution brief
 
-**Scope.** The Phase 8 plan's WP8.13 entry, as RUL-8.13-1 and RUL-8.13-2 widen it, and
-[the list](wp8.13-what-todays-workbench-does.md). **Depends on** nothing unmerged.
-**Pointers:** VER-78, VER-43, VER-44, VER-102, VER-109; FR-34; QR-16; ADR-004 and its NOTEs; §2.6; §5.1; §5.3.2's
-NOTE; §5.3.5; RUL-P8.3-1, RUL-P8.3-3, RUL-8.11-1, RUL-8.22-2, RUL-p827-4; §8.2.33 AI1; §8.2.38 AN5; criterion 3.
-**Amended with the plan:** the record `specification/history/wp8.13-todays-workbench-leaves.md`; the Phase 8
-plan's WP8.13 entry. **To amend with the build:** each item's clauses.
+**Scope.** The Phase 8 plan's WP8.13 entry, as RUL-8.13-1 and RUL-8.13-2 widen it, and [the
+list](wp8.13-what-todays-workbench-does.md). **Depends on** nothing unmerged. **Pointers:** VER-78, VER-43, VER-44,
+VER-88, VER-102, VER-109, VER-111; FR-34; QR-16; ADR-004 and its NOTEs; §2.6; §5.1; §5.3.2's NOTE; §5.3.5; RUL-P8.3-1,
+RUL-P8.3-3, RUL-8.11-1, RUL-8.22-2, RUL-p827-4; §8.2.33 AI1; §8.2.38 AN5; criterion 3. **Amended with the plan:** the
+record `specification/history/wp8.13-todays-workbench-leaves.md`; the Phase 8 plan's WP8.13 entry. **To amend with the
+build:** each item's clauses.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. The list | [The list](wp8.13-what-todays-workbench-does.md): 52 lines, 44 present, one WP8.27's, two leaving by ruling, two kept by the author (D2, D3), three restored here: *About*'s licence line; Settings' *Modified only*; for `NotMoved`, a suite with no tool saying its plugin did not load, with *Show the plugins*. Item 1 confirms each present line by its symbol or test before anything is removed; one found absent goes to the author first | Criterion 3; RUL-P8.3-1; FR-34 binds line 19; decided by the plan |
-| D2. A user's own colour themes | Built here: *Theme* lists the user's themes beside the system's, light and dark; *Duplicate this theme* copies a shipped one and chooses the copy; a user's theme shows each colour in React Aria's `ColorField` beside a `ColorSwatch`, saved at once; a chosen user theme sets its colours on the page's root, served from `gui/web/theme.py` | Ruled by the author (RUL-8.13-1) |
-| D3. The store in Settings | Built here: *The store* ends Settings' *Runs*: its size and what the project keeps; *Remove the unused results…* and *Remove every result…*, each asking first whatever the confirmations setting, making no history step | RUL-8.22-2; ruled by the author (RUL-8.13-2) |
-| D4. What leaves | Every module, asset, route and script that only today's shell uses (item 9's list), `webgui` and `post/scenes.py` with them; `--classic`, then refused by the parser; NiceGUI from the `gui` extra, which names `uvicorn[standard]` so the server's stack is unchanged. Mol* and KaTeX move to `web/vendor/`, so the wheel carries them once. The view-models stay in `gui/web/`. The guide's classic sections go; its pictures are retaken on the rebuilt workbench | RUL-P8.3-1; ADR-004's packaging NOTE: the repository holds the front end's sources; moving the view-models gives a user nothing before the re-plan (RUL-P8.4-13); decided by the plan |
-| D5. The project's files | The project file's `layout`, today's per-suite sizes, is dropped as it is read and never written; the schema stays `nanopnp/project/v0.9`. `Project.runs.new_comparison`, `comparison` and `set_comparison` leave. A project's `comparisons/` is still indexed, exported as it is, listed in the problems and moved at the first read of its results; `gui/web/states.py:legacy_comparison` writes one as an earlier release did, for the state `solved` and VER-109's tests | RUL-8.11-1; the project file may change until v1.0 (F4); decided by the plan |
-| D6. The self-test | Its server child serves the rebuilt workbench in the state `empty`; the self-test compares the `views` plugin's module and Mol*'s bundle, as served, with the installed built files by their bytes, as the payload `workbench`; NGSolve meshes the square and draws no `webgui` scene. Without a built front end it fails naming `uv run just web` | ADR-004's packaging NOTE; VER-43; RSK-13; decided by the plan |
-| D7. Verification | VER-78 restated over the rebuilt workbench: every tool row of each state drawn with no error and no request off the origin, in files of one or two states; the server's contract, its tests moved. Today's (b) goes; (i) to (o), except (l), are VER-102's and VER-112's. VER-43 and VER-44 restated; VER-102 gains (w) to (y). The package ends with the digest of D1 to D3 | Criterion 3; RUL-p827-4; §8.4.4; decided by the plan |
+| D1. The list | [The list](wp8.13-what-todays-workbench-does.md): 52 lines, 44 present, one WP8.27's, two leaving by ruling, two kept by the author (D2, D3), three restored: *About*'s licence line, *Modified only* and a suite's message that its plugin did not load. Item 1 confirms each present line by its symbol or test; one found absent goes to the author before any removal | Criterion 3; RUL-P8.3-1; FR-34 binds line 19; decided by the plan |
+| D2. A user's own colour themes | *Theme* lists the user's themes beside system, light and dark; *Duplicate this theme* copies a shipped one and chooses the copy; a user's theme is edited colour by colour; a chosen one colours the page and its views through the page's theme, and one that no longer loads follows the system. Served from `gui/web/theme.py` | Ruled by the author (RUL-8.13-1) |
+| D3. The store in Settings | *The store* ends Settings' *Runs*: its size and what the project keeps; *Remove the unused results…* and *Remove every result…*, each asking first whatever the confirmations setting, making no history step | RUL-8.22-2; ruled by the author (RUL-8.13-2) |
+| D4. What leaves | Every module, asset, route and script only today's shell uses (item 9), `webgui` and `post/scenes.py` with them; `--classic`, then refused by the parser; NiceGUI from the `gui` extra, `uvicorn[standard]` named so the server's stack stays. Mol* and KaTeX move to `web/vendor/`, so the wheel carries them once. The view-models stay in `gui/web/`. The guide's classic sections go, its pictures retaken on the rebuilt workbench | RUL-P8.3-1; ADR-004's packaging NOTE; moving the view-models gives a user nothing before the re-plan (RUL-P8.4-13); decided by the plan |
+| D5. The project's files | The project file's `layout`, today's per-suite sizes, is dropped as `read_project` and the history read it, and never written; the schema stays `nanopnp/project/v0.9`. A project's `comparisons/` is still indexed, exported as it is, listed in the problems and moved at the first read of its results; `states.py:legacy_comparison` writes one as an earlier release did, for the state `solved` and VER-109's tests | RUL-8.11-1; the project file may change until v1.0 (F4); decided by the plan |
+| D6. The self-test | Its server child serves the rebuilt workbench, state `empty`; the self-test compares what it serves with the installed built files by their bytes, as the payload `workbench`; NGSolve meshes the square and draws no `webgui` scene. Unbuilt, it fails naming `uv run just web`; each CI leg running it builds first | ADR-004's packaging NOTE; VER-43; RSK-13; decided by the plan |
+| D7. Verification | VER-78 restated: every tool row of each state drawn with no error and no request off the origin, in files of one or two states; the server's contract, its tests moved. Today's (b) goes; (i) to (o), except (l), are VER-102's and VER-112's. VER-43 and VER-44 restated; VER-102 gains (w) to (y). The package ends with the digest of D1 to D3 | Criterion 3; RUL-p827-4; §8.4.4; decided by the plan |
 | D8. Lanes | Serial | Ruled by the author (RUL-p722-1) |
 
 
@@ -79,7 +79,10 @@ Facts at `f8714cb`, read again at `d713a22`, which changes no code.
   `FrameSide.listed_settings` sends each setting's `choices` from `settings.SETTINGS`; `FrameSide.setting` writes the
   user's file and names `frame:settings`, on which `web/src/frame/store.ts:start` reads `settings` again.
   `web/src/main.tsx:applySettings` calls `platform/state.ts:setTheme`, which sets `data-theme` for light or dark and
-  follows the system for any other name.
+  follows the system for any other name. `setTheme` keeps `theme` and `chosenTheme` and emits `theme` when light or
+  dark changes, on which the plot, map, revolved, molecule and study-graph views redraw; the
+  `prefers-color-scheme` listener calls `setTheme(chosenTheme)`. `theme.load` returns None for a name neither shipped
+  nor a valid file in `<config>/themes/`.
 - The form's field kinds are `number`, `text`, `choice`, `toggle` and `file`; React Aria Components 1.23.0, pinned,
   has `ColorField` (a hex value, `onChange` with a `Color`) and `ColorSwatch` (verified with Context7).
 - `gui/workbench/frame.py:FrameSide.reads` and `writes` name the frame's reads and writes; `UNRECORDED` lists the
@@ -91,6 +94,8 @@ Facts at `f8714cb`, read again at `d713a22`, which changes no code.
 - `api/project/storage.py:ProjectStorage.usage(holding)` returns the store's size and the part the project keeps;
   `clean(everything=…, holding=…)` returns the entries removed. `gui/workbench/opened.py:Opened.bench.held` holds the
   walk's digests, which today's `settings_page.py:_store_block` passes as `holding`; `size_text` formats its sizes.
+  `usage` calls `kept`, which resolves and key-walks every model. `validation/errors.py:BUILTIN_RAISES` lists
+  `gui/web/settings_page.py:size_text: AssertionError`; VER-88's test refuses an unlisted raise and a stale row.
 - `cli/workbench.py:_store_prune` removes only what an older release wrote (§8.2.33 AI14); the unused clean-up has no
   command of its own.
 
@@ -112,15 +117,19 @@ Facts at `f8714cb`, read again at `d713a22`, which changes no code.
   `gui/workbench/app.py:require_built`'s message names `--classic`; `_gui` requires `nicegui` beside `fastapi` and
   `uvicorn`.
 - `uv.lock`: `nicegui` brings `uvicorn[standard]` (`watchfiles`, which `_serve_dev`'s `reload_excludes` needs),
-  `python-multipart`, `jinja2`, `aiohttp` and others, none imported by `src/` or `tests/`. `io/manifest.py:DISTRIBUTIONS`
-  lists `nicegui`.
+  `python-multipart`, `jinja2`, `aiohttp` and others, none imported by `src/` or `tests/`.
+  `io/manifest.py:DISTRIBUTIONS` lists `nicegui`.
 - Mol* and KaTeX lie in `gui/web/assets/` (5.2 MB and 608 kB), copied into the built files by
   `web/plugins/views/plugin.json`'s `copy` and `web/build.mjs`; the wheel takes all of `src/nanopnp`, so carries them
   twice. `pyproject.toml` force-includes `docs/design/tokens.css` as `nanopnp/gui/web/assets/tokens.css` for
   `assets.py:TOKENS`. `test_gui_screens.py:test_con09_the_vendored_libraries_are_unmodified` checks each against its
   `NOTICE.md`.
-- `.claude/scripts/gui/kit.cjs` takes `VIEWPORT` from `redraw.cjs`; `colab.sh` packs `redraw.cjs`, which starts
-  `--classic` and fetches `pages.py`'s routes. `render_shell.py` serves `--classic`; `np-gui/render.md` documents both.
+- `web/biome.json` includes `**` under `web/`, which `just web` checks by `biome ci`; `.gitattributes` marks `-text`
+  `src/nanopnp/gui/web/assets/{molstar,katex,uplot}/**`, `gui/assets/webgui/**` and `third_party/**`.
+- `.claude/scripts/gui/kit.cjs` takes `VIEWPORT` from `redraw.cjs`, and `frames.cjs`, which `kit.cjs` requires,
+  `percentile`, `summary`, `gpuOf` and `VIEWPORT`; `colab.sh` packs both; `redraw.cjs` starts `--classic` and
+  fetches `pages.py`'s routes. `shoot.cjs --self-check` draws a `webgui` scene through `render.py:host_document`,
+  read by its `window.__nanopnp_viewer` flag. `render_shell.py` serves `--classic`; `np-gui/render.md` documents both.
 - `docs/guide/workbench.md` holds *Classic workbench suites*, with six pictures of today's shell, and *Known
   limitations of the classic workbench*; `README.md`, `docs/getting-started.md`, `docs/guide/index.md`,
   `docs/guide/python.md` and `CONTRIBUTING.md` name `--classic` or the classic workbench.
@@ -128,8 +137,10 @@ Facts at `f8714cb`, read again at `d713a22`, which changes no code.
 **D5.**
 
 - `io/project.py:ProjectFile` is `extra="forbid"`; its `layout` is read and written by
-  `api/project/window.py:ProjectWindow.layout` and `save_layout`, called by `gui/web/frame.py` alone; a file holding
-  `layout` is refused unless `read_project` drops the key before `model_validate`.
+  `api/project/window.py:ProjectWindow.layout` and `save_layout`, called by `gui/web/frame.py` alone; `write_project`
+  writes `layout: {}`. A file holding `layout` is refused unless the key is dropped before `model_validate`, which
+  `read_project` and `gui/workbench/history.py:History._set` call, the latter on `_keys`' raw YAML; `WINDOW_KEYS` lists
+  `layout`.
 - `io/project.py`: `ITEM_KINDS` holds `comparison`, `FOLDERS["comparison"]` is `comparisons`, `library.comparisons`
   indexes them; `api/project/problems.py:_comparison_problems`, `transfer.py:_export_plan` and
   `results.py:ProjectResults._move_comparisons` read them. `Project.reload` reads the project file again.
@@ -147,12 +158,17 @@ Facts at `f8714cb`, read again at `d713a22`, which changes no code.
 - `gui/workbench/app.py:install` serves `/plugins/{name}/{path}` from `static/plugins/`; `build.mjs` writes each
   plugin's `index.js` there and copies Mol* to `static/plugins/views/molstar/molstar.js`; `app.built` says whether
   `static/index.html` exists.
+- `nanopnp gui --selftest` runs after `uv run just web` in `ci.yml`'s `tests` job, and unbuilt in
+  `.github/actions/tier12/action.yml` (`platforms`, `full-matrix`) and the `nightly` job, both after Tier 1, whose
+  `test_ver43_the_whole_selftest_passes` runs it whole.
 
 **D7.**
 
 - `tests/tier1/test_gui_screens.py` holds 19 VER-78 tests, all `--classic`: (a) and (b) over `screens.SCREENS`, the
   frame's (i) to (n), Analysis's (o), and four server tests with no browser (the contract, the JSON ready line, the
   reloading server, the solves cancelled), with `_start`, `_launched`, `_stop`, `_status` and `_outside_address`.
+  `gui_views.py`, `test_gui_frame.py`, `test_gui_plugins.py` and `test_gui_workbench.py` import from it `CLI`, `_start`,
+  `_stop` and some of `_launch`, `_status` and `STOP_WITHIN_S`; `gui_physics.served` reaches them through `gui_views`.
 - `--classic` also starts `test_cli.py:test_ver78_nanopnp_gui_opens_or_creates_a_project` and three places of
   `test_gui_detach.py`; `test_gui_settings.py` (VER-78 (l)) asserts a palette command per setting from
   `commands.py:setting_commands`, which VER-102 (r)'s palette search replaces.
@@ -177,36 +193,41 @@ hand back `ASK` (keep or drop), the removal waiting.
 not `default`, the keys' block only where `keys` is not. `NotMoved` becomes `NoTools`: "<Suite> has no tool: its
 plugin did not load." and a button running `workspace:show-plugins`; `CLASSIC` and the state `not-moved` go.
 
-**Item 3.** `theme.py` keeps `Theme`, `shipped`, `user_themes`, `load`, `save`, `duplicate` and `css`, takes
-`TOKENS` (now `gui/web/tokens.css` in a wheel, `pyproject.toml`'s force-include retargeted, else
-`docs/design/tokens.css`) and `COLOUR_NAMES` as `COLOUR_TITLES`; `dark`, `appearance`, `script_json`, `_VIEWER` and
-`_MOTION` go. `FrameSide`: `listed_settings` gives `theme` the choices `{**declared, name: f"{name} (yours)"}` for
-each of `user_themes()`; read `theme` answers None for `system`, else `{name, base, editable, css, colours}`, the
+**Item 3.** `theme.py` keeps `Theme`, `shipped`, `user_themes`, `load`, `save`, `duplicate` and `css`, takes `TOKENS`
+(now `gui/web/tokens.css` in a wheel, `pyproject.toml`'s force-include retargeted, else `docs/design/tokens.css`) and
+`COLOUR_NAMES` as `COLOUR_TITLES`; `dark`, `appearance`, `script_json`, `_VIEWER` and `_MOTION` go. `FrameSide`:
+`listed_settings` gives `theme` the choices `{**declared, name: f"{name} (yours)"}` for each of `user_themes()`; read
+`theme` answers None for `system` or where `load(name)` is None, else `{name, base, editable, css, colours}`, the
 colours `[{token, title, value}]` over `{**shipped()[base].colours, **chosen.colours}`, `css` the user's alone; write
-`theme-duplicate {name}` saves `duplicate(load(name))` and sets the user's `theme` to the copy; write
-`theme-colour {name, token, value}` refuses a shipped name and saves through `save`; each names `frame:settings`.
-The page reads `theme` beside `settings`; `applySettings` for a user's theme sets `data-theme` to its base,
-`data-user-theme` to its name and `<style id="np-user-theme">`'s text to `css`, else removes both and calls
-`setTheme`. Under *Theme*, a *Colours* button (`aria-expanded`) folds a list: for `system` "The system's choice of
-light or dark; pick one to see its colours."; a shipped theme's colours read-only with *Duplicate this theme*; a
-user's, one `ColorField` labelled by its title beside its `ColorSwatch`, writing each valid value.
+`theme-duplicate {name}` saves `duplicate(load(name))` and sets the user's `theme` to the copy; write `theme-colour
+{name, token, value}` refuses a shipped name or one `load` lacks, and saves through `save`; each names `frame:settings`.
+The page reads `theme` beside `settings`; `applySettings` calls `state.setTheme(name, user)`, `user` the read's `{base,
+css}` or None: `state` keeps the name, sets `data-theme` to the base, `data-user-theme` and `<style
+id="np-user-theme">`'s text, else removes those two as today, and emits `theme` when the base or `css` changed; the
+media listener re-applies only a theme following the system. Under *Theme*, a *Colours* button (`aria-expanded`) folds a
+list: for `system` "The system's choice of light or dark; pick one to see its colours."; a shipped theme's colours
+read-only with *Duplicate this theme*; a user's, one `ColorField` labelled by its title beside its `ColorSwatch`,
+writing each valid value.
 
-**Item 4.** `size_text` moves to `gui/web/numbers.py`. Read `store`: None with no project, else
+**Item 4.** `size_text` moves to `gui/web/numbers.py`, its VER-88 row renamed. Read `store`: None with no project, else
 `usage(opened.bench.held)` as `{entries, total, kept}` in bytes and as `size_text`. Write `store-clean {everything,
-root}`: `project.storage.clean(everything=…, holding=held)`; a `StoreError` or `OSError` raised as
-`InvalidValueError` with its words; the queue says "removed N stored results, <size>"; names `frame:log`; joins
-`UNRECORDED`. Settings' *Runs* ends with *The store*: "The store holds <total> in <entries> results; the project's
-runs and this window keep <kept> of it." (no project: "Open a project to see its store."), then the two buttons, each
-running `app:ask` titled "Remove stored results?" with "Every result no run, sweep or this window uses goes." or
-"Every stored result goes, and a run rebuilds what it next needs.", and "This frees about <size>.", then the write.
+root}`: `project.storage.clean(everything=…, holding=held)`; a `StoreError` or `OSError` raised as `InvalidValueError`
+with its words; the queue says "removed N stored results, <size>"; names `frame:log` and `frame:store`; joins
+`UNRECORDED`. Settings reads `store` as it opens and on `frame:store` alone. Settings' *Runs* ends with *The store*:
+"The store holds <total> in <entries> results; the project's runs and this window keep <kept> of it." (no project: "Open
+a project to see its store."), then the two buttons, each running `app:ask` titled "Remove stored results?" with "Every
+result no run, sweep or this window uses goes." or "Every stored result goes, and a run rebuilds what it next needs.",
+and "This frees about <size>.", then the write.
 
 **Item 6.** `selftest.py:_exercise_workbench(static)`: where `not app.built(static)`, `PayloadError("workbench",
 …)` with `require_built`'s words; else the child `-m nanopnp.gui.web.server --no-browser --state empty`, `/api/health`,
 then `/plugins/views/index.js` and `/plugins/views/molstar/molstar.js`, each equal by bytes to its file under
 `static/plugins/views/`, else `ComputedValueError` naming it. `PAYLOADS`: `ngsolve.webgui` becomes `workbench`;
-`exercise_payloads(only, *, static=STATIC)`. `tests/tier1/test_gui_server.py`, new, takes the server helpers and
-tests from `test_gui_screens.py`, without `--classic`, skipped where `not app.built()` unless
-`NANOPNP_REQUIRE_BROWSER=1`.
+`exercise_payloads(only, *, static=STATIC)`. `tests/tier1/gui_server.py`, new, takes `test_gui_screens.py`'s
+`BROWSER_ARGS`, `_launch`, `CLI`, `MODULE`, `STOP_WITHIN_S`, `_start`, `_launched`, `_stop`, `_status` and
+`_outside_address`, its four importers repointed; `test_gui_server.py`, new, its server tests, without `--classic`.
+These and `test_gui_selftest.py`'s built cases skip where `not app.built()` unless `NANOPNP_REQUIRE_BROWSER=1`. The
+`tier12` action and the `nightly` job set up Node 22 and run `uv run just web` before their tests.
 
 **Item 7.** VER-78 restated: "Every state of the workbench loads every tool, and its server keeps its contract …:
 in a headless Chromium with software WebGL, on `nanopnp gui --state` in `empty`, `charged-tube`, `uncharged` and
@@ -220,26 +241,31 @@ is listed in its section, found by each search word, read back from its scope's 
 Files: `test_gui_states_charged.py`, `test_gui_states_uncharged.py`, `test_gui_states_empty_refused.py`, a test per
 suite and state, its assertion the list of rows that failed.
 
-**Item 9.** Deleted: `gui/web/`'s eleven NiceGUI modules, `shell.py`, `commands.py`, `assets.py`;
-`gui/web/assets/`'s `bridge.js`, `chart.js`, `frame.css`, `frame.js`, `palette.js`, `plane.js`, `workbench.css` and
-`uplot/`; `gui/assets/webgui/`, `third_party/webgui-0.2.39.tgz`, `post/scenes.py`; `test_gui_screens.py` (its server
-tests moved by item 6), `test_scenes.py`. Trimmed: `screens.py` to `SUITES`, `Suite`, `Tool` and `CORRECTED`, Analysis
-holding no tool; `render.py` to the charge's request and process; `server.py`, `cli/workbench.py`, `app.py`'s message,
-`theme.py`'s users; `runs.py`'s three methods and `_write_comparison`; `AnalysisModel.comparisons` and `comparison`;
-`window.py`'s `layout` and `save_layout`, `SuiteLayout`; `io/manifest.py:DISTRIBUTIONS`' `nicegui`;
-`test_gui_settings.py`'s palette assertion; `test_library_behaviour.py`'s `webgui` half, renamed
-`test_ngsolve_newton_api`. `read_project` pops `layout`; `test_project.py`'s v0.6 file gains one.
+**Item 9.** Deleted: `gui/web/`'s eleven NiceGUI modules, `shell.py`, `commands.py`, `assets.py`; `gui/web/assets/`'s
+`bridge.js`, `chart.js`, `frame.css`, `frame.js`, `palette.js`, `plane.js`, `workbench.css` and `uplot/`;
+`gui/assets/webgui/`, `third_party/webgui-0.2.39.tgz`, `post/scenes.py`; `test_gui_screens.py` (its server tests moved
+by item 6), `test_scenes.py`. Trimmed: `screens.py` to `SUITES`, `Suite`, `Tool` and `CORRECTED`, Analysis holding no
+tool; `render.py` to the charge's request and process; `server.py`, `cli/workbench.py`, `app.py`'s message, `theme.py`'s
+users; `runs.py`'s three methods and `_write_comparison`; `AnalysisModel.comparisons` and `comparison`; `window.py`'s
+`layout` and `save_layout`, `SuiteLayout`; `io/manifest.py:DISTRIBUTIONS`' `nicegui`; `test_gui_settings.py`'s palette
+assertion; `test_library_behaviour.py`'s `webgui` half, renamed `test_ngsolve_newton_api`. `read_project` and
+`History._keys` pop `layout`, `WINDOW_KEYS` losing it; `test_project.py`'s v0.6 file gains one.
 `states.legacy_comparison(project, name, first, second, **values)` writes a `ComparisonFile` to
 `comparisons/<name>.yaml`, runs relative to the root, appends `name` to `library.comparisons` (`read_project`,
 `write_project`) and calls `project.reload()`; `_solve` and `test_project_results.py` call it.
-`docs/project/modularity-layering.yaml` follows `test_layering.py`. Amended: ADR-004's decision, its v0.6 front-end
-NOTE gone (a rule *Renderers* lacks moved there), §2.6's NiceGUI row and NOTEs, §5.1's `gui/` row, §5.3.5's `layout`
-and comparison sentences, QR-16's keyboard NOTE, VER-44's field viewer, VER-109 (b)'s "as today's workbench writes
-them", RUL-P8.3-1's holds.
+`docs/project/modularity-layering.yaml` follows `test_layering.py`. Amended: ADR-004's decision, its v0.6 front-end NOTE
+gone (a rule *Renderers* lacks moved there), §2.6's NiceGUI row and NOTEs, §5.1's `gui/` row, §5.3.5's `layout` and
+comparison sentences, QR-16's keyboard NOTE, VER-44's field viewer, VER-109 (b)'s "as today's workbench writes them",
+RUL-P8.3-1's holds.
 
 **Item 10.** `web/vendor/molstar/`, `web/vendor/katex/` with their `NOTICE.md`; `plugin.json`, `build.mjs`, the CON-09
-test and `THIRD-PARTY-LICENSES.md` follow. The `gui` extra: `fastapi`, `matplotlib`, `uvicorn[standard]>=0.55.0`;
+test, `THIRD-PARTY-LICENSES.md` and `.gitattributes`' lines follow, its `uplot`, `webgui` and `third_party` lines
+going; `web/biome.json` excludes `vendor/`. The `gui` extra: `fastapi`, `matplotlib`, `uvicorn[standard]>=0.55.0`;
 `uv lock`.
+
+**Item 11.** `percentile`, `summary`, `gpuOf` and `VIEWPORT` move into `frames.cjs`, `kit.cjs` taking `VIEWPORT`
+from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 triangle that sets
+`__nanopnp_viewer` from a read pixel.
 
 ### Work items
 
@@ -249,25 +275,25 @@ test and `THIRD-PARTY-LICENSES.md` follow. The `gui` extra: `fastapi`, `matplotl
 - [ ] 3. `theme.py`, `pyproject.toml`, `gui/workbench/frame.py`, `store.ts`, `main.tsx`, `Settings.tsx`; VER-102 (x)
   (D2; RUL-8.13-1); done when `tests/tier1/test_gui_frame_side.py` and, `ci`, `test_gui_frame.py` pass.
   **Executor:** main
-- [ ] 4. `numbers.py`, `frame.py`, `Settings.tsx`; VER-102 (y) (D3; RUL-8.13-2); done when
+- [ ] 4. `numbers.py`, `errors.py`, `frame.py`, `Settings.tsx`; VER-102 (y) (D3; RUL-8.13-2); done when
   `test_gui_frame_side.py` and, `ci`, `test_gui_frame.py` pass. **Executor:** main
 - [ ] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. `selftest.py`, `THIRD-PARTY-LICENSES.md`'s payload row, `test_gui_server.py`, `test_gui_selftest.py`,
-  `test_cli.py`, `test_gui_detach.py`; VER-43 amended (D6, D7); done when those four test files pass.
-  **Executor:** main
+- [ ] 6. `selftest.py`, `THIRD-PARTY-LICENSES.md`'s payload row, CI's legs, `gui_server.py` and its importers,
+  `test_gui_server.py`, `test_gui_selftest.py`, `test_cli.py`, `test_gui_detach.py`; VER-43 amended (D6, D7); done
+  when the four `test_` files and, `ci`, `test_gui_frame.py` pass. **Executor:** main
 - [ ] 7. The three `test_gui_states_*.py`; VER-78 restated, Appendix A's FR-31, FR-33 to FR-35 rows, RUL-p827-4's
   holds (D7); done when, `ci`, they pass. **Executor:** main
 - [ ] 8. Compaction checkpoint. **Executor:** main
 - [ ] 9. The removal and its clauses, as *Implementation details* lists them (D4, D5); done when the land's push
   gate and, `ci`, `test_gui_analysis.py` pass. **Executor:** main
-- [ ] 10. Mol*, KaTeX, the `gui` extra, `uv.lock`, the licences (D4); done when `test_gui_server.py` and, `ci`,
-  `test_gui_plugins.py` pass. **Executor:** `general-purpose` on Sonnet at high effort
-- [ ] 11. `render_shell.py`, `redraw.cjs` removed; `kit.cjs`, `colab.sh`, `colab_t4.py`, `np-gui/render.md`,
-  `CONTRIBUTING.md` (D4); done when the code and review say so. **Executor:** `general-purpose` on Sonnet at high
-  effort
+- [ ] 10. Mol*, KaTeX, `biome.json`, `.gitattributes`, the `gui` extra, `uv.lock`, the licences (D4); done when
+  `test_gui_server.py` and, `ci`, `test_gui_plugins.py` pass. **Executor:** `general-purpose` on Sonnet at high effort
+- [ ] 11. `render_shell.py`, `redraw.cjs` removed; `frames.cjs`, `shoot.cjs`, `kit.cjs`, `colab.sh`, `colab_t4.py`,
+  `np-gui/render.md`, `CONTRIBUTING.md` (D4); done when the code and review say so. **Executor:** `general-purpose` on
+  Sonnet at high effort
 - [ ] 12. Compaction checkpoint. **Executor:** main
-- [ ] 13. The measures (D2 to D4): `frame.states.json`'s Settings states, a `RUN` of `render_workbench.py --kit`, K1 to K4
-  and K11, a miss fixed or put to the author (RUL-P7.1-8); the guide's six pictures from the suites' renders; done
+- [ ] 13. The measures (D2 to D4): `frame.states.json`'s Settings states, a `RUN` of `render_workbench.py --kit`, K1 to
+  K4 and K11, a miss fixed or put to the author (RUL-P7.1-8); the guide's six pictures from the suites' renders; done
   when `docs/design/audit/wp8.13.json` holds them and the code and review say so. **Executor:** main
 - [ ] 14. Records (D4): the guide, `README.md`, `docs/getting-started.md`, `changelog.d/wp8.13.md`, the knowledge's
   GUI and backend notes with a log line, `docs/design/workbench.md`, the list, `current.md`; done when `uv run just
@@ -282,9 +308,10 @@ test and `THIRD-PARTY-LICENSES.md` follow. The `gui` extra: `fastapi`, `matplotl
 | `test_gui_server.py`, `test_cli.py` | 1 | VER-78 (d) to (h); CON-09 | The moved `_start` and `_status`; Mol* and KaTeX against their `NOTICE.md` digests | Exact; 10 s |
 | `test_gui_settings.py` | 1 | VER-78 (i) | `settings.SETTINGS` under a temporary `NANOPNP_CONFIG` | Exact |
 | `test_gui_selftest.py` | 1 | VER-43; RSK-13 | `exercise_payloads(static=…)` on the built files, on a copy whose `index.js` differs, and on a folder with no `index.html` | Exact bytes |
-| `test_gui_frame_side.py` | 1 | VER-102 (x), (y) | `FrameSide` over `Opened(boot("charged-tube", …))`; the theme file under `NANOPNP_CONFIG`; `ProjectStorage.usage` before and after, the history's steps | Exact |
-| `test_gui_frame.py` | 1, `ci` | VER-102 (w) to (y) | The `charged` server: density set compact, *Modified only* listing it alone; *Duplicate this theme*, `accent` typed `#123456`, the root's `--accent` after a reload; *The store*'s line; each button asking with the confirmations off, and confirmed, writing once | Exact |
+| `test_gui_frame_side.py` | 1 | VER-102 (x), (y) | `FrameSide` over `Opened(boot("charged-tube", …))`; the theme file under `NANOPNP_CONFIG`, deleted: `theme` None, `theme-colour` refused; `ProjectStorage.usage` before and after, the history's steps | Exact |
+| `test_gui_frame.py` | 1, `ci` | VER-102 (w) to (y) | The `charged` server: density set compact, *Modified only* listing it alone; *Duplicate this theme*, `accent` typed `#123456`, the root's `--accent` after a reload; *The store*'s line, its new size after a clean-up; each button asking with the confirmations off, and confirmed, writing once | Exact |
 | The five other files naming VER-44 | 1 | VER-44 | Their own fixtures; `test_scenes.py` leaves with the field viewer | Unchanged |
+| `test_gui_history.py` | 1 | VER-111 (a) | A file given `layout: {}`, a model renamed and undone | No refusal |
 | `test_project.py` | 1 | FR-32 | `test_fr32_a_v06_project_file_…`'s file given a `layout`, read and written again: no refusal, no `layout` | Exact |
 | `test_project_results.py`, `test_gui_analysis.py` | 1; 1, `ci` | VER-109 (b), VER-112 | `legacy_comparison` in place of `new_comparison` | Unchanged |
 
