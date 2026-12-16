@@ -288,7 +288,7 @@ from it. `shoot.cjs --self-check` writes, in Node, a page drawing a WebGL2 trian
   gate and, `ci`, `test_gui_analysis.py` pass. **Executor:** main
 - [x] 10. Mol*, KaTeX, `biome.json`, `.gitattributes`, the `gui` extra, `uv.lock`, the licences (D4); done when
   `test_gui_server.py` and, `ci`, `test_gui_plugins.py` pass. **Executor:** `general-purpose` on Sonnet at high effort
-- [ ] 11. `render_shell.py`, `redraw.cjs` removed; `frames.cjs`, `shoot.cjs`, `kit.cjs`, `colab.sh`, `colab_t4.py`,
+- [x] 11. `render_shell.py`, `redraw.cjs` removed; `frames.cjs`, `shoot.cjs`, `kit.cjs`, `colab.sh`, `colab_t4.py`,
   `np-gui/render.md`, `CONTRIBUTING.md` (D4); done when the code and review say so. **Executor:** `general-purpose` on
   Sonnet at high effort
 - [ ] 12. Compaction checkpoint. **Executor:** main
