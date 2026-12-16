@@ -1,6 +1,6 @@
 # The molecule viewer
 
-`molstar.js` and `molstar.css` are the viewer the workbench's screens load, so a molecule draws on a
+`molstar.js` and `molstar.css` are the viewer the workbench loads, so a molecule draws on a
 machine with no network. They are redistributed **unmodified** and are loaded at run time as separate
 files. Nothing in nanopnp is linked against them, and the nanopnp library remains BSD-3-Clause
 (`SPECIFICATION.md` CON-09; ADR-004's NOTE on the front end rebuilt, its *Renderers*).
@@ -16,7 +16,7 @@ files. Nothing in nanopnp is linked against them, and the nanopnp library remain
 The build bundles Mol*'s own npm dependencies, which are permissively licensed (rxjs, io-ts, tslib,
 immutable and mutative among them). The bundle holds no GPL text and no x264. The tarball carries the
 corresponding source; it is not copied here, because the licence does not ask for it. You may replace the
-two files with any build of your own; the screens load whatever is at these paths.
+two files with any build of your own; the workbench loads whatever is at these paths.
 
 ## Refreshing it
 

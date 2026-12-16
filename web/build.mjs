@@ -143,7 +143,7 @@ try {
 }
 copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
 // The host's mathematics, `workbench.math`, which the page loads at its first formula.
-const katex = join("src", "nanopnp", "gui", "web", "assets", "katex");
+const katex = join("web", "vendor", "katex");
 for (const file of ["katex.min.js", "katex.min.css", "fonts"])
   copied(join(katex, file), join(out, "katex", file), "host");
 copied(join(katex, "LICENSE.katex"), join(out, "licences", "LICENSE.katex"), "host");
