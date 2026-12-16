@@ -19,8 +19,10 @@ catalogue, which other screens share, and no record held them until item 18.
    reverted. The change: frame a one-sided map from r = 0, or fill the margin as the canvas, keeping VER-103 (c).
 2. **Hyphen-minus and plain ion labels.** The map's numbers, its bar's ends and the form's values write a minus as
    U+002D ("-49.97 mV", "-0.05", a tick "-2") while the plots write U+2212, and the catalogue labels ions `Cl-` and
-   `Na+`, not Cl⁻ and Na⁺. The minus is the shared number style's, as REV-261's sweep values are (WP8.16); the
-   labels are `post/fields.py`'s catalogue.
+   `Na+`, not Cl⁻ and Na⁺. Seen again at item 18's render: *Cut values* writes the potential's lowest value along
+   the axis, a zero to round-off, as "-1.024e-16", because `gui/web/numbers.py:shown` writes a number with no unit
+   in computer notation, not as 10⁻¹⁶ (WB-21). The minus and the notation are the shared number style's, as REV-261's
+   sweep values are (WP8.16); the labels are `post/fields.py`'s catalogue.
 3. **Pale contours in dark.** In the dark theme, the map's white contours over the pale reservoir fill are hard to
    see. Non-text contrast of a drawn line is not measured (REV-138), so WB-24's 3:1 is unverified.
 

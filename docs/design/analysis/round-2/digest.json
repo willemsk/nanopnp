@@ -1,0 +1,472 @@
+{
+ "title": "WP8.12 Analysis, as built",
+ "lede": "Analysis is the sixth and last suite in the rebuilt workbench. Each card shows the built screen on the solved charged tube, and some show today's screen beside it. Write a note first if you have one, then mark each card.",
+ "round": 2,
+ "label": "Round 2, Analysis as built",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/wp8.12/classic/index.json",
+  "label": "Today's workbench, nanopnp gui --classic"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: each dark screen was measured for contrast, with no failure.",
+  "members": [
+   "frame-comparison-dark",
+   "frame-cut-values-dark",
+   "frame-global-dark",
+   "frame-line-dark",
+   "frame-map-2560-dark",
+   "frame-map-dark",
+   "frame-probe-form-dark",
+   "frame-probes-dark",
+   "frame-quantities-dark",
+   "frame-revolved-dark",
+   "frame-run-dark",
+   "frame-tiles-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "layout",
+   "kind": "feel",
+   "shot": "frame-map-light",
+   "title": "Analysis in the rebuilt workbench",
+   "question": "The tree of results, the selected plot group's form and its map: does the layout read well?",
+   "hint": "This is the layout you chose at the first round, built on the real workbench.",
+   "stands_for": [
+    "frame-map-light"
+   ],
+   "record": "D3, D4; WB-113; RUL-8.12-4; the Phase 8 plan's criterion 9.",
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-map-light"
+   ]
+  },
+  {
+   "id": "tiles",
+   "kind": "feel",
+   "shot": "frame-tiles-light",
+   "title": "Lay out as tiles",
+   "question": "A map, a line, the quantities and the current against the bias, two by two: does this command's layout read well?",
+   "stands_for": [
+    "frame-tiles-light"
+   ],
+   "record": "D3; WB-113; RUL-8.12-4.",
+   "file": "shots/frame-tiles-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-tiles-light"
+   ]
+  },
+  {
+   "id": "wide",
+   "kind": "feel",
+   "shot": "frame-map-2560-light",
+   "title": "Analysis on a large screen",
+   "question": "At 2560 by 1440, does the map use the room well?",
+   "stands_for": [
+    "frame-map-2560-light"
+   ],
+   "record": "D3; WB-103.",
+   "file": "shots/frame-map-2560-light.png",
+   "size": [
+    2560,
+    1440
+   ],
+   "members": [
+    "frame-map-2560-light"
+   ]
+  },
+  {
+   "id": "map",
+   "kind": "detail",
+   "shot": "frame-map-light",
+   "region": [
+    484,
+    44,
+    956,
+    816
+   ],
+   "before": {
+    "shot": "classic-analysis-explorer-light",
+    "region": [
+     840,
+     44,
+     590,
+     420
+    ],
+    "crop": [
+     828,
+     32,
+     612,
+     444
+    ],
+    "file": "cards/map-before.png"
+   },
+   "title": "The map",
+   "question": "Is the map of the potential, with its colour bar beside it and its run chosen above it, clearer than today's?",
+   "hint": "The empty band left of r = 0 and the minus signs written as hyphens are filed to be fixed in the polish pass.",
+   "record": "D6, D7, D9; WB-56; REV-268; REV-7.18-1; REV-8.12-4.",
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    472,
+    32,
+    968,
+    840
+   ],
+   "after": "cards/map-after.png",
+   "where": "cards/map-where.png",
+   "members": [
+    "frame-map-light"
+   ]
+  },
+  {
+   "id": "tree",
+   "kind": "detail",
+   "shot": "frame-map-light",
+   "region": [
+    52,
+    44,
+    190,
+    760
+   ],
+   "before": {
+    "shot": "classic-analysis-explorer-light",
+    "region": [
+     88,
+     44,
+     240,
+     320
+    ],
+    "crop": [
+     76,
+     32,
+     264,
+     344
+    ],
+    "file": "cards/tree-before.png"
+   },
+   "title": "The tree of results",
+   "question": "Can you tell the runs, the sweep, the comparison and the plot groups apart at this width?",
+   "hint": "Hovering a row shows its full name.",
+   "record": "D4, D5, D9; WB-54, WB-103, WB-115; REV-273's point 1; the audit's 5-3.",
+   "file": "shots/frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    32,
+    214,
+    784
+   ],
+   "after": "cards/tree-after.png",
+   "where": "cards/tree-where.png",
+   "members": [
+    "frame-map-light"
+   ]
+  },
+  {
+   "id": "deviations",
+   "kind": "detail",
+   "shot": "frame-run-light",
+   "region": [
+    244,
+    44,
+    232,
+    816
+   ],
+   "title": "A run's settings away from the validated model",
+   "question": "With the list unfolded, is the run's form still easy to read?",
+   "hint": "The list is folded to one line with Show the 7 until you open it.",
+   "record": "D12; WB-116; REV-275's point 2.",
+   "file": "shots/frame-run-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    32,
+    256,
+    840
+   ],
+   "after": "cards/deviations-after.png",
+   "where": "cards/deviations-where.png",
+   "members": [
+    "frame-run-light"
+   ]
+  },
+  {
+   "id": "two-runs",
+   "kind": "detail",
+   "shot": "frame-comparison-light",
+   "region": [
+    484,
+    44,
+    956,
+    816
+   ],
+   "title": "Two runs compared",
+   "question": "Does the difference of two runs, with its outline and the drawing chosen in the strip, read well?",
+   "hint": "Mirrored and Side by side are chosen in the same list, and the open view redraws at once.",
+   "record": "D7, D17; WB-63, WB-117; RUL-8.12-9; REV-267.",
+   "file": "shots/frame-comparison-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    472,
+    32,
+    968,
+    840
+   ],
+   "after": "cards/two-runs-after.png",
+   "where": "cards/two-runs-where.png",
+   "members": [
+    "frame-comparison-light"
+   ]
+  },
+  {
+   "id": "revolved",
+   "kind": "detail",
+   "shot": "frame-revolved-light",
+   "region": [
+    244,
+    44,
+    1196,
+    816
+   ],
+   "title": "The potential turned in 3D",
+   "question": "Does the map turned about the axis, with its boundary see-through and each material's opacity in the form, read well?",
+   "record": "D7; WB-56, WB-118; the audit's 5-5.",
+   "file": "shots/frame-revolved-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    32,
+    1208,
+    840
+   ],
+   "after": "cards/revolved-after.png",
+   "where": "cards/revolved-where.png",
+   "members": [
+    "frame-revolved-light"
+   ]
+  },
+  {
+   "id": "global",
+   "kind": "detail",
+   "shot": "frame-global-light",
+   "region": [
+    484,
+    44,
+    956,
+    816
+   ],
+   "before": {
+    "shot": "classic-analysis-explorer-light",
+    "region": [
+     850,
+     498,
+     566,
+     310
+    ],
+    "crop": [
+     838,
+     486,
+     590,
+     334
+    ],
+    "file": "cards/global-before.png"
+   },
+   "title": "The current against the bias",
+   "question": "Is the current against the bias, joining only the sweep's points, with the sweep and the run checked in the strip, clearer than today's?",
+   "hint": "Clicking a point, or choosing it with the arrows and Enter, shows its run and names it below the plot.",
+   "record": "D8, D11, D18; WB-61; RUL-8.12-10; the audit's 5-3.",
+   "file": "shots/frame-global-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    472,
+    32,
+    968,
+    840
+   ],
+   "after": "cards/global-after.png",
+   "where": "cards/global-where.png",
+   "members": [
+    "frame-global-light"
+   ]
+  },
+  {
+   "id": "line",
+   "kind": "detail",
+   "shot": "frame-line-light",
+   "region": [
+    244,
+    44,
+    1196,
+    816
+   ],
+   "title": "A line along the cut",
+   "question": "Is the potential along the axis, with its quantities chosen in the form, easy to read?",
+   "record": "D6, D9; the audit's 5-8.",
+   "file": "shots/frame-line-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    32,
+    1208,
+    840
+   ],
+   "after": "cards/line-after.png",
+   "where": "cards/line-where.png",
+   "members": [
+    "frame-line-light"
+   ]
+  },
+  {
+   "id": "probes",
+   "kind": "detail",
+   "shot": "frame-probes-light",
+   "region": [
+    52,
+    620,
+    1388,
+    280
+   ],
+   "before": {
+    "shot": "classic-analysis-explorer-light",
+    "region": [
+     490,
+     680,
+     345,
+     115
+    ],
+    "crop": [
+     478,
+     668,
+     369,
+     139
+    ],
+    "file": "cards/probes-before.png"
+   },
+   "title": "The Probes tab",
+   "question": "Is a probe's row, whose r and z you type in place, easy to use?",
+   "hint": "Enter or leaving the box moves the probe; Escape gives back the value read.",
+   "stands_for": [
+    "frame-probes-light",
+    "frame-probe-form-light"
+   ],
+   "record": "D10, D15; WB-59; RUL-8.12-7; REV-8.12-2.",
+   "file": "shots/frame-probes-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    608,
+    1400,
+    292
+   ],
+   "after": "cards/probes-after.png",
+   "where": "cards/probes-where.png",
+   "members": [
+    "frame-probe-form-light",
+    "frame-probes-light"
+   ]
+  },
+  {
+   "id": "quantities",
+   "kind": "detail",
+   "shot": "frame-quantities-light",
+   "region": [
+    52,
+    620,
+    1388,
+    280
+   ],
+   "title": "The Quantities tab",
+   "question": "Is the shown run's table of quantities easy to read?",
+   "record": "D10; WB-59.",
+   "file": "shots/frame-quantities-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    608,
+    1400,
+    292
+   ],
+   "after": "cards/quantities-after.png",
+   "where": "cards/quantities-where.png",
+   "members": [
+    "frame-quantities-light"
+   ]
+  },
+  {
+   "id": "cut-values",
+   "kind": "detail",
+   "shot": "frame-cut-values-light",
+   "region": [
+    52,
+    620,
+    1388,
+    280
+   ],
+   "title": "The Cut values tab",
+   "question": "Are the lowest and highest values along the cut, and where they stand, easy to read?",
+   "hint": "The lowest potential is a zero written in computer notation, and the ions are written Cl- and Na+; both are filed for the polish pass.",
+   "record": "D10; WB-59; REV-8.12-4.",
+   "file": "shots/frame-cut-values-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    608,
+    1400,
+    292
+   ],
+   "after": "cards/cut-values-after.png",
+   "where": "cards/cut-values-where.png",
+   "members": [
+    "frame-cut-values-light"
+   ]
+  }
+ ],
+ "total": 24
+}

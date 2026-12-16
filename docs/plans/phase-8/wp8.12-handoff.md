@@ -1,30 +1,32 @@
-# WP8.12 hand-off, item 17 checkpoint
+# WP8.12 hand-off, item 18's records and digest built
 
-- **Step:** Implement. Items 1 to 17 are done and ticked; item 18 (the records) is next, then item 19 (the
-  verdicts). Opus 5.5 at high.
+- **Step:** Implement, item 18 (the records). The records are committed and the round-2 digest is built and
+  committed; it is handed back as `PUBLISH`. Item 18 stays unticked until the land passes and the digest is
+  published. Opus 5.5 at high.
 - **Done:**
-  - `cdb733f` test: the moved project's test restores its own fields, whatever ran first (WP8.12 item 14).
-  - `9e8b493` docs: tick WP8.12 item 17.
+  - `7b8460e` docs: WP8.12's records, the changelog, the guide, the review items and the ledger (WP8.12 item 18).
+  - `dd3d732` docs: the digest of Analysis as built, round 2 (WP8.12 item 18).
   - this note's commit.
-- **Measured:** `tests/tier1/test_project_results.py` in its own order with the reader's fix reverted: 1 failed
-  (the moved project's test), 23 passed; with the fix, it and `test_project.py` 38 passed under
-  `OMP_NUM_THREADS=1`. VER-88, VER-61 and VER-45's static checks, 38 passed.
+- **Measured:** K1 over `analysis.states.json`'s 12 states, light and dark: 24 runs, 0 failing, no page error, in
+  99 s. The digest: 13 cards (3 feel, 10 detail, 4 with today's Analysis beside), 12 of 24 shots covered, the
+  dark 12 unjudged; its folder is 2.9 MB. `uv run just docs` and `uv run pytest -m records` (3) pass.
 - **Decided:**
-  - The moved project's test passed without its fix in the module's order because `post/export.py` keeps the last
-    two restored fields in `_RESTORED_FIELDS` by the solve's hash, and an earlier test restored the same solve. The
-    `copied_in` fixture now sets that store empty (`monkeypatch`) after the move. A small finding, fixed; no REV.
-  - `test_project.py::test_fr32_qr08_a_run_cleaned_from_the_store_is_rebuilt_to_its_record` fails on this host
-    without `OMP_NUM_THREADS=1` (drift 9.1e-6 relative); that is REV-p855-1, open and owned elsewhere. The gate sets
-    one thread and it passes there.
-  - Carried from items 13 to 16 for item 18's records: a refused table write logs the browser's own
-    "Failed to load resource ... 422" console line, as every refused write does; VER-112 (i)'s no-console-error check
-    does not reach it. No separate render was taken for items 15 and 16; item 13's Probes tab was rendered.
-  - The author said not to wait for their verdicts on the digest before the review and the PR: the review and the
-    PR go ahead, and the verdicts (item 19) are served afterwards.
+  - The digest links no try page: the round-1 page's views plugin was 10.6 MB (Mol* 5.1 MB, a 4.5 MB chunk), so
+    leaving out Mol* alone would still not publish. Each behaviour is a detail card of its resulting state.
+  - The before render is today's Analysis on the classic `solved` state, shot at 1440 × 900 by a scratch script
+    over `render_shell.py`'s `start`, `entry` and `COMPARE_VIEWS` (`/home/user/nanopnp/.git/wp8.12/classic/`);
+    the classic comparison maps did not draw within 4 s, so only the explorer is used as a before.
+  - REV-8.12-4 (new, WP8.16 recommended) holds item 5's review findings F18, F21 and F25, which only the hand-off
+    notes held, and *Cut values*' "-1.024e-16" (`numbers.shown` with no unit).
+  - Ledger lines 5-3, 5-8 and 5-12 stay `open` with WP8.12's part marked fixed, since WP8.24 or WP8.28 owns the
+    rest; 5-1, 5-4, 5-5 and 5-10 are `fixed`. REV-267 stays `accepted`: its points on today's tiles lapse at WP8.13.
+  - Seen, not filed: in the `quantities` state the map group's form shows with no view open, because the state
+    resets the layout after an earlier state selected the group on the same server; a state artefact.
+  - The phase plan's WP8.12 section and both **Status** lines are left for the finish, after item 19.
 - **Open:** None.
-- **Next:** The main session lands these commits, then the next helper runs item 18, the records, starting from
-  `grep -n "Item 18" docs/plans/phase-8/wp8.12-the-tree-of-results.md`: `changelog.d/wp8.12.md`,
-  `docs/guide/workbench.md`, REV-267, REV-268, REV-275 and REV-7.18-1, the ledger, Appendix A and the digest, each
-  over items 13 to 16 too; and update the stale position page `docs/plans/phase-8/current.md` (it still says the
-  plan awaits its merge) as `.claude/skills/np-implement/finish.md`, *Keeping the record straight*, says. Then the
-  PR (`np-pr-title` and `np-pr.md` under `$(git rev-parse --git-common-dir)`) and the review, before item 19.
+- **Next:** The main session lands these commits and publishes
+  `/home/user/nanopnp/.git/wp8.12/digest/analysis/round-2/out/` to the round-1 URL as round 2. The next helper then
+  ticks item 18 (`docs: tick WP8.12 item 18`) in `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, adds the
+  digest's URL to the plan's item 18 Outcome, writes the PR's title and body to `np-pr-title` and `np-pr.md` under
+  `$(git rev-parse --git-common-dir)` (`.claude/workflow/finish.md`, *The PR contract*), and hands back `REVIEW`;
+  item 19 waits for the author's marks.
