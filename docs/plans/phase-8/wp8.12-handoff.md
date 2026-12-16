@@ -1,34 +1,33 @@
-# WP8.12 hand-off, item 12 done
+# WP8.12 hand-off, the plan amended in flight
 
-- **Step:** Implement. Item 12 is done and ticked, and every mark in `docs/design/audit/wp8.12.json` is met. Item 13
+- **Step:** Implement. Items 1 to 12 are done and ticked. The plan was amended in flight before the records: items
+  13 to 16 are new, item 17 is a compaction checkpoint, and the records and verdicts are now items 18 and 19. Item 13
   is next. Opus 5.5 at high.
 - **Done:**
-  - `de8c3a2` to `c7f1254`: np-reviewer's K4 walk, its six fixes and `wp8.12-criteria.md`, taken onto the branch.
-  - `3e608e4` test: VER-112 (j)'s comparison waits for its drawing's views (WP8.12 item 12). The commit also adds
-    `marks.K4`, K4's six `faults_fixed` and the walk to `about`, and the plan's item 12 outcome.
-  - `4c8e9ca` docs: tick WP8.12 item 12, the measures
+  - `06905d1` docs: amend the WP8.12 plan, four pieces pulled in before the records (RUL-8.12-7 to RUL-8.12-11):
+    the plan's D15 to D18, their grounding at `e3cce92`, implementation details, work items 13 to 19 and
+    verification rows; the record's rulings and holds; REV-8.12-3; the phase plan's entry with its record; the
+    position page.
   - this note's commit.
-- **Measured:**
-  - K4: 55 criteria, with 38 passing, 0 failing and 17 not applicable. Level A has 21, 0 and 10, and level AA has
-    17, 0 and 7. Six faults were fixed, the last at `93fc812`.
-  - K1 and K2 were run again at `c7f1254` over all 12 states, because the fixes reach every state. K1 had 0 of 24
-    runs failing, K2 had 0 of 48, and there were no page errors.
-  - VER-112 (j), run with `test_gui_plugins.py`: the walk saw 2 of 5 runs fail. A first attempt that only waited for
-    the drawing's views still failed in 3 of 6 runs. The committed fix passed in 6 of 6.
+- **Measured:** None.
 - **Decided:**
-  - The flaky test was a race in the test, not a criterion fault. The test saw the written `draws` in the file, then
-    reset the layout and selected the group again before the plugin's topic-driven read of the tree held the new
-    choice, so the old drawing's views opened. Because of WB-117, the open view is not corrected afterwards. The test
-    now loops (`_reopened`): it resets the layout, selects the group and checks that the chosen drawing's views are
-    open, waiting up to 5 s for side by side's second view. The product behaviour is left as it is, because WB-117's
-    redraw is the author's call.
-  - The walk's other three findings go to the author with item 13's digest: WB-117's missing redraw, a picked point
-    that shows its run with no feedback, and the single undo-step name "Change of the results". The recommendations
-    are in `wp8.12-criteria.md`.
-  - K3, K11, C1 to C3 and P3 stand at `52616e6` and were not measured again.
+  - The author's answers, 16 December 2026: REV-8.12-2, "Editable number cell", so that WB-59 holds as written
+    (item 13); REV-8.12-1, "Fix it in this PR" (item 14); K4's "Comparison redraw" (item 15) and "Feedback on a
+    picked point" (item 16), each as the walk recommends; "Every Analysis step has the same name" not chosen and
+    filed as REV-8.12-3. The rulings are RUL-8.12-7 to RUL-8.12-11.
+  - The table's contract is in `scenes.d.ts` and `scenes.py`, not `workbench-api.d.ts`, so item 13 leaves both
+    copies of the latter alone. Item 15 changes them both, because a plugin can close no view: it adds the hidden
+    host command `app:reopen-views`.
+  - Item 14 rewrites the copy's case in `case.yaml` and in the manifest's embedded case together, because
+    `read_run` refuses a `case.yaml` that differs from the manifest's case text. The manifest's hash covers neither,
+    so it is unchanged. The reader maps an input only where the file stands in the moved folder, so that a loose run
+    whose folder moved without its inputs still reads them where they are.
+  - Each item amends its own clauses (REV-8.11-3): ADR-004's interface paragraph in items 13, 15 and 16; §5.3.3 and
+    §5.3.5 in item 14; and VER-112 (e), (h), (j), (k), (l) and VER-103 (m) as the work items list.
+  - The plan now runs to about 6,600 words against a cap of 3,850 outside its Outcomes. The amendment added about
+    1,800 of them, mostly grounding.
 - **Open:** None.
-- **Next:** A fresh helper starts item 13 of `docs/plans/phase-8/wp8.12-the-tree-of-results.md`: `changelog.d/wp8.12.md`,
-  `docs/guide/workbench.md`, `docs/project/review/` (REV-267, REV-268, REV-275 and REV-7.18-1 set by what was
-  built), the ledger's lines in `docs/plans/phase-8/audit-ledger.md`, Appendix A, and the digest through
-  `/np-gui publish` (hand back `PUBLISH` at its steps 7 and 8). Its first action is to read the plan's D12 and D13
-  and the item 13 paragraph (`grep -n "Item 13" docs/plans/phase-8/wp8.12-the-tree-of-results.md`).
+- **Next:** A fresh helper starts item 13 of `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, the table's
+  number cell. Its first action is to read the plan's D15, its grounding under **D15 to D18** and the item 13
+  paragraph (`grep -n "Item 13, the table" docs/plans/phase-8/wp8.12-the-tree-of-results.md`), then
+  `web/plugins/views/table/view.ts` and `src/nanopnp/gui/workbench/scenes.py:table`.

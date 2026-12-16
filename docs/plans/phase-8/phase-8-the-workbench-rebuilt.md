@@ -6,7 +6,8 @@ delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and th
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
 to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
 WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
-5.5 at `xhigh` effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
+(RUL-8.12-7 to RUL-8.12-10). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -163,6 +164,9 @@ WP8.13 a library change that moves a screen is made in both shells.
   registers (WB-62); arrows, and the revolution with a quarter cut away (WB-56); axial and radial cuts; a sweep
   scrubber on a locked scale; a comparison mirrored, side by side or as a difference, named by what differs (WB-63);
   a current–voltage plot that never joins unrelated runs into one line. A folded results tree hides (WB-103).
+  Pulled in after its measures (RUL-8.12-7 to RUL-8.12-10): a probe's r and z edited in its row of *Probes*
+  (REV-8.12-2), a moved or exported project's run reading the inputs copied into it (REV-8.12-1), a comparison
+  redrawn as its view is chosen, and a picked point that says the run it shows.
 - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
   present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
   their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
