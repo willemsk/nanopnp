@@ -165,7 +165,7 @@ BUILTIN_RAISES: dict[str, str] = {
     "cli/common.py:_refuse: AssertionError": "ArgumentParser.error exits the process and returns "
     "no value, so the line after it is unreachable: a programmer's broken invariant",
     "cli/workbench.py:_size: AssertionError": _UNREACHABLE,
-    "gui/web/settings_page.py:size_text: AssertionError": _UNREACHABLE,
+    "gui/web/numbers.py:size_text: AssertionError": _UNREACHABLE,
     "gui/assess.py:start: RuntimeError": _ONE_SHOT,
     "gui/render.py:start: RuntimeError": _ONE_SHOT,
     "gui/solver.py:start: RuntimeError": _ONE_SHOT,

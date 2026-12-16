@@ -6,7 +6,7 @@ import math
 from collections.abc import Mapping
 from typing import Literal
 
-__all__ = ["MINUS", "Style", "science", "shown"]
+__all__ = ["MINUS", "Style", "science", "shown", "size_text"]
 
 Style = Literal["prefixes", "powers"]
 
@@ -124,3 +124,13 @@ def shown(value: object, unit: str | None, *, figures: int, style: Style) -> str
     if not symbol or symbol in _CLOSE:
         return f"{text}{symbol}"
     return f"{text}{_GAP}{symbol}"
+
+
+def size_text(size_bytes: int) -> str:
+    """Return a size in bytes as the reader reads one: ``0 B``, ``12.3 MB``, ``1.05 GB``."""
+    value = float(size_bytes)
+    for unit in ("B", "kB", "MB", "GB"):
+        if value < 1000 or unit == "GB":
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.3g} {unit}"
+        value /= 1000
+    raise AssertionError("unreachable")

@@ -23,6 +23,7 @@ import {
 } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { keys } from "../platform/keys";
+import { server } from "../platform/server";
 import type { Field } from "../workbench-api";
 import { chordOf, shownChord } from "./commands";
 import { FieldRow, IconButton } from "./Form";
@@ -169,6 +170,90 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
             </li>
           ))}
         </ul>
+      )}
+      {refusal !== null && (
+        <p className="np-Refusal" role="alert">
+          {refusal}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The project's store, as the frame's read `store` gives it; null with no project. */
+interface StoreView {
+  entries: number;
+  total_bytes: number;
+  kept_bytes: number;
+  total: string;
+  kept: string;
+  unused: string;
+}
+
+const CLEAN_WORDS = {
+  unused: "Every result no run, sweep or this window uses goes.",
+  every: "Every stored result goes, and a run rebuilds what it next needs.",
+} as const;
+
+/**
+ * *The store*, at the end of *Runs*: its size and the part the project keeps, read as the settings open and again on
+ * `frame:store` alone, and the two clean-ups, each asked first whatever the confirmations setting says.
+ */
+function StoreBlock() {
+  const [usage, setUsage] = useState<StoreView | null | undefined>(undefined);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const again = (): void =>
+      void server.read<StoreView | null>("frame", "store").then(
+        (found) => live && setUsage(found),
+        () => undefined,
+      );
+    again();
+    const stop = server.on("frame:store", again);
+    return () => {
+      live = false;
+      stop();
+    };
+  }, []);
+  const ask = (everything: boolean, frees: string): void =>
+    store.set({
+      dialog: "confirm",
+      asking: {
+        title: "Remove stored results?",
+        text: `${everything ? CLEAN_WORDS.every : CLEAN_WORDS.unused} This frees about ${frees}.`,
+        action: "Remove",
+        always: true,
+        run: () => {
+          store.set({ dialog: "settings" });
+          setRefusal(null);
+          return store.write("store-clean", { everything }).then(
+            () => undefined,
+            (error: unknown) => setRefusal(error instanceof Error ? error.message : String(error)),
+          );
+        },
+        cancel: () => store.set({ dialog: "settings" }),
+      },
+    });
+  return (
+    <div className="np-StoreBlock" data-store="">
+      <h4 className="np-SubHead np-Flush">The store</h4>
+      {usage === null && <p className="np-Help">Open a project to see its store.</p>}
+      {usage && (
+        <>
+          <p className="np-Help" role="status" data-store-usage="">
+            The store holds {usage.total} in {usage.entries} results; the project's runs and this window keep{" "}
+            {usage.kept} of it.
+          </p>
+          <div className="np-StoreActions">
+            <Button className="np-Button" onPress={() => ask(false, usage.unused)}>
+              Remove the unused results…
+            </Button>
+            <Button className="np-Button np-Danger" onPress={() => ask(true, usage.total)}>
+              Remove every result…
+            </Button>
+          </div>
+        </>
       )}
       {refusal !== null && (
         <p className="np-Refusal" role="alert">
@@ -408,6 +493,7 @@ export function Settings() {
                         {each.id === "theme" && <ThemeColours chosen={String(each.value)} theme={theme} />}
                       </div>
                     ))}
+                  {section === "runs" && <StoreBlock />}
                   {showKeys && section === keysSection && (
                     <>
                       <h4 className="np-SubHead np-Flush">Keyboard shortcuts</h4>

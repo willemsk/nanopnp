@@ -546,6 +546,50 @@ def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_relo
     assert written["theme"] == "light-copy"
 
 
+STORE_LINE = "() => document.querySelector('[data-store-usage]')?.textContent ?? null"
+
+
+def _clean(page: Page, button: str) -> int:
+    _open_settings_section(page, "Runs and storage")
+    page.get_by_role("button", name=button, exact=True).click()
+    asked = page.get_by_role("alertdialog").count()
+    page.get_by_role("alertdialog").get_by_role("button", name="Remove", exact=True).click()
+    return asked
+
+
+def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_once(
+    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    with _serve(site, "charged-tube", tmp_path_factory) as served:
+        (served.config / SETTINGS_FILENAME).write_text("confirm: false\n", encoding="utf-8")
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        writes: list[str] = []
+        page.on(
+            "request",
+            lambda request: (
+                writes.append(request.url)
+                if "/api/write/frame/store-clean" in request.url
+                else None
+            ),
+        )
+        page.goto(served.url)
+        _ready(page)
+        _open_settings_section(page, "Runs and storage")
+        page.wait_for_function(f"() => ({STORE_LINE})() !== null")
+        before = page.evaluate(STORE_LINE)
+        page.keyboard.press("Escape")
+        unused = _clean(page, "Remove the unused results…")
+        page.wait_for_function("() => window.__nanopnp.state().dialog === 'settings'")
+        every = _clean(page, "Remove every result…")
+        page.wait_for_function(f"() => ({STORE_LINE})()?.startsWith('The store holds 0 B in 0 ')")
+        after = page.evaluate(STORE_LINE)
+        page.close()
+    assert before is not None and " 0 results" not in before
+    assert (unused, every) == (1, 1)
+    assert len(writes) == 2
+    assert after.startswith("The store holds 0 B in 0 results")
+
+
 LISTED_SETTINGS = (
     "() => [...document.querySelectorAll('.np-SettingRow [data-field]')]"
     ".map((e) => e.dataset.field)"

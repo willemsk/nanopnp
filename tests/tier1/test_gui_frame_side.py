@@ -19,6 +19,7 @@ from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import Rung, Stage, Started
 from nanopnp.gui.web import builds, theme
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
 from nanopnp.gui.web.states import boot
@@ -307,3 +308,62 @@ def test_ver102_x_a_deleted_theme_reads_none_and_refuses_its_colours(
     assert _theme(configured) is None
     with pytest.raises(InvalidValueError, match="not a theme of your own"):
         configured.theme_colour(context, name, "accent", "#123456")
+
+
+def _root(side: FrameSide) -> str:
+    project = side.opened.project
+    assert project is not None
+    return str(project.root)
+
+
+def _store(side: FrameSide) -> dict[str, Any]:
+    found = side.store(_context(side.opened))
+    assert found is not None
+    return dict(cast("dict[str, Any]", found))
+
+
+def test_ver102_y_the_store_reads_none_with_no_project(tmp_path: Path) -> None:
+    side = FrameSide(Opened(boot("empty", tmp_path / "work")), stop=lambda: None)
+    assert side.store(_context(side.opened)) is None
+
+
+def test_ver102_y_the_store_reads_its_usage_as_the_library_does(configured: FrameSide) -> None:
+    project = configured.opened.project
+    assert project is not None
+    usage = project.storage.usage(configured.opened.bench.held)
+    found = _store(configured)
+    assert usage.entries > 0, "the charged tube's walk stores its stages"
+    assert (found["entries"], found["total_bytes"], found["kept_bytes"]) == (
+        usage.entries,
+        usage.total_bytes,
+        usage.kept_bytes,
+    )
+    assert found["total"] == size_text(usage.total_bytes)
+    assert found["unused"] == size_text(usage.total_bytes - usage.kept_bytes)
+
+
+def test_ver102_y_removing_the_unused_results_keeps_what_the_window_holds(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    before = _store(configured)
+    said = configured.clean_store(context, everything=False, root=_root(configured))
+    after = _store(configured)
+    assert after["kept_bytes"] == before["kept_bytes"]
+    assert after["total_bytes"] == after["kept_bytes"]
+    assert configured.opened.bench.queue.log[-1] == said
+    assert {"frame:log", "frame:store"} <= set(context.topics)
+
+
+def test_ver102_y_removing_every_result_empties_the_store_and_makes_no_step(
+    configured: FrameSide,
+) -> None:
+    context = _context(configured.opened)
+    before = _store(configured)
+    history = configured.history(context)
+    said = configured.clean_store(context, everything=True, root=_root(configured))
+    after = _store(configured)
+    assert (after["entries"], after["total_bytes"]) == (0, 0)
+    assert str(said).startswith(f"removed {before['entries']} stored results, ")
+    assert (frame.NAME, "store-clean") in frame.UNRECORDED
+    assert configured.history(context) == history
