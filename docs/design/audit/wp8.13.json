@@ -1,0 +1,325 @@
+{
+ "about": "WP8.13's changes measured against the Phase 8 plan's criterion 4 (the plan's item 13) over the seven states files: .claude/scripts/gui/frame.states.json (37 states, item 13's six among them: settings-modified, Modified only on with significant figures set to 5; settings-colours, the system's choice; theme-shipped, light's read-only colours with Duplicate this theme; theme-yours, a copy of dark with its colour boxes; settings-store and store-ask, The store and Remove every result... asking) and the six suites' files, on 16 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader. The RUN at fef0841 (<git common dir>/wp8.13/run.sh, exit 0, no page error, every request on the servers' origins): render_workbench.py --kit --json --only k1,k2,k3,k11 --shots over each file, physics and continuum on the fixture server (fixture.sh). K1 axe-core in each state in both themes, a state naming a theme in that theme alone; K2 shoot.cjs's checkPage in each state, both themes, both densities (SVG text, which it does not measure, listed apart as before); K3 each file's key actions, keys alone, in both themes, then presses of Tab and Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's tabs, separators and a separator moved by its keys. Before the RUN, K1 and K2 over the six new states alone missed K2 on Colours, a quiet button told under the pointer by its fill alone, fixed at ef08b43. The RUN missed K3 in Analysis, a measure's race (faults_fixed), fixed in the states file at a7215d1 and measured again. K4 is the walk of WCAG 2.2's 31 A and 24 AA criteria over what WP8.13 changes, in wp8.13-criteria.md, which found five faults fixed at 51363eb, after which the frame's Settings and Help states were measured again (files.frame.after_fix) and test_gui_frame.py's VER-102 (e), (f), (w), (x) and (y) and test_gui_frame_side.py pass, the former with the browser required. The guide's six pictures are the RUN's light shots: Molecular protonation, Meso charge, Continuum mesh, Physics electrolyte, Study runs and Analysis map.",
+ "marks": {
+  "K1": {
+   "met": true,
+   "runs": 220,
+   "failing": 0
+  },
+  "K2": {
+   "met": true,
+   "runs": 440,
+   "failing": 0,
+   "before_fix": "The six new states alone, --state-ids, before ef08b43: 8 of 24 runs failing, all on Colours open under the pointer, its hover fill #f6f7f9 on #ffffff 1.07:1 (light) and #14171c on #1c2027 1.1:1 (dark) against 3:1; 0 of 20 after."
+  },
+  "K3": {
+   "met": true,
+   "actions": 137,
+   "good": {
+    "light": 137,
+    "dark": 137
+   },
+   "in_the_run": {
+    "light": 136,
+    "dark": 136
+   },
+   "before_fix": "The RUN: Analysis's probe-undo failed in the light theme and probe-place in the dark; a rerun failed all three probe actions in the light. The map reads its marks after it is drawn: P pressed before them says 'This map takes no probe.', and a count read before them is not the count before the probe. open-map now holds once the marks are read and probe-place once the map says 'Probe placed at' (a7215d1); 14 of 14 in each theme in 4 of 4 runs after."
+  },
+  "K4": {
+   "met": true,
+   "criteria": 55,
+   "pass": 36,
+   "fail": 0,
+   "not_applicable": 19,
+   "level_A": {
+    "pass": 20,
+    "fail": 0,
+    "not_applicable": 11
+   },
+   "level_AA": {
+    "pass": 16,
+    "fail": 0,
+    "not_applicable": 8
+   },
+   "failing": [],
+   "faults_fixed": 5,
+   "walk": "wp8.13-criteria.md",
+   "fixed_at": [
+    "51363eb"
+   ],
+   "looks": "A user's own theme takes any colour typed, so a user can choose a pairing under 4.5:1; the two shipped themes are measured and a copy starts from one. It goes to the digest for the author."
+  },
+  "K11": {
+   "met": true,
+   "files": 7,
+   "tabs_wired": "every file's",
+   "separators_whole": "every file's",
+   "keys": {
+    "found": true,
+    "orientation": "vertical",
+    "moved": true,
+    "valueBefore": "50",
+    "valueAfter": "57"
+   }
+  }
+ },
+ "files": {
+  "frame": {
+   "states": 37,
+   "K1": {
+    "runs": 72,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 144,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 20,
+     "actions": 20,
+     "tab_presses_to_every_region": [
+      22,
+      23
+     ]
+    },
+    "dark": {
+     "good": 20,
+     "actions": 20,
+     "tab_presses_to_every_region": [
+      22,
+      23
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 2,
+    "tabsWired": 2,
+    "separators": 1,
+    "separatorsGood": 1
+   },
+   "after_fix": "51363eb: --state-ids settings, settings-keys, settings-modified, settings-colours, theme-shipped, theme-yours, settings-store, store-ask, help and stack-700, --only k1,k2,k3: K1 0 of 18 runs failing, K2 0 of 36, K3 20 of 20 in each theme, no page error"
+  },
+  "molecular": {
+   "states": 13,
+   "K1": {
+    "runs": 26,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 52,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      48,
+      32
+     ]
+    },
+    "dark": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      48,
+      32
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 3,
+    "tabsWired": 3,
+    "separators": 1,
+    "separatorsGood": 1
+   }
+  },
+  "meso": {
+   "states": 14,
+   "K1": {
+    "runs": 28,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 56,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      47,
+      46
+     ]
+    },
+    "dark": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      47,
+      46
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 3,
+    "tabsWired": 3,
+    "separators": 2,
+    "separatorsGood": 2
+   }
+  },
+  "continuum": {
+   "states": 11,
+   "K1": {
+    "runs": 22,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 44,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 17,
+     "actions": 17,
+     "tab_presses_to_every_region": [
+      36,
+      37
+     ]
+    },
+    "dark": {
+     "good": 17,
+     "actions": 17,
+     "tab_presses_to_every_region": [
+      36,
+      37
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 3,
+    "tabsWired": 3,
+    "separators": 1,
+    "separatorsGood": 1
+   }
+  },
+  "physics": {
+   "states": 11,
+   "K1": {
+    "runs": 22,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 44,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 20,
+     "actions": 20,
+     "tab_presses_to_every_region": [
+      34,
+      35
+     ]
+    },
+    "dark": {
+     "good": 20,
+     "actions": 20,
+     "tab_presses_to_every_region": [
+      34,
+      35
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 3,
+    "tabsWired": 3,
+    "separators": 1,
+    "separatorsGood": 1
+   }
+  },
+  "study": {
+   "states": 13,
+   "K1": {
+    "runs": 26,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 52,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      27,
+      44
+     ]
+    },
+    "dark": {
+     "good": 22,
+     "actions": 22,
+     "tab_presses_to_every_region": [
+      27,
+      44
+     ]
+    }
+   },
+   "K11": {
+    "tabs": 4,
+    "tabsWired": 4,
+    "separators": 2,
+    "separatorsGood": 2
+   }
+  },
+  "analysis": {
+   "states": 12,
+   "K1": {
+    "runs": 24,
+    "failing": 0
+   },
+   "K2": {
+    "runs": 48,
+    "failing": 0
+   },
+   "K3": {
+    "light": {
+     "good": 13,
+     "actions": 14,
+     "tab_presses_to_every_region": [
+      40,
+      41
+     ]
+    },
+    "dark": {
+     "good": 13,
+     "actions": 14,
+     "tab_presses_to_every_region": [
+      42,
+      41
+     ]
+    },
+    "after_fix": "a7215d1: --only k3,k11 four times, 14 of 14 in each theme each time"
+   },
+   "K11": {
+    "tabs": 2,
+    "tabsWired": 2,
+    "separators": 1,
+    "separatorsGood": 1
+   }
+  }
+ },
+ "faults_fixed": [
+  "K2 (1.4.11): Colours, a quiet button, was told under the pointer by its fill alone, 1.07:1 light and 1.1:1 dark; it is a plain button with the controls' edge (web/src/frame/Settings.tsx), fixed at ef08b43.",
+  "K3 (the measure, not the workbench): analysis.states.json's probe checks read the map's probes before its marks were read; open-map and probe-place now wait for them, fixed at a7215d1.",
+  "K4 (2.4.3): Duplicate this theme sent the focus to the sheet's Close; it goes to the copy's first colour, fixed at 51363eb.",
+  "K4 (2.4.3): a store question, answered or cancelled, left the focus on the settings' search, 87 presses of Tab from its button; the button that asked takes it back, fixed at 51363eb.",
+  "K4 (3.3.1): a colour box put back a colour it could not read, '#12', and said nothing; it says so under the box in an alert, the box aria-invalid, fixed at 51363eb.",
+  "K4 (4.1.3): Modified only's empty list, 'No setting is set away from its default.', was not said; it stands in a status, fixed at 51363eb.",
+  "K4 (1.4.10): at 320 x 256 the settings' and the help's sections were squeezed to 1 px beside their 250 px list; below 600 px they are one column (web/src/frame/frame.css), fixed at 51363eb."
+ ],
+ "page_errors": 0
+}
