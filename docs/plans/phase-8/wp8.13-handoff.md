@@ -1,31 +1,36 @@
-# WP8.13 hand-off, item 14 done
+# WP8.13 hand-off, item 15's digest built, describers out
 
-- **Step:** Implement. Item 14 (the records) is done and ticked; item 15 (the digest) is next and last. No package PR
-  is open yet: `finish.md` opens it at the package's end, after the digest's marks and the review.
-- **Done:**
-  - `3104968` docs: the records of today's workbench leaving (WP8.13 item 14).
-  - `2d44ae2` docs: WP8.13 item 14 ticked.
-  - This note.
-- **Measured:**
-  - `uv run just docs`: exit 0 (2,848 relative links, 0 broken; 45 user-facing files, 0 findings; the strict
-    build passed).
-  - `links.py --anchors`: 6 findings, all older than WP8.13 (README's changelog anchors, two phase-1 plans).
-  - `pytest -m records`: 3 passed. `test_error_base.py`, `test_layering.py`, `test_public_api.py`: 38 passed.
+- **Step:** Implement, item 15 (the digest, `/np-gui publish frame`, round 4). Steps 1, 3, 4 and 5 of
+  `.claude/skills/np-gui/publish.md` are done and every crop inspected by eye; steps 2 and 6 (Haiku describers and
+  crop check) are out as one `WORKER`. Steps 7 and 8 are the main session's `PUBLISH`; step 9 is not committed yet.
+- **Done:** This note only. Nothing outside the scratchpad changed; the inputs are kept in
+  `/home/user/nanopnp/.git/wp8.13/digest/` (the git common dir):
+  - `render/`: the shots and `index.json` of `render_workbench.py --kit <r> --json --only k1 --state-ids
+    layout-a,settings,settings-modified,settings-colours,theme-shipped,theme-yours,settings-store,store-ask,help
+    --shots <r>/shots` at `122d2e2`, plus four shots from `extra_shots.py` (beside it): `frame-help-about-*` (Help,
+    About) and `frame-no-tools-*` (Meso with its plugin's `index.js` aborted, as VER-102 (w)'s test does). The kit
+    shots carry no `boxes`, so every card's region is in pixels.
+  - `picks.json`: 1 feel card and 8 detail cards; `out/`: the built page (`index.html`, `digest.json`, `shots/`,
+    `cards/`).
+  - `describe/light.txt`: the ten light shots for brief 1.
+- **Measured:** K1 over the nine kit states: 16 runs, 0 failing, no page error. Extra shots: no page error.
+  `digest.py similar`: one group (`settings-colours`, `settings`). The build: 9 cards cover 10 of 20 shots.
 - **Decided:**
-  - The guide's `workbench.md` lost *Rebuilt workbench vs classic workbench*, *Classic workbench suites* and *Known
-    limitations of the classic workbench*; no link pointed at their anchors. It gained *Settings* (search, *Modified
-    only*, your own themes, *The store*) under *Workspace layout*, and each suite's section ends with its picture.
-  - The knowledge note `05-gui-and-packaging.md` keeps its NiceGUI, Quasar and `webgui` sections, framed as what the
-    removed shell measured, as it already did for PySide6: `wp7.01`'s plan links one of their anchors, and the library
-    facts still hold for those versions. Its table and the licence summary drop them as dependencies.
-  - `docs/design/workbench.md` drops the renderers table's four rows of the first shell (`webgui`, the canvas,
-    uPlot, NiceGUI's Mermaid) and the `webgui` controls table; the decision log's rows stay verbatim.
-  - The changelog note's *Fixed* bullet names the five faults the item 13 walk fixed.
+  - Round 4 of the topic `frame`, `earlier` the frame's round 1 (`docs/design/frame/round-1/shots`): three cards
+    (`modified-only`, `colours-button`; `before` of `workbench-settings-light`) compare against it.
+  - No state was added to `frame.states.json`: About and the failed plugin are shot by the scratch script, as the
+    kit cannot abort a route.
+  - A theme of your own taking any colour (K4's *looks* in `docs/design/audit/wp8.13.json`) is the `your-theme`
+    card's hint, as the author ruled it already.
+  - The earlier rounds' published URL is in no record; `url: none` unless the main session holds it.
 - **Open:** None.
-- **Next:** Begin item 15 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md`: `/np-gui publish frame`
-  (`.claude/skills/np-gui/publish.md`), its cards the plan's D1 to D3 on screen (About's licence line, *Modified
-  only*, a suite whose plugin did not load, *Colours* and *Duplicate this theme*, *The store* and its question), drawn
-  from a `render_workbench.py --kit` render of `frame.states.json`'s Settings states. Step 2's Haiku describers are
-  a `WORKER` hand-back; steps 7 and 8 are the main session's `PUBLISH`. Earlier rounds of the topic are under
-  `docs/design/frame/round-<n>/`. On this host the pytest browser tests need
-  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, and `.claude/scripts/gui` needs `npm ci`.
+- **Next:**
+  1. Read the worker's two files, `/home/user/nanopnp/.git/wp8.13/digest/describe/shots.jsonl` (brief 1) and
+     `crops.jsonl` (brief 2). Verify any `visible_defects` by eye before acting; for a crop row with `shows` other
+     than `yes`, adjust that card's `region` in `picks.json` and rebuild with `uv run python
+     .claude/scripts/gui/digest.py build /home/user/nanopnp/.git/wp8.13/digest/picks.json
+     /home/user/nanopnp/.git/wp8.13/digest/render/index.json /home/user/nanopnp/.git/wp8.13/digest/out/`.
+  2. Step 9: copy `picks.json`, `out/digest.json` and `out/shots/` to `docs/design/frame/round-4/`, commit as
+     `docs: WP8.13's digest, round 4 of the frame (WP8.13 item 15)`, rewrite this note, and hand back `PUBLISH` with
+     `folder: /home/user/nanopnp/.git/wp8.13/digest/out/`, `topic: frame`, `round: 4`, `url-file:` and `url: none`.
+  3. After the marks (`MARKS`, then `collect.md` step 2), tick item 15 and continue at `finish.md`.
