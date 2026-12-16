@@ -16,7 +16,7 @@ Report each finding with the shot id, the screen region, a severity (`blocking`,
 - **Live links:** Check for the live links required by `SPECIFICATION.md` §8.2.17 S6 wherever a screen should carry one.
 - **Scope creep and banners:** Enforce the guard against GUI scope creep (RSK-15) and the design document's rules (`docs/design/workbench.md`, §8.2.17 S7): flag any displayed number that no artefact supplies, and flag any control for a capability not verified by Tiers 1 and 2 if it lacks its "later phase" banner.
 - **Renderer licence:** Check compliance with CON-09's renderer clause.
-- **Standing review rules (`docs/design/workbench.md`, WB-80 to WB-86):** Report each violation of these rules as a separate finding:
+- **Standing review rules (`docs/design/workbench.md`, WB-80 to WB-86, WB-119 and WB-120):** Report each violation of these rules as a separate finding:
   1. **No internal identifiers (WB-80):** Do not include any requirement, ruling, or finding identifier or section number in any text a user reads (labels, notes, tooltips, refusals, problem messages, help text, or exit messages).
   2. **Plain-language messages (WB-81):** Write messages in plain words rather than Python literal syntax (no braces, brackets, or quoted keys), and state constraints as short formulas where clearer, such as *Value > 0.*
   3. **Form row layout (WB-82):** Place each form row's label, input box, unit (to the right of the box), and reset icon on one line; provide a reset button for every editable name; render small row actions as icons with a tooltip and an accessible name; and run explanatory text across the panel's width.
@@ -24,5 +24,7 @@ Report each finding with the shot id, the screen region, a severity (`blocking`,
   5. **Table truncation and typography (WB-84):** Keep long names in a table on one line truncated with an ellipsis, show the full name in a tooltip, and render all other table text in the UI font.
   6. **Plot legends and controls (WB-85):** Include a legend key in each panel for every plot with more than one series; report any interactive plot lacking zoom, pan, and reset-to-full-range controls, and any legend entry that does not hide its series when clicked, as a finding (WP8.21 built them in `views:plot`).
   7. **Section alignment and borders (WB-86):** Align each section's title with the edge of its content, and align titles over boxes with the box border; indenting a group's items one level under its heading with a guide line is permitted and is not a breach.
+  8. **Short descriptions (WB-119):** Give each setting, field or control at most one short line of description that says only what its title and its choices do not. Report a line that restates the title or the choices, chains clauses with colons, or adds a second sentence explaining the mechanism, and a note or message longer than its state needs.
+  9. **No cut values (WB-120):** Show every number box's whole value at the chosen significant figures. Report any box whose text runs past its edge in a shot.
 
 Separate confirmed findings from doubts, and state what you could not check. Never soften a finding to be agreeable.
