@@ -581,7 +581,7 @@ since no layout changes.
 - [x] 20. A sweep's members: `api/project/runs.py`, `api/project/transfer.py`, `api/project/results.py`,
   `suites/analysis.py`, `gui/web/analysis.py`, §5.3.5, VER-112 (e), REV-8.12-5 `fixed` (D19); done when
   `tests/tier1/test_project_results.py`, `tests/tier1/test_project.py` and the land's push gate pass. **Executor:** main
-- [ ] 21. `shown` reserved: `api/project/results.py`, `suites/analysis.py`, §5.3.5, VER-112 (b), REV-8.12-6 `fixed`
+- [x] 21. `shown` reserved: `api/project/results.py`, `suites/analysis.py`, §5.3.5, VER-112 (b), REV-8.12-6 `fixed`
   (D20); done when `tests/tier1/test_project_results.py` and `tests/tier1/test_gui_analysis_side.py` pass.
   **Executor:** main
 - [ ] 22. The steps named: `interface.py`, `history.py`, `suites/analysis.py`, `docs/guide/plugins.md`, WB-107,
