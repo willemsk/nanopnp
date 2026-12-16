@@ -2,7 +2,7 @@
 
 2026-12-16 · PR #884, head `d682144` · scope: the plan
 [`docs/plans/phase-8/wp8.13-todays-workbench-leaves.md`](../plans/phase-8/wp8.13-todays-workbench-leaves.md) and
-[the list](../plans/phase-8/wp8.13-what-todays-workbench-does.md), against `SPECIFICATION.md`, RUL-8.13-1, RUL-8.13-2,
+[the list](../plans/phase-8/what-todays-workbench-does.md), against `SPECIFICATION.md`, RUL-8.13-1, RUL-8.13-2,
 RUL-8.11-1, RUL-P8.3-1, RUL-p827-4 and `np-plan/wp.md` · reviewer: the main session of `/np-carry`, `code-review` at
 medium on the landed head, reporting only (RUL-p855-1); the fixes by a fresh `np-planner`, Opus 5.5 at high, the
 author's choice · status: completed, every finding fixed, no ruling changed.

@@ -9,7 +9,7 @@ description: "Records the author's rulings at WP8.13's plan, where today's workb
 Rulings by the author on 16 December 2026, at `/np-plan wp 8.13`, carried by `/np-carry`. The author chose Opus 5.5
 at `xhigh` effort for the plan, Fable's quota being spent (§8.2.56 BF9), and serial work over lanes (RUL-p722-1).
 The plan's helper listed the 52 things today's workbench does and checked each against the rebuilt workbench's code
-at `f8714cb` ([the list](../../docs/plans/phase-8/wp8.13-what-todays-workbench-does.md)): 44 present, one WP8.27's,
+at `f8714cb` ([the list](../../docs/plans/phase-8/what-todays-workbench-does.md)): 44 present, one WP8.27's,
 three small gaps the plan restores, two leaving by earlier rulings, and two features an earlier ruling of the
 author's asked for that only today's workbench offered. The helper handed back two questions on those two; the main
 session put them to the author in one call, each with its options, their consequences and a preview. The author took
