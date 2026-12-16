@@ -13,6 +13,8 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
+import yaml
+
 from nanopnp.core.errors import (
     EXIT_CASE,
     EXIT_GATE,
@@ -54,6 +56,7 @@ from nanopnp.io.artefact import (
     figure_html,
     summary_html,
 )
+from nanopnp.io.case_paths import moved_inputs
 from nanopnp.io.manifest import (
     CASE_FILENAME,
     MANIFEST_FILENAME,
@@ -63,6 +66,7 @@ from nanopnp.io.manifest import (
     build,
     merged,
 )
+from nanopnp.io.models import read_mapping
 from nanopnp.io.runs import (
     RUN_RECORD_FILENAME,
     RUN_SCHEMA,
@@ -75,6 +79,7 @@ from nanopnp.io.runs import (
 from nanopnp.io.store import Store, StoreError
 from nanopnp.physics.registry import case_model, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
+from nanopnp.pipeline.checks import check_document
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
 from nanopnp.pipeline.extension import walked as with_installed
 from nanopnp.post.export import SolutionFields, export_solution, solution_fields
@@ -516,10 +521,26 @@ def read_run(
         )
     return RecordedRun(
         directory=source,
-        document=loads_case(text, source=str(case_path)),
+        document=_moved_case(text, Path(record.directory), source, str(case_path)),
         manifest=manifest,
         record=record,
     )
+
+
+def _moved_case(text: str, recorded: Path, source: Path, name: str) -> CaseDocument:
+    # A run read where its record was not written takes each input of its project's folder, as
+    # the case names it, from the folder the run now stands in, where the file is there.
+    here = source.resolve()
+    if recorded.resolve() != here:
+        old, new = recorded.parts, here.parts
+        shared = 0
+        while shared < min(len(old), len(new)) - 1 and old[-1 - shared] == new[-1 - shared]:
+            shared += 1
+        body = yaml.safe_load(text)
+        before, after = Path(*old[: len(old) - shared]), Path(*new[: len(new) - shared])
+        if isinstance(body, dict) and moved_inputs(body, before, after):
+            return check_document(read_mapping(body, source=name), source=name)
+    return loads_case(text, source=name)
 
 
 def recorded_base(inputs: Mapping[str, Canonicalisable]) -> Path | None:

@@ -15,7 +15,8 @@ so an input regenerated at the same path, or an extension of another version or 
 new directory rather than overwriting the earlier run. The directory's `case.yaml` is the source
 case file's bytes, verbatim; for a study (§5.3.1 NOTE on `models:`) it is the one complete case the study
 resolved to, which holds no `models:` and runs as it is, and the manifest's model files and overrides
-record what it was resolved from.
+record what it was resolved from. In an export's copy, each input under the project's folder is named at its place
+in the copy, in `case.yaml` and in the case the manifest embeds alike (§5.3.5).
 
 | Field group | Contents |
 |---|---|

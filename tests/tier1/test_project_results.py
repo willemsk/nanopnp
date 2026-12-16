@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.results import RunData, differences
 from nanopnp.core.errors import UnknownNameError
+from nanopnp.io.case_paths import input_paths
+from nanopnp.io.manifest import Manifest
 from nanopnp.io.project import read_project
 from nanopnp.io.results import (
     RESULTS_FILENAME,
@@ -479,6 +483,62 @@ def test_ver112_e_a_moved_project_reads_its_runs_fields_from_its_own_store(
     r, z = np.array([0.0, 0.5, 1.0]), np.array([0.0, 1.0, -3.0])
     [bowl] = reopened.results.values("shown", "bowl", r, z)
     np.testing.assert_allclose(bowl, 2 * r + z, rtol=1e-12, atol=0.0)
+
+
+@pytest.fixture
+def copied_in(tmp_path: Path, cylindrical_pore_case: Path) -> tuple[Path, Path, Path]:
+    # A project whose mesh is copied into it, exported with its store, then moved: the copy and
+    # the moved project each stand where no run of theirs was solved, the original gone.
+    project = Project.create(tmp_path / "built")
+    study = project.import_case(Case.load(cylindrical_pore_case))
+    run = project.session().run(project.studies.case(study)).directory
+    relative = run.relative_to(project.root)
+    (run / FIELDS_FILENAME).unlink(missing_ok=True)
+    exported = project.export(tmp_path / "exported", store=True)
+    moved = Path(shutil.move(project.root, tmp_path / "moved"))
+    return moved, exported, relative
+
+
+def test_ver112_e_a_moved_projects_run_restores_its_fields_from_the_mesh_copied_into_it(
+    copied_in: tuple[Path, Path, Path],
+) -> None:
+    # The run's case names the mesh at the original's folder, which no longer exists.
+    moved, _, relative = copied_in
+    Project.open(moved).results.fields(relative)
+    assert (moved / relative / FIELDS_FILENAME).is_file()
+
+
+def test_ver112_e_an_exported_copys_run_restores_its_fields_with_the_original_gone(
+    copied_in: tuple[Path, Path, Path],
+) -> None:
+    _, exported, relative = copied_in
+    Project.open(exported).results.fields(relative)
+    assert (exported / relative / FIELDS_FILENAME).is_file()
+
+
+def test_ver112_e_an_exported_copys_case_names_the_copys_mesh(
+    copied_in: tuple[Path, Path, Path],
+) -> None:
+    # A copy whose case still named the original's mesh would read it while the original stood.
+    _, exported, relative = copied_in
+    meshes = set(
+        input_paths(yaml.safe_load((exported / relative / "case.yaml").read_text())).values()
+    )
+    assert meshes and all(Path(each).is_relative_to(exported) for each in meshes)
+
+
+def test_ver112_e_an_exported_copys_manifest_keeps_its_hash_and_embeds_the_case_beside_it(
+    copied_in: tuple[Path, Path, Path],
+) -> None:
+    # A case rewritten in one file alone is refused by the run reader; a hash moved would no
+    # longer be the record's.
+    _, exported, relative = copied_in
+    record = RunData.open(exported / relative).record
+    manifest = Manifest.from_document(
+        json.loads((exported / relative / "manifest.json").read_bytes())
+    )
+    assert manifest.hash == record.manifest
+    assert manifest.case_text == (exported / relative / "case.yaml").read_text(encoding="utf-8")
 
 
 def test_ver112_e_two_runs_differing_in_their_bias_alone_list_that_one_path(

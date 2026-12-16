@@ -173,7 +173,8 @@ class Project:
         Every input an item names is copied into the copy's ``inputs/`` at its path there, with
         the items that name a linked one rewritten. Each run's record, resolved case and manifest
         come with its results, each at its path in the report it belongs to, and the copied
-        record names the copy's files; the store comes only with ``store``. The copy is written
+        record names the copy's files, its case the copy's inputs; the store comes only with
+        ``store``. The copy is written
         beside the destination and moved into place whole, so a refused or failed export leaves
         nothing.
 
