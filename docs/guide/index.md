@@ -9,11 +9,6 @@ For the exact mathematical formulation and literature derivations, see
 drift), the guide focuses on practical usage and links back to the normative specification when
 needed.
 
-!!! note "About the workbench documentation"
-    The [workbench guide](workbench.md) documents both the rebuilt workbench currently rolling out
-    across `v0.9` (`nanopnp gui`, featuring the Physics, Continuum, Molecular, Meso, and Study
-    suites so far) and the classic six-suite workbench (`nanopnp gui --classic`).
-
 | Page | What you'll learn |
 |---|---|
 | [Concepts](concepts.md) | Cases, pipeline stages, content-hashed artefacts, the store, and provenance manifests |
@@ -30,6 +25,6 @@ needed.
 | [Stabilisation modes](stabilisation.md) | Choosing between `none`, `supg`, and `reference`, and why unstabilised is the default |
 | [The Python interface](python.md) | Working with `Case`, `Session`, results, plots, sweeps, and custom stage execution |
 | [Extensions](extensions.md) | Packaging custom physics terms, pore shapes, charge forms, and stages via entry points |
-| [Plugins](plugins.md) | Adding custom views and commands to the rebuilt browser workbench |
+| [Plugins](plugins.md) | Adding custom views and commands to the browser workbench |
 | [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks |
 | [The workbench](workbench.md) | Installing, launching, remote SSH forwarding, and using the local browser workbench |

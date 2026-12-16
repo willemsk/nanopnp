@@ -1,7 +1,7 @@
 ---
 type: Library Behaviour
 title: 5. GUI and packaging
-description: 'The GUI and packaging stack: NiceGUI with Mol*, the web viewer and the self-test; the rebuilt front end''s kit as its trial measured it; what the removed Qt shell and bundle measured.'
+description: 'The GUI and packaging stack: the workbench over FastAPI with Mol* and KaTeX, and the self-test; the rebuilt front end''s kit as its trial measured it; what the removed NiceGUI shell, its webgui viewer, the Qt shell and its bundle measured.'
 tags:
 - software
 - library-behaviour
@@ -54,15 +54,19 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 (CON-07, CON-09). Licences as the installed metadata gives them.
 
 The workbench is the package with its `gui` extra, installed by `uv` with no bundle; `nanopnp gui
---selftest` checks an installation's compiled payloads (ADR-004's packaging NOTE; RSK-13). The PySide6
-shell and its PyInstaller bundle were removed at WP5.27. The sections below on PySide6,
-`QWebEngineView` and PyInstaller record what they measured, for an installer after 1.0 (§8.1).
+--selftest` checks an installation's compiled payloads and the built front end (ADR-004's packaging NOTE; RSK-13).
+The PySide6 shell and its PyInstaller bundle were removed at WP5.27. The sections below on PySide6,
+`QWebEngineView` and PyInstaller record what they measured, for an installer after 1.0 (§8.1). The NiceGUI shell,
+its field viewer on NGSolve's `webgui` and its uPlot charts were removed at WP8.13 (RUL-P8.3-1); the sections on
+NiceGUI, Quasar and `webgui` record what they measured, and the library facts in them still hold for those
+versions.
 
 | Tool | Licence | Note |
 |---|---|---|
-| **NiceGUI**, over **FastAPI** and **uvicorn** | MIT, MIT, BSD-3-Clause | The workbench's shell (the `gui` extra) |
-| **Mol*** | MIT | The molecule viewer, a standalone bundle loaded as separate files (`src/nanopnp/gui/web/assets/molstar/NOTICE.md`) |
-| NGSolve's `webgui` renderer | LGPL-2.1-or-later | Loaded as a separate file |
+| **FastAPI** and **uvicorn** | MIT, BSD-3-Clause | The workbench's server (the `gui` extra) |
+| **Mol*** | MIT | The molecule viewer, a standalone bundle loaded as separate files (`web/vendor/molstar/NOTICE.md`) |
+| NiceGUI | MIT | The shell of Phases 5 to 7, removed at WP8.13; no longer a dependency |
+| NGSolve's `webgui` renderer | LGPL-2.1-or-later | The removed shell's field viewer, loaded as a separate file; no longer shipped (WP8.13) |
 | PySide6 | LGPL-3 OR GPL-2 OR GPL-3 | The removed Qt shell's toolkit (WP5.27); no longer a dependency |
 | PyQt6 | **GPL-3 only** | Avoided (CON-09) |
 | `PySide6.QtWebEngineWidgets.QWebEngineView` | — | Hosted NGSolve webgui in the removed shell **[verified][^wp14-plan]**, where the GL libraries are present (below) |
@@ -166,7 +170,7 @@ stands. **[verified][^wp15-plan]**, 22 September 2026.
 
 `cdn.jsdelivr.net` answers this development container's proxy with 403, but
 **`registry.npmjs.org` does not**. The tarball downloads here, and its SHA-512 matches the
-published integrity exactly. That is how it is vendored: `third_party/webgui-0.2.39.tgz`, with
+published integrity exactly. That is how it was vendored until WP8.13: `third_party/webgui-0.2.39.tgz`, with
 `webgui.js` shipped from it under `nanopnp/gui/assets/webgui/`.
 
 Loaded from there as a `file:` URL by a host document that is itself a `file:` URL in another
@@ -354,9 +358,9 @@ The import costs of the case schema and the view-models are in `09-the-clis-impo
 
 ### A NiceGUI screen is ready when Mol* has built and drawn once, and a click before then is lost **[verified][^wp502-report]** {#a-nicegui-screen-is-ready-when-mol-has-built-and-drawn-once-and-a-click-before-then-is-lost}
 
-The workbench's pages are NiceGUI over the server's FastAPI app (`nanopnp/gui/web/`). The spike behind
+The first shell's pages were NiceGUI over the server's FastAPI app until WP8.13. The spike behind
 that choice (`docs/design/spike/report.md`, measured on 4 cores with software WebGL) taught four things
-that every screen keeps:
+that its screens kept:
 
 - `ui.run_javascript` waits one second by default. A call that starts Mol* passes `timeout=60`, or the
   page's deep-link state is never applied.
@@ -367,7 +371,7 @@ that every screen keeps:
   with a GPU.
 
 Mol* is served as its unmodified standalone bundle, `molstar.js` and `molstar.css`, from separate files
-(`assets/molstar/NOTICE.md`); the server's contract is ADR-004's NOTE (the desktop wrapper), kept by
+(`web/vendor/molstar/NOTICE.md`, copied into the built front end); the server's contract is ADR-004's NOTE (the desktop wrapper), kept by
 `tests/tier1/test_gui_server.py::test_ver78_the_server_keeps_its_contract`.
 
 ### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/tier1/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}

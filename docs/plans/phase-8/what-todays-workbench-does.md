@@ -4,7 +4,8 @@
 by the author the same day (RUL-8.13-1, RUL-8.13-2); each line is present, owned by a later package, restored by
 WP8.13, kept by the author's ruling, or leaves with the shell. *Held by* names the rebuilt symbol or test holding
 each present line, and the item building the rest; WP8.13's item 1 confirmed every present line at `6844f1c`, none
-found absent, before anything was removed. The close reports it (the Phase 8 plan's criterion 3 and its *End-of-phase
+found absent, before anything was removed. Items 2 to 4 built the restored and kept lines, item 6 line 52 and item
+9 removed the shell with lines 49 and 51, so each line's *Held by* now names what holds it. The close reports it (the Phase 8 plan's criterion 3 and its *End-of-phase
 report*).** Planning, not requirements: `SPECIFICATION.md` governs.
 
 One line per thing a user does in today's workbench (`nanopnp gui --classic`, `gui/web/*_tools.py`, `gui/web/frame.py`,
@@ -27,10 +28,10 @@ WP8.13 building it, D2 and D3), or **leaves** (it goes with the shell and nothin
 | 9 | Problems, each leading to its suite and field | VER-102 (d) | present | `test_gui_frame.py::test_ver102_d_the_refused_state_lists_its_refusal_…` |
 | 10 | The layout reset; the layout kept per project | `workspace:reset-layout`; the project file's `workspace` | present | `test_gui_frame.py::test_ver102_c_splits_a_moved_tab_…`; `test_gui_frame.py::test_ver102_p_…` (`workspace:reset-layout`) |
 | 11 | Help and the glossary | `Help.tsx` (WB-72) | present | `test_gui_frame.py::test_ver102_h_each_glossary_marker_…` |
-| 12 | *About*: the version, the model in one line, "Open source under the BSD 3-Clause licence." | Help's *About* without the licence line | restored | Item 2: `Help.tsx:About`; VER-102 (w) |
+| 12 | *About*: the version, the model in one line, "Open source under the BSD 3-Clause licence." | Help's *About* without the licence line | restored | `Help.tsx:About`; `test_gui_frame.py::test_ver102_w_about_says_the_licence` |
 | 13 | A queue line's *Result* opening Analysis, and its run's convergence | WP8.10, WP8.12 | present | `test_gui_study.py::test_ver112_l_result_on_a_queue_line_…`; `test_ver108_h_…` |
 | 14 | Two tabs on one server; a tab showing another project told to reload | REV-8.04-7 (VER-102 (i)) | present | `test_gui_frame.py::test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_…` |
-| 15 | A suite not yet moved named, with `nanopnp gui --classic` to copy | `ViewArea.tsx:NotMoved`, shown where a suite has no tool loaded | restored (D1: says its plugin did not load) | Item 2: `ViewArea.tsx:NoTools`; VER-102 (w) |
+| 15 | A suite not yet moved named, with `nanopnp gui --classic` to copy | `ViewArea.tsx:NotMoved`, shown where a suite has no tool loaded | restored (D1: says its plugin did not load) | `ViewArea.tsx:NoTools`; `test_gui_frame.py::test_ver102_w_a_suite_whose_plugin_did_not_load_…` |
 
 ## Settings
 
@@ -39,9 +40,9 @@ WP8.13 building it, D2 and D3), or **leaves** (it goes with the shell and nothin
 | 16 | Sections, search, whose value (the user's or the project's), a reset per setting | `Settings.tsx`, `ScopeChoice` | present | `Settings.tsx:ScopeChoice`; `test_gui_frame.py::test_ver102_e_a_theme_chosen_…`; `test_gui_settings.py` |
 | 17 | Theme (system, light, dark), density, spacing, motion, charge colours, 3D background | The same settings, read by `main.tsx` and the suites | present | `gui/web/settings.py:SETTINGS`; `main.tsx:applySettings`; `test_gui_molecular.py::test_ver106_l_…` |
 | 18 | Shortcuts rebound, unbound and reset; a chord the browser keeps refused | `KeyList` (VER-102 (f)) | present | `Settings.tsx:KeyList`; `test_gui_frame.py::test_ver102_f_a_rebound_chord_…` |
-| 19 | *Modified only*: the settings filtered to those set away from their defaults | None | restored (FR-34) | Item 2: `Settings.tsx`'s *Modified only*; VER-102 (w) |
-| 20 | A theme of the user's own: a shipped theme duplicated, each colour edited, saved per user (§8.2.33 AI1) | None: a user's theme name follows the system | kept (RUL-8.13-1) | Item 3: `gui/web/theme.py`, `FrameSide`'s `theme`; VER-102 (x) |
-| 21 | *The store*: its size and what the project keeps, *Remove the unused results…* and *Remove every result…* (§8.2.38 AN5) | None: the size cap alone | kept (RUL-8.13-2) | Item 4: `FrameSide`'s `store`, `store-clean`; VER-102 (y) |
+| 19 | *Modified only*: the settings filtered to those set away from their defaults | None | restored (FR-34) | `Settings.tsx`'s *Modified only*; `test_gui_frame.py::test_ver102_w_modified_only_…` |
+| 20 | A theme of the user's own: a shipped theme duplicated, each colour edited, saved per user (§8.2.33 AI1) | None: a user's theme name follows the system | kept (RUL-8.13-1) | `gui/web/theme.py`, `FrameSide`'s `theme`; `test_gui_frame.py::test_ver102_x_a_duplicated_themes_colour_…`, `test_gui_frame_side.py::test_ver102_x_…` |
+| 21 | *The store*: its size and what the project keeps, *Remove the unused results…* and *Remove every result…* (§8.2.38 AN5) | None: the size cap alone | kept (RUL-8.13-2) | `FrameSide`'s `store`, `store-clean`; `test_gui_frame.py::test_ver102_y_the_stores_clean_ups_…`, `test_gui_frame_side.py::test_ver102_y_…` |
 
 ## Molecular, Meso, Continuum, Physics
 
@@ -79,12 +80,12 @@ WP8.13 building it, D2 and D3), or **leaves** (it goes with the shell and nothin
 | 46 | The run's quantities, and the I–V with the run's conductance | *Quantities*; a `global` plot group | present | `test_gui_analysis.py::test_ver112_k_quantities_…`, `test_ver112_l_a_point_clicked_against_the_bias_…` |
 | 47 | Comparison: difference, side by side, mirrored, mesh; one colour range; the cut's two series | A comparison entry and its map group (WB-63) | present | `test_gui_analysis.py::test_ver112_j_the_comparison_draws_mirrored_…` |
 | 48 | *Solve again* where a run's solution left the store; Study's *Runs* where there is no run | WP8.12 (WP8.12's D12) | present | `gui/workbench/suites/analysis.py:AnalysisSide._solve_again` |
-| 49 | A comparison made and changed as a file of its own (`Project.runs.new_comparison`, `set_comparison`) | An entry of `results.yaml` | leaves (RUL-8.11-1) | Item 9 (RUL-8.11-1) |
+| 49 | A comparison made and changed as a file of its own (`Project.runs.new_comparison`, `set_comparison`) | An entry of `results.yaml` | leaves (RUL-8.11-1) | Gone at item 9; `states.py:legacy_comparison` writes one for VER-109's move |
 | 50 | Plots: logarithmic and square-root axes, typed ranges, legend, readout, *Reset axes* | The plot view, *Fit* and a double click (WB-57, WB-85) | present | `test_gui_views_others.py::test_ver103_f_a_square_root_axis_…`, `test_ver103_u_…` |
 
 ## The command line
 
 | # | Today's workbench | Rebuilt | Line | Held by |
 |---|---|---|---|---|
-| 51 | `nanopnp gui --classic`, which needs no built front end | `nanopnp gui`, which a release's wheel carries built | leaves (RUL-P8.3-1, RUL-P8.3-3) | Item 9 (RUL-P8.3-1) |
-| 52 | `nanopnp gui --selftest` asking a server child for the field renderer | The same, for the rebuilt workbench's renderers (D6) | present | Item 6: `selftest.py:_exercise_workbench`; `test_gui_selftest.py` |
+| 51 | `nanopnp gui --classic`, which needs no built front end | `nanopnp gui`, which a release's wheel carries built | leaves (RUL-P8.3-1, RUL-P8.3-3) | Gone at item 9; `--classic` refused by the parser |
+| 52 | `nanopnp gui --selftest` asking a server child for the field renderer | The same, for the rebuilt workbench's renderers (D6) | present | `selftest.py:_exercise_workbench`; `test_gui_selftest.py::test_ver43_…` |

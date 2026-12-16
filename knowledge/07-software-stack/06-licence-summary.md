@@ -34,9 +34,8 @@ each dependency's role and licence.
 | MDAnalysis | LGPLv3+ | CON-09 | |
 | GridDataFormats | LGPL-3.0-or-later | CON-09 | |
 | PROPKA | LGPL v2.1 | CON-09 | Run by PDB2PQR |
-| `webgui` (NGSolve's renderer) | LGPL-2.1-or-later | CON-09 | Loaded as a separate file (`05-gui-and-packaging.md`) |
 | gemmi | MPL-2.0 | CON-09 | File-level copyleft, used unmodified as a separate package (CON-09, amended 25 September 2026) |
-| NiceGUI, FastAPI, pydantic, PyYAML, meshio | MIT | CON-09 NOTE | The front end's dependencies are permissive |
+| FastAPI, pydantic, PyYAML, meshio | MIT | CON-09 NOTE | The server's dependencies are permissive; NGSolve's `webgui` and NiceGUI left the package at WP8.13 (`05-gui-and-packaging.md`) |
 | uvicorn, h5py, Shapely, SciPy, PDB2PQR | BSD | | |
 | apbs-binary | Apache-2.0 | | The `apbs` group, for VAL-06 |
 | **Gmsh** | GPLv2+ | CON-10 | Optional mesher backend only |

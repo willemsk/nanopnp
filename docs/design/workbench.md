@@ -86,10 +86,9 @@ sub-menus; controls are guarded against accidental changes using mechanisms appr
 value modified from its default carries its indicator.
 
 **The frame is built from components that exist** (WB-33): custom widgets are written only where no existing component
-fits. Today's shell uses NiceGUI over Quasar for its application layout, drawers, tree, dense table, searchable select,
-icon font and sub-pages, passing design tokens into Quasar's colour variables. The rebuilt frame uses React Aria
-Components for trees, tables, fields, selects and dialogs, and Lumino's dock for splits and tabs, styled by the same
-tokens (RUL-P8.2-10).
+fits. The frame uses React Aria Components for trees, tables, fields, selects and dialogs, and Lumino's dock for
+splits and tabs, styled by the design's tokens (RUL-P8.2-10). The NiceGUI shell over Quasar of Phases 5 to 7 left at
+WP8.13 (RUL-P8.3-1).
 
 **The settings** form a single declared registry (WB-37): each setting defines its section, scope (user-level, or
 project-level overriding the user setting where permitted), default, description, search keywords and applicability; the
@@ -185,7 +184,7 @@ Each tool pairs its settings pane with its live view (S6). Mockup screens named 
 | Study | Study setup | Model selectors, exposed values first followed by *More values* (WB-35), overrides, outputs and *Run study* | Form or study dependency graph (RE1). In the rebuilt workbench, *Study* is a custom workbench-drawn graph where every box is a button (WB-99); each value row has one input with its field label first (WB-76, WB-77)—or a self-contained label for eleven settings (WB-101)—and new variables accept a unit in an input box (WB-100) | `st-form`, `st-graph` |
 | Study | Sweep | Sweep axes (each targeting a value, variable or model, showing affected rebuild stages) and mode (*Every combination* or *Stepped list*; WB-46) | *Points* table listing each sweep point's parameter values, warm-start order and state (WB-46). In the rebuilt workbench, removing an axis asks for confirmation first (WP8.10) | `st-sweep` |
 | Study | Runs | *Run study*, recorded runs, selected run's rung table, *Cancel* and log | Selected run's convergence plot across the view (updating live while running), opened directly from queue entries (RE2; WB-45). In the rebuilt workbench, three areas: *Convergence*, *Rungs* underneath it, and *Runs* spanning full height on the right listing each run once (WB-98) | `st-runs` |
-| Analysis | Results | The results tree (WB-54)—*Data* (run, sweep runs, two-run comparison, revolution), *Definitions* (WB-58), *Probes and cuts*, *Quantities* (WB-59) and *Plot groups*—with the selected node's settings stacked in one column beneath it (WB-55); new trees auto-populate from run outputs (WB-62) | Active plot group (or two side by side; WB-55), rendered by vtk.js for 2D/3D and Plotly for 1D (WB-57): 2D groups layer surface, contours, arrows, outline and *Show mesh* (defaulting to *Mirrored* for comparisons alongside *Side by side* and *Difference*; WB-63); 1D groups draw cut lines, point graphs or global plots; 3D groups show revolutions (WB-56). Until Phase 8's results tree lands (WP5.22 rescheduled before §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7), WP5.21's results explorer and Comparison serve this role | `a-explorer`, `a-compare-side`, `a-compare-diff`; tree boards in `concepts/tree/` |
+| Analysis | Results | The results tree (WB-54)—*Data* (run, sweep runs, two-run comparison, revolution), *Definitions* (WB-58), *Probes and cuts*, *Quantities* (WB-59) and *Plot groups*—with the selected node's settings stacked in one column beneath it (WB-55); new trees auto-populate from run outputs (WB-62) | Active plot group (or two side by side; WB-55), rendered by vtk.js for 2D/3D and Plotly for 1D (WB-57): 2D groups layer surface, contours, arrows, outline and *Show mesh* (defaulting to *Mirrored* for comparisons alongside *Side by side* and *Difference*; WB-63); 1D groups draw cut lines, point graphs or global plots; 3D groups show revolutions (WB-56). WP5.21's results explorer and Comparison, which served this role until WP8.12, left at WP8.13 | `a-explorer`, `a-compare-side`, `a-compare-diff`; tree boards in `concepts/tree/` |
 
 Every Physics tool previews its model inside a study chosen via *Shown in* on the pane: that study executes with the
 selected physics model replacing its own and ignoring any study overrides on that model's keys (which remain flagged
@@ -260,8 +259,8 @@ without a redesign. v0.6 has no authentication and no multi-user support. The fr
 package so end users require no front-end build step (CON-07; S8). QR-10's usability evaluation covers installation.
 The PyInstaller bundle and packaging probe are retired alongside Qt. Starting with Phase 8's rebuild, the install
 command installs a release wheel into which CI compiles the front end, while the git repository holds only its sources
-(RUL-P8.3-3); `nanopnp gui` opens the rebuilt workbench once its frame merges, while `nanopnp gui --classic` keeps
-today's shell available until removal (RUL-P8.3-1).
+(RUL-P8.3-3); `nanopnp gui` opens the rebuilt workbench, the only one since WP8.13 removed the first shell and
+`--classic` (RUL-P8.3-1).
 
 ## The guided route
 
@@ -312,9 +311,9 @@ from `plot/data.py` (`density_section`, `contour_polygon_m`, `mesh_of`, `protona
 (`density_section`, `reduced_image` and `ImageModel` in `gui/geometry.py`) alongside Qt. This resolves Phase 5's open
 decision 4. Every displayed number comes from its stage artefact with floats decoded identically to the CLI (REV-134),
 and figures not supplied by an artefact are never shown. Meshes and fields render through unmodified third-party
-renderers shipped as separate files (CON-09). The v0.6 front end runs on NiceGUI over FastAPI (ADR-004's NOTE on the
-v0.6 front end; §8.2.30 AF4) until Phase 8 rebuilds it on the project's own thin plugin-based platform in v0.9 (ADR-004's
-NOTE on the rebuilt front end; RUL-P8.2-10).
+renderers shipped as separate files (CON-09). The front end runs on the project's own thin plugin-based platform over
+FastAPI (ADR-004's NOTE on the rebuilt front end; RUL-P8.2-10); the NiceGUI front end of v0.6 to v0.8 (§8.2.30 AF4)
+left at WP8.13 (RUL-P8.3-1).
 
 ### The renderers
 
@@ -323,13 +322,9 @@ libraries.
 
 | Picture | Renderer | Where it is | Licence |
 |---|---|---|---|
-| The molecule in 3D | Mol* standalone bundle (`molstar.js`, `molstar.css`), version 5.13.1 as measured in WP8.01's trial. In the rebuilt workbench, the `views` plugin's `views:molecule` loads the same unmodified files from its build folder to render a MolViewSpec document (WP8.05) | `src/nanopnp/gui/web/assets/molstar/` | MIT (CON-09) |
+| The molecule in 3D | Mol* standalone bundle (`molstar.js`, `molstar.css`), version 5.13.1 as measured in WP8.01's trial. The `views` plugin's `views:molecule` loads the unmodified files from its build folder to render a MolViewSpec document (WP8.05) | `web/vendor/molstar/`, copied into the built front end | MIT (CON-09) |
 | Plots and (r, z) views, from WP8.05, Phase 8's shared views (the results tree's views until RUL-P8.3-4; WP5.22 before §8.2.47 AW1) | vtk.js (`@kitware/vtk.js` 38.2.13, BSD-3-Clause) over WebGL, pinned in `web/package.json` by WP8.05 inside `views:map` for all (r, z) views (maps, meshes, drawings, mesh overlays and revolved fields) and 3D views; Plotly (`plotly.js-dist-min` 4.3.1), likewise pinned with native toolbar and hover labels disabled inside `views:plot`, for all y-versus-x plots paired with value tables (WB-57; RUL-8.02-3). Plugins lazy-load each chunk on first mount, and the licence guard inspects bundled packages. Axes, tick marks and outlined colour bars render in workbench HTML over the canvas (WB-26). Prior to 6 December 2026, this row assigned Plotly to (r, z) views as well, but WP8.01's trial found Plotly zoom failing C2 and `mesh3d` failing K4, leading WP8.02 to choose vtk.js (RUL-P8.2-12 spent) | Prebuilt in the wheel, served from the server's origin | MIT (CON-09) |
-| Fields on the mesh, until that package | npm `webgui` 0.2.39, served at `/vendor/webgui`, fetching scenes from `/api/analysis/scene` (WP5.21) | `src/nanopnp/gui/assets/webgui/` | LGPL-2.1-or-later, with three.js (MIT) and dat.gui (Apache-2.0) (CON-09) |
-| Maps and the mesh in (r, z), until that package | HTML canvas rendered from `plot/data.py` arrays, including Continuum's mesh (WP5.17), using the workbench's five colour maps or any Matplotlib map (`gui/geometry.py:lookup_table`, AU2) | `src/nanopnp/gui/web/` | BSD-3-Clause |
-| Plots, until that package | uPlot 1.6.32 (`uPlot.iife.min.js`, `uPlot.min.css`), served at `/vendor/uplot`; `gui/web/chart.py` charts drawn by `assets/chart.js` for Electrolyte's two plots, Runs' convergence, I–V curves and cuts (AU1; library revisited with REV-268's tree) | `src/nanopnp/gui/web/assets/uplot/` | MIT (CON-09) |
-| The study as a graph | Mermaid as bundled by NiceGUI for `ui.mermaid` (WP5.19) | NiceGUI's `nicegui/elements/mermaid/dist`, served from the server's origin | MIT |
-| Equations and conditions | KaTeX 0.19.1 (`katex.min.js`, `katex.min.css` and fonts) rendering LaTeX from `physics/terms.py` (WP5.18); in the rebuilt workbench, `views:equations` loads the same unmodified files and outputs HTML with MathML (WP8.05) | `src/nanopnp/gui/web/assets/katex/` | MIT (CON-09) |
+| Equations and conditions | KaTeX 0.19.1 (`katex.min.js`, `katex.min.css` and fonts) rendering LaTeX from `physics/terms.py` (WP5.18); `views:equations` loads the unmodified files and outputs HTML with MathML (WP8.05) | `web/vendor/katex/`, copied into the built front end | MIT (CON-09) |
 
 WP8.01's trial measured the rebuilt front end on 5 December 2026 ([the report](trial/report.md), *Versions measured*) in
 Chromium 158: React 19.3.1, React Aria Components 1.23.0 (Apache-2.0), `@lumino/widgets` 2.11.0 and `@lumino/commands`
@@ -337,22 +332,12 @@ Chromium 158: React 19.3.1, React Aria Components 1.23.0 (Apache-2.0), `@lumino/
 (BSD-3-Clause). Each shipping package re-pins its dependencies: WP8.05 pinned vtk.js at 38.2.13 and kept
 `plotly.js-dist-min` at 4.3.1.
 
-Until that package lands (WB-57), the results explorer requires four controls on its field view: zoom, per-quantity
-colour scales, mesh toggle and a framed opening view (from the author's Qt shell verdicts). Inspection of the shipped
-`webgui.js` shows that `webgui` supports two fully and two partially:
-
-| Control | Served by `webgui` | How |
-|---|---|---|
-| Zoom | Yes | Mouse wheel and drag via the scene's orbit controls |
-| The mesh on or off | Yes | The *Objects* folder provides checkboxes for *Surface*, *Wireframe* and *Edges* |
-| A colour scale for each quantity | In part | One colour map per scene (*Colormap* controls minimum, maximum and autoscale); because each scene holds one quantity, per-quantity scales require one scene each, with `gui/render.py` writing the range into the scene |
-| A framed opening view | Through its settings | No interactive control re-frames the scene, but `gui_settings.camera` sets the initial camera from the close-up bounds before loading (WP5.21) |
-
 The 200 ms latency target (WB-23) has not been met end-to-end across all renderers. Without a GPU, Mol* alone takes
 roughly 800 ms to repaint a selection while the front end's own overhead is 14 to 26 ms (`docs/design/spike/report.md`).
-WP5.19's `.claude/scripts/gui/redraw.cjs` benchmarks a selection pick on the charge map: headless on 2WCD, marker
-painting took 297 ms median and 380 ms p95 (167 / 243 ms on the server), and Mol*'s second frame took 745 / 827 ms.
-GPU measurements and front-end optimisations are deferred to a performance package (§8.2.42 AR7; REV-258).
+WP5.19's `redraw.cjs` timed a selection pick on the first shell's charge map: headless on 2WCD, marker painting took
+297 ms median and 380 ms p95 (167 / 243 ms on the server), and Mol*'s second frame took 745 / 827 ms; WP8.15 times the
+rebuilt charge map. GPU measurements and front-end optimisations are deferred to a performance package (§8.2.42 AR7;
+REV-258).
 
 ## Decision log
 

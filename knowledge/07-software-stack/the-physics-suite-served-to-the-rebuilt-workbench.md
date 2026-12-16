@@ -31,8 +31,9 @@ plan's D1).[^plan] [verified]
 
 ### The served form
 
-- **One logic, two shells.** What today's pane decided without NiceGUI moved to `gui/web/physics.py`, which both
-  `nanopnp gui --classic` and the served side call; the labels moved to `gui/web/fields.py`.[^plan] [verified]
+- **One logic, one place.** What the first shell's pane decided without NiceGUI moved to `gui/web/physics.py`,
+  which the served side calls, and the labels to `gui/web/fields.py`; the first shell itself left at WP8.13.[^plan]
+  [verified]
 - **What is shown is the server's.** *Shown in*, the picked boundary and *Show mesh* are kept by project and model
   in the server's memory: every tab shares them, and a restart forgets them (D6).[^plan] [verified]
 - **One resolution per read.** Each read resolves the shown case once and keys the walk once; before, a build of

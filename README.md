@@ -84,8 +84,7 @@ latest release wheel from [GitHub Releases](https://github.com/willemsk/nanopnp/
 uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.8.0/nanopnp-0.8.0-py3-none-any.whl"
 ```
 
-To install from source (including the rebuilt workbench currently under development for `v0.9`),
-clone the full git history—do not use `--depth 1`, as the package version is derived from git
+To install from source, clone the full git history—do not use `--depth 1`, as the package version is derived from git
 tags—and sync with `uv`:
 
 ```bash
@@ -95,8 +94,9 @@ uv sync --all-extras
 uv run just web
 ```
 
-`uv run just web` builds the workbench front end and requires [Node.js](https://nodejs.org) 22.12
-or later; without it, you can still run the classic workbench with `nanopnp gui --classic`.
+`uv run just web` builds the workbench's front end and requires [Node.js](https://nodejs.org) 22.12
+or later. Without it, the solver and the command line work as usual, but `nanopnp gui` stops with a
+message saying that the front end is not built.
 
 The default installation provides the solver core. Optional extras add workflow capabilities:
 

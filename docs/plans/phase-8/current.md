@@ -1,27 +1,24 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.12 and WP8.20 to
-WP8.22 delivered; the audit folded in on 13 December; WP8.13 planned on 16 December, its plan reviewed and fixed, its PR open
-for your merge.**
+WP8.22 delivered; the audit folded in on 13 December; WP8.13 planned and merged on 16 December, its build at the
+digest.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The plan that removes today's workbench is written, with your two answers in it. The new workbench
-becomes the only one: today's screens, the classic flag and the old toolkit go once a checked list shows that each of
-the 52 things today's workbench does is in the new one, waits for a later step, or leaves by your ruling. Three small
-gaps are filled first, and Settings gains colour themes of your own and the store's size with its two clean-up
-buttons, as you ruled.
+**What changes.** Today's workbench is gone: `nanopnp gui` opens the new workbench, the only one, and the classic flag
+is refused. Every one of the 52 things the old workbench did is in the new one, waits for a later step, or left by
+your ruling. Settings now holds colour themes of your own and the store's size with its two clean-up buttons, as you
+ruled; the guide has lost its classic chapter and shows the new workbench in six pictures.
 
-**Cost.** Three to four sessions, 10 to 16 agent hours, and two touches after this plan's merge: the digest of the new
-Settings, then the package's merge. The installed package shrinks by about 7 MB.
+**Cost.** One touch left before the package's merge: the digest of the new Settings, for your marks.
 
-**What could go wrong.** A feature nobody listed could go with the old screens: the build checks each line again
-before anything is removed and brings one found missing to you. An install from the source without Node has no
-workbench any more; a release carries it built.
+**What could go wrong.** A theme you make is not checked for contrast, as you ruled, so the digest shows the shipped
+themes only. An install from the source without Node has no workbench; a release carries it built.
 
-**Your call.** Merge the plan to approve it once its review's fixes have landed, or name a decision to change. *Recommendation:* merge; both choices are ruled.
+**Your call.** None yet: the digest comes next, then the package's PR for your merge.
 
 ## Position
 
@@ -38,10 +35,9 @@ workbench any more; a release carries it built.
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **WP8.13, planned:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
+- **WP8.13, building:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
   [the list of what today's workbench does](what-todays-workbench-does.md) and
-  [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md) (your own themes and
-  the store kept, built here); the Phase 8 plan's entry widened with them; its review's nine findings fixed
-  ([the review](../../code_reviews/wp8.13.md)).
-- **Next:** `/np-implement wp 8.13` once the plan has merged.
-- **Waiting on the author:** the merge of WP8.13's plan.
+  [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md); items 1 to 14 built,
+  the measures in [its audit](../../design/audit/wp8.13.json), the shell removed and the records written.
+- **Next:** item 15, the digest (`/np-gui publish frame`), then the package's review and PR.
+- **Waiting on the author:** nothing until the digest is published.

@@ -1,6 +1,6 @@
 # WP8.13 — Today's workbench leaves
 
-**Status: planned, not started.** Drafted at `f8714cb` on 16 December 2026 and finished at `d713a22` by Opus 5.5 at
+**Status: planned; items 1 to 14 built.** Drafted at `f8714cb` on 16 December 2026 and finished at `d713a22` by Opus 5.5 at
 `xhigh`, its review fixed at `d682144` by Opus 5.5 at high, both the author's choice. Lanes: serial (D8). Inherits the
 Phase 8 plan's WP8.13 entry, [WP8.04's `--classic`](wp8.04-the-frame.md), [WP8.11's
 comparisons](wp8.11-the-results-file.md) and [WP8.12's tree of results](wp8.12-the-tree-of-results.md).

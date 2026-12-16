@@ -26,7 +26,7 @@ generated:
 
 Meso is the fourth suite in the rebuilt workbench, served as Molecular is
 ([The Molecular suite in the rebuilt workbench](the-molecular-suite-in-the-rebuilt-workbench.md)): its three tools'
-forms are plain data from `suites/meso.py`, which calls the logic the classic pane calls, `gui/web/meso.py`, a
+forms are plain data from `suites/meso.py`, which calls the logic the first shell's pane called, `gui/web/meso.py`, a
 `MesoLook` its input; the server keeps the look, the point, the pick and a held edit by project and model.[^plan]
 [verified]
 
