@@ -1,32 +1,35 @@
-# WP8.13 hand-off, implement to the first checkpoint
+# WP8.13 hand-off, implement to the second checkpoint
 
-- **Step:** Implement. Items 1 to 4 are built and ticked, and the first compaction checkpoint (item 5) is ticked; the
-  next item is 6. No package PR is open yet: `finish.md` opens it at the package's end.
-- **Done:** `385995e` the list's *Held by* column (item 1), `f8689e5` its tick; `1d3bcd2` About's licence line,
-  *Modified only* and the banner of a suite whose plugin did not load (item 2), `1a1917d`; `4d10fef` colour themes of
-  your own in the rebuilt Settings (item 3), `c32f809`; `fb00373` the store's size and its two clean-ups (item 4),
-  `a772b30`; this note with the checkpoint's tick.
-- **Measured:** `test_gui_frame.py` with `test_gui_frame_side.py`, `test_error_base.py` and `test_public_api.py`: 103
-  passed in 105 s (`-n 4 --dist load`, `NANOPNP_REQUIRE_BROWSER=1`); `test_layering.py` 29 passed. One earlier run of
-  `test_gui_frame.py` under `-n 4` failed `test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions` (tone `ok`
-  for `error`); it passed alone and in the full rerun, and touches nothing this step changed.
+- **Step:** Implement. Items 1 to 7 are built and ticked, and the second compaction checkpoint (item 8) is ticked; the
+  next item is 9. No package PR is open yet: `finish.md` opens it at the package's end.
+- **Done:** `255183f` the self-test serves the built workbench, the server tests on their own (item 6), `25841c3` its
+  tick; `020df71` every tool row of every state draws (item 7), `1b770a1` its tick; this note with the checkpoint's
+  tick.
+- **Measured:** Item 6: `test_gui_frame.py`, `test_gui_workbench.py`, `test_gui_plugins.py`, `test_gui_server.py`,
+  `test_gui_selftest.py`, `test_cli.py`, `test_gui_detach.py`, `test_error_base.py`, `test_layering.py` and
+  `test_public_api.py`: 173 passed in 121 s (`-n 4 --dist load`, `NANOPNP_REQUIRE_BROWSER=1`). Item 7: the three
+  `test_gui_states_*.py`, 24 tests, passed in 45 s (`-n 4 --dist load`); the slowest, `charged-tube`'s Molecular, 13 s.
+  `uncharged` walks 6, 3, 3, 5 and 4 tool rows in Molecular, Meso, Continuum, Physics and Study.
 - **Decided:**
-  - Item 3 kept `theme.py`'s `dark`, `appearance`, `script_json`, `_VIEWER` and `_MOTION`, because today's shell,
-    which item 9 removes, still calls them; item 9 deletes them with `frame.py` and `settings_page.py`. `assets.py`
-    re-exports `theme.TOKENS` until then, and the wheel's force-include already targets `nanopnp/gui/web/tokens.css`.
-  - `theme.save`'s refusals are now plain words (no `!r`); `COLOUR_TITLES` titles `info` as "Information", so every
-    one of the 19 `#rrggbb` tokens has a title.
-  - Item 4's clean-ups set `store.set({dialog: "confirm", asking: {…, always: true}})` directly rather than through
-    `app:ask`, which honours the confirmations setting; D3 asks whatever it says. Confirming or cancelling reopens
-    Settings. `frame:store` joined `TOPICS` and the topics a project switch names.
-  - `size_text`'s VER-88 row is `gui/web/numbers.py:size_text`; `settings_page.py` imports it from there until item 9.
-  - VER-102 gained (w), (x) and (y) in `specification/07-verification/02-tier-1.md`.
-  - This host's Playwright lacks its pinned browser: run browser tests with
-    `NANOPNP_CHROMIUM=$(ls -d /opt/pw-browsers/chromium_headless_shell-1243/*/chrome-headless-shell)`.
-    `render_workbench.py --only boards` timed out here at 280 s on the `charged-tube` states' `@reset` (waiting for
-    `.np-Row[data-item="continuum/charged-tube"]`); item 13's `RUN` should check that the step still finds its row.
+  - `selftest.PAYLOADS` names `workbench` for `ngsolve.webgui`; `WORKBENCH_FILES` lists `plugins/views/index.js` and
+    `plugins/views/molstar/molstar.js`. A child that prints no ready line still fails naming `nanopnp.gui.web.server`.
+    `test_gui_selftest.py:MODULES` is `PAYLOADS` without `workbench`, the payloads its import checks walk.
+  - `require_front_end` moved into `tests/tier1/gui_server.py`; `test_gui_workbench.py` no longer defines it.
+  - `test_con09_the_vendored_libraries_are_unmodified` moved now into `test_gui_server.py`, still over
+    `gui/web/assets/{molstar,katex,uplot}`; item 10 points it at `web/vendor/` and drops `uplot`.
+  - Item 6 also amended ADR-004's packaging NOTE (the self-test's sentence), §7.6's CI paragraph
+    (`06-continuous-integration.md`: each Tier 1 leg builds first) and VER-44 (its self-test clause dropped), and
+    followed in `THIRD-PARTY-LICENSES.md`, the guide's self-test line, `--selftest`'s help and `frames.cjs`'s comment.
+  - The walk, `tests/tier1/gui_states.py`, waits after each form until the open views stay the same for 500 ms, each
+    drawn; a project state's suite must list a tool row.
+  - For item 9: deleting `test_gui_screens.py` leaves three records naming it, to be repointed in that commit:
+    `knowledge/07-software-stack/05-gui-and-packaging.md`'s `[tested: …test_ver78_a_rebound_shortcut…]` (VER-102
+    (f)'s test holds the claim), `knowledge/07-software-stack/where-the-per-push-suites-time-goes.md`, and
+    `.claude/skills/np-implement/wp.md`'s timing sentence. Until item 9, `test_gui_screens.py` still runs `--classic`
+    under VER-78's old letters.
+  - Browser tests here: `NANOPNP_CHROMIUM=$(ls -d /opt/pw-browsers/chromium_headless_shell-1243/*/chrome-headless-shell)`.
 - **Open:** None.
-- **Next:** The main session lands these commits with `just land <log> --lease 5e36479`. A fresh helper resumes at
-  item 6: read the plan's *Implementation details* for item 6, then `src/nanopnp/gui/web/selftest.py`
-  (`_exercise_renderer`, `PAYLOADS`), and start with `tests/tier1/gui_server.py` taken from `test_gui_screens.py`'s
-  server helpers. Run `uv run just web` before the browser tests.
+- **Next:** The main session lands these commits with `just land <log>`. A fresh helper resumes at item 9: read the
+  plan's *Implementation details* for item 9 and its D4 and D5 grounding, run `uv run just web`, then start by deleting
+  `gui/web/`'s eleven NiceGUI modules with `shell.py`, `commands.py` and `assets.py`, and follow the imports
+  `uv run mypy src/` reports.
