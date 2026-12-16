@@ -418,7 +418,8 @@ the guide over items 13 to 16 too; the digest published.
 > labels, pale dark contours), with *Cut values*' "-1.024e-16" seen at this render. The digest is round 2 of
 > `analysis` ([its record](../../design/analysis/round-2/picks.json)): three feel and ten detail cards over the kit's
 > twelve states at `7b8460e` (K1 0 of 24 failing, no page error), four beside today's Analysis; it links no page to
-> try, since the round-1 page's 13 MB of views could not be published.
+> try, since the round-1 page's 13 MB of views could not be published. Published on 16 December 2026 as round 2 at
+> round 1's URL, `https://claude.ai/artifact/8PhPdqGhBwjky4r5cV983r`, with its `verdicts` collection.
 
 ### Work items
 
@@ -465,7 +466,7 @@ the guide over items 13 to 16 too; the digest published.
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_analysis.py` and
   `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
 - [x] 17. Compaction checkpoint. **Executor:** main
-- [ ] 18. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
+- [x] 18. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
   Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
 - [ ] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
   has its verdict. **Executor:** main

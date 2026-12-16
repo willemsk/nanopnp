@@ -1,32 +1,33 @@
-# WP8.12 hand-off, item 18's records and digest built
+# WP8.12 hand-off, item 18 ticked and the PR written
 
-- **Step:** Implement, item 18 (the records). The records are committed and the round-2 digest is built and
-  committed; it is handed back as `PUBLISH`. Item 18 stays unticked until the land passes and the digest is
-  published. Opus 5.5 at high.
+- **Step:** Implement, item 18 done; the PR's title and body are written for the main session to open the PR after
+  this land, and the build's review is handed back as `REVIEW`. Item 19 (the verdicts) is unticked: the author has
+  not marked the round-2 digest and asked that the review and the PR not wait for the marks. Opus 5.5 at high.
 - **Done:**
-  - `7b8460e` docs: WP8.12's records, the changelog, the guide, the review items and the ledger (WP8.12 item 18).
-  - `dd3d732` docs: the digest of Analysis as built, round 2 (WP8.12 item 18).
+  - `a0f8524` docs: the round-2 digest's URL in WP8.12 item 18's Outcome.
+  - `a269011` docs: tick WP8.12 item 18.
   - this note's commit.
-- **Measured:** K1 over `analysis.states.json`'s 12 states, light and dark: 24 runs, 0 failing, no page error, in
-  99 s. The digest: 13 cards (3 feel, 10 detail, 4 with today's Analysis beside), 12 of 24 shots covered, the
-  dark 12 unjudged; its folder is 2.9 MB. `uv run just docs` and `uv run pytest -m records` (3) pass.
+  - Written, not committed: `/home/user/nanopnp/.git/np-pr-title` and `/home/user/nanopnp/.git/np-pr.md`.
+- **Measured:** The PR's In brief is 273 words. The branch is 97 commits over `origin/main` at `1b7160f`; 134 files
+  changed. Nothing else measured in this step.
 - **Decided:**
-  - The digest links no try page: the round-1 page's views plugin was 10.6 MB (Mol* 5.1 MB, a 4.5 MB chunk), so
-    leaving out Mol* alone would still not publish. Each behaviour is a detail card of its resulting state.
-  - The before render is today's Analysis on the classic `solved` state, shot at 1440 × 900 by a scratch script
-    over `render_shell.py`'s `start`, `entry` and `COMPARE_VIEWS` (`/home/user/nanopnp/.git/wp8.12/classic/`);
-    the classic comparison maps did not draw within 4 s, so only the explorer is used as a before.
-  - REV-8.12-4 (new, WP8.16 recommended) holds item 5's review findings F18, F21 and F25, which only the hand-off
-    notes held, and *Cut values*' "-1.024e-16" (`numbers.shown` with no unit).
-  - Ledger lines 5-3, 5-8 and 5-12 stay `open` with WP8.12's part marked fixed, since WP8.24 or WP8.28 owns the
-    rest; 5-1, 5-4, 5-5 and 5-10 are `fixed`. REV-267 stays `accepted`: its points on today's tiles lapse at WP8.13.
-  - Seen, not filed: in the `quantities` state the map group's form shows with no view open, because the state
-    resets the layout after an earlier state selected the group on the same server; a state artefact.
-  - The phase plan's WP8.12 section and both **Status** lines are left for the finish, after item 19.
+  - The round-2 digest is published as round 2 at round 1's URL, `https://claude.ai/artifact/8PhPdqGhBwjky4r5cV983r`,
+    with the db capability (the `verdicts` collection): `index.html`, `shots/` and `cards/`, no `try/`.
+  - The author does not wait on the marks before the review and the PR; item 19's verdicts are served after the PR
+    is open.
+  - The PR body's Verification ticks the push gate at `1aa0ebf`, the docs build at item 18, no skip or loosened
+    tolerance (checked on the diff of `tests/`) and the knowledge entry (8.1.7); it leaves unticked the test-scope
+    line, for the review, and the plans line, since the phase plan's WP8.12 section and both **Status** lines wait
+    for item 19 and the review.
+  - The PR's In brief states the planned cost (about five sessions, 36 to 44 agent hours); the measured cost from
+    `uv run .claude/scripts/usage.py --summary` is added at ship (`np-ship/wp.md` §5).
 - **Open:** None.
-- **Next:** The main session lands these commits and publishes
-  `/home/user/nanopnp/.git/wp8.12/digest/analysis/round-2/out/` to the round-1 URL as round 2. The next helper then
-  ticks item 18 (`docs: tick WP8.12 item 18`) in `docs/plans/phase-8/wp8.12-the-tree-of-results.md`, adds the
-  digest's URL to the plan's item 18 Outcome, writes the PR's title and body to `np-pr-title` and `np-pr.md` under
-  `$(git rev-parse --git-common-dir)` (`.claude/workflow/finish.md`, *The PR contract*), and hands back `REVIEW`;
-  item 19 waits for the author's marks.
+- **Next:** The main session lands, opens the PR from `np-pr-title` and `np-pr.md`, runs the hunt on the landed head
+  and starts `np-reviewer` with the `REVIEW` prompt, filling in the PR's number and the landed head. The next helper,
+  given the reviewer's reply, follows `.claude/skills/np-ship/wp.md` steps 1 and 2 for its findings (open items as
+  `REV-8.12-<k>` under **Deliberately not done**), then starts item 19 by handing back `MARKS` for the digest at
+  `https://claude.ai/artifact/8PhPdqGhBwjky4r5cV983r` (round 2; `/np-gui collect` step 1), and continues at
+  `/np-gui collect` step 2 with the rows it receives: each wish becomes a WP8.16 review item in
+  `docs/project/review/`, and the round's record goes beside `docs/design/reviews/2026-12-15-analysis.md`. Item 19
+  then ticks as `docs: tick WP8.12 item 19`, and the PR's body is brought up to date with
+  `gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<file>`.
