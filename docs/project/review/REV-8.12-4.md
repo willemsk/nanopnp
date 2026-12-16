@@ -4,7 +4,7 @@ title: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pal
 area: interface
 severity: low
 status: open
-ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in WP8.12 as the author chose; the second and third for WP8.16'
+ruling: 'none; found by the gui-reviewer at WP8.12''s item 5 (findings F18, F21 and F25 of its render-1 review), left by items 5 and 8 as touching the shared views and the catalogue; recommended for WP8.16, the audit and polish; the first point pinned by the author on three cards of WP8.12''s round 2 and fixed in part in WP8.12 as the author chose, the difference sampled on in r but not above and below the close-up; that rest, and the second and third points, for WP8.16'
 ---
 
 # REV-8.12-4: Analysis's maps show an empty margin at r < 0, hyphen-minus signs and pale contours in dark
