@@ -32,7 +32,9 @@
 // keys alone (Tab to an element, never a click), then 200 presses of Tab and of Shift+Tab, each
 // focus ringed and topmost, reaching its regions; K11 the dock's structure on its dock state. With
 // K1 or K2, `view_area` gives each state's view area's width once its steps are played, the Phase 8
-// plan's criterion 15 at its 1280 x 800 states (WP8.20's D13).
+// plan's criterion 15 at its 1280 x 800 states (WP8.20's D13). A state naming `theme`, light or dark,
+// chooses that theme in its steps, which the browser's scheme does not move: it is shot and measured
+// in that theme alone (WP8.13).
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
 // after and before over `V`, its views' ids, and adds C3, the value under the pointer rested at each
@@ -709,23 +711,29 @@ async function frameLooks(browser, spec) {
       for (const index of chain) {
         const s = states[index];
         const seen = { errors: [], from: 0, taken: taken[index] };
+        const pinned = s.theme ?? null;
         let ctx = null;
         try {
-          const made = await framePage(browser, s.url, "light", s.viewport, seen.errors);
+          const made = await framePage(browser, s.url, pinned ?? "light", s.viewport, seen.errors);
           ctx = made.ctx;
           const p = made.page;
           await frameSteps(p, s.steps, true);
           widths[index].width = await p.evaluate(() => document.querySelector('[data-region="views"]')?.getBoundingClientRect().width ?? null);
-          await picture(s, p, "light", seen);
-          await scheme(p, "dark");
-          await picture(s, p, "dark", seen);
-          const kept = await keep(p);
-          found[index].dark = await look(s, p, "dark");
-          await restore(kept);
-          await scheme(p, "light");
-          found[index].light = await look(s, p, "light");
+          if (pinned !== null) {
+            await picture(s, p, pinned, seen);
+            found[index][pinned] = await look(s, p, pinned);
+          } else {
+            await picture(s, p, "light", seen);
+            await scheme(p, "dark");
+            await picture(s, p, "dark", seen);
+            const kept = await keep(p);
+            found[index].dark = await look(s, p, "dark");
+            await restore(kept);
+            await scheme(p, "light");
+            found[index].light = await look(s, p, "light");
+          }
         } catch (error) {
-          for (const each of ["light", "dark"]) found[index][each] ??= failed(s, each, error);
+          for (const each of pinned === null ? ["light", "dark"] : [pinned]) found[index][each] ??= failed(s, each, error);
         }
         errors.push(...seen.errors);
         if (ctx) await ctx.close();
@@ -735,8 +743,8 @@ async function frameLooks(browser, spec) {
   await Promise.all(Array.from({ length: Math.min(FRAME_JOBS, queue.length) }, work));
 
   const runs = ["light", "dark"].map((theme) => ({
-    audits: found.map((f) => f[theme].audit).filter(Boolean),
-    checks: found.flatMap((f) => f[theme].checks),
+    audits: found.map((f) => f[theme]?.audit).filter(Boolean),
+    checks: found.flatMap((f) => f[theme]?.checks ?? []),
   }));
   for (const theme of ["light", "dark"]) {
     for (const list of taken) shot.push(...list.filter((each) => each.scheme === theme));
