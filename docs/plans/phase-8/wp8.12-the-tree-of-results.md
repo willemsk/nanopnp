@@ -1,11 +1,20 @@
 # WP8.12 — The tree of results
 
-**Status: planned, not started.** Drafted at `cc8f74a` and finished on 15 December 2026 by Fable 5.2 at high, the
+**Status: delivered, 16 December 2026.** Drafted at `cc8f74a` and finished on 15 December 2026 by Fable 5.2 at high, the
 author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in flight on 16 December 2026 by
 Opus 5.5 at high, the author's choice: items 13 to 16 added before the records (RUL-8.12-7 to RUL-8.12-11).
 Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)
 (5-1 to 5-5, 5-8, 5-10, 5-12), [WP8.11](wp8.11-the-results-file.md), [WP8.22](wp8.22-undo-and-redo.md) and [the
 design document](../../design/workbench.md).
+
+**Delivered.** The tree of results as the workbench plugin `analysis` (FR-32; WB-113 to WB-118; RUL-8.12-1 to
+RUL-8.12-11): *Data* grouped by study, definitions, probes and cuts, quantities and plot groups; maps with layers,
+lines along cuts, points and globals over a sweep, two runs mirrored, side by side or as a difference, a sweep stepped
+on one scale, and a revolution with each material's colour. Four pieces pulled in (REV-8.12-1, REV-8.12-2, a
+comparison redrawn at once, a picked point that says its run); VER-112 new, VER-103 (m) added. The review
+([the report](../../code_reviews/wp8.12-2.md)) found twelve, ten fixed, one test dropped, REV-8.12-5 and REV-8.12-6
+left to the author; REV-8.12-3 and REV-8.12-7 are the author's, REV-8.12-4's second and third points wait for WP8.16.
+The digest's verdicts are built (item 19).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.12 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer, and where this plan disagrees with it, the plan is wrong.
