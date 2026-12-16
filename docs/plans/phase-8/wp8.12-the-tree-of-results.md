@@ -452,7 +452,7 @@ the guide over items 13 to 16 too; the digest published.
   `workbench-api.d.ts`, `web/plugins/analysis/index.ts`, `docs/guide/plugins.md`, ADR-004, VER-112 (j) (D17); done
   when `uv run just web`, `tests/tier1/test_gui_analysis.py`, `tests/tier1/test_gui_frame.py` and
   `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
-- [ ] 16. A picked point said: `web/plugins/views/plot/view.ts`, `scenes.d.ts`, `suites/analysis.py`,
+- [x] 16. A picked point said: `web/plugins/views/plot/view.ts`, `scenes.d.ts`, `suites/analysis.py`,
   `docs/guide/plugins.md`, ADR-004, VER-112 (l) (D18); done when `uv run just web`,
   `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_analysis.py` and
   `tests/tier1/test_gui_views_others.py` pass. **Executor:** main

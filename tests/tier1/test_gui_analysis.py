@@ -737,6 +737,42 @@ def test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newe
     assert suite == "analysis"
 
 
+def test_ver112_l_a_point_entered_says_the_run_it_shows_and_the_chart_says_enter_picks(
+    shown: Shown,
+) -> None:
+    # A pick that changes the shown run unsaid leaves a keyboard user unaware the click did
+    # anything; a chart whose description leaves out Enter hides that the keys pick at all.
+    page = shown.page
+    select(page, AGAINST_BIAS, "group")
+    plot = view_of(page, AGAINST_BIAS, "views:plot")
+    scene = read(page, "analysis/global", {"group": "current-bias"})
+    picks = scene["picks"]
+    joined = next(k for k, each in enumerate(scene["series"]) if each["id"] in picks)
+    run = picks[scene["series"][joined]["id"]][0]
+    chart = page.locator(f"[data-view-id='{plot}'] .np-views-chart")
+    chart.focus()
+    page.keyboard.press("ArrowRight")
+    for _ in range(joined):
+        page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    until(lambda: shown.written_run() == run, "the entered point's run shown")
+    readout = f"[data-view-id='{plot}'] .np-views-readout"
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.textContent.startsWith('Shown run: ')",
+        arg=readout,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    said = page.locator(readout).inner_text()
+    described = page.evaluate(
+        """(id) => document.getElementById(id)?.textContent ?? ''""",
+        chart.get_attribute("aria-describedby") or "",
+    )
+    title = chart.get_attribute("title") or ""
+    assert said.startswith("Shown run: ") and "\N{MINUS SIGN}50 mV" in said
+    assert described == "Enter picks the point chosen, as a click does."
+    assert title.endswith("Enter picks the point chosen, as a click does.")
+
+
 def test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names_it(
     shown: Shown,
 ) -> None:

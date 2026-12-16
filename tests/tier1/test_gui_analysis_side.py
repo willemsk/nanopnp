@@ -824,6 +824,18 @@ def test_ver112_g_the_scrubber_stands_in_the_strip_and_the_form_each_moving_the_
     assert scrub["write"] == "analysis/scrub" and scrub["context"]["group"] == group
 
 
+def test_ver112_l_a_picked_points_answer_says_the_run_now_shown_by_its_label(
+    bench: Bench,
+) -> None:
+    # A sentence naming the point's key, or the run shown before the pick, tells the user the
+    # wrong run is shown.
+    run = bench.points()[0]
+    answer = bench.side.picked(bench.context(), bench.root, key=run)
+    assert isinstance(answer, dict)
+    assert answer["said"] == f"Shown run: {bench.side.label_of(bench.project, bench.shown_run())}."
+    assert answer["select"] == "analysis/data:shown"
+
+
 def test_ver112_l_two_runs_choose_their_view_in_the_strip(bench: Bench) -> None:
     _compared(bench, "difference")
     head = bench.side.map(bench.context(), "tube-bias").head
