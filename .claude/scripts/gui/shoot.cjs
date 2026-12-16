@@ -355,9 +355,10 @@ async function settle(page, floor, entry) {
 }
 
 // One worker's browser context and its page, kept from shot to shot: a page that is navigated again
-// keeps the scripts Chromium has compiled (the workbench loads Mol*, Quasar and Tailwind), where a
-// fresh context compiles them anew, about a second a shot. Each shot sets the viewport and colour
-// scheme it names, and starts with the storage of the previous page cleared and no error recorded.
+// keeps the scripts Chromium has compiled (the workbench loads React, Lumino and React Aria, and its
+// views Mol*, Plotly and vtk.js), where a fresh context compiles them anew, about a second a shot.
+// Each shot sets the viewport and colour scheme it names, and starts with the storage of the previous
+// page cleared and no error recorded.
 class Seat {
   constructor(browser) {
     this.browser = browser;
