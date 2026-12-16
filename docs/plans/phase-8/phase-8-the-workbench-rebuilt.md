@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.12 and WP8.20 to WP8.22. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.22. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -172,11 +172,7 @@ WP8.13 a library change that moves a screen is made in both shells.
   Pulled in at its ship (RUL-8.12-12 to RUL-8.12-15): an exported project's sweep reading the copy's runs
   (REV-8.12-5), `shown` reserved as the shown run's id (REV-8.12-6), each undo step named by its write (REV-8.12-3),
   and the true minus, raised powers of ten and raised ion charges (REV-8.12-4's point 2).
-- **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1; RUL-8.13-1, RUL-8.13-2). The list of what
-  it does, each line present or dropped by the author's ruling; the rebuilt Settings given the two things only today's
-  has, a user's own colour themes and the store's size with its two clean-ups; then NiceGUI, uPlot, `webgui`, the
-  canvas and `--classic` leave with their tests, the comparison item and `Project.runs`' three comparison methods with
-  them, and VER-78 is restated.
+- **WP8.13 — Today's workbench leaves.** Delivered 16 December 2026, [the plan](wp8.13-todays-workbench-leaves.md). Live: `nanopnp gui` opens the rebuilt workbench alone and refuses `--classic`, so a library change that moves a screen is made there alone; the `gui` extra is `fastapi`, `matplotlib` and `uvicorn[standard]`, with Mol* and KaTeX vendored once under `web/vendor/`; the self-test, and each CI leg running it, needs the built front end (`uv run just web`); a user's own themes are served from `gui/web/theme.py` and applied through `state.setTheme`, and *The store* ends Settings' *Runs*; VER-78's `test_gui_states_*.py` draw every tool row of `empty`, `charged-tube`, `uncharged` and `refused`, a later package's tools among them; the project file's `layout` is dropped as it is read and never written, under `nanopnp/project/v0.9`; `states.legacy_comparison` writes an earlier release's comparison for tests; the view-models stay in `gui/web/` until the re-plan (RUL-P8.4-13). REV-8.13-1 waits for the package that next changes each screen, or a chore of its own.
 
 ### The platform and the results extended (from the audit)
 

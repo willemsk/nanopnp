@@ -1,9 +1,21 @@
 # WP8.13 — Today's workbench leaves
 
-**Status: planned; items 1 to 14 built.** Drafted at `f8714cb` on 16 December 2026 and finished at `d713a22` by Opus 5.5 at
+**Status: delivered, 16 December 2026.** Drafted at `f8714cb` on 16 December 2026 and finished at `d713a22` by Opus 5.5 at
 `xhigh`, its review fixed at `d682144` by Opus 5.5 at high, both the author's choice. Lanes: serial (D8). Inherits the
 Phase 8 plan's WP8.13 entry, [WP8.04's `--classic`](wp8.04-the-frame.md), [WP8.11's
 comparisons](wp8.11-the-results-file.md) and [WP8.12's tree of results](wp8.12-the-tree-of-results.md).
+
+**Delivered.** Today's workbench is gone: `nanopnp gui` opens the rebuilt one alone and refuses `--classic`;
+NiceGUI leaves the `gui` extra, and uPlot, NGSolve's `webgui`, `post/scenes.py` and the comparison item go with it,
+while Mol* and KaTeX ship once from `web/vendor/` (D4; ADR-004, §2.6 and §5.1 amended). Each of [the
+list](what-todays-workbench-does.md)'s 52 lines is held by a symbol or a test, waits for WP8.27, or leaves by ruling;
+About's licence line, *Modified only* and a suite's message that its plugin did not load are restored (VER-102 (w)).
+Settings gains a user's own colour themes (RUL-8.13-1; VER-102 (x)) and *The store* with its two clean-ups
+(RUL-8.13-2; VER-102 (y)). The project file's `layout` is dropped as it is read (§5.3.5; VER-111 (a)), the self-test
+compares the built front end by its bytes (VER-43), VER-78 is restated over every tool row of four states, and VER-44
+and VER-109 (b) are amended. The measures are in [the audit](../../design/audit/wp8.13.json); round 4's marks are acted
+on ([the record](../../design/reviews/2026-12-16-frame.md)), REV-8.13-1 holding the other number boxes, and two
+general rules go to a follow-up chore.
 
 This plan belongs to [the Phase 8 plan](phase-8-the-workbench-rebuilt.md). `SPECIFICATION.md` governs, and the
 identifiers here are pointers.

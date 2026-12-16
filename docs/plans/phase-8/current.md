@@ -1,24 +1,29 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.12 and WP8.20 to
-WP8.22 delivered; the audit folded in on 13 December; WP8.13 planned and merged on 16 December, its build at the
-digest.**
+WP8.22 delivered, WP8.13 delivered on its branch on 16 December; the audit folded in on 13 December; WP8.13's PR
+awaits its review.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Today's workbench is gone: `nanopnp gui` opens the new workbench, the only one, and the classic flag
+**What changes.** Today's workbench is gone: the new workbench opens, the only one, and the classic flag
 is refused. Every one of the 52 things the old workbench did is in the new one, waits for a later step, or left by
 your ruling. Settings now holds colour themes of your own and the store's size with its two clean-up buttons, as you
-ruled; the guide has lost its classic chapter and shows the new workbench in six pictures.
+ruled; the guide has lost its classic chapter and shows the new workbench in six pictures. Your marks on the digest
+are acted on: shorter setting descriptions, the colours beside their controls, and a form's number box wide enough
+for its value.
 
-**Cost.** One touch left before the package's merge: the digest of the new Settings, for your marks.
+**Cost.** A review of the package, its findings fixed, then CI and the merge; you act once more, at the merge. After
+it, a small chore writes two of your marks down as general rules: short setting descriptions, and no box cutting its
+value.
 
-**What could go wrong.** A theme you make is not checked for contrast, as you ruled, so the digest shows the shipped
-themes only. An install from the source without Node has no workbench; a release carries it built.
+**What could go wrong.** A theme you make is not checked for contrast, as you ruled. An install from the source
+without Node has no workbench; a release carries it built. A few number boxes outside the forms may still cut a long
+value until each screen is next changed.
 
-**Your call.** None yet: the digest comes next, then the package's PR for your merge.
+**Your call.** Nothing until the merge. *Recommendation:* merge once the review's findings are fixed and CI is green.
 
 ## Position
 
@@ -35,9 +40,10 @@ themes only. An install from the source without Node has no workbench; a release
   [the ledger](audit-ledger.md); [the re-plan's note](../sessions/beyond-v1-the-audits-platform-vision.md)): the
   order is WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
-- **WP8.13, building:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
+- **WP8.13, delivered on its branch:** [WP8.13, today's workbench leaves](wp8.13-todays-workbench-leaves.md), with
   [the list of what today's workbench does](what-todays-workbench-does.md) and
-  [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md); items 1 to 14 built,
-  the measures in [its audit](../../design/audit/wp8.13.json), the shell removed and the records written.
-- **Next:** item 15, the digest (`/np-gui publish frame`), then the package's review and PR.
-- **Waiting on the author:** nothing until the digest is published.
+  [RUL-8.13-1 and RUL-8.13-2](../../../specification/history/wp8.13-todays-workbench-leaves.md); all 15 items built,
+  the measures in [its audit](../../design/audit/wp8.13.json), round 4's marks in
+  [the record](../../design/reviews/2026-12-16-frame.md). Open: REV-8.13-1 (the next change of each screen).
+- **Next:** WP8.13's review (`/np-ship`), then the follow-up chore of the two general rules, then WP8.23's plan.
+- **Waiting on the author:** the merge of WP8.13's PR.
