@@ -462,3 +462,13 @@ the ship's records, and goes back in flight for items 20 to 26. WP8.12's entry r
 >   Pulled in after its measures (RUL-8.12-7 to RUL-8.12-10): a probe's r and z edited in its row of *Probes*
 >   (REV-8.12-2), a moved or exported project's run reading the inputs copied into it (REV-8.12-1), a comparison
 >   redrawn as its view is chosen, and a picked point that says the run it shows.
+
+## Amended 16 December 2026 (RUL-8.13-1, RUL-8.13-2)
+
+At WP8.13's plan, the author kept the two things of today's Settings that the rebuilt workbench lacked, a user's own
+colour themes and the store's size with its two clean-ups, each built in WP8.13
+([the record](../../../specification/history/wp8.13-todays-workbench-leaves.md)). WP8.13's entry read:
+
+> - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
+>   present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
+>   their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
