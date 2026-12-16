@@ -1,0 +1,400 @@
+{
+ "title": "Today's workbench leaves",
+ "lede": "The old workbench, which the classic flag opened, is gone, and the new one takes over everything it did. Three small things it lacked are added: About now states the licence, Settings can list only the settings you changed, and a suite whose plugin failed to load says so. As you asked, Settings also keeps two things only the old workbench had: colour themes of your own, made by duplicating light or dark and editing each colour, and the store's size with its two clean-up buttons. The screens were taken over the charged test tube; the store's over a solved project. One card judges Settings as a whole; eight judge one change each, three beside the same part of Settings from the frame's first round; two ask about faults seen on the way that this step did not make. Write a note first if you have one, then mark each card.",
+ "round": 4,
+ "label": "Round 4, today's workbench leaves",
+ "earlier": {
+  "render": "docs/design/frame/round-1/shots",
+  "label": "The frame's first round"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-help-light"
+  ],
+  "why": "Dark is not this round's question, except for a theme of your own made from dark; each dark screen was measured for contrast. Help's first page did not change.",
+  "members": [
+   "frame-help-about-dark",
+   "frame-help-dark",
+   "frame-help-light",
+   "frame-layout-a-dark",
+   "frame-no-tools-dark",
+   "frame-settings-colours-dark",
+   "frame-settings-dark",
+   "frame-settings-modified-dark",
+   "frame-settings-store-dark",
+   "frame-store-ask-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "feel-settings",
+   "kind": "feel",
+   "shot": "frame-settings-colours-light",
+   "title": "Settings as a whole",
+   "question": "With Modified only above the sections and Colours under Theme, does Settings still read calmly as a whole?",
+   "hint": "Judge the sheet, not the stand-in plots behind it.",
+   "stands_for": [
+    "frame-settings-light",
+    "frame-layout-a-light"
+   ],
+   "record": "D1, D2, D3; RUL-8.13-1, RUL-8.13-2; VER-102 (w) to (y).",
+   "file": "shots/frame-settings-colours-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-settings-colours-light",
+    "frame-settings-light"
+   ]
+  },
+  {
+   "id": "about-licence",
+   "kind": "detail",
+   "shot": "frame-help-about-light",
+   "region": [
+    245,
+    115,
+    950,
+    160
+   ],
+   "title": "About in Help",
+   "question": "About now says the workbench is open source under the BSD 3-Clause licence: is that where you would look for it?",
+   "hint": "The version is a development build's; a release shows its plain number.",
+   "record": "D1; the list's licence line; VER-102 (w).",
+   "file": "shots/frame-help-about-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    103,
+    974,
+    184
+   ],
+   "after": "cards/about-licence-after.png",
+   "where": "cards/about-licence-where.png",
+   "members": [
+    "frame-help-about-light"
+   ]
+  },
+  {
+   "id": "modified-only",
+   "kind": "detail",
+   "shot": "frame-settings-modified-light",
+   "region": [
+    245,
+    112,
+    945,
+    162
+   ],
+   "before": {
+    "shot": "workbench-settings-light",
+    "region": [
+     245,
+     112,
+     945,
+     162
+    ],
+    "crop": [
+     233,
+     100,
+     969,
+     186
+    ],
+    "file": "cards/modified-only-before.png"
+   },
+   "title": "Modified only",
+   "question": "With Modified only pressed, Settings lists just the one setting you changed, significant figures set to 5: is that what you would expect it to show?",
+   "hint": "Pressed, the button gains a coloured edge. The sections with no changed setting leave the list on the left too.",
+   "record": "D1; the list's Modified only line; VER-102 (w).",
+   "file": "shots/frame-settings-modified-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    100,
+    969,
+    186
+   ],
+   "after": "cards/modified-only-after.png",
+   "where": "cards/modified-only-where.png",
+   "members": [
+    "frame-settings-modified-light"
+   ]
+  },
+  {
+   "id": "no-tools",
+   "kind": "detail",
+   "shot": "frame-no-tools-light",
+   "region": [
+    0,
+    40,
+    700,
+    300
+   ],
+   "title": "A suite whose plugin did not load",
+   "question": "When Meso's plugin fails to load, the area says so and offers Show the plugins: does that tell you enough to act?",
+   "hint": "The fault was made on purpose by blocking Meso's plugin. Its models are missing from the tree for the same reason.",
+   "record": "D1; FR-34; the list's plugin line; VER-102 (w).",
+   "file": "shots/frame-no-tools-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    28,
+    712,
+    324
+   ],
+   "after": "cards/no-tools-after.png",
+   "where": "cards/no-tools-where.png",
+   "members": [
+    "frame-no-tools-light"
+   ]
+  },
+  {
+   "id": "colours-button",
+   "kind": "detail",
+   "shot": "frame-settings-colours-light",
+   "region": [
+    505,
+    155,
+    685,
+    120
+   ],
+   "before": {
+    "shot": "workbench-settings-light",
+    "region": [
+     505,
+     155,
+     685,
+     120
+    ],
+    "crop": [
+     493,
+     143,
+     709,
+     144
+    ],
+    "file": "cards/colours-button-before.png"
+   },
+   "title": "Colours under Theme",
+   "question": "Theme gains a Colours button; while the system chooses, it asks you to pick a theme to see its colours: is that clear?",
+   "record": "D2; RUL-8.13-1; VER-102 (x).",
+   "file": "shots/frame-settings-colours-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    493,
+    143,
+    709,
+    144
+   ],
+   "after": "cards/colours-button-after.png",
+   "where": "cards/colours-button-where.png",
+   "members": [
+    "frame-settings-colours-light"
+   ]
+  },
+  {
+   "id": "shipped-theme",
+   "kind": "detail",
+   "shot": "frame-theme-shipped-light",
+   "region": [
+    505,
+    155,
+    685,
+    455
+   ],
+   "title": "A shipped theme's colours",
+   "question": "Light's colours are shown read-only, with Duplicate this theme to make your own copy: is it clear how to start a theme of your own?",
+   "hint": "The colours are named in plain words; each code is the colour it shows.",
+   "record": "D2; RUL-8.13-1; VER-102 (x).",
+   "file": "shots/frame-theme-shipped-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    493,
+    143,
+    709,
+    479
+   ],
+   "after": "cards/shipped-theme-after.png",
+   "where": "cards/shipped-theme-where.png",
+   "members": [
+    "frame-theme-shipped-light"
+   ]
+  },
+  {
+   "id": "your-theme",
+   "kind": "detail",
+   "shot": "frame-theme-yours-dark",
+   "region": [
+    505,
+    155,
+    685,
+    440
+   ],
+   "title": "A theme of your own",
+   "question": "A copy of dark, named dark-copy and marked yours, takes a colour typed into each box: is editing it this way what you wanted?",
+   "hint": "Dark here because the copy was made from dark. Any colour typed is taken, so text and its background can end up too alike to read, as you ruled; the two shipped themes are measured.",
+   "record": "D2; RUL-8.13-1; VER-102 (x); K4's looks.",
+   "file": "shots/frame-theme-yours-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    493,
+    143,
+    709,
+    464
+   ],
+   "after": "cards/your-theme-after.png",
+   "where": "cards/your-theme-where.png",
+   "members": [
+    "frame-theme-yours-dark"
+   ]
+  },
+  {
+   "id": "store-line",
+   "kind": "detail",
+   "shot": "frame-settings-store-light",
+   "region": [
+    505,
+    290,
+    685,
+    195
+   ],
+   "title": "The store",
+   "question": "Under the size cap, The store says how much the stored results take and how much the project still uses, with two clean-up buttons: does it say what you need?",
+   "hint": "Every result here is still used by the project's runs, so the unused clean-up would free nothing.",
+   "record": "D3; RUL-8.13-2; RUL-8.22-2; VER-102 (y).",
+   "file": "shots/frame-settings-store-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    493,
+    278,
+    709,
+    219
+   ],
+   "after": "cards/store-line-after.png",
+   "where": "cards/store-line-where.png",
+   "members": [
+    "frame-settings-store-light"
+   ]
+  },
+  {
+   "id": "store-ask",
+   "kind": "detail",
+   "shot": "frame-store-ask-light",
+   "region": [
+    460,
+    72,
+    522,
+    152
+   ],
+   "title": "Removing every result",
+   "question": "Remove every result asks first, even with Ask before resetting or quitting turned off, and says how much it frees: does it say enough for you to decide?",
+   "hint": "Settings steps aside while it asks and comes back after Cancel or Remove. A removed result is solved again when next needed.",
+   "record": "D3; RUL-8.13-2; RUL-8.22-2; VER-102 (y).",
+   "file": "shots/frame-store-ask-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    448,
+    60,
+    546,
+    176
+   ],
+   "after": "cards/store-ask-after.png",
+   "where": "cards/store-ask-where.png",
+   "members": [
+    "frame-store-ask-light"
+   ]
+  },
+  {
+   "id": "range-cut",
+   "kind": "detail",
+   "shot": "frame-layout-a-light",
+   "region": [
+    245,
+    200,
+    230,
+    100
+   ],
+   "title": "The colour range's boxes",
+   "question": "In Analysis the highest value, 0.4303, is cut at its box's right edge: should the boxes widen to show the whole number?",
+   "hint": "This step did not change Analysis; the fault was seen while taking its screens.",
+   "record": "Describer defect confirmed by eye; not made by WP8.13.",
+   "file": "shots/frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    233,
+    188,
+    254,
+    124
+   ],
+   "after": "cards/range-cut-after.png",
+   "where": "cards/range-cut-where.png",
+   "members": [
+    "frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "structure-none",
+   "kind": "detail",
+   "shot": "frame-store-ask-light",
+   "region": [
+    250,
+    188,
+    196,
+    50
+   ],
+   "title": "A model with no structure file",
+   "question": "In Molecular, a model that reads a PQR file shows the word None under Structure file: should it say something plainer, or leave the line out?",
+   "hint": "This step did not change Molecular; the fault was seen behind the store's question.",
+   "record": "Describer defect confirmed by eye; not made by WP8.13.",
+   "file": "shots/frame-store-ask-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    238,
+    176,
+    220,
+    74
+   ],
+   "after": "cards/structure-none-after.png",
+   "where": "cards/structure-none-where.png",
+   "members": [
+    "frame-store-ask-light"
+   ]
+  }
+ ],
+ "total": 20
+}
