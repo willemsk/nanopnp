@@ -400,6 +400,16 @@ jobs:
         env:
           UV_NO_BUILD: "1"
       - run: uv sync --all-extras
+      # The workbench's front end, which the server tests and the self-test serve.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            examples/plugin/package-lock.json
+      - run: uv run just web
+        shell: bash
       - run: >-
           uv run pytest -rs -n auto --dist loadfile -m "tier1 and not slow"
       - run: uv run nanopnp gui --selftest

@@ -32,7 +32,7 @@ Verify that all native dependencies work on your machine:
 $ nanopnp gui --selftest
 ```
 
-This runs a quick check of every compiled component—NGSolve/Netgen meshing, the field renderer,
+This runs a quick check of every compiled component—NGSolve/Netgen meshing, the built workbench,
 MDAnalysis and gemmi structure reading, scikit-image and Shapely contouring, PDB2PQR/PROPKA
 protonation, and Gmsh if installed—and reports pass or fail for each.
 

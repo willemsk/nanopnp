@@ -21,9 +21,8 @@ from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
+from gui_server import CLI, _launch, _start, _stop, require_front_end
 from PIL import Image
-from test_gui_screens import CLI, _launch, _start, _stop
-from test_gui_workbench import require_front_end
 
 from nanopnp.gui.workbench.app import STATIC
 

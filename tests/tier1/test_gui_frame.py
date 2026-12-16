@@ -18,8 +18,15 @@ import yaml
 from gui_physics import field as physics_field
 from gui_physics import root as physics_root
 from gui_physics import select_tool, show_physics
-from test_gui_screens import CLI, STOP_WITHIN_S, _launch, _start, _status, _stop
-from test_gui_workbench import require_front_end
+from gui_server import (
+    CLI,
+    STOP_WITHIN_S,
+    _launch,
+    _start,
+    _status,
+    _stop,
+    require_front_end,
+)
 
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.settings import SETTINGS_FILENAME

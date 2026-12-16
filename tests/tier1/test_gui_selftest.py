@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import shutil
 import sys
 from pathlib import Path
 
 import pytest
+from gui_server import require_front_end
 
 from nanopnp.charge import protonation
 from nanopnp.cli import main as cli_main
@@ -17,16 +19,19 @@ from nanopnp.gui.web.selftest import (
     FRAGMENT,
     FRAGMENT_Q_NET_E,
     PAYLOADS,
+    WORKBENCH,
+    WORKBENCH_FILES,
     PayloadError,
     exercise_payloads,
 )
+from nanopnp.gui.workbench.app import STATIC
 from nanopnp.io.resolved import ResolvedProtonation
 
 AMENDED_PAYLOAD_SET = frozenset(
     {
         "ngsolve",
         "netgen",
-        "ngsolve.webgui",
+        "workbench",
         "MDAnalysis",
         "gemmi",
         "skimage.measure",
@@ -36,6 +41,9 @@ AMENDED_PAYLOAD_SET = frozenset(
         "propka",
     }
 )
+
+# The payloads that are modules; the workbench is the built front end, served by a server child.
+MODULES = tuple(payload for payload in PAYLOADS if payload != WORKBENCH)
 
 # CON-11
 NOTICE_NAMES = {
@@ -69,7 +77,7 @@ def test_rsk13_the_selftest_names_the_payloads_it_must_carry() -> None:
     assert frozenset(PAYLOADS) == AMENDED_PAYLOAD_SET
 
     imported = _runtime_imports(Path(selftest.__file__))
-    missing = sorted(payload for payload in PAYLOADS if payload not in imported)
+    missing = sorted(payload for payload in MODULES if payload not in imported)
     assert not missing, (
         f"{missing} are declared in nanopnp.gui.web.selftest.PAYLOADS but the module does not "
         "import them at run time, so the self-test would pass without them"
@@ -83,7 +91,7 @@ def test_rsk13_the_selftest_imports_no_undeclared_binary_payload() -> None:
         for name in _runtime_imports(Path(selftest.__file__))
         if name.split(".")[0] not in sys.stdlib_module_names and name.split(".")[0] != "nanopnp"
     }
-    declared = {payload.split(".")[0] for payload in PAYLOADS}
+    declared = {payload.split(".")[0] for payload in MODULES}
     assert third_party == declared, (
         f"the self-test imports {sorted(third_party)}; amendment A4 declares {sorted(declared)}"
     )
@@ -98,7 +106,7 @@ def test_con11_the_licence_notice_states_the_installations_licence() -> None:
 
 
 def test_ver60_the_notice_has_a_row_for_each_payload() -> None:
-    assert set(NOTICE_NAMES) == {payload.split(".")[0] for payload in PAYLOADS}
+    assert set(NOTICE_NAMES) == {payload.split(".")[0] for payload in MODULES}
     rows = [
         line.split("|")[1]
         for line in LICENCE_NOTICE.read_text(encoding="utf-8").splitlines()
@@ -134,21 +142,42 @@ def test_ver43_a_hidden_ngsolve_fails_naming_ngsolve(monkeypatch: pytest.MonkeyP
     assert failed.value.payload == "ngsolve"
 
 
-def test_ver43_a_served_renderer_of_other_bytes_fails_naming_ngsolve_webgui(
+def test_ver43_an_unbuilt_front_end_fails_naming_the_workbench_and_its_build(
     tmp_path: Path,
 ) -> None:
-    other = tmp_path / "webgui.js"
-    other.write_text("// not the shipped renderer\n", encoding="utf-8")
     with pytest.raises(PayloadError) as failed:
-        exercise_payloads({"ngsolve.webgui"}, renderer=other)
-    assert failed.value.payload == "ngsolve.webgui"
-    assert "not the shipped renderer" in str(failed.value)
+        exercise_payloads({WORKBENCH}, static=tmp_path)
+    assert failed.value.payload == WORKBENCH
+    assert "uv run just web" in str(failed.value)
+
+
+def test_ver43_a_served_file_of_other_bytes_fails_naming_the_workbench(tmp_path: Path) -> None:
+    require_front_end()
+    shutil.copy2(STATIC / "index.html", tmp_path / "index.html")
+    for name in WORKBENCH_FILES:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(STATIC / name, tmp_path / name)
+    changed = tmp_path / WORKBENCH_FILES[0]
+    changed.write_bytes(changed.read_bytes() + b"\n// not the built file\n")
+    with pytest.raises(PayloadError) as failed:
+        exercise_payloads({WORKBENCH}, static=tmp_path)
+    assert failed.value.payload == WORKBENCH
+    assert f"/{WORKBENCH_FILES[0]}" in str(failed.value)
+    assert "not the built file" in str(failed.value)
+
+
+def test_ver43_the_server_child_serves_the_built_files_unchanged() -> None:
+    require_front_end()
+    report = exercise_payloads({WORKBENCH})
+    assert list(report) == [WORKBENCH]
+    assert "served the built front end" in report[WORKBENCH]
 
 
 def test_ver43_the_whole_selftest_passes(capsys: pytest.CaptureFixture[str]) -> None:
+    require_front_end()
     assert cli_main(["gui", "--selftest"]) == 0
     printed = capsys.readouterr().out.splitlines()
-    assert any("served the shipped renderer" in line for line in printed)
+    assert any("served the built front end" in line for line in printed)
     assert printed[-1] == f"found the licence notice at {LICENCE_NOTICE}"
     assert len(printed) == len([p for p in PAYLOADS if p not in ("netgen", "propka")]) + 1, printed
 

@@ -514,7 +514,7 @@ def register(subparsers: Subparsers) -> None:
     gui.add_argument(
         "--selftest",
         action="store_true",
-        help="Exercise each compiled payload and the server's renderer once, then exit.",
+        help="Exercise each compiled payload and the built workbench once, then exit.",
     )
     gui.set_defaults(handler=_gui, parser=gui)
 

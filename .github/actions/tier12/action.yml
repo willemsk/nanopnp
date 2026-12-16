@@ -1,9 +1,9 @@
 name: Tiers 1 and 2
 description: >-
   The steps of the `platforms` and `full-matrix` jobs of ci.yml (section 7.6;
-  section 8.2.13 N4): install uv, the system libraries and the extras, then
-  run Tiers 1 and 2 (with --nightly, and --slow for the slow tests, when asked), then the
-  installation's self-test. The checkout and the job's environment stay in the job.
+  section 8.2.13 N4): install uv, the system libraries and the extras, build
+  the front end, then run Tiers 1 and 2 (with --nightly, and --slow for the
+  slow tests, when asked), then the installation's self-test. The checkout and the job's environment stay in the job.
 inputs:
   python-version:
     description: The interpreter to run on.
@@ -30,6 +30,19 @@ runs:
     - if: inputs.code == 'true'
       shell: bash
       run: uv sync --all-extras
+    # The workbench's front end, which the server tests and the self-test serve (ADR-004's
+    # packaging NOTE).
+    - uses: actions/setup-node@v7.2.0
+      if: inputs.code == 'true'
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: |
+          web/package-lock.json
+          examples/plugin/package-lock.json
+    - if: inputs.code == 'true'
+      shell: bash
+      run: uv run just web
     - if: inputs.code == 'true'
       shell: bash
       run: |
@@ -43,7 +56,7 @@ runs:
         exit $status
       env:
         NIGHTLY: ${{ inputs.nightly }}
-    # The installation's self-test (RSK-13): each compiled payload, and the server's renderer.
+    # The installation's self-test (RSK-13): each compiled payload, and the built workbench.
     - if: inputs.code == 'true'
       shell: bash
       run: uv run nanopnp gui --selftest

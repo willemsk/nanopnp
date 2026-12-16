@@ -1,0 +1,128 @@
+"""VER-78: the workbench's server keeps its contract, and its vendored libraries are unmodified."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import signal
+import socket
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from gui_server import (
+    CLI,
+    STOP_WITHIN_S,
+    _launched,
+    _outside_address,
+    _start,
+    _status,
+    require_front_end,
+)
+
+from nanopnp.gui.web import server
+
+
+def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
+    require_front_end()
+    process, found = _start(config=tmp_path)
+    url = found.group(1)
+    token = url.split("token=")[1]
+    port = int(re.search(r":(\d+)/", url).group(1))  # type: ignore[union-attr]
+    try:
+        address = _outside_address()
+        if address is not None:
+            with pytest.raises(OSError), socket.create_connection((address, port), timeout=3):
+                pass
+        assert _status(url, "/api/health")[0] == 403
+        assert _status(url, f"/api/health?token={token}", host="evil.example")[0] == 403
+        assert _status(url, "/api/health?token=wrong")[0] == 403
+        status, cookie = _status(url, f"/api/health?token={token}")
+        assert status == 200
+        assert cookie is not None and "HttpOnly" in cookie and "SameSite=Strict" in cookie
+        assert cookie.startswith(f"{server.COOKIE}_")
+        assert _status(url, "/api/health", cookie=cookie.split(";")[0])[0] == 200
+        assert _status(url, "/api/health?token=%C3%A9")[0] == 403
+        assert process.stdin is not None
+        started = time.monotonic()
+        process.stdin.close()
+        assert process.wait(STOP_WITHIN_S) == 0
+        assert time.monotonic() - started < STOP_WITHIN_S
+    finally:
+        process.kill()
+    terminated, _ = _start(config=tmp_path)
+    try:
+        terminated.send_signal(signal.SIGTERM)
+        terminated.wait(STOP_WITHIN_S)
+    finally:
+        terminated.kill()
+
+
+def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Path) -> None:
+    require_front_end()
+    # The settings and the last project are the user's, so a test server keeps its own.
+    environment = {**os.environ, "NANOPNP_CONFIG": str(tmp_path)}
+    process, line = _launched([sys.executable, *CLI, "--no-browser", "--json"], environment)
+    try:
+        assert process.stdin is not None
+        record = json.loads(line)
+        assert server.READY.match(f"nanopnp-gui ready {record['ready']}")
+        process.stdin.close()
+        assert process.wait(STOP_WITHIN_S) == 0
+    finally:
+        process.kill()
+
+
+def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
+    tmp_path: Path,
+) -> None:
+    require_front_end()
+    process, found = _start("--dev", "--port", "0", config=tmp_path)
+    try:
+        token = found.group(1).split("token=")[1]
+        for _ in range(60):
+            try:
+                if _status(found.group(1), f"/api/health?token={token}")[0] == 200:
+                    break
+            except OSError:
+                pass
+            time.sleep(0.5)
+        else:
+            raise AssertionError("the reloading server never answered")
+        assert process.stdin is not None
+        process.stdin.close()
+        assert process.wait(STOP_WITHIN_S) == 0
+    finally:
+        process.kill()
+
+
+def test_ver78_the_server_cancels_the_solves_it_started() -> None:
+    class Solve:
+        running = True
+        cancelled = False
+
+        def cancel(self) -> None:
+            self.cancelled = True
+
+    solve = Solve()
+    server.track(solve)  # type: ignore[arg-type]
+    server._stop_children()
+    assert solve.cancelled
+
+
+@pytest.mark.parametrize("library", ["molstar", "katex", "uplot"])
+def test_con09_the_vendored_libraries_are_unmodified(library: str) -> None:
+    folder = Path(server.__file__).parent / "assets" / library
+    notice = (folder / "NOTICE.md").read_text(encoding="utf-8")
+    shipped = [
+        path
+        for path in sorted(folder.rglob("*"))
+        if path.is_file() and path.name != "NOTICE.md" and not path.name.startswith("LICENSE")
+    ]
+    assert shipped
+    for path in shipped:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest in notice, f"{path.name} differs from the build NOTICE.md names"

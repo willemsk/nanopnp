@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from gui_server import require_front_end
 
 from nanopnp.gui.web import background, server
 
@@ -107,10 +108,9 @@ def _health(url: str, host: str) -> int:
 def detached(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[tuple[Path, str, dict[str, Any]]]:
-    # Today's workbench: the server's lifetime is the same for either, and today's needs no built
-    # front end, which the nightly legs on macOS and Windows do not build.
+    require_front_end()
     config = tmp_path_factory.mktemp("config")
-    started = _run(config, "--detach", "--classic")
+    started = _run(config, "--detach")
     assert started.returncode == 0, started.stdout + started.stderr
     record = json.loads((config / background.RECORD_FILENAME).read_text(encoding="utf-8"))
     yield config, started.stdout, record
@@ -164,6 +164,7 @@ def _children(pid: int) -> set[int] | None:
 def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    require_front_end()
     config = tmp_path / "config"
     (tmp_path / "stub_run.py").write_text(RUN, encoding="utf-8")
     told = tmp_path / "run.pid"
@@ -176,7 +177,7 @@ def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_rec
     monkeypatch.setattr(
         background, "_ENTRY", f"import stub_run; stub_run.start({str(told)!r}); {background._ENTRY}"
     )
-    running = background.start(["--classic", "--state", "empty"], server.READY.match)
+    running = background.start(["--state", "empty"], server.READY.match)
     run = int(told.read_text(encoding="utf-8"))
     try:
         assert background.process_alive(run)
@@ -237,7 +238,7 @@ def test_a_silent_background_server_is_refused_not_doubled_and_stop_still_ends_i
         port = int(silent.stdout.readline())
         record = _write_record(tmp_path, port, silent.pid, background.process_started(silent.pid))
         written = record.read_bytes()
-        for arguments in ((), ("--classic", "--state", "empty")):
+        for arguments in ((), ("--state", "empty")):
             refused = _run(tmp_path, *arguments)
             assert refused.returncode == 2, refused.stdout + refused.stderr
             assert f"http://127.0.0.1:{port}" in refused.stderr, refused.stderr
