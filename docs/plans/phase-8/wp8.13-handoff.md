@@ -1,30 +1,35 @@
-# WP8.13 hand-off, item 15's digest published, out for marks
+# WP8.13 hand-off, item 15's marks collected and acted on
 
-- **Step:** Implement, item 15 (the digest, `/np-gui publish frame`, round 4). Steps 1 to 6 and 9 of
-  `.claude/skills/np-gui/publish.md` are done, and the main session published the page (steps 7 and 8) at
-  https://claude.ai/artifact/9WWDD2ZEPtwqcyWNnhiUJN with the `db` capability, saved in
-  `/home/user/nanopnp/.git/wp8.13/gallery/frame/url`. The `MARKS` hand-back for round 4 is out; next comes
-  `.claude/skills/np-gui/collect.md` step 2.
-- **Done:** `docs: WP8.13's digest, round 4 of the frame (WP8.13 item 15)`: `docs/design/frame/round-4/` holds
-  `picks.json`, `digest.json` and the nine shots the cards show. The built page is in
-  `/home/user/nanopnp/.git/wp8.13/digest/out/`; the render and describer rows are beside it.
-- **Measured:** Describers: 10 shot rows and 8 crop rows; every crop row `shows: yes`. The build: 11 cards (1 feel,
-  10 detail) cover 10 of 20 shots.
+- **Step:** Implement. Item 15 is ticked: round 4's marks are collected (`.claude/skills/np-gui/collect.md` steps 2
+  to 5) and acted on. Every item of the plan is now ticked; next comes `.claude/skills/np-implement/finish.md`.
+- **Done:** `0230edc4` `feat: WP8.13's round-4 marks acted on (WP8.13 item 15)`: the review record
+  `docs/design/reviews/2026-12-16-frame.md`, REV-8.13-1, Settings' 15 descriptions shortened
+  (`gui/web/settings.py`), *Colours* and *Duplicate this theme* in the controls' column, the store's line and
+  questions reworded, About's tagline gone, a form's number box widened (`web/src/frame/frame.css`, `.np-FieldHead`),
+  and `test_gui_frame.py`'s store line text followed.
+- **Measured:** K1 and K2 over the states `layout-a`, `settings`, `settings-keys`, `settings-colours`,
+  `theme-shipped`, `theme-yours`, `settings-store` and `store-ask`: 14 K1 runs and 28 K2 runs, 0 failing.
+  `test_gui_settings.py` and `test_gui_frame.py` under `NANOPNP_REQUIRE_BROWSER=1`: 96 passed. `test_gui_analysis.py`,
+  `test_gui_molecular.py` and `test_gui_study.py` likewise: 50 passed.
 - **Decided:**
-  - Two describer defects were confirmed by eye and added as cards, following molecular round 2's precedent
-    (`Describer defect confirmed by eye`): `range-cut` (Analysis' colour range box cuts `0.4303` at its right edge,
-    `frame-layout-a-light`) and `structure-none` (Molecular shows the word `None` under *Structure file* for a model
-    that reads a PQR file, `frame-store-ask-light`). Neither is made by WP8.13; the lede says so. A `change` mark on
-    either is a follow-up for its owning screen's package, not a WP8.13 fix, unless the author says otherwise.
-  - Two describer defects were rejected by eye: the keyboard-shortcut table cut at the Settings sheet's bottom is the
-    sheet's scroll, and Meso's empty area is the subject of the `no-tools` card.
-  - The crops' `cut` notes (titles above `about-licence`, `modified-only` and `store-ask`; a control below
-    `your-theme`) are only neighbours at the crop edge, so no region moved.
-  - The frame's earlier rounds have no recorded URL and no round-3 page, so round 4 publishes as a new page
-    (`url: none`).
+  - `range-cut`'s `change` is fixed in WP8.13, since the author wrote "Widen." (the earlier hand-off left it to the
+    owning package unless the author said otherwise). Beside its label, the controls' column is at least
+    `7ch + 18px + var(--gap) + 1.5em + 6px + var(--icon-button)` wide, so the label's column gives way in a narrow pane
+    and a long label such as Molecular's *Point group* wraps onto two lines. The other boxes are REV-8.13-1.
+  - Two general rules (short setting descriptions; no box cuts its value) go to a follow-up chore after the merge,
+    folding them into `docs/design/workbench.md`'s words and the GUI reviewer's checklist (RUL-p801-5). Name it in
+    the package's report and PR.
+  - `structure-none` is answered, not changed: a PQR file is the protonation stage's output supplied, so *Structure
+    file* is empty.
+  - The research the feel note asks for draws on the session's own knowledge of other programs (no web search tool
+    was available); the record says so.
+  - The About board shot was not re-rendered: `render_workbench.py --only boards` takes over 4 minutes. The change
+    removes one sentence.
 - **Open:** None.
 - **Next:**
-  1. With the author's round-4 rows (passed as JSON in the prompt), run `.claude/skills/np-gui/collect.md` from step 2
-     against `docs/design/frame/round-4/digest.json`.
-  2. Tick item 15 in `docs/plans/phase-8/wp8.13-todays-workbench-leaves.md` and continue at
-     `.claude/skills/np-implement/finish.md`.
+  1. Follow `.claude/skills/np-implement/finish.md` from *Keeping the record straight*: the WP plan's delivered summary
+     and **Status** line, the phase plan's WP8.13 line, `docs/plans/phase-8/current.md`, then *Finishing*'s checks.
+  2. Check with `gh api repos/{owner}/{repo}/pulls?state=open` whether the package's PR is open, then write its title
+     and body to `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md`
+     (`.claude/workflow/finish.md`, *PR contract*), naming REV-8.13-1 and the follow-up chore, and hand back `DONE`
+     with `land: yes`.
