@@ -398,8 +398,11 @@ export interface TableScene {
   picked?: string[];
   /** A box in the table's strip whose words keep the rows that hold each, with "n of N rows". */
   filter?: boolean;
-  /** A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`. */
-  writes?: { pick?: string };
+  /**
+   * A row picked sends `{...context, key}` to `pick`, `<plugin>/<name>`; a number cell's text typed sends
+   * `{...context, key, field, value}` to `edit`, `value` the text as typed.
+   */
+  writes?: { pick?: string | null; edit?: string | null };
   context?: Record<string, string>;
   /**
    * Each row's group, null for a row in none: a header row stands over the first row of each run of a group, and
@@ -411,4 +414,9 @@ export interface TableScene {
   tips?: (string | null)[] | null;
   /** Each row's cells' numbers, null for a cell that holds none: a column's head sorts its rows by them. */
   values?: (number | null)[][] | null;
+  /**
+   * Each row's cells' fields, null for a cell drawn as text: a keyed row's cell that names one holds a box of its
+   * text, which Enter, or leaving it changed, writes to `writes.edit`, and Escape gives back as read.
+   */
+  edits?: (string | null)[][] | null;
 }

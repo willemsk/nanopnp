@@ -149,10 +149,14 @@ def arrays(
 
 
 def bottom_rows(page: Page) -> list[list[str]]:
-    """Return the cells of each row of the table the bottom panel shows, not its groups' headers."""
+    """Return the cells of each row of the table the bottom panel shows, not its groups' headers.
+
+    A number cell's text is its box's.
+    """
     found: list[list[str]] = page.evaluate(
         """() => [...document.querySelectorAll(
             "[data-region='bottom'] .np-PanelView tbody tr:not(.np-views-group)")]
-            .map((row) => [...row.children].map((cell) => cell.textContent))"""
+            .map((row) => [...row.children].map(
+              (cell) => cell.querySelector("input")?.value ?? cell.textContent))"""
     )
     return found

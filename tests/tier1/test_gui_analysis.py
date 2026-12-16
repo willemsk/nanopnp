@@ -42,7 +42,7 @@ from nanopnp.plot.data import qoi_rows
 from nanopnp.post.fields import field_values
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Browser, Locator, Page
 
     from nanopnp.post.fields import SolutionFields
 
@@ -582,6 +582,76 @@ def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_t
     for at, key in enumerate(held, start=3):
         expected = float(located.read(key)[0]) * scenes.display_of(key)[1]
         assert values[at] == pytest.approx(expected, rel=RELATIVE), key
+
+
+PROBE_ROW = "[data-region='bottom'] .np-PanelView tr[data-key='probe/p1']"
+
+
+def _probe_box(page: Page, path: str) -> Locator:
+    return page.locator(f"{PROBE_ROW} input[data-field='{path}']")
+
+
+def _probe_in_file(shown: Shown) -> tuple[float, float] | None:
+    results = read_results(shown.root)
+    return None if results is None else (results.probes[0].r_nm, results.probes[0].z_nm)
+
+
+def _probes_tab_with_one(shown: Shown) -> None:
+    page = shown.page
+    status, _ = write(page, "probe", {"root": str(shown.root), "r_nm": 0.5, "z_nm": 1.0})
+    assert status == 200
+    execute(page, "app:show-queue")
+    _tab(page, "Probes")
+    _probe_box(page, "r_nm").wait_for(timeout=FORM_WAIT_MS)
+
+
+def test_ver112_k_a_probes_r_and_z_typed_in_its_row_are_its_marks_and_its_forms(
+    shown: Shown,
+) -> None:
+    # A box that writes nothing, or writes its text to the other field, leaves the probe where the
+    # map and its form still show it.
+    page = shown.page
+    _probes_tab_with_one(shown)
+    r = _probe_box(page, "r_nm")
+    r.fill("0.25")
+    r.press("Enter")
+    until(lambda: _probe_in_file(shown) == (0.25, 1.0), "the r typed and entered")
+    z = _probe_box(page, "z_nm")
+    z.fill("-2")
+    z.press("Tab")
+    until(lambda: _probe_in_file(shown) == (0.25, -2.0), "the z typed and left")
+    marks = read(page, "analysis/marks", {"group": "potential"})
+    select(page, "analysis/marks:probe/p1", "marks")
+    texts = [
+        page.locator(f"{field('marks', path)} input").input_value() for path in ("r_nm", "z_nm")
+    ]
+    assert [(each["r_nm"], each["z_nm"]) for each in marks["probes"]] == [(0.25, -2.0)]
+    assert [float(text.replace("\N{MINUS SIGN}", "-")) for text in texts] == [0.25, -2.0]
+
+
+def test_ver112_k_a_probes_text_refused_is_said_by_its_box_and_escape_gives_back_the_read(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _probes_tab_with_one(shown)
+    before = shown.file.read_bytes()
+    r = _probe_box(page, "r_nm")
+    read_text = r.input_value()
+    r.fill("abc")
+    r.press("Enter")
+    page.wait_for_selector(f"{PROBE_ROW} input[data-field='r_nm'][aria-invalid='true']")
+    described = page.evaluate(
+        """(selector) => (document.querySelector(selector).getAttribute('aria-describedby') ?? '')
+          .split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')""",
+        f"{PROBE_ROW} input[data-field='r_nm']",
+    )
+    readout = page.locator("[data-region='bottom'] .np-PanelView .np-views-readout").inner_text()
+    r.press("Escape")
+    after = (r.input_value(), r.get_attribute("aria-invalid"))
+    assert "A probe's r is a finite number in nm, not abc." in described
+    assert "A probe's r is a finite number in nm, not abc." in readout
+    assert after == (read_text, None)
+    assert shown.file.read_bytes() == before
 
 
 def test_ver112_k_quantities_and_cut_values_show_the_shown_runs_numbers_as_the_library_reads_them(
