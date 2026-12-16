@@ -1,7 +1,8 @@
 # WP8.12 — The tree of results
 
 **Status: planned, not started.** Drafted at `cc8f74a` and finished on 15 December 2026 by Fable 5.2 at high, the
-author's choice; lanes where they pay; review fixes by Opus 5.5 at high.
+author's choice; lanes where they pay; review fixes by Opus 5.5 at high. Amended in flight on 16 December 2026 by
+Opus 5.5 at high, the author's choice: items 13 to 16 added before the records (RUL-8.12-7 to RUL-8.12-11).
 Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)
 (5-1 to 5-5, 5-8, 5-10, 5-12), [WP8.11](wp8.11-the-results-file.md), [WP8.22](wp8.22-undo-and-redo.md) and [the
 design document](../../design/workbench.md).
@@ -34,9 +35,11 @@ it.
 ## Execution brief
 
 **Scope.** The Analysis suite as the plugin `analysis`, the tree of results over `results.yaml`, opened by its
-design round; REV-267, REV-268, REV-273's point 1, REV-275's point 2, REV-7.18-1 and REV-8.09-1. **Depends on**
-nothing unmerged. **Pointers:** FR-32; §5.3.5; QR-13, QR-16; WB-54 to WB-63, WB-103, WB-107. **Amended with the
-plan:** VER-112, new, and Appendix A; the record `specification/history/wp8.12-the-tree-of-results.md`.
+design round; REV-267, REV-268, REV-273's point 1, REV-275's point 2, REV-7.18-1 and REV-8.09-1; pulled in after
+item 12, REV-8.12-1, REV-8.12-2 and two of K4's findings. **Depends on** nothing unmerged. **Pointers:** FR-32;
+§5.3.5; QR-13, QR-16; WB-54 to WB-63, WB-103, WB-107. **Amended with the plan:** VER-112, new, and Appendix A; the
+record `specification/history/wp8.12-the-tree-of-results.md`. **Amended by items 13 to 16:** VER-112 (e), (h), (j),
+(k), (l); VER-103 (m); ADR-004's interface paragraph; §5.3.3; §5.3.5.
 
 ### Decisions
 
@@ -56,6 +59,10 @@ plan:** VER-112, new, and Appendix A; the record `specification/history/wp8.12-t
 | D12. Review items | A run's deviations are a mark on its node and a note heading its form. A run whose solve left the store offers *Solve again*; with no run, the tree links to Study's *Runs*. Fields come from the project's own store. REV-267's points on today's tiles lapse at WP8.13 | REV-267; REV-275's point 2; REV-8.09-1; the mark's place put to the round; decided by the plan |
 | D13. Verification | VER-112, new: the library's parts in the push gate, the screens in a browser on `solved`, marked `ci`. The digest's *before* is today's Analysis | Criterion 9; RUL-P8.3-5; N1; decided by the plan |
 | D14. Lanes | Serial | Lanes save under a quarter: 2,165 minutes against 2,390; RUL-p722-1; decided by the plan |
+| D15. A row's r and z | `views:table` takes editable number cells: a scene's `edits` names the field each cell edits, and the text typed goes with the row's key to its `edit` write, as a row pick goes to `pick`. *Probes* edits r and z through `analysis/edit`, one step of the history; WB-59 stands as written | REV-8.12-2; the write's shape decided by the plan; ruled by the author (RUL-8.12-7) |
+| D16. A moved project's inputs | `read_run` takes each input its case names under the folder its record names, less the run's place there, from the folder the run stands in, where the file is there. The export writes the copy's case, and the case its manifest embeds, naming the copy's inputs; the manifest's hash is unchanged | REV-8.12-1; the embedded case rewritten too, since `read_run` refuses a case that differs from it, decided by the plan; ruled by the author (RUL-8.12-8) |
+| D17. A comparison redrawn | Where the plugin's read of the tree finds the selected group's `draws` changed, it runs `app:reopen-views`, new; a node selected opens its tool's views and closes its others | K4's finding; WB-117; the host's command decided by the plan, since a plugin can close no view; ruled by the author (RUL-8.12-9) |
+| D18. A picked point said | A plot whose scene picks names Enter in its description; a pick write may answer `{said}`, which the readout shows, Analysis's *picked* "Shown run: <name>." | K4's finding; WB-61; the words decided by the plan; ruled by the author (RUL-8.12-10) |
 
 > **Outcome — the round ruled D3, D5, D11 and D12 ([the record](../../design/reviews/2026-12-15-analysis.md);
 > RUL-8.12-4 to RUL-8.12-6; WB-113 to WB-118).** Layout B opens and tiles is kept as the command *Lay out as tiles*,
@@ -63,6 +70,13 @@ plan:** VER-112, new, and Appendix A; the record `specification/history/wp8.12-t
 > and *Shown run* follows the project's newest run, a run entry naming no study (§5.3.5). The deviations are one line
 > with *Show the N*; the scrubber and the two-run choice stand in the strip and the form; the revolution's materials
 > take an opacity and a colour where unmapped. Item 8 builds the side, item 9 the revolution.
+
+> **Outcome — decided: four pieces pulled in before the records (16 December 2026; RUL-8.12-7 to RUL-8.12-11).**
+> After item 12 the author chose an editable number cell for REV-8.12-2, so that WB-59 holds as written ("Editable
+> number cell"); REV-8.12-1 fixed in this pull request ("Fix it in this PR"); and K4's "Comparison redraw" and
+> "Feedback on a picked point", each as the walk recommends. These are items 13 to 16 (D15 to D18), so that the
+> records and the digest describe them. The walk's third finding, every write of the tree one undo step named
+> "Change of the results", was not chosen and stands as REV-8.12-3.
 
 ### Grounding
 
@@ -163,6 +177,44 @@ Verified at `3d30323`, the draft's base, and the review's facts at `c3864ab`. Me
   moves a project it solved itself; `.claude/scripts/gui/study.states.json` is the model for
   the kit's states and `exact.py:check` compares a probe, a cut, a table and the pointer's value with the library's.
 - VER-78 (o) reads today's Analysis under `--classic` and stands until WP8.13.
+
+**D15 to D18**, verified at `e3cce92`, item 12's close.
+
+- D15. `web/plugins/views/table/view.ts:drawn` draws each cell as text, a sentence or a name; `mount`'s `pick` sends
+  `{...scene.context, key}` to `scene.writes.pick`. Its `keydown` moves between rows by the arrows and picks by Enter
+  wherever the focus stands in the body, its `click` picks a row clicked outside a button, and a read replaces the
+  body, keeping a focused row by its `data-key`.
+- D15. `gui/workbench/scenes.py:TableScene.writes` is `PickWrites`, shared with the molecule, and `table` refuses a
+  `values` whose length is not the rows'; `web/src/scenes.d.ts:TableScene` mirrors it. The table's contract lives in
+  `scenes.d.ts` and `scenes.py`: `workbench-api.d.ts` and its example's copy (VER-101 (h)) do not change for it.
+- D15. `suites/analysis.py:AnalysisSide.probes` builds *Probes* with `values`, r and z among them, and no `keys` or
+  write. `_set_mark` sets a probe's `r_nm` or `z_nm` through `_finite`, which reads a text by `float` and refuses
+  "A probe's r is a finite number in nm, not abc."; `Look.text` writes `-2`, `0.25` and `6.35`, which `float` reads.
+- D15. `.claude/scripts/gui/gallery/gallery.py:Gallery.table` and `pick_row`, registered as `pick-row`, are VER-103
+  (m)'s table and write. `test_gui_analysis_side.py:WRITES` lists the writes VER-112 (h) undoes.
+- D16. `pipeline/run.py:read_run` refuses a `case.yaml` whose text differs from `Manifest.case_text`, then loads it;
+  `open_run`, `gui/render.py:_resolved_run` and `validation/runs.py` resolve that document. `io/manifest.py:
+  Manifest.hash` covers `case_hash` and the eight groups, not `case_text`; `Manifest.write` writes `case.yaml` and
+  `manifest.json` from one text.
+- D16. A study runs as `Case.load(<root>/studies/<name>.yaml)`, its text `dumps()`'s complete case. Measured: a mesh
+  copied in is named `<root>/inputs/pore.vol`, absolute, and a linked one by its own path.
+  `RunRecord.directory` is the run directory as written.
+- D16. `api/project/transfer.py:_export_runs` copies `case.yaml`, `manifest.json` and `run.json` byte for byte and
+  writes the record's `directory`, `files` and `store` as the copy's, so the copy's record no longer names the
+  original's folder; `_write_export` writes the inputs into the partial copy before the runs.
+- D16. `io/case_paths.py:rewrite_inputs` rewrites each input path of a case mapping; `io/models.py:read_case_text`
+  is `read_mapping(yaml.safe_load(text), ...)`. `test_project_results.py:test_ver112_e_a_moved_project_reads_its_
+  runs_fields_from_its_own_store` solves `cylindrical_pore_case` with `link=True` and moves it by `shutil.move`.
+- D17. `web/plugins/analysis/index.ts:remember` keeps each group's `draws` from the plugin's reads on its topics
+  (`reread`), and `views` opens `GROUP_VIEWS[draws]`; `openOnceNamed` runs `app:show-tool` once a read names a new
+  group. `workbench-api.d.ts:views` offers a plugin no close, and `app:show-tool` shows the tool's suite.
+- D17. `web/src/frame/commands.ts:selectItem` opens a node's views through `openViews`, which opens those not open
+  and closes none; `web/src/platform/workspace.ts:forget(item)` closes every view tied to an item, in the dock and in
+  each suite's kept arrangement. `test_gui_analysis.py:_reopened` resets the layout until the drawing's views open.
+- D18. `web/plugins/views/plot/view.ts:mount` titles the chart with its keys and no Enter; `pickAt` sends a point's
+  key on `plotly_click` or Enter and drops the write's answer; the readout is a polite `status`. The table's view
+  says its keys in a hidden paragraph its `aria-describedby` names. `AnalysisSide.picked` returns `show`'s
+  `_selected("data", SHOWN)`, and `label_of(project, run)` names a run as *Data* does (D9).
 
 ### Implementation details
 
@@ -319,8 +371,46 @@ walk to `wp8.12-criteria.md`.
 > test, which read the views before the plugin's read of the tree had caught up with the written choice. The test
 > now resets the layout and selects the group again until the chosen drawing's views open.
 
-**Item 13.** REV-267, REV-268, REV-275 and REV-7.18-1 set by what was built; the ledger's lines; the digest
-published.
+**Item 13, the table's number cell.** `scenes.py`: `TableWrites` (`pick`, `edit`) as `TableScene.writes`, and
+`edits: list[list[str | None]] | None`; `table(..., edits=None, edit=None)` refuses `edits` whose rows or cells do not
+match the table's, or with no `edit`. `scenes.d.ts` mirrors them. `table/view.ts`: a cell `edits` names holds an
+`<input inputmode="decimal">` with its text, named "<column> of <row's head>"; Enter, or leaving it with its text
+changed, sends `{...context, key, field, value}`, `value` the text typed; Escape gives back the text read. A refusal
+marks the box `aria-invalid`, said in its description and the readout until the next read. Arrows, Enter and a
+click in a box neither move nor pick; a focused box keeps the focus through a read by its row's key and column; the
+filter reads its text. `AnalysisSide.probes` gives each row the key `probe/<id>`, `edits` on r and z, `edit`
+`analysis/edit` and `context` `{root}`; the write `edit(context, root, key, field, value)` calls `set` with
+`item` `analysis/marks:<key>` and `tool` `analysis:marks`. `Gallery.table`'s *Order* is edited through `edit-cell`,
+which holds the text per key and shows it in the row. ADR-004 adds "a table's number cell MAY be edited, the text
+typed written through the opening plugin's write (WP8.12)"; the guide's `views:table` row names `edits=` and `edit=`.
+
+**Item 14, a moved project's inputs.** `io/case_paths.py:moved_inputs(body, old, new, *, where=None) -> bool`
+rewrites each absolute input path under `old` to its place under `new`, where a file stands at that place under
+`where` (`new` by default). `read_run`, after its check of the text: where `Path(record.directory).resolve()` is not
+the directory read, the longest run of trailing parts the two share is stripped from each, giving `old` and `new`;
+where `moved_inputs` changes the loaded mapping, the document is read from it as `loads_case` reads a text.
+`_export_runs`: the run's `Manifest.from_document`, its `case_text` loaded, `moved_inputs(body, root.resolve(),
+target, where=partial)`; where it changed, `dataclasses.replace(manifest, case_text=yaml.safe_dump(body,
+sort_keys=False, allow_unicode=True)).write(place)` in place of the two files' copies. §5.3.3's sentence on
+`case.yaml` gains "in an export's copy, each input under the project's folder is named at its place in the copy, in
+`case.yaml` and in the case the manifest embeds alike (§5.3.5)"; §5.3.5 states the copy's case and the reader's map.
+
+**Item 15, the comparison redrawn.** `commands.ts:selectItem`, for a node, opens its tool's views and then closes
+the node's other views in the dock (`workspace.ts:close(item, keep)`, `forget` kept to the dock and sparing `keep`).
+`app:reopen-views`, hidden, `{item}`: where `item` is selected and a node of the shown suite's tree, selects it
+again; else nothing. `analysis/index.ts:reread` holds the selected group's `draws` before `remember` and, where it
+changed, runs `app:reopen-views`. Both `workbench-api.d.ts` and the guide name it beside `app:show-tool`; ADR-004
+adds "a plugin MAY ask that a selected node's views be shown again, those its tool no longer names closed (WP8.12)".
+VER-112 (j)'s test drops `_reopened`: after each choice it waits for the new drawing's views and the last one's close.
+
+**Item 16, a picked point said.** `plot/view.ts`: where `scene.writes.pick` is set, a hidden paragraph the chart's
+`aria-describedby` names, and the title's end, say "Enter picks the point chosen, as a click does."; `pickAt` shows a
+string `said` of the write's answer in the readout. `AnalysisSide.picked` answers `show`'s with `said`, "Shown run:
+<label_of>.". `scenes.d.ts`'s `PlotScene.writes` and the guide's paragraph on picks name `{said}`; ADR-004 adds "a
+plot's pick write MAY answer a sentence its readout says (WP8.12)".
+
+**Item 18.** REV-267, REV-268, REV-275 and REV-7.18-1 set by what was built; the ledger's lines; the changelog and
+the guide over items 13 to 16 too; the digest published.
 
 ### Work items
 
@@ -350,9 +440,26 @@ published.
   `tests/tier1/test_gui_analysis.py` passes. **Executor:** main
 - [x] 12. The measures: `docs/design/audit/wp8.12.json`, `wp8.12-criteria.md` (D13); done when the file holds each
   mark. **Executor:** main, K4's walk `np-reviewer`
-- [ ] 13. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
-  Appendix A, the digest (D12, D13); done when the land's push gate passes. **Executor:** main
-- [ ] 14. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
+- [ ] 13. The table's number cell: `scenes.py`, `scenes.d.ts`, `web/plugins/views/table/view.ts`,
+  `suites/analysis.py`, `.claude/scripts/gui/gallery/gallery.py`, `docs/guide/plugins.md`, ADR-004, VER-112 (h),
+  (k) and its rulings' list, VER-103 (m), REV-8.12-2 `fixed` (D15); done when `uv run just web`,
+  `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_views_others.py` and
+  `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
+- [ ] 14. A moved project's inputs: `io/case_paths.py`, `pipeline/run.py`, `api/project/transfer.py`, §5.3.3,
+  §5.3.5, VER-112 (e), REV-8.12-1 `fixed` (D16); done when `tests/tier1/test_project_results.py`,
+  `tests/tier1/test_project.py` and the land's push gate pass. **Executor:** main
+- [ ] 15. The comparison redrawn: `web/src/frame/commands.ts`, `web/src/platform/workspace.ts`, both
+  `workbench-api.d.ts`, `web/plugins/analysis/index.ts`, `docs/guide/plugins.md`, ADR-004, VER-112 (j) (D17); done
+  when `uv run just web`, `tests/tier1/test_gui_analysis.py`, `tests/tier1/test_gui_frame.py` and
+  `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+- [ ] 16. A picked point said: `web/plugins/views/plot/view.ts`, `scenes.d.ts`, `suites/analysis.py`,
+  `docs/guide/plugins.md`, ADR-004, VER-112 (l) (D18); done when `uv run just web`,
+  `tests/tier1/test_gui_analysis_side.py`, `tests/tier1/test_gui_analysis.py` and
+  `tests/tier1/test_gui_views_others.py` pass. **Executor:** main
+- [ ] 17. Compaction checkpoint. **Executor:** main
+- [ ] 18. The records: `changelog.d/wp8.12.md`, `docs/guide/workbench.md`, `docs/project/review/`, the ledger,
+  Appendix A, the digest (D12, D13, D15 to D18); done when the land's push gate passes. **Executor:** main
+- [ ] 19. The verdicts: each wish a WP8.16 review item in `docs/project/review/` (D3, D13); done when each card
   has its verdict. **Executor:** main
 
 ### Verification
@@ -361,17 +468,20 @@ published.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/test_project_results.py` | 1 | VER-112 (a), (e) | (a) the file's `solved`; (e) a project solved in the test, its run's `FIELDS_FILENAME` deleted, moved as `test_meso_charge.py` moves its own | Exact |
+| `tests/tier1/test_project_results.py` | 1 | VER-112 (a), (e) | (a) the file's `solved`; (e) a project solved in the test, its run's `FIELDS_FILENAME` deleted, moved as `test_meso_charge.py` moves its own; item 14: one solved with its mesh copied in, exported with `store=True`, then moved by `shutil.move`, each run writing its fields, the copy's `case.yaml` naming the copy's mesh and its manifest's hash the record's, each a separate assertion | Exact |
 | `tests/tier1/test_analysis.py` | 1 | VER-112 (c), (d) | The file's `runs`, a linear vector added by `_populated`: its closed form | Exact; 10⁻¹², VER-92's |
-| `tests/tier1/test_gui_analysis_side.py`, new | 1 | VER-112 (b), (f) to (h) | `states.boot("solved")`, no browser: the library's own call; a write as `test_gui_history.py:_undone_and_redone` checks one | 10⁻¹², C3's; byte for byte |
-| `tests/tier1/test_gui_analysis.py`, new, `ci` | 1 | VER-112 (i) to (m) | `gui_analysis.py:served`, as `gui_physics.py:served` serves `solved` | Exact; 10⁻¹² |
+| `tests/tier1/test_gui_analysis_side.py`, new | 1 | VER-112 (b), (f) to (h), (k), (l) | `states.boot("solved")`, no browser: the library's own call; a write as `test_gui_history.py:_undone_and_redone` checks one, `WRITES` with a probe's r set by `edit`; item 13: *Probes*' keys, `edits` and write; item 16: `picked`'s `said`, `label_of`'s | 10⁻¹², C3's; byte for byte |
+| `tests/tier1/test_gui_analysis.py`, new, `ci` | 1 | VER-112 (i) to (m) | `gui_analysis.py:served`, as `gui_physics.py:served` serves `solved`; item 13: a probe's r and z typed in its row, read back from `analysis/marks` and its form; item 15: each choice's views with no reset, the last drawing's closed; item 16: a point entered, the readout's text and the chart's description | Exact; 10⁻¹² |
+| `tests/tier1/test_gui_views_others.py`, `ci` | 1 | VER-103 (m) | The gallery's `Gallery.table`, its *Order* typed and entered, then Escape: `edit-cell`'s held text, and none after Escape | Exact |
 
 ### Out of scope
 
 - Streamlines, a cut between two points, section averages, overlaid sets, experimental data, export: WP8.24.
   *Copy Python*: WP8.25. *Diff two runs*: WP8.28. The speed marks: WP8.15. Plugins' bottom-panel tabs: WP8.23.
 - Today's Analysis screens, `iv_chart` and VER-78 (o): WP8.13.
+- Each write of the tree named as one undo step, "Change of the results": REV-8.12-3, the author's, not pulled in.
 
 ### Open questions
 
-None: D2, D3 and the review's question on undo are ruled (RUL-8.12-1 to RUL-8.12-3).
+None: D2, D3 and the review's question on undo are ruled (RUL-8.12-1 to RUL-8.12-3), and the pieces pulled in
+after item 12 (RUL-8.12-7 to RUL-8.12-11).
