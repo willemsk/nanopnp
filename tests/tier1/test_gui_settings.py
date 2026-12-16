@@ -1,4 +1,4 @@
-"""VER-78 (l): every declared setting reaches its search, its palette command and its file."""
+"""VER-78 (i): every declared setting reaches its section, its search and its file."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web import settings
-from nanopnp.gui.web.commands import SETTING_COMMAND, setting_commands
 from nanopnp.gui.web.settings import SETTINGS, SETTINGS_FILENAME, Settings
 
 # A value away from the default for each setting; a setting declared without one fails here.
@@ -43,7 +42,7 @@ def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.mark.parametrize("identifier", sorted(SETTINGS))
-def test_ver78_every_declared_setting_reaches_its_search_its_command_and_its_file(
+def test_ver78_every_declared_setting_reaches_its_search_and_its_file(
     identifier: str, config: Path, tmp_path: Path
 ) -> None:
     setting = SETTINGS[identifier]
@@ -51,9 +50,6 @@ def test_ver78_every_declared_setting_reaches_its_search_its_command_and_its_fil
     assert setting in settings.rows(setting.section)
     for word in setting.keywords:
         assert setting in settings.search(word), word
-    opening = [c for c in setting_commands() if c.id == f"{SETTING_COMMAND}{identifier}"]
-    assert len(opening) == 1
-    assert setting.title in opening[0].title
 
     changed = CHANGED[identifier]
     assert changed != setting.default

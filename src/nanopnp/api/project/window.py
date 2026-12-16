@@ -1,4 +1,4 @@
-"""A project's window: the item open, the layouts and the project's settings."""
+"""A project's window: the items open, the workspace and the project's settings."""
 
 from __future__ import annotations
 
@@ -9,11 +9,8 @@ from pydantic import JsonValue
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.io.project import (
-    SUITES,
     DockSplit,
     DockTabs,
-    Suite,
-    SuiteLayout,
     Workspace,
     split_reference,
 )
@@ -31,11 +28,6 @@ class ProjectWindow:
     def current(self) -> str | None:
         """The item last opened, as ``<kind>/<name>``."""
         return self._folder.file.current
-
-    @property
-    def layout(self) -> Mapping[Suite, SuiteLayout]:
-        """The saved layout of each suite that has one."""
-        return dict(self._folder.file.layout)
 
     @property
     def workspace(self) -> Workspace:
@@ -79,15 +71,6 @@ class ProjectWindow:
         if file.current == item:
             file.current = None
         file.workspace = workspace
-        self._folder.write()
-
-    def save_layout(self, suite: Suite, layout: SuiteLayout) -> None:
-        """Save how one suite's window is divided."""
-        if suite not in SUITES:
-            raise ProjectError(
-                f"The project has no suite {suite!r}. The suites are {', '.join(SUITES)}."
-            )
-        self._folder.file.layout[suite] = layout
         self._folder.write()
 
     def save_workspace(self, workspace: Workspace) -> None:

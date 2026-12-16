@@ -82,11 +82,6 @@ _FRAMEWORK_ARGPARSE = (
     "which the parser turns into its usage error, exit 2, so the framework reads the class"
 )
 
-_FRAMEWORK_HTTP = (
-    "a route of the workbench's web server refuses a request with HTTPException, which the "
-    "framework turns into the response whose status the route names"
-)
-
 _UNREACHABLE = (
     "the unreachable end of a function whose loop always returns, which a type checker needs "
     "and no value reaches: a programmer's broken invariant"
@@ -161,7 +156,6 @@ BUILTIN_RAISES: dict[str, str] = {
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_field: RuntimeError": _UNWIRED_TERM,
     "*: ArgumentTypeError": _FRAMEWORK_ARGPARSE,
-    "*: HTTPException": _FRAMEWORK_HTTP,
     "cli/common.py:_refuse: AssertionError": "ArgumentParser.error exits the process and returns "
     "no value, so the line after it is unreachable: a programmer's broken invariant",
     "cli/workbench.py:_size: AssertionError": _UNREACHABLE,

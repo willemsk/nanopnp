@@ -312,6 +312,26 @@ def test_ver111_a_a_creation_opened_then_undone_leaves_no_key_naming_the_item(
     assert "second" not in bench.project.items("physics")
 
 
+def test_ver111_a_an_earlier_releases_layout_key_neither_refuses_the_undo_nor_comes_back(
+    bench: Bench,
+) -> None:
+    # An earlier release wrote today's workbench's sizes under `layout`, a key this release's
+    # project file refuses: the undo writes the file again from its read keys.
+    path = bench.root / PROJECT_FILENAME
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw["layout"] = {}
+    path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
+    bench.project.reload()
+    rename = lambda c: bench.frame.rename_model(  # noqa: E731
+        c, f"physics/{NAME}", "renamed", root=str(bench.root)
+    )
+    step = bench.written(rename)
+    assert step is not None
+    assert bench.undo() == step
+    assert bench.project.items("physics") == (NAME,)
+    assert "layout" not in yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
 def test_ver111_a_an_input_a_write_copied_stays_through_its_undo(bench: Bench) -> None:
     # The history does not track inputs: an undone import leaves its copied files in place.
     case = _other_case(bench)

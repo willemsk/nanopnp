@@ -367,13 +367,11 @@ refusals, its help text and the exit codes' meanings, each in whole sentences (R
 what can be counted (RUL-7.14-3). The workbench's own words follow it with Phase 8's polish pass
 (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
 
-NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 ships with these gaps. An outline's vertex is picked only by a
-click (REV-266), Continuum's handles have no keyboard path (REV-245), and a chord cannot be unbound (REV-236). Each
-closed in Phase 8 with the package that rebuilt its screen: the chord with the frame, WP8.04, where Settings unbinds
-it; the handles with Continuum's move, WP8.07, whose grips are chosen by `[` and `]` and stepped by the arrows
-(WB-87); and the vertex with Meso's, WP8.09, whose Outline chooses a vertex by `[` and `]`, steps it by the arrows,
-and adds and deletes one by Insert and Delete, each also a control of its form (VER-107 (i); §8.2.49 AY1; §8.2.53
-BC7; RUL-P8.3-4). The rebuilt workbench has none of the three; `nanopnp gui --classic` keeps all three.
+NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 shipped with three keyboard gaps, which the workbench does not
+have, each closed by the Phase 8 package that rebuilt its screen. A chord is unbound in Settings (WP8.04; REV-236);
+Continuum's grips are chosen by `[` and `]` and stepped by the arrows (WP8.07; WB-87; REV-245); and Meso's Outline
+chooses a vertex by `[` and `]`, steps it by the arrows, and adds and deletes one by Insert and Delete, each also a
+control of its form (WP8.09; VER-107 (i); REV-266) (§8.2.49 AY1; §8.2.53 BC7; RUL-P8.3-4).
 
 NOTE (QR-07; §8.2.53 BC12; RUL-7.16-2): the problem is user-testing session 03's tube, `wall-0175.case.yaml`, at
 `numerics.mesh` `maxh_nm` and `wall_h_nm` 0.068: 108,512 cells, about 10⁶ unknowns, its run timed from the case to its
@@ -416,7 +414,7 @@ comparison would, which is why the Tier-2 benchmarks, which localise to a single
 | **CON-06** | The single production FEM backend SHALL be NGSolve/Netgen 6.2.2608+ (LGPL-2.1); its reach SHALL stay within QR-13's recorded set, so that a second backend stays bounded work (§5.4.1 NOTE). |
 | **CON-07** | No component on the end-user execution path SHALL require a C++ compiler, a source build or a JIT toolchain on the end-user machine. |
 | **CON-08** | The distributed wheels are serial-only and ship without MUMPS. The default path SHALL need no closed-source component and SHALL use UMFPACK, as NGSolve's wheel provides it, or scipy SuperLU. A solver of Intel's MKL, as the reference model's PARDISO, MAY be registered by a user where the engine can load it (§5.5) and SHALL NOT be a default (§8.2.53 BC12). |
-| **CON-09** | The core library SHALL be licensed BSD-3-Clause. LGPL dependencies are acceptable under dynamic linking (NGSolve/Netgen LGPL-2.1, MDAnalysis LGPLv3, PROPKA LGPL-2.1). MPL-2.0 dependencies are acceptable used unmodified as separate packages (gemmi, the mmCIF reader of the `structure` extra). The field viewer's renderer, npm `webgui` (LGPL-2.1-or-later, bundling three.js under MIT and dat.gui under Apache-2.0), MAY be redistributed with the package, **unmodified and as a separate file** loaded at run time, beside its licence texts and a notice naming its corresponding source, which the repository and the source distribution carry verbatim; nothing in the library SHALL be linked against it. A dependency of the workbench's front end SHALL be under a permissive licence, or under the LGPL or the MPL-2.0 used unmodified as a separate file as the renderer is. PyQt SHALL NOT be used, being GPL-3 or commercial only. |
+| **CON-09** | The core library SHALL be licensed BSD-3-Clause. LGPL dependencies are acceptable under dynamic linking (NGSolve/Netgen LGPL-2.1, MDAnalysis LGPLv3, PROPKA LGPL-2.1). MPL-2.0 dependencies are acceptable used unmodified as separate packages (gemmi, the mmCIF reader of the `structure` extra). A dependency of the workbench's front end SHALL be under a permissive licence, or under the LGPL or the MPL-2.0 redistributed **unmodified and as a separate file** loaded at run time, beside its licence texts and a notice naming its corresponding source, which the repository and the source distribution carry verbatim; nothing in the library SHALL be linked against it. PyQt SHALL NOT be used, being GPL-3 or commercial only. |
 | **CON-10** | Gmsh (GPLv2+) SHALL be an optional backend only; the default path SHALL NOT link Gmsh, and the core library SHALL remain functional without it. |
 | **CON-11** | SuiteSparse UMFPACK is GPL-2+, so an installation defaulting to UMFPACK carries GPL obligations even though the library does not. The core library SHALL remain BSD-3 and SHALL NOT itself depend on UMFPACK, which it reaches only through NGSolve's wheel; an installed workbench SHALL default to NGSolve's UMFPACK, scipy SuperLU remaining selectable at runtime, and `nanopnp --env` SHALL state the resulting GPL-2+ obligation. The default follows the §6.6 measurement: SuperLU did not factorise the reference-sized problem at all, so a SuperLU-default installation could not run the published case. |
 | **CON-12** | Meshing components with distribution-restricting licences SHALL NOT be depended upon, specifically Triangle (and MeshPy, which wraps it) and TetGen 1.5 (AGPLv3). |

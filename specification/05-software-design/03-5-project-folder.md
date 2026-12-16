@@ -9,9 +9,11 @@ description: "Specifies the workbench project: a plain folder of models, studies
 NOTE (the project, FR-32, FR-34, FR-35, FR-39, IF-02, QR-08; §8.2.17 S11; §8.2.31 AG6; WB-54, WB-60; §8.2.33 AI9
 to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 **project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
-its upgrade, and holds the item index, the open items, the current item, each suite's layout for today's workbench,
-the rebuilt workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
-is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics), `models/molecular/`,
+its upgrade, and holds the item index, the open items, the current item,
+the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
+is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics; a `layout`,
+the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
+written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
 `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
@@ -59,12 +61,11 @@ project's own `runs/<folder>/<run>` of the same place where that holds a run rec
 project's sweep reads its own runs (RUL-8.12-12). An input the project cannot find, and two inputs that take one path in the copy, are
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
-Until that package, a **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`) holds `name`, `runs` (two run
+A **comparison** (`comparisons/<name>.yaml`, `nanopnp/comparison/v0.6`), which an earlier release wrote and none
+writes now, holds `name`, `runs` (two run
 folders of the project, first then second, relative to it), `quantity` (`potential` by default), `view`
 (`difference`, the default, `maps`, `mirrored`, the two maps as one with the first reflected about the axis, or
-`mesh`), `colour_map` and `range` (None by default), and no physics.
-`Project.runs.new_comparison` writes one over two runs, `Project.runs.comparison` reads it and
-`Project.runs.set_comparison` sets its values, each written only once it reads back. A run it names that holds
+`mesh`), `colour_map` and `range` (None by default), and no physics. A run it names that holds
 no `run.json`, or one the reader refuses (then with the reader's sentence), is a problem at `runs`, never a
 refusal to open; an export copies the file unchanged, its listed runs with it. Its difference (`post.fields.field_difference`) samples both runs onto one cell-centred
 (r, z) grid of about 10⁶ cells over the overlap of their fluids' boxes, each run on the set its quantity
@@ -76,8 +77,7 @@ list or as expressions parsed as a study's variables are, which read a run's fie
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
 `comparisons/` folder goes, when the project's results are first read (`Project.results`), and not when the project
-is opened. Until WP8.13 removes today's workbench, that workbench reads and writes a comparison as the item above, and
-one it makes after a project's move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
+is opened, and one that appears after that move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
 `study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are), or with no `study` the newest such run of the project's studies (WB-115);
 `sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
@@ -136,14 +136,12 @@ checked alone, and one that fails, or names no setting, is dropped with a warnin
 own values under `settings:` in its project file, and the project's value wins where the setting's scope
 allows; in v0.6 only the store's size cap, the significant figures and the number style allow it. The
 project file carries the values and does not check them; the workbench does. The recent projects are per
-user, newest first, in `recent-projects` beside `workbench.yaml`. The layout is per project: today's
-workbench's in each suite's `layout`, the rebuilt one's in `workspace`, and with no project open in the browser
-tab's `sessionStorage`; the selection is per tab. The server holds one project for every tab: each write of
+user, newest first, in `recent-projects` beside `workbench.yaml`. The layout is per project, in
+`workspace`, and with no project open in the browser tab's `sessionStorage`; the selection is per tab. The server holds one project for every tab: each write of
 the rebuilt workbench's `frame` that acts on the project open, its workspace, a project's setting, a reset, an
 import, an export or the open item, SHALL name the folder of the project its page laid out, and the server
 SHALL refuse one that names another or none, telling the tab to reload, and act on nothing; opening or
 creating a project, a user's setting, dropping a queued entry and *Quit* are not checked (REV-8.04-7). From
 WP8.06 a served tool's write, which the host sends for a plugin's form, and a write a view sends with its scene's
-context name that folder too, and a plugin's side that changes the project refuses one that names another. From
-WP8.04 `keys` also binds the rebuilt workbench's commands by their ids, `<owner>:<name>`, which today's shell
-leaves unread, and `""` unbinds a command.
+context name that folder too, and a plugin's side that changes the project refuses one that names another. `keys`
+binds the workbench's commands by their ids, `<owner>:<name>`, and `""` unbinds a command.

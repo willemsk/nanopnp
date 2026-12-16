@@ -25,6 +25,7 @@ from nanopnp.io.project import (
     FOLDERS,
     ITEM_KINDS,
     PROJECT_FILENAME,
+    RETIRED_KEYS,
     SWEEPS_FOLDER,
     ItemKind,
     ProjectFile,
@@ -55,7 +56,7 @@ LIMIT = 1000
 TOPIC = "frame:history"
 """The topic named when a history's steps change."""
 
-WINDOW_KEYS: frozenset[str] = frozenset({"open", "current", "layout", "workspace", "settings"})
+WINDOW_KEYS: frozenset[str] = frozenset({"open", "current", "workspace", "settings"})
 """The project file's keys of the window: a change of them alone is no edit."""
 
 _SWEEP_SUFFIX = ".sweep.yaml"
@@ -520,7 +521,10 @@ class History:
     def _keys(self) -> dict[str, object]:
         document = self.root / PROJECT_FILENAME
         raw = yaml.safe_load(document.read_text(encoding="utf-8")) if document.is_file() else {}
-        return dict(raw) if isinstance(raw, dict) else {}
+        if not isinstance(raw, dict):
+            return {}
+        # As read_project drops them, so a step's write never carries a key the file refuses.
+        return {key: value for key, value in raw.items() if key not in RETIRED_KEYS}
 
     def _check(
         self, step: Step, keys: Mapping[str, object], context: Context | None, *, back: bool

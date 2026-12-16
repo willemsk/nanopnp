@@ -3,7 +3,7 @@
 `molstar.js` and `molstar.css` are the viewer the workbench's screens load, so a molecule draws on a
 machine with no network. They are redistributed **unmodified** and are loaded at run time as separate
 files. Nothing in nanopnp is linked against them, and the nanopnp library remains BSD-3-Clause
-(`SPECIFICATION.md` CON-09; ADR-004's NOTE, the front end, v0.6).
+(`SPECIFICATION.md` CON-09; ADR-004's NOTE on the front end rebuilt, its *Renderers*).
 
 | | |
 |---|---|

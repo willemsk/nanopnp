@@ -29,8 +29,8 @@ environment: `-n auto --dist loadfile`, one BLAS thread per worker, `NPY_DISABLE
   **[verified][^pr822]**.
 - **The per-push selection with the front end built** and a browser found, as `gate.sh run` ran it:
   635 s wall, 2,383 s of test time. The browser tests of VER-78 and VER-101 to VER-106 carry 1,099 s,
-  and `test_gui_screens.py` alone 523 s: `--dist loadfile` keeps a file in one worker, so that file set
-  the wall time. Tier 2 carried 710 s, the rest of Tier 1 573 s **[verified][^pr822]**.
+  and VER-78's file of the first shell, which then held its states' grid whole, alone 523 s: `--dist
+  loadfile` keeps a file in one worker, so that file set the wall time. Tier 2 carried 710 s, the rest of Tier 1 573 s **[verified][^pr822]**.
 - **CI**, on pull requests of 10 December 2026: the tier-1 leg, browser tests included, took 11 to
   18 minutes; the tier-2 leg about 5 **[verified][^ci]**.
 

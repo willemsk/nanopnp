@@ -76,7 +76,6 @@ DISTRIBUTIONS: tuple[str, ...] = (
     "pdb2pqr",
     "propka",
     "gmsh",
-    "nicegui",
     "fastapi",
 )
 

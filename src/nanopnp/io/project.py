@@ -19,6 +19,9 @@ PROJECT_SCHEMA = "nanopnp/project/v0.9"
 UPGRADED_SCHEMAS: tuple[str, ...] = ("nanopnp/project/v0.6",)
 """The earlier project files read as their upgrade: each holds no ``workspace``."""
 
+RETIRED_KEYS: tuple[str, ...] = ("layout",)
+"""The project file's keys an earlier release wrote, dropped as the file is read."""
+
 PROJECT_FILENAME = "nanopnp-project.yaml"
 
 ITEM_NAME = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
@@ -74,24 +77,6 @@ RAIL_PX_LIMITS = (160, 480)
 
 BOTTOM_PX_LIMITS = (120, 560)
 """The lowest and highest bottom panel, in pixels."""
-
-
-class SuiteLayout(_Strict):
-    """How one suite's window is divided, in pixels, saved with the project."""
-
-    rail_px: int = Field(default=240, ge=RAIL_PX_LIMITS[0], le=RAIL_PX_LIMITS[1])
-    bottom_px: int = Field(default=220, ge=BOTTOM_PX_LIMITS[0], le=BOTTOM_PX_LIMITS[1])
-    rail_folded: bool = False
-    bottom_folded: bool = True
-
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_percentages(cls, data: object) -> object:
-        # An earlier release saved the sizes in percent of the window; they restart at the defaults.
-        if isinstance(data, Mapping):
-            return {k: v for k, v in data.items() if k not in ("rail_percent", "bottom_percent")}
-        return data
-
 
 PROPERTIES_PX_LIMITS = (200, 560)
 """The narrowest and widest properties pane of the rebuilt workbench, in pixels."""
@@ -179,7 +164,7 @@ LIBRARY_FIELDS: dict[ItemKind, str] = {
 
 
 class ProjectFile(_Strict):
-    """The project file: names, the layouts, the project's settings and build pairs, and no physics.
+    """The project file: names, the window, the project's settings and build pairs, and no physics.
 
     The workbench checks ``settings`` against its declared list; this file only carries them.
     """
@@ -189,7 +174,6 @@ class ProjectFile(_Strict):
     library: Library = Field(default_factory=Library)
     open: list[str] = Field(default_factory=list)
     current: str | None = None
-    layout: dict[Suite, SuiteLayout] = Field(default_factory=dict)
     workspace: Workspace = Field(default_factory=Workspace)
     settings: dict[str, JsonValue] = Field(default_factory=dict)
     built_with: dict[str, str] = Field(default_factory=dict)
@@ -254,7 +238,8 @@ def valid_name(name: str) -> bool:
 def read_project(folder: str | Path) -> ProjectFile:
     """Read the project file of ``folder``; ProjectFormatError if it is not one.
 
-    A file of :data:`UPGRADED_SCHEMAS` reads as this release's, which the next save writes.
+    A file of :data:`UPGRADED_SCHEMAS` reads as this release's, which the next save writes; a key
+    of :data:`RETIRED_KEYS` is dropped.
     """
     path = Path(folder) / PROJECT_FILENAME
     if not path.is_file():
@@ -267,6 +252,7 @@ def read_project(folder: str | Path) -> ProjectFile:
         ) from None
     if not isinstance(raw, Mapping):
         raise ProjectFormatError("A project file must be a YAML mapping.", file=str(path))
+    raw = {key: value for key, value in raw.items() if key not in RETIRED_KEYS}
     if raw.get("schema") in UPGRADED_SCHEMAS:
         raw = {**raw, "schema": PROJECT_SCHEMA}
     if raw.get("schema") != PROJECT_SCHEMA:

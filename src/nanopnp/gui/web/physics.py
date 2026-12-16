@@ -1,8 +1,8 @@
 """A physics model in the workbench: the study it is shown in, its case there, and its words.
 
-What both shells decide of a physics model without drawing it stands here: the values it shows,
-why a field is held or hinted, a refusal's lead, the status, a change of model and its *Undo*, and
-the drawings of its views. Today's pane and the rebuilt workbench's Physics side draw the same.
+What the workbench decides of a physics model without drawing it stands here, apart from the
+Physics suite's side that serves it: the values it shows, why a field is held or hinted, a
+refusal's lead, the status, a change of model and its *Undo*, and the drawings of its views.
 """
 
 from __future__ import annotations

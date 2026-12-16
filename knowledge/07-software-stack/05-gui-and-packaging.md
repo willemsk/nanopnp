@@ -9,14 +9,10 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes
-  at: '2026-12-03T00:00:00Z'
 - by: process:tests/tier1/test_gui_selftest.py::test_rsk13_the_selftest_names_the_payloads_it_must_carry
   at: '2026-11-21T00:00:00Z'
-- by: process:tests/tier1/test_gui_screens.py::test_ver78_a_rebound_shortcut_runs_its_command_and_the_old_chord_nothing
-  at: '2026-11-08T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api
-  at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing
+  at: '2026-12-16T00:00:00Z'
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
 sources:
@@ -140,31 +136,6 @@ document that fetches its renderer from `https://cdn.jsdelivr.net/npm/webgui@<ve
 so on a machine with no network the page loads and the console says `webgui is not defined`.
 `loadFinished` is a statement about the document, not about the picture.
 
-### A webgui scene is JSON, costs ~200–320 B per element, and needs no Jupyter **[tested: tests/tier1/test_library_behaviour.py::test_ngsolve_newton_and_webgui_api]** {#a-webgui-scene-is-json-costs-200320-b-per-element-and-needs-no-jupyter}
-
-Measured 21 September 2026, P2 `GridFunction` on a unit-square mesh,
-`Draw(gf, mesh, order=k, show=False).GetData()` then `json.dumps`:
-
-| elements | order | `GetData` | JSON | per element |
-|---|---|---|---|---|
-| 224 | 1 | 3.0 ms | 0.045 MB | 202 B |
-| 224 | 2 | 2.3 ms | 0.075 MB | 334 B |
-| 2,550 | 1 | 15.7 ms | 0.496 MB | 194 B |
-| 2,550 | 2 | 25.4 ms | 0.825 MB | 324 B |
-| 16,036 | 1 | 157.9 ms | 3.094 MB | 193 B |
-| 16,036 | 2 | 142.6 ms | 5.153 MB | 321 B |
-
-Linear in elements to within 5 %. Extrapolated to the 120,917-triangle reference mesh that is
-**23.3 MB at order 1 and 38.8 MB at order 2**, built in roughly 1.2 s. A scene of a production mesh
-is therefore a file, not a queue payload and not a `setHtml` argument — `QWebEngineView.setHtml`
-percent-encodes into a data URL.
-
-`GetData()` runs headlessly and **without `anywidget`**: `netgen.webgui` defines `WebGuiWidget`
-inside a `try: import anywidget` and falls back to a stub with the same constructor
-(`netgen/webgui.py:423–435`), so `WebGLScene.__init__` succeeds with no Jupyter stack present.
-The returned dict is plain numbers and base64 strings, so it crosses a process boundary and
-serialises without help.
-
 ### `netgen.webgui.GenerateHTML` ignores its `template` argument **[verified][^wp15-plan]** {#netgenwebguigeneratehtml-ignores-its-template-argument}
 
 Read from the installed source, 21 September 2026:
@@ -219,18 +190,6 @@ a wall* that a reader cannot distinguish from a converged depletion — which is
 The same call draws a **two-component vector** field without special handling: all five fields of
 the `epnp-ns` family (the potential, two concentrations, the velocity and the pressure) produce a
 scene from one code path, the vector one costing about 1.5x the scalars.
-
-### A scene samples each triangle at its nodes of the drawn order, so its extremes are the field's nodal ones **[tested: tests/tier1/test_scenes.py::test_ver44_a_field_scene_samples_the_solved_field_s_extremes]** {#a-scene-samples-each-triangle-at-its-nodes-of-the-drawn-order}
-
-`Draw(function, region, show=False, order=k).GetData()`, `k` at most 3, samples each triangle on
-the lattice `(i/k, j/k)`, its Lagrange nodes of order `k`, and sets `funcmin` and `funcmax` to the
-samples' extremes. A scalar field drawn at its own order therefore samples exactly its nodal
-values: on the test pore, primitive and logarithmic, each field's extremes equal those of its
-nodal array in `post.export.fields_of` within 5 × 10⁻¹⁵ of its largest size, a logarithmic
-concentration's those of c, not ln c. A two-component vector's extremes are its components' least
-and greatest, with a padding 0 among the samples. The element count of a scene on a region is the
-region's, 85 of the mesh's 124 for the fluid there. Measured 3 December 2026 (WP7.06); the library
-returns these as `post.scenes.Scene.sampled` and `elements`.
 
 ### A fixed colour range needs the scene's keys and the viewer's own settings **[verified][^wp31-plan]** {#a-fixed-colour-range-needs-the-scenes-keys-and-the-viewers-own-settings}
 
@@ -411,14 +370,14 @@ Mol* is served as its unmodified standalone bundle, `molstar.js` and `molstar.cs
 (`assets/molstar/NOTICE.md`); the server's contract is ADR-004's NOTE (the desktop wrapper), kept by
 `tests/tier1/test_gui_server.py::test_ver78_the_server_keeps_its_contract`.
 
-### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/tier1/test_gui_screens.py::test_ver78_a_rebound_shortcut_runs_its_command_and_the_old_chord_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}
+### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/tier1/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}
 
-A server that hears a key press has heard it after the browser acted on it, so `Ctrl+W` has closed the tab by
-then. The workbench's `assets/frame.js` therefore listens for `keydown` in the capture phase, builds the chord
-from the event's `code` (so a layout or a held `Shift` does not change it), calls `preventDefault` and sends only
-the command's id to the server (`emitEvent`). The chords the browser keeps (`BROWSER_KEPT`: `Ctrl+T`, `Ctrl+W`,
-`Ctrl+N`, `Ctrl+Tab`, their `Shift` forms and `Ctrl+1` to `9`) cannot be taken from it by a page, so the settings
-refuse them, naming the holder. A key typed into a field is not a shortcut: only an F key may stand alone.
+A server that hears a key press has heard it after the browser acted on it. The workbench's
+`web/src/platform/commands.ts:listen` therefore takes `keydown` in the capture phase, where Lumino's tab bar
+cannot stop it first, and hands it to Lumino's command registry, which matches the chord and stops the
+browser's own action. A chord rebound in Settings runs its command after a reload, and the old chord and an
+unbound command's run nothing. A Ctrl+Alt chord typed in a text field is left to the field, being AltGr on many
+European keyboards (WB-70).
 
 ### Quasar paints its tab panels, cards and menus white whatever the theme **[verified][^wp508-plan]** {#quasar-paints-its-tab-panels-cards-and-menus-white-whatever-the-theme}
 

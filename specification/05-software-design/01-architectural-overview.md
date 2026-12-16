@@ -62,7 +62,7 @@ stage 7).
 | `pipeline/` | Case resolution and the checks against the registries, the pipeline walk: the assembler, which imports the stages (`MOD-04`; WP38) |
 | `api/` | The Python interface: the `Case`, the `Session` that runs, sweeps and reopens it, and reproduction, and the facade that reads one run's record, fields and definitions from its folder (RUL-P7.1-1; WP7.05); the command line, the shell and the sweep runner run through it, above `sweep/` (IF-01; §8.2.23 Y4) |
 | `cli/` | Command-line entry points |
-| `gui/` | The workbench: its view-models, and the browser shell in `gui/web/` (NiceGUI) |
+| `gui/` | The workbench: its view-models in `gui/web/`, and its server and its plugins' Python sides in `gui/workbench/`; the front end's TypeScript sources lie in `web/` (ADR-004) |
 | `validation/` | Benchmarks, MMS, COMSOL comparison harness, regression fixtures |
 | `case.py` (top level) | The public case module: `Case` and its blocks, re-exported from `api/` and `io/` |
 

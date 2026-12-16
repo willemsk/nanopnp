@@ -21,7 +21,6 @@ from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
-from nanopnp.io.project import ComparisonFile
 from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
     CUTLINE_POINTS,
@@ -322,16 +321,8 @@ class AnalysisModel:
                 self._fields.pop(next(iter(self._fields)))
         return fields
 
-    def comparisons(self) -> tuple[str, ...]:
-        """Return the project's comparisons."""
-        return tuple(self.project.items("comparison"))
-
-    def comparison(self, name: str) -> ComparisonFile:
-        """Return a comparison's file."""
-        return self.project.runs.comparison(name)
-
     def run_path(self, run: str) -> Path:
-        """Return a run folder named relative to the project, as a comparison records it."""
+        """Return a run folder named relative to the project."""
         return self.project.root / run
 
 

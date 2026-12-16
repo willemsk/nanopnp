@@ -78,22 +78,20 @@ ClyA's C₁₂ symmetry.
 | SuiteSparse UMFPACK | GPL-2+ | Direct linear solver, default (built into the NGSolve wheel; CON-11) |
 | SciPy 1.18.1+ SuperLU | BSD | Direct linear solver, selectable fallback |
 | threadpoolctl 3.8.0+ | BSD-3 | The solve's BLAS held to one thread inside NGSolve's task manager (RUL-7.16-5) |
-| NiceGUI 4.1+, FastAPI 0.165+ | MIT, BSD-3 | The workbench's front end and server, the `gui` extra (ADR-004) |
+| FastAPI 0.165+, Uvicorn 0.55+ | BSD-3, BSD-3 | The workbench's server, the `gui` extra (ADR-004) |
 
 NOTE (§2.6, the workbench, v0.6). The `gui` extra takes Matplotlib (its own permissive licence), whose
-registered colour maps the workbench offers by name (§8.2.45 AU2). The rebuilt front end draws every (r, z) view and 3D view with vtk.js (BSD-3-Clause) and every plot of y
+registered colour maps the workbench offers by name (§8.2.45 AU2). The front end draws every (r, z) view and 3D view with vtk.js (BSD-3-Clause) and every plot of y
 against x with Plotly (plotly.js, MIT), each from its own release, from its shared views' package, WP8.05
-(the tree of results' package before RUL-P8.3-4; WP5.22 before §8.2.47 AW1; WB-57; RUL-8.02-3; CON-09). uPlot and
-NGSolve's `webgui` leave with today's shell, at WP8.13 (RUL-P8.3-1); until then that shell vendors uPlot 1.6.32
-(MIT) unmodified as separate files for its charts.
+(the tree of results' package before RUL-P8.3-4; WP5.22 before §8.2.47 AW1; WB-57; RUL-8.02-3; CON-09). Neither
+uPlot nor NGSolve's `webgui` ships with it, and the `gui` extra takes no NiceGUI (RUL-P8.3-1).
 
 NOTE (§2.6, the front end rebuilt, v0.9; RUL-P8.2-10). From Phase 8's rebuild the workbench's front end
 is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lumino/widgets` and
 `@lumino/commands` (BSD-3), plotly.js (MIT), vtk.js (BSD-3), Mol* (MIT) and KaTeX (MIT), each at a pinned release and shipped inside
-the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly then
-comes from its own release and no longer as NiceGUI ships it, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views (WB-57; RUL-8.02-3), and NiceGUI leaves the `gui` extra with the
-last screen of today's shell. Each package is vetted and its release pinned by the package that first
-ships it.
+the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly comes
+from its own release, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views
+(WB-57; RUL-8.02-3). Each package is vetted and its release pinned by the package that first ships it.
 
 Assumptions: the published physics, parameters and COMSOL implementation details are CC-BY-4.0 and
 suffice for reimplementation; a COMSOL licence remains available during development for

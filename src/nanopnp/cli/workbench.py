@@ -148,7 +148,7 @@ def _gui(args: argparse.Namespace) -> int:
     # Before the server starts, so that a refused extension stops the command, not a page.
     extensions.load()
 
-    for package in ("fastapi", "uvicorn", "nicegui"):
+    for package in ("fastapi", "uvicorn"):
         if importlib.util.find_spec(package) is None:
             raise MissingExtraError(
                 f"nanopnp gui needs the 'gui' extra: {package!r} is not installed. Install the "
@@ -157,11 +157,9 @@ def _gui(args: argparse.Namespace) -> int:
             )
     given = (args.state, args.project) != (None, None)
     if args.selftest:
-        if given or args.dev or args.port or args.classic or args.detach or args.stop:
+        if given or args.dev or args.port or args.detach or args.stop:
             _refuse(
-                args,
-                "--selftest takes no project, --state, --port, --dev, --classic, --detach or "
-                "--stop.",
+                args, "--selftest takes no project, --state, --port, --dev, --detach or --stop."
             )
         # Named by string, as the server is.
         selftest = importlib.import_module("nanopnp.gui.web.selftest")
@@ -177,8 +175,8 @@ def _gui(args: argparse.Namespace) -> int:
     # Named by string: gui sits above cli in the layer order, so an import would point upward.
     background = importlib.import_module("nanopnp.gui.web.background")
     if args.stop:
-        if given or args.dev or args.port or args.classic or args.detach:
-            _refuse(args, "--stop takes no project, --state, --port, --dev, --classic or --detach.")
+        if given or args.dev or args.port or args.detach:
+            _refuse(args, "--stop takes no project, --state, --port, --dev or --detach.")
         return _stop_background(args, background)
     if args.detach and args.dev:
         _refuse(args, "--detach takes no --dev: a background server does not reload.")
@@ -199,13 +197,11 @@ def _gui(args: argparse.Namespace) -> int:
         else _project_to_open(args, open_last=server.open_last_project())
     )
     if args.detach:
-        if not args.classic:
-            importlib.import_module("nanopnp.gui.workbench.app").require_built()
+        importlib.import_module("nanopnp.gui.workbench.app").require_built()
         arguments = [
             *([] if project is None else [str(project)]),
             *([] if args.state is None else ["--state", args.state]),
             *(["--port", str(args.port)] if args.port else []),
-            *(["--classic"] if args.classic else []),
         ]
         launched = background.start(arguments, server.READY.match)
         return _opened_background(args, launched.url, launched.pid, launched.log, started=True)
@@ -216,7 +212,6 @@ def _gui(args: argparse.Namespace) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
-        classic=args.classic,
         detached=detached,
     )
     return served
@@ -236,7 +231,7 @@ def _open_background(
             f"A background server runs at {address}, process {running.pid}, but does not "
             "answer. `nanopnp gui --stop` ends it before another starts.",
         )
-    if given or args.dev or args.port or args.classic:
+    if given or args.dev or args.port:
         _refuse(
             args,
             f"A background server runs at {address}: `nanopnp gui` opens it, and "
@@ -489,14 +484,7 @@ def register(subparsers: Subparsers) -> None:
         "--no-browser", action="store_true", help="Print the address, and open nothing."
     )
     gui.add_argument(
-        "--dev", action="store_true", help="Reload on a change to the screens' source."
-    )
-    gui.add_argument(
-        "--classic",
-        action="store_true",
-        help="Open today's workbench, with its six suites, in place of the rebuilt one. The "
-        "rebuilt one needs its front end built, which a release's wheel carries and "
-        "`uv run just web` builds in a clone.",
+        "--dev", action="store_true", help="Reload on a change to the workbench's Python source."
     )
     gui.add_argument(
         "--detach",

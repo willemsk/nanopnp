@@ -86,9 +86,9 @@ def require_built(static: Path = STATIC) -> None:
     """Refuse a workbench whose front end is not built, naming the command that builds it."""
     if not built(static):
         raise MissingFileError(
-            f"The rebuilt workbench's front end is not built: {static / 'index.html'} is missing. "
-            "Build it with `uv run just web`, which needs Node 22.12 or later, or open today's "
-            "workbench with `nanopnp gui --classic`."
+            f"The workbench's front end is not built: {static / 'index.html'} is missing. Build "
+            "it with `uv run just web`, which needs Node 22.12 or later; a release's wheel "
+            "carries it built."
         )
 
 

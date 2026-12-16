@@ -1,4 +1,4 @@
-RUL-P8.3-1: 'ADR-004''s decision and v0.6 NOTE; §2.6''s NOTE; §8.1''s Phase 8 row; open: WP8.04, the default, then WP8.13, the removal'
+RUL-P8.3-1: 'ADR-004''s decision; §2.6''s NOTEs; §8.1''s Phase 8 row; the default at WP8.04 and the removal at WP8.13'
 RUL-P8.3-2: 'REV-273; open: WP8.04''s design round, for points 2 to 6; WP8.12''s, for point 1'
 RUL-P8.3-3: 'ADR-004''s packaging NOTE; §8.1''s Phase 8 row; open: WP8.03, the build, then WP8.04, the install pages'
 RUL-P8.3-4: '§8.1''s Phase 8 row and estimate; §8.3; the Phase 8 plan; open: WP8.03 to WP8.19, each package'

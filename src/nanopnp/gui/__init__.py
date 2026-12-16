@@ -1,1 +1,1 @@
-"""The workbench: view-models over the stage objects, and the browser shell in ``web`` (ADR-004)."""
+"""The workbench: its view-models in ``web``, and its server side and plugins in ``workbench``."""
