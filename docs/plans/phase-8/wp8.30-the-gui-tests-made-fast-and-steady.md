@@ -578,7 +578,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > and screenshot. `test_ver103_x_a_…` takes its dark theme by the plugin's `browser_context_args` marker. The
   > plugin's `base_url` fallback raises pytest 9.2's `PytestRemovedIn10Warning` once per run. Playwright 1.65.2's
   > own headless shell (build 1255) is absent on this host, so `NANOPNP_CHROMIUM` named build 1243's.
-- [ ] 16. Compaction checkpoint. **Executor:** main
+- [x] 16. Compaction checkpoint. **Executor:** main
 - [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
 - [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
 - [ ] 19. Compaction checkpoint. **Executor:** main
