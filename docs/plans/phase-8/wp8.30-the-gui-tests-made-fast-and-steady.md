@@ -243,7 +243,7 @@ item 2's Playwright step median; otherwise its steps are removed.
 ### Work items
 
 - [x] 1. `ci.yml`'s `tests`, `nightly` and `tier3` pytest calls and `tier12/action.yml`: `--durations=30`; the summary line through `tee -a` (D1, D6); done when the code and review say so, alone on the PR's first head. **Executor:** main
-- [ ] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
+- [x] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
 
   > **Outcome — the before median is 931 s, the Playwright step's 38 s.** CI run 50072258545 on the PR's first head
   > `db800ee`, job `tests (tier1)`, three whole-run attempts: attempt 1 913 s (pytest exit 1, 2551 passed and 1 failed
