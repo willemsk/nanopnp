@@ -295,6 +295,9 @@ and a tool of the five fields; `frame.states.json` gains
 - [ ] 13. Records: the ledger's 6-1 to 6-3, `changelog.d/wp8.23.md`, `docs/guide/plugins.md`,
   `docs/guide/extensions.md`, `docs/guide/workbench.md`'s 64 MB, `current.md`; WP8.08's dated audit stays; done when
   the code and review say so. **Executor:** main
+  > **Outcome — `current.md` waits for the finish (`finish.md`): `main`'s WP8.30 amendment rewrote it, and the
+  > branch is rebased onto `main` before item 14, so the page is written once, on `main`'s text. The changelog also
+  > lists the two older faults the walk fixed.**
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification

@@ -97,14 +97,17 @@ The workbench has six suites: **Molecular**, **Meso**, **Continuum**, **Physics*
 command palette (`Ctrl+K`). Below it sit five coordinated regions:
 
 - **Suite bar (far left):** switches between model-building suites (**Molecular**, **Meso**,
-  **Continuum**, **Physics**) and execution/inspection suites (**Study**, **Analysis**).
+  **Continuum**, **Physics**) and execution/inspection suites (**Study**, **Analysis**). An
+  installed [plugin](plugins.md) can add suites of its own after these six; `Ctrl+Alt+1` to
+  `Ctrl+Alt+9` show the first nine suites.
 - **Project tree:** lists the project's models and studies along with each suite's tools (`Ctrl+B`
   collapses or expands it). In **Analysis**, a tree of results takes its place.
 - **Properties pane:** displays settings, validation messages, and per-field reset buttons for the
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
   tree.
-- **Bottom panel (`Ctrl+J`):** run queue, live log, problems list, and modified values.
+- **Bottom panel (`Ctrl+J`):** run queue, live log, problems list, and modified values, followed by
+  any tabs that a suite or a plugin adds.
 
 Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and Help with
 `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
@@ -193,7 +196,8 @@ band highlighting.
 ### Molecular
 
 **Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
-values** guide you from raw structure files (local browse or browser upload up to 64 MB) to
+values** guide you from raw structure files (browsed on the workbench's computer, or sent from
+yours with *From this computer…*, of any size, with its progress and *Cancel*) to
 protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
 (*Estimate*, *Flip*, and *Save prepared structure*). **Ensemble**, **Protonation**, **Charge
 edit**, and **View** share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge

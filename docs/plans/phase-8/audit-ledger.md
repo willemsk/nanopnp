@@ -177,9 +177,9 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 6-1 | Suites and item kinds registered, not listed | Holds: eight lists | WP8.23 (criterion 19) | open |
-| 6-2 | A plugin's queue jobs, stream, uploads, settings and glossary | Holds: four things handed | WP8.23 | open |
-| 6-3 | Bottom-panel tabs, menus, an event bus, tab titles, form fields; `Command.group`'s `view` | Holds | WP8.23 | open |
+| 6-1 | Suites and item kinds registered, not listed | Holds: eight lists | WP8.23 (criterion 19), fixed: `workbench_plugin`'s `suites` and `kinds`, the page drawing the bar, *Go* and the tree's branches from the listing alone; a plugin's items are project files (VER-113 (a) to (f), VER-101 (i) to (m)) | fixed |
+| 6-2 | A plugin's queue jobs, stream, uploads, settings and glossary | Holds: four things handed | WP8.23, fixed: `Context.queue`, `Context.send` and `server.stream`, multipart uploads of any size, `settings=` and `terms=`, and `holders=` (VER-113 (d), (g) to (j)) | fixed |
+| 6-3 | Bottom-panel tabs, menus, an event bus, tab titles, form fields; `Command.group`'s `view` | Holds | WP8.23, fixed: `bottom.register`, `Command.menu` and `Command.items`, `bus`, `views.retitle`, the five fields; `Command.group` removed (VER-101 (k) to (m)) | fixed |
 | 6-4 | Physics models by modality; a typed workflow graph across scales; trajectory datasets | Outside v1 (N2, N3, N6) | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
 | 6-5 | *Study › Optimise*, inverse design | Not in v1's plan | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
 | 6-6 | Notebooks opened in Marimo, a watcher of files | Holds: absent | WP8.25 (WB-108; criterion 20) | open |

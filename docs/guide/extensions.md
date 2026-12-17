@@ -90,7 +90,7 @@ extension point:
 | `pore_drawing(name, draw, *, parameters)` | Custom pore supplying the entire `netgen.occ` region | `geometry.pore.shape` |
 | `charge_form(name, builder, *, charge_parameter=None)` | Analytic fixed-charge distribution | `inputs.charge.form.name` |
 | `stage(function, *, name=None, manifest_group=None)` | Global post-pipeline stage run on every session walk | Always runs |
-| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None)` | Workbench front-end + Python plugin ([Plugins](plugins.md)) | Loaded by workbench |
+| `workbench_plugin(name, folder, *, api, module="index.js", styles=(), reads=None, writes=None, title="", suites=(), kinds=(), settings=(), terms=(), holders=())` | Workbench front-end + Python plugin, with its own suites, kinds of item, settings, glossary terms and held values ([Plugins](plugins.md)) | Loaded by workbench |
 
 Duplicate names are rejected. Every `KernelTerm` added via `variant()` includes a `Term` display
 record so the workbench can render it in the equations view. Cases using a custom variant must set

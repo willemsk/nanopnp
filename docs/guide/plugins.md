@@ -8,12 +8,18 @@ Plugins add custom views, commands, and suite tools to the browser workbench lau
 - optional **Python read/write handlers** that query or update the active project on the server.
 
 Installed Python packages register plugins through `registrar.workbench_plugin()` in the standard
-`nanopnp.extensions` entry point ([Extensions](extensions.md)). Built-in workbench views use the
-exact same plugin interface, and the workbench UI lists every loaded or rejected plugin.
+`nanopnp.extensions` entry point ([Extensions](extensions.md)). A plugin can add its own suite to the
+suite bar, its own kind of item to the project, settings, glossary terms, jobs in the queue, live
+data streams, bottom-panel tabs and menu entries. The workbench's own six suites and its built-in
+views use the exact same plugin interface, and the workbench UI lists every loaded or rejected
+plugin.
 
 For a complete, tested starter package you can copy and adapt, see the
 [example plugin](../_generated/examples/plugin.md)—it registers a custom *Example summary* view, a
-command that opens a shared Debye-length plot, and a served suite tool under every study.
+command that opens a shared Debye-length plot, a served suite tool under every study, and its own
+suite *Example* with a kind of item, *Notes*. A note's tool shows the five newer kinds of field and
+a *Count* action that queues a job, whose counts stream to the *Counts* tab of the bottom panel; the
+plugin also adds a setting, *Count to*, and a glossary term.
 
 ## Anatomy of a plugin
 
@@ -21,7 +27,7 @@ command that opens a shared Debye-length plot, and a served suite tool under eve
 |---|---|---|
 | Front-end bundle | An ES module (`index.js` by default) in a package asset folder | Default-exports a `Plugin` whose `activate(workbench)` registers views, commands, and tools |
 | Python handlers | Functions in your Python package | Called by the browser as `handler(context, **params)` for reads and writes |
-| Registration | `nanopnp.extensions` entry point | Calls `registrar.workbench_plugin(name, folder, api=0, reads=..., writes=...)` |
+| Registration | `nanopnp.extensions` entry point | Calls `registrar.workbench_plugin(name, folder, api=0, reads=..., writes=...)`, optionally with `title`, `suites`, `kinds`, `settings`, `terms` and `holders` |
 
 ```python
 def register(registrar):
@@ -35,6 +41,141 @@ kinds and command IDs registered by a plugin must be prefixed with its name (for
 your module, any stylesheets listed in `styles`, and assets resolved via
 `workbench.plugin.asset(path)`. Make sure your wheel includes that static folder.
 
+## Suites and kinds of item
+
+Pass `suites=` and `kinds=` to add a suite to the suite bar and a kind of item to the project. Both
+are declared with classes from `nanopnp.core.plugins`; `title=` names your plugin in words, as
+Settings and the plugin list show it:
+
+```python
+from nanopnp.core.plugins import PluginKind, PluginSuite
+
+
+def register(registrar):
+    registrar.written_for(0)
+    registrar.workbench_plugin(
+        "example",
+        STATIC,
+        api=0,
+        title="Example",
+        suites=[PluginSuite("example", "Example", "use", "example.svg", "example:note")],
+        kinds=[
+            PluginKind(
+                "example:note",
+                "Notes",
+                "note",
+                "notes",
+                "example.svg",
+                "example",
+                model=NoteFile.model_validate,
+                template=TEMPLATE,
+            )
+        ],
+    )
+```
+
+- **A suite** is `PluginSuite(id, title, group, icon, kind=None)`. Its `id` is your plugin's name or
+  `<plugin>-<noun>`. `group` places it among the suites that build models (`"build"`) or those that
+  use them (`"use"`). `icon` names one of the workbench's icons or an `.svg` file in your static
+  folder, drawn in the colour of the text, and `kind` names the kind of item the suite edits.
+  Installed suites follow the workbench's own six in the bar, ordered by package and name. The first
+  three take the shortcuts `Ctrl+Alt+7` to `Ctrl+Alt+9`, and every suite is listed under *Go* and in
+  the command palette, as the command `app:suite-<id>`.
+- **A kind of item** is `PluginKind(kind, title, one, more, icon, suite, add="app:new-item",
+  managed=True, model=None, template={})`, with `kind` written `<plugin>:<noun>`. Each item is a
+  YAML file of the project, `plugins/<plugin>/<noun>/<name>.yaml`, made from `template` with its
+  `name` set. The kind's branch in the project tree is headed by `title`, counts its items with the
+  words `one` and `more`, and its + runs `add`, which asks for a name and makes the item (`None`
+  draws no +). With `managed=True`, an item's menu offers *Clone…*, *Rename…* and *Delete…*. The
+  item opens in the kind's `suite`.
+- **Checking items.** `model` checks an item's body, returning it or raising, as a Pydantic model's
+  `model_validate` does. An item that is missing, or whose body `model` refuses, is listed in the
+  *Problems* panel.
+- **Reading and writing items.** In your handlers, use `context.project.plugin_items`:
+  `read(kind, name)` returns an item's body, `write(kind, name, body)` replaces it, and `new`,
+  `clone`, `rename` and `delete` manage items as the tree's menu does. Each checks the body with the
+  kind's `model` and refuses a kind no installed plugin registers. Undo covers these files as it
+  covers your models, and *Export* copies them with the project.
+- **Without your plugin.** A project opened where your plugin is not installed keeps your plugin's
+  items on disk and still exports them, but the workbench shows none of them until the plugin is
+  installed again.
+
+## Settings, glossary terms and held values
+
+- **Settings.** `settings=[PluginSetting(name, title, description, kind, default)]` adds settings to
+  Settings, under a section titled with your plugin's `title`. A setting's id is `<plugin>.<name>`.
+  `kind` is `"boolean"`, `"number"`, `"text"` or `"choice"`, with `choices` for a choice and optional
+  `minimum` and `maximum` for a number. `scope="project"` lets a project's value override the
+  user's (the default scope is `"user"`), and `applies` tells the user when a change takes effect:
+  `"at once"` (the default), `"next run"` or `"next start"`. Your Python side reads a value with
+  `context.setting(name)`, and your front end with `workbench.settings.get("<plugin>.<name>")`;
+  `workbench.settings.on(listener)` hears every change.
+- **Glossary terms.** `terms=[PluginTerm("Example note", "An item the example plugin adds …")]`
+  adds terms to Help's glossary after the workbench's own. A term's id is `<plugin>:<slug>`, the
+  slug being its name in lower case with hyphens, so `workbench.term("example:example-note",
+  "notes")` links to it.
+- **Held values.** A tool that holds values in memory before the user saves them, as Meso's outline
+  editor does, can let undo reach them. Declare `holders=[PluginHolder(name, title, kind, held,
+  hold)]`: `held(root)` returns each value held for the project folder `root` by its key (an item's
+  name, or `<item>:<more>`), and `hold(root, values)` sets each value named, removing one given as
+  `None`. Undo and redo then set these values back and forward with the project's files; a step that
+  changes them alone is named by `title`.
+
+## Jobs and streams
+
+A write can queue long-running work rather than doing it while the browser waits.
+`context.queue(label, work, item="", tool="")` adds a job to the open project's queue and returns
+its entry's number; `item` and `tool` name what the queue's line opens. The job waits for a free
+slot under the *Solves at once* setting, then runs `work(job)` in a thread of its own:
+
+- Check `job.cancelled` often, and return once it is true.
+- Report progress with `job.say(line)`, which the queue and the log show, and `job.steps(done, of)`,
+  which the queue's entry shows as a share.
+- Call `job.changed(topic)` when the job changes what open views read, and `job.send(channel, data)`
+  to stream data to them.
+
+The job is done when `work` returns, blocked when it raises a `NanopnpError` (whose message the
+queue shows), failed when it raises anything else (the error is logged), and dropped once the user
+stops it. A job is never retried, and it is not recorded in the undo history. The example plugin's
+*Count* action queues this job:
+
+```python
+def work(job):
+    for count in range(1, most + 1):
+        if job.cancelled:
+            return
+        job.steps(count, most)
+        job.send("example:count", {"note": name, "count": count, "of": most})
+        time.sleep(0.2)
+
+
+context.queue(f"Count {name} to {most}", work, item=item, tool="example:note")
+```
+
+`context.send(channel, data)`, from any handler, and `job.send`, from a job's thread, put a message
+on your plugin's channel, written `<plugin>:<name>`. Every open page hears it through
+`workbench.server.stream(channel, listener)`, which returns the function that stops listening. The
+data must be JSON of at most 1 MB. A page that falls 1,000 messages behind misses stream messages,
+though never a change notification, so use a stream for live display and keep anything that must
+last in the project's files.
+
+## Files from the user's computer
+
+A file field's *From this computer…* sends the file the user picks as it is, of any size, with a
+line saying how much has been sent and a *Cancel* button, which stops the upload and writes nothing.
+The file is written to the disk of the workbench's computer as it arrives, so keep in mind that a
+very large file can fill that disk. A served tool's write receives it as `file`, a
+`nanopnp.gui.workbench.interface.Upload`, beside `field`:
+
+- `file.name` and `file.size` give the file's name on the user's computer and its size in bytes.
+- `file.open()` returns the file to read from its start, and `file.save(path)` copies it to `path`.
+- The file is closed and deleted once your write returns, so save what you need during the write.
+
+From your own front end, `workbench.server.upload(name, values, files, {progress, signal})` sends
+up to 16 files with one of your writes, each as a part named by its key of `files`, and your write
+receives each as an `Upload` under that name. `progress` hears the share sent, from 0 to 1;
+aborting `signal` cancels the upload, which writes nothing and rejects with an `AbortError`.
+
 ## Front-end API
 
 Your ES module's default export must provide `name`, `api` (currently `0`), and
@@ -43,13 +184,17 @@ built workbench and copied into the example plugin's `src/`):
 
 | `workbench` member | Purpose |
 |---|---|
-| `views` | `register(kind)`, `open(kind, subject)`, `active()`, `changed(id)`, and `refused(id, reason)` |
+| `views` | `register(kind)`, `open(kind, subject)`, `active()`, `changed(id)`, `refused(id, reason)`, and `retitle(id, title)` to name an open view anew |
 | `commands` | `register(command)`, `execute(id, args)`, and `list()` |
-| `server` | `read(name, params)`, `arrays(name, params)`, `write(name, values)`, and `on(topic, listener)` |
+| `server` | `read(name, params)`, `arrays(name, params)`, `write(name, values)`, `upload(name, values, files, sending)`, `on(topic, listener)`, and `stream(channel, listener)` |
 | `state` | Per-tab state, active theme, and current selection |
 | `plugin` | Plugin name and `asset(path)` URL helper |
 | `plugins()` | List of all plugins reported by the server, including any refusal reasons |
 | `tools` | `register(tool)` to add a tool row under a suite's project-tree items |
+| `trees` | `register(tree)` to draw a suite's own tree in place of the project's items |
+| `bottom` | `register(tab)` to add a tab to the bottom panel |
+| `bus` | `publish(topic, value)` and `on(topic, listener)` for values shared between plugins within the page |
+| `settings` | `get(id)` and `on(listener)` to read the settings and hear them change |
 | `notify(text, link)` | Transient toast notification (also logged) with an optional command link |
 | `term(id, text)` | Inline glossary link that opens Help at the specified term |
 | `math(latex, display)` | Render LaTeX via the workbench's bundled KaTeX (inline or display block) |
@@ -73,10 +218,11 @@ Forms consist of sections containing:
   note that reports a tool's checks with `verdict: true`: the properties pane then shows it in its
   footer, which stays in view beside the form's first `primary` action, using `ok` for checks that
   passed;
-- **Fields** (numeric with unit, text, choice, toggle, or file—supporting defaults, changed
-  indicators, reset icons, `hint` text, `aside` badges, and `held` disabled states with reasons;
-  file fields provide both server-side *Browse…* and browser upload *From this computer…* up to
-  64 MB);
+- **Fields** (numeric with unit, text, choice, toggle, file, slider, range, multiple choice, code,
+  or colour—supporting defaults, changed indicators, reset icons, `hint` text, `aside` badges, and
+  `held` disabled states with reasons; file fields provide both server-side *Browse…* and a browser
+  upload, *From this computer…*, of any size, described in
+  [Files from the user's computer](#files-from-the-users-computer));
 - **Tables** (optionally foldable, with labelled rows, inline fields, toggle rows via `pressed`,
   icon/link actions, and rows gathered by `group` under a header that folds them; a link to a
   field in a folded group unfolds it); and
@@ -84,6 +230,16 @@ Forms consist of sections containing:
   served form, an action can name a workbench `command` and its `args` to run that command instead of
   sending a write, such as Study's *Show result*, which runs `analysis:show-run` with
   `{"run": "<folder>"}`.
+
+The five newer kinds of field take these values:
+
+| Kind | Value | What the user sees |
+|---|---|---|
+| `slider` | A number between `min` and `max` | A track and a thumb, the value written beside it; sent when the thumb is let go |
+| `range` | Two numbers, `[low, high]`, between `min` and `max` | A track with two thumbs, *Low* and *High*; sent when a thumb is let go |
+| `multi` | A list of the values of its `choices` | A group of checkboxes; sent at each tick |
+| `code` | A text of several lines | A plain fixed-width box of `lines` rows (6 by default), in which `Tab` moves on to the next field; sent when the user leaves it |
+| `colour` | A colour written `#rrggbb` | A swatch beside a box for the hex digits, as Settings draws a colour |
 
 When a user commits a change, the workbench calls the field's `set` handler. A number field passes
 the text as typed, such as `1e-6` or `100 mM`, and `null` when the user empties the box, so your
@@ -97,7 +253,7 @@ automatically with KaTeX.
 
 Registering a tool via `workbench.tools.register(tool)` places it under matching items in the
 project tree (molecular models under Molecular, continuum models under Meso and Continuum, physics
-models under Physics, and studies under Study).
+models under Physics, studies under Study, and a plugin's items under its own suite).
 
 - `views(item)` declares which views open when the tool is selected, with optional `beside`
   (`right` or `down`) split placement on wide viewports (falling back to tabs below 640 px).
@@ -145,6 +301,20 @@ def set_value(context, root, item, tool, field=None, value=None, reset=False, ac
     ...
     context.changed(TOPIC)
 ```
+
+A command registered with `menu` (`"file"`, `"edit"`, `"view"`, `"go"` or `"help"`) is listed in
+that title-bar menu, after the menu's own commands and a separator. A command registered with
+`items`, a list of kinds of item such as `["example:note"]` or `["molecular"]`, is listed in the
+menu of each item of those kinds in the project tree, which opens by its button, a right-click on
+the row, or `Shift+F10`; run there, it receives `{item}`, the row's `<kind>/<name>`.
+
+A tab of the bottom panel shows one of your views:
+`workbench.bottom.register({id: "example:counts", title: "Counts", suite: "example", view: {kind:
+"example:counts"}})` lists the tab after the panel's own four while its `suite` is shown, or in
+every suite where it names none, and mounts the view while the tab is shown. Within the page,
+`workbench.bus.publish(topic, value)` tells every listener of `topic`, one of your plugin's own
+topics written `<plugin>:<name>`, a value; any plugin can listen with `workbench.bus.on(topic,
+listener)`. The bus keeps no value, so a listener added later hears only what is published after it.
 
 A command registered with `hidden: true` stays out of the command palette, for a command that a
 button or a key alone runs. A command registered with `outsideText: true` leaves its keys to a text
