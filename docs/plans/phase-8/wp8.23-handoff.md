@@ -1,46 +1,44 @@
 # WP8.23 hand-off, implement
 
-- **Step:** implement; items 1 to 11 are done, item 11 being the compaction checkpoint. Item 12, the measures, is
-  next. No PR is open for the package yet.
+- **Step:** implement; item 12, the measures, is built and its `RUN` handed back; the measures' record and K4's walk
+  remain, then the tick. No PR is open for the package yet.
 - **Done:**
-  - `209802d` fix: an item's file is replaced whole, never seen half written
-  - `637bc20` feat: the example's suite, notes, job, tab and five fields (WP8.23 item 10)
-  - `2309776` docs: tick WP8.23 item 10
-  - the checkpoint's tick and this note, in `docs: WP8.23 hand-off, item 11's checkpoint`
-- **Measured:**
-  - `test_gui_plugins.py`: 14 browser tests in 15.1 s (`-n 4 --dist load`); the five new ones alone in 6.7 s.
-  - `test_gui_frame.py`, `test_gui_plugin_side.py` and `test_gui_frame_side.py`: 108 of 109 passed in 77.1 s; the
-    one failure is the cause of `209802d`, and the test then passed three runs of three.
-  - `test_project.py`, `test_gui_history.py` and `test_plugin_items.py`: 74 tests in 31.7 s.
-  - The three fast static files: 38 tests in 21.6 s.
+  - `976e2a6` feat: the gallery's suite, kind, tab and fields, and three states measured (WP8.23 item 12)
+  - this note, in `docs: WP8.23 hand-off, item 12's RUN`
+- **Measured** (before the `RUN`, on `976e2a6`'s tree, in this container):
+  - K1 and K2 over `plugin-suite`, `plugin-tab` and `plugin-menu` (`--state-ids`): K1 0 of 6 runs failing, K2 0 of
+    12, K11 met, no page error.
+  - K3 over `frame.states.json`'s keys: 28 of 28 key actions good in each theme, the six regions reached both ways
+    (23 Tab and 25 Shift+Tab presses), every focus ringed and topmost.
+  - Before the fix below, K3 found 26 of 28 in each theme: `row-menu` (the menu itself focused, no ring) and
+    `level-up` (the measure's own gap).
+  - `test_gui_frame.py` and the three `test_gui_views_*.py` files: 158 passed in 180 s (`-n 4 --dist load`).
+  - The three fast static files: 38 passed in 32 s.
 - **Decided:**
-  - The example (`examples/plugin/nanopnp_example_plugin/__init__.py`): suite `example` (Use, icon `example.svg`),
-    kind `example:note` (*Notes*, model `NoteFile.model_validate`, template each field's default), setting
-    `example.count-to` (10, 1 to 1,000), term *Example note* (`example:example-note`). The tool `example:note`
-    holds `example.level` (slider 0 to 10), `example.window` (range), `example.tags` (multi: pore, salt, protein),
-    `example.text` (code, 6 lines) and `example.colour`, each a key of the note's file, and the action `count`.
-    The job is labelled `Count <name> to <n>` and sends `{note, count, of}` on `example:count` every 0.2 s; the
-    view and tab `example:counts` show it in `output[data-counted]` with `data-count` and `data-of`.
-  - The icon's `<svg>` carries `aria-hidden="true"`, as Biome's `noSvgWithoutTitle` asks of a file with no title.
-  - VER-101 (i) to (m) share one module fixture, `noted`: `charged-tube`, the example's wheel alone, and
-    `example.count-to: 500` in the config folder's `workbench.yaml`, so the job still runs when it is stopped.
-    React Aria opens a suite's tooltip on a keyboard focus (`Shift`, then `focus()`); a hover did not open it.
-  - VER-101 (l) uses the queue's *Stop*, which a running entry offers; the plan's *Cancel* is recorded as an
-    Outcome. `plainEntry` read `Count first to 500` as a build's stage, so `EntryView.job` and `LineView.job` mark a
-    plugin's job and the frame shows its label unchanged; ADR-004's *Plugins* states it.
-  - `ProjectFolder.write_item` wrote with `write_text`, so a reader between the truncation and the write found an
-    empty file (`test_ver102_u_a_changed_values_reset_writes_at_once`, once in five runs); it now uses
-    `atomic_write_bytes`.
-  - `changelog.d/wp8.23.md` gains item 10 and the two fixes; item 13 completes it. The example's `README.md` lists
-    the new parts; `docs/guide/plugins.md` is item 13's.
-  - No own screen moved apart from the queue's wording of a job, so no `/np-gui render` was run; item 12's `RUN`
-    and item 14's digest cover the new parts.
-  - In this container a browser test needs `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+  - The gallery (`.claude/scripts/gui/gallery/gallery.py`, `index.js`, `gallery.svg`): suite `gallery` (Use, its
+    own icon), kind `gallery:sample` (*Samples*, checked by `sample_checked`), tool `gallery:sample` holding
+    `gallery.level` (slider), `.window` (range), `.tags` (multi), `.text` (code, 4 lines) and `.colour`, served by
+    the reads `sample-form` and `samples` and the write `sample-set`; the bottom tab and view `gallery:samples`; the
+    command `gallery:open-samples`, in the View menu and a sample's row menu.
+  - `frame.states.json`: the server `plugin` (charged-tube) holds the three new states; the macro `sample` makes
+    `first` (a write refused where it exists) and sets its level to 7. The keys' steps make `keyed` and reset its
+    level and tags before each theme's run; eight actions follow the last `toggle-rail`: `suite-gallery`
+    (Ctrl+Alt+7), `sample-tool`, `level-up`, `tag-pore`, `row-menu` (Shift+F10), `row-menu-run`, `bottom-tab`
+    and `suite-back` again. `kit.cjs` gains their checks and `frameSnap().menu`.
+  - Fault fixed (K3, 2.4.7 and 2.1.1 nearest): a row menu opened by Shift+F10 focused the menu, not an entry, so no
+    ring showed; `Rail.tsx` now passes `autoFocus: "first"` when the key opened it. `test_gui_frame.py`'s plugin
+    test asserts the focus is on *Clone…* and failed without the fix. The changelog says it.
+  - The measure's gap: `kit.cjs:focusOf` read a slider's hidden input as covered; it now reads the ring on the
+    thumb that React Aria marks `data-focus-visible`, as it reads a checkbox's on its label.
+  - Looks for the walk and the digest: in Gallery, as in every suite, the tree lists every kind, and a molecular
+    model selected there shows Molecular's tool; the colour's box writes `#2A78D6` in capitals.
+  - In this container, `kit.cjs` needs `npm ci` in `.claude/scripts/gui` and `NODE_PATH=$(npm root -g)`.
 - **Open:** none.
-- **Next:** start item 12 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`.
-  1. Read the item's *Implementation details* entry, then `.claude/scripts/gui/gallery/gallery.py`, its
-     `index.js`, and `frame.states.json` beside the frame's states.
-  2. Register a suite, a kind, a tab and a tool of the five fields in the gallery, and add the states
-     `plugin-suite`, `plugin-tab` and `plugin-menu`.
-  3. Hand back `RUN` (`.claude/workflow/handbacks.md`) for the measures and K4's walk; the item is done when
-     `docs/design/audit/wp8.23.json` holds them and the land's push gate passes.
+- **Next:**
+  1. Read the `RUN`'s log, whose path the prompt gives, and the JSON files in `/home/user/nanopnp/.git/wp8.23/run/`
+     (`frame`, `physics`, `continuum`, `molecular`, `meso`, `study`), the shots in `run/frame-shots/`.
+  2. Fix any miss, or put it to the author (RUL-P7.1-8), measuring the fix again with `--state-ids`.
+  3. Walk WCAG 2.2's 55 criteria over what WP8.23 changes into `docs/design/audit/wp8.23-criteria.md`, on
+     `docs/design/audit/wp8.22-criteria.md`'s pattern, and write `docs/design/audit/wp8.23.json` on
+     `wp8.22.json`'s, its `faults_fixed` naming `976e2a6`'s fix.
+  4. Tick item 12 in its own commit and hand back `DONE` with `land: yes`.
