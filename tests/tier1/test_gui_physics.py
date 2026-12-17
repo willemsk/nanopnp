@@ -26,7 +26,7 @@ from gui_physics import (
     state,
     view_id,
 )
-from gui_views import Served, browser, execute, read
+from gui_views import execute, read
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import FIELDS, label_of
@@ -35,9 +35,8 @@ from nanopnp.gui.web.plane import electrolyte_chart
 from nanopnp.plot.data import mesh_of
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
-
-__all__ = ["browser"]
 
 TOOLS = {
     "equations": ("views:equations", "equations", "Equations"),
@@ -58,9 +57,8 @@ VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 
 
 @pytest.fixture(scope="module")
-def charged(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "charged-tube") as found:
-        yield found
+def charged(servers: Servers) -> Served:
+    return served(servers, "charged-tube")
 
 
 class Shown:
@@ -125,35 +123,33 @@ def shown(charged: Served, browser: Browser) -> Iterator[Shown]:
 
 @pytest.mark.parametrize("state_name", ["charged-tube", "uncharged", "refused"])
 def test_ver104_a_each_state_shows_each_tools_form_and_view_with_no_error_or_outside_request(
-    state_name: str, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    state_name: str, servers: Servers, browser: Browser
 ) -> None:
-    with served(tmp_path_factory, state_name) as found:
-        page, errors, asked = _open(browser, found.url)
-        try:
-            shown = Shown(page, errors, asked)
-            drawn_views: dict[str, int] = {}
-            formed: dict[str, int] = {}
-            for tool in TOOLS:
-                select_tool(page, shown.item, tool)
-                drawn(page, shown.view(tool))
-                drawn_views[tool] = state(page)["revs"][shown.view(tool)]
-                formed[tool] = page.locator(form(tool, "[data-field]")).count()
-            banners = page.locator(".np-Banner").count()
-            refused = page.locator(VIEW_REFUSAL).all_text_contents()
-        finally:
-            page.close()
-        # A blob of the page's own origin is a file the molecule read, swapped in memory.
-        outside = [
-            url
-            for url in asked
-            if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
-        ]
-        assert banners == 0
-        assert all(count >= 1 for count in drawn_views.values()), drawn_views
-        assert all(count >= 1 for count in formed.values()), formed
-        assert refused == []
-        assert errors == []
-        assert outside == []
+    found = served(servers, state_name)
+    page, errors, asked = _open(browser, found.url)
+    try:
+        shown = Shown(page, errors, asked)
+        drawn_views: dict[str, int] = {}
+        formed: dict[str, int] = {}
+        for tool in TOOLS:
+            select_tool(page, shown.item, tool)
+            drawn(page, shown.view(tool))
+            drawn_views[tool] = state(page)["revs"][shown.view(tool)]
+            formed[tool] = page.locator(form(tool, "[data-field]")).count()
+        banners = page.locator(".np-Banner").count()
+        refused = page.locator(VIEW_REFUSAL).all_text_contents()
+    finally:
+        page.close()
+    # A blob of the page's own origin is a file the molecule read, swapped in memory.
+    outside = [
+        url for url in asked if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
+    ]
+    assert banners == 0
+    assert all(count >= 1 for count in drawn_views.values()), drawn_views
+    assert all(count >= 1 for count in formed.values()), formed
+    assert refused == []
+    assert errors == []
+    assert outside == []
 
 
 def _changed_count(page: Page) -> int:

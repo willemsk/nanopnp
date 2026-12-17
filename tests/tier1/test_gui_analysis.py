@@ -31,7 +31,7 @@ from gui_analysis import (
     view_of,
     write,
 )
-from gui_views import Served, browser, execute, measure, probe, read
+from gui_views import execute, measure, probe, read
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
@@ -43,11 +43,10 @@ from nanopnp.plot.data import qoi_rows
 from nanopnp.post.fields import field_values
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Locator, Page
 
     from nanopnp.post.fields import SolutionFields
-
-__all__ = ["browser"]
 
 POTENTIAL = "analysis/groups:map/potential"
 FLOW = "analysis/groups:map/u_z"
@@ -67,9 +66,8 @@ RELATIVE = 1e-12
 
 
 @pytest.fixture(scope="module")
-def solved(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "solved") as found:
-        yield found
+def solved(servers: Servers) -> Served:
+    return served(servers, "solved")
 
 
 def until(test: Callable[[], bool], what: str, timeout_ms: int = WRITTEN_WAIT_MS) -> None:

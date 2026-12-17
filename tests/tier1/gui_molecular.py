@@ -1,31 +1,27 @@
 """Molecular's servers and page: the pore's project or a state, with no gallery, and its suite.
 
 A test file of Molecular imports ``served`` and the helpers from here. ``served(..., "pore")``
-serves the project ``.claude/scripts/gui/pore.py`` builds of residues 100 to 130; any other name is
-a state, served as ``gui_physics.py:served`` serves it. Each server keeps its own
-``NANOPNP_CONFIG``, a temporary folder.
+serves a copy of the project ``.claude/scripts/gui/pore.py`` builds of residues 100 to 130, built
+once per run; any other name is a state, served as ``gui_physics.py:served`` serves it. Each
+server keeps its own ``NANOPNP_CONFIG``, a temporary folder.
 """
 
 from __future__ import annotations
 
-import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from pathlib import Path
-from types import ModuleType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-import pytest
-from gui_physics import FORM_WAIT_MS
-from gui_views import SCRIPTS, Served, execute, read, require_views, script, serve
+import gui_server
+from gui_physics import FORM_WAIT_MS, served
+from gui_server import PORE, RESIDUES, pore
+from gui_views import execute, read
+
+__all__ = ["PORE", "RESIDUES", "pore", "served"]
 
 if TYPE_CHECKING:
     from playwright.sync_api import Page
-
-PORE = "pore"
-RESIDUES = (100, 130)
-"""The residues of chains A to L the tests' project holds."""
 
 BUILD_WAIT_MS = 120_000
 """How long a build of the pore's ensemble or protonation, through the queue, may take."""
@@ -41,24 +37,6 @@ TOOLS: dict[str, tuple[tuple[str, str, str | None, str], ...]] = {
     "exposed": (("views:table", "exposed", None, "Exposed values"),),
 }
 """Each tool, by its noun: the kind, the read, the part and the title of each view it opens."""
-
-
-def pore() -> ModuleType:
-    """Return the pore's kept script, loaded from its file."""
-    return script(SCRIPTS / "pore.py", "pore_fixture")
-
-
-@contextmanager
-def served(tmp_path_factory: pytest.TempPathFactory, state: str) -> Iterator[Served]:
-    """Start the workbench on the pore's project, or in ``state``; stop it on leaving."""
-    if state != PORE:
-        with serve(tmp_path_factory, state, with_gallery=False) as found:
-            yield found
-        return
-    require_views()
-    folder = pore().build(tmp_path_factory.mktemp(PORE), RESIDUES)
-    with serve(tmp_path_factory, with_gallery=False, project=folder) as found:
-        yield found
 
 
 def show_molecular(page: Page) -> str:
@@ -176,8 +154,4 @@ def write(page: Page, name: str, body: dict[str, Any]) -> int:
 
 def until(test: Callable[[], bool], what: str, timeout_ms: int = BUILD_WAIT_MS) -> None:
     """Wait until ``test`` holds; fail naming ``what`` after ``timeout_ms``."""
-    deadline = time.monotonic() + timeout_ms / 1000
-    while not test():
-        if time.monotonic() > deadline:
-            pytest.fail(f"not within {timeout_ms} ms: {what}")
-        time.sleep(0.1)
+    gui_server.until(test, what, timeout_ms / 1000)

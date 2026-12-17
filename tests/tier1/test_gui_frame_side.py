@@ -11,6 +11,7 @@ from typing import Any, cast
 
 import pytest
 import yaml
+from gui_server import run_apart
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
@@ -89,7 +90,7 @@ def test_ver110_d_each_project_keeps_its_queue_and_solves_at_once_caps_them_toge
         with suppress(asyncio.CancelledError):
             await task
 
-    asyncio.run(three())
+    run_apart(three)
     assert first.running() == 2 and other.running() == 1, "both ticked, three running in all"
     assert first.limit + other.running() == 3 and other.limit + first.running() == 3
 

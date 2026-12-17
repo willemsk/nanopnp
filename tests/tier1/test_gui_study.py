@@ -28,7 +28,7 @@ from gui_study import (
     views,
     write,
 )
-from gui_views import Served, browser, execute, read
+from gui_views import execute, read
 
 from nanopnp.api.project import Project
 from nanopnp.core.quantities import unit_of
@@ -58,9 +58,8 @@ from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import build_plan
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
-
-__all__ = ["browser"]
 
 LOOK = Look(figures=int(str(SETTINGS["significant_figures"].default)))
 BIAS = "boundary_conditions.bias_V"
@@ -75,9 +74,8 @@ VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 
 
 @pytest.fixture(scope="module")
-def solved(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "solved") as found:
-        yield found
+def solved(servers: Servers) -> Served:
+    return served(servers, "solved")
 
 
 def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:

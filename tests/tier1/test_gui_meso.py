@@ -34,7 +34,7 @@ from gui_meso import (
     write,
 )
 from gui_physics import FOCUSED, WRITTEN_WAIT_MS
-from gui_views import Served, browser, click_residue, drawn_points, measure, read, still
+from gui_views import click_residue, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.geometry.contour import ContourGateError
@@ -50,9 +50,8 @@ from nanopnp.io.project import STORE_FOLDER
 from nanopnp.plot.data import CLIP_PERCENTILE
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
-
-__all__ = ["browser"]
 
 ISOLEVEL = "geometry.contour.isolevel"
 SHARPNESS = "geometry.density.sharpness"
@@ -108,15 +107,13 @@ GRID_ARRAYS = """async (model) => {
 
 
 @pytest.fixture(scope="module")
-def pore_served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, PORE) as found:
-        yield found
+def pore_served(servers: Servers) -> Served:
+    return served(servers, PORE, own="meso")
 
 
 @pytest.fixture(scope="module")
-def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "charged-tube") as found:
-        yield found
+def charged_tube(servers: Servers) -> Served:
+    return served(servers, "charged-tube", own="meso")
 
 
 class Shown:

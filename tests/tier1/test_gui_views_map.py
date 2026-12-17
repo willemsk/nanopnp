@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, execute, measure, opened, read, served
+from gui_views import execute, measure, opened, read, served
 from PIL import Image
 
 from nanopnp.api.results import RunData
@@ -19,11 +19,12 @@ from nanopnp.gui.workbench.scenes import display_of, field
 from nanopnp.post.fields import field_at, field_values, subdivided
 
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Browser, Page
 
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["browser", "served"]
+__all__ = ["served"]
 
 DRAWN_WAIT_MS = 60_000
 # A pixel of the map is its table's colour where it lies within this of an entry, per channel

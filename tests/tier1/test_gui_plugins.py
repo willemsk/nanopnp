@@ -15,12 +15,12 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from gui_server import CLI, _launch, _start, _stop, require_front_end
+from gui_server import CLI, _start, _stop, require_front_end
 
 from nanopnp.gui.workbench.app import STATIC
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Page
+    from playwright.sync_api import Browser, Page
 
 # Every test here reads a workbench a browser drove: CI's legs run them, the push gate does not.
 pytestmark = pytest.mark.ci
@@ -129,7 +129,9 @@ SHOWN = "[data-view-kind='example:summary'] [data-field]"
 
 @pytest.fixture(scope="module")
 def loaded(
-    tmp_path_factory: pytest.TempPathFactory, extension_distribution: Callable[..., Path]
+    tmp_path_factory: pytest.TempPathFactory,
+    extension_distribution: Callable[..., Path],
+    browser: Browser,
 ) -> Loaded:
     require_front_end()
     wheel = _example_wheel()
@@ -143,12 +145,11 @@ def loaded(
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp("config")
         process, found = _start("--state", "empty", entry=CLI, config=config)
-    handle, browser = _launch()
+    page = browser.new_page(viewport={"width": 1280, "height": 800})
     try:
         url = found.group(1)
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
-        page = browser.new_page(viewport={"width": 1280, "height": 800})
         errors: list[str] = []
         requests: list[str] = []
         page.on("pageerror", lambda error: errors.append(str(error)))
@@ -177,10 +178,8 @@ def loaded(
             "async () => (await (await fetch('api/read/example/summary')).json()).value"
         )
         panels = {kind: page.evaluate(PANEL, kind) for kind in ("about:plugins", "example:summary")}
-        page.close()
     finally:
-        browser.close()
-        handle.stop()
+        page.close()
         _stop(process)
     return Loaded(origin, state, rows, panels, summary, shown, requests, before, _hashes())
 
@@ -344,7 +343,7 @@ def _entry(page: Page, label: str) -> dict[str, str]:
 
 
 @pytest.fixture(scope="module")
-def noted(tmp_path_factory: pytest.TempPathFactory) -> Noted:
+def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
     require_front_end()
     wheel = _example_wheel()
     site = tmp_path_factory.mktemp("noted-site")
@@ -357,9 +356,8 @@ def noted(tmp_path_factory: pytest.TempPathFactory) -> Noted:
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         process, found = _start("--state", "charged-tube", entry=CLI, config=config)
-    handle, browser = _launch()
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
     try:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(found.group(1))
         page.wait_for_function(READY, timeout=READY_WAIT_MS)
         error = page.evaluate("() => window.__nanopnp.error")
@@ -450,10 +448,8 @@ def noted(tmp_path_factory: pytest.TempPathFactory) -> Noted:
             "async () => (await (await fetch('api/read/frame/queue')).json()).value.entries"
         )
         entry = next(each for each in entries if each["label"] == label_of)
-        page.close()
     finally:
-        browser.close()
-        handle.stop()
+        page.close()
         _stop(process)
     return Noted(
         suites,

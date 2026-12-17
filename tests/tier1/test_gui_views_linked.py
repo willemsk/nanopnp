@@ -10,18 +10,19 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pytest
-from gui_views import Served, browser, execute, opened, read, served
+from gui_views import execute, opened, read, served
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.scenes import display_of
 from nanopnp.plot.data import axial_cutline
 
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Browser, Page
 
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["browser", "served"]
+__all__ = ["served"]
 
 DRAWN_WAIT_MS = 60_000
 WRITTEN_WAIT_MS = 20_000

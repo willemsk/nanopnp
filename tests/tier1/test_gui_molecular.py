@@ -31,7 +31,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, click_residue, drawn_points, measure, read, still
+from gui_views import click_residue, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
@@ -43,9 +43,8 @@ from nanopnp.structure.axis import SymmetryGateError
 from nanopnp.structure.orient import PreparationRecord
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
-
-__all__ = ["browser"]
 
 PREPARED = "pore-prepared"
 SOURCE = "structure.source.path"
@@ -60,15 +59,13 @@ DRAFT_DEG = 5e-4
 
 
 @pytest.fixture(scope="module")
-def pore_served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, PORE) as found:
-        yield found
+def pore_served(servers: Servers) -> Served:
+    return served(servers, PORE)
 
 
 @pytest.fixture(scope="module")
-def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "charged-tube") as found:
-        yield found
+def charged_tube(servers: Servers) -> Served:
+    return served(servers, "charged-tube")
 
 
 class Shown:

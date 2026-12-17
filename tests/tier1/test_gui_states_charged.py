@@ -2,24 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 import pytest
 from gui_physics import served
-from gui_states import SUITES, browser, walk
+from gui_states import SUITES, walk
 
 if TYPE_CHECKING:
-    from gui_views import Served
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser
-
-__all__ = ["browser"]
 
 
 @pytest.fixture(scope="module")
-def charged(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "charged-tube") as found:
-        yield found
+def charged(servers: Servers) -> Served:
+    return served(servers, "charged-tube")
 
 
 @pytest.mark.parametrize("suite", SUITES)

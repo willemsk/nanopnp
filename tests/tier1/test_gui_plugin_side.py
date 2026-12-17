@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import http.client
 import json
@@ -15,7 +14,7 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from gui_server import CLI, _start, _stop, require_front_end
+from gui_server import CLI, _start, _stop, require_front_end, run_apart
 from test_gui_workbench import _get, _post
 
 from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
@@ -327,7 +326,7 @@ def test_ver113_h_a_page_with_1000_events_unsent_queues_no_stream_but_a_change()
         found += [message async for message in stream]
         return found
 
-    found = asyncio.run(heard())
+    found = run_apart(heard)
     assert [message.data for message in found[:UNSENT_MOST]] == list(range(UNSENT_MOST))
     assert found[UNSENT_MOST:] == [Message(topics=("frame:queue",))]
 
