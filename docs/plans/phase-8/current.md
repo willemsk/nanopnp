@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15 and 16 December; WP8.01 to WP8.13 and WP8.20 to
-WP8.22 delivered; the audit folded in on 13 December; WP8.23's plan written on 17 December, its review and merge to
+WP8.22 delivered; the audit folded in on 13 December; WP8.23's plan written and reviewed on 17 December, its merge to
 come.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
@@ -10,7 +10,7 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 
 **What changes.** The next step opens the workbench to plugins written by others. A plugin can add a suite with its
 own icon, its own kind of item kept as files in your project and covered by undo and export, a tab in the bottom
-panel, menu entries, jobs in the queue you can cancel, live data, its own settings and glossary terms, and five new
+panel, menu entries, jobs in the queue you can cancel, live data, its own settings, glossary terms and unsaved values, which undo reaches, and five new
 kinds of field, among them a plain box for code, as you chose. A file sent from your computer travels as raw bytes,
 with progress, a Cancel button and no size limit, as you chose. Nothing you see today moves.
 
@@ -20,7 +20,7 @@ merge. One small library joins the install.
 **What could go wrong.** An older plugin breaks where it used a removed part, each fix in the changelog. A large file
 sent by mistake can fill the disk. A project opened without its plugin hides that plugin's items.
 
-**Your call.** Merge the plan's pull request once its review is done. *Recommendation:* merge; your three answers are
+**Your call.** Merge the plan's pull request; its review's five findings are fixed. *Recommendation:* merge; your three answers are
 in it.
 
 ## Position
@@ -41,6 +41,6 @@ in it.
   WP8.18, then WP8.19; the project re-plans after the close (RUL-P8.4-13).
 - **WP8.23, planned:** [the plugin interface opened](wp8.23-the-plugin-interface-opened.md), with
   [RUL-8.23-1 to RUL-8.23-3](../../../specification/history/wp8.23-the-plugin-interface-opened.md); it builds on
-  [the ground](wp8.03-the-ground.md) and [undo and redo](wp8.22-undo-and-redo.md), and depends on nothing unmerged.
-- **Next:** `/np-plan wp 8.23 review`, the plan's fresh-context review, then its merge, then `/np-implement wp 8.23`.
-- **Waiting on the author:** the merge of WP8.23's plan once its review is done.
+  [the ground](wp8.03-the-ground.md) and [undo and redo](wp8.22-undo-and-redo.md), and depends on nothing unmerged; [its review](../../code_reviews/wp8.23.md).
+- **Next:** the plan's merge by the author, then `/np-implement wp 8.23`.
+- **Waiting on the author:** the merge of WP8.23's plan.
