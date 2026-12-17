@@ -18,10 +18,10 @@ plugins step merges, as you chose, so the two never edit the same test files.
 its own. Nothing joins the install.
 
 **What could go wrong.** Shared browsers and servers can leak one test's state into the next; each test resets what
-it reads, and five clean runs in a row are required. The speed-up is measured, not promised: the browser tests take
-14 to 17 minutes today, predicted 10 to 12 after.
+it reads, and five clean runs in a row are required. The speed-up is measured, not promised: the test run that holds
+the browser tests takes 14 to 17 minutes today, predicted 10 to 12 after.
 
-**Your call.** Merge this amendment after its review. *Recommendation:* merge; your four answers are in it.
+**Your call.** Merge this amendment; its review's five findings are fixed. *Recommendation:* merge; your four answers are in it.
 
 ## Position
 
@@ -44,5 +44,5 @@ it reads, and five clean runs in a row are required. The speed-up is measured, n
 - **WP8.23, in progress:** [the plugin interface opened](wp8.23-the-plugin-interface-opened.md), with
   [RUL-8.23-1 to RUL-8.23-3](../../../specification/history/wp8.23-the-plugin-interface-opened.md); it builds on
   [the ground](wp8.03-the-ground.md) and [undo and redo](wp8.22-undo-and-redo.md), and depends on nothing unmerged; [its review](../../code_reviews/wp8.23.md).
-- **Next:** `/np-plan amend 8 review`, then this amendment's merge by the author; `/np-plan wp 8.30` after WP8.23's merge.
-- **Waiting on the author:** the amendment's merge, after its review.
+- **Next:** this amendment's merge by the author ([its review](../../code_reviews/pr894.md)); `/np-plan wp 8.30` after WP8.23's merge.
+- **Waiting on the author:** the amendment's merge.
