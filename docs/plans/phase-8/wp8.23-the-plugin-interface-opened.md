@@ -276,8 +276,10 @@ and a tool of the five fields; `frame.states.json` gains
   `ci`, `test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
   > **Outcome — a saved `bottom_tab` of Analysis's old ids opens the queue once, listed in the changelog; a row
   > menu shows for a kind that is managed or that a command lists, its plugin commands after a separator.**
-- [ ] 9. The five fields (D9), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
+- [x] 9. The five fields (D9), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `test_gui_frame.py` pass. **Executor:** main
+  > **Outcome — `FormField` writes `min` and `max` by alias and refuses a value of another shape than its kind's; a
+  > colour's box takes hex digits alone, so a text such as `#12` is what its refusal says.**
 - [ ] 10. The example and VER-101 (i) to (m), amended (D10, D11); done when, `ci`, `test_gui_plugins.py` passes.
   **Executor:** main
 - [ ] 11. Compaction checkpoint. **Executor:** main
