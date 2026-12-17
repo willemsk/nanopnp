@@ -608,7 +608,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > reworded to what `test_gui_assess.py`'s `test_ver55_a_…` tests, and
   > [REV-8.30-2](../../project/review/REV-8.30-2.md) holds the missing test. TID251's ignore moved before
   > `ruff check --fix` ran, and the 38 `noqa` comments under `tests/` stand.
-- [ ] 19. Compaction checkpoint. **Executor:** main
+- [x] 19. Compaction checkpoint. **Executor:** main
 - [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
 - [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
 - [ ] 22. Compaction checkpoint. **Executor:** main
