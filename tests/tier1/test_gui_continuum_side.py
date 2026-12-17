@@ -10,6 +10,7 @@ from typing import Any
 import numpy as np
 import pytest
 import yaml
+from gui_server import until
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.continuum import ContinuumModel
@@ -56,15 +57,18 @@ class Bench:
     def model(self) -> ContinuumModel:
         return ContinuumModel(self.project, self.name, self.opened.bench.queue)
 
-    def run(self, until: Callable[[], bool], *, due: bool = True) -> None:
-        """Move the queue on, and run the calls due, as the server's pump does, until ``until``."""
-        stop = time.monotonic() + WAIT_S
-        while not until():
-            assert time.monotonic() < stop, "the build did not end in time"
+    def run(self, done: Callable[[], bool], *, due: bool = True) -> None:
+        """Move the queue on, and run the calls due, as the server's pump does, until ``done``."""
+
+        def pumped() -> bool:
+            if done():
+                return True
             self.opened.bench.queue.tick()
             if due:
                 self.opened.run_due()
-            time.sleep(0.05)
+            return False
+
+        until(pumped, "the build's end", WAIT_S)
 
     def settle(self) -> None:
         """Run every call held, then wait for the model's build to end."""

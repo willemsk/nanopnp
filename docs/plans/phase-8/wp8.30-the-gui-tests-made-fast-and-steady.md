@@ -301,6 +301,12 @@ item 2's Playwright step median; otherwise its steps are removed.
   > through `project.results.fields`, the open project's store first. A style change's wait is
   > `gui_views.stands`, moved there from `test_gui_analysis.py`'s `_stands`.
 - [ ] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
+
+  > **Outcome — the six files pass in 19 s with four workers.** 46 passed in 19 s with `-n 4 --dist load`. Each
+  > poll is `gui_server.until`: the detach test's children ending, the reloading server's health, a spawned run's
+  > end (`_settle`, its last event or its process's exit), a plugin job's entry, the note's written file, and
+  > Continuum's pump, which ticks the queue inside the condition. The `ps` branch of `process_alive` was also
+  > checked on this host with `/proc` hidden: a running child reads alive, its zombie ended.
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. `pyproject.toml`, `tests/tier1/test_fixed_waits.py`, `.claude/rules/tests.md`, `ci.yml`'s worksteal and cache (D5, D6); done when `tests/tier1/test_fixed_waits.py` and the land's push gate pass. **Executor:** main
 - [ ] 13. A dispatched CI run of the branch (D7); done when its three `tier 1-2` legs pass `tests/tier1/test_gui_detach.py` and the land's push gate's selection. **Executor:** main

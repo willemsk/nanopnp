@@ -58,6 +58,7 @@ STOP_WAIT_S = 30.0
 """How long ``--stop`` waits for the server to stop its runs and end before it ends it."""
 
 _ANSWER_WAIT_S = 3.0
+_STATE_WAIT_S = 5.0
 
 # The command line's own entry, so that the server it starts resolves its project as it does.
 _ENTRY = "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))"
@@ -279,7 +280,20 @@ def process_alive(pid: int) -> bool:
     with contextlib.suppress(OSError):
         stat = status.read_text(encoding="utf-8", errors="replace")
         return stat.rpartition(")")[2].split()[0] != "Z"
-    return True
+    # macOS has no /proc, and `os.kill` reaches a zombie there: `ps` names its state, `Z` for one.
+    try:
+        listed = subprocess.run(
+            ["ps", "-o", "stat=", "-p", str(pid)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "LC_ALL": "C"},
+            timeout=_STATE_WAIT_S,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return True
+    state = listed.stdout.strip()
+    return bool(state) and not state.startswith("Z")
 
 
 def start(arguments: Sequence[str], ready: Callable[[str], re.Match[str] | None]) -> Running:

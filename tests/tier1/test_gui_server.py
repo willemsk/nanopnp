@@ -21,9 +21,12 @@ from gui_server import (
     _start,
     _status,
     require_front_end,
+    until,
 )
 
 from nanopnp.gui.web import server
+
+ANSWER_WAIT_S = 30.0
 
 
 def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
@@ -83,15 +86,14 @@ def test_ver78_the_reloading_server_prints_its_line_and_stops_with_its_input(
     process, found = _start("--dev", "--port", "0", config=tmp_path)
     try:
         token = found.group(1).split("token=")[1]
-        for _ in range(60):
+
+        def answers() -> bool:
             try:
-                if _status(found.group(1), f"/api/health?token={token}")[0] == 200:
-                    break
+                return _status(found.group(1), f"/api/health?token={token}")[0] == 200
             except OSError:
-                pass
-            time.sleep(0.5)
-        else:
-            raise AssertionError("the reloading server never answered")
+                return False
+
+        until(answers, "the reloading server's answer", ANSWER_WAIT_S)
         assert process.stdin is not None
         process.stdin.close()
         assert process.wait(STOP_WITHIN_S) == 0

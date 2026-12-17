@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-import time
 from pathlib import Path
+
+from gui_server import until
 
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.run_model import RunModel
@@ -28,20 +29,18 @@ TIMEOUT_S = 300.0
 
 
 def _settle(process: SolverProcess) -> tuple[RunEvent, ...]:
+    # The run has ended once it posts its last event or its process exits; what it posted
+    # before it exited stands in the queue once it has.
     found: list[RunEvent] = []
-    deadline = time.monotonic() + TIMEOUT_S
-    while time.monotonic() < deadline:
+
+    def ended() -> bool:
         found.extend(process.drain())
-        if any(isinstance(event, (Finished, Failed, Cancelled)) for event in found):
-            process.join(TIMEOUT_S)
-            found.extend(process.drain())
-            return tuple(found)
-        if not process.running:
-            time.sleep(0.05)
-            found.extend(process.drain())
-            break
-        time.sleep(0.02)
-    process.join(1.0)
+        last = any(isinstance(event, (Finished, Failed, Cancelled)) for event in found)
+        return last or process.ended
+
+    until(ended, "the run's end", TIMEOUT_S)
+    process.join(TIMEOUT_S)
+    found.extend(process.drain())
     return tuple(found)
 
 

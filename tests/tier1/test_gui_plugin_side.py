@@ -6,7 +6,6 @@ import hashlib
 import http.client
 import json
 import os
-import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,12 +13,13 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from gui_server import CLI, _start, _stop, require_front_end, run_apart
+from gui_server import CLI, _start, _stop, require_front_end, run_apart, until
 from test_gui_workbench import _get, _post
 
 from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
 
 PACKAGE = "nanopnp-probe-plugin"
+JOB_WAIT_S = 30.0
 SOURCE = """
 import hashlib
 import threading
@@ -53,7 +53,7 @@ def work_of(kind):
         if kind == "wait":
             job.steps(1, 3)
             while not job.cancelled:
-                time.sleep(0.02)
+                time.sleep(0.02)  # noqa: TID251 - the job's cancel, polled; jobs offer no wait
             return
         job.steps(2, 3)
         job.say("counting")
@@ -247,15 +247,17 @@ def _entry(served: Served, number: int) -> dict[str, object]:
 def _until(served: Served, number: int, ended: bool) -> dict[str, object]:
     # The pump moves an ended job on its next tick, a quarter of a second; a running job is
     # taken once it has said its steps.
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
+    found: list[dict[str, object]] = []
+
+    def reached() -> bool:
         entry = _entry(served, number)
-        if ended and entry["status"] in ("done", "failed"):
-            return entry
-        if not ended and entry["status"] == "running" and entry["steps"] is not None:
-            return entry
-        time.sleep(0.05)
-    raise AssertionError(f"the job {number} never {'ended' if ended else 'ran'}")
+        found[:] = [entry]
+        if ended:
+            return entry["status"] in ("done", "failed")
+        return entry["status"] == "running" and entry["steps"] is not None
+
+    until(reached, f"the job {number} {'ending' if ended else 'running'}", JOB_WAIT_S)
+    return found[0]
 
 
 def test_ver113_g_a_job_is_listed_with_its_steps_while_it_runs_and_ends_done(

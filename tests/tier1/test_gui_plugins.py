@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import time
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from gui_server import CLI, _start, _stop, require_front_end
+from gui_server import CLI, _start, _stop, require_front_end, until
 
 from nanopnp.gui.workbench.app import STATIC
 
@@ -320,14 +319,14 @@ def _note_file(root: Path) -> dict[str, Any] | None:
     return found
 
 
-# The note's file once its key holds the value a field sent, or as it is after FILE_WAIT_S.
+# The note's file once its key holds the value a field sent.
 def _written(root: Path, key: str, value: object) -> dict[str, Any]:
-    deadline = time.monotonic() + FILE_WAIT_S
-    found = _note_file(root)
-    while (found is None or found.get(key) != value) and time.monotonic() < deadline:
-        time.sleep(0.05)
+    def holds() -> bool:
         found = _note_file(root)
-    return dict(found or {})
+        return found is not None and found.get(key) == value
+
+    until(holds, f"the note's {key} written as {value!r}", FILE_WAIT_S)
+    return dict(_note_file(root) or {})
 
 
 def _tabs(page: Page) -> list[str]:
