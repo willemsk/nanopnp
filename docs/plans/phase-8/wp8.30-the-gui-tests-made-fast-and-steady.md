@@ -242,7 +242,7 @@ item 2's Playwright step median; otherwise its steps are removed.
 
 ### Work items
 
-- [ ] 1. `ci.yml`'s `tests`, `nightly` and `tier3` pytest calls and `tier12/action.yml`: `--durations=30`; the summary line through `tee -a` (D1, D6); done when the code and review say so, alone on the PR's first head. **Executor:** main
+- [x] 1. `ci.yml`'s `tests`, `nightly` and `tier3` pytest calls and `tier12/action.yml`: `--durations=30`; the summary line through `tee -a` (D1, D6); done when the code and review say so, alone on the PR's first head. **Executor:** main
 - [ ] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
