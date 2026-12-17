@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 14 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 15 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -561,7 +561,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > median 21 s, within RUL-8.30-2's 33 s, so `ci.yml` keeps the cache unchanged. The third run's `install-deps`
   > fetched 22.7 MB of system packages at 139 kB/s from the runner's mirror, a fetch a miss's
   > `install --with-deps` also makes. `tests (tier2)`: 245, 241 and 227 s.
-- [ ] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
+- [x] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
 
   > **Outcome — the 283 tests of the 17 files pass on the plugin's pages, and a failure leaves its trace and
   > screenshot.** pytest-playwright 0.10.0 installs `__init__.py`, `py.typed` and `pytest_playwright.py` with the
