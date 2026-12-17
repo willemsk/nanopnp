@@ -33,4 +33,7 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
   label ending in `to <word>` read as a build's stage; and a model's file is replaced whole, so that a page or a
   tool reading it while it is written never finds it empty.
 - **Fixed**: in `nanopnp gui`, an item's row menu opened by Shift+F10 puts the focus on its first entry, so that
-  the arrows and Enter choose from it at once.
+  the arrows and Enter choose from it at once; and a field the focus is on stays clear of the properties' footer
+  when the footer grows under it, as it does once Meso's *Edit* has put the focus on the edit's name.
+- **Fixed**: in `nanopnp gui`, the bottom panel's changed values, narrower than their columns as at 320 px, scroll
+  sideways in their own box, so that the page no longer scrolls sideways.
