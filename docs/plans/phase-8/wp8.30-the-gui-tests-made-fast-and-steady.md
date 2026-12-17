@@ -289,7 +289,7 @@ item 2's Playwright step median; otherwise its steps are removed.
   > (j), (k) and VER-112 (l), keep a server of the file's own (`own="study"`), so the one run `_ran` finds serves
   > them all; each puts back the study's files. Continuum's 1 s window before its teardown's wait is `quiet`: the
   > grip's test waits for each rebuild (`_rebuilt`), so none is pending at the restore.
-- [ ] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
+- [x] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
 
   > **Outcome — the three files pass in 109 s with four workers.** 75 passed in 109 s with `-n 4 --dist load`, twice,
   > once in file order and once shuffled. The gallery gains a write `reset`, `clear` with the outline's vertices and
