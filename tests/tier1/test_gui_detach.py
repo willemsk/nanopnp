@@ -11,7 +11,6 @@ import socket
 import subprocess
 import sys
 import threading
-import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -19,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from gui_server import require_front_end
+from gui_server import require_front_end, until
 
 from nanopnp.gui.web import background, server
 
@@ -28,13 +27,16 @@ COMMAND_WAIT_S = 150.0
 
 # A server that never answers its health route within the command's wait, and ends on /api/stop.
 SILENT = """
-import http.server, os, threading, time
+import http.server, os, threading
+
+STOPPED = threading.Event()
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        time.sleep(60)
+        STOPPED.wait(60)
 
     def do_POST(self):
+        STOPPED.set()
         self.send_response(200)
         self.end_headers()
         threading.Timer(0.2, os._exit, (0,)).start()
@@ -50,20 +52,18 @@ server.serve_forever()
 # A run the server starts before it serves: a SolverProcess, spawned and tracked as the queue's runs
 # are, whose stage sleeps until it is cancelled. Its child's process id goes to the file named.
 RUN = """
-import time
 from pathlib import Path
 
 
-def sleep_until_cancelled(request, events, cancel):
-    while not cancel.is_set():
-        time.sleep(0.05)
+def wait_until_cancelled(request, events, cancel):
+    cancel.wait()
 
 
 def start(told):
     from nanopnp.gui import solver
     from nanopnp.gui.web import server
 
-    solver._worker = sleep_until_cancelled
+    solver._worker = wait_until_cancelled
     process = solver.SolverProcess(solver.RunRequest(case="run.case.yaml"))
     process.start()
     server.track(process)
@@ -202,11 +202,11 @@ def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_rec
         assert not background.process_alive(running.pid)
         # An orphan is reaped by its new parent, a moment after the server ends.
         left = {run, *(children or ())}
-        deadline = time.monotonic() + CHILD_END_WAIT_S
-        while left and time.monotonic() < deadline:
-            left = {pid for pid in left if background.process_alive(pid)}
-            time.sleep(0.1)
-        assert not left, f"the stop left the server's children {sorted(left)} running"
+        until(
+            lambda: not any(background.process_alive(pid) for pid in left),
+            f"the end of the server's children {sorted(left)} after the stop",
+            CHILD_END_WAIT_S,
+        )
         assert _run(config, "--stop").stdout.strip() == "no background server runs"
     finally:
         for pid in (running.pid, run):
@@ -269,7 +269,10 @@ def test_a_silent_background_server_is_refused_not_doubled_and_stop_still_ends_i
 def test_a_record_whose_process_id_another_process_took_is_dropped_and_that_process_spared(
     tmp_path: Path,
 ) -> None:
-    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+    # A child that waits on its input, and ends once the test closes it.
+    other = subprocess.Popen(
+        [sys.executable, "-c", "import sys; sys.stdin.read()"], stdin=subprocess.PIPE
+    )
     try:
         started = background.process_started(other.pid)
         assert started is not None
@@ -280,8 +283,24 @@ def test_a_record_whose_process_id_another_process_took_is_dropped_and_that_proc
         assert other.poll() is None
         assert background.process_alive(other.pid)
     finally:
-        other.kill()
-        other.wait()
+        assert other.stdin is not None
+        other.stdin.close()
+        try:
+            other.wait(CHILD_END_WAIT_S)
+        finally:
+            other.kill()
+            other.wait()
+
+
+def test_a_child_ended_and_not_reaped_reads_as_ended() -> None:
+    # Until its parent waits on it, an ended child is a zombie, which `os.kill` still reaches.
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    try:
+        until(lambda: not background.process_alive(child.pid), "the child's end", CHILD_END_WAIT_S)
+        assert child.poll() == 0
+    finally:
+        child.kill()
+        child.wait()
 
 
 def test_a_record_whose_server_is_gone_is_dropped(tmp_path: Path) -> None:
