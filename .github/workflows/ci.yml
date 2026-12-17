@@ -274,10 +274,12 @@ jobs:
         run: |
           start=$SECONDS
           status=0
-          uv run pytest -rs -n auto --dist loadfile \
+          uv run pytest -rs --durations=30 -n auto --dist loadfile \
             -m "$SHARD and not slow" || status=$?
+          # Through tee, so the line stands in the job's log as well: no API
+          # reads a step summary, and WP8.30's measures read the log.
           echo "### tests ($SHARD): $((SECONDS - start)) s, pytest exit $status" \
-            >> "$GITHUB_STEP_SUMMARY"
+            | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
       # The installation's self-test (RSK-13), on the Tier 1 leg.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
@@ -411,7 +413,7 @@ jobs:
       - run: uv run just web
         shell: bash
       - run: >-
-          uv run pytest -rs -n auto --dist loadfile -m "tier1 and not slow"
+          uv run pytest -rs --durations=30 -n auto --dist loadfile -m "tier1 and not slow"
       - run: uv run nanopnp gui --selftest
 
   # A failed night opens one issue naming the failed jobs and the run; it blocks
@@ -483,7 +485,7 @@ jobs:
           version: "1"
       - run: uv sync --all-extras
       - run: uv run nanopnp --env
-      - run: uv run pytest -m tier3 --slow -v -rs --junitxml=tier3-report.xml
+      - run: uv run pytest -m tier3 --slow -v -rs --durations=30 --junitxml=tier3-report.xml
       - uses: actions/upload-artifact@v7
         if: always()
         with:
