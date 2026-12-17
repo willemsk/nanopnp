@@ -1,5 +1,5 @@
 {
-  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {hover}, {write: <name>, values}, a value \"@root\" standing for the open project's folder, or {until: <expression>}, waited on until true; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects; kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own (`edited`, `undone`, `modified`, `themed-light`, `themed`), and `undone` holds its notice by resting the pointer on it. A state's `viewport`, [width, height], replaces 1440 x 900; kit.cjs gives each state's view area's width (criterion 15 at `frame-1280` and `focus-1280`), and render_workbench.py's boards leave such a state to the kit. A state's `theme`, light or dark, is the theme its steps choose, which the browser's scheme does not move: kit.cjs shoots and measures it in that theme alone (`theme-shipped`, the shipped light theme's colours; `theme-yours`, a copy of the dark one, edited colour by colour). The keys unfold the tree again last, since a folded tree draws nothing to reach in the rail (WB-103).",
+  "about": "The rebuilt frame's states and keys, measured by kit.cjs --phase frame (K1, K2, K3, K11) and shot by render_workbench.py (its boards). A step is shoot.cjs's: a selector clicked, {fill, value}, {press}, {execute, args}, {hover}, {write: <name>, values}, a value \"@root\" standing for the open project's folder, or {until: <expression>}, waited on until true; \"@<macro>\" stands for the macro's steps. A server is a fixture state and whether its configuration lists two recent projects; kit.cjs plays each state's steps once, on its server after the states before it there, so each state that writes has a server of its own (`edited`, `undone`, `modified`, `themed-light`, `themed`), and `undone` holds its notice by resting the pointer on it; the three `plugin-` states share `plugin`, each making the gallery's sample `first` by a write refused where it exists, then setting its level as the one before did. A state's `viewport`, [width, height], replaces 1440 x 900; kit.cjs gives each state's view area's width (criterion 15 at `frame-1280` and `focus-1280`), and render_workbench.py's boards leave such a state to the kit. A state's `theme`, light or dark, is the theme its steps choose, which the browser's scheme does not move: kit.cjs shoots and measures it in that theme alone (`theme-shipped`, the shipped light theme's colours; `theme-yours`, a copy of the dark one, edited colour by colour). The keys unfold the tree again before the gallery's, since a folded tree draws nothing to reach in the rail (WB-103): the keys' server holds the gallery's sample `keyed`, its level and tags reset before each theme's run, and the keys show the suite Gallery by Ctrl+Alt+7, the sample's tool by End and Enter in the tree, step its level and its tag Pore, open its row's menu by Shift+F10 and run *Open the samples* from it, and show the tab *Samples* (WP8.23).",
   "servers": {
     "charged-tube": { "state": "charged-tube", "recent": true },
     "uncharged": { "state": "uncharged", "recent": true },
@@ -11,7 +11,8 @@
     "modified": { "state": "charged-tube", "recent": true },
     "themed-light": { "state": "charged-tube", "recent": true },
     "themed": { "state": "charged-tube", "recent": true },
-    "stored": { "state": "solved", "recent": true }
+    "stored": { "state": "solved", "recent": true },
+    "plugin": { "state": "charged-tube", "recent": true }
   },
   "macros": {
     "reset": [{ "execute": "workspace:reset-layout", "args": { "asked": true } }],
@@ -29,6 +30,21 @@
         "values": { "root": "@root", "item": "physics/charged-tube", "tool": "physics:electrolyte", "field": "electrolyte.temperature_K", "value": 301.25 }
       },
       { "until": "window.__nanopnp.state().history.undo !== null" }
+    ],
+    "keyed": [
+      { "write": "frame/new-model", "values": { "root": "@root", "kind": "gallery:sample", "name": "keyed" }, "refusable": true },
+      { "write": "gallery/sample-set", "values": { "root": "@root", "item": "gallery:sample/keyed", "tool": "gallery:sample", "field": "gallery.level", "reset": true } },
+      { "write": "gallery/sample-set", "values": { "root": "@root", "item": "gallery:sample/keyed", "tool": "gallery:sample", "field": "gallery.tags", "reset": true } }
+    ],
+    "sample": [
+      "@reset",
+      { "execute": "app:suite-gallery" },
+      { "write": "frame/new-model", "values": { "root": "@root", "kind": "gallery:sample", "name": "first" }, "refusable": true },
+      {
+        "write": "gallery/sample-set",
+        "values": { "root": "@root", "item": "gallery:sample/first", "tool": "gallery:sample", "field": "gallery.level", "value": 7 }
+      },
+      { "until": "document.querySelector('[data-region=rail] [data-item=\"gallery:sample/first\"]') !== null" }
     ]
   },
   "states": [
@@ -51,6 +67,9 @@
     { "id": "notice", "server": "charged-tube", "steps": ["@open-split", { "execute": "boards:notify" }, { "execute": "app:show-log" }] },
     { "id": "edit-menu", "server": "edited", "steps": ["@open-split", "@edit", ".np-MenuButton:text-is(\"Edit\")", { "wait": 300 }] },
     { "id": "undone", "server": "undone", "steps": ["@open-split", "@edit", { "press": "Control+z" }, { "until": "window.__nanopnp.state().history.redo !== null" }, { "hover": ".np-Notice:has-text(\"Undone\")" }] },
+    { "id": "plugin-suite", "server": "plugin", "steps": ["@sample", { "execute": "app:show-tool", "args": { "item": "gallery:sample/first", "tool": "gallery:sample" } }, { "until": "document.querySelector('[data-region=properties] [data-field=\"gallery.colour\"]') !== null" }] },
+    { "id": "plugin-tab", "server": "plugin", "steps": ["@sample", { "execute": "app:show-tool", "args": { "item": "gallery:sample/first", "tool": "gallery:sample" } }, { "execute": "app:show-queue" }, "[data-region='bottom'] [role='tab']:has-text(\"Samples\")", { "until": "document.querySelector('[data-region=bottom] [data-sample=\"first\"]') !== null" }] },
+    { "id": "plugin-menu", "server": "plugin", "steps": ["@sample", "[data-model-menu=\"gallery:sample/first\"]", { "wait": 300 }] },
     { "id": "problems", "server": "refused", "steps": ["@open-split", { "execute": "app:show-problems" }] },
     { "id": "rail-folded", "server": "refused", "steps": ["@open-split", { "execute": "app:toggle-rail" }] },
     { "id": "open-project", "server": "charged-tube", "steps": ["@open-split", { "execute": "app:open-project" }] },
@@ -73,7 +92,7 @@
   "dock": { "server": "charged-tube", "steps": ["@open-split"] },
   "keys": {
     "server": "charged-tube",
-    "steps": ["@reset", { "execute": "app:suite-analysis" }],
+    "steps": ["@reset", "@keyed", { "execute": "app:suite-analysis" }],
     "regions": ["title", "suites", "rail", "views", "properties", "bottom"],
     "order": [
       "palette-open-views",
@@ -95,7 +114,15 @@
       "unbind",
       "run-unbound",
       "suite-back",
-      "toggle-rail"
+      "toggle-rail",
+      "suite-gallery",
+      "sample-tool",
+      "level-up",
+      "tag-pore",
+      "row-menu",
+      "row-menu-run",
+      "bottom-tab",
+      "suite-back"
     ],
     "actions": {
       "palette-open-views": [{ "press": "Control+k" }, { "wait": 200 }, { "type": "Open the field map and the cut" }, { "wait": 200 }, { "press": "Enter" }],
@@ -115,7 +142,14 @@
       "run-rebound": [{ "press": "Control+Shift+Y" }],
       "unbind": [{ "press": "Control+Alt+s" }, { "wait": 300 }, { "type": "show or hide the bottom" }, { "focus": "[data-command=\"app:toggle-bottom\"] .np-KeyActions > :nth-child(2)" }, { "press": "Enter" }, { "wait": 300 }, { "press": "Escape" }],
       "run-unbound": [{ "press": "Control+Shift+Y" }, { "press": "Control+j" }],
-      "suite-back": [{ "press": "Control+Alt+6" }]
+      "suite-back": [{ "press": "Control+Alt+6" }],
+      "suite-gallery": [{ "press": "Control+Alt+7" }],
+      "sample-tool": [{ "focus": "[data-region=\"rail\"] [role=\"row\"]" }, { "press": "End" }, { "press": "Enter" }],
+      "level-up": [{ "focus": "[data-field=\"gallery.level\"] input[type=\"range\"]" }, { "press": "ArrowRight" }],
+      "tag-pore": [{ "focus": "[data-field=\"gallery.tags\"] input[type=\"checkbox\"]" }, { "press": "Space" }],
+      "row-menu": [{ "focus": "[data-region=\"rail\"] [role=\"row\"]", "back": true }, { "press": "ArrowUp" }, { "press": "Shift+F10" }, { "wait": 300 }],
+      "row-menu-run": [{ "press": "End" }, { "press": "Enter" }],
+      "bottom-tab": [{ "press": "Alt+Shift+P" }, { "focus": "[data-region=\"bottom\"] [role=\"tab\"][aria-selected=\"true\"]" }, { "press": "End" }]
     }
   }
 }

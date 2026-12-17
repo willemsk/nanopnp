@@ -19,18 +19,28 @@ the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-ver
 grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
 ``pick``, a boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
 each names ``gallery:marks``.
+
+The gallery also adds what a plugin may add to the frame (WP8.23): the suite *Gallery*, its icon
+``gallery.svg`` of its front end; a kind of item, a sample, kept as
+``plugins/gallery/sample/<name>.yaml`` in the project; the tool *Sample* under each sample, its
+form a field of each of the five kinds ``sample-form`` serves and ``sample-set`` writes; the
+bottom panel's tab *Samples*, which lists what ``samples`` reads; and a command in the View menu
+and in a sample's row menu.
 """
 
 from __future__ import annotations
 
 import math
 import os
+import re
 import shutil
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from nanopnp import Registrar
     from nanopnp.gui.workbench.interface import Arrays, Context
     from nanopnp.post.fields import SolutionFields
@@ -107,6 +117,36 @@ EMPTY = "No structure yet: choose its file in Prepare structure."
 SPECIAL = 'a, "b" _^~\\{}'
 """A cell holding a comma, quotes and every character LaTeX escapes, for the copies' checks."""
 
+ICON = "gallery.svg"
+"""The suite's and the kind's icon, a file of the gallery's front end."""
+
+SAMPLE = "gallery:sample"
+"""The gallery's kind of item, a sample; the tool under each sample has the same id."""
+
+LEVEL_MOST = 10
+"""The highest level and the top of a sample's window: both run from 0."""
+
+TAGS = {"pore": "Pore", "salt": "Salt", "protein": "Protein"}
+"""The tags a sample may carry, by value, with their labels."""
+
+SAMPLE_TEMPLATE: dict[str, object] = {
+    "level": 5,
+    "window": [2, 8],
+    "tags": ["salt"],
+    "text": "",
+    "colour": "#2a78d6",
+}
+"""A new sample's values: each field's default."""
+
+# Each field of a sample's form: its label, its kind and what it adds.
+SAMPLE_FIELDS: dict[str, tuple[str, str, dict[str, object]]] = {
+    "level": ("Level", "slider", {"min": 0, "max": LEVEL_MOST, "step": 1}),
+    "window": ("Window", "range", {"min": 0, "max": LEVEL_MOST, "step": 1}),
+    "tags": ("Tags", "multi", {}),
+    "text": ("Text", "code", {"lines": 4, "hint": "Plain text, such as a few lines of YAML."}),
+    "colour": ("Colour", "colour", {}),
+}
+
 STEP_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 STEP_COUNTS = (1.0, 4.0, 9.0, 6.0, 2.0, None)
 """A histogram's edges and counts, the last edge closing the last bin."""
@@ -127,6 +167,7 @@ def install(site: Path) -> Path:
     front = site / FRONT
     front.mkdir(exist_ok=True)
     shutil.copy(HERE / "index.js", front / "index.js")
+    shutil.copy(HERE / ICON, front / ICON)
     (front / STRUCTURE).write_text(TINY_PDB, encoding="utf-8")
     return site
 
@@ -1077,14 +1118,124 @@ def molecule_look(
     return HELD.molecule_look(context, background, picked, representation)
 
 
+def sample_checked(body: Mapping[str, object]) -> object:
+    """Return a sample's file as taken, or raise ``ValueError`` naming the value refused."""
+    level, window, tags = body.get("level"), body.get("window"), body.get("tags")
+    colour, text = body.get("colour"), body.get("text")
+    if not isinstance(level, int) or not 0 <= level <= LEVEL_MOST:
+        raise ValueError(f"level: 0 ≤ level ≤ {LEVEL_MOST}, not {level}.")
+    if (
+        not isinstance(window, list)
+        or len(window) != 2
+        or not all(isinstance(each, int) for each in window)
+        or not 0 <= window[0] <= window[1] <= LEVEL_MOST
+    ):
+        raise ValueError(f"window: 0 ≤ low ≤ high ≤ {LEVEL_MOST}.")
+    if not isinstance(tags, list) or not set(tags) <= set(TAGS):
+        raise ValueError("tags: each is pore, salt or protein.")
+    if not isinstance(text, str):
+        raise ValueError("text: a text.")
+    if not isinstance(colour, str) or re.fullmatch("#[0-9a-f]{6}", colour) is None:
+        raise ValueError(f"colour: #rrggbb in lower case, not {colour}.")
+    return body
+
+
+def sample_form(context: Context, item: str = "", tool: str = "") -> object:
+    """Return a sample's form: a field of each of the five kinds and their values."""
+    from nanopnp.core.errors import InvalidValueError
+    from nanopnp.gui.workbench.forms import Choice, FormField, FormSection, ServedForm
+
+    project = context.project
+    if project is None:
+        raise InvalidValueError("No project is open, so no sample can be shown.")
+    sample = project.plugin_items.read(SAMPLE, item.partition("/")[2])
+    fields = []
+    for key, (label, kind, extra) in SAMPLE_FIELDS.items():
+        value, default = sample.get(key, SAMPLE_TEMPLATE[key]), SAMPLE_TEMPLATE[key]
+        added = dict(extra)
+        if kind == "multi":
+            added["choices"] = [Choice(value=each, label=label) for each, label in TAGS.items()]
+        fields.append(
+            FormField(
+                id=f"gallery.{key}",
+                label=label,
+                kind=kind,
+                value=value,
+                default=default,
+                changed=None if value == default else "value",
+                resets=True,
+                **added,
+            )
+        )
+    return ServedForm(sections=[FormSection(fields=fields)]).model_dump(mode="json")
+
+
+def sample_set(
+    context: Context,
+    root: str,
+    item: str,
+    tool: str,
+    field: str | None = None,
+    value: object = None,
+    reset: bool = False,
+    action: str | None = None,
+) -> object:
+    """Set or reset a value of a sample's file, which the kind's check refuses in a wrong shape."""
+    from nanopnp.core.errors import InvalidValueError
+
+    project = context.project
+    if project is None or str(project.root) != root:
+        raise InvalidValueError("This tab shows another project; reload it.")
+    key = (field or "").removeprefix("gallery.")
+    if key not in SAMPLE_FIELDS:
+        raise InvalidValueError(f"A sample has no field named {field}.")
+    name = item.partition("/")[2]
+    sample = project.plugin_items.read(SAMPLE, name)
+    sample[key] = SAMPLE_TEMPLATE[key] if reset else value
+    project.plugin_items.write(SAMPLE, name, sample)
+    context.named(f"{'Reset' if reset else 'Set'} the {SAMPLE_FIELDS[key][0].lower()} of {name}")
+    context.changed(SAMPLE)
+    return None
+
+
+def samples(context: Context) -> object:
+    """Return the open project's samples, each with its level and colour, for the tab."""
+    project = context.project
+    if project is None:
+        return []
+    found = []
+    for name in project.items(SAMPLE):
+        sample = project.plugin_items.read(SAMPLE, name)
+        found.append({"name": name, "level": sample.get("level"), "colour": sample.get("colour")})
+    return found
+
+
 def register(registrar: Registrar) -> None:
     """Register the gallery through the workbench plugins' door."""
+    from nanopnp.core.plugins import PluginKind, PluginSuite
+
     registrar.written_for(0)
     registrar.workbench_plugin(
         NAME,
         Path(__file__).resolve().parent / FRONT,
         api=0,
+        title="Gallery",
+        suites=[PluginSuite(NAME, "Gallery", "use", ICON, SAMPLE)],
+        kinds=[
+            PluginKind(
+                SAMPLE,
+                "Samples",
+                "sample",
+                "samples",
+                ICON,
+                NAME,
+                model=sample_checked,
+                template=SAMPLE_TEMPLATE,
+            )
+        ],
         reads={
+            "sample-form": sample_form,
+            "samples": samples,
             "run": run,
             "field": field,
             "revolved": revolved,
@@ -1104,6 +1255,7 @@ def register(registrar: Registrar) -> None:
             "scales": scales,
         },
         writes={
+            "sample-set": sample_set,
             "place": place,
             "move-cut": move_cut,
             "move-vertex": move_vertex,

@@ -32,3 +32,5 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
 - **Fixed**: in `nanopnp gui`, the queue and the log show a plugin's job under the label its plugin wrote, where a
   label ending in `to <word>` read as a build's stage; and a model's file is replaced whole, so that a page or a
   tool reading it while it is written never finds it empty.
+- **Fixed**: in `nanopnp gui`, an item's row menu opened by Shift+F10 puts the focus on its first entry, so that
+  the arrows and Enter choose from it at once.
