@@ -1,39 +1,36 @@
-# WP8.30 hand-off, the amended plan's review fixed
+# WP8.30 hand-off, implement item 13
 
-- **Step:** Plan, the fresh-context review of the amendment (D9 to D14, items 13 to 23) applied: its five findings
-  fixed, steps 3 to 5 of `np-plan/review.md`. Items 1 to 12 built; item 13 onward unticked.
-- **Done:** `43b2ce5 docs: WP8.30 implementation plan, review fixes`, with the report
-  `docs/code_reviews/wp8.30-2.md`. PR #899's body updated through the API: the report and its outcome under
-  **Verification**, the In brief's cost line, the *Fresh-context review* box left unticked.
+- **Step:** Implement. Item 13 built and ticked; item 14 waits on its three reruns, handed back as `RUN`; items 15
+  and 16 follow.
+- **Done:** `e1be37f docs: tick WP8.30 item 13`, its Outcome in the plan.
 - **Measured:**
-  - The plan holds 7,887 words outside its Outcomes (2,616 grounding, 2,215 details), the caps waived by RUL-8.30-3;
-    its In brief 275.
-  - `uv run just docs`, `links.py` (0 broken), `decisions.py --check`, `duplicates.py` and `pytest -m records`
-    (3 passed) pass on `43b2ce5`.
+  - Run 50124241966 (PR, `9f827df`), attempt 1, the cache missed: `tests (tier1)` 1,359 s (2,556 passed in
+    1,356.19 s); the steps `playwright` 0 s, `browser` 1 s, `install --with-deps` 25 s, summed 26 s; the cache's save
+    5 s; `tests (tier2)` 341 s.
+  - Two later PR runs test the same code as `9f827df` (`git diff 9f827df 3a7432a` passes `prose-only.sh`) and hit
+    the cache. Run 50140001051 (`74a2a7e`): `tests (tier1)` 1,406 s (2,556 passed in 1,404.01 s), steps 1 + 3 +
+    `install-deps` 15 = 19 s; `tests (tier2)` 245 s. Run 50147150031 (`3a7432a`): `tests (tier1)` 1,083 s (2,556
+    passed in 1,081.34 s), steps 0 + 3 + 18 = 21 s; `tests (tier2)` 241 s.
+  - None of the three converted runs of Tier 1 is under item 2's 931 s median.
 - **Decided:**
-  - The report is `wp8.30-2.md`, the unit's second report as §8.4.6 names it, not `wp8.30-plan-2.md`; the package's
-    review at `/np-ship` is then `wp8.30-3.md`.
-  - Finding 3 is fixed by planning every tag form, not by narrowing VER-79 (d) to paths, so that the author's guard
-    ("no knowledge tag … names a missing test") stays whole. One tag fails it today and is item 18's to put right.
-  - Finding 4's premise is corrected: on this pull request a prose commit also runs the test legs, because `changes`
-    reads the whole diff. The five steady runs are of the package's last head that changes more than prose; a fix
-    beyond prose at `/np-ship` restarts them there, five more runs, which the In brief's cost now says.
-  - Item 20 dispatches plainly first and with `-f full=true` only where the run holds no Windows and macOS leg.
-  - The chore of RUL-8.30-7 must leave a dispatch with no inputs its three platforms: `np-ship/phase.md`'s step 3
-    dispatches so and reads the `platforms` legs for a phase's close. Its prompt, corrected, for the main session to
-    start apart from WP8.30: `/np-chore Windows and macOS are tested nightly, not on each push to main (RUL-8.30-7):
-    in .github/workflows/ci.yml a push to main runs the per-push selection on ubuntu alone; a dispatch with no inputs
-    keeps the platforms job's three systems, which np-ship/phase.md's close dispatches and reads (step 3; AY4, AZ8,
-    RUL-P7.1-5); the nightly and full-matrix jobs stand. Amend SPECIFICATION.md §7.6's table (a push to main: ubuntu)
-    and CON-13's traceability row (VER-43 nightly and before a release), and set RUL-8.30-7's holds line to those
-    clauses.` Its `ci.yml` hunks sit apart from WP8.30's `tests` job.
-  - Item 14 is independent of the move: its three reruns of run 50124241966 may already be under way, with nothing
-    landed while they run. Each push to the pull request cancels a rerun still going.
-  - Seen and left: 14 lines of test files name a test's path in a string or comment (eight `citation`, two
-    `model_file`, `test_ledger.py`'s sample, three comments). Nothing reads them as paths, and a `citation` is written
-    into a document a test builds, so the plan's script does not map them.
+  - The item 14 reruns follow the plan as written: three whole reruns of run 50124241966. The two prose-head runs
+    above are recorded beside them, not counted in their place. Counting them would change D10's method, which is
+    the author's decision.
+  - `/home/user/nanopnp/.git/wp8.30-item14.sh` runs the three reruns. Before each rerun it waits until no CI run
+    of the branch is queued or running, then waits for the attempt to end and prints its `tests (…)` legs: each
+    step's seconds, the `### tests (` line and pytest's summary. It stops on an attempt that does not pass.
 - **Open:** None.
-- **Next:** The main session lands `43b2ce5` and this note, then ticks the *Fresh-context review* box in PR #899's
-  body, stating the reviewed head `74a2a7e` and the five findings fixed. Then `/np-implement wp 8.30` resumes at
-  item 13 (`/np-carry`), on Opus 5.5 at high, with the plan at
-  `docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md`.
+- **Next:**
+  1. Read the `RUN` log the main session passes. If an attempt failed, treat it as a flake for the package to fix,
+     as D1 says, and hand back.
+  2. Otherwise, add item 14's Outcome to `docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md`:
+     - The `tests (tier1)` seconds of attempts 2 to 4 and their median, which is the converted suite's median
+       before the move.
+     - The median of `playwright` + `browser` + the install that ran, summed per attempt.
+  3. Apply RUL-8.30-2's threshold. At 33 s or less, the cache stays in `.github/workflows/ci.yml` unchanged.
+     Otherwise, remove the `playwright` and `browser` steps and the `install-deps` step that runs on a hit, keep
+     `playwright install --with-deps chromium` unconditional, and rewrite the comment above them.
+  4. Commit item 14 as `ci:` or `docs:`, then tick it in its own commit.
+  5. Build item 15 per the plan's *Item 15, the plugin*, beginning with
+     `uv run pytest --collect-only -q --nightly --slow -m "" > <git common dir>/wp8.30-collect-before-15.txt`.
+  6. Stop at item 16, the checkpoint.
