@@ -43,7 +43,7 @@ and temporary configuration folder.
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. Measures and the steady runs | Before: three runs of the PR's first head, which adds only `--durations=30`; after: the first three of five steady runs, a push and four whole reruns of one head. Each is `tests (tier1)`'s seconds. A failed run is a flake fixed in the package and the count restarts; a cause outside `tests/` needing more than a small fix goes to the author | Criterion 21 (RUL-P8.5-3); the reading decided by the plan |
-| D2. One Chromium and one server per state per worker | Session `browser` and `servers` fixtures in `tests/tier1/conftest.py`; a server per state and fixture plugin. At its entry a test resets the files, user settings, queue and suite values it reads, and asserts only on what it adds to a log that only grows; one that changes the project's items keeps a private server | RUL-P8.5-2; a switch of project drops the booted refusal and walk, so the reset (open decision 13) is decided by the plan |
+| D2. One Chromium and one server per state per worker | Session `browser` and `servers` fixtures in `tests/tier1/conftest.py`; a server per state and fixture plugin. At its entry a test stops the queue, resets the files, reopens the project, and resets the user settings and suite values it reads; it asserts only on what it adds to a log that only grows. One that changes the items or store, or reads the boot's refusal, keeps a private server; a file walking the history or leaving delayed calls keeps its own | RUL-P8.5-2; a switch of project drops the booted refusal and walk, so the reset (open decision 13) is decided by the plan |
 | D3. Fixture projects under a lock | `solved` and the pore built once per run for every worker under `FileLock`, keyed by name and build arguments, nothing kept between runs; each server serves a copy | RUL-P8.5-2; a cache between runs would key its builder's code, so the key and lock (open decision 13) are decided by the plan |
 | D4. Waits on conditions | `gui_server.until` keeps the one `time.sleep` (`noqa: TID251`); page conditions by `expect(...)` or `wait_for_function`; "nothing more happens" waits for the action's end, then the hook's `pending` at nought; the idle test on `context.clock` | RUL-P8.5-2, RUL-P8.5-4; the `noqa`'s helper decided by the plan; the count ruled by the author (RUL-8.30-1) |
 | D5. A fixed wait refused | TID251 bans `time.sleep` in `tests/tier1/{test_gui_*,gui_*}.py` alone; `tests/tier1/test_fixed_waits.py` refuses `wait_for_timeout`, `networkidle` and a `time.sleep` off a `noqa: TID251` line there; *Determinism and speed* names both and D2's reset | Ruled by the author (RUL-P8.5-4) |
@@ -63,8 +63,13 @@ and temporary configuration folder.
 
 **D2.**
 - `tests/tier1/gui_views.py:browser`, `gui_states.py:browser` and `test_gui_frame.py:browser` are module fixtures,
-  each a Playwright and a Chromium, imported by test files. A session fixture imported into two modules runs once
-  per module (pytest 9.2.0, checked), so one per worker must live in a `conftest.py`.
+  each a Playwright and a Chromium, imported by test files; `test_gui_plugins.py` calls `gui_server._launch` in
+  `loaded` and in one test. A session fixture imported into two modules runs once per module (pytest 9.2.0,
+  checked), so one per worker must live in a `conftest.py`.
+- Once `sync_playwright().start()` runs, its loop is the thread's running loop until `stop()`: there `asyncio.run`
+  raises `RuntimeError` and a second `sync_playwright().start()` raises, while `asyncio.run` in a new thread runs
+  (Playwright 1.65.2, checked). `asyncio.run` stands once each in `test_gui_frame_side.py` and
+  `test_gui_plugin_side.py`, nowhere else under `tests/`.
 - `tests/tier1/conftest.py:pytest_collection_modifyitems` marks `ci` by the name `browser` in `item.fixturenames`.
 - Servers today: a module fixture per file and state (`gui_views.serve`, `gui_physics.served`,
   `gui_molecular.served`), and per test in 19 `with _serve(...)` blocks of `test_gui_frame.py` and in
@@ -73,17 +78,29 @@ and temporary configuration folder.
 - Each file's `shown` fixture restores its files at teardown and sends its suite's resets
   (`test_gui_continuum.py:shown`: `set … action=cancel`, `pick … id=None`, `clear`; `test_gui_study.py:shown`;
   `test_gui_molecular.py:shown`; `test_gui_physics.py:shown`: `equations action=dismiss`).
+- `api/project/window.py:ProjectWindow`'s `current`, `workspace` and `settings` read the project file held in
+  memory, which each window write saves to disk; only `Project.reload` (an undo, `states.py`'s comparison) and
+  `frame/open-project` (`Project.open`, then `Opened.switch`) read it again.
 - `src/nanopnp/gui/workbench/opened.py:Opened` keeps a queue, log and history per project folder for the server's
-  life; `Opened.switch` builds a `Workbench` with no `refusal` or `held`, which `frame.py` reads for the problems
-  list and the store's usage and clean-up.
+  life; `Opened.switch` keeps the folder's queue and history and builds a `Workbench` with no `refusal` or `held`,
+  which only `frame.py`'s `_problems`, `store` and `clean_store` read. `cap_store` removes nothing with no cap set,
+  the default.
+- `Opened.later` holds delayed calls no read shows: continuum's `_rebuild`, 0.5 s after a grip's `handle` write,
+  which only `test_gui_continuum.py` sends, and meso's polls of its own processes outside the queue. Study's
+  `_follow` only reads and ends once every entry has. `frame/cancel-all` stops the queue; `frame/queue` gives each
+  entry's `status` (`waiting`, `running`, `done`, `failed`).
 - `frame.py:Frame.setting` with `scope="user"` loads the user's file, saves it and calls `reload_settings`;
-  `value=None` takes a setting back. `clear-finished` is one of `Frame.writes`.
+  `value=None` takes a setting back. `Frame.clear_finished` and `cancel_all` take no value, `open_project` takes
+  `path`, and `app._unbound` answers 422 to a value a handler cannot take.
+- `test_gui_frame.py`'s `tight`, `robust` and `undoing` are module servers whose tests each write their own values,
+  and walk the history, on that server alone; elsewhere a test undoes only the step it made (`test_gui_physics.py`'s
+  `c`, `test_gui_study.py`, `test_gui_meso.py`).
 - The panes plugin (`PANES_SOURCE`) holds `VALUES`, `WRITES` and `SHOWN` in the server's memory.
-- Tests that change the project's items or open another project: `test_gui_physics.py`'s study `other`,
-  `test_gui_frame.py`'s `i` (opens a copy), `p` (creates a study), `q` at 700 (`new-model`), `r` (clone, rename,
-  delete) and `v` (deletes a node).
+- Tests that change the project's items or store, read its refusal or open another project: `test_gui_physics.py`'s
+  study `other`, `test_gui_frame.py`'s `d` (`refused`'s refusal), `i` (opens a copy), `p` (creates a study), `q` at
+  700 (`new-model`), `r` (clone, rename, delete), `v` (deletes a node) and `y` (cleans the store).
 - Python sends a write with the cookie the server sets for `/?token=`, as `gui_server._status` and
-  `test_gui_workbench.py` do; a frame write names the project's root.
+  `test_gui_workbench.py` do; a write that calls `frame._project` names the project's root.
 
 **D3.**
 - `src/nanopnp/gui/web/states.py:boot` took 12.2 s for `solved` (a solve, two sweep points, a comparison), 0.5 to
@@ -108,11 +125,14 @@ and temporary configuration folder.
   `gui_continuum.py`, `gui_molecular.py`) with `time.sleep(0.1)`.
 - Fixed waits by kind: polls of a file, a read or a process (`_becomes`, `_writes`, `test_gui_detach.py`); a save
   before a reload (`SAVED_WAIT_S` = 2 s, four times); "nothing more happens" (`SETTLE_S` = 1 s six times, 300 to
-  1,000 ms windows); a fake server's or job's hold (`test_gui_detach.py:Handler.do_GET`, `sleep_until_cancelled`,
-  `test_gui_plugin_side.py`'s `wait` job); and the idle test, `test_ver102_b_…_idle_send_nothing`, `IDLE_S` = 10 s.
+  1,000 ms windows); a fake server's or job's hold; and the idle test, `test_ver102_b_…_idle_send_nothing`,
+  `IDLE_S` = 10 s.
+- The holds are source run elsewhere: `test_gui_detach.py`'s `SILENT` (`Handler.do_GET`) in a child Python, `RUN`'s
+  `sleep_until_cancelled` in a spawned `SolverProcess` given the `multiprocessing` event `cancel`, and
+  `test_gui_plugin_side.py`'s `wait` job in its server, polling `job.cancelled`, for which `jobs.py` offers no wait.
 - `web/src/main.tsx`'s `nanopnp.state()` holds no count of requests in flight; `save` arms a 300 ms timer
   (`SAVE_AFTER_MS`). `web/src/platform/server.ts:server`'s `listing`, `read`, `arrays`, `send` and `upload` make
-  the page's requests; two views fetch a file directly (`views/revolved/view.ts`, `views/molecule/view.ts`).
+  the page's requests (`write` calls `send`); `upload` is not `async`, a `Promise` around an `XMLHttpRequest`; two views fetch a file directly (`views/revolved/view.ts`, `views/molecule/view.ts`).
 - Playwright 1.65.2: `clock.install` fakes `setTimeout`, `requestAnimationFrame` and `performance`; `pause_at` then
   `run_for` fires the timers due; `expect` waits 5 s unless `expect.set_options`; `page.expect_response` waits for a
   matching response.
@@ -146,8 +166,8 @@ and temporary configuration folder.
 median, the Playwright step's median and attempt 1's 30 slowest tests; item 17 does so over five passing attempts of
 one head, the after median of attempts 1 to 3. A failure is fixed and landed, and item 17 restarts at attempt 1.
 
-**Item 4, the hook.** `server.ts`: a counter raised on entry and lowered in a `finally` of each of the five methods,
-read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer waits; `nanopnp.state()` gains
+**Item 4, the hook.** `server.ts`: a counter raised on entry and lowered in a `finally` of `listing`, `read`,
+`arrays` and `send`, and in `upload`'s promise's `.finally(...)`, read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer waits; `nanopnp.state()` gains
 `pending: server.pending() + (saveArmed ? 1 : 0)`.
 
 **Item 5, the seams.** In `tests/tier1/gui_server.py`:
@@ -155,8 +175,9 @@ read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer w
   - the poll's interval, in a loop that ends on its condition or its deadline`. `quiet(page)` waits
   `window.__nanopnp.state().pending === 0`.
 - `Served` (`url`, `origin`, `config`, `root`, `cookie`) moves here from `gui_views.py` and `test_gui_frame.py`.
-  `Servers.get(state, site=None)` starts a server on first use and keeps it by `(state, site)`;
-  `Servers.private(state, site=None)` is a context manager for one test; `close()` stops all. `empty`,
+  `Servers.get(state, site=None, own=None)` starts a server on first use and keeps it by `(state, site, own)`, `own`
+  naming one for a file's tests alone, which `reset` is not sent to; `Servers.private(state, site=None)` is a
+  context manager for one test; `close()` stops all. `empty`,
   `charged-tube`, `uncharged` and `refused` start by `--state` through `CLI`; `solved` by `MODULE` `--project
   <copy>`; the pore by `CLI` `<copy>`. Sites: none, `gallery` (`gui_views.gallery().install`), `panes` (the frame's
   folder, built once per worker).
@@ -165,9 +186,14 @@ read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer w
   f"gui-{key}"` stands, then renames the staging into place; keys `solved` and `pore-100-130`. A server copies it
   with `shutil.copytree`.
 - At the ready line `Servers` snapshots every file under the project's root but `store/`, and the configuration
-  folder. `reset(served)` rewrites each changed file, deletes added files and empty folders outside `store/`,
-  restores the configuration folder, sends `frame/setting` for `theme` with the snapshot's value (`null` where
-  unset) to reload it, then `frame/clear-finished` naming the root, by `post(served, owner, name, values)`.
+  folder. `reset(served)`, by `post(served, owner, name, values)`: `frame/cancel-all` with no value, `until`
+  `frame/queue` lists no `waiting` or `running` entry, `frame/clear-finished` with no value; rewrites each changed
+  file and deletes added files and empty folders outside `store/`; where the state has a project, `frame/open-project`
+  with `path` the root; restores the configuration folder; `frame/setting` for `theme` with the snapshot's value
+  (`null` where unset) to reload it.
+- `run_apart(main)` runs `asyncio.run(main())` in a new thread and returns its value or raises its error; the
+  `asyncio.run` of `test_gui_frame_side.py` and `test_gui_plugin_side.py` call it. `test_gui_plugins.py`'s two
+  `_launch` calls become the session `browser`; each test file drops `browser` and `Served` from its imports.
 - `tests/tier1/conftest.py`: session `browser` (`gui_server._launch`) and `servers`; `expect.set_options(timeout=30_000)`.
 - `gui_views.py`, `gui_states.py` and `test_gui_frame.py` lose `browser`; `gui_views.served` becomes
   `servers.get("solved", "gallery")`; `gui_physics.served` and `gui_molecular.served` take `servers`;
@@ -185,12 +211,16 @@ teardown writes, moved to `reset_<suite>` in the suite's helper) before opening 
 | `wait_for_timeout` in a poll loop | `wait_for_function` on its predicate |
 | A wait after a style change | `wait_for_function` on the measure standing over two animation frames |
 | The idle test | `context.clock.install()` before both `goto`; after `VIEWS_DRAWN`, `pause_at`, listen, `run_for(IDLE_S * 1000)`, `quiet`, assert |
-| A fake server's or job's hold | a `threading.Event` the test sets, waited with a bound |
+| `SILENT`'s `do_GET` | a wait on a module `threading.Event` that its `do_POST` sets |
+| `RUN`'s `sleep_until_cancelled` | `cancel.wait()` |
+| The `wait` job's poll of `job.cancelled` | kept, its line marked `# noqa: TID251 - the job's cancel, polled; jobs offer no wait` |
 | A child that sleeps | `[sys.executable, "-c", "import sys; sys.stdin.read()"]`, ended by closing its input |
 
 The frame's helpers, constants and `PANES_SOURCE` go to `gui_frame.py`, whose panes plugin gains a write `reset`
 emptying `VALUES` and `SHOWN`, sent at each entry; `q` goes to `test_gui_frame_layout.py`, `r` to
-`test_gui_frame_robust.py`, `t` and `u` to `test_gui_frame_undo.py`. D2's item-changing tests use `private`.
+`test_gui_frame_robust.py`, `t` and `u` to `test_gui_frame_undo.py`. `tight`, `robust` and `undoing` become
+`servers.get("charged-tube", "panes", own=<name>)`, and `test_gui_continuum.py` and `test_gui_meso.py` take one of
+their own, each keeping today's resets; D2's item-changing tests use `private`.
 `test_gui_history.py:pored` and the pore servers use `fixture_project`. Run browser files with
 `NANOPNP_REQUIRE_BROWSER=1`; a file over about 4 minutes goes to a `RUN` hand-back.
 
@@ -207,7 +237,8 @@ hit, else `playwright install --with-deps chromium`. `tests.md` names TID251, th
 `reset`, and drops its WP8.30 deferral.
 
 **Items 13 and 14.** `gh workflow run ci.yml --ref <branch>`. The cache stays if three completed `tests (tier1)`
-runs that hit it have a Playwright step median at least 5 s below item 2's; otherwise its steps are removed.
+runs that hit it have a median of the version, cache-restore and install steps' summed seconds at least 5 s below
+item 2's Playwright step median; otherwise its steps are removed.
 
 ### Work items
 
@@ -215,7 +246,7 @@ runs that hit it have a Playwright step median at least 5 s below item 2's; othe
 - [ ] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
-- [ ] 5. `tests/tier1/conftest.py`, `gui_server.py`, and every other `gui_*.py` helper onto them (D2 to D4); done when the three `tests/tier1/test_gui_states_*.py` pass. **Executor:** main
+- [ ] 5. `tests/tier1/conftest.py`, `gui_server.py`, every other `gui_*.py` helper onto them, and the test files' imports, `_launch` and `asyncio.run` (D2 to D4); done when `uv run pytest tests/tier1 --collect-only -q` passes and the three `tests/tier1/test_gui_states_*.py` pass in one run with `test_gui_plugins.py`, `test_gui_frame_side.py` and `test_gui_plugin_side.py`. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `test_gui_frame.py` split into it, `test_gui_frame_layout.py`, `test_gui_frame_robust.py` and `test_gui_frame_undo.py` over `gui_frame.py`, converted (D2, D4, D6); done when the four pass. **Executor:** main
 - [ ] 8. `test_gui_analysis.py`, `test_gui_continuum.py`, `test_gui_meso.py`, `test_gui_molecular.py`, `test_gui_physics.py`, `test_gui_study.py`, `test_gui_history.py` (D2 to D4); done when those seven pass. **Executor:** main

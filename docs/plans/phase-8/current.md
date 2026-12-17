@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16 and 17 December; WP8.01 to WP8.13 and
-WP8.20 to WP8.23 delivered and merged; WP8.30 planned on 17 December, its plan's PR awaiting review and merge.**
+WP8.20 to WP8.23 delivered and merged; WP8.30 planned and its plan reviewed on 17 December, its PR awaiting merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -42,7 +42,6 @@ saving may fall short of the predicted 10 to 12 minutes, which is recorded only.
   (criterion 21).
 - **WP8.30, planned:** [the GUI tests made fast and steady](wp8.30-the-gui-tests-made-fast-and-steady.md), with
   [RUL-8.30-1 and RUL-8.30-2](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md); 17 items,
-  serial, on WP8.23's merged tests.
-- **Next:** `/np-plan wp 8.30 review`, the plan's fresh-context review, then the merge of its PR, then
-  `/np-implement wp 8.30` (`/np-carry`).
+  serial, on WP8.23's merged tests; [its review](../../code_reviews/wp8.30.md)'s ten findings fixed.
+- **Next:** the merge of WP8.30's plan's PR, then `/np-implement wp 8.30` (`/np-carry`).
 - **Waiting on the author:** the merge of WP8.30's plan.
