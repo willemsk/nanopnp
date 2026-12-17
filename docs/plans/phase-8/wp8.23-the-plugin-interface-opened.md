@@ -269,7 +269,7 @@ and a tool of the five fields; `frame.states.json` gains
   > both opening the name dialog; the bar's count leaves out an own kind's leading id (`model`, `models`).**
 - [x] 5. Jobs and streams (D3, D4), ADR-004's *Plugins* amended; done when `test_gui_plugin_side.py`'s VER-113 (g)
   and (h) pass. **Executor:** main
-- [ ] 6. Uploads (D5), ADR-004's two NOTEs amended; done when VER-113 (i) and, `ci`, `tests/tier1/test_gui_molecular.py`
+- [x] 6. Uploads (D5), ADR-004's two NOTEs amended; done when VER-113 (i) and, `ci`, `tests/tier1/test_gui_molecular.py`
   pass. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. Tabs, menus, the bus, titles (D7, D8), ADR-004's *Plugins* amended; done when the land's push gate and,
