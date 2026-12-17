@@ -322,6 +322,14 @@ def _export_plan(folder: ProjectFolder) -> _Plan:
             body = _body(location)
             changed = rewrite_inputs(body, _gathering(folder, kind, name, places, inputs))
             items[relative] = body if changed else None
+    # A plugin's item is copied as it is, whether or not its plugin is installed: its inputs are
+    # its plugin's to read, so none is gathered.
+    for plugin_kind, names in folder.file.library.plugins.items():
+        for name in names:
+            location = folder.path(plugin_kind, name)
+            if not location.is_file():
+                raise ProjectError(f"{location} is indexed, but the file does not exist.")
+            items[str(location.relative_to(folder.root))] = None
     # An input no item names goes at its own path, unless a linked input takes that path.
     for source in sorted(kept.rglob("*")) if kept.is_dir() else ():
         if source.is_file():

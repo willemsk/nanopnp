@@ -23,6 +23,7 @@ from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
+from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Text
 from nanopnp.gui.workbench.suites import SIDES
 
@@ -37,6 +38,7 @@ __all__ = [
     "Listing",
     "PluginEntry",
     "built",
+    "hold_plugins",
     "install",
     "listing",
     "register_own",
@@ -131,6 +133,16 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
                 writes={} if served is None else served.writes(),
             ),
         )
+
+
+def hold_plugins(opened: Opened) -> None:
+    """Hand each registered plugin's holders to ``opened``, each as ``<plugin>:<holder>``."""
+    for plugin in workbench_plugins():
+        for holder in plugin.holders:
+            opened.hold(
+                f"{plugin.name}:{holder.name}",
+                Holder(holder.title, holder.kind, holder.held, holder.hold),
+            )
 
 
 def _missing(plugin: WorkbenchPlugin) -> str | None:
@@ -241,6 +253,7 @@ def install(
     """
     register_own(static, opened)
     frame.register(opened, static / "plugins" / frame.NAME, stop, events)
+    hold_plugins(opened)
 
     @app.get("/api/plugins")
     def plugins() -> Listing:

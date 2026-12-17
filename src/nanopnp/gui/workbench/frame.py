@@ -15,7 +15,7 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import recent_projects
-from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
+from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, plugin_kinds
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings, theme
 from nanopnp.gui.web.builds import move_held, refusals
@@ -37,7 +37,13 @@ from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
 from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
-from nanopnp.io.project import PROJECT_FILENAME, Workspace, split_reference
+from nanopnp.io.project import (
+    PROJECT_FILENAME,
+    Workspace,
+    is_plugin_kind,
+    split_item,
+    split_reference,
+)
 from nanopnp.io.store import StoreError
 from nanopnp.io.variables import typed_number
 
@@ -446,6 +452,22 @@ def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
     if name not in project.items(kind):
         raise UnknownNameError(f"The project holds no {kind} model {name}.")
     return kind, name
+
+
+def _plugin_item(project: Project, item: str) -> tuple[str, str] | None:
+    # A plugin's item, ``<plugin>:<noun>/<name>``, by its kind and name; None for the library's.
+    kind, name = split_item(item)
+    if not is_plugin_kind(kind):
+        return None
+    if name not in project.plugin_items.items(kind):
+        raise UnknownNameError(f"The project holds no {_one(kind)} {name}.")
+    return kind, name
+
+
+def _one(kind: str) -> str:
+    # A plugin's item in words, by its kind's word for one.
+    added = plugin_kinds().get(kind)
+    return added.one if added is not None else kind.partition(":")[2]
 
 
 def _idle(queue: Queue, item: str, doing: str) -> None:
@@ -883,8 +905,14 @@ class FrameSide:
         return item
 
     def new_model(self, context: Context, kind: str, name: str, root: str | None = None) -> object:
-        """Make a continuum or physics model of the defaults named ``name``; answer it."""
+        """Make a continuum or physics model of the defaults named ``name``; answer it.
+
+        A plugin's kind, ``<plugin>:<noun>``, makes an item of its template.
+        """
         current = _project(context, root)
+        if is_plugin_kind(kind):
+            current.plugin_items.new(kind, name)
+            return self._model_changed(context, f"made {_one(kind)} {name}", f"{kind}/{name}")
         if kind not in NEW_KINDS:
             raise InvalidValueError(
                 f"The tree makes a continuum or a physics model, not a {kind} model."
@@ -895,8 +923,13 @@ class FrameSide:
     def clone_model(
         self, context: Context, item: str, name: str, root: str | None = None
     ) -> object:
-        """Copy a model's own values into a new model named ``name``; answer the copy."""
+        """Copy a model's own values, or a plugin's item, into a new one named ``name``."""
         current = _project(context, root)
+        plugin_item = _plugin_item(current, item)
+        if plugin_item is not None:
+            current.plugin_items.clone(*plugin_item, name)
+            kind = plugin_item[0]
+            return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}")
         kind, parent = _model_item(current, item)
         current.models.derive(kind, parent, name, {})
         return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}")
@@ -904,8 +937,18 @@ class FrameSide:
     def rename_model(
         self, context: Context, item: str, name: str, root: str | None = None
     ) -> object:
-        """Rename a model, and every name of it the project holds; answer it by its new name."""
+        """Rename a model, and every name of it the project holds; answer it by its new name.
+
+        A plugin's item is renamed with its place among the open items and the current one.
+        """
         current = _project(context, root)
+        plugin_item = _plugin_item(current, item)
+        if plugin_item is not None:
+            _idle(self.opened.bench.queue, item, "rename")
+            current.plugin_items.rename(*plugin_item, name)
+            self._forget_again(item)
+            renamed = f"{plugin_item[0]}/{name}"
+            return self._model_changed(context, f"renamed {item} to {name}", renamed)
         kind, old = _model_item(current, item)
         _idle(self.opened.bench.queue, item, "rename")
         current.models.rename(kind, old, name)
@@ -915,8 +958,20 @@ class FrameSide:
     def delete_model(
         self, context: Context, item: str, root: str | None = None, check: bool = False
     ) -> object:
-        """Delete a model that nothing in the project names; with ``check``, refuse it alone."""
+        """Delete a model that nothing in the project names, or a plugin's item.
+
+        With ``check``, the item is refused as its deletion would be, and nothing is deleted.
+        """
         current = _project(context, root)
+        plugin_item = _plugin_item(current, item)
+        if plugin_item is not None:
+            _idle(self.opened.bench.queue, item, "delete")
+            if check:
+                return None
+            current.plugin_items.delete(*plugin_item)
+            self._forget_again(item)
+            self._model_changed(context, f"deleted {item}", None)
+            return None
         kind, name = _model_item(current, item)
         _idle(self.opened.bench.queue, item, "delete")
         current.models.delete(kind, name, check=check)
@@ -939,6 +994,13 @@ class FrameSide:
         with LOCK:
             for entry in self.opened.bench.queue.entries:
                 if entry.item == f"{kind}/{name}":
+                    entry.again = None
+
+    def _forget_again(self, item: str) -> None:
+        # A failed job's Retry would act on the old name.
+        with LOCK:
+            for entry in self.opened.bench.queue.entries:
+                if entry.item == item:
                     entry.again = None
 
     def _model_changed(self, context: Context, line: str, select: str | None) -> object:
@@ -1001,7 +1063,7 @@ class FrameSide:
             raise InvalidValueError(f"There is no edit to {'undo' if back else 'redo'}.")
         item = step.item
         if item is not None:
-            kind, name = split_reference(item)
+            kind, name = split_item(item)
             if name not in current.items(kind):
                 item = None
         return {"label": step.label, "item": item, "path": step.path if item else None}

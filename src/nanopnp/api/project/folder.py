@@ -15,14 +15,16 @@ from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.io.case import said
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
-    FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
+    PLUGINS_FOLDER,
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
     ItemKind,
     ProjectFile,
+    is_plugin_kind,
+    item_folder,
     valid_name,
     write_project,
 )
@@ -52,11 +54,11 @@ class ProjectFolder:
         self.root = root
         self.file = file
 
-    def path(self, kind: ItemKind, name: str) -> Path:
+    def path(self, kind: str, name: str) -> Path:
         """Return where an item's file is, whether or not it exists."""
-        return self.root / FOLDERS[kind] / f"{name}.yaml"
+        return self.root / item_folder(kind) / f"{name}.yaml"
 
-    def names(self, kind: ItemKind) -> list[str]:
+    def names(self, kind: str) -> list[str]:
         """Return the index's list of the items of one kind, which a caller may append to."""
         return self.file.names(kind)
 
@@ -72,16 +74,33 @@ class ProjectFolder:
         """Write the project file."""
         write_project(self.root, self.file)
 
+    def plugin_kinds(self) -> list[str]:
+        """Return each plugin's kind the index names or a folder holds, whether or not installed."""
+        found = list(self.file.library.plugins)
+        place = self.root / PLUGINS_FOLDER
+        for folder in sorted(place.glob("*/*")) if place.is_dir() else ():
+            kind = f"{folder.parent.name}:{folder.name}"
+            if folder.is_dir() and is_plugin_kind(kind) and kind not in found:
+                found.append(kind)
+        return found
+
     def index(self) -> bool:
-        """Append each item file the index lacks to it; return whether one was."""
+        """Append each item file the index lacks to it; return whether one was.
+
+        A plugin's item is indexed whether or not the plugin is installed.
+        """
         changed = False
-        for kind in ITEM_KINDS:
-            folder = self.root / FOLDERS[kind]
-            indexed = self.file.names(kind)
+        kinds: list[str] = [*ITEM_KINDS, *self.plugin_kinds()]
+        for kind in kinds:
+            folder = self.root / item_folder(kind)
             if not folder.is_dir():
                 continue
-            for file in sorted(folder.glob("*.yaml")):
-                if valid_name(file.stem) and file.stem not in indexed:
+            files = [file for file in sorted(folder.glob("*.yaml")) if valid_name(file.stem)]
+            if not files:
+                continue
+            indexed = self.file.names(kind)
+            for file in files:
+                if file.stem not in indexed:
                     indexed.append(file.stem)
                     changed = True
         return changed
@@ -97,9 +116,7 @@ class ProjectFolder:
                     found.append((kind, name, _body(location)))
         return found
 
-    def put_item(
-        self, kind: ItemKind, name: str, body: Mapping[str, Any], written: list[Path]
-    ) -> None:
+    def put_item(self, kind: str, name: str, body: Mapping[str, Any], written: list[Path]) -> None:
         """Write an item unless the same file is there, adding the file written to ``written``.
 
         Raises
@@ -114,7 +131,7 @@ class ProjectFolder:
             return
         written.append(self.write_item(kind, name, body))
 
-    def write_item(self, kind: ItemKind, name: str, body: Mapping[str, Any]) -> Path:
+    def write_item(self, kind: str, name: str, body: Mapping[str, Any]) -> Path:
         """Write an item's file and index it; return the file."""
         location = self.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
@@ -124,15 +141,19 @@ class ProjectFolder:
             names.append(name)
         return location
 
-    def resolved(self, kind: ItemKind, value: str) -> Path:
+    def resolved(self, kind: str, value: str) -> Path:
         """Return the file an item of ``kind`` names by ``value``."""
         path = Path(value)
         return (
-            path.resolve() if path.is_absolute() else (self.root / FOLDERS[kind] / path).resolve()
+            path.resolve()
+            if path.is_absolute()
+            else (self.root / item_folder(kind) / path).resolve()
         )
 
-    def free_name(self, kind: ItemKind, name: str) -> None:
+    def free_name(self, kind: str, name: str, noun: str | None = None) -> None:
         """Refuse a name that is no item name or that an item of ``kind`` holds.
+
+        ``noun`` names an item of the kind in the refusal; a model's or a study's by default.
 
         Raises
         ------
@@ -145,14 +166,15 @@ class ProjectFolder:
                 "with a letter or a digit."
             )
         if name in self.file.names(kind) or self.path(kind, name).exists():
-            noun = kind if kind in ("study", "comparison") else f"{kind} model"
+            if noun is None:
+                noun = kind if kind in ("study", "comparison") else f"{kind} model"
             raise ProjectError(
                 f"The project already holds a {noun} named {name}. Choose another name."
             )
 
-    def input_path(self, kind: ItemKind, target: Path) -> str:
+    def input_path(self, kind: str, target: Path) -> str:
         """Return the path by which an item of ``kind`` names a file of the project's inputs."""
-        depth = len(Path(FOLDERS[kind]).parts)
+        depth = len(Path(item_folder(kind)).parts)
         inside = target.resolve().relative_to((self.root / INPUTS_FOLDER).resolve())
         return str(Path(*[".."] * depth, INPUTS_FOLDER, inside).as_posix())
 
