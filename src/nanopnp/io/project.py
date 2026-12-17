@@ -97,8 +97,9 @@ BOTTOM_PX_LIMITS = (120, 560)
 PROPERTIES_PX_LIMITS = (200, 560)
 """The narrowest and widest properties pane of the rebuilt workbench, in pixels."""
 
-BottomTab = Literal["queue", "log", "problems", "changes", "probes", "quantities", "cut-values"]
-"""The bottom panel's tab shown: the frame's four, or one of Analysis's three tables."""
+BOTTOM_TAB = r"^[a-z][a-z0-9-]*(:[\w-]+)?$"
+"""The bottom panel's tab shown: the frame's `queue`, `log`, `problems` or `changes`, or a plugin's
+`<plugin>:<noun>`."""
 
 
 class FrameSizes(_Strict):
@@ -111,7 +112,7 @@ class FrameSizes(_Strict):
     properties_folded: bool = False
     bottom_folded: bool = True
     focus: bool = False
-    bottom_tab: BottomTab = "queue"
+    bottom_tab: str = Field(default="queue", max_length=64, pattern=BOTTOM_TAB)
 
 
 class DockTabs(_Strict):

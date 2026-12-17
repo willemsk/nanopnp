@@ -5,6 +5,8 @@ import { typeset } from "../frame/Math";
 import { store } from "../frame/store";
 import { termElement } from "../frame/Term";
 import type { PluginEntry, WorkbenchApi } from "../workbench-api";
+import { bottombox } from "./bottom";
+import { bus } from "./bus";
 import { commands } from "./commands";
 import { notices } from "./notices";
 import { server } from "./server";
@@ -78,6 +80,7 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
       active: () => workspace.active(),
       changed: (viewId) => workspace.changed(viewId),
       refused: (viewId, reason) => workspace.refused(viewId, reason),
+      retitle: (viewId, title) => workspace.retitle(viewId, title),
     },
     commands: {
       register: (command) => keep(commands.register(command, owner)),
@@ -101,6 +104,17 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     },
     trees: {
       register: (tree) => keep(treebox.register(tree, owner)),
+    },
+    bottom: {
+      register: (tab) => keep(bottombox.register(tab, owner)),
+    },
+    bus: {
+      publish: (topic, value) => bus.publish(topic, value, owner),
+      on: (topic, listener) => {
+        const stop = bus.on(topic, listener);
+        keep(stop);
+        return stop;
+      },
     },
     settings: {
       get: (id) => store.setting(id),

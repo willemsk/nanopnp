@@ -223,7 +223,6 @@ const plugin = {
     workbench.commands.register({
       id: "boards:open",
       label: "Open the field map and the cut",
-      group: "app",
       run() {
         workbench.views.open("boards:map");
         workbench.views.open("boards:cut");
@@ -232,7 +231,6 @@ const plugin = {
     workbench.commands.register({
       id: "boards:notify",
       label: "Send a notice with a link",
-      group: "app",
       run() {
         workbench.notify("The field map is drawn from a stand-in picture.", {
           label: "Show the field map",
@@ -243,7 +241,6 @@ const plugin = {
     workbench.commands.register({
       id: "boards:show-map",
       label: "Show the field map",
-      group: "app",
       run() {
         workbench.views.open("boards:map");
       },

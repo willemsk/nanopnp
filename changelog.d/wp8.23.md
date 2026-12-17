@@ -16,3 +16,10 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
   place of `{name, data}` with the bytes in base64. *Migration*: read the file with `file.open()` or keep it with
   `file.save(path)` during the write. On the page, `Field.send(file, sending)` takes the `File` itself, and
   `WorkbenchApi.server.upload(name, values, files, sending)` sends files with a plugin's own write.
+- **Added**: `WorkbenchApi.bottom.register`, a plugin's tab in the bottom panel showing one of its views;
+  `Command.menu`, which lists a command in a title-bar menu, and `Command.items`, which lists it in the row menu of
+  the items of the kinds it names, opened by a right-click and Shift+F10 too; `WorkbenchApi.bus`, a plugin's values
+  on its own topics within the page; and `views.retitle`, which names an open view anew.
+- **Changed (break)**: `Command.group` is removed: nothing read it. *Migration*: drop it from each command. The
+  project file's `workspace.frame.bottom_tab` names Analysis's tables `analysis:probes`, `analysis:quantities` and
+  `analysis:cut-values`; a project saved on one of them opens the queue once.

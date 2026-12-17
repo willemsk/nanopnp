@@ -135,7 +135,8 @@ export interface FrameSizes {
   bottom_folded: boolean;
   /** *Focus*: the tree, the properties and the bottom panel folded together, each fold kept for its end. */
   focus: boolean;
-  bottom_tab: "queue" | "log" | "problems" | "changes" | "probes" | "quantities" | "cut-values";
+  /** The frame's "queue", "log", "problems" or "changes", or a plugin's tab, `<plugin>:<noun>`. */
+  bottom_tab: string;
 }
 
 export type Dialog =

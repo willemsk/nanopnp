@@ -318,6 +318,21 @@ export interface TreeLayout {
   layOut(): void | Promise<void>;
 }
 
+/**
+ * A tab of the bottom panel, listed after the frame's own four while its suite is shown, or in every suite where it
+ * names none. Its panel shows a view of a registered kind, mounted while the tab is shown, as a table of Analysis's
+ * is; a tab saved that the shown suite does not list opens the queue.
+ */
+export interface BottomTab {
+  /** `<plugin>:<noun>`, for example `example:counts`; the frame saves the tab shown by it. */
+  id: string;
+  title: string;
+  /** The suite whose tab it is; every suite's where absent. */
+  suite?: Suite;
+  /** The view the tab's panel shows: a kind any plugin registered, and its subject. */
+  view: { kind: string; subject?: Record<string, string> };
+}
+
 /** What a mounted view gives back. The host calls these; each is optional but `dispose`. */
 export interface ViewHandle {
   /** The view's box changed, or it was shown again after being hidden. */
@@ -359,8 +374,14 @@ export interface Command {
   keys?: string[];
   /** The view kind whose panels the keys are bound in. */
   view?: string;
-  /** `view` commands act on the active view and are offered in the properties pane. */
-  group?: "view" | "workspace" | "app";
+  /** The title bar's menu that lists the command, after the menu's own commands and a separator. */
+  menu?: "file" | "edit" | "view" | "go" | "help";
+  /**
+   * The kinds of item, as `molecular` or `<plugin>:<noun>`, whose rows in the project tree list the command in their
+   * menu, after the host's own; run there, it is given `{item}`, the row's `<kind>/<name>`. The menu opens by its
+   * button, a right-click on the row, and Shift+F10.
+   */
+  items?: string[];
   /** Whether the command applies now; absent means always. */
   enabled?(): boolean;
   /** Kept out of the command palette, as a command run by a button or a key alone is. */
@@ -439,6 +460,8 @@ export interface WorkbenchApi {
     changed(viewId: string): void;
     /** Show the reason a view's read was refused in its panel, or clear it with null; a closed view's is dropped. */
     refused(viewId: string, reason: string | null): void;
+    /** Name an open view anew: its tab and its panel take `title` in place of its kind's `title(context)`. */
+    retitle(viewId: string, title: string): void;
   };
   commands: {
     register(command: Command): void;
@@ -463,6 +486,19 @@ export interface WorkbenchApi {
   trees: {
     /** Draw a served tree in place of the project's items while its suite is shown. */
     register(tree: Tree): void;
+  };
+  bottom: {
+    /** Add a tab to the bottom panel, after the frame's four: see `BottomTab`. */
+    register(tab: BottomTab): void;
+  };
+  bus: {
+    /**
+     * Tell the page's listeners of `topic`, one of the plugin's own, `<plugin>:<name>`, the value; it goes to no
+     * server and is kept nowhere, so that a listener added later hears only the values published after it.
+     */
+    publish(topic: string, value: unknown): void;
+    /** Listen for a topic of any plugin's; returns the function that stops listening. */
+    on(topic: string, listener: (value: unknown) => void): () => void;
   };
   settings: {
     /**

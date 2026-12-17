@@ -260,7 +260,6 @@ function syncLayoutCommands(): void {
       wanted.set(`${tree.owner}:lay-out-${layout.id}`, {
         id: `${tree.owner}:lay-out-${layout.id}`,
         label,
-        group: "workspace",
         suite: tree.suite,
         enabled: () => hasProject() && store.get().suite === tree.suite,
         run: (args) =>
@@ -384,19 +383,17 @@ async function step(back: boolean): Promise<void> {
 }
 
 const APP: Command[] = [
-  { id: "app:palette", label: "Command palette", group: "app", keys: ["Accel K"], run: () => open("palette") },
-  { id: "app:settings", label: "Settings", group: "app", keys: ["Accel Alt S"], run: () => open("settings") },
-  { id: "app:help", label: "Help", group: "app", keys: ["F1"], run: () => open("help") },
+  { id: "app:palette", label: "Command palette", keys: ["Accel K"], run: () => open("palette") },
+  { id: "app:settings", label: "Settings", keys: ["Accel Alt S"], run: () => open("settings") },
+  { id: "app:help", label: "Help", keys: ["F1"], run: () => open("help") },
   {
     id: "app:glossary",
     label: "Glossary",
-    group: "app",
     run: (args) => openGlossary(typeof args?.term === "string" ? args.term : ""),
   },
   {
     id: "app:show-field",
     label: "Show a field in its form",
-    group: "app",
     hidden: true,
     run: (args) => {
       const item = typeof args?.item === "string" ? args.item : "";
@@ -408,7 +405,6 @@ const APP: Command[] = [
   {
     id: "app:show-item",
     label: "Show an item in its suite",
-    group: "app",
     hidden: true,
     run: (args) => {
       const item = typeof args?.item === "string" ? args.item : "";
@@ -419,7 +415,6 @@ const APP: Command[] = [
   {
     id: "app:show-property",
     label: "Show a view's setting in the properties",
-    group: "app",
     hidden: true,
     run: (args) => {
       const field = typeof args?.field === "string" ? args.field : "";
@@ -432,7 +427,6 @@ const APP: Command[] = [
   {
     id: "app:show-tool",
     label: "Show a tool under an item",
-    group: "app",
     hidden: true,
     run: (args) => {
       const item = typeof args?.item === "string" ? args.item : "";
@@ -445,7 +439,6 @@ const APP: Command[] = [
   {
     id: "app:reopen-views",
     label: "Show a selected node's views again",
-    group: "app",
     hidden: true,
     run: (args) => {
       // A node selected and listed by the shown suite's tree is selected again: its tool's views open, and those it
@@ -457,7 +450,6 @@ const APP: Command[] = [
   {
     id: "app:ask",
     label: "Ask a question first",
-    group: "app",
     hidden: true,
     run: (args) => {
       const question = typeof args?.question === "string" ? args.question : "";
@@ -478,7 +470,6 @@ const APP: Command[] = [
   {
     id: "app:undo",
     label: "Undo",
-    group: "app",
     keys: ["Accel Z"],
     outsideText: true,
     enabled: () => hasProject() && store.get().history.undo !== null,
@@ -487,57 +478,50 @@ const APP: Command[] = [
   {
     id: "app:redo",
     label: "Redo",
-    group: "app",
     keys: ["Accel Shift Z"],
     outsideText: true,
     enabled: () => hasProject() && store.get().history.redo !== null,
     run: () => step(false),
   },
-  { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
-  { id: "app:new-study", label: "New study…", group: "app", enabled: hasProject, run: () => open("new-study") },
+  { id: "app:new-project", label: "New project…", run: () => open("new-project") },
+  { id: "app:new-study", label: "New study…", enabled: hasProject, run: () => open("new-study") },
   // A branch's + names its kind; a kind a plugin declares makes its items by `app:new-item`, a model by `app:new-model`.
-  { id: "app:new-model", label: "New model…", group: "app", hidden: true, enabled: hasProject, run: newItem },
-  { id: "app:new-item", label: "New item…", group: "app", hidden: true, enabled: hasProject, run: newItem },
-  { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },
+  { id: "app:new-model", label: "New model…", hidden: true, enabled: hasProject, run: newItem },
+  { id: "app:new-item", label: "New item…", hidden: true, enabled: hasProject, run: newItem },
+  { id: "app:open-project", label: "Open project…", keys: ["Accel O"], run: () => open("open-project") },
   {
     id: "app:import-case",
     label: "Import case…",
-    group: "app",
     run: () => open("import-case"),
   },
-  { id: "app:export", label: "Export project…", group: "app", enabled: hasProject, run: () => open("export") },
-  { id: "app:reload", label: "Reload this tab", group: "app", run: () => window.location.reload() },
+  { id: "app:export", label: "Export project…", enabled: hasProject, run: () => open("export") },
+  { id: "app:reload", label: "Reload this tab", run: () => window.location.reload() },
   {
     id: "app:quit",
     label: "Quit",
-    group: "app",
     run: () => (store.setting("confirm") === false ? void store.write("quit").catch(() => undefined) : open("quit")),
   },
   {
     id: "app:toggle-rail",
     label: "Show or hide the project tree",
-    group: "app",
     keys: ["Accel B"],
     run: (args) => frame(paneFrame("rail", args)),
   },
   {
     id: "app:toggle-properties",
     label: "Show or hide the properties",
-    group: "app",
     keys: ["Accel Alt B"],
     run: (args) => frame(paneFrame("properties", args)),
   },
   {
     id: "app:toggle-bottom",
     label: "Show or hide the bottom panel",
-    group: "app",
     keys: ["Accel J"],
     run: () => frame({ bottom_folded: !folds(store.get().frame).bottom }),
   },
   {
     id: "app:focus",
     label: "Focus on the views",
-    group: "app",
     keys: ["Accel Shift F"],
     // A second press gives each pane back the fold it had.
     run: () => store.set({ frame: { ...store.get().frame, focus: !store.get().frame.focus } }),
@@ -552,7 +536,6 @@ const APP: Command[] = [
     ([word, sign]): Command => ({
       id: `app:bottom-${word}`,
       label: `Make the bottom panel ${word}`,
-      group: "app",
       run: () => {
         const [low, high] = LIMITS.bottom_px;
         const to = store.get().frame.bottom_px + sign * SIZE_STEP;
@@ -564,7 +547,6 @@ const APP: Command[] = [
     (tab): Command => ({
       id: `app:show-${tab}`,
       label: `Show the ${tab === "changes" ? "changed values" : tab}`,
-      group: "app",
       keys: tab === "problems" ? ["Alt Shift P"] : undefined,
       run: () => frame({ bottom_folded: false, bottom_tab: tab }),
     }),
@@ -572,7 +554,6 @@ const APP: Command[] = [
   {
     id: "app:changed-only",
     label: "Show only the changed values in the tree and the form",
-    group: "app",
     run: () => setChangedOnly(),
   },
 ];
@@ -597,7 +578,6 @@ function syncSuiteCommands(): void {
     const command: Command = {
       id,
       label: `Go to ${suite.title}`,
-      group: "app",
       keys: suite.place === null ? undefined : [`Accel Alt ${suite.place}`],
       run: () => store.set({ suite: suite.id }),
     };
@@ -616,7 +596,6 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:split-right",
     label: "Split the view to the right",
-    group: "workspace",
     enabled: () => workspace.canSplit(),
     keys: ["Accel \\"],
     run: () => refuse(workspace.split("right"), "the active view is alone in its area"),
@@ -624,20 +603,17 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:split-down",
     label: "Split the view down",
-    group: "workspace",
     enabled: () => workspace.canSplit(),
     run: () => refuse(workspace.split("down"), "the active view is alone in its area"),
   },
   {
     id: "workspace:move-to-next",
     label: "Move the view to the next area",
-    group: "workspace",
     run: () => refuse(workspace.moveToNext(), "the workspace has one area"),
   },
   {
     id: "workspace:close-view",
     label: "Close the view",
-    group: "workspace",
     // A chord that does not apply is left unrun, never thrown from the key's handler as the palette's refusal is.
     enabled: () => workspace.canClose(),
     keys: ["Accel Alt W"],
@@ -652,7 +628,6 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:next-group",
     label: "Go to the next area",
-    group: "workspace",
     enabled: () => workspace.areaCount() > 1,
     keys: ["Accel Alt G"],
     run: () => refuse(workspace.nextGroup(), "the workspace has one area"),
@@ -660,13 +635,11 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:maximise",
     label: "Maximise the area, or restore the areas",
-    group: "workspace",
     run: () => refuse(workspace.maximise(), "the workspace has one area"),
   },
   {
     id: "workspace:close-others",
     label: "Close the other views of the area",
-    group: "workspace",
     run: () => refuse(workspace.closeOthers(), "the active view is alone in its area"),
   },
   ...(
@@ -678,14 +651,12 @@ const WORKSPACE: Command[] = [
     ([word, sign]): Command => ({
       id: `workspace:${word}-area`,
       label: `${word === "grow" ? "Grow" : "Shrink"} the active view's area`,
-      group: "workspace",
       run: () => refuse(workspace.growActive(sign * SIZE_STEP), "the active view's area fills the view area"),
     }),
   ),
   {
     id: "workspace:reset-layout",
     label: "Reset the layout",
-    group: "workspace",
     // `asked`: the caller has asked already, as a script that lays out a state does.
     run: (args) =>
       store.askFirst({
@@ -703,7 +674,6 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:show-plugins",
     label: "Show the plugins",
-    group: "workspace",
     enabled: () => commands.has("about:open"),
     run: () => commands.execute("about:open"),
   },

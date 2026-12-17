@@ -6,6 +6,8 @@
 // Layout tiles, one command away as *Lay out as tiles*, narrows the tree, folds the properties and lays out four
 // areas two by two: a map, a line, the quantities and the plot against the bias.
 //
+// While Analysis is shown, the bottom panel lists its *Probes*, *Quantities* and *Cut values* after the frame's tabs.
+//
 // The command `analysis:show-run`, which a queue line's *Result* and Study's *Show result* run, shows Analysis with a
 // run's folder as the shown run (WB-61).
 
@@ -15,6 +17,13 @@ const NAME = "analysis";
 
 /** The topics on which the tree, the forms and the views read again: a write of the results, a run ended. */
 const TOPICS = [`${NAME}:results`, "frame:queue"];
+
+/** The bottom panel's tabs (WB-59): each one's noun, title and read. */
+const BOTTOM_TABS: [string, string, string][] = [
+  ["probes", "Probes", "probes"],
+  ["quantities", "Quantities", "quantities"],
+  ["cut-values", "Cut values", "cuts"],
+];
 
 /** A tool as the read `tools` lists it. */
 interface Listed {
@@ -172,6 +181,15 @@ const plugin: Plugin = {
         return showRun(workbench, run);
       },
     });
+    // The bottom panel's tables while Analysis is shown, each the views' own table of a read of the shown run.
+    for (const [noun, title, read] of BOTTOM_TABS) {
+      workbench.bottom.register({
+        id: `${NAME}:${noun}`,
+        title,
+        suite: NAME,
+        view: { kind: "views:table", subject: { source: `${NAME}/${read}`, title } },
+      });
+    }
     workbench.trees.register({
       suite: NAME,
       read: "tree",
