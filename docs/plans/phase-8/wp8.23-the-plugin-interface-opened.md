@@ -286,7 +286,7 @@ and a tool of the five fields; `frame.states.json` gains
   > first to 500*, read as a build's stage: the queue and the log now show a job's label as written (`EntryView.job`,
   > `LineView.job`). A reset read once in five runs found its model's file empty: `ProjectFolder.write_item` now
   > replaces the file whole.**
-- [ ] 11. Compaction checkpoint. **Executor:** main
+- [x] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures (D11): a `RUN`, K4's walk, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.23.json` holds them and the land's push gate passes. **Executor:** main
 - [ ] 13. Records: the ledger's 6-1 to 6-3, `changelog.d/wp8.23.md`, `docs/guide/plugins.md`,
