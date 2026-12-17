@@ -37,3 +37,5 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
   when the footer grows under it, as it does once Meso's *Edit* has put the focus on the edit's name.
 - **Fixed**: in `nanopnp gui`, the bottom panel's changed values, narrower than their columns as at 320 px, scroll
   sideways in their own box, so that the page no longer scrolls sideways.
+- **Fixed**: in `nanopnp gui`, a slider's thumb sits on its track's line rather than above it, and a field whose
+  default is an empty text says *Default empty* in place of a bare *Default*.
