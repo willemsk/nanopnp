@@ -1,28 +1,16 @@
-# WP8.23 hand-off, the build finished
+# WP8.23 hand-off, ship: the review is next
 
-- **Step:** implement, finished. Item 14's marks are collected and ticked, and the finish (`np-implement/finish.md`)
-  is done: the plan's Status and delivered summary, the phase plan's roll-up and WP8.23's delivered line, and
-  `current.md`. The package's PR is not open yet: its title and body are in `np-pr-title` and `np-pr.md` under the
-  git common directory, for the main session to open after the land. The ship (`/np-ship wp 8.23`) is next.
-- **Done:**
-  - `2138320` docs: WP8.23's verdicts, round 1 of plugins' own parts (WP8.23 item 14)
-  - `a0a800a` docs: WP8.23 delivered, the records straight
-  - this note, in `docs: WP8.23 hand-off, the build finished`
-- **Measured** (this container, at `a0a800a`):
-  - `uv run just docs`: exit 0, built in 14 s.
-  - `uv run pytest -m records`: 3 passed.
-  - Round 1's marks: 10 of 10 cards `keep`, 0 notes, 0 pins.
-- **Decided:**
-  - The author kept all ten cards with no note or pin, which settles the two questions the cards put: the code box
-    keeps its width beside its label (`field-code`), and the row menu may open over the suite bar where the tree is
-    narrow (`row-menu`). Nothing is fixed after the digest, and no rule goes to a follow-up chore (RUL-p801-5).
-  - `current.md` records the WP8.30 amendment as merged (it is on `main` at `b52dd6a`), and names `/np-plan wp 8.30`
-    as the step after WP8.23's merge.
-  - No knowledge note arose, so `knowledge/log.d/` gains nothing for WP8.23; the PR's checklist leaves that box and
-    the switches' box unticked with the reason.
-  - The tag on merge is the open series' next alpha: `v0.9.0-alpha.15` if nothing else merges first (the local tags
-    end at `v0.9.0-alpha.14`).
+- **Step:** ship, at `.claude/skills/np-ship/wp.md` §4 (the review), after §0 to §3.
+- **Done:** PR #896 found open and mergeable on `41b9a42`, on `main` at `b52dd6a` (not behind). The preflight read the
+  PR body, `changelog.d/wp8.23.md` and the empty `CHANGELOG.md` and `knowledge/log.md` diff. The PR's **Verification**
+  now records the review's base `b52dd6a` and head `41b9a42` (patched with `gh api -X PATCH`). The screen's gallery
+  was published and collected in item 14, so `/np-gui review` is not repeated.
+- **Measured:** none.
+- **Decided:** the reviewed head is `41b9a42`; this note's commit is the only later commit.
 - **Open:** none.
-- **Next:** The main session lands these commits, then opens the PR with `gh pr create --base main --title "$(cat
-  <git common dir>/np-pr-title)" --body-file <git common dir>/np-pr.md`, and starts the ship, `/np-ship wp 8.23`, on
-  Sonnet 5.5 at medium effort (§8.2.56 BF1), whose first step reads the PR (`.claude/skills/np-ship/wp.md` §0).
+- **Next:** the main session runs the `/code-review` hunt on `claude/relaxed-lamport-c4smgk` (the prompt is in the
+  hand-back), then starts `np-reviewer`. Afterwards a fresh shipper takes `wp.md` §4 steps 1 to 5: small findings via
+  `WORKER` to `np-builder`, open items as `REV-8.23-<k>`, delete this note, update
+  `docs/plans/phase-8/current.md` and both Status lines, commit `docs: WP8.23 review recorded` with
+  `uv run .claude/scripts/usage.py --summary` in the Outcome and the PR's **Measured**, and update the PR's
+  **Verification** with the report link, findings and fix commits.
