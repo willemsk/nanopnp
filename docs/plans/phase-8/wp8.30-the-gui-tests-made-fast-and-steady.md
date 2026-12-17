@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 13 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 14 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -551,7 +551,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > and no failure names `test_gui_detach.py`, so its eight tests passed on both, `process_alive`'s
   > `test_a_child_ended_and_not_reaped_reads_as_ended` among them. The macOS leg found no hosted runner on attempts 1
   > and 2 and was cancelled; item 20 retries it (RUL-8.30-8).
-- [ ] 14. Runs 50140001051, 50147150031 and 50151799294 read (RUL-8.30-9); `ci.yml`'s cache kept or removed (RUL-8.30-2; D1, D10); done when the code and review say so, the cache's median and the converted suite's `tests (tier1)` median in the Outcome. **Executor:** main
+- [x] 14. Runs 50140001051, 50147150031 and 50151799294 read (RUL-8.30-9); `ci.yml`'s cache kept or removed (RUL-8.30-2; D1, D10); done when the code and review say so, the cache's median and the converted suite's `tests (tier1)` median in the Outcome. **Executor:** main
 
   > **Outcome — the cache stays at a median of 21 s; the converted suite's `tests (tier1)` median is 1,083 s.** Three
   > PR runs of `9f827df`'s code, each a hit on `playwright-Linux-1.65.2` (RUL-8.30-9). `tests (tier1)`: run
