@@ -12,7 +12,7 @@
 # other four frozen cases of `docs/validation/cases/` exactly -- same salt, same bias,
 # everything else inherited -- so every member's case identity
 # (`nanopnp.validation.comsol.case_identity`) is one of the five a golden may declare.
-# `tests/tier1/test_attribution.py` asserts that correspondence, which is what makes the
+# `tests/tier1/validation/test_attribution.py` asserts that correspondence, which is what makes the
 # golden's `case_hash` gate mean anything.
 #
 # The mesh is not checked in; see docs/sweeps/README.md for the command that writes it.

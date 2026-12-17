@@ -177,7 +177,7 @@ further code:
 ## The rule, and its one exemption
 
 No module outside `physics/` may name a model class, compare with a registered model name, or spell
-one as a literal. `tests/tier1/test_model_interface.py` walks the package source to enforce it and
+one as a literal. `tests/tier1/physics/test_model_interface.py` walks the package source to enforce it and
 shows the walk firing on the code that should trip it. The exemption is `default_ladder` in
 `solve/continuation.py`: §6.5 defines the NUM-18 ladder as a path through named models, so the
 ladder names them. It is a strategy a model admits, not a branch on the model. The schema's default
@@ -197,6 +197,6 @@ and beside the workbench's equations, and the [reference of
 terms](../_generated/reference/terms.md) lists the shipped ones' cases. Verify a model the way the
 shipped ones are:
 an analytic benchmark that localises an error to a single term first (for `poisson`, the
-three-layer capacitor in `tests/tier2/test_poisson_layers.py`, whose exact solution the P2 space
+three-layer capacitor in `tests/tier2/numerics/test_poisson_layers.py`, whose exact solution the P2 space
 contains), then a comparison against an independent code. Anything that departs from the validated
 model goes behind a switch, default off, and is recorded in the provenance of every result.

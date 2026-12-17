@@ -29,13 +29,25 @@ CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 HEADING = re.compile(r"^(#+)\s+(.*?)\s*#*\s*$")
 EXPLICIT = re.compile(r"\{#([^}\s]+)\}\s*$")
-# A record keeps a link as it was written; these two never resolved.
+# A record keeps a link as it was written; the first two never resolved, and the rest name a test
+# file that WP8.30 moved into its subpackage's folder (RUL-8.30-5), which `git show` finds at the
+# record's commit.
 KNOWN = frozenset(
     {
         ("docs/code_reviews/CODE_REVIEW_013.md", "specification/index.md"),
         (
             "docs/plans/phase-4/wp52-specification-and-plans-split.md",
             "../../history/index.md",
+        ),
+        ("docs/code_reviews/CODE_REVIEW_007.md", "../../tests/tier2/test_pnp_benchmarks.py#L17"),
+        ("docs/code_reviews/CODE_REVIEW_008.md", "../../tests/tier1/test_ngsolve_traps.py"),
+        (
+            "docs/plans/phase-3/wp34-phase-3-close.md",
+            "../../../tests/tier1/test_validation_identity.py",
+        ),
+        (
+            "docs/plans/phase-6/wp6.17-the-installed-packages.md",
+            "../../../tests/tier2/test_installed_package.py",
         ),
     }
 )

@@ -25,27 +25,27 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_exclusion_shell_planar_chi_mean
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_exclusion_shell_planar_chi_mean
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_exclusion_shell.py::test_ver59_every_wall_node_lies_within_the_band_about_the_exact_offset
+- by: process:tests/tier1/mesh/test_exclusion_shell.py::test_ver59_every_wall_node_lies_within_the_band_about_the_exact_offset
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier1/test_exclusion_shell.py::test_ver59_netgen_cuts_a_shell_wall_edge_into_equal_segments_of_at_most_1_1_h
+- by: process:tests/tier1/mesh/test_exclusion_shell.py::test_ver59_netgen_cuts_a_shell_wall_edge_into_equal_segments_of_at_most_1_1_h
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier1/test_exclusion_shell.py::test_ver59_the_shell_meshes_at_a_wall_target_its_whole_edges_failed
+- by: process:tests/tier1/mesh/test_exclusion_shell.py::test_ver59_the_shell_meshes_at_a_wall_target_its_whole_edges_failed
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier1/test_region.py::test_ver52_a_body_cut_four_times_is_refused_naming_its_pocket
+- by: process:tests/tier1/geometry/test_region.py::test_ver52_a_body_cut_four_times_is_refused_naming_its_pocket
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region
+- by: process:tests/tier1/geometry/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_2wcd.py::test_ver59_2wcd_chi_at_delta_h_c_costs_and_errors_are_recorded
+- by: process:tests/tier2/mesh/test_exclusion_2wcd.py::test_ver59_2wcd_chi_at_delta_h_c_costs_and_errors_are_recorded
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_2wcd.py::test_ver59_2wcd_with_a_shell_meshes_and_every_wall_node_clears_the_lower_bound
+- by: process:tests/tier2/mesh/test_exclusion_2wcd.py::test_ver59_2wcd_with_a_shell_meshes_and_every_wall_node_clears_the_lower_bound
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report
+- by: process:tests/tier2/numerics/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_pipeline_2wcd.py::test_ver53_2wcd_meshes_at_the_default_sizes
+- by: process:tests/tier2/pipeline/test_pipeline_2wcd.py::test_ver53_2wcd_meshes_at_the_default_sizes
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_region_reference.py::test_ver52_the_derived_region_has_the_reference_topology
+- by: process:tests/tier2/geometry/test_region_reference.py::test_ver52_the_derived_region_has_the_reference_topology
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -69,7 +69,7 @@ Consequences that must be reproduced: at **V_bias > 0** cations move **trans -> 
 pore is added to the grounded cis reservoir (T `sec:transport:methods` L1631-1633) **[verified][^thesis]**. Current is
 integrated over the **cis** boundary (eq. `eq:currentsim`, T L517-518) **[verified][^thesis]**.
 
-### 2.1 The bilayer on a structure-derived profile, measured **[tested: tests/tier1/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region]** **[tested: tests/tier2/test_region_reference.py::test_ver52_the_derived_region_has_the_reference_topology]** **[tested: tests/tier2/test_pipeline_2wcd.py::test_ver53_2wcd_meshes_at_the_default_sizes]** {#21-the-bilayer-on-a-structure-derived-profile-measured}
+### 2.1 The bilayer on a structure-derived profile, measured **[tested: tests/tier1/geometry/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region]** **[tested: tests/tier2/geometry/test_region_reference.py::test_ver52_the_derived_region_has_the_reference_topology]** **[tested: tests/tier2/pipeline/test_pipeline_2wcd.py::test_ver53_2wcd_meshes_at_the_default_sizes]** {#21-the-bilayer-on-a-structure-derived-profile-measured}
 
 Stage 5 (WP21) derives the membrane's inner edge from the profile rather than drawing it. On each
 plane `z = ±1.4` nm (model frame) the lumen-adjacent body interval is the profile's two smallest
@@ -88,7 +88,7 @@ profile (SPECIFICATION.md §5.2.1 NOTE on the membrane junction).
 
 - **The chord between the intervals' mid-points is wrong on both profiles.** On the fixture it
   runs (2.2387, −1.4) to (3.92, +1.4) and crosses the fluid cleft under the cap between
-  (3.070, −0.016) and (3.235, 0.260), splitting the electrolyte in two. **[tested: tests/tier1/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region]**
+  (3.070, −0.016) and (3.235, 0.260), splitting the electrolyte in two. **[tested: tests/tier1/geometry/test_region.py::test_ver52_the_fixture_s_chord_and_the_drawn_one_give_one_region]**
 - **Any admissible chord gives the same region**: a pocket between two chords would be enclosed by
   them, the body and the plane stretches between their ends, which are body too, yet the
   complement of a simple polygon is connected. **[verified][^wp21-plan]**
@@ -98,15 +98,15 @@ profile (SPECIFICATION.md §5.2.1 NOTE on the membrane junction).
   second electrolyte face; joined below, the pocket under it is a second membrane face (and
   electrolyte where it passes the other plane). So "the membrane meets the body at `r₂`, not
   `r₄`" cannot be tested on a four-crossing body: no such body assembles. **[verified][^wp21-plan]** by the
-  argument, **[tested: tests/tier1/test_region.py::test_ver52_a_body_cut_four_times_is_refused_naming_its_pocket]** on a hook and a bridge profile, refused naming each face's centroid.
+  argument, **[tested: tests/tier1/geometry/test_region.py::test_ver52_a_body_cut_four_times_is_refused_naming_its_pocket]** on a hook and a bridge profile, refused naming each face's centroid.
 - **The 1.85 nm trans-tip offset is the fixture's own** (pore axial extent −1.85 ≤ z, bilayer
   centre 0). Applying it to 2WCD is a test-time registration, not a VAL-05 claim.
 
-### 2.2 The ion-exclusion shell and the derived `χ` on 2WCD, measured **[tested: tests/tier2/test_exclusion_2wcd.py::test_ver59_2wcd_with_a_shell_meshes_and_every_wall_node_clears_the_lower_bound]** **[tested: tests/tier2/test_exclusion_2wcd.py::test_ver59_2wcd_chi_at_delta_h_c_costs_and_errors_are_recorded]** **[tested: tests/tier2/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report]** **[verified][^wp30-plan]** {#22-the-ion-exclusion-shell-and-the-derived-on-2wcd-measured}
+### 2.2 The ion-exclusion shell and the derived `χ` on 2WCD, measured **[tested: tests/tier2/mesh/test_exclusion_2wcd.py::test_ver59_2wcd_with_a_shell_meshes_and_every_wall_node_clears_the_lower_bound]** **[tested: tests/tier2/mesh/test_exclusion_2wcd.py::test_ver59_2wcd_chi_at_delta_h_c_costs_and_errors_are_recorded]** **[tested: tests/tier2/numerics/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report]** **[verified][^wp30-plan]** {#22-the-ion-exclusion-shell-and-the-derived-on-2wcd-measured}
 
 WP30 (FR-15, VER-59), on the prepared 2WCD registered by its C-alpha centroid (VAL-05's frame),
 `h_c` = 0.05 nm, with the shell at `a` = 0.25 nm (`a_Na/2`) and `δ` = 0.15 nm
-(`tests/tier2/test_exclusion_2wcd.py`). Stage 5 offsets the 2WCD profile, which has about 160
+(`tests/tier2/mesh/test_exclusion_2wcd.py`). Stage 5 offsets the 2WCD profile, which has about 160
 vertices, closes it and resamples its ring at uniform arc length near `1.05 h_c`. The ring has 692
 vertices, and step 6 removes none of them. No pocket closes, so no hole is filled.
 
@@ -126,7 +126,7 @@ vertices, and step 6 removes none of them. No pocket closes, so no hole is fille
 - **The shell's mean `χ` is the planar estimate.** `3δ/(32a)` = 0.0563 at these values, measured
   0.056 on 2WCD and 0.0539 on the convex VER-59 parallelogram, where the corners spread the step.
   A remap of the stage-3 mean would not have given a width independent of `|∇ρ|` (WP30 plan,
-  *Design* §1). **[tested: tests/tier1/test_knowledge_arithmetic.py::test_exclusion_shell_planar_chi_mean]** by the arithmetic, **[tested: tests/tier2/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report]** by the means.
+  *Design* §1). **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_exclusion_shell_planar_chi_mean]** by the arithmetic, **[tested: tests/tier2/numerics/test_exclusion_2wcd_walk.py::test_ver59_2wcd_with_the_shell_and_a_derived_chi_walks_to_the_report]** by the means.
 - **The worst `χ` error sits at the profile's concave vertices**, where the medial axis crosses the
   band and `χ` has a kink. Measured, it is 1.1e-2 against *Design* §1's estimate of `0.75 h · 3/δ`
   ≈ 0.04 there. Off the vertices the bilinear bound `0.75 (h/δ)²` = 1.9e-3 holds: the 95th
@@ -141,7 +141,7 @@ vertices, and step 6 removes none of them. No pocket closes, so no hole is fille
   the chord's. That is at most 0.62 of the bound for every `a`, and measured 0.16–0.53 of it on four
   bodies and nine offsets from 0.11 to 2 nm **[verified][^wp30-plan]**; the deployed mesh's `wall`
   nodes stay within the bound
-  **[tested: tests/tier1/test_exclusion_shell.py::test_ver59_every_wall_node_lies_within_the_band_about_the_exact_offset]**. Without
+  **[tested: tests/tier1/mesh/test_exclusion_shell.py::test_ver59_every_wall_node_lies_within_the_band_about_the_exact_offset]**. Without
   the resampling, the bound was first argued as twice the sagitta of the longest chord, on the premise
   that step 6 leaves no round-join chord longer than `2h_c`. That premise is false. At 8 segments a
   quarter circle's chords are `aπ/16`, 0.049 nm at `a` = 0.25 nm, and step 6 merges runs of them into
@@ -160,8 +160,8 @@ vertices, and step 6 removes none of them. No pocket closes, so no hole is fille
   times the target, under the gate's 1.15. An edge needing one segment keeps `h_wall`, so the mesh is
   unchanged wherever no edge needed dividing, as at the 0.05 nm default on 2WCD. Gmsh already cuts
   each edge into `⌈L/h_wall⌉` segments, and passed at every target
-  **[tested: tests/tier1/test_exclusion_shell.py::test_ver59_netgen_cuts_a_shell_wall_edge_into_equal_segments_of_at_most_1_1_h]**
-  **[tested: tests/tier1/test_exclusion_shell.py::test_ver59_the_shell_meshes_at_a_wall_target_its_whole_edges_failed]** **[verified][^wp30-plan]**.
+  **[tested: tests/tier1/mesh/test_exclusion_shell.py::test_ver59_netgen_cuts_a_shell_wall_edge_into_equal_segments_of_at_most_1_1_h]**
+  **[tested: tests/tier1/mesh/test_exclusion_shell.py::test_ver59_the_shell_meshes_at_a_wall_target_its_whole_edges_failed]** **[verified][^wp30-plan]**.
 - **Two alternatives were measured and set aside.** The shell's outer surface as one spline through
   the ring passed every target too, but bulges past `a + 10⁻⁶` nm between its vertices, and the `geo`
   kernel of the Gmsh backend cannot reproduce OCC's curve. An exact OCC offset of the body cannot be

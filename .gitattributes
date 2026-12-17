@@ -17,7 +17,7 @@ examples/plugin/** text=auto eol=lf
 web/licences/*.txt -text
 
 # Vendored Mol* and KaTeX: identified byte for byte against the sha256 in each NOTICE.md
-# (tests/tier1/test_gui_server.py, CON-09), so no checkout may rewrite their line endings --
+# (tests/tier1/gui/test_gui_server.py, CON-09), so no checkout may rewrite their line endings --
 # which a Windows checkout with core.autocrlf would.
 web/vendor/molstar/** -text
 web/vendor/katex/** -text

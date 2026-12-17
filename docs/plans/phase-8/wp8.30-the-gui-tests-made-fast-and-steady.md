@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 17 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 18 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -595,6 +595,19 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > 25 lines in eight files, none after a `<sha>:`; `wp.md` and `failures.md` also name the new legs. The 24
   > `<sha>:tests/…` paths are untouched.
 - [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
+
+  > **Outcome — 222 files stand in their subpackages' folders, and VER-79 (d) holds the records to them.** The rule
+  > placed Tier 1's 152 test files in 20 folders and Tier 2's 69 and `ver58_sphere.py` in 15, as the Grounding
+  > counted. The collection lists 2,929 ids before and after, equal under the map; the push gate's selection, run
+  > here with four workers, 2,498 passed in 204.33 s (the 2,495 and VER-79 (d)'s three). Rewritten: 1,107 lines in
+  > 105 live files, the ledger's 81 tests among them; the 24 commit-pinned paths and their sources' titles are
+  > unchanged. Left as written: the `citation=` and `model_file=` strings inside tests, which are fixture data,
+  > and five dated links into moved files, which `links.py` now lists as known records. VER-79 (d)'s tests read 579
+  > knowledge tags, 73 specification paths and 246 test modules; planted, a second `test_layering.py` and a missing
+  > specification path each fail. The one tag they refused, `test_continuum_side_each_region_…`, never a test, is
+  > reworded to what `test_gui_assess.py`'s `test_ver55_a_…` tests, and
+  > [REV-8.30-2](../../project/review/REV-8.30-2.md) holds the missing test. TID251's ignore moved before
+  > `ruff check --fix` ran, and the 38 `noqa` comments under `tests/` stand.
 - [ ] 19. Compaction checkpoint. **Executor:** main
 - [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
 - [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main

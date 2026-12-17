@@ -2,7 +2,7 @@
 #
 # Derived from data/geometry/clya_as_radial_geometry.csv by
 # nanopnp.geometry.profile.profile_from_csv; the sha256 below is that table's, over its
-# bytes as delivered. Do not edit by hand: tests/tier1/test_mesh_profile.py re-derives
+# bytes as delivered. Do not edit by hand: tests/tier1/mesh/test_mesh_profile.py re-derives
 # this file from the table and fails if the two have drifted.
 #
 # The closing edge from the last vertex back to the first is implied, not repeated.

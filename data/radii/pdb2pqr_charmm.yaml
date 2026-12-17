@@ -7,7 +7,7 @@
 # in the source with identical entries and appear once here. The author ruled on 25 September
 # 2026 that these are the density map's radii: they are the set carried by the per-frame PQR
 # files of the reference ensemble (.knowledge/04-clya-geometry-and-charge.md section 1.1).
-# tests/tier1/test_density.py::test_ver49_radius_table_matches_charmm_dat holds this file
+# tests/tier1/density/test_density.py::test_ver49_radius_table_matches_charmm_dat holds this file
 # equal to the installed CHARMM.DAT, entry by entry.
 #
 # The lookup rules (the histidine names, the atom aliases and the terminal patches) are data

@@ -1,0 +1,207 @@
+"""Meso's Charge map: the map, the deployed charge and the residue link carry the walk's record."""
+
+from __future__ import annotations
+
+import math
+import shutil
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from nanopnp import Case
+from nanopnp.api.project import Project
+from nanopnp.api.session import Session
+from nanopnp.charge.stage import stored_lattice
+from nanopnp.core.constants import ELEMENTARY_CHARGE
+from nanopnp.core.errors import MissingFileError, Refusal
+from nanopnp.gui.charge import ConservationView, charge_image
+from nanopnp.gui.render import ChargeRequest, render_charge_elements
+from nanopnp.gui.web import meso
+from nanopnp.gui.web.meso import MesoLook, MesoModel
+from nanopnp.gui.web.plane import charge_plane, deployed_layer
+from nanopnp.gui.workbench.scenes import grid_of
+from nanopnp.io.project import STORE_FOLDER
+from nanopnp.io.store import Store
+from nanopnp.pipeline.run import RunResult
+from nanopnp.plot.data import ResidueCharges
+from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
+from tests.tier1.post.test_deployed import _volumes_m3
+
+
+@pytest.fixture(scope="module")
+def charged(charged_tube, tmp_path_factory: pytest.TempPathFactory) -> tuple[MesoModel, RunResult]:
+    work = tmp_path_factory.mktemp("meso-charge")
+    case = charged_tube.write(work / "case")
+    pqr = case.parent / "atoms.pqr"
+    lines = pqr.read_text().splitlines()
+    first, second = (n for n, line in enumerate(lines) if line.startswith("ATOM"))
+    # The second atom in a residue of its own, so that a point on the map ranks one over the other.
+    lines[second] = lines[second].replace("GLU A  18", "GLU A  19")
+    assert lines[first] != lines[second]
+    pqr.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    project = Project.create(work / "project")
+    project.import_case(Case.load(case))
+    (continuum,) = project.items("continuum")
+    # The walk Meso's build runs: the continuum model's charge case, its record under the store.
+    session = Session(Store(project.root / STORE_FOLDER))
+    walked = session.run(project.models.charge_case(continuum), upto="charge")
+    return MesoModel(project, continuum), walked
+
+
+@pytest.fixture(scope="module")
+def walked(charged: tuple[MesoModel, RunResult]) -> RunResult:
+    return charged[1]
+
+
+def test_ver60_the_charge_map_shows_the_walks_record(walked, charged_tube) -> None:
+    # A map, a mesh layer or a residue that disagrees with the record shows a charge the solve did
+    # not assemble.
+    recorded = walked.artefacts["charge"].summary["charge"]["conservation"]
+    lattice = stored_lattice(walked.artefacts["charge"])
+    assert lattice is not None
+    assert charge_image(lattice).integral_e == pytest.approx(recorded["q_grid_e"], rel=1e-12)
+
+    # The deployed charge, one r-weighted mean per element, keeps the charge the solve assembles.
+    assert walked.directory is not None
+    rendered = render_charge_elements(ChargeRequest(run=str(walked.directory)))
+    layer = deployed_layer(Path(rendered.path))
+    assert layer["colour"] == FIXED_CHARGE_ATTRIBUTE
+    assert layer["largest"] == rendered.limit
+    vertices = np.reshape(layer["vertices_nm"], (-1, 2))
+    triangles = np.reshape(layer["triangles"], (-1, 3))
+    assert len(layer["values"]) == len(triangles) == rendered.elements
+    mesh_e = float(np.dot(layer["values"], _volumes_m3(vertices, triangles))) / ELEMENTARY_CHARGE
+    assert mesh_e == pytest.approx(recorded["q_mesh_e"], rel=1e-12)
+
+    # Each charged atom's residue ranks first at the atom, and its marker sits where it was put.
+    charges = ResidueCharges.of(
+        walked.artefacts["protonation"], walked.artefacts["charge"], walked.resolved
+    )
+    assert charges is not None
+    assert [(key, name) for key, name, _, _ in charges.residues()] == [
+        ("A:18", "GLU"),
+        ("A:19", "GLU"),
+    ]
+    for key, (_, x_A, y_A, _, q_e) in zip(("A:18", "A:19"), charged_tube.atoms, strict=True):
+        ((r_nm, z_nm, charge_e),) = charges.markers(key)
+        assert (r_nm, charge_e) == (pytest.approx(math.hypot(x_A, y_A) / 10.0), q_e)
+        ranked = charges.at(r_nm, z_nm)
+        assert ranked[0][0] == key
+        assert math.copysign(1.0, ranked[0][1]) == math.copysign(1.0, q_e)
+
+
+def test_ver60_a_moved_projects_deployed_charge_is_read_from_its_own_store(
+    charged_tube, tmp_path: Path
+) -> None:
+    # A record names the store it was written into; a project moved since would draw no deployed
+    # charge, or one from another copy's store.
+    project = Project.create(tmp_path / "built")
+    project.import_case(Case.load(charged_tube.write(tmp_path / "case")))
+    (continuum,) = project.items("continuum")
+    walked = Session(Store(project.root / STORE_FOLDER)).run(
+        project.models.charge_case(continuum), upto="charge"
+    )
+    recorded = walked.artefacts["charge"].summary["charge"]["conservation"]
+    moved = Path(shutil.move(project.root, tmp_path / "moved"))
+    model = MesoModel(Project.open(moved), continuum)
+    record = model.charge_record()
+    assert record is not None
+    assert record.is_relative_to(moved)
+
+    with pytest.raises(MissingFileError, match="has been removed"):
+        render_charge_elements(ChargeRequest(run=str(record)))
+    rendered = render_charge_elements(
+        ChargeRequest(run=str(record), store=str(moved / STORE_FOLDER))
+    )
+    layer = deployed_layer(Path(rendered.path))
+    vertices = np.reshape(layer["vertices_nm"], (-1, 2))
+    triangles = np.reshape(layer["triangles"], (-1, 3))
+    mesh_e = float(np.dot(layer["values"], _volumes_m3(vertices, triangles))) / ELEMENTARY_CHARGE
+    assert mesh_e == pytest.approx(recorded["q_mesh_e"], rel=1e-12)
+
+
+def test_ver60_the_charge_map_draws_the_stages_and_planes_the_walk_recorded(charged) -> None:
+    # A model that keys its stages apart from its walk, or draws a worst plane the record does
+    # not name, shows a charge other than the one its walk deposited.
+    model, walked = charged
+    stored = model.artefacts()
+    assert set(stored) == set(model.walked())
+    assert {stage: found.hash for stage, found in stored.items()} == {
+        stage: walked.artefacts[stage].hash for stage in stored
+    }
+    assert model.charge_record() == walked.directory
+    assert model.charges() is not None
+
+    recorded = ConservationView.from_record(walked.artefacts["charge"].summary["charge"])
+    shown = model.conservation()
+    assert shown == recorded
+    assert [leg.name for leg in recorded.legs][:3] == [
+        "producer",
+        "consumer",
+        "quadrature agreement",
+    ]
+
+    drawing = charge_plane(model.charge_map(), shown, image_url="/map.png").json()
+    (image,) = (layer for layer in drawing["layers"] if layer["kind"] == "image")
+    assert image["bar"]["low"] == -image["bar"]["high"]
+    rules = [layer for layer in drawing["layers"] if layer["id"].startswith("worst-")]
+    assert recorded.planes, "the record names no worst plane to draw"
+    assert [(rule["points_nm"][1], rule["points_nm"][3]) for rule in rules] == [
+        (pytest.approx(z_nm, abs=1e-5), pytest.approx(z_nm, abs=1e-5))
+        for _, z_nm in recorded.planes
+    ]
+    assert drawing["point_pick"] is True
+
+
+def test_ver60_the_maps_grid_spans_the_picture_and_carries_its_charge(charged) -> None:
+    # A grid whose edges sit on the pixels' centres draws the charge half a block off its place.
+    model, _ = charged
+    shown = model.charge_map()
+    assert shown is not None
+    grid = grid_of(shown.image)
+    low_r, high_r, low_z, high_z = shown.image.extent_nm
+    assert (grid.r_nm[0], grid.r_nm[-1], grid.z_nm[0], grid.z_nm[-1]) == pytest.approx(
+        (low_r, high_r, low_z, high_z), abs=1e-12
+    )
+    assert grid.values.shape == (len(grid.z_nm) - 1, len(grid.r_nm) - 1)
+    areas_m2 = np.outer(np.diff(grid.z_nm), np.diff(grid.r_nm)) * 1e-18
+    assert float(np.sum(grid.values * areas_m2)) == pytest.approx(shown.integral_C, rel=1e-9)
+
+
+def test_ver60_a_failed_check_is_marked_where_it_failed(charged) -> None:
+    # A mark away from the check's place sends the user to move the wrong part of the outline.
+    model, _ = charged
+    axis = Refusal(
+        "ContourGateError",
+        "The loop comes too close to the axis.",
+        (),
+        None,
+        2,
+        criterion="loop topology",
+        numbers=(("clearance_nm", 0.01), ("h_c_nm", 0.05), ("r_nm", 0.01), ("z_nm", 1.5)),
+    )
+    unworded = replace(axis, criterion="no such check")
+    plane = meso.plane(model, MesoLook(tool="outline", measured=(axis, unworded))).json()
+    (points,) = (layer for layer in plane["layers"] if layer["id"] == "failed")
+    (names,) = (layer for layer in plane["layers"] if layer["id"] == "failed-names")
+    assert points["points_nm"] == [0.01, 1.5]
+    assert names["names"] == [
+        {"text": "The outline comes too close to the axis", "at_nm": [0.01, 1.5]}
+    ]
+
+    # A plane of the cumulative charge carries its height alone: it is marked on the axis.
+    plane_z = Refusal(
+        "ChargeFieldError",
+        "The charge below a plane is wrong.",
+        (),
+        None,
+        2,
+        criterion="cumulative charge (mesh)",
+        numbers=(("z_nm", -2.0), ("error", 0.01), ("tolerance", 0.001)),
+    )
+    drawing = meso.plane(model, MesoLook(tool="charge", measured=(plane_z,))).json()
+    (points,) = (layer for layer in drawing["layers"] if layer["id"] == "failed")
+    assert points["points_nm"] == [0.0, -2.0]
+    assert drawing["point_pick"] is True

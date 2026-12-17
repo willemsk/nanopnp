@@ -33,7 +33,7 @@ verified:
 ## 25. xenon and import-linter beside ruff's C901 and VER-61 (WP5.10)
 
 The tree measures function size with ruff's `C901` (McCabe, `max-complexity = 15`) and `PLR0913`
-(`max-args = 8`), and guards its layering with VER-61 (`tests/tier1/test_layering.py`), which asserts
+(`max-args = 8`), and guards its layering with VER-61 (`tests/tier1/architecture/test_layering.py`), which asserts
 that the live import relation equals `docs/project/modularity-layering.yaml` in both directions
 (§8.2.36 AL7, AL27). Both tools below were run on commit `3427617a` from ephemeral environments, so
 neither touched `uv.lock`. [verified][^run]

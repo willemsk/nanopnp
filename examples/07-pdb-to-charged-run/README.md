@@ -71,7 +71,7 @@ and reuse PQR files inside `nanopnp`.
 
 ## Automated verification
 
-`tests/tier2/test_examples_07_pdb_to_charged_run.py` runs both blocks above verbatim and checks
+`tests/tier2/examples/test_examples_07_pdb_to_charged_run.py` runs both blocks above verbatim and checks
 that:
 
 - the full `2WCD` workflow completes with zero model deviations;

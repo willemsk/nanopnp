@@ -17,21 +17,21 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_attribution.py::test_val01_ladder_identity_holds_on_synthetic_errors
+- by: process:tests/tier1/validation/test_attribution.py::test_val01_ladder_identity_holds_on_synthetic_errors
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_comparison_norms.py::test_val01_a_norm_over_no_retained_point_aborts
+- by: process:tests/tier1/validation/test_comparison_norms.py::test_val01_a_norm_over_no_retained_point_aborts
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_comparison_norms.py::test_val01_axis_defect_is_invisible_to_the_weighted_norm
+- by: process:tests/tier1/validation/test_comparison_norms.py::test_val01_axis_defect_is_invisible_to_the_weighted_norm
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_comparison_norms.py::test_val01_the_same_defect_at_the_wall_is_visible_to_both
+- by: process:tests/tier1/validation/test_comparison_norms.py::test_val01_the_same_defect_at_the_wall_is_visible_to_both
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_comsol_golden.py::test_val03_grid_table_round_trips_through_npz
+- by: process:tests/tier1/density/test_comsol_golden.py::test_val03_grid_table_round_trips_through_npz
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_self_golden_round_trip.py::test_val01_self_golden_reproduces_its_own_solution
+- by: process:tests/tier2/validation/test_self_golden_round_trip.py::test_val01_self_golden_reproduces_its_own_solution
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier3/test_comsol_comparison.py::test_val01_full_ladder_against_a_self_golden
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_telescoping_identity_round_off_scales_with_error_magnitude
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_telescoping_identity_round_off_scales_with_error_magnitude
   at: '2026-10-18T00:00:00Z'
 ---
 
@@ -100,7 +100,7 @@ field is wrong everywhere except on the diagonal `r = z`, where it is exactly ri
 `n_r ≠ n_z` on every probe patch turns that case into a shape error at ingest and costs nothing —
 no physically motivated patch needs equal sample counts.
 
-### The *r*-weighted norm cannot see the axis **[tested: tests/tier1/test_comparison_norms.py::test_val01_axis_defect_is_invisible_to_the_weighted_norm]** **[tested: tests/tier1/test_comparison_norms.py::test_val01_the_same_defect_at_the_wall_is_visible_to_both]** {#the-r-weighted-norm-cannot-see-the-axis}
+### The *r*-weighted norm cannot see the axis **[tested: tests/tier1/validation/test_comparison_norms.py::test_val01_axis_defect_is_invisible_to_the_weighted_norm]** **[tested: tests/tier1/validation/test_comparison_norms.py::test_val01_the_same_defect_at_the_wall_is_visible_to_both]** {#the-r-weighted-norm-cannot-see-the-axis}
 
 On the checked-in ClyA probe grid, a unit perturbation confined to the `axis_line` patch — 1 610 of
 6 205 points, all within 0.045 nm of the symmetry axis — gives `rel_l2 = 0.51` and
@@ -123,16 +123,16 @@ Its round-off is not absolute. An `E_k` is a relative error and exceeds 10 where
 small, and the round-off of the telescoped sum grows with it: over 100k random draws an absolute
 1e-14 failed **0 %** for `E_k ∈ [0, 2]`, **2.7 %** for `[10, 100]` and **16.1 %** for
 `[100, 1000]`, aborting the report on correct input. The tolerance is therefore taken relative to
-`max(1, |E_k|)` (codebase review of 2026-09-28, CR-7). **[tested: tests/tier1/test_attribution.py::test_val01_ladder_identity_holds_on_synthetic_errors]** **[tested: tests/tier1/test_knowledge_arithmetic.py::test_telescoping_identity_round_off_scales_with_error_magnitude]**
+`max(1, |E_k|)` (codebase review of 2026-09-28, CR-7). **[tested: tests/tier1/validation/test_attribution.py::test_val01_ladder_identity_holds_on_synthetic_errors]** **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_telescoping_identity_round_off_scales_with_error_magnitude]**
 
-### A norm over no points is zero, which reads as agreement **[tested: tests/tier1/test_comparison_norms.py::test_val01_a_norm_over_no_retained_point_aborts]** {#a-norm-over-no-points-is-zero-which-reads-as-agreement}
+### A norm over no points is zero, which reads as agreement **[tested: tests/tier1/validation/test_comparison_norms.py::test_val01_a_norm_over_no_retained_point_aborts]** {#a-norm-over-no-points-is-zero-which-reads-as-agreement}
 
 `field_error` over an all-false mask returned `rel_L2_r = rel_l2 = max_abs_rel = 0.0`, and a mask
 gate comparing two empty masks passes. A self-golden made by a probe grid whose masks came back
 empty — which `_inside`'s catch-all made one NGSolve API change away — would pass the Tier-2 round
 trip on every field while comparing nothing. An empty mask is now refused (CR-5).
 
-### A `%Grid` table round-trips `float64` exactly at `%.17g` **[tested: tests/tier1/test_comsol_golden.py::test_val03_grid_table_round_trips_through_npz]** **[tested: tests/tier2/test_self_golden_round_trip.py::test_val01_self_golden_reproduces_its_own_solution]** {#a-grid-table-round-trips-float64-exactly-at-17g}
+### A `%Grid` table round-trips `float64` exactly at `%.17g` **[tested: tests/tier1/density/test_comsol_golden.py::test_val03_grid_table_round_trips_through_npz]** **[tested: tests/tier2/validation/test_self_golden_round_trip.py::test_val01_self_golden_reproduces_its_own_solution]** {#a-grid-table-round-trips-float64-exactly-at-17g}
 
 Seventeen significant decimal digits round-trip an IEEE-754 double by definition, so a solution
 written to a `%Grid` table and read back through `density.grid.read_grid` reproduces its array

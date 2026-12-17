@@ -24,7 +24,7 @@ generated:
   by: claude-code/0.8.0-alpha.18
   at: '2026-12-06T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_paper_comparison.py::test_the_papers_and_the_measured_columns_read_in_si_and_our_sign
+- by: process:tests/tier1/validation/test_paper_comparison.py::test_the_papers_and_the_measured_columns_read_in_si_and_our_sign
   at: '2026-12-06T00:00:00Z'
 ---
 

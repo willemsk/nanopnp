@@ -18,11 +18,11 @@ sources:
   resource: docs/design/audit/wp8.20-criteria.md
   title: K4's walk of the frame tightened against WCAG 2.2 A and AA
 verified:
-- by: process:tests/tier1/test_variables.py::test_ver110_c_a_number_typed_with_its_unit_is_read_exactly_in_its_fields_unit
+- by: process:tests/tier1/sweep/test_variables.py::test_ver110_c_a_number_typed_with_its_unit_is_read_exactly_in_its_fields_unit
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_frame_side.py::test_ver110_d_a_thread_adding_entries_while_the_queue_ticks_raises_nothing
+- by: process:tests/tier1/gui/test_gui_frame_side.py::test_ver110_d_a_thread_adding_entries_while_the_queue_ticks_raises_nothing
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_frame_side.py::test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once
+- by: process:tests/tier1/gui/test_gui_frame_side.py::test_ver110_e_one_write_walks_the_problems_once_and_lists_the_changes_once
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/gui/frame/test_gui_frame_layout.py::test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
   at: '2026-12-14T00:00:00Z'

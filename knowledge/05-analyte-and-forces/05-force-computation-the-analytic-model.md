@@ -13,9 +13,9 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_forces.py::test_num28_hydrodynamic_stress_check_values
+- by: process:tests/tier1/post/test_forces.py::test_num28_hydrodynamic_stress_check_values
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_stokes_drag.py::test_ver19_the_three_routes_agree_on_the_drag
+- by: process:tests/tier2/physics/test_stokes_drag.py::test_ver19_the_three_routes_agree_on_the_drag
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -53,7 +53,7 @@ drag*" **[verified][^thesis]**. The momentum equation (`knowledge/01-physics-epn
 uses the same physical stress with the opposite sign convention (below), so η is the corrected
 position-dependent viscosity — the integrand inherits the wall correction.
 
-**Sign, resolved** **[tested: tests/tier1/test_forces.py::test_num28_hydrodynamic_stress_check_values]** **[tested: tests/tier2/test_stokes_drag.py::test_ver19_the_three_routes_agree_on_the_drag]**. `T_H = p I − η[∇u + (∇u)ᵀ]` as printed above is the *negative* of the
+**Sign, resolved** **[tested: tests/tier1/post/test_forces.py::test_num28_hydrodynamic_stress_check_values]** **[tested: tests/tier2/physics/test_stokes_drag.py::test_ver19_the_three_routes_agree_on_the_drag]**. `T_H = p I − η[∇u + (∇u)ᵀ]` as printed above is the *negative* of the
 Cauchy stress the momentum equation is written in, which is `T_H = −p I + 2 η sym ∇u` with
 `∇·T_H + f = Re ϱ(u·∇)u` — a positive pressure pushing outward. NUM-28 and
 `post/forces.hydrodynamic_stress` use the momentum-equation convention, because the domain form is

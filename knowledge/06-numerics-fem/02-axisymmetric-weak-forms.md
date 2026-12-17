@@ -9,15 +9,15 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge
+- by: process:tests/tier1/physics/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area
+- by: process:tests/tier1/physics/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_axis_weight_order.py::test_num07_weight_order_on_example_05
+- by: process:tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_example_05
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_axis_weight_order.py::test_num07_weight_order_on_the_coupled_manufactured_solution
+- by: process:tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_the_coupled_manufactured_solution
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off
+- by: process:tests/tier2/numerics/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -50,7 +50,7 @@ estimates an integrand's order from its trial and test functions, not from coeff
 as `x`, so a non-singular `r`-weighted term is integrated one order below its degree. At P2 the stiffness
 `eps grad(u).grad(v) r` (degree 3) and the source `rho v r` (degree 3) are integrated at order 2.
 Measured with a bare `BilinearForm`/`LinearForm` pair on the WP26 three-layer capacitor
-(`tests/tier2/test_poisson_layers.py`: `r` in [0, 3], `z` in [0, 10] nm, membrane on [4, 6] at eps
+(`tests/tier2/numerics/test_poisson_layers.py`: `r` in [0, 3], `z` in [0, 10] nm, membrane on [4, 6] at eps
 3.2/78.15, `rho_0 = -1e7 C m^-3`, 50 mV across, 130 triangles at `maxh = 0.7`), whose exact
 piecewise-quadratic solution P2 contains, as the largest error over that test's 1,005 sample points
 against the closed form. On NGSolve 6.2.2608, measured again at WP7.11 with the values of WP26 on
@@ -69,13 +69,13 @@ against the closed form. On NGSolve 6.2.2608, measured again at WP7.11 with the 
 The planar forms, and a problem with no source, whose solution is linear in `z` in each layer, are
 exact at the default to round-off. With uniform permittivity and the source the error is 3.4 × 10⁻²
 `V_T`: the source is short too, and the layered permittivity adds the rest. `poisson` assembles with
-`RADIAL_WEIGHT_ORDER = 1`, and with it reproduces the capacitor to round-off **[tested: tests/tier2/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off]**; the coupled
+`RADIAL_WEIGHT_ORDER = 1`, and with it reproduces the capacitor to round-off **[tested: tests/tier2/numerics/test_poisson_layers.py::test_ver56_poisson_reproduces_the_three_layer_capacitor_to_round_off]**; the coupled
 models keep the default (`SPECIFICATION.md` NUM-07 NOTE on the `r` weight). The default-order errors
 above are a recorded measurement, which no test asserts.
 
-**What the extra order moves in the coupled models** **[tested: tests/tier2/test_axis_weight_order.py::test_num07_weight_order_on_the_coupled_manufactured_solution]** **[tested: tests/tier2/test_axis_weight_order.py::test_num07_weight_order_on_example_05]**. Measured through
+**What the extra order moves in the coupled models** **[tested: tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_the_coupled_manufactured_solution]** **[tested: tests/tier2/mesh/test_axis_weight_order.py::test_num07_weight_order_on_example_05]**. Measured through
 `Measures.weight_extra_order` (0 against 1, added to every non-singular axisymmetric `volume` and
-`surface` term) by `tests/tier2/test_axis_weight_order.py`, NGSolve 6.2.2606, stabilisation `none`:
+`surface` term) by `tests/tier2/mesh/test_axis_weight_order.py`, NGSolve 6.2.2606, stabilisation `none`:
 
 | Case | At 0 → at +1 |
 |---|---|
@@ -103,7 +103,7 @@ full-matrix run. The wall's 0.1 nm is coarser than NUM-30's `λ_D/5`, about 0.08
 quantities this mesh gives are not example 05's results. Source: PR #770, closing REV-p752-1,
 6 December 2026.
 
-### 2.3 `specialcf.mesh_size` is `sqrt(2|K|)`, and it evaluates pointwise **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area]** **[tested: tests/tier1/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge]** {#23-specialcfmesh_size-is-sqrt2k-and-it-evaluates-pointwise}
+### 2.3 `specialcf.mesh_size` is `sqrt(2|K|)`, and it evaluates pointwise **[tested: tests/tier1/physics/test_stabilisation.py::test_ver41_element_size_is_the_square_root_of_twice_the_element_area]** **[tested: tests/tier1/physics/test_stabilisation.py::test_ver41_element_size_is_about_93_per_cent_of_an_equilateral_edge]** {#23-specialcfmesh_size-is-sqrt2k-and-it-evaluates-pointwise}
 
 On a 2D triangular element NGSolve's `specialcf.mesh_size` returns `√(2|K|)`, verified elementwise
 against `Integrate(1, ...)` per element on a 14-element unstructured mesh of the unit square to a
@@ -117,12 +117,12 @@ sampler over the P2 nodal set rather than an element loop.
 
 Both facts matter because every `τ` in `physics/stabilisation.py` is defined against this
 convention: a change upstream would retune the whole stabilised mode with no diagnostic, which is
-why `tests/tier1/test_stabilisation.py` measures it rather than assuming it (VER-41).
+why `tests/tier1/physics/test_stabilisation.py` measures it rather than assuming it (VER-41).
 
 ---
 
 [^wp26]: The WP26 implementation session, 30 September 2026: `docs/plans/phase-3/wp26-physics-model-interface.md`.
 [^wp711]: The WP7.11 build, 4 December 2026, NGSolve 6.2.2608: the seven solves of the table, each a bare
-    `BilinearForm` and `LinearForm` on `tests/tier2/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
+    `BilinearForm` and `LinearForm` on `tests/tier2/numerics/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
     `cis` and `trans`, a direct solve, sampled where that file's VER-56 test samples:
     `docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.

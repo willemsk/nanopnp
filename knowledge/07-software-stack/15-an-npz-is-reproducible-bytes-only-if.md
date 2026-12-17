@@ -11,7 +11,7 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
-- by: process:tests/tier1/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores
+- by: process:tests/tier1/charge/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores
   at: '2026-10-16T00:00:00Z'
 sources:
 - id: wp32-plan
@@ -21,7 +21,7 @@ tested_with:
   numpy: 2.5.2
 ---
 
-## 15. An `.npz` is reproducible bytes only if nothing in it moves with the clock **[tested: tests/tier1/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores]** {#15-an-npz-is-reproducible-bytes-only-if-nothing-in-it-moves-with-the-clock}
+## 15. An `.npz` is reproducible bytes only if nothing in it moves with the clock **[tested: tests/tier1/charge/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores]** {#15-an-npz-is-reproducible-bytes-only-if-nothing-in-it-moves-with-the-clock}
 
 `numpy.savez` writes a zip whose entries carry a fixed modification date, so the same arrays saved
 twice give the same bytes, seconds apart. A payload's recorded digest is therefore reproducible as
@@ -33,7 +33,7 @@ gives every run its own manifest hash.
 
 The rule (WP32 D15): no payload, and no stage-7 summary, records wall-clock time. Timings go
 to the log and to the run record's per-stage `seconds`, which no key or manifest reads.
-`tests/tier1/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores`
+`tests/tier1/charge/test_artefact_hashing.py::test_ver23_a_charged_walk_writes_the_same_bytes_into_two_stores`
 walks a charged tube into two empty stores, finds every payload byte-identical, and shows that
 restoring one `seconds` entry breaks it. Source: WP32 plan D15 and its Outcomes.
 

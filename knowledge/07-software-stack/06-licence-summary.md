@@ -16,7 +16,7 @@ tested_with:
   nicegui: 3.18.0
   gemmi: 0.7.5
 verified:
-- by: process:tests/tier1/test_gui_selftest.py::test_con11_the_licence_notice_states_the_installations_licence
+- by: process:tests/tier1/gui/test_gui_selftest.py::test_con11_the_licence_notice_states_the_installations_licence
   at: '2026-11-21T00:00:00Z'
 ---
 
@@ -45,7 +45,7 @@ each dependency's role and licence.
 **SuiteSparse UMFPACK.** It is the default linear solver, built into the NGSolve wheel, so an
 *installation* that runs a case carries GPL-2+ obligations even though the library does not.
 `src/nanopnp/THIRD-PARTY-LICENSES.md` states them, and `nanopnp --env` states the obligation and
-the notice's path. **[tested: tests/tier1/test_gui_selftest.py::test_con11_the_licence_notice_states_the_installations_licence]** SciPy's SuperLU (BSD) is not an alternative at production size:
+the notice's path. **[tested: tests/tier1/gui/test_gui_selftest.py::test_con11_the_licence_notice_states_the_installations_licence]** SciPy's SuperLU (BSD) is not an alternative at production size:
 on the reference-sized factorisation (~1.2 × 10⁵ cells, five fields) it was OOM-killed, while
 UMFPACK completed — the measurement behind SPECIFICATION.md §6.6 and the CON-11 amendment of
 2 September 2026.

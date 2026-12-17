@@ -2,9 +2,17 @@
 
 One directory per verification tier of `SPECIFICATION.md` §7.1, and `gui/`, the browser suite
 outside the tiers. The marker is applied by each directory's `conftest.py`, so placing a file
-decides its tier or suite. Every folder is a package: a test imports another module absolutely
-(`from tests.gui.gui_server import until`), and `tests/__init__.py`'s `REPOSITORY` and `TESTS`
-locate the repository and this folder.
+decides its tier or suite. Inside `tier1/` and `tier2/`, a file sits in the folder named after the
+library's subpackage it tests (`mesh/`, `physics/`, `charge/`, …), with `architecture/` for the
+guards and `examples/` for Tier 2's worked examples; the first rule that holds places it: a GUI test
+(`test_gui_*`) goes to `gui/`; the layering, backend, written-architecture and fixed-wait guards to
+`architecture/`; Tier 2's `test_examples_*` to `examples/`; a file whose name, less `test_`, is or
+begins with a subpackage's name and `_` to that subpackage; otherwise the subpackage its
+`nanopnp.<sub>` imports name most (`nanopnp.case` counts as `io`, `from nanopnp import` as `api`;
+`core` and `io` only when nothing else is named; ties by §5.1's order). No two test modules share a
+name (VER-79). Every folder is a package: a test imports another module absolutely (`from
+tests.gui.gui_server import until`), and `tests/__init__.py`'s `REPOSITORY` and `TESTS` locate the
+repository and this folder.
 
 | Directory | Tier | Runtime | Frequency |
 |---|---|---|---|

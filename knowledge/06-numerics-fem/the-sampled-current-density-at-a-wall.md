@@ -20,7 +20,7 @@ generated:
   by: claude-code/0.8.0-alpha.4
   at: '2026-12-02T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_results.py::test_ver92_the_sampled_current_density_sums_to_each_species_current
+- by: process:tests/tier1/post/test_results.py::test_ver92_the_sampled_current_density_sums_to_each_species_current
   at: '2026-12-02T00:00:00Z'
 ---
 
@@ -42,7 +42,7 @@ trap of [the quantities of interest](07-quantities-of-interest-and-the-flux-trap
 
 Summed over the cross-section `z = 0` of the 2 nm test pore (`mesh_cylinder_pore`, `maxh_nm=4.0`,
 `wall_h_nm=1.0`), uncharged, at 4,000 midpoints with `2πr Δr`, each species' axial density is its recorded current
-within 1.6 × 10⁻⁴ for Na⁺ and 1.8 × 10⁻⁴ for Cl⁻ [tested: `tests/tier1/test_results.py::test_ver92_the_sampled_current_density_sums_to_each_species_current`],
+within 1.6 × 10⁻⁴ for Na⁺ and 1.8 × 10⁻⁴ for Cl⁻ [tested: `tests/tier1/post/test_results.py::test_ver92_the_sampled_current_density_sums_to_each_species_current`],
 at a tolerance of 10⁻³. A wrong sign, charge number, scale or `2π`, a swapped species and a dropped diffusion or
 migration part each miss by order one.
 
@@ -70,9 +70,9 @@ the boundary `wall`, `2π ∫ |j_i · n| r ds`, a current that is zero in the mo
 `wall_current_A` (`post/export.py:wall_currents`). Each wall edge is read from its fluid cell, with a quadrature
 order of at least 6. On example 02 the current over the species' recorded current is 0.0954 for Na⁺ and 0.0508
 for Cl⁻ at the shipped wall size of 0.35 nm, and 0.0224 and 0.0173 at 0.1 nm, falls of 4.25 and 2.93
-[tested: `tests/tier2/test_wall_current.py::test_ver97_each_ions_current_into_the_wall_falls_with_the_walls_mesh`].
+[tested: `tests/tier2/post/test_wall_current.py::test_ver97_each_ions_current_into_the_wall_falls_with_the_walls_mesh`].
 On a uniform concentration with `φ̃ = αr` it is the closed form `2πRL · zᵢ² F Dᵢ⁰ c₀ α / L₀` within 10⁻¹⁰ relative
-[tested: `tests/tier1/test_field_export.py::test_ver96_each_ions_current_into_the_wall_is_its_closed_form`]. The
+[tested: `tests/tier1/post/test_field_export.py::test_ver96_each_ions_current_into_the_wall_is_its_closed_form`]. The
 share gates nothing and moves no reported number.
 
 Sampling the two densities takes 0.21 s on 2,839 cells, where the fields took 0.18 s before, and the fields file

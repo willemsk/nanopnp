@@ -9,7 +9,7 @@
 # docs/project/modularity-findings.md or the REV-nn of
 # docs/project/review-findings.md, or of its archive review-archive.md, that bears
 # on the edge, or is null.
-# tests/tier1/test_layering.py asserts that this list equals the relation
+# tests/tier1/architecture/test_layering.py asserts that this list equals the relation
 # nanopnp.validation.modularity measures, in both directions: a commit that adds or
 # removes an edge edits this file in the same commit (docs/project/contributing.md).
 #
@@ -25,7 +25,7 @@
 # `upward`: every edge of `top` imports (at module scope, outside TYPE_CHECKING)
 # that points up the layer order. The static relation does not change when an
 # import moves under TYPE_CHECKING, so this list is what keeps a cut from coming
-# back. tests/tier1/test_layering.py asserts it equals the measured upward edges in
+# back. tests/tier1/architecture/test_layering.py asserts it equals the measured upward edges in
 # both directions.
 #
 # `deferred_upward`: the same ratchet over imports inside a function, which are
@@ -34,7 +34,7 @@
 # either list names its finding, and both lists only shrink.
 #
 # `backend`: the subpackages with a module that imports ngsolve or netgen in any
-# kind, or names one of their submodules in a string. tests/tier1/test_backend_guard.py
+# kind, or names one of their submodules in a string. tests/tier1/architecture/test_backend_guard.py
 # asserts it equals the live set in both directions (QR-13): a new subpackage
 # reaching the backend is a decision recorded here, and one that stops reaching it
 # shrinks the record.
@@ -43,7 +43,7 @@
 # registered model's terms or a slot's closing (physics/coupled.py coupled_slots,
 # physics/poisson.py potential_slots). None of them,
 # nor physics/kernel.py and physics/operators.py, makes a backend reference: a term reads
-# context.ops and context.geometry alone (section 5.4.4; QR-13). tests/tier1/test_backend_guard.py
+# context.ops and context.geometry alone (section 5.4.4; QR-13). tests/tier1/architecture/test_backend_guard.py
 # asserts the record equals the defining modules in both directions.
 edges:
   - {from: api, to: core, relation: static, finding: null}

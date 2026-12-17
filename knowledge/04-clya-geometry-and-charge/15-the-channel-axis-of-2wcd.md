@@ -26,13 +26,13 @@ one against the other.
 - On the prepared copy of chains A–L (tilted 4°, 26,844 heavy atoms) the channel's axis lies **0.0073 nm** from the
   ring's axis over the Cα axial extent, tilted 0.042° from it and 0.0095 nm aside at the foot. Each of the 28 planes
   holds a centre, the farthest **0.0148 nm** from the fitted line, and the line is fixed after 3 iterations.
-  **[tested: tests/tier1/test_structure_stage.py::test_ver48_2wcd_channel_axis_agrees_with_its_ring_axis]**
+  **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_2wcd_channel_axis_agrees_with_its_ring_axis]**
 - The two limits are twice these: `axis: z` is admitted within 0.015 nm of the channel's axis, which refuses it beyond,
   and a centre more than 0.03 nm from the line is warned of and does not refuse the axis (the author's ruling on
   REV-239, 11 November 2026). Both rest on this one pore, which is nearly C12 (the ring's permutation RMSD is
   0.026 nm).
 - Under an exact Cₙ the method returns the axis to rounding, from a start 8° or 35° off it.
-  **[tested: tests/tier1/test_structure_axis.py::test_ver48_the_channel_axis_recovers_a_known_axis]**
+  **[tested: tests/tier1/structure/test_structure_axis.py::test_ver48_the_channel_axis_recovers_a_known_axis]**
 - A candidate centre is a point where a plane cuts a Voronoi edge. The Voronoi vertices alone do not serve: along a
   lumen 3 nm in radius they lie 0.5 to 1.5 nm apart on the axis, so 12 of 2WCD's 28 slabs held none and took a void of
   the wall. **[verified][^wp516]**
@@ -56,7 +56,7 @@ one against the other.
   C7, C8 and C12 at 8°, 12° and 35°, the worst 5.6e-14 rad. Two narrower rules fail: rays past flat tetrahedra alone
   still lock 14 of 18 draws at 1e-12, and a tie weighted over 0.02 nm without the rays locks 11 of 21 C7 draws. On
   2WCD the rule adds 182 rays and moves no bit of its axis, its centroid or its 28 centres.
-  **[tested: tests/tier1/test_structure_axis.py::test_ver48_the_channel_axis_is_not_locked_by_rounding]**
+  **[tested: tests/tier1/structure/test_structure_axis.py::test_ver48_the_channel_axis_is_not_locked_by_rounding]**
   **[verified][^wp606]**
 - A flat tetrahedron that takes a neighbour's centre has its own fourth atom in its faces' plane, so that atom cannot
   sign the edges that run on from it: rounding did, and gave some no length. On 45 trial walls (C7, C8 and C12,
@@ -66,14 +66,14 @@ one against the other.
   recover as they did (§8.2.55 BE5). The candidate check then has little left to remove: with it off, 1 of 63 trial
   walls holds a false candidate (the C12 wall tilted 12° in a draw at 1e-10, 18 points), where before the sign was
   exact the undrawn C8 wall tilted 12° held 51, all on the axis. 2WCD has no flat tetrahedron.
-  **[tested: tests/tier1/test_structure_axis.py::test_ver48_a_ray_of_the_diagram_starts_along_a_true_edge]**
-  **[tested: tests/tier1/test_structure_axis.py::test_ver48_a_channel_candidate_has_no_atom_nearer_than_its_clearance]**
+  **[tested: tests/tier1/structure/test_structure_axis.py::test_ver48_a_ray_of_the_diagram_starts_along_a_true_edge]**
+  **[tested: tests/tier1/structure/test_structure_axis.py::test_ver48_a_channel_candidate_has_no_atom_nearer_than_its_clearance]**
   **[verified][^wp606]**
 - Qhull refuses some draws for precision (`QH6417`, 2 of 360 trial walls, C7 at 8° and C8 at 35°). The atoms are then
   triangulated again with `QJ Qbb Qc Q12`, which gives the same simplices on every run, and both walls recover their
   axis to 1.9e-14 rad. `Qz` beside `QJ` leaves a simplex that indexes the point at infinity, so it is left out. The
   record says that the retry was taken, and stage 1 and a prepared pore report it as a warning (§8.2.55 BE6).
-  **[tested: tests/tier1/test_structure_axis.py::test_ver48_a_refused_triangulation_is_joggled]**
+  **[tested: tests/tier1/structure/test_structure_axis.py::test_ver48_a_refused_triangulation_is_joggled]**
   **[verified][^wp606]**
 - A lumen with atoms on its axis is a weakness that remains. A wall with atoms 0.1 nm to 0.3 nm from its axis over its
   top 1 nm reads 7° to 8° off in 54 of 54 runs, before and after the fix, with a straightness of 0.46 nm to 0.54 nm,

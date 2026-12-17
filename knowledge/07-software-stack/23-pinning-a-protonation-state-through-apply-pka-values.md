@@ -17,9 +17,9 @@ tested_with:
   pdb2pqr: 3.8.0
   propka: 3.5.1
 verified:
-- by: process:tests/tier1/test_protonation.py::test_fr38_a_pinned_state_holds_and_changes_that_residue_alone
+- by: process:tests/tier1/charge/test_protonation.py::test_fr38_a_pinned_state_holds_and_changes_that_residue_alone
   at: '2026-11-03T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_fr38_the_titratable_groups_are_propkas
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_fr38_the_titratable_groups_are_propkas
   at: '2026-11-08T00:00:00Z'
 ---
 
@@ -34,7 +34,7 @@ whose key is absent keeps the force field's standard state.
   dictionary, calling the original, and then applying the wanted patch with `apply_patch` holds the residue in
   either state while PROPKA's other rows stay whole. At pH 7.5 a held-out ASP 21 patched `ASH` is neutral
   (`HD2`); at pH 2 a held-out ASP 21 stays charged (−1) where PROPKA protonates it.
-  **[tested: tests/tier1/test_protonation.py::test_fr38_a_pinned_state_holds_and_changes_that_residue_alone]**
+  **[tested: tests/tier1/charge/test_protonation.py::test_fr38_a_pinned_state_holds_and_changes_that_residue_alone]**
 - **Renaming the input cannot pin the charged state.** PDB2PQR titrates an input residue named `ASP`, and a
   residue named `ASH` is a fixed residue that PROPKA does not titrate, so its row leaves the pKa table.
 - **The key names the residue, not the number.** On chain A, HIS 292 also carries a `C-` pKa row with the same number, so the pin matches the
@@ -47,6 +47,6 @@ whose key is absent keeps the force field's standard state.
   position in the table.
 - **The names the pin and the charge edit rely on exist in the installed libraries.** The patches, `pka_key`,
   `apply_pka_values` and PROPKA's charge-centre atoms are checked on each upgrade.
-  **[tested: tests/tier1/test_library_behaviour.py::test_fr38_the_titratable_groups_are_propkas]**
+  **[tested: tests/tier1/charge/test_library_behaviour.py::test_fr38_the_titratable_groups_are_propkas]**
 
 The pipeline's use is §5.2's NOTE on `charge.edits` (PHY-16 step 3).

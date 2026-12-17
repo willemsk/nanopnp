@@ -26,7 +26,7 @@ tested_with:
 verified:
 - by: process:arithmetic
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_corrections.py::test_fr16_an_edited_correction_file_is_read_again_in_the_same_process
+- by: process:tests/tier1/materials/test_corrections.py::test_fr16_an_edited_correction_file_is_read_again_in_the_same_process
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -77,7 +77,7 @@ What profiling the suite taught, each measured (WP33, 3 October 2026):
 - **Parsing the correction YAML dominated planning until it was cached by text.** PyYAML's pure-Python
   parser was 92 % of planning the 3,675-point reference sweep (29.4 s against 4.3 s cached); the cache
   is keyed on the file text, not on path and mtime, so an edit is re-parsed however quickly it was
-  written (source: `materials/corrections.py`, `_parse`). **[tested: tests/tier1/test_corrections.py::test_fr16_an_edited_correction_file_is_read_again_in_the_same_process]**
+  written (source: `materials/corrections.py`, `_parse`). **[tested: tests/tier1/materials/test_corrections.py::test_fr16_an_edited_correction_file_is_read_again_in_the_same_process]**
 - **A walk is slow because it composes the stages, not because it repeats a check**: the executed
   examples and the 2WCD walks were 3 % of the tests and 59 % of the test time.
 

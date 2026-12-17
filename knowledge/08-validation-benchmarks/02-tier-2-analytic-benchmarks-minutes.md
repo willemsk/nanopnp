@@ -13,23 +13,23 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_stern.py::test_ver59_the_drop_across_a_generated_shell_obeys_gausss_law
+- by: process:tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_drop_across_a_generated_shell_obeys_gausss_law
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_stern.py::test_ver59_the_potential_is_logarithmic_across_the_shell
+- by: process:tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_potential_is_logarithmic_across_the_shell
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_exclusion_stern.py::test_ver59_the_shell_drop_is_a_tenth_of_the_wall_potential_or_more
+- by: process:tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_shell_drop_is_a_tenth_of_the_wall_potential_or_more
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value
+- by: process:tests/tier2/mesh/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
+- by: process:tests/tier2/numerics/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier2/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube
+- by: process:tests/tier2/mesh/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube
   at: '2026-11-30T00:00:00Z'
-- by: process:tests/tier2/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin
+- by: process:tests/tier2/mesh/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin
   at: '2026-11-30T00:00:00Z'
 ---
 
@@ -37,9 +37,9 @@ verified:
 
 ### 2.1 Gouy–Chapman, 1:1 electrolyte
 VER-12 states the closed form, Grahame's relation and the tolerance (`SPECIFICATION.md` §7.2). The
-potential and Grahame's relation are mutually consistent to 6 digits by numerical differentiation. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
+potential and Grahame's relation are mutually consistent to 6 digits by numerical differentiation. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
 
-### 2.1.1 Gouy–Chapman–Stern through stage 5: Gauss's law across a cylindrical shell **[tested: tests/tier2/test_exclusion_stern.py::test_ver59_the_drop_across_a_generated_shell_obeys_gausss_law]** **[tested: tests/tier2/test_exclusion_stern.py::test_ver59_the_potential_is_logarithmic_across_the_shell]** **[tested: tests/tier2/test_exclusion_stern.py::test_ver59_the_shell_drop_is_a_tenth_of_the_wall_potential_or_more]** {#211-gouychapmanstern-through-stage-5-gausss-law-across-a-cylindrical-shell}
+### 2.1.1 Gouy–Chapman–Stern through stage 5: Gauss's law across a cylindrical shell **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_drop_across_a_generated_shell_obeys_gausss_law]** **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_potential_is_logarithmic_across_the_shell]** **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_shell_drop_is_a_tenth_of_the_wall_potential_or_more]** {#211-gouychapmanstern-through-stage-5-gausss-law-across-a-cylindrical-shell}
 
 A planar Stern layer (VER-31) cannot be posed through stage 5, whose region is axisymmetric, so
 VER-59 poses it on a long tube, `r ∈ [3, 5]` nm, with stage 5's shell of `a` = 0.25 nm on its lumen
@@ -59,17 +59,17 @@ side curves `φ` in `z` across the 2 nm body. With the bilayer moved 12 nm away
 and the geometric-mean point is the mean of the ends to 2e-6 of the drop. At `size_scale` 2 the
 agreement is 3.6e-3: what moves is `λ_enc`, the lumen's concentration integral, not the drop. The
 shell is 17.8 % of the wall potential (−36.8 mV), so a shell holding ions cannot pass.
-`tests/tier2/test_exclusion_stern.py`.
+`tests/tier2/solve/test_exclusion_stern.py`.
 
 ### 2.2 Debye–Hückel in a cylinder
-VER-13's closed form satisfies `∇²φ = φ/λ_D²` in cylindrical coordinates to 6 digits. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
+VER-13's closed form satisfies `∇²φ = φ/λ_D²` in cylindrical coordinates to 6 digits. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
 **The cleanest single test of the axisymmetric Poisson weak form and the axis BC**: it exercises
 the `r`-weighted measure and the natural condition at `r = 0` with an exact answer.
 
 ### 2.3 Electro-osmosis in a cylindrical capillary
 VER-14: Rice & Whitehead (1965), coupled Poisson + Stokes.
 
-**On a 3D tube, VER-86.** **[tested: tests/tier2/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube]**
+**On a 3D tube, VER-86.** **[tested: tests/tier2/mesh/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube]**
 VER-14's own builder, which takes the mesh, the measure and the velocity space, solves the linear double layer and
 the Stokes flow on a tetrahedral mesh of the whole tube, 2 nm in radius and 0.5 nm long, under the planar 3D
 measure, by one direct solve. The closed form does not depend on `z`, so the tube is a slice: on its ends the
@@ -90,7 +90,7 @@ has no pressure. Against VER-14's 10⁻³, on one thread:
   (measured at the plan, not tested). `SplitGmres` takes no `VectorH1 × H1` space, so the Stokes system alone has
   no iterative route.
 
-**A charged pore's flow in 3D, VER-87.** **[tested: tests/tier2/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin]**
+**A charged pore's flow in 3D, VER-87.** **[tested: tests/tier2/mesh/test_three_d_flow.py::test_ver87_a_charged_pores_flow_in_3d_matches_its_axisymmetric_twin]**
 `pnp-ns` at 1 M and 25 mV on a pore 2 nm in radius and 6 nm long, its wall at −8.9 mC m⁻², is solved on §5.2.2's
 tetrahedral mesh asked for at 2.5 nm, under the planar 3D measure with NUM-22's iterative solver and NUM-17's
 gates, and held to the same problem under the axisymmetric measure, on a mesh at 0.3 nm with 0.0625 nm on the
@@ -115,17 +115,17 @@ VER-15: the asymptotic correctness of the coupled solve.
 
 ### 2.5 1D steady PNP with limiting current
 Bazant, Chu & Bayly, *SIAM J. Appl. Math.* **65**, 1463 (2005). Tests the full PNP system. At the
-largest bias the current reaches the electroneutral limiting value to 3 %. **[tested: tests/tier2/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value]**
+largest bias the current reaches the electroneutral limiting value to 3 %. **[tested: tests/tier2/mesh/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value]**
 
 - **Two errors can cancel and hide both.** The benchmark passed for a while at the wrong film
   length *because* of a second bug, an electrolyte whose correction switches said off while its
   resolved models stayed on (`knowledge/01-physics-epnpns/07-implementation-notes-carried-forward.md`).
   A 100 nm film is space-charge-limited and reads 14 % high against the electroneutral closed form
   (not tested). The silently-active corrections broke the Einstein relation, `mu/mu0` = 0.63
-  against `D/D0` = 0.92 at 1 M, **[tested: tests/tier1/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios]**
+  against `D/D0` = 0.92 at 1 M, **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios]**
   and pulled the current down by about as much. Fixing either alone turns a passing benchmark red.
 - **The screening length that matters at a depleted electrode is not the bulk one.** `lambda_D` goes
-  as `c^(-1/2)`, so at 1e-3 of bulk it is thirty-two times larger — 9.6 nm at 1 M. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios]**
+  as `c^(-1/2)`, so at 1e-3 of bulk it is thirty-two times larger — 9.6 nm at 1 M. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_limiting_current_depletion_debye_and_mobility_ratios]**
   A benchmark that justifies its geometry with the bulk value can be an order of magnitude out. The
   signature of a space-charge-limited film is that the plateau current stops depending on the
   electrode concentration at all (not tested).
@@ -134,7 +134,7 @@ largest bias the current reaches the electroneutral limiting value to 3 %. **[te
 VER-17, with its NOTE on Hall's factor of two: the frequently copied access term is wrong by 2×, so
 a correct solver would fail a gate set on it.
 
-**On a 3D mesh, VER-84.** **[tested: tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
+**On a 3D mesh, VER-84.** **[tested: tests/tier2/numerics/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
 VER-17's pore is solved on §5.2.2's tetrahedral mesh with 0.5 nm on the wall: `pnp`, classical, 1 M and 25 mV
 under the planar 3D measure, with NUM-22's iterative solver and NUM-17's gates. Against the closed form
 9.840818 × 10⁻⁹ S, on one thread:

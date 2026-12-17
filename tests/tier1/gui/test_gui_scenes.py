@@ -1,0 +1,513 @@
+"""The shared views' scenes carry the library's numbers as they are."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.quantities import DISPLAY, ion_label
+from nanopnp.core.quantities import quantity as catalogued
+from nanopnp.gui.geometry import lookup_table
+from nanopnp.gui.web.chart import Axis, Chart, Panel, Series
+from nanopnp.gui.web.numbers import Style, science, shown
+from nanopnp.gui.web.plane import Plane
+from nanopnp.gui.workbench.interface import Look
+from nanopnp.gui.workbench.scenes import (
+    BOUNDARY,
+    CONTOUR_LEVELS,
+    LINEAR_ONLY,
+    BarColours,
+    Grid,
+    colours_of,
+    field,
+    from_plane,
+    plot,
+    revolved,
+)
+from nanopnp.io.results import MaterialLook
+from nanopnp.mesh.adapter import from_ngsolve
+from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.plot.data import MeshElements, fluid_outline_nm, map_scale, mesh_elements
+from nanopnp.post.export import SolutionFields, fields_of
+from nanopnp.post.fields import field_values, subdivided
+from tests.tier1.physics.test_analysis import FIRST, FIRST_FIELDS, _populated
+
+# Each quantity, and the factor from its SI values to the display unit the map draws in.
+SHOWN = (
+    ("potential", DISPLAY["potential"].per_SI),
+    ("c_Na+_mol_m3", DISPLAY["concentration"].per_SI),
+)
+
+
+@pytest.fixture(scope="module")
+def pore() -> tuple[SolutionFields, MeshElements]:
+    mesh = mesh_cylinder_pore(FIRST, maxh_nm=4.0, wall_h_nm=1.0)
+    return fields_of(_populated(mesh, FIRST_FIELDS)), mesh_elements(from_ngsolve(mesh))
+
+
+@pytest.fixture(scope="module")
+def fields(pore: tuple[SolutionFields, MeshElements]) -> SolutionFields:
+    return pore[0]
+
+
+def test_scenes_a_field_map_sends_the_solves_own_nodes_cells_and_values_in_display_units(
+    fields: SolutionFields,
+) -> None:
+    # A transposed point, a cell split another way, a unit converted twice or a value resampled
+    # onto a grid moves at least one of these arrays.
+    for quantity, factor in SHOWN:
+        points_m, cells, values = field_values(fields, quantity)
+        scene = field(fields, quantity, look=Look())
+        arrays, head = scene.arrays, scene.head
+        assert arrays["field.points"].dtype == np.float32
+        assert np.array_equal(
+            arrays["field.points"], (np.asarray(points_m)[:, :2] * 1e9).astype(np.float32)
+        )
+        assert arrays["field.triangles"].dtype == np.uint32
+        assert np.array_equal(arrays["field.triangles"], subdivided(np.asarray(cells)))
+        assert np.array_equal(arrays["field.values"], (values * factor).astype(np.float32))
+        shown = values * factor
+        scale = map_scale(shown, (float(shown.min()), float(shown.max())))
+        bar = head["bars"]["field"]
+        assert (bar["low"], bar["high"]) == scale.ends, quantity
+        levels = head["layers"][0]["contours"]["levels"]
+        assert len(levels) == CONTOUR_LEVELS
+        assert math.isclose(levels[0], scale.low + 0.5 * (scale.high - scale.low) / CONTOUR_LEVELS)
+        assert np.array_equal(
+            arrays["outline.points"], fluid_outline_nm(fields).reshape(-1, 2).astype(np.float32)
+        )
+        assert scene.encode()
+
+
+def test_scenes_a_signed_fields_tables_follow_the_users_charge_colours(
+    fields: SolutionFields,
+) -> None:
+    # The potential crosses zero: its map is diverging, a positive value in the colour the
+    # user's setting gives a positive charge, and the dark table the same map's dark pair.
+    for positive, light, dark in (
+        ("blue", "diverging_r", "diverging_dark_r"),
+        ("red", "diverging", "diverging_dark"),
+    ):
+        scene = field(fields, "potential", look=Look(positive=positive))  # type: ignore[arg-type]
+        bar = scene.head["bars"]["field"]
+        assert bar["low"] < 0.0 < bar["high"]
+        assert np.array_equal(scene.arrays[bar["light"]], lookup_table(light))
+        assert np.array_equal(scene.arrays[bar["dark"]], lookup_table(dark))
+    one_signed = field(fields, "c_Na+_mol_m3", look=Look(positive="red"))
+    assert np.array_equal(
+        one_signed.arrays[one_signed.head["bars"]["field"]["light"]], lookup_table("viridis")
+    )
+
+
+def test_scenes_a_head_that_holds_no_finite_number_is_refused(fields: SolutionFields) -> None:
+    # A NaN sent as a bar's end draws a blank bar the user reads as a range.
+    with pytest.raises(InvalidValueError, match="finite"):
+        field(
+            fields, "potential", look=Look(), colours={"field": BarColours(low=math.nan, high=1.0)}
+        )
+
+
+def _plane() -> Plane:
+    layers = (
+        {"id": "wall", "kind": "line", "role": "wall", "points_nm": [0.0, 1.0, 2.0, 3.0]},
+        {
+            "id": "pore",
+            "kind": "polygon",
+            "role": "pore",
+            "points_nm": [0.0, 0.0, 1.0, 0.0, 1.0, 1.0],
+        },
+        {
+            "id": "domain-protein",
+            "kind": "domain",
+            "role": "domain",
+            "domain": "protein",
+            "rings": [[0.0, 0.0, 2.0, 0.0, 2.0, 2.0, 0.0, 0.0]],
+        },
+        {
+            "id": "mesh",
+            "kind": "mesh",
+            "vertices_nm": [0.0, 0.0, 1.0, 0.0, 0.0, 1.0],
+            "triangles": [0, 1, 2],
+            "values": [0],
+            "palette": ["#a8cfe6"],
+            "legend": ["electrolyte"],
+            "categorical": True,
+            "scale": [0.0, 1.0],
+        },
+        {
+            "id": "residue",
+            "kind": "points",
+            "points_nm": [0.5, 0.5, 1.5, 1.5],
+            "colours": ["#000000"] * 2,
+        },
+        {
+            "id": "label-x",
+            "kind": "label",
+            "name": "Thickness",
+            "value": 2.0,
+            "unit": "nm",
+            "anchor_nm": [3.0, 0.0],
+        },
+        {
+            "id": "names",
+            "kind": "names",
+            "title": "Material names",
+            "names": [{"text": "protein", "at_nm": [1.5, 0.5]}],
+        },
+        {
+            "id": "density",
+            "kind": "image",
+            "scale": [0.0, 1.0],
+            "bar": {"quantity": "Density", "unit": ""},
+        },
+    )
+    return Plane("model", ("r (nm)", "z (nm)"), (0.0, 3.0, -1.0, 3.0), layers)
+
+
+def test_scenes_a_plane_keeps_each_layers_points_and_refuses_a_picture_without_its_grid() -> None:
+    # A layer dropped, a ring left open where a polygon closes, or a picture sent as an image
+    # in place of its values would each draw a map that differs from the view's.
+    plane = _plane()
+    grid = Grid(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), np.array([[0.25, 0.75]]))
+    scene = from_plane(plane, look=Look(), grids={"density": grid})
+    kinds = [layer["kind"] for layer in scene.head["layers"]]
+    assert kinds == ["lines", "lines", "regions", "cells", "points", "labels", "labels", "grid"]
+    arrays = scene.arrays
+    assert np.array_equal(arrays["wall.points"], np.array([[0, 1], [2, 3]], dtype=np.float32))
+    assert np.array_equal(
+        arrays["pore.points"], np.array([[0, 0], [1, 0], [1, 1], [0, 0]], dtype=np.float32)
+    )
+    assert arrays["domain-protein.ring.0"].shape == (4, 2)
+    assert np.array_equal(arrays["mesh.triangles"], np.array([[0, 1, 2]], dtype=np.uint32))
+    assert np.array_equal(
+        arrays["residue.points"], np.array([[0.5, 0.5], [1.5, 1.5]], dtype=np.float32)
+    )
+    assert scene.head["layers"][5]["labels"][0]["at_nm"] == [3.0, 0.0]
+    assert scene.head["layers"][6]["labels"] == [{"text": "protein", "at_nm": [1.5, 0.5]}]
+    assert np.array_equal(arrays["density.values"], np.array([[0.25, 0.75]], dtype=np.float32))
+    with pytest.raises(InvalidValueError, match="density"):
+        from_plane(plane, look=Look())
+
+
+def test_scenes_a_plane_keeps_a_regions_fill_a_meshs_picked_material_and_band_and_the_key() -> None:
+    # A map that drops a domain's fill, the mesh's picked material or its quality band, the
+    # names of the lines in their colours, or a boundary's pick, draws less than the view's own
+    # drawing of the plane and cannot pick what it draws.
+    hole = [1.0, 1.0, 2.0, 1.0, 2.0, 2.0, 1.0, 2.0, 1.0, 1.0]
+    outer = [0.0, 0.0, 4.0, 0.0, 4.0, 4.0, 0.0, 4.0, 0.0, 0.0]
+    layers = (
+        {
+            "id": "role-cis",
+            "kind": "line",
+            "role": "boundary",
+            "segments": True,
+            "points_nm": [0.0, 4.0, 4.0, 4.0],
+            "title": "Cis boundary",
+            "colour": "#2a78d6",
+            "pick": "cis",
+        },
+        {"id": "pore", "kind": "polygon", "role": "pore", "points_nm": [0.0, 0.0, 1.0, 0.0]},
+        {
+            "id": "domain-membrane",
+            "kind": "domain",
+            "role": "domain",
+            "domain": "membrane",
+            "title": "Membrane",
+            "fill": "#9a9a9a",
+            "filled": True,
+            "picked": True,
+            "rings": [outer, hole],
+        },
+        {
+            "id": "domain-protein",
+            "kind": "domain",
+            "role": "domain",
+            "domain": "protein",
+            "fill": "#e0b0a0",
+            "filled": False,
+            "rings": [hole],
+        },
+        {
+            "id": "mesh",
+            "kind": "mesh",
+            "vertices_nm": [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0],
+            "triangles": [0, 1, 2, 1, 3, 2, 0, 3, 2],
+            "material": [0, 1, 1],
+            "values": [0.2, 0.5, 0.9],
+            "palette": ["#440154", "#fde725"],
+            "scale": [0.0, 1.0],
+            "colour": "sicn",
+            "outlined": [0, 2],
+            "focus": 1,
+        },
+    )
+    plane = Plane("model", ("r (nm)", "z (nm)"), (0.0, 4.0, 0.0, 4.0), layers)
+    scene = from_plane(plane, look=Look())
+    head, arrays = scene.head, scene.arrays
+    cis, pore, membrane, protein, mesh = head["layers"]
+    assert (cis["colour"], cis["keyed"], cis["title"]) == ("#2a78d6", True, "Cis boundary")
+    assert (cis["pick"], pore["pick"]) == ("cis", None)
+    assert pore["keyed"] is False
+    assert (membrane["fill"], membrane["role"]) == ("#9a9a9a", "picked")
+    corners = arrays[membrane["points"]].astype(np.float64)[arrays[membrane["triangles"]]]
+    (ar, az), (br, bz), (cr, cz) = corners[:, 0].T, corners[:, 1].T, corners[:, 2].T
+    areas = 0.5 * np.abs((br - ar) * (cz - az) - (cr - ar) * (bz - az))
+    # Filled even-odd: the outline's 16 nm² less the hole's 1 nm², nothing inside the hole.
+    assert math.isclose(float(areas.sum()), 15.0, rel_tol=1e-6)
+    centres = corners.mean(axis=1)
+    assert not np.any((centres > 1.0).all(axis=1) & (centres < 2.0).all(axis=1))
+    assert (protein.get("fill"), protein["role"]) == (None, "domain")
+    assert np.array_equal(arrays[mesh["focus"]], np.array([1, 2], dtype=np.uint32))
+    assert np.array_equal(arrays[mesh["outlined"]], np.array([0, 2], dtype=np.uint32))
+    assert mesh["bar"] == "mesh"
+    assert scene.encode()
+
+
+def test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value(
+    fields: SolutionFields,
+) -> None:
+    # A scale applied twice, the values left linear under a log bar, a low end taken from a
+    # value at or below zero, or a tick's text written from its coordinate in place of its value
+    # each moves one of these numbers.
+    look = Look()
+    factor = DISPLAY["concentration"].per_SI
+    shown = field_values(fields, "c_Na+_mol_m3")[2] * factor
+    scene = field(fields, "c_Na+_mol_m3", look=look, colours=colours_of({"field.scale": "log"}))
+    bar = scene.head["bars"]["field"]
+    low, high = float(shown[shown > 0.0].min()), float(shown.max())
+    assert (bar["scale"], bar["low"], bar["high"]) == ("log", low, high)
+    assert bar["span"] == [math.log10(low), math.log10(high)]
+    # A log scale clips at its low end alone: its high end is the largest value.
+    assert bar["clipped_ends"] == [bool((shown < low).any()), False]
+    expected = np.log10(np.maximum(shown, low)).astype(np.float32)
+    assert np.array_equal(scene.arrays["field.values"], expected)
+    powers = [k for k in range(-30, 30) if low <= 10.0**k <= high]
+    assert [tick["at"] for tick in bar["ticks"]] == [float(k) for k in powers]
+    unit = bar["unit"]
+    assert [tick["text"] for tick in bar["ticks"]] == [look.text(10.0**k, unit) for k in powers]
+    contours = scene.head["layers"][0]["contours"]
+    assert contours["texts"] == [look.text(10.0**level, unit) for level in contours["levels"]]
+
+
+def test_scenes_a_symmetric_log_bar_spreads_both_signs_about_its_linear_width(
+    fields: SolutionFields,
+) -> None:
+    # A width taken from the smaller end, a sign lost, or ticks left past nine would draw the
+    # potential's two signs unevenly or crowd the bar.
+    look = Look()
+    shown = field_values(fields, "potential")[2] * DISPLAY["potential"].per_SI
+    linear = map_scale(shown, (float(shown.min()), float(shown.max())))
+    scene = field(fields, "potential", look=look, colours=colours_of({"field.scale": "symlog"}))
+    bar = scene.head["bars"]["field"]
+    assert (bar["low"], bar["high"]) == linear.ends
+    width = 1e-3 * max(abs(linear.low), abs(linear.high))
+    expected = np.sign(shown) * np.log10(1.0 + np.abs(shown) / width)
+    assert np.array_equal(scene.arrays["field.values"], expected.astype(np.float32))
+    ticks = bar["ticks"]
+    assert 0 < len(ticks) <= 9
+    values = [np.sign(t["at"]) * width * (10.0 ** abs(t["at"]) - 1.0) for t in ticks]
+    for tick, value in zip(ticks, values, strict=True):
+        assert tick["text"] == look.text(float(value), bar["unit"])
+    typed = field(
+        fields,
+        "potential",
+        look=look,
+        colours=colours_of({"field.scale": "symlog", "field.width": "0.5"}),
+    )
+    assert typed.head["bars"]["field"]["span"][1] == math.log10(1.0 + linear.high / 0.5)
+
+
+def test_scenes_a_range_typed_from_its_greater_end_reverses_the_colours_not_one_colour(
+    fields: SolutionFields,
+) -> None:
+    # Ends taken as typed clip every value to one end and draw the map in one colour; ends
+    # swapped with the tables left alone drop the reversal the user typed.
+    look = Look()
+    shown = field_values(fields, "potential")[2] * DISPLAY["potential"].per_SI
+    low, high = float(np.percentile(shown, 25)), float(np.percentile(shown, 75))
+    ascending = field(
+        fields, "potential", look=look, colours=colours_of({"field.low": low, "field.high": high})
+    )
+    flipped = field(
+        fields, "potential", look=look, colours=colours_of({"field.low": high, "field.high": low})
+    )
+    bar, reversed_bar = ascending.head["bars"]["field"], flipped.head["bars"]["field"]
+    assert (bar["reversed"], reversed_bar["reversed"]) == (False, True)
+    assert (reversed_bar["low"], reversed_bar["high"]) == (low, high)
+    assert reversed_bar["span"] == bar["span"]
+    assert np.array_equal(flipped.arrays["field.values"], ascending.arrays["field.values"])
+    for theme in ("light", "dark"):
+        assert np.array_equal(
+            flipped.arrays[reversed_bar[theme]], ascending.arrays[bar[theme]][::-1]
+        )
+    logged = colours_of({"field.scale": "log", "field.low": "10", "field.high": "1"})["field"]
+    assert (logged.typed, logged.reversed) == ((1.0, 10.0), True)
+
+
+def test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back() -> None:
+    # A cells' or a grid's bar that ignores the chosen scale or colour map, or a log bar over
+    # values none of which is above zero drawn with no word of why, misleads the reader.
+    plane = _plane()
+    layers = [dict(layer) for layer in plane.layers]
+    mesh = next(layer for layer in layers if layer["id"] == "mesh")
+    mesh.update(categorical=False, values=[-4.0], scale=[-4.0, -1.0])
+    # The layer's own range is the log scale's high end; its low end, 0, is not above zero.
+    next(layer for layer in layers if layer["id"] == "density")["scale"] = [0.0, 10.0]
+    grid = Grid(np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0]), np.array([[1e-3, 10.0]]))
+    chosen = colours_of(
+        {"density.scale": "log", "density.palette": "magma", "mesh.scale": "log", "view": "x"}
+    )
+    scene = from_plane(
+        Plane(plane.frame, plane.axes, plane.extent_nm, tuple(layers)),
+        look=Look(),
+        grids={"density": grid},
+        colours=chosen,
+    )
+    bars = scene.head["bars"]
+    assert (bars["density"]["scale"], bars["density"]["span"]) == ("log", [-3.0, 1.0])
+    assert np.array_equal(scene.arrays["density.values"], np.array([[-3.0, 1.0]], np.float32))
+    assert np.array_equal(scene.arrays[bars["density"]["light"]], lookup_table("magma"))
+    assert bars["mesh"]["scale"] == "linear"
+    assert LINEAR_ONLY in scene.head["notes"]
+
+
+def test_scenes_a_grids_value_at_a_point_is_its_quads_and_none_outside_or_clear() -> None:
+    # An index off by one, the axes swapped, or a quad's far edge left out reads the wrong value
+    # under the pointer.
+    grid = Grid(
+        np.array([0.0, 1.0, 3.0]),
+        np.array([-1.0, 0.0, 2.0]),
+        np.array([[1.0, 2.0], [3.0, math.nan]]),
+    )
+    assert grid.at(0.5, -0.5) == 1.0
+    assert grid.at(2.0, -0.5) == 2.0
+    assert grid.at(0.5, 1.0) == 3.0
+    assert grid.at(0.0, 2.0) == 3.0
+    assert grid.at(2.5, 1.5) is None
+    assert grid.at(3.5, 0.0) is None
+    assert grid.at(0.5, -1.5) is None
+
+
+def test_scenes_a_plots_picks_keep_a_key_per_point_and_refuse_a_series_it_lacks() -> None:
+    # A key shifted by one point would show another run than the one clicked, with no error.
+    series = (
+        Series("sweep", "Sweep", (-0.1, 0.0, 0.1), (1.0, 2.0, 3.0), "#000000"),
+        Series("runs", "Runs", (0.05,), (2.5,), "#ff0000", marks=True),
+    )
+    chart = Chart((Panel(Axis("bias (mV)"), Axis("current (nA)")),), series)
+    keys = {"sweep": ["a", None, "c"], "runs": ["r"]}
+    scene = plot(chart, look=Look(), picks=keys, pick="analysis/show", context={"root": "/p"})
+    assert scene["picks"] == keys
+    assert scene["writes"] == {"pick": "analysis/show"}
+    assert scene["context"] == {"root": "/p"}
+    plain = plot(chart, look=Look())
+    assert plain["picks"] is None and plain["writes"] == {"pick": None}
+    with pytest.raises(InvalidValueError, match="no series"):
+        plot(chart, look=Look(), picks={"lost": ["a"]}, pick="analysis/show")
+    with pytest.raises(InvalidValueError, match="3 points and 2 keys"):
+        plot(chart, look=Look(), picks={"sweep": ["a", "b"]}, pick="analysis/show")
+
+
+def _inside(points: np.ndarray, corners: np.ndarray) -> np.ndarray:
+    # Whether each point lies in any of the triangles, by its barycentric coordinates.
+    a, b, c = corners[:, 0], corners[:, 1], corners[:, 2]
+    v0, v1 = b - a, c - a
+    v2 = points[:, None, :] - a[None]
+    det = v0[:, 0] * v1[:, 1] - v0[:, 1] * v1[:, 0]
+    s = (v2[..., 0] * v1[:, 1] - v2[..., 1] * v1[:, 0]) / det
+    t = (v0[:, 0] * v2[..., 1] - v0[:, 1] * v2[..., 0]) / det
+    tolerance = 1e-9
+    return np.any((s >= -tolerance) & (t >= -tolerance) & (s + t <= 1 + tolerance), axis=1)
+
+
+def test_scenes_a_revolutions_faces_are_parted_once_each_by_the_material_whose_element_holds_them(
+    pore: tuple[SolutionFields, MeshElements],
+) -> None:
+    # A triangle given to the wrong material, given twice or dropped, or a material the field
+    # does not map drawn with values, moves the parts away from the mesh's own elements.
+    fields, mesh = pore
+    vertices = np.asarray(mesh.vertices_m)[:, :2] * 1e9
+    looks = {
+        "membrane": MaterialLook(opacity=0.3, colour="#ff0000"),
+        BOUNDARY: MaterialLook(opacity=0.7),
+    }
+    for quantity, unmapped in (("potential", set()), ("c_Na+_mol_m3", {"membrane"})):
+        scene = revolved(fields, quantity, look=Look(), mesh=mesh, looks=looks)
+        head, arrays = scene.head, scene.arrays
+        parts = {part["id"]: part for part in head["parts"]}
+        assert list(parts) == [*mesh.materials, BOUNDARY]
+        faces = np.asarray(arrays["faces.points"], dtype=np.float64)
+        given: list[np.ndarray] = []
+        for index, material in enumerate(mesh.materials):
+            part = parts[material]
+            own = vertices[np.asarray(mesh.triangles)[np.asarray(mesh.material) == index]]
+            if material in unmapped:
+                assert part["values"] is None
+                assert (part["colour"], part["opacity"]) == ("#ff0000", 0.3)
+                points = np.asarray(arrays[part["points"]], dtype=np.float64)
+                triangles = np.asarray(arrays[part["triangles"]])
+                assert len(triangles) == 2 * len(own)
+                count = len(vertices)
+                assert np.allclose(points[:count, [0, 2]], vertices, atol=1e-5)
+                assert np.allclose(points[:count, 1], 0.0, atol=1e-5)
+                continue
+            assert part["values"] == "faces.values"
+            triangles = np.asarray(arrays[part["triangles"]], dtype=np.int64)
+            given.append(triangles)
+            # Each triangle's centroid at 0° (y = 0) or at 270° (x = 0) lies in this material.
+            centres = faces[triangles].mean(axis=1)
+            at_zero = np.abs(centres[:, 1]) < 1e-6
+            r = np.where(at_zero, centres[:, 0], -centres[:, 1])
+            assert _inside(np.stack([r, centres[:, 2]], axis=1), own).all(), material
+        every = np.sort(np.concatenate(given), axis=None)
+        assert np.array_equal(every, np.sort(np.asarray(arrays["faces.triangles"]), axis=None))
+        assert sum(len(t) for t in given) == len(arrays["faces.triangles"])
+        boundary = parts[BOUNDARY]
+        assert (boundary["values"], boundary["opacity"]) == (None, 0.7)
+        assert boundary["triangles"] == "shell.triangles"
+
+
+_THIN, _GAP = "\N{THIN SPACE}", "\N{NARROW NO-BREAK SPACE}"
+_TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
+
+
+@pytest.mark.parametrize(
+    ("value", "unit", "style", "expected"),
+    [
+        (-0.02, "volt", "prefixes", f"\N{MINUS SIGN}20{_GAP}mV"),
+        (-0.02, "volt", "powers", f"\N{MINUS SIGN}2{_TIMES}10⁻²{_GAP}V"),
+        (1.024e-16, "dimensionless", "prefixes", f"1.02{_TIMES}10⁻¹⁶"),
+        (1.024e-16, "dimensionless", "powers", f"1.02{_TIMES}10⁻¹⁶"),
+        (-4.2e-5, "dimensionless", "prefixes", f"\N{MINUS SIGN}4.2{_TIMES}10⁻⁵"),
+        (1e9, "dimensionless", "prefixes", "10⁹"),
+        (-3, "dimensionless", "prefixes", "\N{MINUS SIGN}3"),
+        (-0.5, "dimensionless", "prefixes", "\N{MINUS SIGN}0.5"),
+    ],
+)
+def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(
+    value: float, unit: str, style: Style, expected: str
+) -> None:
+    # A hyphen-minus reads as a dash in the workbench's type, and 1.02e-16 as code: each says
+    # the number wrongly to the eye, in either style.
+    assert shown(value, unit, figures=3, style=style) == expected
+
+
+def test_a_conservation_leg_keeps_its_mantissas_figures() -> None:
+    # The legs of the charge's conservation read as they did before the number style moved.
+    assert science(1.2e-3) == f"1.20{_TIMES}10⁻³"
+    assert science(-2.5e-7, 1) == f"\N{MINUS SIGN}2{_TIMES}10⁻⁷"
+    assert science(0.0) == "0"
+
+
+@pytest.mark.parametrize(
+    ("species", "label"),
+    [("Na+", "Na⁺"), ("Cl-", "Cl⁻"), ("Ca2+", "Ca²⁺"), ("SO42-", "SO4²⁻"), ("H2O", "H2O")],
+)
+def test_a_concentration_is_labelled_with_its_ions_charge_raised(species: str, label: str) -> None:
+    # A charge written inline, Na+, reads as a sum; a digit of the formula raised would change
+    # the ion named.
+    assert ion_label(species) == label
+    assert catalogued(f"c_{species}_mol_m3").label == f"{label} concentration"

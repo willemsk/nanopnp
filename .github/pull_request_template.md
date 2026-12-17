@@ -19,7 +19,7 @@ check; describe it in an issue instead.
 
 <!-- The tests you added or changed, and what each would catch if the change
      were wrong. Then the commands you ran and their result, for example
-     `uv run pytest tests/tier1/test_x.py` and `uv run ruff check .`. Give
+     `uv run pytest tests/tier1/mesh/test_x.py` and `uv run ruff check .`. Give
      numbers, not adjectives, where the change moves one. -->
 
 ## The note

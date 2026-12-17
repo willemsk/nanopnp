@@ -39,7 +39,7 @@ $ nanopnp reproduce run
 
 ## Automated verification
 
-`tests/tier2/test_examples_01_quickstart.py` executes the three commands above verbatim on a fresh
+`tests/tier2/examples/test_examples_01_quickstart.py` executes the three commands above verbatim on a fresh
 copy of this directory and checks that:
 
 - all three commands exit `0` (including full reproduction);

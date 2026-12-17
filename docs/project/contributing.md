@@ -26,7 +26,7 @@ change:
   edges between subpackages (documented in the
   [modularity report](../_generated/project/modularity.md)). Any commit that adds or removes a
   cross-subpackage import must update that file in the same commit, or
-  `tests/tier1/test_layering.py` will fail naming the unexpected import.
+  `tests/tier1/architecture/test_layering.py` will fail naming the unexpected import.
 - **Number-stability golden tests.** Seven representative simulation walks check ionic current,
   conductance, transport numbers, electro-osmotic flow, and deposited charge against pinned
   reference values in `tests/tier2/data/number_stability.json`, keyed by mesh content hash. On a

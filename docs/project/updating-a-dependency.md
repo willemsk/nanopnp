@@ -27,10 +27,10 @@ fourteen walks before and after, and is taken under VER-62's rule for a dependen
    ```bash
    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
      NPY_DISABLE_CPU_FEATURES="X86_V4 AVX512_ICL AVX512_SPR"
-   WALKS=(tests/tier2/test_examples_01_quickstart.py tests/tier2/test_examples_02_classical.py
-     tests/tier2/test_examples_02_epnpns.py tests/tier2/test_examples_03_iv_sweep.py
-     tests/tier2/test_examples_07_pdb_to_charged_run.py tests/tier2/test_pipeline_2wcd.py
-     tests/tier2/test_exclusion_2wcd_walk.py tests/tier2/test_guard_numbers.py)
+   WALKS=(tests/tier2/examples/test_examples_01_quickstart.py tests/tier2/examples/test_examples_02_classical.py
+     tests/tier2/examples/test_examples_02_epnpns.py tests/tier2/examples/test_examples_03_iv_sweep.py
+     tests/tier2/examples/test_examples_07_pdb_to_charged_run.py tests/tier2/pipeline/test_pipeline_2wcd.py
+     tests/tier2/numerics/test_exclusion_2wcd_walk.py tests/tier2/solve/test_guard_numbers.py)
    uv run pytest -q -rP --log-level=INFO -n auto --dist loadfile "${WALKS[@]}" > "$W/before.log" 2>&1
    (cd "$W/tree" && NANOPNP_RECORD_STABILITY="$W/records" \
      uv run pytest -q -rP --log-level=INFO -n auto --dist loadfile "${WALKS[@]}" > "$W/after.log" 2>&1)
@@ -44,8 +44,8 @@ fourteen walks before and after, and is taken under VER-62's rule for a dependen
    a record beyond 10⁻³ of its pin, and the update is then held: `git checkout uv.lock
    pyproject.toml`, an upper bound in `pyproject.toml` with a comment naming its review item, and the
    item with the evidence.
-5. Run `tests/tier1/test_stability_golden.py`, `tests/tier1/test_number_stability_file.py` and
-   `tests/tier1/test_idealised_pore.py`, commit the lock and `pyproject.toml` with
+5. Run `tests/tier1/validation/test_stability_golden.py`, `tests/tier1/validation/test_number_stability_file.py` and
+   `tests/tier1/pipeline/test_idealised_pore.py`, commit the lock and `pyproject.toml` with
    `tests/tier2/data/number_stability.json`, and push through the gate, which runs the analytic
    benchmarks.
 6. List in the pull request each walk's old and new mesh with their element counts, from the logs'

@@ -8,7 +8,7 @@
 # registers). A path is prose when it is Markdown that no other test reads: *.md,
 # except under
 #   src/, data/ package data, THIRD-PARTY-LICENSES.md among it, which
-#               tests/tier1/test_gui_selftest.py asserts (CON-11);
+#               tests/tier1/gui/test_gui_selftest.py asserts (CON-11);
 #   examples/   the worked examples, whose READMEs tests/tier2/test_examples_*.py
 #               executes (VER-46);
 # docs/ is NOT prose as a directory: docs/sweeps/ and docs/validation/ hold the
@@ -22,7 +22,7 @@
 # every change, and clause.py.
 #
 # So is the workflow, everything under .claude/, which no test reads but one
-# (section 8.2.56 BF11): tests/tier1/test_written_architecture.py loads
+# (section 8.2.56 BF11): tests/tier1/architecture/test_written_architecture.py loads
 # .claude/scripts/decisions.py, so that script is not prose and a change to it
 # runs the suite. Ruff still covers the workflow's scripts.
 #

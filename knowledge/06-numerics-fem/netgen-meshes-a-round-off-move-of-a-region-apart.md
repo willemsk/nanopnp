@@ -50,8 +50,8 @@ triangles: content hash `110510a3e6b1` under Netgen 6.2.2608 and `2fe52567d73c` 
 [verified][^grid-measure]. No coordinate moves by more than 5 × 10⁻¹⁰ nm, a vertex by at most 7.1 × 10⁻¹⁰ nm,
 four orders below the finest wall size of 0.04 nm. A profile that rounding would leave with a repeated vertex or a
 crossing is refused, naming the gate `profile on the grid`.
-[tested: tests/tier1/test_region.py::test_ver62_a_profile_moved_by_round_off_assembles_the_same_region],
-[tested: tests/tier1/test_region.py::test_ver62_a_profile_whose_rounding_repeats_a_vertex_is_refused]
+[tested: tests/tier1/geometry/test_region.py::test_ver62_a_profile_moved_by_round_off_assembles_the_same_region],
+[tested: tests/tier1/geometry/test_region.py::test_ver62_a_profile_whose_rounding_repeats_a_vertex_is_refused]
 
 The membrane's inner chord lies inside the pore polygon, which the face assembly cuts away, yet its ends
 reach the mesh: OpenCASCADE's cut of the bilayer planes against the profile reads them at round-off. The
@@ -72,14 +72,14 @@ folds as it folds any other. A coarser grid lowers the chance in proportion, and
 
 A walk the golden holds on one mesh has no `moved_tolerance`: with no spread measured between meshes,
 VER-62 has no bound to hold an unseen mesh to, and refuses it by design, printing the record to fold
-[tested: tests/tier1/test_stability_golden.py::test_ver62_one_recorded_mesh_argues_no_mesh_moved_tolerance].
+[tested: tests/tier1/validation/test_stability_golden.py::test_ver62_one_recorded_mesh_argues_no_mesh_moved_tolerance].
 A walk has one mesh when it is recorded new, or after a re-pin with `merge_number_stability.py --update`: every
 other mesh whose values lie more than 10⁻⁴ from the new pin would argue a tolerance above the 10⁻³ ceiling, and
-leaves [tested: tests/tier1/test_stability_golden.py::test_ver62_an_update_drops_an_older_mesh_that_would_argue_past_the_ceiling].
+leaves [tested: tests/tier1/validation/test_stability_golden.py::test_ver62_an_update_drops_an_older_mesh_that_would_argue_past_the_ceiling].
 Both are recorded in the reference environment, on Linux, where a pull request's CI runs alone. Where the walk's
 test runs on macOS and Windows, on the nightly run's Python 3.14 legs and the release's full tier 1–2, each leg
 fails until those platforms' meshes are folded in. A walk whose test skips outside the reference environment,
-as `tests/tier2/test_guard_numbers.py` does, does not.
+as `tests/tier2/solve/test_guard_numbers.py` does, does not.
 
 `2wcd-shell` was such a walk. Its four meshes were all recorded on Linux, at three SIMD levels, and macOS and
 Windows passed against the 5.5 × 10⁻⁴ their spread argued. WP7.09 re-pinned it on `linux-x86_64/X86_V3`

@@ -8,17 +8,17 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier2/test_factorisation_benchmark.py::test_criterion3_superlu_is_a_licence_fallback_not_a_performance_one
+- by: process:tests/tier2/numerics/test_factorisation_benchmark.py::test_criterion3_superlu_is_a_licence_fallback_not_a_performance_one
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem
+- by: process:tests/tier2/numerics/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore
+- by: process:tests/tier1/numerics/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d
+- by: process:tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve
+- by: process:tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier2/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve
+- by: process:tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve
   at: '2026-11-29T00:00:00Z'
 ---
 
@@ -28,7 +28,7 @@ NUM-21 states the solver per path, why direct is right in 2D, and the wheel's mi
 and §6.2 below are the measurements its NOTEs cite. NUM-22 states the iterative fallback; §6.3 is the
 measurement its NOTEs cite.
 
-### 6.1 Measured: UMFPACK and SuperLU at production size **[tested: tests/tier2/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem]** **[tested: tests/tier2/test_factorisation_benchmark.py::test_criterion3_superlu_is_a_licence_fallback_not_a_performance_one]** {#61-measured-umfpack-and-superlu-at-production-size}
+### 6.1 Measured: UMFPACK and SuperLU at production size **[tested: tests/tier2/numerics/test_factorisation_benchmark.py::test_criterion3_umfpack_factorises_a_production_sized_problem]** **[tested: tests/tier2/numerics/test_factorisation_benchmark.py::test_criterion3_superlu_is_a_licence_fallback_not_a_performance_one]** {#61-measured-umfpack-and-superlu-at-production-size}
 
 The five-field system of NUM-01 on the analytic cylindrical pore — `φ` P2 on all of Ω, `c_±` P2,
 `u` P2 vector and `p` P1 on the fluid only — assembled with every coupling block present, then
@@ -99,7 +99,7 @@ The 3D benchmark on every push needs a step of at most 4 GiB and 10 s (WP6.14's 
 s on this machine. The author ruled for NUM-22's iterative fallback, measured on the `R/12` mesh against the same
 marks (§8.2.64 BN1); §6.3 measures it.
 
-### 6.3 Measured: NUM-22's split on the pore's 3D mesh **[tested: tests/tier1/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve]** **[tested: tests/tier2/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve]** **[verified]** {#63-measured-num-22s-split-on-the-pores-3d-mesh}
+### 6.3 Measured: NUM-22's split on the pore's 3D mesh **[tested: tests/tier1/numerics/test_iterative_solver.py::test_num22_the_iterative_step_matches_the_direct_step_on_a_3d_pore]** **[tested: tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_ver17s_direct_solve_in_2d]** **[tested: tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_iterative_solve_reproduces_a_charged_pores_direct_solve]** **[tested: tests/tier2/numerics/test_iterative_solve_2d.py::test_num22_the_split_reproduces_a_five_field_direct_solve]** **[verified]** {#63-measured-num-22s-split-on-the-pores-3d-mesh}
 
 §6.2's step at `R/12`, solved by `numerics/iterative.py` `SplitGmres`: GMRES, left-preconditioned by one
 multiplicative pass of NUM-22's blocks, stopped at a preconditioned residual reduced by 10⁻¹⁰. One direct child

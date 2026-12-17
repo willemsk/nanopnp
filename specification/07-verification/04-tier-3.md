@@ -167,7 +167,7 @@ the sharp ones. The tolerance is not re-argued after the comparison runs (§8.2.
 On the analytic ring of the same plan, each solver is gated against the exact series at half of
 each tolerance.
 
-The measurements on 2WCD and on the ring, both legs (`tests/tier2/test_val06_2wcd.py`,
-`tests/tier2/test_val06_ring.py`): `knowledge/07-software-stack/03-charge-and-electrostatics.md`, *APBS
+The measurements on 2WCD and on the ring, both legs (`tests/tier2/density/test_val06_2wcd.py`,
+`tests/tier2/charge/test_val06_ring.py`): `knowledge/07-software-stack/03-charge-and-electrostatics.md`, *APBS
 in the VAL-06 driver*. The recorded leg measures the azimuthal averaging of CON-04 together with
 APBS's own charge and surface models, recorded and not gated.

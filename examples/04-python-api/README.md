@@ -36,7 +36,7 @@ test suite.
 
 ## Automated verification
 
-`tests/tier2/test_examples_04_python_api.py` runs the command above verbatim and confirms that:
+`tests/tier2/examples/test_examples_04_python_api.py` runs the command above verbatim and confirms that:
 
 - refining the mesh changes the mesh artefact hash while leaving the materials hash unchanged;
 - supplying the generated mesh as an external file—and renaming a byte-identical copy—preserves both

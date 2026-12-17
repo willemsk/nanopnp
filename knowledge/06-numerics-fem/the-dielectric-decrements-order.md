@@ -24,7 +24,7 @@ generated:
   by: claude-code/0.8.0-alpha.4
   at: '2026-12-04T00:00:00Z'
 verified:
-- by: process:tests/tier2/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity
+- by: process:tests/tier2/materials/test_mms.py::test_ver98_dielectric_decrement_and_force_converge_under_a_varying_permittivity
   at: '2026-12-04T00:00:00Z'
 ---
 

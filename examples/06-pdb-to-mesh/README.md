@@ -75,7 +75,7 @@ with the Debye length.)*
 
 ## Automated verification
 
-`tests/tier2/test_examples_06_pdb_to_mesh.py` executes both command blocks above verbatim and
+`tests/tier2/examples/test_examples_06_pdb_to_mesh.py` executes both command blocks above verbatim and
 verifies that:
 
 - the raw PDB structure fails the orientation gate;

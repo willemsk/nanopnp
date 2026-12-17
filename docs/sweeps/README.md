@@ -10,7 +10,7 @@ and nobody can tell.
 The throughput datum of §8.3 — 5 physics cases × 35 bias values × 21 salt concentrations,
 3,675 solves, which the reference implementation ran in 41 h on 12 cores. It is the QR-06
 headline measurement and it is **not** run in the test suite: a day-scale run inside a
-package's own gate is not a gate. `tests/tier2/test_sweep_throughput.py` measures the
+package's own gate is not a gate. `tests/tier2/sweep/test_sweep_throughput.py` measures the
 *scaling* half of QR-06 on a small grid instead, which is what a four-core machine can
 honestly measure.
 
