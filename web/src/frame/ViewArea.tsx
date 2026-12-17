@@ -7,9 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Menu, MenuItem, Popover } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { AREA_MENU } from "../platform/dock";
+import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { workspace } from "../platform/workspace";
-import { chordOf, SUITES } from "./commands";
+import { chordOf, useSuites } from "./commands";
 import { RecentProject } from "./Recent";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
@@ -167,7 +168,8 @@ export function ViewArea({ onWorkspace }: { onWorkspace: (element: HTMLElement) 
       for (const stop of stops) stop();
     };
   }, []);
-  const title = SUITES.find((each) => each.id === suite)?.title ?? suite;
+  useSuites();
+  const title = suitebox.get(suite)?.title ?? suite;
   const start = project !== null && project.name == null;
   const noTools = !start && toolbox.of(suite).length === 0;
   return (

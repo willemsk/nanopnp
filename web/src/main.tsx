@@ -6,7 +6,7 @@ import "./host.css";
 import "./frame/frame.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
-import { layOutDefault, registerHostCommands, SUITES } from "./frame/commands";
+import { layOutDefault, registerHostCommands } from "./frame/commands";
 import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
@@ -15,6 +15,7 @@ import { load, loaded } from "./platform/loader";
 import { notices } from "./platform/notices";
 import { server } from "./platform/server";
 import { state } from "./platform/state";
+import { suitebox } from "./platform/suites";
 import { mounts, revs, workspace } from "./platform/workspace";
 
 const SAVE_AFTER_MS = 300;
@@ -88,7 +89,7 @@ function applySettings(): void {
 const asSaved = (value: unknown): Saved | null => {
   if (!value || typeof value !== "object") return null;
   const { frame, suite, dock } = value as Partial<Saved>;
-  const known = SUITES.some((each) => each.id === suite);
+  const known = suite !== undefined && suitebox.get(suite) !== undefined;
   return {
     frame: { ...FRAME_DEFAULTS, ...(frame ?? {}) },
     suite: known && suite ? suite : store.get().suite,
@@ -141,6 +142,8 @@ async function start(): Promise<void> {
   });
 
   const listing = await server.listing();
+  // The bar's suites and the tree's kinds are the listing's, a refused plugin's among them.
+  suitebox.set(listing);
   await load(listing.plugins);
 
   // The project this page laid out: the store names it in each write that acts on the project.

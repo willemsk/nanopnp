@@ -195,7 +195,10 @@ export interface ToolState {
   word: string;
 }
 
-/** A suite's id, as the suites' bar lists them: `molecular`, `meso`, `continuum`, `physics`, `study`, `analysis`. */
+/**
+ * A suite's id, as the suites' bar lists them: the own `molecular`, `meso`, `continuum`, `physics`, `study` and
+ * `analysis`, then each installed plugin's, `<plugin>` or `<plugin>-<noun>`, as its Python side declares it.
+ */
 export type Suite = string;
 
 /**
@@ -433,6 +436,15 @@ export interface WorkbenchApi {
   trees: {
     /** Draw a served tree in place of the project's items while its suite is shown. */
     register(tree: Tree): void;
+  };
+  settings: {
+    /**
+     * A setting's value, by its id: a plugin's own `<plugin>.<name>`, as its Python side declares it, or the
+     * workbench's; its default where the user set none, and undefined for an id no setting has.
+     */
+    get(id: string): unknown;
+    /** Listen for the settings changed; returns the function that stops listening. */
+    on(listener: () => void): () => void;
   };
   /**
    * Tell the user something in a notice that goes by itself, with a link that runs a command where

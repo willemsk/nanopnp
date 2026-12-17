@@ -29,7 +29,7 @@ import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import { plainEntry } from "./BottomPanel";
 import { selectItem } from "./commands";
-import { MODEL_WORDS } from "./Rail";
+import { oneOf } from "./Rail";
 import { RecentProject } from "./Recent";
 import { store, useFrame, type Dialog as Which } from "./store";
 import { Term } from "./Term";
@@ -388,15 +388,15 @@ function NewStudy() {
 }
 
 /**
- * A model's name: a new continuum or physics model's, a clone's, or a model's new name. The tree selects the model
- * once it is written; a model renamed takes its views with it (WB-110).
+ * An item's name: a new model's or plugin item's, a clone's, or an item's new name, worded by its kind's `one`. The
+ * tree selects the item once it is written; an item renamed takes its views with it (WB-110).
  */
 function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
   const making = dialog === "new-model";
   const kind = making ? opening : opening.slice(0, opening.indexOf("/"));
   const model = making ? "" : opening.slice(opening.indexOf("/") + 1);
   const [name, setName] = useState(dialog === "rename-model" ? model : dialog === "clone-model" ? `${model}-copy` : "");
-  const words = MODEL_WORDS[kind] ?? "model";
+  const words = oneOf(kind);
   const [title, action] =
     dialog === "rename-model"
       ? [`Rename the ${words} ${model}`, "Rename"]
@@ -408,7 +408,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
       title={title}
       action={action}
       ready={name !== "" && name !== model}
-      why={name === "" ? "Name the model." : "Type a new name."}
+      why={name === "" ? `Name the ${words}.` : "Type a new name."}
       act={async () => {
         const answer = making
           ? await store.write<{ select: string }>("new-model", { kind, name })
@@ -420,7 +420,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
       {dialog === "clone-model" && <p className="np-Muted">The clone holds a copy of {model}'s own values.</p>}
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
         <Label className="np-Label">Name</Label>
-        <Input className="np-Input" placeholder={`my-${kind}`} />
+        <Input className="np-Input" placeholder={`my-${kind.slice(kind.indexOf(":") + 1)}`} />
       </TextField>
     </Ask>
   );

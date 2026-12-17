@@ -87,5 +87,13 @@ export const treebox = {
   node: (id: string): KnownNode | undefined => known.get(id),
 };
 
-/** Whether a selection is a tree's node, `<plugin>/<branch>:<id>`, rather than a project item, `<kind>/<name>`. */
-export const isNode = (id: string | null): boolean => typeof id === "string" && id.includes("/") && id.includes(":");
+/**
+ * Whether a selection is a tree's node, `<plugin>/<branch>:<id>`, rather than a project item, `<kind>/<name>` or a
+ * plugin's `<plugin>:<noun>/<name>`: a node's first "/" stands before its first ":". An item's name holds no ":".
+ */
+export function isNode(id: string | null): boolean {
+  if (typeof id !== "string") return false;
+  const slash = id.indexOf("/");
+  const colon = id.indexOf(":");
+  return slash >= 0 && colon > slash;
+}

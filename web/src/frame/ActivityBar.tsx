@@ -1,22 +1,21 @@
-// The suites' bar (WB-103): a slim column of icons, Build's four suites over Use's two, each named with its title
-// and its chord, the one shown marked. While the project tree is folded, the four suites whose items the tree lists
-// carry its branch's count and state, so that the fold leaves no strip of its own. From 768 to 960 px its head holds
+// The suites' bar (WB-103): a slim column of icons, the Build suites over the Use suites, as the listing declares them
+// (D1), each named with its title and its chord, the one shown marked. While the project tree is folded, each suite
+// a kind of item belongs to carries its branch's count and state, so that the fold leaves no strip of its own. From 768 to 960 px its head holds
 // the drawer's button (WB-104).
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, Separator, Toolbar, Tooltip, TooltipTrigger } from "react-aria-components";
 import { commands } from "../platform/commands";
-import { ariaChordOf, chordOf, SUITES } from "./commands";
+import { countWords, suitebox } from "../platform/suites";
+import { ariaChordOf, chordOf, useSuites } from "./commands";
 import { Icon } from "./icons";
 import { folds, setFrame, store, useFrame } from "./store";
 
-/** The tree's branch each suite's icon shows while the tree is folded, with its words for one and for more. */
-const BRANCHES: Record<string, { kind: string; one: string; more: string }> = {
-  molecular: { kind: "molecular", one: "model", more: "models" },
-  continuum: { kind: "continuum", one: "model", more: "models" },
-  physics: { kind: "physics", one: "model", more: "models" },
-  study: { kind: "study", one: "study", more: "studies" },
-};
+/** The tree's branch a suite's icon shows while the tree is folded: its kind's, with its words for one and more. */
+function branchOf(suite: string): { kind: string; one: string; more: string } | undefined {
+  const kind = suitebox.kinds().find((each) => each.suite === suite);
+  return kind === undefined ? undefined : { kind: kind.kind, ...countWords(kind) };
+}
 
 // The bar draws again as a chord is rebound.
 function useChords(): void {
@@ -64,9 +63,12 @@ function SuiteButton({
 
 export function ActivityBar({ head }: { head?: ReactNode }) {
   useChords();
+  useSuites();
   const { suite, project, frame } = useFrame();
   const folded = folds(frame).rail && project?.name != null;
-  const groups = (["Build", "Use"] as const).map((group) => SUITES.filter((each) => each.group === group));
+  const groups = (["build", "use"] as const)
+    .map((group) => suitebox.all().filter((each) => each.group === group))
+    .filter((group) => group.length > 0);
   return (
     <nav className="np-ActivityBar" data-region="suites" aria-label="Suites">
       {head}
@@ -74,7 +76,7 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
         {groups.map((group, index) => [
           index > 0 && <Separator key={`-${group[0].id}`} orientation="horizontal" className="np-SuiteSeparator" />,
           ...group.map((each) => {
-            const branch = folded ? BRANCHES[each.id] : undefined;
+            const branch = folded ? branchOf(each.id) : undefined;
             const items = branch === undefined ? [] : (project?.items[branch.kind] ?? []);
             const changed = items.some((item) => item.changed);
             const blocked = items.some((item) => item.refused);
@@ -95,7 +97,7 @@ export function ActivityBar({ head }: { head?: ReactNode }) {
                     else store.set({ suite: each.id });
                   }}
                 >
-                  <Icon name={each.id} size={20} />
+                  <Icon name={each.icon} size={20} />
                   {branch !== undefined && (
                     <span className="np-SuiteCount" aria-hidden="true">
                       {items.length}

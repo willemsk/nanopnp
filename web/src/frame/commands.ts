@@ -1,9 +1,11 @@
 // The host's own commands, owned by `app` and `workspace`: the dialogs, the panels, the suites and the
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
+import { useSyncExternalStore } from "react";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { state } from "../platform/state";
+import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
@@ -14,23 +16,16 @@ import { LIMITS } from "./PaneHead";
 import { type Dialog, FRAME_DEFAULTS, type FrameSizes, folds, Stale, setFrame, store } from "./store";
 import { openGlossary } from "./Term";
 
-export const SUITES = [
-  { id: "molecular", title: "Molecular", group: "Build" },
-  { id: "meso", title: "Meso", group: "Build" },
-  { id: "continuum", title: "Continuum", group: "Build" },
-  { id: "physics", title: "Physics", group: "Build" },
-  { id: "study", title: "Study", group: "Use" },
-  { id: "analysis", title: "Analysis", group: "Use" },
-] as const;
+/** Draw again as the suites or the kinds change, as a refused plugin takes its own away. */
+export function useSuites(): void {
+  useSyncExternalStore(suitebox.on, suitebox.version);
+}
 
-/** The kind of item each suite's tools edit: Meso's a continuum model; Analysis edits none. */
-export const SUITE_KINDS: Record<string, string> = {
-  molecular: "molecular",
-  meso: "continuum",
-  continuum: "continuum",
-  physics: "physics",
-  study: "study",
-};
+/** The suite an item of `kind` is shown in: the shown suite where its tools edit the kind, else the kind's own. */
+function suiteOfKind(kind: string): string {
+  const suite = store.get().suite;
+  return suitebox.kindOf(suite) === kind ? suite : (suitebox.homeOf(kind) ?? kind);
+}
 
 // The project's items as the last read listed them. An item a read no longer lists was renamed or deleted, here or in
 // another tab: its views close, as its own tab closed them (WB-110). An item new to a read closes nothing, so a view
@@ -54,9 +49,8 @@ store.subscribe(() => {
  */
 export function suiteFor(item: string): string {
   const [kind] = item.split("/");
-  const suite = store.get().suite;
-  if (isNode(item)) return suite;
-  return SUITE_KINDS[suite] === kind ? suite : kind;
+  if (isNode(item)) return store.get().suite;
+  return suiteOfKind(kind);
 }
 
 /**
@@ -136,7 +130,7 @@ export function selectItem(item: string, tool: string | null = null): void {
   state.select(item);
   if (before !== item) void store.write("open-item", { item }).catch(() => undefined);
   const [kind] = item.split("/");
-  const shown = SUITE_KINDS[store.get().suite] === kind ? shownTool(item) : undefined;
+  const shown = suitebox.kindOf(store.get().suite) === kind ? shownTool(item) : undefined;
   if (shown === undefined || !openViews(shown, item)) workspace.showItem(item);
 }
 
@@ -170,8 +164,8 @@ async function focusField(path: string): Promise<boolean> {
 /** Show an item in its suite, as `showField` shows a field's, and select it. */
 export function showItem(item: string): void {
   const [kind] = item.split("/");
-  const suite = SUITE_KINDS[store.get().suite] === kind ? store.get().suite : kind;
-  if (SUITES.some((each) => each.id === suite) && store.get().suite !== suite) store.set({ suite });
+  const suite = suiteOfKind(kind);
+  if (suitebox.get(suite) !== undefined && store.get().suite !== suite) store.set({ suite });
   selectItem(item);
 }
 
@@ -181,8 +175,8 @@ export function showItem(item: string): void {
  */
 export function showField(item: string, path: string): void {
   const [kind] = item.split("/");
-  const suite = SUITE_KINDS[store.get().suite] === kind ? store.get().suite : kind;
-  if (SUITES.some((each) => each.id === suite) && store.get().suite !== suite) store.set({ suite });
+  const suite = suiteOfKind(kind);
+  if (suitebox.get(suite) !== undefined && store.get().suite !== suite) store.set({ suite });
   const holds = (tool: Tool): boolean =>
     (tool.paths ?? []).some((held) => path === held || path.startsWith(`${held}.`));
   const tool = toolbox.of(suite).find(holds);
@@ -208,8 +202,7 @@ export function takeEntry(item: string, tool: string): number | undefined {
 export function showTool(item: string, id: string, entry?: number): void {
   const tool = toolbox.get(id);
   if (tool === undefined) throw new Error(`no tool ${id} is registered`);
-  if (SUITES.some((each) => each.id === tool.suite) && store.get().suite !== tool.suite)
-    store.set({ suite: tool.suite });
+  if (suitebox.get(tool.suite) !== undefined && store.get().suite !== tool.suite) store.set({ suite: tool.suite });
   opening = entry === undefined ? null : { item, tool: id, entry };
   const again = state.selection() === item && shownTool(item)?.id === id;
   selectItem(item, id);
@@ -309,7 +302,7 @@ export function layoutCommandsOf(suite: string): string[] {
 export function layOutDefault(suite: string): void {
   const project = store.get().project;
   if (project?.name == null) return;
-  const kind = SUITE_KINDS[suite];
+  const kind = suitebox.kindOf(suite);
   if (kind !== undefined) {
     const [first] = toolbox.of(suite);
     const current = project.current?.startsWith(`${kind}/`) ? project.current : null;
@@ -502,6 +495,9 @@ const APP: Command[] = [
   },
   { id: "app:new-project", label: "New project…", group: "app", run: () => open("new-project") },
   { id: "app:new-study", label: "New study…", group: "app", enabled: hasProject, run: () => open("new-study") },
+  // A branch's + names its kind; a kind a plugin declares makes its items by `app:new-item`, a model by `app:new-model`.
+  { id: "app:new-model", label: "New model…", group: "app", hidden: true, enabled: hasProject, run: newItem },
+  { id: "app:new-item", label: "New item…", group: "app", hidden: true, enabled: hasProject, run: newItem },
   { id: "app:open-project", label: "Open project…", group: "app", keys: ["Accel O"], run: () => open("open-project") },
   {
     id: "app:import-case",
@@ -579,16 +575,42 @@ const APP: Command[] = [
     group: "app",
     run: () => setChangedOnly(),
   },
-  ...SUITES.map(
-    ({ id, title }, index): Command => ({
-      id: `app:suite-${id}`,
-      label: `Go to ${title}`,
-      group: "app",
-      keys: [`Accel Alt ${index + 1}`],
-      run: () => store.set({ suite: id }),
-    }),
-  ),
 ];
+
+/** The commands that show each suite, by its id, each with what removes it. */
+const suiteCommands = new Map<string, () => void>();
+
+/**
+ * Register `app:suite-<id>` for each suite the bar lists, its chord Ctrl+Alt+1 to 9 by its place in the listing, and
+ * remove those of suites gone, as a refused plugin's.
+ */
+function syncSuiteCommands(): void {
+  const wanted = new Map(suitebox.all().map((suite) => [`app:suite-${suite.id}`, suite]));
+  for (const [id, remove] of [...suiteCommands]) {
+    if (!wanted.has(id)) {
+      remove();
+      suiteCommands.delete(id);
+    }
+  }
+  for (const [id, suite] of wanted) {
+    if (suiteCommands.has(id)) continue;
+    const command: Command = {
+      id,
+      label: `Go to ${suite.title}`,
+      group: "app",
+      keys: suite.place === null ? undefined : [`Accel Alt ${suite.place}`],
+      run: () => store.set({ suite: suite.id }),
+    };
+    suiteCommands.set(id, commands.register(command, "app"));
+  }
+}
+
+/** Name a new item of a listed kind in the frame's dialog, which makes it (WB-110). */
+function newItem(args?: Record<string, unknown>): void {
+  const kind = typeof args?.kind === "string" ? args.kind : "";
+  if (suitebox.kind(kind) === undefined) throw new Error(`no kind of item ${kind || "named"} is listed`);
+  open("new-model", kind);
+}
 
 const WORKSPACE: Command[] = [
   {
@@ -716,4 +738,6 @@ export function registerHostCommands(): void {
   for (const command of WORKSPACE) commands.register(command, "workspace");
   syncLayoutCommands();
   treebox.on(syncLayoutCommands);
+  syncSuiteCommands();
+  suitebox.on(syncSuiteCommands);
 }

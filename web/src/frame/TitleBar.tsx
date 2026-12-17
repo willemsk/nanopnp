@@ -6,8 +6,9 @@
 import { useEffect, useReducer } from "react";
 import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
 import { commands } from "../platform/commands";
+import { suitebox } from "../platform/suites";
 import { workspace } from "../platform/workspace";
-import { chordOf, layoutCommandsOf, SUITES } from "./commands";
+import { chordOf, layoutCommandsOf } from "./commands";
 import { type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order; `-` a separator.
@@ -43,7 +44,8 @@ const MENUS: [string, string[]][] = [
       "workspace:reset-layout",
     ],
   ],
-  ["Go", SUITES.map(({ id }) => `app:suite-${id}`)],
+  // The suites' commands, in the bar's order, as the listing declares them.
+  ["Go", []],
   ["Help", ["app:help", "app:glossary", "workspace:show-plugins"]],
 ];
 
@@ -93,7 +95,7 @@ export function TitleBar() {
       for (const each of unheard) each();
     };
   }, []);
-  const suite = SUITES.find((each) => each.id === state.suite);
+  const suite = suitebox.get(state.suite);
   const changed = state.changes.reduce((sum, group) => sum + (group.changes?.length ?? 0), 0);
   return (
     <header className="np-TitleBar" data-region="title">
@@ -104,7 +106,13 @@ export function TitleBar() {
             key={title}
             title={title}
             // The shown suite's other layouts follow *Reset the layout* (WB-113).
-            ids={title === "View" ? [...ids, ...layoutCommandsOf(state.suite)] : ids}
+            ids={
+              title === "View"
+                ? [...ids, ...layoutCommandsOf(state.suite)]
+                : title === "Go"
+                  ? suitebox.all().map(({ id }) => `app:suite-${id}`)
+                  : ids
+            }
             history={state.history}
           />
         ))}
