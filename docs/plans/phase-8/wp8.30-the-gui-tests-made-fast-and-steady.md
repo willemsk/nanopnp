@@ -634,7 +634,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > RUL-P8.5-4 and RUL-8.30-1 in *Determinism and speed*, RUL-8.30-2 in the WP8.30 entry and `ci.yml`, RUL-8.30-4 to
   > RUL-8.30-6 in their clauses and files, RUL-8.30-8 spent; RUL-P8.5-3 stays open until item 23. Criterion 21's
   > Outcome points to item 23 for the steady runs.
-- [ ] 22. Compaction checkpoint. **Executor:** main
+- [x] 22. Compaction checkpoint. **Executor:** main
 - [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
 ### Verification
