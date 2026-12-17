@@ -31,8 +31,9 @@ A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
 ## Determinism and speed
 
 These rules govern every new or changed test, and above all the GUI, server and process tests. An
-existing test that breaks one is brought into line when a session changes it; the remaining fixed
-waits in the GUI tests are left to a planned package rather than rewritten piecemeal.
+existing test that breaks one is brought into line when a session changes that test; the fixed
+waits in GUI tests that no session changes are left to a package of their own rather than rewritten
+piecemeal.
 
 - **Wait on a condition, never on the clock.** A test waits with a deadline for the state it needs:
   a Playwright `expect(...)` assertion, `wait_for_function` on the state hook or a `data-*` ready
@@ -42,9 +43,10 @@ waits in the GUI tests are left to a planned package rather than rewritten piece
 - **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,
   which retries until the page settles, rather than reading an attribute once and comparing it. It
   never uses `networkidle`.
-- **Keep tests independent.** Every browser test opens its own context. A test that shares a server
-  or project with others resets the state it reads, or asserts in a way that cannot see a previous
-  test's result. No test depends on the order of the tests before it.
+- **Keep tests independent.** A browser test opens its own context, unless its module shares one
+  page across its tests. A test that shares a page, server or project with others resets the state
+  it reads, or asserts in a way that cannot see a previous test's result. No test depends on the
+  order of the tests before it.
 - **End every process the test starts.** A test that starts a process waits for it, reaps it, or
   ends it, and bounds each such wait. A child that the test's own process parents must be reaped,
   because a zombie reads as alive on macOS (see `knowledge/07-software-stack/`, *A zombie child
@@ -57,8 +59,9 @@ waits in the GUI tests are left to a planned package rather than rewritten piece
   endings fixed in `.gitattributes` (note 14 of `knowledge/07-software-stack/`).
 - **Stay within a time budget.** A browser test's body finishes in about 10 s once its fixtures are
   up, and a shared fixture's setup in about 30 s; the pytest-timeout bound of §7.6 is a ceiling for
-  a stalled test, not a budget. A test over budget is split, moved to a `*_side` test without a
-  browser, or marked `slow`.
+  a stalled test, not a budget. A test over budget is split, or moved to a `*_side` test without a
+  browser. It is marked `slow` only where another test on every push gates the same claim on the
+  same kind of input (§7.6).
 - **Test platform behaviour on every platform.** Processes, files, paths and line endings are
   exercised on Windows, macOS and Linux. Browser rendering is exercised on Linux only.
 - **Fix a flaky test; never hide it.** A test seen to flake is fixed, or deleted if it guards
