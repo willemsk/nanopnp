@@ -552,6 +552,15 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > `test_a_child_ended_and_not_reaped_reads_as_ended` among them. The macOS leg found no hosted runner on attempts 1
   > and 2 and was cancelled; item 20 retries it (RUL-8.30-8).
 - [ ] 14. Runs 50140001051, 50147150031 and 50151799294 read (RUL-8.30-9); `ci.yml`'s cache kept or removed (RUL-8.30-2; D1, D10); done when the code and review say so, the cache's median and the converted suite's `tests (tier1)` median in the Outcome. **Executor:** main
+
+  > **Outcome — the cache stays at a median of 21 s; the converted suite's `tests (tier1)` median is 1,083 s.** Three
+  > PR runs of `9f827df`'s code, each a hit on `playwright-Linux-1.65.2` (RUL-8.30-9). `tests (tier1)`: run
+  > 50140001051 on `74a2a7e` 1,406 s (2,556 passed in 1,404.01 s), run 50147150031 on `3a7432a` 1,083 s (in
+  > 1,081.34 s), run 50151799294 on `317d71e` 922 s (in 919.53 s); median 1,083 s, 152 s over item 2's 931 s.
+  > `playwright` + `browser` + `install-deps`, summed: 1 + 3 + 15 = 19 s, 0 + 3 + 18 = 21 s and 0 + 4 + 175 = 179 s;
+  > median 21 s, within RUL-8.30-2's 33 s, so `ci.yml` keeps the cache unchanged. The third run's `install-deps`
+  > fetched 22.7 MB of system packages at 139 kB/s from the runner's mirror, a fetch a miss's
+  > `install --with-deps` also makes. `tests (tier2)`: 245, 241 and 227 s.
 - [ ] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
 - [ ] 16. Compaction checkpoint. **Executor:** main
 - [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
