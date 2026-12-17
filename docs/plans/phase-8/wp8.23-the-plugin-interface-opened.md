@@ -287,7 +287,7 @@ and a tool of the five fields; `frame.states.json` gains
   > `LineView.job`). A reset read once in five runs found its model's file empty: `ProjectFolder.write_item` now
   > replaces the file whole.**
 - [x] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. The measures (D11): a `RUN`, K4's walk, a miss fixed or put to the author (RUL-P7.1-8); done when
+- [x] 12. The measures (D11): a `RUN`, K4's walk, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.23.json` holds them and the land's push gate passes. **Executor:** main
   > **Outcome — K1 to K4, K11 and P1 met ([the measures](../../design/audit/wp8.23.json), [the
   > walk](../../design/audit/wp8.23-criteria.md)): the `RUN`'s one miss, Meso's edit name under the footer, and the
