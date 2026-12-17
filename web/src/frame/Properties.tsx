@@ -212,12 +212,17 @@ function ToolSection({ tool, titled }: { tool: Tool; titled: boolean }) {
 
 /**
  * The pane keeps the footer's height as its scroll padding, so that a field reached by Tab scrolls clear of the footer
- * rather than under it (WCAG 2.2's 2.4.11).
+ * rather than under it (WCAG 2.2's 2.4.11). A footer that grows under the focused field, as an edit's note does once
+ * *Edit* has given the focus to the edit's name, scrolls that field clear again.
  */
 function footerKept(footer: HTMLDivElement | null): (() => void) | undefined {
   const pane = footer?.parentElement;
   if (!footer || !pane) return undefined;
-  const kept = new ResizeObserver(() => pane.style.setProperty("--footer-height", `${footer.offsetHeight}px`));
+  const kept = new ResizeObserver(() => {
+    pane.style.setProperty("--footer-height", `${footer.offsetHeight}px`);
+    const active = document.activeElement;
+    if (pane.contains(active) && !footer.contains(active)) inView(active);
+  });
   kept.observe(footer);
   return () => {
     kept.disconnect();
