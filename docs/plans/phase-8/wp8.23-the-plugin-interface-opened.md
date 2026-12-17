@@ -256,9 +256,11 @@ and a tool of the five fields; `frame.states.json` gains
 - [x] 1. The library's plugin kinds (D2; item 1's files), §5.3.5's project NOTE and §5.5 amended; done when
   `tests/tier1/test_plugin_items.py` (VER-113 (a) to (e)), `tests/tier1/test_gui_history.py` and
   `tests/tier1/test_project.py` pass. **Executor:** main
-- [ ] 2. The listing, the frame and settings (D1, D2, D6; item 2's files); done when
+- [x] 2. The listing, the frame and settings (D1, D2, D6; item 2's files); done when
   `tests/tier1/test_gui_plugin_side.py`'s VER-113 (f) and (j), `test_gui_frame_side.py`, `test_gui_settings.py` and
   `test_gui_workbench.py` pass. **Executor:** main
+  > **Outcome — the frame's four writes and `hold_plugins` came in item 1, for VER-113 (d); `Context.host` and
+  > `setting` came here, for (j), item 5 adding `queue` and `send`.**
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The page's registry (D1, D2, D6), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
