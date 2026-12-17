@@ -66,6 +66,18 @@ let events: EventSource | null = null;
 let heard = 0;
 /** Whether the stream failed and has not opened since. */
 let lost = false;
+/** The requests in flight through this client, which the tests' hook reads (RUL-8.30-1). */
+let inFlight = 0;
+
+/** Run one request, counted in flight until it settles. */
+async function counted<T>(request: () => Promise<T>): Promise<T> {
+  inFlight += 1;
+  try {
+    return await request();
+  } finally {
+    inFlight -= 1;
+  }
+}
 
 /** How long a stream the browser closed waits before it is opened again, in milliseconds. */
 const REOPEN_MS = 1000;
@@ -132,20 +144,24 @@ function listen(): void {
 }
 
 export const server = {
-  async listing(): Promise<Listing> {
-    return (await (await answer(await fetch(address("api/plugins")))).json()) as Listing;
+  listing(): Promise<Listing> {
+    return counted(async () => (await (await answer(await fetch(address("api/plugins")))).json()) as Listing);
   },
 
-  async read<T>(owner: string, name: string, parameters?: Parameters): Promise<T> {
-    const response = await answer(await fetch(route("read", owner, name, parameters)));
-    return ((await response.json()) as { value: T }).value;
+  read<T>(owner: string, name: string, parameters?: Parameters): Promise<T> {
+    return counted(async () => {
+      const response = await answer(await fetch(route("read", owner, name, parameters)));
+      return ((await response.json()) as { value: T }).value;
+    });
   },
 
-  async arrays(owner: string, name: string, parameters?: Parameters): Promise<Arrays> {
-    const response = await answer(await fetch(route("read", owner, name, parameters)));
-    const type = response.headers.get("content-type") ?? "";
-    if (!type.startsWith(ARRAYS_MEDIA_TYPE)) throw new Error(`the read ${name} returned ${type}, not arrays`);
-    return decodeArrays(await response.arrayBuffer());
+  arrays(owner: string, name: string, parameters?: Parameters): Promise<Arrays> {
+    return counted(async () => {
+      const response = await answer(await fetch(route("read", owner, name, parameters)));
+      const type = response.headers.get("content-type") ?? "";
+      if (!type.startsWith(ARRAYS_MEDIA_TYPE)) throw new Error(`the read ${name} returned ${type}, not arrays`);
+      return decodeArrays(await response.arrayBuffer());
+    });
   },
 
   async write<T>(owner: string, name: string, values: Record<string, unknown> = {}): Promise<T> {
@@ -153,20 +169,18 @@ export const server = {
   },
 
   /** Call a write, and answer its value with the topics it changed, whose events follow. */
-  async send<T>(
-    owner: string,
-    name: string,
-    values: Record<string, unknown> = {},
-  ): Promise<{ value: T; topics: string[] }> {
-    const response = await answer(
-      await fetch(route("write", owner, name), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      }),
-    );
-    const body = (await response.json()) as { value: T; topics?: unknown };
-    return { value: body.value, topics: Array.isArray(body.topics) ? body.topics.map(String) : [] };
+  send<T>(owner: string, name: string, values: Record<string, unknown> = {}): Promise<{ value: T; topics: string[] }> {
+    return counted(async () => {
+      const response = await answer(
+        await fetch(route("write", owner, name), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(values),
+        }),
+      );
+      const body = (await response.json()) as { value: T; topics?: unknown };
+      return { value: body.value, topics: Array.isArray(body.topics) ? body.topics.map(String) : [] };
+    });
   },
 
   /**
@@ -184,7 +198,8 @@ export const server = {
     const body = new FormData();
     body.append("values", JSON.stringify(values));
     for (const [part, file] of Object.entries(files)) body.append(part, file, file.name);
-    return new Promise((resolve, reject) => {
+    inFlight += 1;
+    return new Promise<{ value: T; topics: string[] }>((resolve, reject) => {
       const request = new XMLHttpRequest();
       const aborted = (): void => reject(new DOMException("The upload was cancelled.", "AbortError"));
       if (sending.signal?.aborted) {
@@ -213,6 +228,8 @@ export const server = {
       };
       sending.signal?.addEventListener("abort", () => request.abort(), { once: true });
       request.send(body);
+    }).finally(() => {
+      inFlight -= 1;
     });
   },
 
@@ -247,5 +264,10 @@ export const server = {
   heard(): number {
     listen();
     return heard;
+  },
+
+  /** How many requests through this client have not settled. */
+  pending(): number {
+    return inFlight;
   },
 };
