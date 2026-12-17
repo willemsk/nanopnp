@@ -1,27 +1,27 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16 and 17 December; WP8.01 to WP8.13 and
-WP8.20 to WP8.22 delivered, WP8.23 delivered on its branch on 17 December; WP8.30 added after it on 17 December;
-WP8.23's PR awaits its review.**
+WP8.20 to WP8.23 delivered, WP8.23 reviewed on 17 December; WP8.30 added after it on 17 December; WP8.23's PR awaits
+CI and its merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** Plugins written by others can now do what the workbench's own parts do: add a suite to the bar on
-the left with its own icon, their own kind of item kept as files in your project, a tab in the bottom panel, entries
-in the menus and in an item's menu, jobs in the queue you can stop, their own settings and glossary terms, and five
-new kinds of field. A file sent from your computer has no size limit, as you chose. You kept all ten cards of the
-digest as built.
+**What changes.** The plugin interface is open and reviewed: plugins can add their own suites, kinds of item kept as
+project files, bottom tabs, menus, queue jobs, settings and new kinds of field, and a file sent from your computer has
+no size limit. The review found six gaps and fixed five: a plugin with a bad setting is now refused by name instead of
+stopping the workbench, a plugin's error no longer breaks saving, and renaming an item keeps its unsaved values. The
+sixth was not a fault. Nothing remains open for you.
 
-**Cost.** A review of the package, its findings fixed, then CI and the merge; you act once more, at the merge. Then
-the step making the tests faster and steadier is planned.
+**Cost.** CI and the merge: you act once more, at the merge. Then the step making the tests faster and steadier is
+planned.
 
-**What could go wrong.** An older plugin breaks where it used a removed part; the changelog gives each fix. With no
-limit, a large file sent by mistake can fill the disk of the workbench's computer. A project opened without its
-plugin keeps that plugin's items on disk but shows none of them.
+**What could go wrong.** An older plugin breaks where it used a removed part; the changelog gives each fix. A large
+file sent by mistake can fill the disk of the workbench's computer. The browser tests were not run after the review's
+last fixes, so CI's run is their first.
 
-**Your call.** Nothing until the merge. *Recommendation:* merge once the review's findings are fixed and CI is green.
+**Your call.** Nothing until the merge. *Recommendation:* merge once CI is green.
 
 ## Position
 
@@ -42,9 +42,10 @@ plugin keeps that plugin's items on disk but shows none of them.
 - **The amendment of 17 December** ([RUL-P8.5-1 to RUL-P8.5-4](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md);
   [its review](../../code_reviews/pr894.md)), merged: WP8.30, the GUI tests made fast and steady, after WP8.23
   (criterion 21).
-- **WP8.23, delivered on its branch:** [the plugin interface opened](wp8.23-the-plugin-interface-opened.md), with
+- **WP8.23, delivered and reviewed, awaiting its merge:** [the plugin interface opened](wp8.23-the-plugin-interface-opened.md), with
   [RUL-8.23-1 to RUL-8.23-3](../../../specification/history/wp8.23-the-plugin-interface-opened.md); all 14 items
   built, the measures in [its audit](../../design/audit/wp8.23.json), round 1's marks in
-  [the record](../../design/reviews/2026-12-17-plugins.md), the ledger's 6-1 to 6-3 fixed.
-- **Next:** WP8.23's review (`/np-ship`), then `/np-plan wp 8.30` after its merge.
+  [the record](../../design/reviews/2026-12-17-plugins.md), the ledger's 6-1 to 6-3 fixed; [its review](../../code_reviews/wp8.23-2.md) fixed five of the hunt's six findings
+  and refuted one, with no item left open.
+- **Next:** CI on WP8.23's PR (`/np-ship`), then `/np-plan wp 8.30` after its merge.
 - **Waiting on the author:** the merge of WP8.23's PR.

@@ -13,7 +13,12 @@ a stream (VER-113 (g), (h)); a file is sent as a multipart part of any size (RUL
 panel's tabs, title-bar and row menus, a bus, `views.retitle` and five fields, the code box plain (RUL-8.23-3), are
 open; `Command.group` leaves. The example and VER-101 (i) to (m) show each (criterion 19); the ledger's 6-1 to 6-3
 are fixed. [The measures](../../design/audit/wp8.23.json) meet K1 to K4, K11 and P1, and round 1's ten cards are kept
-([the record](../../design/reviews/2026-12-17-plugins.md)).
+([the record](../../design/reviews/2026-12-17-plugins.md)). [The review](../../code_reviews/wp8.23-2.md) fixed five
+of the hunt's six findings (a bad setting refused by name, a failing holder or model contained, broken item YAML
+refused, held values moved on rename, Analysis's tab ids) and refuted one (§5.3.5 writes the body once the model
+accepts it); no item is open. The browser files were not run after its fixes. Measured (estimate 12 to 18 agent hours, 3 more touches):
+claude/relaxed-lamport-c4smgk, 1 session, 12 sub-agents, 4.8 agent hours, 9 touches; claude-opus-5-5 0.84 M out, 198 M
+cached, claude-sonnet-5-5 0.00 M out, 0 M cached.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.23 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
