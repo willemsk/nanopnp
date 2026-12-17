@@ -64,6 +64,11 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
         return stop;
       },
       heard: () => server.heard(),
+      stream: (channel, listener) => {
+        const stop = server.stream(channel, listener);
+        keep(stop);
+        return stop;
+      },
     },
     views: {
       register: (kind) => keep(workspace.register(kind, owner)),

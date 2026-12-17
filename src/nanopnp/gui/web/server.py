@@ -181,6 +181,8 @@ def build_app(token: str, bench: Workbench) -> Guard:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # A plugin's job sends its stream from its own thread, through the loop the pages read on.
+        events.bind(asyncio.get_running_loop())
         pumping = asyncio.create_task(pump(opened, events))
         yield
         pumping.cancel()

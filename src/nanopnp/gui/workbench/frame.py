@@ -206,7 +206,8 @@ class EntryView(BaseModel):
         The tool the entry's line opens under its item, ``<plugin>:<noun>``; empty where the line
         selects the item alone.
     steps
-        A running run's rung, of its rungs; None where it reports none, as a build does.
+        A running run's rung, of its rungs, or a plugin's job's steps; None where it reports
+        none, as a build does.
     again
         Whether *Retry* can queue the failed entry's work again.
     """
@@ -421,8 +422,20 @@ def _result_of(entry: Entry, project: Project | None) -> str:
 
 
 def _steps(entry: Entry) -> Steps | None:
-    rung = entry.run.rung if entry.run is not None and entry.status == "running" else None
+    if entry.status != "running":
+        return None
+    if entry.job is not None:
+        said = entry.job.progress
+        return None if said is None else Steps(done=said[0], of=said[1])
+    rung = entry.run.rung if entry.run is not None else None
     return None if rung is None else Steps(done=rung.index + 1, of=rung.total)
+
+
+def _progress(entry: Entry) -> str:
+    # A run says its stage; a plugin's job the line it said last.
+    if entry.run is not None:
+        return entry.run.progress_line()
+    return entry.job.last if entry.job is not None else ""
 
 
 # How long a kept answer of problems or changes serves, in seconds: long enough for the frame's
@@ -628,7 +641,7 @@ class FrameSide:
                 cause=entry.cause,
                 suite=entry.suite,
                 study=entry.study,
-                progress=entry.run.progress_line() if entry.run is not None else "",
+                progress=_progress(entry),
                 time=entry.said,
                 item=entry.item,
                 result=_result_of(entry, self.opened.bench.project),

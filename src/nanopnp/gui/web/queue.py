@@ -13,6 +13,7 @@ from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, InvalidValueError
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.run_model import RunModel
+    from nanopnp.gui.workbench.jobs import Job
 
 __all__ = ["LOCK", "Cause", "Entry", "Line", "Queue", "Status", "cause_of"]
 
@@ -82,6 +83,9 @@ class Entry:
     cleared
         Whether *Clear finished* hid the ended entry from the queue's list; Study's *Runs* still
         lists it.
+    job
+        A plugin's job: the steps and the last line it said, which the queue shows; None for a
+        build or a run.
     """
 
     number: int
@@ -104,6 +108,7 @@ class Entry:
     point: bool = False
     again: Callable[[], None] | None = field(default=None, repr=False)
     cleared: bool = False
+    job: Job | None = field(default=None, repr=False)
 
     def state(self) -> str:
         """Return the entry's state as its glyph and word."""
