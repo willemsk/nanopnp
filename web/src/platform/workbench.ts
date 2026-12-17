@@ -58,6 +58,8 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
       read: (name, parameters) => server.read(owner, name, parameters),
       arrays: (name, parameters) => server.arrays(owner, name, parameters),
       write: (name, values) => server.write(owner, name, values),
+      upload: async (name, values, files, sending) =>
+        (await server.upload<never>(owner, name, values, files, sending)).value,
       on: (topic, listener) => {
         const stop = server.on(topic, listener);
         keep(stop);

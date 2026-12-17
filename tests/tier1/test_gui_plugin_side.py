@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import http.client
 import json
 import os
@@ -21,6 +22,7 @@ from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
 
 PACKAGE = "nanopnp-probe-plugin"
 SOURCE = """
+import hashlib
 import threading
 import time
 from pathlib import Path
@@ -29,6 +31,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.plugins import PluginKind, PluginSetting, PluginSuite, PluginTerm
 
 RELEASE = threading.Event()
+KEPT = []
 
 
 def note(body):
@@ -74,6 +77,19 @@ def send(context, size):
     context.send("probe:big", "x" * int(size))
 
 
+def take(context, file, note=""):
+    KEPT.append(file)
+    digest = hashlib.sha256()
+    source = file.open()
+    for chunk in iter(lambda: source.read(1 << 20), b""):
+        digest.update(chunk)
+    return {"name": file.name, "size": file.size, "sha256": digest.hexdigest(), "note": note}
+
+
+def closed(context):
+    return KEPT[-1].closed
+
+
 def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
@@ -81,8 +97,8 @@ def register(registrar):
         Path(__file__).parent / "probe_front",
         api=0,
         title="Probe",
-        reads={"setting": setting},
-        writes={"queue": queue, "release": release, "send": send},
+        reads={"setting": setting, "closed": closed},
+        writes={"queue": queue, "release": release, "send": send, "take": take},
         suites=[PluginSuite("probe", "Probe", "use", "notes.svg", "probe:note")],
         kinds=[
             PluginKind(
@@ -314,3 +330,43 @@ def test_ver113_h_a_page_with_1000_events_unsent_queues_no_stream_but_a_change()
     found = asyncio.run(heard())
     assert [message.data for message in found[:UNSENT_MOST]] == list(range(UNSENT_MOST))
     assert found[UNSENT_MOST:] == [Message(topics=("frame:queue",))]
+
+
+def _multipart(values: dict[str, object], name: str, data: bytes) -> tuple[bytes, str]:
+    boundary = "nanopnp-probe-boundary"
+    head = (
+        f'--{boundary}\r\nContent-Disposition: form-data; name="values"\r\n\r\n'
+        f"{json.dumps(values)}\r\n--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="file"; filename="{name}"\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n"
+    ).encode()
+    return head + data + f"\r\n--{boundary}--\r\n".encode(), boundary
+
+
+def test_ver113_i_a_70_mb_file_sent_as_a_part_reaches_the_write_whole_and_is_closed_after(
+    served: Served,
+) -> None:
+    # Not a repeated byte: a part cut or doubled at a chunk's edge changes the digest.
+    data = hashlib.shake_256(b"nanopnp").digest(70 * 1024 * 1024)
+    body, boundary = _multipart({"note": "kept"}, "big.bin", data)
+    connection = http.client.HTTPConnection(served.host, served.port, timeout=120)
+    connection.request(
+        "POST",
+        "/api/write/probe/take",
+        body=body,
+        headers={
+            "Cookie": served.cookie,
+            "Content-Type": f"multipart/form-data; boundary={boundary}",
+        },
+    )
+    answer = connection.getresponse()
+    written = json.loads(answer.read())
+    connection.close()
+    assert answer.status == 200, written
+    assert written["value"] == {
+        "name": "big.bin",
+        "size": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "note": "kept",
+    }
+    assert served.read("probe", "closed") is True

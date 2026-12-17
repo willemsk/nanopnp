@@ -2610,6 +2610,14 @@ code {
   gap: 2px;
 }
 
+.np-ProgressLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  min-width: 0;
+}
+
 .np-ProgressTrack {
   display: block;
   height: 4px;

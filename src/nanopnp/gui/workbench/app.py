@@ -15,6 +15,8 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import FormData, UploadFile
+from starlette.exceptions import HTTPException
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
@@ -25,7 +27,14 @@ from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.history import Holder
-from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Host, Text
+from nanopnp.gui.workbench.interface import (
+    ARRAYS_MEDIA_TYPE,
+    Arrays,
+    Context,
+    Host,
+    Text,
+    Upload,
+)
 from nanopnp.gui.workbench.suites import OWN, SIDES
 from nanopnp.io.project import ITEM_KINDS
 
@@ -258,6 +267,42 @@ def _refusal(message: str, status: int) -> JSONResponse:
     return JSONResponse({"refusal": message}, status_code=status)
 
 
+_NOT_VALUES = "A write's body is one JSON object of its values."
+
+UPLOADS_MOST = 16
+"""How many files one write may take."""
+
+
+async def _body(request: Request) -> tuple[dict[str, object], FormData | None] | str:
+    # A write's values: its JSON body, or a multipart body's `values` part with each file part
+    # handed over as an `Upload`, its bytes spooled to disk as they arrive. A refusal in words.
+    form: FormData | None = None
+    if request.headers.get("content-type", "").startswith("multipart/form-data"):
+        try:
+            form = await request.form(max_files=UPLOADS_MOST, max_fields=1)
+        except HTTPException as error:
+            return (
+                f"A write's files could not be read: {error.detail}. A write takes one part "
+                f"named values, its JSON object, and at most {UPLOADS_MOST} files."
+            )
+        text = form.get("values")
+        raw = text if isinstance(text, str) else ""
+    else:
+        raw = (await request.body()).decode("utf-8", errors="replace")
+    try:
+        values = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        values = None
+    if not isinstance(values, dict):
+        if form is not None:
+            await form.close()
+        return _NOT_VALUES
+    for key, part in form.multi_items() if form is not None else ():
+        if isinstance(part, UploadFile):
+            values[key] = Upload(part.filename or key, part.size or 0, part.file)
+    return values, form
+
+
 # A handler whose signature Python cannot read is called as it is.
 def _unbound(handler: Handler, context: Context, parameters: dict[str, object]) -> str | None:
     try:
@@ -362,14 +407,24 @@ def install(
 
     @app.post("/api/write/{plugin}/{name}")
     async def write(plugin: str, name: str, request: Request) -> Response:
-        """Call a plugin's write with the body's values, then send the topics it named."""
-        body = await request.body()
+        """Call a plugin's write with the body's values, then send the topics it named.
+
+        The body is a JSON object of the values, or a multipart body: a ``values`` part, that
+        object, and file parts, each handed to the write under its part's name as an
+        :class:`~nanopnp.gui.workbench.interface.Upload` of any size.
+        """
+        read = await _body(request)
+        if isinstance(read, str):
+            return _refusal(read, 422)
+        values, form = read
         try:
-            values = json.loads(body) if body.strip() else {}
-        except ValueError:
-            return _refusal("A write's body is one JSON object of its values.", 422)
-        if not isinstance(values, dict):
-            return _refusal("A write's body is one JSON object of its values.", 422)
+            return await _write(plugin, name, values)
+        finally:
+            # Each file sent is closed, its spooled copy freed, once the write has returned.
+            if form is not None:
+                await form.close()
+
+    async def _write(plugin: str, name: str, values: dict[str, object]) -> Response:
         host = Host(opened, plugin, events)
         context = Context(opened.project, look=frame.look(opened), host=host)
         # Recorded over the history of the project open when the write arrives.

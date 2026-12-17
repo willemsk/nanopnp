@@ -1574,6 +1574,7 @@ gmsh = [
 gui = [
     { name = "fastapi" },
     { name = "matplotlib" },
+    { name = "python-multipart" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 notebook = [
@@ -1633,6 +1634,7 @@ requires-dist = [
     { name = "pdb2pqr", marker = "extra == 'structure'", specifier = ">=3.8.0" },
     { name = "pint", specifier = ">=0.26.2" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "python-multipart", marker = "extra == 'gui'", specifier = ">=0.0.34" },
     { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "scikit-image", marker = "extra == 'structure'", specifier = ">=0.26.0" },
     { name = "scipy", specifier = ">=1.18.1" },

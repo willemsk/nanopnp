@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import json
 import tempfile
@@ -61,7 +59,7 @@ from nanopnp.gui.workbench.forms import (
     ToolState,
 )
 from nanopnp.gui.workbench.history import Holder
-from nanopnp.gui.workbench.interface import Text
+from nanopnp.gui.workbench.interface import Text, Upload
 from nanopnp.gui.workbench.suites.served import (
     EXPOSE,
     UNLOADED,
@@ -84,7 +82,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["EMPTY_MOLECULE", "FILE_MOST_BYTES", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
+__all__ = ["EMPTY_MOLECULE", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
 
 NAME = "molecular"
 """The plugin Molecular's front end reads and writes through."""
@@ -95,9 +93,6 @@ TOPIC = "molecular:model"
 SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings")
 """The topics on which Molecular's views read their scenes again."""
 
-FILE_MOST_BYTES = 64 * 1024 * 1024
-"""The largest file a write takes from the user's computer."""
-
 SOURCE = "structure.source.path"
 CHAINS = "structure.source.chains"
 SETTING = "settings"
@@ -107,7 +102,6 @@ BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
 CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 """The colour a positive charge takes for each value of the setting."""
 BAR_STOPS = 5
-FAR_FILE = "A file over 64 MB is not sent. Put it on the workbench's computer and browse to it."
 PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no structure to set."
 LINKED_HELD = "A linked variant reads this from its parent. Change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
@@ -441,9 +435,12 @@ class MolecularSide:
         value: object = None,
         reset: bool = False,
         action: str | None = None,
-        file: dict[str, str] | None = None,
+        file: object = None,
     ) -> object:
         """Set ``field``, reset it, take a ``file`` from this computer, or run ``action``.
+
+        ``file`` is the :class:`~nanopnp.gui.workbench.interface.Upload` a multipart write hands
+        over.
 
         Saving a variant answers ``{select: "molecular/<name>"}``, which the host selects.
         """
@@ -633,32 +630,24 @@ class MolecularSide:
         file_changed(context, TOPIC)
         return {"select": f"{NAME}/{name}"}
 
-    def _take(
-        self, context: Context, model: MolecularModel, field: str, file: dict[str, str]
-    ) -> None:
+    def _take(self, context: Context, model: MolecularModel, field: str, file: object) -> None:
         if field != SOURCE:
             raise InvalidValueError(
                 f"Molecular's forms take a file only as {FIELDS[SOURCE].label}."
             )
-        name, data = Path(str(file.get("name", ""))).name, str(file.get("data", ""))
+        if not isinstance(file, Upload):
+            raise InvalidValueError(
+                "A file from this computer is sent as a part of the write, not as a value."
+            )
+        name = file.name
         if not name.lower().endswith(STRUCTURE_SUFFIXES):
             raise InvalidValueError(
                 f"A structure file is {listed(STRUCTURE_SUFFIXES, 'or')}, not {name or 'unnamed'}."
             )
-        # Base64 holds three bytes in four characters.
-        if len(data) * 3 // 4 > FILE_MOST_BYTES:
-            raise InvalidValueError(FAR_FILE)
-        try:
-            raw = base64.b64decode(data, validate=True)
-        except (binascii.Error, ValueError):
-            raise InvalidValueError("The file did not arrive whole: send it again.") from None
-        if len(raw) > FILE_MOST_BYTES:
-            raise InvalidValueError(FAR_FILE)
         # A model that takes no file is refused before the file is copied into the inputs.
         self._unlinked(model, "prepare")
         with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
-            held = Path(folder) / name
-            held.write_bytes(raw)
+            held = file.save(Path(folder) / name)
             copied = model.project.inputs.add(held)
         self._source(context, model, copied)
 

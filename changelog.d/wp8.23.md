@@ -1,0 +1,18 @@
+WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.23-1 to RUL-8.23-3). The
+[plan](../docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md) records the work.
+
+- **Added**: to the plugin interface, still version 0: a plugin's own suites, kinds of item, settings, glossary
+  terms and held values, declared by `Registrar.workbench_plugin`; the suite bar, its chords, *Go*, the project
+  tree's branches and each kind's words are drawn from the listing alone. `WorkbenchApi.settings` reads the
+  settings and hears them change.
+- **Added**: `Context.queue`, which queues a plugin's work as a job in the open project's queue, run in its own
+  thread, cancellable, its steps and lines shown; `Context.send` and the page's `server.stream(channel,
+  listener)`, a plugin's own stream of messages on `<plugin>:<name>`.
+- **Changed**: in `nanopnp gui`, a file sent with *From this computer…* has no size limit: the page sends it as it
+  is, with the share sent and *Cancel*, and the server writes it to disk as it arrives. `python-multipart` joins the
+  `gui` extra.
+- **Changed (break)**: a served tool's write takes a file of the user's computer as a part of a multipart write,
+  handed to it as `interface.Upload` (`name`, `size`, `open()`, `save(path)`), closed once the write returns, in
+  place of `{name, data}` with the bytes in base64. *Migration*: read the file with `file.open()` or keep it with
+  `file.save(path)` during the write. On the page, `Field.send(file, sending)` takes the `File` itself, and
+  `WorkbenchApi.server.upload(name, values, files, sending)` sends files with a plugin's own write.

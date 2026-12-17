@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 import struct
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, BinaryIO, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.gui.web import settings
@@ -21,7 +23,17 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.events import Events
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Host", "Job", "Look", "Text"]
+__all__ = [
+    "ARRAYS_MEDIA_TYPE",
+    "DTYPES",
+    "Arrays",
+    "Context",
+    "Host",
+    "Job",
+    "Look",
+    "Text",
+    "Upload",
+]
 
 ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays"
 """The media type of a read that returns :class:`Arrays`."""
@@ -30,6 +42,54 @@ DTYPES: frozenset[str] = frozenset({"float64", "float32", "int64", "int32", "uin
 """The dtypes an array may have: each has a typed array in the page."""
 
 _ALIGN = 8
+
+
+class Upload:
+    """A file sent from the user's computer as a part of a write, which the write is handed.
+
+    Its bytes are on the workbench's disk once the write is called; the file is closed, and its
+    copy freed, once the write returns, so a write keeps what it needs by :meth:`save`.
+
+    Parameters
+    ----------
+    name
+        The file's name on the user's computer, with no folder.
+    size
+        Its size in bytes.
+    """
+
+    def __init__(self, name: str, size: int, file: BinaryIO) -> None:
+        self.name = Path(name).name
+        self.size = size
+        self._file = file
+
+    @property
+    def closed(self) -> bool:
+        """Whether the file is closed, as it is once the write returns."""
+        return self._file.closed
+
+    def open(self) -> BinaryIO:
+        """Return the file to read, from its start.
+
+        Raises
+        ------
+        InvalidValueError
+            If the write has returned, which closed it.
+        """
+        if self._file.closed:
+            raise InvalidValueError(
+                f"The file {self.name} sent with a write is closed once the write returns. "
+                "Save it during the write."
+            )
+        self._file.seek(0)
+        return self._file
+
+    def save(self, path: Path) -> Path:
+        """Write the file's bytes to ``path``, replacing a file there; return ``path``."""
+        source = self.open()
+        with path.open("wb") as target:
+            shutil.copyfileobj(source, target, 1024 * 1024)
+        return path
 
 
 @dataclass(frozen=True)
