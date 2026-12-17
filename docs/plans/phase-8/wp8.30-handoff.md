@@ -1,34 +1,38 @@
-# WP8.30 hand-off, implement items 14 to 16
+# WP8.30 hand-off, implement items 17 to 19
 
-- **Step:** Implement. Items 14 and 15 are built and ticked, and item 16, the compaction checkpoint, is ticked. Item 17
+- **Step:** Implement. Items 17 and 18 are built and ticked, and item 19, the compaction checkpoint, is ticked. Item 20
   comes next.
 - **Done:**
-  - `d40c1ea docs: WP8.30's item 14 counts three runs of the same code (RUL-8.30-9)`
-  - `2e330fd docs: the browser cache's verdict, kept (WP8.30 item 14)`, `b395951 docs: tick WP8.30 item 14`
-  - `c2f8993 test: the browser tests on pytest-playwright's fixtures (WP8.30 item 15)`
-  - `ef53217 docs: item 15's Outcome (WP8.30 item 15)`, `c9eac19 docs: tick WP8.30 item 15`
-  - `2e5fed3 docs: tick WP8.30 item 16`
+  - `63f227a test: the browser suite in tests/gui/, its own CI legs, absolute imports (WP8.30 item 17)`,
+    `e26064d docs: tick WP8.30 item 17`
+  - `695b3da test: Tiers 1 and 2 in their subpackages' folders; VER-79 (d) (WP8.30 item 18)`,
+    `d2e515c docs: tick WP8.30 item 18`
+  - `120af93 docs: tick WP8.30 item 19`
 - **Measured:**
-  - Run 50151799294 (`317d71e`): `tests (tier1)` took 922 s (2,556 passed in 919.53 s). The cache steps summed
-    0 + 4 + 175 = 179 s, because `install-deps` fetched 22.7 MB at 139 kB/s. The cache median over the three runs
-    is 21 s, and the converted suite's `tests (tier1)` median is 1,083 s. Both are in item 14's Outcome.
-  - Item 15's file timings, collection counts and planted failure are in its Outcome.
+  - CI run 50161190887 on `80faebc`, item 15's first run: green. `tests (tier1)` took 1,180 s (2,556 passed in
+    1,177.28 s), `install-deps` 25 s on a cache hit, and the upload step was skipped because nothing failed.
+  - Items 17 and 18: the timings, the collection counts and the push gate's selection are in their Outcomes.
 - **Decided:**
-  - The author answered "Count the three (Recommended)", recorded as RUL-8.30-9, with its holds line `spent`. D1,
-    D10, the measures' method, item 14 and the In brief now say so. RUL-8.30-2's holds line still reads "open:
-    WP8.30's items 12 and 14". Item 21 sets it to the cache kept in `ci.yml`.
-  - `.github/workflows/ci.yml` keeps the cache unchanged. The `tests` step passes `$BROWSER_FLAGS` unquoted
-    (tier1 only). It is followed by `actions/upload-artifact@v7` with `if: failure()`. Item 17 moves both onto the
-    `gui-*` legs.
-  - A test never closes a page the plugin gave it. Where a test closes a context early, it calls `context.close()`
-    on a context from `context` or `new_context`, and the plugin's wrapper keeps the trace and screenshot.
-  - Local browser runs need
-    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-    Add `-W ignore::pytest.PytestRemovedIn10Warning` to quiet the plugin's `base_url` warning.
+  - `ci.yml`'s `tests` job now has four legs: `tier1`, `tier2`, `gui-suites` and `gui-frame`. They have not run
+    yet. The first CI run on the landed head is the first run of the four legs. Read that run before relying on
+    them, and before starting item 20.
+  - The browser suite marks `gui`, and `-m ci` now selects Tier 2's 18 tests alone. Tier 1's `conftest.py` raises
+    `UsageError` for a test that takes a browser.
+  - `test_ver101_k_…` read the job's counts in three reads while the job still counted, which once failed locally.
+    It now reads them in one `evaluate`, with its assertions unchanged.
+  - The `citation=` and `model_file=` strings inside tests keep their old paths, because they are fixture data that
+    may enter a hash. The five dated Markdown links into moved files are listed in `.claude/scripts/links.py`'s
+    `KNOWN`.
+  - REV-8.30-2 (open, low) holds the missing check-wording test. REV-8.30-1 stays reserved for item 20's macOS
+    check.
+  - Item 21's `knowledge/log.d/` entry should also name the reworded claim in
+    `knowledge/07-software-stack/the-continuum-suite-in-the-rebuilt-workbench.md`.
+  - Paths: the fast static checks are now `tests/tier1/validation/test_error_base.py`,
+    `tests/tier1/architecture/test_layering.py` and `tests/tier1/api/test_public_api.py`, as `wp.md` says.
 - **Open:** None.
 - **Next:**
-  1. Read the plan's *Item 17, the suite*, then capture the starting collection:
-     `uv run pytest --collect-only -q --nightly --slow -m "" > <git common dir>/wp8.30-collect-before-17.txt`
-  2. `git mv` the 17 browser files and the ten `gui_*.py` helpers into `tests/gui/{frame,states,suites,views}/` and
-     `tests/gui/`. Move the browser fixtures (`browser_type_launch_args`, `browser`, `browser_context_args`,
-     `servers`) from `tests/tier1/conftest.py` into `tests/gui/conftest.py`.
+  1. Read the PR's first CI run on the landed head
+     (`gh run list --branch claude/gifted-babbage-hixegd --limit 3`). Confirm that the four `tests (…)` legs
+     passed. If a leg failed, fix it before continuing.
+  2. Item 20: run `gh workflow run ci.yml --ref claude/gifted-babbage-hixegd`, then read its legs with
+     `gh run view <id> --json jobs`, as the plan's *Item 20* says. Waiting on that run is a `WAIT` hand-back.
