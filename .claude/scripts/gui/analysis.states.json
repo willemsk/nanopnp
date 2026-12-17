@@ -166,7 +166,7 @@
         "@probe",
         "@map",
         "@bottom",
-        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-probes\"]",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:probes\"]",
         {
           "wait": 1500
         }
@@ -178,7 +178,7 @@
       "steps": [
         "@show",
         "@bottom",
-        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-quantities\"]",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:quantities\"]",
         {
           "wait": 1500
         }
@@ -190,7 +190,7 @@
       "steps": [
         "@show",
         "@bottom",
-        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-cut-values\"]",
+        "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:cut-values\"]",
         {
           "wait": 1500
         }
@@ -541,8 +541,8 @@
       "probe-place": "(s, b) => { const m = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]; const n = (x) => m(x)?.probes?.length ?? 0; return (m(s)?.readout ?? '').startsWith('Probe placed at') && n(s) > n(b); }",
       "probe-undo": "(s, b) => { const n = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]?.probes?.length ?? 0; return n(s) === n(b) - 1; }",
       "probe-redo": "(s, b) => { const n = (x) => Object.entries(x.probes).find(([id]) => id.includes(V.map))?.[1]?.probes?.length ?? 0; return n(s) === n(b) + 1; }",
-      "bottom-probes": "(s) => s.workspace.frame.bottom_folded === false && s.workspace.frame.bottom_tab === 'probes'",
-      "bottom-cuts": "(s) => s.workspace.frame.bottom_tab === 'cut-values'",
+      "bottom-probes": "(s) => s.workspace.frame.bottom_folded === false && s.workspace.frame.bottom_tab === 'analysis:probes'",
+      "bottom-cuts": "(s) => s.workspace.frame.bottom_tab === 'analysis:cut-values'",
       "turn-3d": "(s) => (s.selection ?? '').includes('-3d-') && Object.entries(s.probes).some(([id, q]) => id.startsWith(V.revolved) && (q.frames ?? 0) > 0)",
       "turn": "(s, b) => { const f = (x) => x.probes[x.activeView]?.frames ?? 0; return (s.activeView ?? '').startsWith(V.revolved) && f(s) > f(b); }",
       "tiles": "(s) => s.boxes.length === 4 && s.dialog === null",
@@ -583,9 +583,9 @@
         }
       ],
       "tabs": {
-        "probes": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-probes\"]",
-        "quantities": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-quantities\"]",
-        "cut-values": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-cut-values\"]"
+        "probes": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:probes\"]",
+        "quantities": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:quantities\"]",
+        "cut-values": "[data-region=\"bottom\"] [role=\"tab\"][id$=\"-tab-analysis:cut-values\"]"
       }
     },
     "revolved": {

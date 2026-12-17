@@ -41,6 +41,9 @@ _HANDLER_NAME = re.compile(r"[a-z][a-z0-9_-]*")
 
 _NOUN = re.compile(r"[a-z][a-z0-9-]*")
 
+# The longest text a text setting holds, as Settings checks it.
+_TEXT_MOST = 4096
+
 
 @dataclass(frozen=True)
 class PluginSuite:
@@ -84,7 +87,8 @@ class PluginKind:
     managed
         Whether an item's menu offers *Clone*, *Rename* and *Delete*.
     model
-        Check an item's body, returning it or raising; None checks nothing.
+        Check an item's body, raising where it refuses it; what it returns is not kept, and the
+        body is written as given. None checks nothing.
     template
         The body a new item is made of; its ``name`` is the item's.
     """
@@ -266,6 +270,48 @@ class WorkbenchPlugin:
                     f"The workbench plugin {self.name!r} names a {what} {named!r}, which is not "
                     "lower-case letters, digits and hyphens, starting with a letter."
                 )
+        for what, names in (
+            ("suite", [suite.id for suite in self.suites]),
+            ("kind", [kind.kind for kind in self.kinds]),
+            ("setting", [setting.name for setting in self.settings]),
+            ("holder", [holder.name for holder in self.holders]),
+        ):
+            if twice := sorted({each for each in names if names.count(each) > 1}):
+                raise InvalidValueError(
+                    f"The workbench plugin {self.name!r} adds the {what} {' and '.join(twice)} "
+                    "twice. Give each its own name."
+                )
+        for setting in self.settings:
+            if (refused := _setting_refused(setting)) is not None:
+                raise InvalidValueError(
+                    f"The workbench plugin {self.name!r} declares the setting {setting.name}: "
+                    f"{refused}"
+                )
+
+
+def _setting_refused(setting: PluginSetting) -> str | None:
+    # Checked at the door, so that a plugin's setting the workbench cannot list refuses its
+    # extension by name rather than stopping the workbench as it starts.
+    default, low, high = setting.default, setting.minimum, setting.maximum
+    if setting.kind == "boolean":
+        return None if isinstance(default, bool) else "its default is true or false."
+    if setting.kind == "number":
+        if isinstance(default, bool) or not isinstance(default, int | float):
+            return "its default is a number."
+        if low is not None and high is not None and low > high:
+            return f"its minimum {low} is above its maximum {high}."
+        if (low is not None and default < low) or (high is not None and default > high):
+            return f"its default {default} is outside its minimum and maximum."
+        return None
+    if setting.kind == "text":
+        if isinstance(default, str) and len(default) <= _TEXT_MOST:
+            return None
+        return f"its default is a text of at most {_TEXT_MOST:,} characters."
+    if not setting.choices:
+        return "a choice offers at least one value."
+    if default not in setting.choices:
+        return f"its default {default} is none of its choices: {', '.join(setting.choices)}."
+    return None
 
 
 def _owned(identifier: str, prefix: str) -> bool:
