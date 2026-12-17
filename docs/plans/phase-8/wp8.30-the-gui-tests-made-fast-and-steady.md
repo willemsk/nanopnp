@@ -300,7 +300,7 @@ item 2's Playwright step median; otherwise its steps are removed.
   > (`test_ver112_d_…`'s `RunData.mesh()`); the build now stands where it is made, and the gallery reads fields
   > through `project.results.fields`, the open project's store first. A style change's wait is
   > `gui_views.stands`, moved there from `test_gui_analysis.py`'s `_stands`.
-- [ ] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
+- [x] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
 
   > **Outcome — the six files pass in 19 s with four workers.** 46 passed in 19 s with `-n 4 --dist load`. Each
   > poll is `gui_server.until`: the detach test's children ending, the reloading server's health, a spawned run's
