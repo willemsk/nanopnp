@@ -116,8 +116,12 @@ const itemName = (reference: string): { name: string; kind: string } => {
   return { name: name ?? kind, kind: suitebox.kind(kind)?.one ?? kind };
 };
 
-/** A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. */
-export function plainEntry(label: string): string {
+/**
+ * A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. A
+ * plugin's job keeps the label its plugin wrote, which may end in `to 500` as a build's does.
+ */
+export function plainEntry({ label, job }: { label: string; job?: boolean }): string {
+  if (job) return label;
   const build = /^(.+) to (\w+)$/.exec(label);
   if (build) return `Build ${build[1]}, up to the ${build[2]} stage`;
   const placed = /^(.+) run (\d+)$/.exec(label);
@@ -149,7 +153,7 @@ function StateMark({ status, count }: { status: string; count?: number }) {
 /** How far a running entry is: a run's rung of its rungs, else a bar that moves while it runs, as a build's. */
 function Progress({ entry }: { entry: Entry }) {
   const steps = entry.steps ?? null;
-  const name = plainEntry(entry.label);
+  const name = plainEntry(entry);
   return (
     <ProgressBar
       className="np-Progress"
@@ -262,12 +266,12 @@ function Queue() {
                             .catch(() => openField(entry.item))
                         : openField(entry.item)
                     }
-                    aria-label={`${plainEntry(entry.label)}: go to ${itemName(entry.item).name}`}
+                    aria-label={`${plainEntry(entry)}: go to ${itemName(entry.item).name}`}
                   >
-                    {plainEntry(entry.label)}
+                    {plainEntry(entry)}
                   </Button>
                 ) : (
-                  plainEntry(entry.label)
+                  plainEntry(entry)
                 )}
                 {entry.progress && <span className="np-Muted"> — {entry.progress}</span>}
                 {entry.status === "running" && <Progress entry={entry} />}
@@ -277,7 +281,7 @@ function Queue() {
                 {(entry.status === "waiting" || entry.status === "running") && (
                   <IconButton
                     icon={entry.status === "waiting" ? "remove" : "stop"}
-                    name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry.label)}`}
+                    name={`${entry.status === "waiting" ? "Drop" : "Stop"} ${plainEntry(entry)}`}
                     onPress={() => quietly(store.write("drop", { entry: entry.number }))}
                   />
                 )}
@@ -285,7 +289,7 @@ function Queue() {
                   <Button
                     className="np-Button np-Quiet"
                     data-result={entry.number}
-                    aria-label={`Show the result of ${plainEntry(entry.label)} in Analysis`}
+                    aria-label={`Show the result of ${plainEntry(entry)} in Analysis`}
                     onPress={() => showResult(entry.result)}
                   >
                     Result
@@ -295,7 +299,7 @@ function Queue() {
                   <Button
                     className="np-Button np-Quiet"
                     data-retry={entry.number}
-                    aria-label={`Retry ${plainEntry(entry.label)}`}
+                    aria-label={`Retry ${plainEntry(entry)}`}
                     onPress={() => quietly(store.write("retry", { entry: entry.number }))}
                   >
                     Retry
@@ -311,20 +315,20 @@ function Queue() {
 }
 
 /** A log line in the queue's words: `Queued: Build charged-tube, up to the charge stage`, `Done: …`. */
-const plainLine = (text: string): string => {
+const plainLine = ({ text, job }: Line): string => {
   const said = /^(queued|running|done|failed|cancelled) (.+)$/.exec(text);
-  return said ? `${said[1].charAt(0).toUpperCase()}${said[1].slice(1)}: ${plainEntry(said[2])}` : text;
+  return said ? `${said[1].charAt(0).toUpperCase()}${said[1].slice(1)}: ${plainEntry({ label: said[2], job })}` : text;
 };
 
 /** An entry as the log's filter and the queue name it: its number, then its label in plain words. */
-const entryName = (entry: Entry): string => `${entry.number}. ${plainEntry(entry.label)}`;
+const entryName = (entry: Entry): string => `${entry.number}. ${plainEntry(entry)}`;
 
 /** A log's line or a notice of this tab, as the log shows and copies it. */
 type Said = Line | Notice;
 
 /** A line's words after its time: its entry's number, then what it says in the queue's words. */
 const saidText = (line: Said): string =>
-  "owner" in line ? line.text : `${line.entry !== null ? `${line.entry}. ` : ""}${plainLine(line.text)}`;
+  "owner" in line ? line.text : `${line.entry !== null ? `${line.entry}. ` : ""}${plainLine(line)}`;
 
 /** A row of the log as words: its time, then what it says. */
 const saidLine = (line: Said): string => `${time(line.time)} ${saidText(line)}`;

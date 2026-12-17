@@ -26,3 +26,9 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
 - **Added**: five kinds of form field, in `Field.kind` and `forms.FormField.kind`: `slider` and `range` (`[low,
   high]`) between `min` and `max`, `multi` (a list of its choices' values), `code` (a fixed-width box of `lines`
   rows) and `colour` (`#rrggbb`); a field's value may be a list of numbers or of texts.
+- **Added**: the example plugin (`examples/plugin/`) shows each opening: its suite *Example* with its own icon, a
+  kind of item *Notes* kept as project files, a tool of the five new fields, a counting job with its stream and its
+  tab *Counts*, a setting *Count to* and a glossary term.
+- **Fixed**: in `nanopnp gui`, the queue and the log show a plugin's job under the label its plugin wrote, where a
+  label ending in `to <word>` read as a build's stage; and a model's file is replaced whole, so that a page or a
+  tool reading it while it is written never finds it empty.

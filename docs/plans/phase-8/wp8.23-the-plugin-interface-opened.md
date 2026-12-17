@@ -282,6 +282,10 @@ and a tool of the five fields; `frame.states.json` gains
   > colour's box takes hex digits alone, so a text such as `#12` is what its refusal says.**
 - [ ] 10. The example and VER-101 (i) to (m), amended (D10, D11); done when, `ci`, `test_gui_plugins.py` passes.
   **Executor:** main
+  > **Outcome — (l)'s *Cancel* is the queue's *Stop*, which a running entry offers. The example's label, *Count
+  > first to 500*, read as a build's stage: the queue and the log now show a job's label as written (`EntryView.job`,
+  > `LineView.job`). A reset read once in five runs found its model's file empty: `ProjectFolder.write_item` now
+  > replaces the file whole.**
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. The measures (D11): a `RUN`, K4's walk, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.23.json` holds them and the land's push gate passes. **Executor:** main

@@ -4,17 +4,23 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
+import time
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 import pytest
+import yaml
 from gui_server import CLI, _launch, _start, _stop, require_front_end
 
 from nanopnp.gui.workbench.app import STATIC
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 # Every test here reads a workbench a browser drove: CI's legs run them, the push gate does not.
 pytestmark = pytest.mark.ci
@@ -264,3 +270,261 @@ def test_ver101_g_a_plugin_whose_module_is_missing_is_refused_by_name(loaded: Lo
 def test_ver101_h_the_examples_interface_file_is_the_workbenchs(loaded: Loaded) -> None:
     copy = EXAMPLE / "src" / "workbench-api.d.ts"
     assert copy.read_bytes() == INTERFACE_FILE.read_bytes()
+
+
+# The example on a project, `charged-tube`: its suite, its kind, its tab, its job and its fields.
+NOTE = "example:note/first"
+COUNT_TO = 500
+FIELD = "[data-region=properties] [data-field='example.{}']"
+COUNTS = "[data-region='bottom'] [data-bottom-tab='example:counts'] output[data-counted]"
+BOTTOM_TABS = "[data-region='bottom'] [role='tab']"
+SUITES = (
+    "() => [...document.querySelectorAll('[data-region=suites] [data-suite]')]"
+    ".map((e) => e.dataset.suite)"
+)
+OWN_SUITES = ["molecular", "meso", "continuum", "physics", "study", "analysis"]
+ICON = """() => {
+  const icon = document.querySelector('[data-region=suites] [data-suite=example] [data-icon]');
+  return icon && {
+    name: icon.dataset.icon,
+    paths: [...icon.querySelectorAll('svg path')].map((path) => path.getAttribute('d')),
+  };
+}"""
+FILE_WAIT_S = 10.0
+
+
+@dataclass(frozen=True)
+class Noted:
+    suites: list[str]
+    label: str | None
+    tooltip: str
+    icon: dict[str, Any]
+    selected: str
+    made: dict[str, Any] | None
+    written: list[dict[str, Any]]
+    tabs: dict[str, list[str]]
+    counted: dict[str, str]
+    running: dict[str, str]
+    stopped: dict[str, str]
+    entry: dict[str, Any]
+
+
+def _execute(page: Page, command: str, args: dict[str, Any] | None = None) -> None:
+    page.evaluate("([id, args]) => window.__nanopnp.execute(id, args)", [command, args or {}])
+
+
+def _note_file(root: Path) -> dict[str, Any] | None:
+    path = root / "plugins" / "example" / "note" / "first.yaml"
+    if not path.is_file():
+        return None
+    found: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return found
+
+
+# The note's file once its key holds the value a field sent, or as it is after FILE_WAIT_S.
+def _written(root: Path, key: str, value: object) -> dict[str, Any]:
+    deadline = time.monotonic() + FILE_WAIT_S
+    found = _note_file(root)
+    while (found is None or found.get(key) != value) and time.monotonic() < deadline:
+        time.sleep(0.05)
+        found = _note_file(root)
+    return dict(found or {})
+
+
+def _tabs(page: Page) -> list[str]:
+    return [name.strip() for name in page.locator(BOTTOM_TABS).all_inner_texts()]
+
+
+def _entry(page: Page, label: str) -> dict[str, str]:
+    row = page.locator("[data-region='bottom'] [data-entry]", has_text=label)
+    return {
+        "status": row.locator(".np-State").get_attribute("data-status") or "",
+        "text": row.inner_text(),
+    }
+
+
+@pytest.fixture(scope="module")
+def noted(tmp_path_factory: pytest.TempPathFactory) -> Noted:
+    require_front_end()
+    wheel = _example_wheel()
+    site = tmp_path_factory.mktemp("noted-site")
+    with zipfile.ZipFile(wheel) as archive:
+        archive.extractall(site)
+    config = tmp_path_factory.mktemp("noted-config")
+    # A count long enough to be stopped while it runs, read from the user's settings.
+    (config / "workbench.yaml").write_text(f"example.count-to: {COUNT_TO}\n", encoding="utf-8")
+    paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("PYTHONPATH", os.pathsep.join(paths))
+        process, found = _start("--state", "charged-tube", entry=CLI, config=config)
+    handle, browser = _launch()
+    try:
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(found.group(1))
+        page.wait_for_function(READY, timeout=READY_WAIT_MS)
+        error = page.evaluate("() => window.__nanopnp.error")
+        if error is not None:
+            pytest.fail(f"the workbench failed to start: {error}")
+        page.wait_for_selector(
+            "[data-region=suites] [data-suite=example] [data-icon] svg", timeout=READY_WAIT_MS
+        )
+        suites = page.evaluate(SUITES)
+        button = page.locator("[data-region=suites] [data-suite=example]")
+        label = button.get_attribute("aria-label")
+        icon = page.evaluate(ICON)
+        # A suite's tooltip shows as its button takes the focus from the keyboard.
+        page.keyboard.press("Shift")
+        button.focus()
+        tooltip = page.locator("[role=tooltip]").inner_text(timeout=READY_WAIT_MS)
+        button.click()
+
+        page.get_by_role("button", name="New note", exact=True).click()
+        dialog = page.locator("[role=dialog]")
+        dialog.get_by_role("textbox", name="Name").fill("first")
+        dialog.get_by_role("button", name="Create", exact=True).click()
+        page.wait_for_function(
+            f"() => window.__nanopnp.state().selection === '{NOTE}'", timeout=READY_WAIT_MS
+        )
+        selected = page.evaluate("() => window.__nanopnp.state().selection")
+        root = Path(
+            page.evaluate(
+                "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+            )
+        )
+        made = _note_file(root)
+
+        _execute(page, "app:show-tool", {"item": NOTE, "tool": "example:note"})
+        page.wait_for_selector(FIELD.format("colour"), timeout=READY_WAIT_MS)
+        written = []
+        page.locator(f"{FIELD.format('level')} input[type=range]").focus()
+        page.keyboard.press("ArrowRight")
+        written.append(_written(root, "level", 6))
+        page.locator(f"{FIELD.format('window')} input[type=range]").nth(1).focus()
+        page.keyboard.press("ArrowLeft")
+        written.append(_written(root, "window", [2, 7]))
+        page.locator(FIELD.format("tags")).get_by_text("Pore", exact=True).click()
+        written.append(_written(root, "tags", ["salt", "pore"]))
+        page.locator(f"{FIELD.format('text')} textarea").fill("pore: alpha-hemolysin\nsalt: KCl")
+        page.keyboard.press("Tab")
+        written.append(_written(root, "text", "pore: alpha-hemolysin\nsalt: KCl"))
+        colour = page.locator(f"{FIELD.format('colour')} input")
+        colour.fill("#00AA55")
+        colour.press("Tab")
+        written.append(_written(root, "colour", "#00aa55"))
+
+        _execute(page, "app:show-queue")
+        page.locator("[data-region=properties]").get_by_role("button", name="Count").click()
+        page.locator(BOTTOM_TABS, has_text="Counts").click()
+        page.wait_for_function(
+            f'() => Number(document.querySelector("{COUNTS}")?.dataset.count ?? 0) >= 2',
+            timeout=READY_WAIT_MS,
+        )
+        shown = page.locator(COUNTS)
+        counted = {
+            "count": shown.get_attribute("data-count") or "",
+            "of": shown.get_attribute("data-of") or "",
+            "text": shown.inner_text(),
+        }
+        tabs = {"example": _tabs(page)}
+        _execute(page, "app:suite-study")
+        page.wait_for_function(
+            f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4',
+            timeout=READY_WAIT_MS,
+        )
+        tabs["study"] = _tabs(page)
+
+        _execute(page, "app:show-queue")
+        label_of = f"Count first to {COUNT_TO}"
+        page.wait_for_selector(
+            f"[data-region='bottom'] [data-entry]:has-text('{label_of}')", timeout=READY_WAIT_MS
+        )
+        running = _entry(page, label_of)
+        page.get_by_role("button", name=f"Stop {label_of}", exact=True).click()
+        page.wait_for_selector(
+            f"[data-region='bottom'] [data-entry]:has-text('{label_of}') "
+            ".np-State[data-status=dropped]",
+            timeout=READY_WAIT_MS,
+        )
+        stopped = _entry(page, label_of)
+        entries = page.evaluate(
+            "async () => (await (await fetch('api/read/frame/queue')).json()).value.entries"
+        )
+        entry = next(each for each in entries if each["label"] == label_of)
+        page.close()
+    finally:
+        browser.close()
+        handle.stop()
+        _stop(process)
+    return Noted(
+        suites,
+        label,
+        tooltip,
+        icon,
+        selected,
+        made,
+        written,
+        tabs,
+        counted,
+        running,
+        stopped,
+        entry,
+    )
+
+
+def test_ver101_i_the_examples_suite_follows_the_own_six_named_by_its_tooltip_with_its_icon(
+    noted: Noted,
+) -> None:
+    source = (EXAMPLE / "public" / "example.svg").read_text(encoding="utf-8")
+    assert noted.suites == [*OWN_SUITES, "example"]
+    assert noted.label == "Example"
+    assert noted.tooltip.startswith("Example")
+    assert noted.icon["name"] == "plugins/example/example.svg"
+    assert noted.icon["paths"] == re.findall(r'<path d="([^"]+)"', source)
+
+
+def test_ver101_j_the_branchs_plus_makes_a_note_whose_file_is_in_the_plugins_folder(
+    noted: Noted,
+) -> None:
+    assert noted.selected == NOTE
+    assert noted.made == {
+        "name": "first",
+        "level": 5,
+        "window": [2, 8],
+        "tags": ["salt"],
+        "text": "",
+        "colour": "#2a78d6",
+    }
+
+
+def test_ver101_k_the_examples_tab_is_listed_in_its_suite_and_shows_the_counts_its_job_sends(
+    noted: Noted,
+) -> None:
+    assert noted.tabs["example"] == ["Queue", "Log", "Problems", "Changed values", "Counts"]
+    assert "Counts" not in noted.tabs["study"]
+    assert int(noted.counted["count"]) >= 2
+    assert noted.counted["of"] == str(COUNT_TO)
+    assert noted.counted["text"] == f"{noted.counted['count']} of {COUNT_TO}"
+
+
+def test_ver101_l_count_queues_a_job_the_queue_lists_and_stopping_it_ends_it_dropped(
+    noted: Noted,
+) -> None:
+    assert noted.running["status"] == "running"
+    assert noted.stopped["status"] == "dropped"
+    assert (noted.entry["status"], noted.entry["cause"]) == ("failed", "dropped")
+    assert noted.entry["item"] == NOTE and noted.entry["tool"] == "example:note"
+    # A job's label is the plugin's: never reworded as a build's `<name> to <stage>`.
+    assert f"Count first to {COUNT_TO}" in noted.stopped["text"]
+    assert "Build" not in noted.stopped["text"]
+
+
+def test_ver101_m_each_new_fields_value_is_read_back_from_the_notes_file(noted: Noted) -> None:
+    level, window, tags, text, colour = noted.written
+    assert level["level"] == 6
+    assert window["window"] == [2, 7]
+    assert tags["tags"] == ["salt", "pore"]
+    assert text["text"] == "pore: alpha-hemolysin\nsalt: KCl"
+    assert colour["colour"] == "#00aa55"
+    assert (
+        colour["level"] == 6 and colour["window"] == [2, 7] and colour["tags"] == ["salt", "pore"]
+    )
