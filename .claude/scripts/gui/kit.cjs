@@ -657,10 +657,17 @@ function cutBoxes() {
     const rect = box.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0 || getComputedStyle(box).visibility !== "visible") continue;
     // A box fits its value and is shown whole: no ancestor that clips sideways, a table that scrolls among them,
-    // hides any of it.
+    // hides any of it. Only the chain of containing blocks clips: a fixed box, a popover's, escapes every ancestor,
+    // and an absolute one each static ancestor below its containing block.
     let shown = rect.width;
+    let placed = getComputedStyle(box).position;
     for (let up = box.parentElement; up; up = up.parentElement) {
-      if (getComputedStyle(up).overflowX === "visible") continue;
+      const style = getComputedStyle(up);
+      const holds = style.transform !== "none";
+      if (placed === "fixed" && !holds) continue;
+      if (placed === "absolute" && style.position === "static" && !holds) continue;
+      placed = style.position;
+      if (style.overflowX === "visible") continue;
       const edge = up.getBoundingClientRect();
       shown = Math.min(shown, Math.max(0, Math.min(rect.right, edge.right) - Math.max(rect.left, edge.left)));
     }
