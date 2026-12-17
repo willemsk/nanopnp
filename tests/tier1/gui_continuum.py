@@ -6,13 +6,12 @@ A test file of Continuum imports ``served`` and the helpers from here. Each serv
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-import pytest
+import gui_server
 from gui_physics import FORM_WAIT_MS, served
 from gui_views import execute, read
 
@@ -133,11 +132,7 @@ def write(page: Page, name: str, body: dict[str, Any]) -> int:
 
 def until(test: Callable[[], bool], what: str, timeout_ms: int = BUILD_WAIT_MS) -> None:
     """Wait until ``test`` holds; fail naming ``what`` after ``timeout_ms``."""
-    deadline = time.monotonic() + timeout_ms / 1000
-    while not test():
-        if time.monotonic() > deadline:
-            pytest.fail(f"not within {timeout_ms} ms: {what}")
-        time.sleep(0.1)
+    gui_server.until(test, what, timeout_ms / 1000)
 
 
 def pixel(found: dict[str, Any], r: float, z: float) -> tuple[float, float]:

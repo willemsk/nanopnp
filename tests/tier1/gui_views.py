@@ -1,37 +1,25 @@
 """The shared views' server: the rebuilt workbench in the state ``solved``, with the gallery.
 
-A test file of the shared views imports ``served`` and ``browser`` from here as its fixtures. The
-gallery, ``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build each scene with
+A test file of the shared views imports ``served`` from here as its fixture. The gallery,
+``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build each scene with
 ``nanopnp.gui.workbench.scenes`` over the solved run, and whose commands open each view.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import io
 import math
-import os
-from collections.abc import Iterator
-from contextlib import contextmanager
-from dataclasses import dataclass
-from pathlib import Path
-from types import ModuleType
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
-from gui_server import CLI, _launch, _start, _stop, require_front_end
+from gui_server import GALLERY_SITE, Served, Servers
 from PIL import Image
 
-from nanopnp.gui.workbench.app import STATIC
+from nanopnp.gui.web.states import SOLVED
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page
-
-ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / ".claude" / "scripts" / "gui"
-GALLERY = SCRIPTS / "gallery" / "gallery.py"
 
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
 READY_WAIT_MS = 90_000
@@ -39,76 +27,9 @@ READY_WAIT_MS = 90_000
 CLICK_WAIT_MS = 30_000
 
 
-def script(path: Path, name: str) -> ModuleType:
-    """Return a kept script, loaded from its file as the module ``name``."""
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def gallery() -> ModuleType:
-    """Return the gallery's module, loaded from its file."""
-    return script(GALLERY, "gallery_fixture")
-
-
-def require_views() -> None:
-    """Skip, or fail under ``NANOPNP_REQUIRE_BROWSER=1``, where the plugin views is not built."""
-    require_front_end()
-    if (STATIC / "plugins" / "views" / "plugin.json").is_file():
-        return
-    message = "the plugin views is not built: run `uv run just web`"
-    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
-        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
-    pytest.skip(message)
-
-
-@dataclass(frozen=True)
-class Served:
-    """A running server: its page's address, its origin and its configuration folder."""
-
-    url: str
-    origin: str
-    config: Path
-
-
-@contextmanager
-def serve(
-    tmp_path_factory: pytest.TempPathFactory,
-    state: str = "solved",
-    *,
-    with_gallery: bool = True,
-    project: Path | None = None,
-) -> Iterator[Served]:
-    """Start the workbench in ``state`` or on a ``project`` folder, with the gallery where asked."""
-    require_views()
-    sites = [gallery().install(tmp_path_factory.mktemp("gallery-site"))] if with_gallery else []
-    paths = [*map(str, sites), *filter(None, [os.environ.get("PYTHONPATH")])]
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("PYTHONPATH", os.pathsep.join(paths))
-        config = tmp_path_factory.mktemp(f"config-{state if project is None else project.name}")
-        given = ["--state", state] if project is None else [str(project)]
-        process, found = _start(*given, entry=CLI, config=config)
-    parts = urlsplit(found.group(1))
-    try:
-        yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
-    finally:
-        _stop(process)
-
-
 @pytest.fixture(scope="module")
-def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with serve(tmp_path_factory) as found:
-        yield found
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    handle, chromium = _launch()
-    yield chromium
-    chromium.close()
-    handle.stop()
+def served(servers: Servers) -> Served:
+    return servers.get(SOLVED, GALLERY_SITE)
 
 
 def opened(browser: Browser, served: Served) -> tuple[Page, list[str], list[str]]:

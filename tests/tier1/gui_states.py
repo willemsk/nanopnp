@@ -1,22 +1,21 @@
 """VER-78's walk: a state of the workbench, each suite shown and each tool row of each item chosen.
 
-A test file of the states imports ``SUITES``, ``walk`` and ``browser`` from here, and serves its
-states by ``gui_physics.served``. A test is a state and a suite; its assertion is the list of the
-rows that failed, each with what failed, so one row's failure names it and hides no other.
+A test file of the states imports ``SUITES`` and ``walk`` from here, and serves its states by
+``gui_physics.served``; each walk resets its server first. A test is a state and a suite; its
+assertion is the list of the rows that failed, each with what failed, so one row's failure names it
+and hides no other.
 """
 
 from __future__ import annotations
 
-import time
-from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-import pytest
-from gui_server import _launch
-from gui_views import READY, READY_WAIT_MS, Served, execute
+from gui_server import reset
+from gui_views import READY, READY_WAIT_MS, execute
 
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Browser, Page
 
 SUITES = ("molecular", "meso", "continuum", "physics", "study", "analysis")
@@ -38,14 +37,14 @@ UNDRAWN = (
     ".map((node) => node.dataset.viewId)"
     ".filter((id) => (window.__nanopnp.state().revs[id] ?? 0) < 1)"
 )
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    handle, chromium = _launch()
-    yield chromium
-    chromium.close()
-    handle.stop()
+# Polled every SETTLE_MS: true once every open view is drawn and the list of them is the one the
+# poll before found, kept on the page.
+SETTLED = f"""() => {{
+  const views = JSON.stringify(({VIEW_IDS})());
+  const before = window.__walkedViews;
+  window.__walkedViews = views;
+  return ({UNDRAWN})().length === 0 && views === before;
+}}"""
 
 
 @dataclass
@@ -73,21 +72,18 @@ def _choose(page: Page, row: str, walked: Walked) -> str | None:
     except Exception as error:  # a Playwright timeout or a detached row
         return f"{row}: no form ({type(error).__name__})"
     # A view opens a moment after the form, so the walk waits for the views to stand still, drawn.
-    before: list[str] | None = None
-    deadline = time.monotonic() + STEP_WAIT_MS / 1000
-    while time.monotonic() < deadline:
-        views: list[str] = page.evaluate(VIEW_IDS)
-        undrawn: list[str] = page.evaluate(UNDRAWN)
-        if not undrawn and views == before:
-            walked.views[row] = views
-            return None
-        before = views
-        page.wait_for_timeout(SETTLE_MS)
-    return f"{row}: views not drawn, {', '.join(page.evaluate(UNDRAWN)) or 'none open'}"
+    page.evaluate("() => { window.__walkedViews = undefined; }")
+    try:
+        page.wait_for_function(SETTLED, polling=SETTLE_MS, timeout=STEP_WAIT_MS)
+    except Exception:  # a Playwright timeout
+        return f"{row}: views not drawn, {', '.join(page.evaluate(UNDRAWN)) or 'none open'}"
+    walked.views[row] = page.evaluate(VIEW_IDS)
+    return None
 
 
 def walk(browser: Browser, served: Served, suite: str) -> Walked:
-    """Show ``suite`` in a new page and choose each tool row of each item; return what failed."""
+    """Reset ``served``, show ``suite`` in a new page, choose each tool row; return what failed."""
+    reset(served)
     walked = Walked()
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.on(

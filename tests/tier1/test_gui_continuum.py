@@ -30,7 +30,7 @@ from gui_continuum import (
     write,
 )
 from gui_physics import SELECTED_ROWS, WRITTEN_WAIT_MS
-from gui_views import Served, browser, execute, read
+from gui_views import execute, read
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.continuum import DOMAIN_FIELDS, ContinuumModel
@@ -39,9 +39,8 @@ from nanopnp.mesh.quality import in_band, quality_histogram
 from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
-
-__all__ = ["browser"]
 
 THICKNESS = "geometry.membrane.thickness_nm"
 RESERVOIR = "geometry.reservoir.radius_nm"
@@ -52,21 +51,18 @@ QUALITY_RTOL = 1e-12
 
 
 @pytest.fixture(scope="module")
-def charged_tube(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "charged-tube") as found:
-        yield found
+def charged_tube(servers: Servers) -> Served:
+    return served(servers, "charged-tube", own="continuum")
 
 
 @pytest.fixture(scope="module")
-def uncharged(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "uncharged") as found:
-        yield found
+def uncharged(servers: Servers) -> Served:
+    return served(servers, "uncharged", own="continuum")
 
 
 @pytest.fixture(scope="module")
-def refused(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with served(tmp_path_factory, "refused") as found:
-        yield found
+def refused(servers: Servers) -> Served:
+    return served(servers, "refused", own="continuum")
 
 
 class Shown:

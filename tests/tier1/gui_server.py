@@ -1,32 +1,49 @@
-"""The workbench's server for the browser and server tests: started, read, stopped, and Chromium.
+"""The workbench's servers for the browser and server tests: started, read, reset and stopped.
 
 A test file that starts ``nanopnp gui`` or its server module imports the helpers from here. A
 helper skips, or fails under ``NANOPNP_REQUIRE_BROWSER=1``, where its browser or the built front
-end is missing.
+end is missing. ``tests/tier1/conftest.py`` holds one ``browser`` and one ``servers`` per worker:
+``Servers`` keeps a server per state, fixture plugin and owner, and ``reset`` puts back, at a
+test's entry, what the tests before it changed.
 """
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import http.client
+import importlib.util
+import json
 import os
 import queue
 import re
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import threading
+import time
+from collections.abc import Callable, Coroutine, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, NamedTuple
+from urllib.parse import urlsplit
 
 import pytest
+import yaml
+from filelock import FileLock
+from tests.conftest import shared_directory
 
 from nanopnp.gui.web import server
+from nanopnp.gui.web.settings import SETTINGS_FILENAME
+from nanopnp.gui.web.states import SOLVED, boot
 from nanopnp.gui.workbench.app import STATIC, built
+from nanopnp.io.project import STORE_FOLDER
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Playwright
+    from playwright.sync_api import Browser, Page, Playwright
 
 BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"]
 READY_WAIT_S = 120
@@ -36,12 +53,99 @@ TAIL_CHARACTERS = 4000
 CLI = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 MODULE = ["-m", "nanopnp.gui.web.server"]
 
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = ROOT / ".claude" / "scripts" / "gui"
+GALLERY = SCRIPTS / "gallery" / "gallery.py"
+
+PORE = "pore"
+RESIDUES = (100, 130)
+"""The residues of chains A to L the tests' pore project holds."""
+
+POLL_S = 0.05
+"""How often ``until`` asks again."""
+
+QUIET_WAIT_MS = 30_000
+"""How long ``quiet`` waits for the page's requests and its timed save to end."""
+
+SETTLED_WAIT_S = 60.0
+"""How long ``reset`` waits for the queue's stopped entries to end."""
+
+
+def until(test: Callable[[], object], what: str, timeout_s: float = 30.0) -> None:
+    """Wait until ``test`` answers true; fail naming ``what`` after ``timeout_s`` seconds."""
+    deadline = time.monotonic() + timeout_s
+    while not test():
+        if time.monotonic() > deadline:
+            pytest.fail(f"{what} did not happen within {timeout_s} s")
+        # The poll's interval, in a loop that ends on its condition or its deadline.
+        time.sleep(POLL_S)
+
+
+def quiet(page: Page) -> None:
+    """Wait until the page has no request in flight and no save waiting on its timer."""
+    page.wait_for_function(
+        "() => window.__nanopnp.state().pending === 0", polling=50, timeout=QUIET_WAIT_MS
+    )
+
+
+def run_apart[T](main: Callable[[], Coroutine[Any, Any, T]]) -> T:
+    """Run ``main`` by ``asyncio.run`` in a thread of its own; return its value or raise its error.
+
+    The worker's browser holds this thread's event loop while it runs, so ``asyncio.run`` here
+    would raise.
+    """
+    found: list[T] = []
+    failed: list[BaseException] = []
+
+    def run() -> None:
+        try:
+            found.append(asyncio.run(main()))
+        except BaseException as error:  # handed to the test's thread
+            failed.append(error)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join()
+    if failed:
+        raise failed[0]
+    return found[0]
+
+
+def script(path: Path, name: str) -> ModuleType:
+    """Return a kept script, loaded from its file as the module ``name``."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def gallery() -> ModuleType:
+    """Return the gallery's module, loaded from its file."""
+    return script(GALLERY, "gallery_fixture")
+
+
+def pore() -> ModuleType:
+    """Return the pore's kept script, loaded from its file."""
+    return script(SCRIPTS / "pore.py", "pore_fixture")
+
 
 def require_front_end() -> None:
     """Skip, or fail under ``NANOPNP_REQUIRE_BROWSER=1``, where the front end is not built."""
     if built():
         return
     message = f"the front end is not built ({STATIC / 'index.html'}): run `uv run just web`"
+    if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
+        pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
+    pytest.skip(message)
+
+
+def require_views() -> None:
+    """Skip, or fail under ``NANOPNP_REQUIRE_BROWSER=1``, where the plugin views is not built."""
+    require_front_end()
+    if (STATIC / "plugins" / "views" / "plugin.json").is_file():
+        return
+    message = "the plugin views is not built: run `uv run just web`"
     if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
         pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
     pytest.skip(message)
@@ -145,3 +249,256 @@ def _outside_address() -> str | None:
     finally:
         probe.close()
     return None if address.startswith("127.") else address
+
+
+class Site(NamedTuple):
+    """A fixture plugin's folder: its name, and the function that writes it into a folder."""
+
+    name: str
+    write: Callable[[Path], object]
+
+
+GALLERY_SITE = Site("gallery", lambda folder: gallery().install(folder))
+"""The gallery, ``.claude/scripts/gui/gallery/``, whose reads build each scene over the run."""
+
+
+@dataclass(frozen=True)
+class _Kept:
+    # What a server held at its ready line: each file by its path relative to its folder, with
+    # its bytes and its time, and each folder.
+    files: dict[str, tuple[bytes, int]]
+    folders: frozenset[str]
+
+
+@dataclass(frozen=True)
+class Served:
+    """A running server: its page's address, origin, configuration folder, project and cookie."""
+
+    url: str
+    origin: str
+    config: Path
+    root: Path | None
+    cookie: str
+    project: _Kept | None = field(default=None, compare=False, repr=False)
+    settings: _Kept | None = field(default=None, compare=False, repr=False)
+    theme: object = field(default=None, compare=False, repr=False)
+
+
+def _kept(folder: Path, skip: str | None = None) -> _Kept:
+    files: dict[str, tuple[bytes, int]] = {}
+    folders: set[str] = set()
+    for path in sorted(folder.rglob("*")):
+        relative = path.relative_to(folder)
+        if skip is not None and relative.parts[0] == skip:
+            continue
+        if path.is_dir():
+            folders.add(relative.as_posix())
+        else:
+            files[relative.as_posix()] = (path.read_bytes(), path.stat().st_mtime_ns)
+    return _Kept(files, frozenset(folders))
+
+
+# Puts a folder back as `kept` holds it: each changed or missing file written with its time, each
+# added file deleted, then each added folder that stands empty.
+def _put_back(folder: Path, kept: _Kept, skip: str | None = None) -> None:
+    for path in sorted(folder.rglob("*"), reverse=True):
+        relative = path.relative_to(folder)
+        name = relative.as_posix()
+        if skip is not None and relative.parts[0] == skip:
+            continue
+        if path.is_dir():
+            if name not in kept.folders and not any(path.iterdir()):
+                path.rmdir()
+        elif name not in kept.files:
+            path.unlink()
+    for name in kept.folders:
+        (folder / name).mkdir(parents=True, exist_ok=True)
+    for name, (body, time_ns) in kept.files.items():
+        path = folder / name
+        if path.is_file():
+            found = path.stat()
+            if found.st_mtime_ns == time_ns and found.st_size == len(body):
+                continue
+            if path.read_bytes() == body:
+                os.utime(path, ns=(found.st_atime_ns, time_ns))
+                continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(body)
+        os.utime(path, ns=(time_ns, time_ns))
+
+
+def _theme(config: Path) -> object:
+    try:
+        held = yaml.safe_load((config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    return held.get("theme") if isinstance(held, dict) else None
+
+
+def _ask(
+    served: Served, method: str, path: str, body: dict[str, Any] | None = None
+) -> tuple[int, Any]:
+    parts = urlsplit(served.url)
+    assert parts.hostname is not None and parts.port is not None
+    connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=60)
+    headers = {"Cookie": served.cookie}
+    payload = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        payload = json.dumps(body)
+    try:
+        connection.request(method, path, body=payload, headers=headers)
+        answer = connection.getresponse()
+        return answer.status, json.loads(answer.read() or b"null")
+    finally:
+        connection.close()
+
+
+def post(served: Served, owner: str, name: str, values: dict[str, Any] | None = None) -> Any:  # noqa: ANN401
+    """Call the write ``<owner>/<name>`` with ``values``, as the page does; return its value."""
+    status, body = _ask(served, "POST", f"/api/write/{owner}/{name}", values or {})
+    assert status == 200, f"the write {owner}/{name} answered {status}: {body}"
+    return body["value"]
+
+
+def get(served: Served, owner: str, name: str) -> Any:  # noqa: ANN401
+    """Call the read ``<owner>/<name>``, as the page does; return its value."""
+    status, body = _ask(served, "GET", f"/api/read/{owner}/{name}")
+    assert status == 200, f"the read {owner}/{name} answered {status}: {body}"
+    return body["value"]
+
+
+def served_at(url: str, config: Path) -> Served:
+    """Return the server at ``url``: its cookie, its project's root and what it holds now."""
+    parts = urlsplit(url)
+    status, cookie = _status(url, f"/?{parts.query}")
+    assert status == 200 and cookie is not None, f"the page answered {status} with no cookie"
+    bare = Served(url, f"{parts.scheme}://{parts.netloc}", config, None, cookie.split(";")[0])
+    held = get(bare, "frame", "project")["root"]
+    root = None if held is None else Path(held)
+    return Served(
+        bare.url,
+        bare.origin,
+        config,
+        root,
+        bare.cookie,
+        project=None if root is None else _kept(root, STORE_FOLDER),
+        settings=_kept(config),
+        theme=_theme(config),
+    )
+
+
+def _ended(served: Served) -> bool:
+    entries = get(served, "frame", "queue")["entries"]
+    return not any(entry["status"] in {"waiting", "running"} for entry in entries)
+
+
+def reset(served: Served) -> None:
+    """Put back what the tests before this one changed on ``served``, before its page opens.
+
+    The queue is stopped and emptied of ended entries; the project's files outside its store and
+    the configuration folder are put back; the project is opened again, so the server reads its
+    files anew, and the user's settings are read again. The project's undo history stays.
+    """
+    post(served, "frame", "cancel-all")
+    until(lambda: _ended(served), "the queue's stopped entries ending", SETTLED_WAIT_S)
+    post(served, "frame", "clear-finished")
+    if served.root is not None and served.project is not None:
+        _put_back(served.root, served.project, STORE_FOLDER)
+        post(served, "frame", "open-project", {"path": str(served.root)})
+    if served.settings is not None:
+        _put_back(served.config, served.settings)
+    post(served, "frame", "setting", {"id": "theme", "value": served.theme})
+    # The setting's save writes the user's file even where none stood; its values are the same.
+    if served.settings is not None:
+        _put_back(served.config, served.settings)
+
+
+def fixture_project(tmp_path_factory: pytest.TempPathFactory, name: str) -> Path:
+    """Return the root of the project ``name``, ``solved`` or the pore, built once per run.
+
+    Every worker shares one build under a lock; a server serves a copy of it.
+    """
+    if name == SOLVED:
+        key, inside = SOLVED, Path(SOLVED, "project")
+    else:
+        key, inside = f"{PORE}-{RESIDUES[0]}-{RESIDUES[1]}", Path("project")
+    shared = shared_directory(tmp_path_factory)
+    built_at = shared / f"gui-{key}"
+    with FileLock(str(shared / f"gui-{key}.lock")):
+        if not built_at.is_dir():
+            staging = shared / f"gui-{key}.{os.getpid()}"
+            shutil.rmtree(staging, ignore_errors=True)
+            if name == SOLVED:
+                boot(SOLVED, staging)
+            else:
+                pore().build(staging / inside, RESIDUES)
+            staging.rename(built_at)
+    return built_at / inside
+
+
+class Servers:
+    """The worker's servers, started on first use and kept by state, fixture plugin and owner."""
+
+    def __init__(self, tmp_path_factory: pytest.TempPathFactory) -> None:
+        self._factory = tmp_path_factory
+        self._running: dict[
+            tuple[str, str | None, str | None], tuple[subprocess.Popen[str], Served]
+        ] = {}
+        self._sites: dict[str, Path] = {}
+
+    def get(self, state: str, site: Site | None = None, own: str | None = None) -> Served:
+        """Return the server of ``state`` with ``site``'s plugin, started on first use.
+
+        ``own`` names a server for one file's tests alone, to which ``reset`` is not sent.
+        """
+        key = (state, None if site is None else site.name, own)
+        if key not in self._running:
+            self._running[key] = self._start(state, site)
+        return self._running[key][1]
+
+    @contextlib.contextmanager
+    def private(self, state: str, site: Site | None = None) -> Iterator[Served]:
+        """Start a server of ``state`` for one test; stop it on leaving."""
+        process, served = self._start(state, site)
+        try:
+            yield served
+        finally:
+            _stop(process)
+
+    def close(self) -> None:
+        """Stop every server kept."""
+        running, self._running = self._running, {}
+        for process, _ in running.values():
+            # `_stop` kills a server that outlives its wait, so the next is stopped too.
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                _stop(process)
+
+    def _site(self, site: Site) -> Path:
+        if site.name not in self._sites:
+            folder = self._factory.mktemp(f"site-{site.name}")
+            site.write(folder)
+            self._sites[site.name] = folder
+        return self._sites[site.name]
+
+    def _start(self, state: str, site: Site | None) -> tuple[subprocess.Popen[str], Served]:
+        require_views()
+        if state in {SOLVED, PORE}:
+            copy = self._factory.mktemp(f"project-{state}") / "project"
+            shutil.copytree(fixture_project(self._factory, state), copy)
+            given, entry = (
+                (["--project", str(copy)], MODULE) if state == SOLVED else ([str(copy)], CLI)
+            )
+        else:
+            given, entry = ["--state", state], CLI
+        sites = [] if site is None else [str(self._site(site))]
+        paths = [*sites, *filter(None, [os.environ.get("PYTHONPATH")])]
+        config = self._factory.mktemp(f"config-{state}")
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("PYTHONPATH", os.pathsep.join(paths))
+            process, found = _start(*given, entry=entry, config=config)
+        try:
+            return process, served_at(found.group(1), config)
+        except BaseException:
+            _stop(process)
+            raise

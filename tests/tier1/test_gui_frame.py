@@ -21,11 +21,12 @@ from gui_physics import select_tool, show_physics
 from gui_server import (
     CLI,
     STOP_WITHIN_S,
-    _launch,
+    Served,
     _start,
     _status,
     _stop,
     require_front_end,
+    served_at,
 )
 
 from nanopnp.gui.web.glossary import GLOSSARY
@@ -321,13 +322,6 @@ PANES_MODULE = """export default {
 """
 
 
-@dataclass(frozen=True)
-class Served:
-    url: str
-    origin: str
-    config: Path
-
-
 @pytest.fixture(scope="module")
 def site(
     tmp_path_factory: pytest.TempPathFactory, extension_distribution: Callable[..., Path]
@@ -348,9 +342,8 @@ def _serve(site: Path, state: str, tmp_path_factory: pytest.TempPathFactory) -> 
         patch.setenv("PYTHONPATH", os.pathsep.join(paths))
         config = tmp_path_factory.mktemp(f"config-{state}")
         process, found = _start("--state", state, entry=CLI, config=config)
-    parts = urlsplit(found.group(1))
     try:
-        yield Served(found.group(1), f"{parts.scheme}://{parts.netloc}", config)
+        yield served_at(found.group(1), config)
     finally:
         _stop(process)
 
@@ -359,14 +352,6 @@ def _serve(site: Path, state: str, tmp_path_factory: pytest.TempPathFactory) -> 
 def charged(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
     with _serve(site, "charged-tube", tmp_path_factory) as served:
         yield served
-
-
-@pytest.fixture(scope="module")
-def browser() -> Iterator[Browser]:
-    handle, chromium = _launch()
-    yield chromium
-    chromium.close()
-    handle.stop()
 
 
 def _ready(page: Page) -> None:

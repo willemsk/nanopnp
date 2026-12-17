@@ -12,17 +12,7 @@ from xml.etree import ElementTree
 
 import numpy as np
 import pytest
-from gui_views import (
-    Served,
-    browser,
-    click_residue,
-    drawn_points,
-    execute,
-    opened,
-    read,
-    served,
-    still,
-)
+from gui_views import click_residue, drawn_points, execute, opened, read, served, still
 from PIL import Image
 
 from nanopnp.api.results import RunData
@@ -31,9 +21,10 @@ from nanopnp.gui.workbench.scenes import BOUNDARY, display_of, revolved
 from nanopnp.plot.data import axial_cutline
 
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Browser, Page
 
-__all__ = ["browser", "served"]
+__all__ = ["served"]
 
 DRAWN_WAIT_MS = 60_000
 MINUS = "\N{MINUS SIGN}"

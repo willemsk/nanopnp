@@ -6,16 +6,14 @@ A test file of Physics imports ``served`` and the helpers from here. Each server
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-import pytest
-from gui_views import Served, execute, read, serve
+from gui_views import execute, read
 
 if TYPE_CHECKING:
+    from gui_server import Served, Servers
     from playwright.sync_api import Page
 
 FORM_WAIT_MS = 30_000
@@ -28,11 +26,9 @@ SELECTED_ROWS = (
 FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"
 
 
-@contextmanager
-def served(tmp_path_factory: pytest.TempPathFactory, state: str) -> Iterator[Served]:
-    """Start the workbench in ``state``, with no fixture plugin; stop it on leaving."""
-    with serve(tmp_path_factory, state, with_gallery=False) as found:
-        yield found
+def served(servers: Servers, state: str, own: str | None = None) -> Served:
+    """Return the worker's server of ``state``, with no plugin; ``own`` names one for a file."""
+    return servers.get(state, own=own)
 
 
 def show_physics(page: Page) -> str:
