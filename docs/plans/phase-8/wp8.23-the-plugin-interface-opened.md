@@ -292,7 +292,7 @@ and a tool of the five fields; `frame.states.json` gains
   > **Outcome — K1 to K4, K11 and P1 met ([the measures](../../design/audit/wp8.23.json), [the
   > walk](../../design/audit/wp8.23-criteria.md)): the `RUN`'s one miss, Meso's edit name under the footer, and the
   > walk's three faults, the slider's 16 px thumbs, the changed values at 320 px and *Cancel*'s lost focus, fixed.**
-- [ ] 13. Records: the ledger's 6-1 to 6-3, `changelog.d/wp8.23.md`, `docs/guide/plugins.md`,
+- [x] 13. Records: the ledger's 6-1 to 6-3, `changelog.d/wp8.23.md`, `docs/guide/plugins.md`,
   `docs/guide/extensions.md`, `docs/guide/workbench.md`'s 64 MB, `current.md`; WP8.08's dated audit stays; done when
   the code and review say so. **Executor:** main
   > **Outcome — `current.md` waits for the finish (`finish.md`): `main`'s WP8.30 amendment rewrote it, and the
