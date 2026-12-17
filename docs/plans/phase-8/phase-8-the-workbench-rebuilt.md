@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.22. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.23. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -179,13 +179,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### The platform and the results extended (from the audit)
 
-- **WP8.23 — The plugin interface opened** (RUL-P8.2-5, RUL-P8.3-6; K9, K10; RUL-P8.4-1). Suites, item kinds, their
-  icons and their tree actions registered through `Registrar.workbench_plugin`, in place of the eight lists that name
-  them in `web/src/frame/` and `io/project.py`; a plugin's server side handed the queue's cancellable jobs, a stream
-  of its own, multipart uploads in place of base64 (RUL-P8.4-15), and doors to Settings and the glossary; the bottom panel's tabs,
-  the title bar's and context menus, an event bus between views, a view's own tab title, and the form's slider,
-  range, multi-select, code and colour fields open to plugins; `Command.group`'s `view` served or removed. Each
-  break listed in `CHANGELOG.md` with its migration, the guide's page and `examples/plugin/` with it. Criterion 19.
+- **WP8.23 — The plugin interface opened.** Delivered 17 December 2026, [the plan](wp8.23-the-plugin-interface-opened.md). Live: `Registrar.workbench_plugin`'s `title`, `suites`, `kinds`, `settings=`, `terms=` and `holders=`, the suite bar, *Go* and the tree's branches drawn from the listing alone, so a later suite declares itself there; a plugin's items are files `plugins/<plugin>/<noun>/<name>.yaml` indexed in `library.plugins`, undone, exported and moved, and kept unshown when no plugin names their kind (RUL-8.23-1); `Context.queue` and `Context.send` with the page's `server.stream`, and `bottom.register`, for WP8.25's console; a file sent as a multipart part, `interface.Upload`, of any size (RUL-8.23-2), for WP8.14's trajectory; `Command.menu`, `Command.items`, `bus`, `views.retitle` and the fields `slider`, `range`, `multi`, `code` (a plain fixed-width box, RUL-8.23-3) and `colour`, all plugin interface version 0; `Command.group` removed; `frame.states.json`'s `plugin-suite`, `plugin-tab` and `plugin-menu` over the gallery plugin, the measures' contract for these parts.
 - **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
   its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
   cut between two points; averages and integrals over a cross-section, the current through it by the indicator form

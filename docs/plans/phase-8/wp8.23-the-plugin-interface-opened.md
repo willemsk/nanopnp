@@ -1,9 +1,19 @@
 # WP8.23 — The plugin interface opened
 
-**Status: in progress.** Drafted at `c098ce7` and finished on 17 December 2026 by Opus 5.5 at `xhigh`, the
-author's choice. Inherits the Phase 8 plan's entry, [the audit's
+**Status: delivered, 17 December 2026.** Drafted at `c098ce7` and finished on 17 December 2026 by Opus 5.5 at
+`xhigh`, the author's choice. Lanes: serial (D13). Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 6-1 to 6-3, [WP8.03](wp8.03-the-ground.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.13](wp8.13-todays-workbench-leaves.md).
+
+**Delivered.** The plugin interface, still version 0, is open: `Registrar.workbench_plugin` declares suites, kinds
+of item, settings, glossary terms and holders, and the page draws the suite bar, *Go* and the tree's branches from
+the listing alone (D1, D6, D12; VER-113 (f), (j)). A plugin's items are project files, undone, exported and kept when
+no plugin names them (RUL-8.23-1; VER-113 (a) to (e)). `Context.queue` and `Context.send` give it cancellable jobs and
+a stream (VER-113 (g), (h)); a file is sent as a multipart part of any size (RUL-8.23-2; VER-113 (i)). The bottom
+panel's tabs, title-bar and row menus, a bus, `views.retitle` and five fields, the code box plain (RUL-8.23-3), are
+open; `Command.group` leaves. The example and VER-101 (i) to (m) show each (criterion 19); the ledger's 6-1 to 6-3
+are fixed. [The measures](../../design/audit/wp8.23.json) meet K1 to K4, K11 and P1, and round 1's ten cards are kept
+([the record](../../design/reviews/2026-12-17-plugins.md)).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.23 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
