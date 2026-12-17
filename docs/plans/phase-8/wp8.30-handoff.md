@@ -1,36 +1,35 @@
-# WP8.30 hand-off, implement item 8
+# WP8.30 hand-off, implement item 11
 
-- **Step:** Implement. Item 8 is ticked; item 9 is next. This stretch ended after item 8 so that item 9's three
-  views files start in a fresh context.
-- **Done:** `13c315a test: the suites' browser tests reset their shared servers at entry and wait on conditions
-  (WP8.30 item 8)`; `b9a4b26 docs: tick WP8.30 item 8`.
-- **Measured:** The seven item 8 files: 137 passed in 181 s with `-n 4 --dist load`. Apart, with four workers:
-  Physics and History 29 s, Study and Analysis 80 s, Molecular 58 s, Continuum and Meso 76 s.
+- **Step:** Implement. Items 9, 10 and the compaction checkpoint 11 are ticked; item 12 is next.
+- **Done:** `62ffa48 test: the views' browser tests reset the shared server at entry and wait on conditions (WP8.30
+  item 9)`; `a52447e docs: tick WP8.30 item 9`; `bd8f72c fix: a zombie reads as ended without /proc; the server and
+  process tests wait on conditions (WP8.30 item 10)`; `f3f3929 docs: tick WP8.30 item 10`; `cdc12f7 docs: tick
+  WP8.30 item 11, compaction checkpoint`.
+- **Measured:** The three views files: 75 passed in 109 s with `-n 4 --dist load`, twice. The others file alone:
+  setup 109 s summed over 47 tests, about 52 s of it four first server boots. The six item 10 files: 46 passed in
+  19 s. Item 8's five `solved` and pore files rerun after the `fixture_project` change: 114 passed in 159 s; an
+  earlier run of the same, with the host's load near 7, failed once on `test_gui_meso.py::test_ver107_l_…`, its
+  second outline build over the 120 s `BUILD_WAIT_MS`, and the file passed alone (16 in 64 s). Static Tier 1
+  checks: 38 passed.
 - **Decided:**
-  - A shared suite server is a function-scoped fixture that calls `servers.get(...)`, then `gui_server.reset` and
-    the suite's reset: `reset_physics` (`gui_physics.py`, Dismiss on each physics model), `reset_study`
-    (`gui_study.py`, Setup's `BOXES` emptied and no run picked, for each study) and `reset_molecular`
-    (`gui_molecular.py`, Prepare's and View's cancel on the pore's models; `PREPARED` moved there). Analysis has
-    no suite reset: its teardown only restored the results file, which `reset` puts back.
-  - A test that adds an item uses `servers.private(...)` through a `_shown(browser, url)` context manager: Physics
-    (h), Molecular (h). Molecular (h) passes on a private copy of the pore, which holds the builds it reads.
-  - Study's run tests, (i), (j), (k) and VER-112 (l), take the fixture `alone`: `servers.get("solved",
-    own="study")`, `reset_study` only, the study's files put back on leaving. A reset would delete the run's
-    folder and clear its queue entry, so each `_ran` would solve again.
-  - A window before a pointer or key acts on a view that a layout change moves is `_stands(page, measure, arg)` in
-    `test_gui_analysis.py`: `quiet`, then the measure's JSON equal over two animation frames (`MAP_BOX`,
-    `GRAPH_POINTS`).
-  - Continuum's teardown starts with `quiet`; `_rebuilt` also starts with `quiet`, so a rebuild waited for follows
-    the grip's last write.
+  - `fixture_project` builds in place, marked whole by `gui-<key>.built` beside it, not renamed from a staging
+    folder: the run records name their folder and store, and a reader given no store (`RunData.mesh()`,
+    `fields(write=True)`) found none. The plan's *Items 5* paragraph says so.
+  - The gallery gains a write `reset` (`clear`, plus the outline's vertices and the molecule's framing), sent by
+    `gui_views.reset_views` after `gui_server.reset` at each entry; its `fields` reads through
+    `project.results.fields`, the open project's store first.
+  - `gui_views.stands(page, measure, arg, timeout_ms)` replaces `test_gui_analysis.py`'s `_stands`.
+  - `test_gui_views_others.py`'s page is one per test; `test_gui_views_map.py`'s `run_fields` takes `servers` and
+    `gui_views.shared(servers)`.
+  - `test_gui_continuum_side.py:Bench.run`'s condition parameter is now `done`.
   - On this host, set `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
     and run `uv run just web` first in a fresh worktree.
 - **Open:** None.
-- **Next:** Start item 9 from the plan's *Items 7 to 10, the conversions*. `gui_views.served` is
-  `servers.get(SOLVED, GALLERY_SITE)`, shared by `test_gui_views_map.py`, `test_gui_views_others.py` and
-  `test_gui_views_linked.py`. Make each file's server fixture function-scoped, calling `gui_server.reset` at
-  entry, plus a `reset_views` in `gui_views.py` if a `shown` teardown sends writes. Convert the
-  `wait_for_timeout` calls: `test_gui_views_linked.py` 131, 150 and 162 (100 ms, in poll loops:
-  `wait_for_function`); `test_gui_views_map.py` 759, 793, 858 (300 ms) and 1028, 1082 (500 ms);
-  `test_gui_views_others.py` 265 (1000 ms) and 458 (500 ms), using `quiet` or `_stands`'s pattern. Then run
-  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_views_{map,others,linked}.py -n 4 --dist load`.
-  The next stretch runs on Opus 5.5 at high.
+- **Next:** Start item 12 from the plan's *Item 12* paragraph: in `pyproject.toml`, add `"TID251"` to ruff's
+  `select`, `[tool.ruff.lint.flake8-tidy-imports.banned-api] "time.sleep"` with a message naming
+  `gui_server.until`, and the per-file ignore `"!tests/tier1/{test_gui_*,gui_*}.py" = ["TID251"]`; mark
+  `gui_server.until`'s sleep `# noqa: TID251 - the poll's interval, in a loop that ends on its condition or its
+  deadline`. Write `tests/tier1/test_fixed_waits.py`; the one allowed text hit is
+  `test_gui_plugin_side.py:56`, already marked; `gui_server.py:81` is the only other `time.sleep` left. Then `.claude/rules/tests.md` and `ci.yml`'s worksteal and cache.
+  Run `uv run ruff check tests/tier1` and `uv run pytest tests/tier1/test_fixed_waits.py`. The next stretch runs on
+  Opus 5.5 at high.
