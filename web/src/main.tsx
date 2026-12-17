@@ -63,6 +63,8 @@ const nanopnp = {
       commands: commands.list().map((command) => command.id),
       notices: notices.list(),
       plugins: loaded.map(({ name, version, error }) => ({ name, version, error })),
+      // The requests in flight, and one while the workspace's save waits on its timer (RUL-8.30-1).
+      pending: server.pending() + (saveArmed ? 1 : 0),
     };
   },
 };
@@ -104,12 +106,16 @@ function showSuite(suite: string, trees?: Record<string, SavedArea>): void {
 }
 
 let saving: number | undefined;
+/** Whether the workspace's save waits on its timer. */
+let saveArmed = false;
 let lastSaved = "";
 
 // Save the workspace: in the project's file where one is open, else in this tab.
 function save(): void {
   window.clearTimeout(saving);
+  saveArmed = true;
   saving = window.setTimeout(() => {
+    saveArmed = false;
     const saved = current();
     const text = JSON.stringify(saved);
     if (text === lastSaved) return;
