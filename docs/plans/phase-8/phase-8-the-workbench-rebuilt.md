@@ -23,7 +23,7 @@ experimental data and figure export, a Python console with notebooks, a second p
 with a cluster script, then speed, the audit, the guided route and the composer. Right after the plugins step, one
 more step makes the workbench's own tests faster and steadier, as you asked on 17 December.
 
-**Cost.** About 18 more sessions: Phase 8 is now about 40 sessions, 155 to 285 agent hours and about 225 times you
+**Cost.** About 19 more sessions: Phase 8 is now about 41 sessions, 163 to 299 agent hours and about 228 times you
 act, a verdict on each new step's screens among them. The release and validation move back by as much.
 
 **What could go wrong.** The frame's step is large and may take three sessions. Each new step could slip and delay
@@ -204,8 +204,8 @@ WP8.13 a library change that moves a screen is made in both shells.
 ### The workbench's tests made fast and steady (17 December)
 
 - **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4). After WP8.23
-  merges, so that its new tests are converted with the rest. Measured first: the browser shard's pytest wall time,
-  the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
+  merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
+  runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
   a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
   every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
   `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
@@ -325,7 +325,7 @@ uv run just docs
 | WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | A change from the console or a notebook reaches the workbench (criterion 20) |
-| WP8.30 | 1 | The guard test against fixed waits, and five steady CI runs (criterion 21) |
+| WP8.30 | 1 | The guard test, reading `tests/tier1/test_gui_*.py` and `tests/tier1/gui_*.py` from the source tree, refuses a fixed wait; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -403,8 +403,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4): no `time.sleep`,
     `wait_for_timeout` or `networkidle` in `tests/tier1/test_gui_*.py` or the GUI test helpers, refused by ruff's
     TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI passing on five
-    consecutive runs of one head, with no rerun of a failing test (WP8.30). The browser shard's pytest wall time, the
-    median of three runs before and after, is recorded in WP8.30's plan and gates nothing. Predicted: both pass;
+    consecutive runs of one head, with no rerun of a failing test (WP8.30). The Tier 1 shard's `tests (tier1)` time in
+    the step summary, the median of three runs before and after, is recorded in WP8.30's plan and gates nothing. Predicted: both pass;
     14 to 17 min before, 10 to 12 min after. A run that fails is a flake to fix in the package, never a rerun.
 
 ## End-of-phase report
