@@ -4,7 +4,7 @@ The amended text of [the Phase 8 plan](phase-8-the-workbench-rebuilt.md), quoted
 restated it to its current scope (§8.2.16 R4). Read it on demand; the plan states what holds now. A later amendment
 appends a dated section below.
 
-**Status: a record of replaced text, last added to on 13 December 2026 (RUL-P8.4-1 to RUL-P8.4-13); it states nothing that holds now.**
+**Status: a record of replaced text, last added to on 17 December 2026 (RUL-P8.5-1 to RUL-P8.5-4); it states nothing that holds now.**
 
 ---
 
@@ -472,3 +472,27 @@ colour themes and the store's size with its two clean-ups, each built in WP8.13
 > - **WP8.13 — Today's workbench leaves** (VER-78; RUL-P8.3-1; RUL-8.11-1). The list of what it does, each line
 >   present or dropped by the author's ruling; then NiceGUI, uPlot, `webgui`, the canvas and `--classic` leave with
 >   their tests, the comparison item and `Project.runs`' three comparison methods with them, and VER-78 is restated.
+
+## Amended 17 December 2026 (RUL-P8.5-1 to RUL-P8.5-4)
+
+After chore PR #893 researched the GUI tests' slowness and flakiness, the author added WP8.30, the GUI tests made
+fast and steady, after WP8.23 and one package at a time
+([the record](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md)). No package entry
+was amended; the plan's status line and its order of packages read:
+
+> **Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.22. Amended on 6 December 2026 to plan the rebuild, after
+> the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+> delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
+> (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
+> to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
+> WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
+> 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
+> (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
+> things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+
+> Each is carried (`/np-carry wp <n>`) and takes `v0.9.0-alpha.N` in merge order. They are built in the order of the
+> sections below (RUL-P8.4-11): WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to
+> WP8.29, WP8.15 to WP8.18, and WP8.19 last; the packages added on 13 December keep the numbers from WP8.20 on. Every
+> finding of the audit has its line in [the ledger](audit-ledger.md), which its package ticks and the close walks
+> (criterion 14). A package that builds a screen ends with its digest (§8.4.4).
+

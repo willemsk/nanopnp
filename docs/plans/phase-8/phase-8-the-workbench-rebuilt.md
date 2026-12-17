@@ -8,7 +8,8 @@ to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (R
 WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
 (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
-things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
+(RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -19,7 +20,8 @@ tightened: a slim icon bar carries the tree's counts, the properties pane folds,
 lost connection recovers. Better maps, plots and tables and undo for every edit follow,
 before the tree of results. After today's workbench leaves come plugins that can add suites, streamlines,
 experimental data and figure export, a Python console with notebooks, a second pass of each suite, sweep generators
-with a cluster script, then speed, the audit, the guided route and the composer.
+with a cluster script, then speed, the audit, the guided route and the composer. Right after the plugins step, one
+more step makes the workbench's own tests faster and steadier, as you asked on 17 December.
 
 **Cost.** About 18 more sessions: Phase 8 is now about 40 sessions, 155 to 285 agent hours and about 225 times you
 act, a verdict on each new step's screens among them. The release and validation move back by as much.
@@ -119,8 +121,9 @@ runs after the close (RUL-P8.4-13).
 ## Work packages
 
 Each is carried (`/np-carry wp <n>`) and takes `v0.9.0-alpha.N` in merge order. They are built in the order of the
-sections below (RUL-P8.4-11): WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.24, WP8.25, WP8.14, WP8.26 to
-WP8.29, WP8.15 to WP8.18, and WP8.19 last; the packages added on 13 December keep the numbers from WP8.20 on. Every
+sections below (RUL-P8.4-11): WP8.20, WP8.21, WP8.22, WP8.12, WP8.13, WP8.23, WP8.30, WP8.24, WP8.25, WP8.14,
+WP8.26 to WP8.29, WP8.15 to WP8.18, and WP8.19 last; the packages added on 13 December keep the numbers from WP8.20
+on, and WP8.30, added on 17 December, follows WP8.23 one package at a time (RUL-P8.5-1). Every
 finding of the audit has its line in [the ledger](audit-ledger.md), which its package ticks and the close walks
 (criterion 14). A package that builds a screen ends with its digest (§8.4.4).
 
@@ -197,6 +200,20 @@ WP8.13 a library change that moves a screen is made in both shells.
   `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that
   publishes a changed file's topics; a console docked in the bottom panel through WP8.23's tabs. The console's and a
   notebook's code run in processes of their own and change a project only through `nanopnp.api`. Criterion 20.
+
+### The workbench's tests made fast and steady (17 December)
+
+- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4). After WP8.23
+  merges, so that its new tests are converted with the rest. Measured first: the browser shard's pytest wall time,
+  the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
+  a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
+  every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
+  `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
+  solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI;
+  `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
+  on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
+  in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
+  changes, so no digest. Criterion 21.
 
 ### Each suite's second pass, Phase 5's residuals, and the composer
 
@@ -277,6 +294,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | **Settled by the author, 15 December 2026, at WP8.12's design round**: layout B opens, tiles one command away, a run chosen in each view's strip (WB-113, WB-114; RUL-8.12-4, RUL-8.12-5), and *Data* as decision 4 |
 | 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
+| 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | WP8.30's plan |
 
 ## What the author supplies
 
@@ -288,6 +306,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | A ruling on each thing today's shell does that the rebuilt one lacks | WP8.13 | Today's shell stays |
 | The stored Google login, `NANOPNP_COLAB_ADC`, still valid (RUL-8.01-1) | WP8.15 | The software marks gate alone; the card's measure is carried (REV-258) |
 | Merges | Each package | It waits |
+| Nothing more for WP8.30: no screen changes, so no digest | WP8.30 | — |
 
 ## Verification
 
@@ -306,6 +325,7 @@ uv run just docs
 | WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | A change from the console or a notebook reaches the workbench (criterion 20) |
+| WP8.30 | 1 | The guard test against fixed waits, and five steady CI runs (criterion 21) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -380,6 +400,12 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     job, by the kept test on `examples/plugin/` (K9, K10) (WP8.23). Predicted: passes.
 20. **Python reaches the workbench through the library**: a change made in the console or a notebook goes through
     `nanopnp.api` and the workbench shows it, Tier 1 (WP8.25). Predicted: passes.
+21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4): no `time.sleep`,
+    `wait_for_timeout` or `networkidle` in `tests/tier1/test_gui_*.py` or the GUI test helpers, refused by ruff's
+    TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI passing on five
+    consecutive runs of one head, with no rerun of a failing test (WP8.30). The browser shard's pytest wall time, the
+    median of three runs before and after, is recorded in WP8.30's plan and gates nothing. Predicted: both pass;
+    14 to 17 min before, 10 to 12 min after. A run that fails is a flake to fix in the package, never a rerun.
 
 ## End-of-phase report
 
