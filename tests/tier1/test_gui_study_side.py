@@ -295,7 +295,8 @@ def test_study_side_counts_the_queues_places_again_only_where_a_studys_runs_move
     assert len(counted) == 3
     record = bench.model().records()[0] / RUN_RECORD_FILENAME
     stamp = record.stat()
-    os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 1))
+    # A whole second: NTFS keeps a time in 100 ns ticks, so a 1 ns step would round away.
+    os.utime(record, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 1_000_000_000))
     try:
         assert places(bench.project, queue) == study_logic.queue_places(bench.project, queue)
         assert len(counted) == 5
