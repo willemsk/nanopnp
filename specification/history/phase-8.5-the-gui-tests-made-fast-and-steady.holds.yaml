@@ -1,4 +1,4 @@
 RUL-P8.5-1: '§8.1''s Phase 8 row; the Phase 8 plan''s order of packages'
-RUL-P8.5-2: 'open: WP8.30'
-RUL-P8.5-3: 'the Phase 8 plan''s criterion 21; open: WP8.30'
-RUL-P8.5-4: 'open: WP8.30'
+RUL-P8.5-2: '`.claude/rules/tests.md`, *Determinism and speed*'
+RUL-P8.5-3: 'the Phase 8 plan''s criterion 21; open: WP8.30''s item 23'
+RUL-P8.5-4: '`.claude/rules/tests.md`, *Determinism and speed*; `pyproject.toml`''s TID251; `test_fixed_waits.py`'

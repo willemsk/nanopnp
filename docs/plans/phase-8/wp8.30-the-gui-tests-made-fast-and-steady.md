@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 18 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 21 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -625,6 +625,15 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > page's own origin, which Molecular's orientation view, open in the solved project's workspace, read while the map
   > drew; it and `test_ver102_a_…` now name the page's own origin as the suites' tests do (`9e13f44`).
 - [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
+
+  > **Outcome — the records name what the package built.** `changelog.d/wp8.30.md` holds the zombie's fix and four
+  > bullets for contributors. In `knowledge/07-software-stack/`: *A zombie child reads as alive on macOS* gains the
+  > `ps` read, tested on the three platforms; *Where the per-push suite's time goes* gains the CI measures of items
+  > 2 and 14; *pytest-playwright under the project's server pool* and *propka installs a top-level tests package*
+  > are new; `knowledge/log.d/2026-12-17-wp8.30.md` logs them and the claim reworded at item 18. The holds: RUL-P8.5-2,
+  > RUL-P8.5-4 and RUL-8.30-1 in *Determinism and speed*, RUL-8.30-2 in the WP8.30 entry and `ci.yml`, RUL-8.30-4 to
+  > RUL-8.30-6 in their clauses and files, RUL-8.30-8 spent; RUL-P8.5-3 stays open until item 23. Criterion 21's
+  > Outcome points to item 23 for the steady runs.
 - [ ] 22. Compaction checkpoint. **Executor:** main
 - [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
