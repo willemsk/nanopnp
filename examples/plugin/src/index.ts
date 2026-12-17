@@ -6,6 +6,11 @@
 // under each study: the Python side builds its form and the word on its row, and the plot for the study opens
 // beside it.
 //
+// Its Python side adds a suite, *Example*, with its own icon, and a kind of item, a note, kept as a file of the
+// project. The tool *Note* stands under each note: its form holds the five new kinds of field, and its action *Count*
+// queues a job that sends each count on a stream, which the tab *Counts* of the bottom panel shows. The job counts up
+// to the plugin's setting *Count to*, and the tab's words mark the plugin's glossary term.
+//
 // It imports only the types of the interface, from its own copy of the file the workbench ships, so
 // nothing of the workbench is bundled into it.
 
@@ -17,8 +22,19 @@ interface Summary {
   studies: string[];
 }
 
+interface Counted {
+  note: string;
+  count: number;
+  of: number;
+}
+
 const KIND = "example:summary";
 const SHOW_STUDIES = "show-studies";
+// The note's kind, and its tool, as the Python side names them; the topic a write to a note names.
+const NOTE = "example:note";
+// The view of the counts, which the bottom panel's tab shows, and the stream the job sends them on.
+const COUNTS = "example:counts";
+const COUNTED = "example:count";
 
 // Whether the view lists the studies: the tab keeps it, the default is to list them.
 const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.get(SHOW_STUDIES) !== false;
@@ -26,6 +42,24 @@ const showsStudies = (workbench: WorkbenchApi): boolean => workbench.state.get(S
 // A list in words, as a text a user reads says it: `a`, `a and b`, `a, b and c`.
 const inWords = (items: string[]): string =>
   items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+// The counts view: the last count each job sent, as it arrives on the plugin's stream.
+function counts(workbench: WorkbenchApi, element: HTMLElement, view: ViewContext): () => void {
+  const said = document.createElement("p");
+  said.append("No ", workbench.term("example:example-note", "example note"), " has counted yet: choose Count on one.");
+  const shown = document.createElement("output");
+  shown.dataset.counted = "";
+  element.append(said, shown);
+  workbench.drawn(view.id);
+  return workbench.server.stream(COUNTED, (data) => {
+    const counted = data as Counted;
+    said.replaceChildren(`The note ${counted.note} counts to ${counted.of}.`);
+    shown.dataset.count = String(counted.count);
+    shown.dataset.of = String(counted.of);
+    shown.textContent = `${counted.count} of ${counted.of}`;
+    workbench.drawn(view.id);
+  });
+}
 
 // Why a read failed, in words: its refusal, an error's message, never a value as JavaScript writes it.
 function reasonOf(error: unknown): string {
@@ -124,6 +158,31 @@ const plugin: Plugin = {
       id: "example:plot",
       label: "Plot the Debye length",
       run: () => workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" }),
+    });
+    // The counts, in a tab of the bottom panel while the suite Example is shown.
+    workbench.views.register({
+      kind: COUNTS,
+      title: () => "Counts",
+      mount(element, view) {
+        const stop = counts(workbench, element, view);
+        return {
+          dispose() {
+            stop();
+            element.replaceChildren();
+          },
+        };
+      },
+    });
+    workbench.bottom.register({ id: COUNTS, title: "Counts", suite: "example", view: { kind: COUNTS } });
+    // The note's tool, a row under each note in the suite Example: its form is the Python side's, with a field of
+    // each new kind, and its action Count queues the job.
+    workbench.tools.register({
+      id: NOTE,
+      suite: "example",
+      title: "Note",
+      paths: ["example.level", "example.window", "example.tags", "example.text", "example.colour"],
+      topics: [NOTE],
+      served: { read: "form", write: "set" },
     });
     // A served tool: a row under each study in the project tree, whose form the Python side's read `form` returns
     // and whose write `set` takes each value and reset. Its view is the plot for the study, tied to its row.

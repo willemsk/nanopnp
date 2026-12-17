@@ -509,7 +509,7 @@ function Export() {
 
 function Quit() {
   const { queue } = useFrame();
-  const running = queue.entries.filter((entry) => entry.status === "running").map((entry) => entry.label);
+  const running = queue.entries.filter((entry) => entry.status === "running");
   return (
     <Dialog className="np-Dialog" role="alertdialog" aria-labelledby="np-quit-title">
       <Heading slot="title" id="np-quit-title" className="np-DialogTitle">

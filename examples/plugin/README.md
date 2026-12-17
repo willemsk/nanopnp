@@ -6,7 +6,7 @@ suite tools.
 **Requirements:** Node.js 22.12 or later, and Python with `nanopnp[gui]`.
 
 This directory is a complete, ready-to-copy starter package for a rebuilt workbench plugin written
-in TypeScript and Python. It demonstrates four core plugin patterns:
+in TypeScript and Python. It demonstrates these plugin patterns:
 
 - **A custom view** (*Example summary*) displaying data returned from Python (`nanopnp` version,
   active project, and studies) with a declarative properties-pane toggle (*List the studies*).
@@ -15,6 +15,19 @@ in TypeScript and Python. It demonstrates four core plugin patterns:
 - **A served suite tool** (*Debye length*) listed under every study in the project tree, whose
   form, confirmation dialog (*Forget every valence…*), and tree status badge are driven entirely
   from Python.
+- **A suite and a kind of item:** the *Example* suite, drawn with the plugin's own icon
+  (`public/example.svg`), and *Notes*, kept as files in your project at
+  `plugins/example/note/<name>.yaml`. The + on the *Notes* branch makes a note, and its menu
+  clones, renames and deletes it; undo, export and the *Problems* list cover notes as they cover
+  your models.
+- **The five newer kinds of field:** the *Note* tool under each note sets a slider, a range, a
+  multiple choice, a code box and a colour, each saved straight into the note's file and checked
+  by a Pydantic model, `NoteFile`.
+- **A job, a stream and a bottom tab:** the note's *Count* action queues a job that counts once
+  every 0.2 s, up to the plugin's setting *Count to*. The queue lists the job and stops it, and
+  each count is streamed to the *Counts* tab of the bottom panel.
+- **A setting and a glossary term:** *Count to* appears in Settings under *Example*, and the term
+  *Example note* joins the glossary.
 - **Automated compatibility:** the repository's build and test suite compiles this plugin and loads
   its wheel on every change, keeping it aligned with the live workbench API.
 
@@ -25,12 +38,13 @@ To create your own plugin, copy this folder and rename the Python package, modul
 
 | File | Purpose |
 |---|---|
-| `src/index.ts` | Front-end `Plugin` entry point registering `example:summary`, commands `example:open` and `example:plot`, and the served tool `example:debye` |
+| `src/index.ts` | Front-end `Plugin` entry point registering the views `example:summary` and `example:counts`, commands `example:open` and `example:plot`, the served tools `example:debye` and `example:note`, and the bottom tab `example:counts` |
 | `src/workbench-api.d.ts` | TypeScript declarations for workbench plugin API v0 (checked during `npm run build`) |
-| `nanopnp_example_plugin/__init__.py` | Python read/write handlers (`summary`, `debye`, `form`, `states`, `set`) and `register()` entry point via `Registrar.workbench_plugin` |
+| `nanopnp_example_plugin/__init__.py` | Python read/write handlers (`summary`, `debye`, `form`, `states`, `set`), the note's model `NoteFile` and its counting job, and the `register()` entry point declaring the suite, kind, setting and term via `Registrar.workbench_plugin` |
+| `public/example.svg` | The suite's and the kind's icon, copied beside the built module |
 | `pyproject.toml` | Python packaging metadata with the `nanopnp.extensions` entry point and bundled static assets |
 | `package.json`, `package-lock.json` | Pinned TypeScript and Vite dev dependencies matching the workbench build |
-| `vite.config.ts` | Bundles `src/index.ts` into a single ES module at `nanopnp_example_plugin/static/index.js` |
+| `vite.config.ts` | Bundles `src/index.ts` into a single ES module at `nanopnp_example_plugin/static/index.js`, and copies `public/` beside it |
 
 ## Building and installing
 
@@ -43,8 +57,9 @@ build a Python wheel:
 3. `uv build --wheel` — packages the Python code and compiled bundle into a wheel, which you can
    install into your `nanopnp` environment with `uv pip install` or `pip install`.
 
-Then launch `nanopnp gui`: `example` will appear in the loaded plugins list and its commands will
-be available in the command palette (`Ctrl+K`).
+Then launch `nanopnp gui`: `example` will appear in the loaded plugins list, its commands will be
+available in the command palette (`Ctrl+K`), and its suite will follow the workbench's own six in
+the suite bar (`Ctrl+Alt+7`).
 
 TypeScript catches interface mismatches or API version errors at build time before installation. At
 runtime, if a broken plugin fails to load, the workbench isolates it, displays the refusal reason

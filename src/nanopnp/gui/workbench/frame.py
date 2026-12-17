@@ -210,6 +210,8 @@ class EntryView(BaseModel):
         none, as a build does.
     again
         Whether *Retry* can queue the failed entry's work again.
+    job
+        Whether it is a plugin's job, whose label the frame shows as the plugin wrote it.
     """
 
     number: int
@@ -225,6 +227,7 @@ class EntryView(BaseModel):
     tool: str
     steps: Steps | None = None
     again: bool = False
+    job: bool = False
 
 
 class QueueView(BaseModel):
@@ -235,12 +238,13 @@ class QueueView(BaseModel):
 
 
 class LineView(BaseModel):
-    """One line of the log."""
+    """One line of the log; ``job`` where its entry is a plugin's job, its label the plugin's."""
 
     number: int
     time: float
     entry: int | None
     text: str
+    job: bool = False
 
 
 class LogLines(BaseModel):
@@ -648,6 +652,7 @@ class FrameSide:
                 tool=entry.tool,
                 steps=_steps(entry),
                 again=entry.status == "failed" and entry.again is not None,
+                job=entry.job is not None,
             )
             for entry in list(held.entries)
             if not entry.cleared
@@ -661,9 +666,17 @@ class FrameSide:
                 f"The log's lines are read after a line's number, not {after!r}."
             )
         start = int(after)
-        lines = self.opened.bench.queue.lines
+        held = self.opened.bench.queue
+        lines = held.lines
+        jobs = {entry.number for entry in list(held.entries) if entry.job is not None}
         shown_lines = [
-            LineView(number=number, time=line.time, entry=line.entry, text=line.text)
+            LineView(
+                number=number,
+                time=line.time,
+                entry=line.entry,
+                text=line.text,
+                job=line.entry in jobs,
+            )
             for number, line in enumerate(lines[start:], start=start)
         ]
         return LogLines(lines=shown_lines, next=len(lines)).model_dump(mode="json")

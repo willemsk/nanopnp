@@ -70,6 +70,8 @@ export interface Entry {
   steps?: { done: number; of: number } | null;
   /** Whether *Retry* can queue the failed entry's work again. */
   again?: boolean;
+  /** Whether it is a plugin's job, whose label the frame shows as the plugin wrote it. */
+  job?: boolean;
 }
 
 export interface QueueView {
@@ -82,6 +84,8 @@ export interface Line {
   time: number;
   entry: number | null;
   text: string;
+  /** Whether its entry is a plugin's job, whose label the line shows as the plugin wrote it. */
+  job?: boolean;
 }
 
 export interface SettingView {

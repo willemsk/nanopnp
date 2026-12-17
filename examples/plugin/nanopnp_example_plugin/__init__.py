@@ -1,17 +1,22 @@
-"""An example plugin of the nanopnp workbench: a view, a plot, a served tool and its Python side."""
+"""An example plugin of the nanopnp workbench: views, a suite with its kind, tools and a job."""
 
 from __future__ import annotations
 
+import time
 from fractions import Fraction
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp import __version__
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.plugins import PluginKind, PluginSetting, PluginSuite, PluginTerm
 from nanopnp.core.scaling import debye_length_nm
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.forms import (
     Action,
+    Choice,
     FormField,
     FormNote,
     FormSection,
@@ -23,7 +28,8 @@ from nanopnp.io.variables import typed_number
 
 if TYPE_CHECKING:
     from nanopnp import Registrar
-    from nanopnp.gui.workbench.interface import Context
+    from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.interface import Context, Job
 
 STATIC = Path(__file__).resolve().parent / "static"
 """The plugin's built front end, which ``npm run build`` writes and the wheel carries."""
@@ -42,6 +48,70 @@ VALENCES: dict[str, int] = {}
 
 FORGET = "forget"
 """The tool's one action: every study's valence forgotten, which the workbench asks first."""
+
+NOTE = "example:note"
+"""The plugin's kind of item, a note: each is ``plugins/example/note/<name>.yaml`` in the project.
+
+The note's tool, which its suite lists under each note, has the same id.
+"""
+
+NOTE_TOPIC = "example:note"
+"""The topic a write to a note names: the note's form reads again on it."""
+
+COUNT = "count"
+"""The note's action: a job counting up to the setting *Count to*, which the queue lists."""
+
+COUNTED = "example:count"
+"""The channel each count is sent on, which the tab *Counts* listens to."""
+
+COUNT_TO = "count-to"
+"""The plugin's setting, ``example.count-to``: how far a note's count goes."""
+
+COUNT_EVERY_S = 0.2
+"""The time between two counts, in seconds."""
+
+TAGS = {"pore": "Pore", "salt": "Salt", "protein": "Protein"}
+"""The tags a note may carry, by value, with their labels."""
+
+LEVEL_MOST = 10
+"""The highest level and the top of a note's window: both run from 0."""
+
+
+class NoteFile(BaseModel):
+    """A note's file: its name and the five values its tool sets, one of each new kind of field."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    level: int = Field(default=5, ge=0, le=LEVEL_MOST)
+    window: tuple[int, int] = (2, 8)
+    tags: list[Literal["pore", "salt", "protein"]] = Field(default_factory=lambda: ["salt"])
+    text: str = ""
+    colour: str = Field(default="#2a78d6", pattern=r"^#[0-9a-f]{6}$")
+
+    @model_validator(mode="after")
+    def _window_inside(self) -> Self:
+        low, high = self.window
+        if not 0 <= low <= high <= LEVEL_MOST:
+            raise ValueError(f"window: 0 ≤ low ≤ high ≤ {LEVEL_MOST}, not {low} to {high}.")
+        return self
+
+
+TEMPLATE = NoteFile(name="note").model_dump(mode="json", exclude={"name"})
+"""A new note's values: each field's default."""
+
+# Each field of a note's form: its key in the note's file, its label, its kind and what it adds.
+NOTE_FIELDS: dict[str, tuple[str, str, dict[str, object]]] = {
+    "level": ("Level", "slider", {"min": 0, "max": LEVEL_MOST, "step": 1}),
+    "window": ("Window", "range", {"min": 0, "max": LEVEL_MOST, "step": 1}),
+    "tags": (
+        "Tags",
+        "multi",
+        {"choices": [Choice(value=value, label=label) for value, label in TAGS.items()]},
+    ),
+    "text": ("Text", "code", {"lines": 6, "hint": "Plain text, such as a few lines of YAML."}),
+    "colour": ("Colour", "colour", {}),
+}
 
 
 def summary(context: Context) -> dict[str, object]:
@@ -71,7 +141,9 @@ def debye(context: Context, valence: str = "1", study: str = "") -> dict[str, ob
 
 
 def form(context: Context, item: str, tool: str) -> dict[str, object]:
-    """Return the served tool's form for the study ``item``: a note, the valence and an action."""
+    """Return a served tool's form: a note's five fields and *Count*, or a study's valence."""
+    if tool == NOTE:
+        return _note_form(context, item)
     valence = VALENCES.get(item)
     note = FormNote(
         id="about",
@@ -124,7 +196,7 @@ def set_value(
     reset: bool = False,
     action: str | None = None,
 ) -> None:
-    """Set the valence of ``item``'s plot, reset it, or forget every study's.
+    """Set or reset a note's value or count it; set the valence of a study's plot, or forget each.
 
     The valence comes as the text its box holds, read as a plain number; a valence outside 1 to 3
     is refused at the field, and an emptied box resets it.
@@ -135,6 +207,9 @@ def set_value(
     project = context.project
     if project is None or str(project.root) != root:
         raise InvalidValueError("This tab shows another project; reload it.")
+    if tool == NOTE:
+        _set_note(context, project, item, field, value, reset=reset, action=action)
+        return
     if action == FORGET:
         VALENCES.clear()
         context.changed(TOPIC)
@@ -151,6 +226,74 @@ def set_value(
     context.changed(TOPIC)
 
 
+def _note_form(context: Context, item: str) -> dict[str, object]:
+    project = context.project
+    if project is None:
+        raise InvalidValueError("No project is open, so no note can be shown.")
+    note = project.plugin_items.read(NOTE, item.partition("/")[2])
+    fields = [
+        FormField(
+            id=f"example.{key}",
+            label=label,
+            kind=kind,
+            value=note.get(key, TEMPLATE[key]),
+            default=TEMPLATE[key],
+            changed=None if note.get(key, TEMPLATE[key]) == TEMPLATE[key] else "value",
+            resets=True,
+            **extra,
+        )
+        for key, (label, kind, extra) in NOTE_FIELDS.items()
+    ]
+    count = Action(id=COUNT, label="Count", primary=True)
+    return ServedForm(sections=[FormSection(fields=fields, actions=[count])]).model_dump(
+        mode="json"
+    )
+
+
+def _set_note(
+    context: Context,
+    project: Project,
+    item: str,
+    field: str | None,
+    value: object,
+    *,
+    reset: bool,
+    action: str | None,
+) -> None:
+    name = item.partition("/")[2]
+    if action == COUNT:
+        _count(context, item, name)
+        return
+    key = (field or "").removeprefix("example.")
+    if key not in NOTE_FIELDS:
+        raise InvalidValueError(f"A note has no field named {field}.")
+    note = project.plugin_items.read(NOTE, name)
+    note[key] = TEMPLATE[key] if reset else value
+    # The kind's model, NoteFile, refuses a value of the wrong shape; the file is then kept.
+    project.plugin_items.write(NOTE, name, note)
+    context.named(f"{'Reset' if reset else 'Set'} the {NOTE_FIELDS[key][0].lower()} of {name}")
+    context.changed(NOTE_TOPIC)
+
+
+def _count(context: Context, item: str, name: str) -> None:
+    setting = context.setting(COUNT_TO)
+    if isinstance(setting, bool) or not isinstance(setting, int | float):
+        raise InvalidValueError(f"The setting Count to is {setting}, not a number.")
+    most = int(setting)
+
+    # The job runs in a thread of its own: it sends each count on the plugin's channel and stops
+    # at the count after the user cancels it.
+    def work(job: Job) -> None:
+        for count in range(1, most + 1):
+            if job.cancelled:
+                return
+            job.steps(count, most)
+            job.send(COUNTED, {"note": name, "count": count, "of": most})
+            time.sleep(COUNT_EVERY_S)
+
+    context.queue(f"Count {name} to {most}", work, item=item, tool=NOTE)
+
+
 def register(registrar: Registrar) -> None:
     """Register the plugin through the workbench plugins' door."""
     registrar.written_for(0)
@@ -158,6 +301,37 @@ def register(registrar: Registrar) -> None:
         "example",
         STATIC,
         api=0,
+        title="Example",
         reads={"summary": summary, "debye": debye, "form": form, "states": states},
         writes={"set": set_value},
+        suites=[PluginSuite("example", "Example", "use", "example.svg", NOTE)],
+        kinds=[
+            PluginKind(
+                NOTE,
+                "Notes",
+                "note",
+                "notes",
+                "example.svg",
+                "example",
+                model=NoteFile.model_validate,
+                template=TEMPLATE,
+            )
+        ],
+        settings=[
+            PluginSetting(
+                COUNT_TO,
+                "Count to",
+                "How far a note's Count goes, one count each 0.2 s.",
+                "number",
+                10,
+                minimum=1,
+                maximum=1000,
+            )
+        ],
+        terms=[
+            PluginTerm(
+                "Example note",
+                "An item the example plugin adds to a project: a file of five values and a count.",
+            )
+        ],
     )
