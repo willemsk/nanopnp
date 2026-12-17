@@ -1757,8 +1757,9 @@ code {
   background: var(--control-edge);
 }
 
+/* The thumb's own style moves it back by half its size along both axes, so its centre sits at the track's line. */
 .np-SliderThumb {
-  top: 4px;
+  top: 50%;
   width: 16px;
   height: 16px;
   border-radius: 50%;
