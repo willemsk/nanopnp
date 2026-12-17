@@ -272,8 +272,10 @@ and a tool of the five fields; `frame.states.json` gains
 - [x] 6. Uploads (D5), ADR-004's two NOTEs amended; done when VER-113 (i) and, `ci`, `tests/tier1/test_gui_molecular.py`
   pass. **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. Tabs, menus, the bus, titles (D7, D8), ADR-004's *Plugins* amended; done when the land's push gate and,
+- [x] 8. Tabs, menus, the bus, titles (D7, D8), ADR-004's *Plugins* amended; done when the land's push gate and,
   `ci`, `test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
+  > **Outcome — a saved `bottom_tab` of Analysis's old ids opens the queue once, listed in the changelog; a row
+  > menu shows for a kind that is managed or that a command lists, its plugin commands after a separator.**
 - [ ] 9. The five fields (D9), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `test_gui_frame.py` pass. **Executor:** main
 - [ ] 10. The example and VER-101 (i) to (m), amended (D10, D11); done when, `ci`, `test_gui_plugins.py` passes.
