@@ -53,8 +53,9 @@ piecemeal.
   reads as alive on macOS*). Ending a process tree must work on Windows, where `terminate()` and
   `kill()` do not reach children.
 - **Respect file-time resolution.** A test that changes a file's time sets it with `os.utime` and
-  moves it by at least 2 s (FAT's step; NTFS keeps 100 ns), never by 1 ns. Code that orders files
-  by time breaks ties by name.
+  moves it by at least 2 s (FAT's step; NTFS keeps 100 ns), never by 1 ns. A test whose result
+  depends on files' order by time gives them times at least 2 s apart, or checks that ties break
+  the same way on every platform.
 - **Pin the bytes that are checked.** Any tree that a hash or a format checker reads has its line
   endings fixed in `.gitattributes` (note 14 of `knowledge/07-software-stack/`).
 - **Stay within a time budget.** A browser test's body finishes in about 10 s once its fixtures are
@@ -65,5 +66,5 @@ piecemeal.
 - **Test platform behaviour on every platform.** Processes, files, paths and line endings are
   exercised on Windows, macOS and Linux. Browser rendering is exercised on Linux only.
 - **Fix a flaky test; never hide it.** A test seen to flake is fixed, or deleted if it guards
-  nothing, within its stream's next package. It is never given a blanket `xfail`, a skip, or silent
-  reruns (see *Regression discipline*).
+  nothing, before it is next changed. It is never given a blanket `xfail` or a skip, nor rerun until
+  it passes (see *Regression discipline*).
