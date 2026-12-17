@@ -262,7 +262,7 @@ and a tool of the five fields; `frame.states.json` gains
   > **Outcome — the frame's four writes and `hold_plugins` came in item 1, for VER-113 (d); `Context.host` and
   > `setting` came here, for (j), item 5 adding `queue` and `send`.**
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. The page's registry (D1, D2, D6), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
+- [x] 4. The page's registry (D1, D2, D6), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
   > **Outcome — a refused plugin's suites stay in the bar, as VER-102 (w) asks a suite whose plugin did not load to
   > say so; the item's "leave the bar" is dropped. The own kinds' + names `app:new-model`, a plugin's `app:new-item`,
