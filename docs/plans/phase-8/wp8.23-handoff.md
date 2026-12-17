@@ -1,37 +1,28 @@
-# WP8.23 hand-off, item 14's digest built
+# WP8.23 hand-off, the build finished
 
-- **Step:** implement, item 14 (the digest), unticked until its marks are collected. `/np-gui publish` steps 1 to 6
-  and 9 are done for topic `plugins`, round 1; steps 7 and 8 (publishing) are the main session's (`PUBLISH`). Then
-  `MARKS`, `/np-gui collect`, the tick and the finish remain. No PR is open for the package yet.
+- **Step:** implement, finished. Item 14's marks are collected and ticked, and the finish (`np-implement/finish.md`)
+  is done: the plan's Status and delivered summary, the phase plan's roll-up and WP8.23's delivered line, and
+  `current.md`. The package's PR is not open yet: its title and body are in `np-pr-title` and `np-pr.md` under the
+  git common directory, for the main session to open after the land. The ship (`/np-ship wp 8.23`) is next.
 - **Done:**
-  - `aa30272` fix: a slider's thumb sits on its track, an empty default says so (WP8.23 item 14)
-  - `b63f1d2` docs: WP8.23's digest, round 1 of plugins' own parts (WP8.23 item 14)
-  - this note, in `docs: WP8.23 hand-off, item 14's digest built`
-- **Measured** (this container, after `aa30272`):
-  - `--kit --only k1,k2 --state-ids plugin-suite,plugin-tab,plugin-menu`: K1 0 of 6 runs failing, K2 0 of 12, no
-    page error.
-  - `test_gui_frame.py` with `test_gui_plugins.py`, browser required: 97 passed in 96 s (`-n 4 --dist load`).
+  - `2138320` docs: WP8.23's verdicts, round 1 of plugins' own parts (WP8.23 item 14)
+  - `a0a800a` docs: WP8.23 delivered, the records straight
+  - this note, in `docs: WP8.23 hand-off, the build finished`
+- **Measured** (this container, at `a0a800a`):
+  - `uv run just docs`: exit 0, built in 14 s.
+  - `uv run pytest -m records`: 3 passed.
+  - Round 1's marks: 10 of 10 cards `keep`, 0 notes, 0 pins.
 - **Decided:**
-  - The shots showed two faults, fixed in `aa30272`: React Aria's thumb style moves the thumb back by half its size
-    on both axes, so `top: 4px` drew each slider and range thumb 8 px above its track (`top: 50%` now); and a field
-    whose default is an empty text read a bare *Default* (now *Default empty*). The changelog lists both.
-  - The gallery's sample macro (`frame.states.json`) also writes three lines of YAML to the code box, so that the
-    box is judged with text in it.
-  - Ten cards: one `feel` (the suite as a whole) and nine `detail` (the suite icon, the tree's *Samples*, the five
-    fields, the *Samples* tab, the row menu). Dark shots are unjudged (contrast measured). There is no `earlier`
-    render, because the topic is new.
-  - Two cards put questions to the author instead of fixes: whether the code box (about 12 characters wide in the
-    default properties pane, scrolling sideways) should take the pane's width under its label, and whether the row
-    menu may cover the suite bar where the tree is narrow (React Aria shifts it inside the window).
-  - The describe and crop-check passes (steps 2 and 6) were done by eye, because this helper has no agent tool and
-    the round has three light shots.
-  - The built page is in `/home/user/nanopnp/.git/wp8.23/gallery/plugins/` (a copy of the scratchpad's
-    `/tmp/claude-0/s/248112165930/scratchpad/gallery/plugins/`).
+  - The author kept all ten cards with no note or pin, which settles the two questions the cards put: the code box
+    keeps its width beside its label (`field-code`), and the row menu may open over the suite bar where the tree is
+    narrow (`row-menu`). Nothing is fixed after the digest, and no rule goes to a follow-up chore (RUL-p801-5).
+  - `current.md` records the WP8.30 amendment as merged (it is on `main` at `b52dd6a`), and names `/np-plan wp 8.30`
+    as the step after WP8.23's merge.
+  - No knowledge note arose, so `knowledge/log.d/` gains nothing for WP8.23; the PR's checklist leaves that box and
+    the switches' box unticked with the reason.
+  - The tag on merge is the open series' next alpha: `v0.9.0-alpha.15` if nothing else merges first (the local tags
+    end at `v0.9.0-alpha.14`).
 - **Open:** none.
-- **Next:**
-  1. If the prompt carries the published URL and round 1, save the URL in `<s>/gallery/plugins/url`, then hand back
-     `MARKS` with `url:`, `topic: plugins`, `round: 1`, `digest: docs/design/plugins/round-1/digest.json`.
-  2. If the prompt carries the round's marks, follow `/np-gui collect` from step 2
-     (`.claude/skills/np-gui/collect.md`): act on each `change` or `drop` (a fix in `web/src/frame/` with the
-     render and the plugin states' K1 and K2 again, or an `ASK`), then tick item 14 in its own commit, and go on to
-     the finish (`.claude/skills/np-implement/finish.md`), where `current.md` is written on `main`'s text.
+- **Next:** The main session lands these commits, then opens the PR with `gh pr create --base main --title "$(cat
+  <git common dir>/np-pr-title)" --body-file <git common dir>/np-pr.md`, and starts the ship, `/np-ship wp 8.23`, on
+  Sonnet 5.5 at medium effort (§8.2.56 BF1), whose first step reads the PR (`.claude/skills/np-ship/wp.md` §0).
