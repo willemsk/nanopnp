@@ -1727,7 +1727,8 @@ code {
   gap: 8px;
 }
 
-/* A form's slider or range: its track, then its value in words; each thumb a target of 16 px (WCAG 2.2 2.5.8). */
+/* A form's slider or range: its track, then its value in words. The track and each thumb take the pointer over 24 px,
+   the thumb drawn at 16 px within it (WCAG 2.2 2.5.8). */
 .np-Slider {
   display: flex;
   align-items: center;
@@ -1739,13 +1740,13 @@ code {
 .np-SliderTrack {
   position: relative;
   flex: 1;
-  height: 16px;
+  height: 24px;
 }
 
 .np-SliderTrack::before {
   content: "";
   position: absolute;
-  top: 7px;
+  top: 11px;
   left: 0;
   right: 0;
   height: 2px;
@@ -1753,13 +1754,20 @@ code {
 }
 
 .np-SliderThumb {
-  top: 0;
+  top: 4px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid var(--panel);
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+.np-SliderThumb::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
 }
 
 .np-SliderThumb[data-focus-visible] {
