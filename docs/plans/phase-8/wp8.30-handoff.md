@@ -1,40 +1,38 @@
-# WP8.30 hand-off, implement item 6
+# WP8.30 hand-off, implement item 7
 
-- **Step:** Implement. Items 4, 5 and 6 are ticked; item 6's compaction checkpoint ends this stretch. Item 7 is next.
-- **Done:** `9056b2d feat: the page's test hook counts its requests in flight (WP8.30 item 4)`; `a0757c5 docs: tick
-  WP8.30 item 4`; `0b4aa10 test: one browser and one server per state per worker, with a reset (WP8.30 item 5)`;
-  `a5140ff docs: tick WP8.30 item 5`; `d405e0e docs: tick WP8.30 item 6, compaction checkpoint`.
-- **Measured:** `state().pending` on a live `charged-tube` page reads 0 at rest, rises to 2 during a suite switch,
-  and settles at 0 within about 80 ms. Item 5's six files: 64 passed in 37.9 s (`-n 4 --dist load`) and in 85.8 s
-  in one process. A first server's setup: `solved` with the gallery 13.1 s, the pore 12.4 s. The static Tier 1
-  checks: 38 passed in 31 s.
+- **Step:** Implement. Item 7 is ticked; item 8 is next. This stretch ended after item 7 because item 8 converts
+  seven files of about 6,200 lines, which a fresh context does better.
+- **Done:** `e19e9c6 test: the frame's tests split into four over the worker's servers, waiting on conditions
+  (WP8.30 item 7)`; `56deb1f docs: tick WP8.30 item 7`.
+- **Measured:** The four frame files: 81 passed in 66 s, 71 s and 66 s with `-n 4 --dist load`, 70 s with `-n 2`,
+  and 106 s in one process. On the fake clock, `run_for(10_000)` took 0.7 s. The static Tier 1 checks: 38 passed
+  in 24 s.
 - **Decided:**
-  - Item 12 adds the `# noqa: TID251 - …` to `gui_server.until`'s sleep, because RUF100 refuses that `noqa` until
-    TID251 is selected; a plain comment carries the reason until then.
-  - A fixture plugin is a `gui_server.Site(name, write)`, and `GALLERY_SITE` lives in `gui_server`. For item 7,
-    `gui_frame.py` defines `PANES_SITE = Site("panes", …)`, writing the folder with
-    `tests.conftest.write_extension_distribution` and `PANES_MODULE`, and calls
-    `servers.get("charged-tube", PANES_SITE, own=…)`.
-  - `script`, `gallery`, `pore`, `require_views`, `PORE` and `RESIDUES` move to `gui_server`, and
-    `gui_molecular` re-exports what the tests import. `gui_server` imports `tests.conftest.shared_directory`, so
-    it loads only under `tests/`.
-  - `reset` puts the configuration folder back before and after its `theme` write, because the write saves a
-    `{}` file where none stood. A scratch check confirmed that `reset` restores a changed, an added and a deleted
-    project file and empties the queue.
-  - `served_at(url, config)` builds a `Served` with its cookie, root and snapshot. `test_gui_frame.py:_serve`
-    uses it until item 7 replaces `_serve`.
-  - The VER-78 walk resets its server, `refused` included. It passes, because the refused item's problem comes
-    from its schema rather than from the boot's refusal.
-  - Continuum's and Meso's servers already take `own="continuum"` and `own="meso"`, so items 8 to 10 add only
-    each test's `reset` and suite reset, and convert the waits.
-  - Left out, outside the plan: `test_gui_analysis_side.py` and `test_gui_study_side.py` each still boot `solved`
-    in process, about 12 s each.
-  - On this host Playwright's own Chromium (1255) is absent, so set
-    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  - `gui_frame.shared(servers, state)` is the pattern for a shared server: `servers.get(state, PANES_SITE)`, then
+    `gui_server.reset` and the suite's reset, from a function-scoped fixture (`charged`) or at the test's entry.
+    Own servers (`tight`, `robust`, `undoing`) get only the suite's reset. Item-changing tests on an own server
+    stay there, since no `reset` reaches it; only those on a shared server go `private`.
+  - A save before a reload is `_written(page, act)` in `test_gui_frame.py`: `quiet`, then `expect_response` on
+    `/api/write/` around `act`, then `quiet` again. "Nothing more happens" is `quiet`, or `_settled` (two
+    animation frames, `quiet`, two frames) where a key or command draws.
+  - The idle test pauses the context's clock through `_pause`, which retries when a page has run past the
+    target. Before it, the idle test failed in two of six runs, one read as `pause_at`'s "Cannot fast-forward
+    to the past"; after it, four runs passed.
+  - Playwright's sync API fires `page.on(...)` handlers only inside a Playwright call, so a `gui_server.until`
+    over a list those handlers fill must call Playwright in its test. Waits on such lists use `quiet` instead.
+  - `knowledge/07-software-stack/the-workbench-frame-tightened-and-made-robust.md` and FR-34's row of
+    `specification/a-traceability-matrix.md` name the tests' new files.
+  - REV-p822-2's item 1, the idle window opened before the molecular view settled, is met by `quiet` before the
+    window. Item 9 may close the REV once its item 3, VER-103 (j), is converted.
+  - On this host, set `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
+    and run `uv run just web` first in a fresh worktree.
 - **Open:** None.
-- **Next:** Start item 7 from the plan's *Items 7 to 10, the conversions*: create `tests/tier1/gui_frame.py` (the
-  helpers, constants, `PANES_SOURCE`, `PANES_MODULE`, `PANES_SITE`, and the panes plugin's write `reset` emptying
-  `VALUES` and `SHOWN`), then split `tests/tier1/test_gui_frame.py` into `test_gui_frame_layout.py` (`q`),
-  `test_gui_frame_robust.py` (`r`) and `test_gui_frame_undo.py` (`t`, `u`). Then run
-  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_frame*.py -n 4 --dist load`, handing back `RUN`
-  for any file over about 4 minutes. The next stretch runs on Opus 5.5 at high.
+- **Next:** Start item 8 from the plan's *Items 7 to 10, the conversions*. For each of `test_gui_analysis.py`,
+  `test_gui_study.py`, `test_gui_physics.py` and `test_gui_molecular.py` (shared servers), move the `shown`
+  fixture's teardown writes into a `reset_<suite>(served)` in the suite's helper, called at the test's entry
+  after `gui_server.reset`. Keep `test_gui_continuum.py` and `test_gui_meso.py` on their own servers with
+  today's resets. Point `test_gui_history.py:pored` at `fixture_project`. Replace the local `until` copies in
+  `test_gui_analysis.py`, `test_gui_study.py` and `test_gui_physics.py` with `gui_server.until`, and convert
+  each `wait_for_timeout` and `time.sleep`. Then run
+  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_{analysis,continuum,meso,molecular,physics,study,history}.py -n 4 --dist load`,
+  handing back `RUN` if it would exceed about 4 minutes. The next stretch runs on Opus 5.5 at high.
