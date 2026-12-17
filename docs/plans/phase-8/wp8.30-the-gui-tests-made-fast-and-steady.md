@@ -244,6 +244,29 @@ item 2's Playwright step median; otherwise its steps are removed.
 
 - [x] 1. `ci.yml`'s `tests`, `nightly` and `tier3` pytest calls and `tier12/action.yml`: `--durations=30`; the summary line through `tee -a` (D1, D6); done when the code and review say so, alone on the PR's first head. **Executor:** main
 - [ ] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
+
+  > **Outcome — the before median is 931 s, the Playwright step's 38 s.** CI run 50072258545 on the PR's first head
+  > `db800ee`, job `tests (tier1)`, three whole-run attempts: attempt 1 913 s (pytest exit 1, 2551 passed and 1 failed
+  > in 911.17 s), attempt 2 1224 s (2552 passed in 1221.17 s), attempt 3 931 s (2552 passed in 929.44 s); median
+  > 931 s. Attempt 1's failure was a flake: `test_gui_views_others.py::test_ver103_m_…` on worker gw0 waited 30.13 s
+  > for `input[data-read='12.5']` after Enter and timed out. The `uv run playwright install --with-deps chromium`
+  > step took 38, 31 and 52 s; median 38 s. Attempt 1's 30 slowest, in seconds, `call` unless marked `setup`:
+  > `test_models.py::test_fr39_a_…` 56.48 setup; `test_gui_views_others.py::test_ver103_m_…` 30.13;
+  > `test_gui_molecular.py::test_ver106_a_…[pore_served]` 26.17; `test_project.py::test_fr39_a_…` 25.76 setup;
+  > `test_gui_molecular.py`: `test_ver106_h_…` 23.79; `test_gui_meso.py::test_ver107_m_…` 22.64;
+  > `test_gui_molecular.py`: `test_ver106_m_…` 19.80, `test_ver106_e_…` 18.56; `test_gui_meso.py::test_ver107_f_…`
+  > 17.23; `test_gui_frame.py::test_ver102_b_…` 16.22; `test_gui_meso.py::test_ver107_a_…[pore_served]` 16.00;
+  > `test_gui_views_others.py::test_ver103_f_…` 15.53 setup; `test_gui_study.py::test_ver108_i_…` 14.52;
+  > `test_gui_molecular.py::test_ver106_a_…[charged_tube]` 14.22; `test_gui_analysis.py::test_ver112_i_…` 14.21
+  > setup; `test_project.py::test_fr32_qr08_a_…` 13.98 setup and 12.83; `test_sweep_plan.py::test_ver36_…` 13.12
+  > setup; `test_gui_molecular.py::test_ver106_l_…` 12.98; `test_gui_study.py::test_ver108_a_…` 12.52 setup;
+  > `test_backend_registries.py::test_ver66_…` 12.41; `test_gui_molecular.py`: `test_ver106_g_…` 11.83,
+  > `test_ver106_b_…` 11.65; `test_gui_views_linked.py::test_ver103_d_…` 11.50 setup;
+  > `test_gui_molecular.py::test_ver106_c_…` 11.48; `test_gui_analysis_side.py::test_ver112_b_…` 11.45 setup;
+  > `test_gui_plugins.py::test_ver101_i_…` 10.87 setup; `test_gui_views_map.py::test_ver103_a_…` 10.82 setup;
+  > `test_gui_meso.py::test_ver107_i_…` 10.64; `test_gui_study_side.py::test_study_side_a_…` 10.55 setup. Of the 30,
+  > 24 are `test_gui_*` tests, nine of them `test_gui_molecular.py`'s. Attempt 2's seven slowest were the same tests
+  > at 1.4 to 1.7 times attempt 1's seconds, `test_models.py::test_fr39_a_…`'s setup first at 82.93 s.
 - [ ] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
 - [ ] 5. `tests/tier1/conftest.py`, `gui_server.py`, every other `gui_*.py` helper onto them, and the test files' imports, `_launch` and `asyncio.run` (D2 to D4); done when `uv run pytest tests/tier1 --collect-only -q` passes and the three `tests/tier1/test_gui_states_*.py` pass in one run with `test_gui_plugins.py`, `test_gui_frame_side.py` and `test_gui_plugin_side.py`. **Executor:** main
