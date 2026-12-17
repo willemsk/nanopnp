@@ -10,7 +10,8 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
   listener)`, a plugin's own stream of messages on `<plugin>:<name>`.
 - **Changed**: in `nanopnp gui`, a file sent with *From this computer…* has no size limit: the page sends it as it
   is, with the share sent and *Cancel*, and the server writes it to disk as it arrives. `python-multipart` joins the
-  `gui` extra.
+  `gui` extra. `nanopnp.gui.workbench.suites.molecular.FILE_MOST_BYTES` is removed with the limit, and
+  `nanopnp.gui.web.changes.KINDS` and `nanopnp.gui.workbench.frame.NEW_KINDS` with the listing's kinds.
 - **Changed (break)**: a served tool's write takes a file of the user's computer as a part of a multipart write,
   handed to it as `interface.Upload` (`name`, `size`, `open()`, `save(path)`), closed once the write returns, in
   place of `{name, data}` with the bytes in base64. *Migration*: read the file with `file.open()` or keep it with

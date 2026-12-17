@@ -88,9 +88,10 @@ def register(registrar):
   words `one` and `more`, and its + runs `add`, which asks for a name and makes the item (`None`
   draws no +). With `managed=True`, an item's menu offers *Clone…*, *Rename…* and *Delete…*. The
   item opens in the kind's `suite`.
-- **Checking items.** `model` checks an item's body, returning it or raising, as a Pydantic model's
-  `model_validate` does. An item that is missing, or whose body `model` refuses, is listed in the
-  *Problems* panel.
+- **Checking items.** `model` checks an item's body and raises where it refuses it, as a Pydantic
+  model's `model_validate` does; the body is written as your handler gave it, not as `model`
+  returns it. An item that is missing, or whose body `model` refuses, is listed in the *Problems*
+  panel.
 - **Reading and writing items.** In your handlers, use `context.project.plugin_items`:
   `read(kind, name)` returns an item's body, `write(kind, name, body)` replaces it, and `new`,
   `clone`, `rename` and `delete` manage items as the tree's menu does. Each checks the body with the
@@ -105,7 +106,8 @@ def register(registrar):
 - **Settings.** `settings=[PluginSetting(name, title, description, kind, default)]` adds settings to
   Settings, under a section titled with your plugin's `title`. A setting's id is `<plugin>.<name>`.
   `kind` is `"boolean"`, `"number"`, `"text"` or `"choice"`, with `choices` for a choice and optional
-  `minimum` and `maximum` for a number. `scope="project"` lets a project's value override the
+  `minimum` and `maximum` for a number. A default outside its bounds or not among its choices
+  refuses your package as it registers, naming it. `scope="project"` lets a project's value override the
   user's (the default scope is `"user"`), and `applies` tells the user when a change takes effect:
   `"at once"` (the default), `"next run"` or `"next start"`. Your Python side reads a value with
   `context.setting(name)`, and your front end with `workbench.settings.get("<plugin>.<name>")`;
