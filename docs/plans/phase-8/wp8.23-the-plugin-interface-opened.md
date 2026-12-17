@@ -1,7 +1,7 @@
 # WP8.23 — The plugin interface opened
 
 **Status: planned, not started.** Drafted at `c098ce7` and finished on 17 December 2026 by Opus 5.5 at `xhigh`, the
-author's choice, Fable 5.2's quota being spent; lanes serial, by the author. Inherits the Phase 8 plan's entry, [the audit's
+author's choice. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 6-1 to 6-3, [WP8.03](wp8.03-the-ground.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.13](wp8.13-todays-workbench-leaves.md).
 
@@ -13,13 +13,13 @@ every identifier here is a pointer into it, and where they disagree the plan is 
 **What changes.** Plugins written by others can now do what the workbench's own parts do. A plugin can add a suite to
 the bar on the left with its own icon; its own kind of item, kept as files in your project like your models and
 covered by undo, export and the problems list; a tab in the bottom panel; entries in the menus and in an item's menu;
-jobs in the queue that you can cancel; live data for its views; its own settings and glossary terms; and five new
+jobs in the queue that you can cancel; live data for its views; its own settings, glossary terms and unsaved values, which undo reaches; and five new
 kinds of field: a slider, a range, a multiple choice, a plain box for code and a colour. A file you send from your
 computer travels as raw bytes, with a progress bar, a Cancel button and, as you chose, no size limit. The workbench's
 own six suites are declared the same way, so nothing you see moves. The example plugin and the guide show each.
 
-**Cost.** About 2 sessions, 12 to 18 agent hours and 3 more touches: this plan's merge, the digest of the new fields
-and a plugin's suite, and the package's merge. One small library joins the install, to read uploads.
+**Cost.** About 2 sessions, 12 to 18 agent hours and 3 more touches: this plan's merge, the digest of the new parts,
+and the package's merge. One small library joins the install, to read uploads.
 
 **What could go wrong.** An older plugin breaks where it used a removed part; the changelog gives
 each fix. With no limit, a large file sent by mistake can fill the disk of the workbench's
@@ -30,8 +30,8 @@ the three open choices are ruled.
 
 ## Execution brief
 
-**Scope.** The entry's openings: the ledger's 6-1 to 6-3, criterion 19, and what WP8.25 (a console's tab and stream)
-and WP8.14 (an upload's size) take from them. **Depends on** nothing unmerged. **Pointers:** ADR-004's NOTE on the
+**Scope.** The entry's openings: the ledger's 6-1 to 6-3, criterion 19, what WP8.25 (a console's tab and stream)
+and WP8.14 (an upload's size) take from them, and WP8.22's held values. **Depends on** nothing unmerged. **Pointers:** ADR-004's NOTE on the
 front end rebuilt, its *Plugins*, and on the desktop wrapper (RUL-P8.4-15); §5.5's `workbench_plugin`; §5.3.5's
 NOTEs on the project and its settings; FR-32; QR-13, QR-16; CON-07, CON-09; VER-101, VER-102, VER-111; WB-22,
 WB-37, WB-72, WB-108; RUL-P8.2-5, RUL-P8.3-6, RUL-P8.4-1; criteria 4 and 19; the marks K1 to K4 and K9 to K11.
@@ -43,17 +43,18 @@ record](../../../specification/history/wp8.23-the-plugin-interface-opened.md) (R
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. Suites, kinds, icons | `Registrar.workbench_plugin` takes `title`, `suites` and `kinds`, which the listing carries; the page draws the suite bar, its chords, *Go*, the tree's branches, their + and folded counts and each kind's words from it alone, the own plugins declaring theirs so. A suite is `<plugin>` or `<plugin>-<noun>`; the own six keep their order and Ctrl+Alt+1 to 6, the installed follow, the first three taking 7 to 9. An icon is a host icon's name or an `.svg` of the plugin's folder, in the text's colour | The entry (RUL-P8.4-1); WB-22; decided by the plan |
-| D2. A plugin's item kind | Project files, `plugins/<plugin>/<noun>/<name>.yaml`, indexed in `library.plugins`, made, cloned, renamed and deleted through the frame, checked by the kind's optional model, exported and moved, undone, a missing or refused one a problem; a kind no registered plugin names kept, not shown | Ruled by the author (RUL-8.23-1) |
-| D3. Queue jobs | `Context.queue(label, work, item=, tool=)` queues a job in the open project under *Solves at once*; `work(job)` runs in its own thread, says lines, steps and topics and reads `job.cancelled`; done on return, blocked on a `NanopnpError`, failed otherwise, dropped once cancelled; never retried; not undone, as a build is not | `Queue` unchanged; RUL-P8.4-3; decided by the plan |
+| D2. A plugin's item kind | Project files, `plugins/<plugin>/<noun>/<name>.yaml`, indexed in `library.plugins`, made, cloned, renamed and deleted through the frame, checked by the kind's optional model, undone, a missing or refused one a problem; exported and moved, registered or not; a kind no registered plugin names kept, not shown | Ruled by the author (RUL-8.23-1) |
+| D3. Queue jobs | `Context.queue` queues a job in the open project under *Solves at once*; `work(job)` runs in its own thread, says lines, steps and topics and reads `job.cancelled`; done on return, blocked on a `NanopnpError`, failed otherwise, dropped once cancelled; never retried; not undone, as a build is not | `Queue` unchanged; RUL-P8.4-3; decided by the plan |
 | D4. A stream | `context.send(channel, data)`, from any thread, puts a `stream` event on the one events route: `channel` `<plugin>:<name>`, `data` JSON of at most 1 MB; a page with 1,000 events unsent drops stream events, never `changed`; the page's `server.stream(channel, listener)` | ADR-004's five routes; decided by the plan |
-| D5. Uploads | A write's body may be multipart, a `values` part and file parts, each handed over as `interface.Upload` and deleted after; `python-multipart` (Apache-2.0) joins the `gui` extra; `server.upload` sends by XHR with progress; the file field uses it with *Cancel*, and base64 goes. No size limit | RUL-P8.4-15; no limit ruled by the author (RUL-8.23-2), the rest decided by the plan |
-| D6. Settings, glossary | `settings=` declares settings `<plugin>.<name>` (kind, default, scope, when applied), listed under a section of the plugin's `title`, read by `context.setting` and `workbench.settings`; `terms=` adds terms `<plugin>:<slug>` after the own, for `workbench.term`; the design document's table stays the project's | §5.3.5's settings NOTE; WB-37, WB-72; decided by the plan |
-| D7. Bottom tabs | `workbench.bottom.register({id, title, suite?, view})` draws a view kind in a tab after the frame's four, as Analysis's tables, which become its registrations; `bottom_tab` takes any id, an unregistered one opening the queue | WP8.25's console; decided by the plan |
-| D8. Menus, bus, titles | `Command.menu` joins a title-bar menu after a separator; `Command.items` (kinds) an item's row menu, run with `{item}`, which a right-click and Shift+F10 open too. `workbench.bus` carries a plugin's `<plugin>:<name>` topics within the page; `views.retitle` renames a tab and its panel. `Command.group`, read by nothing, goes | Ledger 6-3; decided by the plan |
+| D5. Uploads | A write's body may be multipart, a `values` part and file parts, each handed over as `interface.Upload` and deleted after; `python-multipart` (Apache-2.0) joins the `gui` extra; the file field sends by XHR, with progress and *Cancel*; base64 goes. No size limit | RUL-P8.4-15; no limit ruled by the author (RUL-8.23-2), the rest decided by the plan |
+| D6. Settings, glossary | `settings=` declares settings `<plugin>.<name>` (kind, default, scope, when applied), listed under a section of the plugin's `title`, read by `context.setting` and `workbench.settings`; `terms=` adds terms `<plugin>:<slug>` after the own, for `workbench.term` | §5.3.5's settings NOTE; WB-37, WB-72; decided by the plan |
+| D7. Bottom tabs | `workbench.bottom.register({id, title, suite?, view})` draws a view kind in a tab after the frame's four; `bottom_tab` takes any id, an unregistered one opening the queue | WP8.25's console; decided by the plan |
+| D8. Menus, bus, titles | `Command.menu` joins a title-bar menu after a separator; `Command.items` (kinds) an item's row menu, run with `{item}`, which a right-click and Shift+F10 open too. `workbench.bus` carries a plugin's `<plugin>:<name>` topics within the page; `views.retitle` renames a tab and its panel | Ledger 6-3; decided by the plan |
 | D9. Form fields | `slider`, `range` (`[low, high]`), `multi` (checkboxes; a list), `code` (a plain multi-line box, fixed-width, Tab moving on) and `colour` (`#rrggbb`, as Settings draws one), each with default, changed mark, reset and refusal | The entry; WB-28, WB-79; the code box ruled by the author (RUL-8.23-3), the rest decided by the plan |
 | D10. Example, guide, breaks | `examples/plugin/` adds a suite with its own icon, a kind *note*, a tool showing the five fields, a counting job with its stream and tab, a setting and a term; the guide teaches each; `changelog.d/wp8.23.md` lists each break with its migration; interface version 0 | RUL-P8.3-6, RUL-8.03-1; decided by the plan |
-| D11. Verification | VER-101 (i) to (m), criterion 19, on `charged-tube`; VER-113, new, Tier 1 with no browser: a plugin's kind, job, stream, upload, settings and terms; K1 to K4 and K11 on the gallery's suite, kind, tab and fields; the digest | Criteria 4 and 19; decided by the plan |
-| D12. Lanes | Serial, by the author | Ruled by the author (RUL-p722-1) |
+| D11. Verification | VER-101 (i) to (m), criterion 19, on `charged-tube`; VER-113, new, Tier 1 with no browser: a plugin's kind, holder, job, stream, upload, settings and terms; K1 to K4 and K11 on the gallery's suite, kind, tab and fields; the digest | Criteria 4 and 19; decided by the plan |
+| D12. Held values | `holders=` declares `PluginHolder`s, handed to `Opened.hold` as `<plugin>:<name>`, so a plugin tool's unsaved values are undone | WP8.22's deferral; decided by the plan |
+| D13. Lanes | Serial, by the author | Ruled by the author (RUL-p722-1) |
 
 ### Grounding
 
@@ -88,8 +89,12 @@ Facts at `6a546f3`.
 - `frame.py:_model_item` refuses all but `MODEL_KINDS`; `new_model`, `clone_model`, `rename_model` and
   `delete_model` act through `ProjectModels`, `_idle` refusing an item with a queue entry not ended.
 - `core/plugins.py:WORKBENCH_PLUGINS` is read after `workbench_plugins()`, which loads the installed extensions;
-  `api` imports `core` already (`docs/project/modularity-layering.yaml`), so no edge is added. `io/project.py` takes
-  `library.plugins` as names alone.
+  `api` imports `core` already, so no edge is added. `core` reaches `io` only under `TYPE_CHECKING` (MOD-15), and
+  `docs/project/modularity-layering.yaml`'s `upward` and `deferred_upward`, both empty, only shrink: an own plugin's
+  kind is checked where `io` is imported, in `app.py:register_own`. `io/project.py` takes `library.plugins` as names
+  alone.
+- `transfer.py:_export_plan` gathers the indexed items of `ITEM_KINDS` alone, and `_write_export` copies those and
+  the project file whole: a kind it does not walk is indexed in the copy with no file.
 - `PROJECT_SCHEMA` stays `nanopnp/project/v0.9`: a key with its default, as WP8.13 left the schema for `layout`.
 
 **D3.**
@@ -103,6 +108,11 @@ Facts at `6a546f3`.
 - `interface.py:Context`, a frozen dataclass of `project`, `topics`, `look` and `steps`, is built in `app.py`'s
   `read` and `write`: it gains the host's means as one private field, and a bare `Context()` refuses `queue` in words.
 
+**D12.**
+- `history.py:Holder(title, kind: ItemKind, held, hold)` is registered by `Opened.hold(name, holder)`, which the own
+  sides call over the `opened` `register_own` hands them; an installed plugin gets no `Opened`, so none can hold.
+  `History._named` calls a held step `<holder.kind>/<key's model>`.
+
 **D4.**
 - `events.py:Events.publish` calls `put_nowait` on each page's `asyncio.Queue`, safe on the loop's thread alone;
   `server.py:build_app`'s `lifespan` runs on that loop and hands it over, a worker's send going through
@@ -115,7 +125,7 @@ Facts at `6a546f3`.
   and sends `{field, file: {name, data}}` through `served.ts`; `suites/molecular.py:MolecularSide._take` alone takes
   it, decoding, checking `FILE_MOST_BYTES` and copying it in by `ProjectInputs.add`.
 - `app.py:install`'s `write` reads `await request.body()` as one JSON object. Starlette's `request.form()` parses
-  `multipart/form-data`, spooling a file part over 1 MB to disk, and needs `python-multipart`, which the `gui` extra
+  `multipart/form-data`, spooling a file part over 1 MB into an unnamed `tempfile.TemporaryFile`, freed when closed, and needs `python-multipart`, which the `gui` extra
   lacks (`uv.lock` holds 0.0.34 through `marimo` alone); a size is checked from `Content-Length` before parsing.
 - `fetch` reports no upload progress; `XMLHttpRequest.upload.onprogress` does.
 
@@ -161,16 +171,17 @@ Facts at `6a546f3`.
 kind=None)`, `PluginKind(kind, title, one, more, icon, suite, add="app:new-item", managed=True, model=None,
 template={})`, `PluginSetting(name, title, description, kind: Literal["boolean", "number", "text", "choice"], default,
 scope="user", applies="at once", choices=None, minimum=None, maximum=None)` and `PluginTerm(name, meaning)`;
-`WorkbenchPlugin` gains `title` (its name where absent), `suites`, `kinds`, `settings` and `terms`, and refuses an
-installed plugin's suite other than `<name>` or `<name>-<noun>`, a kind other than `<name>:<noun>`, and an own
-plugin's kind outside `ITEM_KINDS`; `plugin_kinds()` returns the registered kinds by id. `Registrar.workbench_plugin`
-passes the five on. `io/project.py`: `PLUGINS_FOLDER = "plugins"`; `Library.plugins: dict[str, list[str]]` by kind;
+`PluginHolder(name, title, kind, held, hold)`, as `Holder`; `WorkbenchPlugin` gains `title` (its name where
+absent), `suites`, `kinds`, `settings`, `terms` and `holders`, and refuses an installed plugin's suite other than
+`<name>` or `<name>-<noun>` and a kind other than `<name>:<noun>`, importing nothing of `io`; `plugin_kinds()` returns
+the registered kinds by id. `Registrar.workbench_plugin` passes the six on; `Holder.kind` is a `str`. `io/project.py`: `PLUGINS_FOLDER = "plugins"`; `Library.plugins: dict[str, list[str]]` by kind;
 `item_folder(kind)`, `FOLDERS[kind]` or `plugins/<plugin>/<noun>`; `ProjectFile.names` and `split_reference` take a
 kind `<plugin>:<noun>`. `api/project/plugins.py`, new, is `Project.plugin_items`: `new(kind, name)` writes the
 template with `name`, `clone`, `rename` (its `name:`, `open`, `current` and the workspace's views, as
 `ProjectModels.rename`), `delete`, `read` and `write`, each checked by the kind's `model` and refusing a kind no plugin
-registers. `ProjectFolder.index` and `path`, `problems.problems` (the kind's `suite`), `transfer`'s export and move,
-and `History.tracked`, `item_of` and `_is_item` (`plugins/*/*/*.yaml`, registered or not) reach the plugin kinds.
+registers. `ProjectFolder.index` and `path`, `problems.problems` (the kind's `suite`), `_export_plan` (each kind
+`library.plugins` names, registered or not, its files copied as they are) and `History.tracked`, `item_of` and
+`_is_item` (`plugins/*/*/*.yaml`, registered or not) reach the plugin kinds.
 
 **Item 2.** `suites/__init__.py:OWN` declares the own suites in the bar's order, each icon its id: `molecular`
 (Build, kind `molecular`), `meso` (Build, `continuum`), `continuum`, `physics` (Build), `study`, `analysis` (Use,
@@ -178,11 +189,12 @@ none); and the kinds `molecular` (`add` None), `continuum` and `physics` (`app:n
 (`app:new-study`, not `managed`), with today's titles and words. `Listing` gains `suites` and `kinds` in the bar's
 order, the installed after the own by package and name, each naming its plugin; `PluginEntry` and `ListedPlugin`
 gain `title`. `frame.py`: `project` lists the library's four kinds and each registered plugin kind; the four model
-writes take a plugin kind's item through `Project.plugin_items`; `glossary` adds each plugin's terms.
+writes take a plugin kind's item through `Project.plugin_items`; `glossary` adds each plugin's terms, the design document's table keeping the own.
 `gui/web/settings.py:plugin_settings()` registers each `PluginSetting` as `<plugin>.<name>` in
 `SECTIONS["plugin:<name>"]`, titled by the plugin's `title`; `install` calls it, then `opened.reload_settings()`;
 `load` keeps a value `<a>.<b>` of no registered plugin, unchecked, which `save` writes back. `changes.KINDS` and
-`NEW_KINDS` go.
+`NEW_KINDS` go. `register_own` refuses an own plugin's kind outside `ITEM_KINDS`; `app.py:hold_plugins(opened)`,
+called by `install`, hands each `PluginHolder` to `opened.hold` as `<plugin>:<name>`.
 
 **Item 4.** `platform/suites.ts`, new, holds the listing's suites and kinds (`all`, `get`, `kindOf`, `kinds`,
 `homeOf`) and makes `app:suite-<id>` once `server.listing()` answers; a refused plugin's suites leave the bar. An
@@ -203,7 +215,8 @@ listener)`, returning what stops it.
 
 **Item 6.** `python-multipart>=0.0.34` joins the `gui` extra, then `uv lock`. `write` reads a multipart body by
 `request.form(max_files=16, max_fields=1)`: `values` is the JSON object, each file part an `interface.Upload(name,
-size)` with `save(path)` and `open()`, closed after the call. `server.ts:upload` posts a `FormData` by
+size)` with `save(path)`, `open()` and `closed`, closed after the call; for (i) the fixture's write keeps it and a
+read answers `closed`. `server.ts:upload` posts a `FormData` by
 `XMLHttpRequest`, reporting `upload.onprogress` and aborting on an `AbortSignal`, as
 `WorkbenchApi.server.upload(name, values, files, {progress, signal})`. `FileControl` says *Sending
 <name>, n %* beside *Cancel*; `Field.send` takes a `File`. `MolecularSide._take` saves the `Upload` into a temporary
@@ -264,15 +277,16 @@ and a tool of the five fields; `frame.states.json` gains
 - [ ] 12. The measures (D11): a `RUN`, K4's walk, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.23.json` holds them and the land's push gate passes. **Executor:** main
 - [ ] 13. Records: the ledger's 6-1 to 6-3, `changelog.d/wp8.23.md`, `docs/guide/plugins.md`,
-  `docs/guide/extensions.md`, `current.md`; done when the code and review say so. **Executor:** main
+  `docs/guide/extensions.md`, `docs/guide/workbench.md`'s 64 MB, `current.md`; WP8.08's dated audit stays; done when
+  the code and review say so. **Executor:** main
 - [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/test_plugin_items.py` | 1 | VER-113 (a) to (e) | A `WorkbenchPlugin` with a test kind put in `WORKBENCH_PLUGINS` by a fixture and removed after; `Project.create(tmp_path)`; (d) through `FrameSide` and `History.recording`, as `test_gui_history.py`'s `Bench` | Exact: bytes |
-| `tests/tier1/test_gui_plugin_side.py` | 1 | VER-113 (f) to (j) | `_start("--state", "charged-tube")` with a fixture distribution by `extension_distribution` on `PYTHONPATH`; `_get` and `_post` of `test_gui_workbench.py`; (h)'s queue an `Events` alone | Exact |
+| `tests/tier1/test_plugin_items.py` | 1 | VER-113 (a) to (e) | A `WorkbenchPlugin` with a test kind registered by a fixture; `Project.create(tmp_path)`; (c) and (e) again with it removed; (d) through `FrameSide`, `History.recording` and `hold_plugins` on `test_gui_history.py`'s `Bench` | Exact: bytes, `==` of held values |
+| `tests/tier1/test_gui_plugin_side.py` | 1 | VER-113 (f) to (j) | `_start("--state", "charged-tube")` with a fixture distribution by `extension_distribution` on `PYTHONPATH`; `_get` and `_post` of `test_gui_workbench.py`; (h)'s queue an `Events` alone; (i)'s `closed` read after the write | Exact |
 | `tests/tier1/test_gui_plugins.py` | 1, `ci` | VER-101 (i) to (m); criterion 19 | A second module fixture on `charged-tube`, the example's wheel installed; (j) and (m) read the note's file | Exact |
 
 Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`; the marks by kept scripts.
