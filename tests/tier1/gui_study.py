@@ -11,9 +11,13 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from gui_physics import FORM_WAIT_MS, WRITTEN_WAIT_MS, choose, drawn, root, served, state
+from gui_server import post
 from gui_views import execute
 
+from nanopnp.api.project import Project
+
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Page
 
 __all__ = ["FORM_WAIT_MS", "WRITTEN_WAIT_MS", "choose", "drawn", "root", "served", "state"]
@@ -40,6 +44,21 @@ SHOWN = {
     "runs": "[data-note='picked']",
 }
 """What each tool's form holds once it is drawn."""
+
+
+BOXES = ("whole", "more", "variable-name", "variable-value", "variable-unit")
+"""Setup's boxes whose typing the server holds, not the study's file."""
+
+
+def reset_study(served: Served) -> None:
+    """Empty each study's typed boxes and pick none of its runs, as the server holds them."""
+    assert served.root is not None
+    root = str(served.root)
+    for name in Project.open(served.root).items("study"):
+        for box in BOXES:
+            body = {"root": root, "item": f"study/{name}", "tool": "study:setup", "field": box}
+            post(served, "study", "set", {**body, "value": None})
+        post(served, "study", "pick", {"root": root, "study": name, "key": None})
 
 
 def show_study(page: Page) -> str:

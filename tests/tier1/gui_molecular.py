@@ -15,12 +15,15 @@ from urllib.parse import quote
 
 import gui_server
 from gui_physics import FORM_WAIT_MS, served
-from gui_server import PORE, RESIDUES, pore
+from gui_server import PORE, RESIDUES, pore, post
 from gui_views import execute, read
+
+from nanopnp.api.project import Project
 
 __all__ = ["PORE", "RESIDUES", "pore", "served"]
 
 if TYPE_CHECKING:
+    from gui_server import Served
     from playwright.sync_api import Page
 
 BUILD_WAIT_MS = 120_000
@@ -37,6 +40,26 @@ TOOLS: dict[str, tuple[tuple[str, str, str | None, str], ...]] = {
     "exposed": (("views:table", "exposed", None, "Exposed values"),),
 }
 """Each tool, by its noun: the kind, the read, the part and the title of each view it opens."""
+
+
+PREPARED = "pore-prepared"
+"""The pore's model prepared from its deposited one, beside it in the pore's project."""
+
+
+def reset_molecular(served: Served) -> None:
+    """Cancel the pore's models' drafts, Prepare's and View's, which the server holds."""
+    assert served.root is not None
+    held = Project.open(served.root).items("molecular")
+    writes = [(PORE, "prepare"), (PREPARED, "prepare"), (PREPARED, "view")]
+    for name, tool in writes:
+        if name in held:
+            body = {"root": str(served.root), "item": f"molecular/{name}"}
+            post(
+                served,
+                "molecular",
+                "set",
+                {**body, "tool": f"molecular:{tool}", "action": "cancel"},
+            )
 
 
 def show_molecular(page: Page) -> str:

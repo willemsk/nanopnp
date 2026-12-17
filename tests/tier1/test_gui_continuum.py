@@ -30,6 +30,7 @@ from gui_continuum import (
     write,
 )
 from gui_physics import SELECTED_ROWS, WRITTEN_WAIT_MS
+from gui_server import quiet
 from gui_views import execute, read
 
 from nanopnp.api.project import Project
@@ -133,15 +134,15 @@ def shown(charged_tube: Served, browser: Browser) -> Iterator[Shown]:
     try:
         yield found
     finally:
+        # The page's writes end first. A grip's rebuild starts 0.5 s after its last write: the
+        # test that moves a grip waits for it (`_rebuilt`), so none starts after the restore.
+        quiet(page)
         found.write("set", item=found.item, tool="continuum:region", action="cancel")
         found.file.write_text(text, encoding="utf-8")
         for tool in ("region", "mesh"):
             found.write("pick", model=found.name, tool=tool, id=None)
         found.write("clear", model=found.name, tool="mesh")
         found.write("set", item=found.item, tool="continuum:mesh", field="colour", value="material")
-        # A grip's rebuild may start after the file is restored: it builds the values restored,
-        # which the store holds.
-        page.wait_for_timeout(1000)
         until(
             lambda: found.states()["region"] == found.states()["mesh"] == "built",
             "the model built again at its restored values",
@@ -304,6 +305,8 @@ def _choose_handle(page: Page, view: str, handle: str) -> None:
 def _rebuilt(shown: Shown, view: str, before: int) -> set[str]:
     """Wait for the region's rebuild after a grip moved, and return the domains the map draws."""
     page = shown.page
+    # Every grip's write answered, so the rebuild waited for follows the last.
+    quiet(page)
     until(lambda: len(shown.entries("region")) > before, "a rebuild entered in the queue")
     until(
         lambda: [each["status"] for each in shown.entries("region")][-1] == "done",

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
@@ -31,6 +30,7 @@ from gui_analysis import (
     view_of,
     write,
 )
+from gui_server import quiet, reset, until
 from gui_views import execute, measure, probe, read
 
 from nanopnp.api.project import Project
@@ -65,17 +65,12 @@ REGION_WIDTH = (
 RELATIVE = 1e-12
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def solved(servers: Servers) -> Served:
-    return served(servers, "solved")
-
-
-def until(test: Callable[[], bool], what: str, timeout_ms: int = WRITTEN_WAIT_MS) -> None:
-    deadline = time.monotonic() + timeout_ms / 1000
-    while not test():
-        if time.monotonic() > deadline:
-            pytest.fail(f"not within {timeout_ms} ms: {what}")
-        time.sleep(0.1)
+    # Analysis holds nothing a test changes but the project's files, which the reset puts back.
+    found = served(servers, "solved")
+    reset(found)
+    return found
 
 
 class Shown:
@@ -126,14 +121,33 @@ def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
         "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
     )
     assert page.evaluate("() => document.body.dataset.ready") == "true"
-    found = Shown(page, errors, asked)
-    # Every test leaves the results file as the first read of the tree wrote it.
-    text = found.file.read_bytes()
     try:
-        yield found
+        yield Shown(page, errors, asked)
     finally:
-        found.file.write_bytes(text)
         page.close()
+
+
+def _stands(page: Page, measure: str, arg: object) -> None:
+    # What a change of layout moves: the page's reads answered, then `measure` the same over two
+    # animation frames.
+    quiet(page)
+    page.wait_for_function(
+        f"""async (arg) => {{
+          const measure = {measure};
+          const before = JSON.stringify(measure(arg));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return before !== undefined && JSON.stringify(measure(arg)) === before;
+        }}""",
+        arg=arg,
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+MAP_BOX = (
+    "(id) => [...document.querySelectorAll('[data-view-id]')].find((n) => n.dataset.viewId === id)"
+    "?.querySelector('.np-map')?.getBoundingClientRect()"
+)
+"""The box of a map view's drawing, which the bottom panel's opening shrinks."""
 
 
 def _outside(asked: list[str], origin: str) -> list[str]:
@@ -542,7 +556,7 @@ def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_t
     view = view_of(page, POTENTIAL, "views:map")
     execute(page, "app:show-queue")
     _tab(page, "Probes")
-    page.wait_for_timeout(500)
+    _stands(page, MAP_BOX, view)
     page.locator(f"[data-view-id='{view}'] .np-map").focus()
     page.keyboard.press("p")
     page.keyboard.press("Shift+ArrowRight")
@@ -688,22 +702,24 @@ def test_ver112_k_quantities_and_cut_values_show_the_shown_runs_numbers_as_the_l
 # -- (l) ------------------------------------------------------------------------------------------
 
 
+GRAPH_POINTS = """(id) => {
+  const panel = [...document.querySelectorAll('[data-view-id]')]
+    .find((node) => node.dataset.viewId === id);
+  const graph = panel?.querySelector('.js-plotly-plot');
+  const layout = graph?._fullLayout;
+  if (!layout || !graph.data) return undefined;
+  const box = graph.getBoundingClientRect();
+  return graph.data.map((trace) => trace.x.map((x, k) => {
+    const xa = layout[(trace.xaxis || 'x').replace('x', 'xaxis')];
+    const ya = layout[(trace.yaxis || 'y').replace('y', 'yaxis')];
+    return [box.left + xa._offset + xa.d2p(x), box.top + ya._offset + ya.d2p(trace.y[k])];
+  }));
+}"""
+"""Each trace's points of a plot view, in the page's pixels, as Plotly has laid them out."""
+
+
 def _graph_points(page: Page, view: str) -> list[list[tuple[float, float]]]:
-    found: list[list[tuple[float, float]]] = page.evaluate(
-        """(id) => {
-          const panel = [...document.querySelectorAll('[data-view-id]')]
-            .find((node) => node.dataset.viewId === id);
-          const graph = panel.querySelector('.js-plotly-plot');
-          const layout = graph._fullLayout;
-          const box = graph.getBoundingClientRect();
-          return graph.data.map((trace) => trace.x.map((x, k) => {
-            const xa = layout[(trace.xaxis || 'x').replace('x', 'xaxis')];
-            const ya = layout[(trace.yaxis || 'y').replace('y', 'yaxis')];
-            return [box.left + xa._offset + xa.d2p(x), box.top + ya._offset + ya.d2p(trace.y[k])];
-          }));
-        }""",
-        view,
-    )
+    found: list[list[tuple[float, float]]] = page.evaluate(GRAPH_POINTS, view)
     return found
 
 
@@ -724,7 +740,7 @@ def test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newe
     run = picks[series[joined]["id"]][0]
     newest = shown.written_run()
     revision = state(page)["revs"][potential]
-    page.wait_for_timeout(500)
+    _stands(page, GRAPH_POINTS, plot)
     x, y = _graph_points(page, plot)[joined][0]
     page.mouse.click(x, y)
     until(lambda: shown.written_run() == run, "the point's run shown")

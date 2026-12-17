@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import math
 import tempfile
-import time
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator
@@ -293,11 +292,7 @@ def _wait_layers(shown: Shown, test: str, arg: object = None) -> None:
 
 
 def _until_layers(shown: Shown, expected: list[str]) -> None:
-    deadline = time.monotonic() + WRITTEN_WAIT_MS / 1000
-    while (drawn_layers := _layers(shown)) != expected:
-        if time.monotonic() > deadline:
-            pytest.fail(f"the map draws {drawn_layers}, not {expected}")
-        time.sleep(0.1)
+    until(lambda: _layers(shown) == expected, f"the map drawing {expected}", WRITTEN_WAIT_MS)
 
 
 def _cells(page: Page, view: str) -> list[dict[str, Any]]:

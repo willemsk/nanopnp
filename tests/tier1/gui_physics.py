@@ -10,7 +10,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
+from gui_server import post
 from gui_views import execute, read
+
+from nanopnp.api.project import Project
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
@@ -29,6 +32,23 @@ FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field 
 def served(servers: Servers, state: str, own: str | None = None) -> Served:
     """Return the worker's server of ``state``, with no plugin; ``own`` names one for a file."""
     return servers.get(state, own=own)
+
+
+def reset_physics(served: Served) -> None:
+    """Forget each physics model's change kept for its Undo, as the page's Dismiss does."""
+    assert served.root is not None
+    for name in Project.open(served.root).items("physics"):
+        post(
+            served,
+            "physics",
+            "set",
+            {
+                "root": str(served.root),
+                "item": f"physics/{name}",
+                "tool": "physics:equations",
+                "action": "dismiss",
+            },
+        )
 
 
 def show_physics(page: Page) -> str:
