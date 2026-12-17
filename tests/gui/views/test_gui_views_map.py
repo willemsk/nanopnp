@@ -133,7 +133,10 @@ def test_ver103_b_a_field_map_draws_the_scenes_layers_on_one_webgl_canvas_with_e
     )
     assert canvases == [True]
     assert errors == []
-    foreign = [url for url in asked if not url.startswith((served.origin, "data:"))]
+    # The project opens in Molecular, whose orientation view reads its files through blobs of the
+    # page's own origin, at a time the map's drawing does not order.
+    own = (f"{served.origin}/", f"blob:{served.origin}/", "data:")
+    foreign = [url for url in asked if not url.startswith(own)]
     assert foreign == []
 
 

@@ -92,7 +92,10 @@ def test_ver102_a_each_state_loads_the_frame_with_no_error_and_no_request_outsid
     )
     assert errors == []
     assert {"title", "suites", "views", "properties", "bottom"} <= set(regions)
-    assert [url for url in requests if not url.startswith(f"{served.origin}/")] == []
+    # A state that opens in Molecular reads its molecule's files through blobs of the page's own
+    # origin, which may start before the page reads as ready.
+    own = (f"{served.origin}/", f"blob:{served.origin}/")
+    assert [url for url in requests if not url.startswith(own)] == []
 
 
 def _pause(context: BrowserContext, pages: tuple[Page, ...]) -> None:
