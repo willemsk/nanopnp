@@ -279,7 +279,15 @@ item 2's Playwright step median; otherwise its steps are removed.
   > and `robust`, (q)'s new model and (r)'s clone, rename, delete and new model, stay on those servers, which no
   > `reset` reaches; (d), (i), (p)'s create and (y) start a private one. (i)'s two tabs hear no event, so neither
   > saves its workspace into the copy, which replaces its 1 s settle.
-- [ ] 8. `test_gui_analysis.py`, `test_gui_continuum.py`, `test_gui_meso.py`, `test_gui_molecular.py`, `test_gui_physics.py`, `test_gui_study.py`, `test_gui_history.py` (D2 to D4); done when those seven pass. **Executor:** main
+- [x] 8. `test_gui_analysis.py`, `test_gui_continuum.py`, `test_gui_meso.py`, `test_gui_molecular.py`, `test_gui_physics.py`, `test_gui_study.py`, `test_gui_history.py` (D2 to D4); done when those seven pass. **Executor:** main
+
+  > **Outcome — the seven files pass in 181 s with four workers.** 137 passed in 181 s with `-n 4 --dist load`;
+  > apart, Physics and History in 29 s, Study and Analysis in 80 s, Molecular in 58 s, Continuum and Meso in 76 s.
+  > Analysis needs no suite reset: its teardown restored only the results file, which `reset` puts back. Physics
+  > (h) and Molecular (h), whose study or variant is a new item, start a private server. Study's run tests, (i),
+  > (j), (k) and VER-112 (l), keep a server of the file's own (`own="study"`), so the one run `_ran` finds serves
+  > them all; each puts back the study's files. Continuum's 1 s window before its teardown's wait is `quiet`: the
+  > grip's test waits for each rebuild (`_rebuilt`), so none is pending at the restore.
 - [ ] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
 - [ ] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
 - [ ] 11. Compaction checkpoint. **Executor:** main
