@@ -10,6 +10,7 @@ from nanopnp.api.project import transfer
 from nanopnp.api.project.folder import ProjectError, ProjectFolder
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.models import BUILD_UPTO, ProjectModels, own_outline
+from nanopnp.api.project.plugins import ProjectPluginItems
 from nanopnp.api.project.problems import Problem
 from nanopnp.api.project.results import ProjectResults, ResultsProblem
 from nanopnp.api.project.runs import ProjectRuns, RunState
@@ -24,6 +25,7 @@ from nanopnp.io.project import (
     ItemKind,
     ProjectFile,
     ProjectFormatError,
+    is_plugin_kind,
     read_project,
 )
 
@@ -34,6 +36,7 @@ __all__ = [
     "ProjectError",
     "ProjectInputs",
     "ProjectModels",
+    "ProjectPluginItems",
     "ProjectResults",
     "ProjectRuns",
     "ProjectStorage",
@@ -51,8 +54,8 @@ class Project:
 
     The folder is the truth. The project file indexes the items in it and holds the window's
     layout and no physics. Its parts are reached as attributes: :attr:`models`,
-    :attr:`studies`, :attr:`runs`, :attr:`results`, :attr:`inputs`, :attr:`storage` and
-    :attr:`window`.
+    :attr:`studies`, :attr:`runs`, :attr:`results`, :attr:`inputs`, :attr:`storage`,
+    :attr:`window` and :attr:`plugin_items`.
     """
 
     def __init__(self, root: Path, document: ProjectFile) -> None:
@@ -71,6 +74,8 @@ class Project:
         """The store: what the project keeps in it, its size and its clean-up."""
         self.window = ProjectWindow(self._folder)
         """The window's state: the item open, each suite's layout and the settings."""
+        self.plugin_items = ProjectPluginItems(self._folder)
+        """The items of the kinds the plugins add."""
 
     @property
     def root(self) -> Path:
@@ -141,11 +146,13 @@ class Project:
                 error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
             ) from None
 
-    def items(self, kind: ItemKind) -> tuple[str, ...]:
-        """Return the names of the indexed items of one kind."""
+    def items(self, kind: str) -> tuple[str, ...]:
+        """Return the names of the indexed items of one kind, the library's or a plugin's."""
+        if is_plugin_kind(kind):
+            return self.plugin_items.items(kind)
         return tuple(self._folder.names(kind))
 
-    def path(self, kind: ItemKind, name: str) -> Path:
+    def path(self, kind: str, name: str) -> Path:
         """Return where an item's file is, whether or not it exists."""
         return self._folder.path(kind, name)
 

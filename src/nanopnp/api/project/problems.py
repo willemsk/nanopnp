@@ -15,8 +15,10 @@ from nanopnp.api.project.folder import (
     _delete,
     _first_error,
 )
+from nanopnp.api.project.plugins import refusal_of
 from nanopnp.api.project.studies import ProjectStudies
 from nanopnp.core.errors import NanopnpError
+from nanopnp.core.plugins import PluginKind, plugin_kinds
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.defaults import Change, mapping_changes
 from nanopnp.io.defaults import changes as case_changes
@@ -46,13 +48,13 @@ class Problem:
     path
         The dotted case path the refusal names; ``None`` where it names none.
     suite
-        The suite whose tool edits the item or the path.
+        The suite whose tool edits the item or the path: the library's, or a plugin's.
     """
 
     item: str
     path: str | None
     message: str
-    suite: Suite
+    suite: str
 
     def summary(self) -> dict[str, str | None]:
         """Return this problem as plain data."""
@@ -116,11 +118,20 @@ def reset(
 
 
 def problems(folder: ProjectFolder, studies: ProjectStudies) -> tuple[Problem, ...]:
-    """Return each missing file, mismatched name, refused item and missing input."""
+    """Return each missing file, mismatched name, refused item and missing input.
+
+    A plugin's item is listed only while its plugin is registered.
+    """
     found: list[Problem] = []
     for kind in ITEM_KINDS:
         for name in folder.names(kind):
             found.extend(_problems_of(folder, studies, kind, name))
+    registered = plugin_kinds()
+    for plugin_kind, names in folder.file.library.plugins.items():
+        added = registered.get(plugin_kind)
+        if added is not None:
+            for name in names:
+                found.extend(_plugin_problems(folder, added, name))
     shown: list[Problem] = []
     for problem in found:
         message = problem.message.replace(f"{folder.root}/", "")
@@ -178,6 +189,37 @@ def _problems_of(
         refused = _owner_suite(where_path) if where_path and kind == "study" else suite
         found.append(Problem(item, where_path, str(error), refused))
     return found
+
+
+def _plugin_problems(folder: ProjectFolder, found: PluginKind, name: str) -> list[Problem]:
+    item, suite = item_reference(found.kind, name), found.suite
+    location = folder.path(found.kind, name)
+    if not location.is_file():
+        return [Problem(item, None, f"{location} is indexed, but the file does not exist.", suite)]
+    try:
+        body = _body(location)
+    except (OSError, ProjectError, yaml.YAMLError, ValueError) as error:
+        said = (
+            str(error)
+            if isinstance(error, ProjectError)
+            else f"{location} is not readable: {error}"
+        )
+        return [Problem(item, None, said, suite)]
+    problems: list[Problem] = []
+    if body.get("name") != name:
+        problems.append(
+            Problem(
+                item,
+                "name",
+                f"The file is {location.name}, but its name: is {body.get('name')!r}. "
+                "Make the two the same.",
+                suite,
+            )
+        )
+    refused = refusal_of(found, body)
+    if refused is not None:
+        problems.append(Problem(item, None, f"{location}: {refused}", suite))
+    return problems
 
 
 def _comparison_problems(root: Path, name: str, location: Path) -> list[Problem]:

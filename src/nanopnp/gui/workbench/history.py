@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import yaml
 
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.plugins import plugin_kinds
 from nanopnp.gui.web.builds import dismiss_held, move_held
 from nanopnp.gui.web.fields import FIELDS, label_of
 from nanopnp.gui.web.queue import LOCK
@@ -24,12 +25,14 @@ from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import (
     FOLDERS,
     ITEM_KINDS,
+    PLUGINS_FOLDER,
     PROJECT_FILENAME,
     RETIRED_KEYS,
     SWEEPS_FOLDER,
-    ItemKind,
     ProjectFile,
-    split_reference,
+    is_own_kind,
+    is_plugin_kind,
+    split_item,
     write_project,
 )
 from nanopnp.io.results import RESULTS_FILENAME
@@ -80,7 +83,7 @@ class Holder:
     title
         What a step of these values alone is called, such as ``Outline``.
     kind
-        The kind of model the values are held for.
+        The kind of item the values are held for: a model's, or a plugin's ``<plugin>:<noun>``.
     held
         Return each value held in a project folder by its key, a model's name or
         ``<model>:<more>``; a value is frozen or a private copy, compared by ``==``.
@@ -89,7 +92,7 @@ class Holder:
     """
 
     title: str
-    kind: ItemKind
+    kind: str
     held: Callable[[Path], dict[str, object]]
     hold: Callable[[Path, Mapping[str, object | None]], None]
 
@@ -272,10 +275,14 @@ class History:
     # -- what is read ---------------------------------------------------------------------------
 
     def tracked(self) -> list[Path]:
-        """Return each tracked file there now: the results, each item's and each sweep's."""
+        """Return each tracked file there now: the results, each item's and each sweep's.
+
+        A plugin's item is tracked whether or not its plugin is installed.
+        """
         found = [self.root / RESULTS_FILENAME]
         for kind in ITEM_KINDS:
             found += sorted((self.root / FOLDERS[kind]).glob("*.yaml"))
+        found += sorted((self.root / PLUGINS_FOLDER).glob("*/*/*.yaml"))
         found += sorted((self.root / SWEEPS_FOLDER).glob(f"*{_SWEEP_SUFFIX}"))
         return [path for path in found if path.is_file()]
 
@@ -332,6 +339,10 @@ class History:
         for kind in ITEM_KINDS:
             if path.parent == self.root / FOLDERS[kind] and path.suffix == ".yaml":
                 return f"{kind}/{path.stem}"
+        if path.suffix == ".yaml" and path.parent.parent.parent == self.root / PLUGINS_FOLDER:
+            added = f"{path.parent.parent.name}:{path.parent.name}"
+            if is_plugin_kind(added):
+                return f"{added}/{path.stem}"
         return None
 
     def _named(
@@ -552,8 +563,8 @@ class History:
         # What the server holds of a model whose file went goes, a failed build's Retry with it;
         # a model whose file changed has its refusal forgotten, as a value's change does.
         for item in removed:
-            kind, name = split_reference(item)
-            if kind in MODEL_KINDS:
+            kind, name = split_item(item)
+            if is_own_kind(kind) and kind in MODEL_KINDS:
                 move_held(self.root, kind, name, None)
             with LOCK:
                 for entry in queue.entries:
@@ -562,8 +573,8 @@ class History:
         for path, pair in step.files.items():
             changed = self.item_of(path)
             if _wanted(pair, back) is not None and changed is not None:
-                kind, name = split_reference(changed)
-                if kind in MODEL_KINDS:
+                kind, name = split_item(changed)
+                if is_own_kind(kind) and kind in MODEL_KINDS:
                     dismiss_held(self.root, kind, name)
 
 
@@ -574,12 +585,16 @@ def _wanted[T](pair: tuple[T, T], back: bool) -> T:
 
 def _is_item(reference: str) -> bool:
     kind, _, name = reference.partition("/")
-    return kind in ITEM_KINDS and bool(name)
+    return (is_own_kind(kind) or is_plugin_kind(kind)) and bool(name)
 
 
 def _words(item: str) -> str:
     kind, _, name = item.partition("/")
-    noun = kind if kind in ("study", "comparison") else f"{kind} model"
+    if is_plugin_kind(kind):
+        added = plugin_kinds().get(kind)
+        noun = added.one if added is not None else kind.partition(":")[2]
+    else:
+        noun = kind if kind in ("study", "comparison") else f"{kind} model"
     return f"{noun} {name}"
 
 

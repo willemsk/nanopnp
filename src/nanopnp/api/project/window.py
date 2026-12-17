@@ -12,7 +12,7 @@ from nanopnp.io.project import (
     DockSplit,
     DockTabs,
     Workspace,
-    split_reference,
+    split_item,
 )
 
 __all__ = ["ProjectWindow", "without_views"]
@@ -49,7 +49,7 @@ class ProjectWindow:
 
     def open_item(self, item: str) -> None:
         """Open an item in the window and make it the current one; ``<kind>/<name>``."""
-        kind, name = split_reference(item)
+        kind, name = split_item(item)
         file = self._folder.file
         if name not in file.names(kind):
             raise ProjectError(f"The project holds no {kind} {name!r}.")

@@ -15,9 +15,17 @@ is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model 
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
-`inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
+`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
-file is a problem, never a refusal to open. A run is `runs/<study>/<short key>`, and
+file is a problem, never a refusal to open. A workbench plugin's kind of item, `<plugin>:<noun>` (§5.5), is files of the project as a model is
+(RUL-8.23-1; WP8.23): an item is `plugins/<plugin>/<noun>/<name>.yaml`, its `name:` its stem, indexed by kind under
+the project file's `library.plugins`, which a kind with no item leaves unwritten. `Project.plugin_items` makes it of the
+kind's template, clones, renames (with its place among the open items and the current one, its views leaving the
+saved dock) and deletes it, and writes it once the kind's model, where the kind gives one, takes it. An indexed name
+with no file and a file the kind's model refuses are each a problem in the kind's suite; an export and a move copy
+each item's file as it is, gathering no input file it names; the workbench's history tracks it as it tracks a model.
+A project opened without the plugin keeps the files and their index, indexes a file found in such a folder, lists
+none of them and accepts no change of one. A run is `runs/<study>/<short key>`, and
 `upto-<stage>-<short key>` when its walk stopped early. A study lists a run only where its record reads
 (§5.3.3's NOTE on the run record): a run an earlier version wrote is absent to every screen, to the store's
 clean-up and to the export, and running its study again writes the new record over it (RUL-7.03-1). A continuum model's charge built alone in the

@@ -13,7 +13,16 @@ from nanopnp.charge.fields import CHARGE_FORMS, Form, FormBuilder
 from nanopnp.core import extensions
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import Canonicalisable, CanonicalisationError, canonical
-from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin
+from nanopnp.core.plugins import (
+    WORKBENCH_PLUGINS,
+    Handler,
+    PluginHolder,
+    PluginKind,
+    PluginSetting,
+    PluginSuite,
+    PluginTerm,
+    WorkbenchPlugin,
+)
 from nanopnp.core.stages import descriptions, walk_order
 from nanopnp.geometry.shapes import PORE_SHAPES, Drawing, Outline, PoreShape
 from nanopnp.io.case import Pore
@@ -345,7 +354,7 @@ class Registrar:
         )
         self._record("output", name, digest)
 
-    def workbench_plugin(
+    def workbench_plugin(  # noqa: PLR0913 - each part of a plugin a keyword
         self,
         name: str,
         folder: Path,
@@ -355,6 +364,12 @@ class Registrar:
         styles: Iterable[str] = (),
         reads: Mapping[str, Handler] | None = None,
         writes: Mapping[str, Handler] | None = None,
+        title: str = "",
+        suites: Iterable[PluginSuite] = (),
+        kinds: Iterable[PluginKind] = (),
+        settings: Iterable[PluginSetting] = (),
+        terms: Iterable[PluginTerm] = (),
+        holders: Iterable[PluginHolder] = (),
     ) -> None:
         """Register a plugin of the workbench: its front end's folder and its Python side.
 
@@ -372,6 +387,17 @@ class Registrar:
             Functions by name, each called as ``handler(context, **parameters)`` with a
             ``nanopnp.gui.workbench.interface.Context``; a write names what it changed by
             ``context.changed(topic)``.
+        title
+            The plugin's name in words, as Settings heads its section; ``name`` where empty.
+        suites
+            Its suites, ``<name>`` or ``<name>-<noun>``, after the workbench's own in the bar.
+        kinds
+            Its kinds of item, ``<name>:<noun>``: files of the project, as a model is.
+        settings, terms
+            Its settings, ``<name>.<setting>``, and its glossary terms, ``<name>:<term>``.
+        holders
+            The values its tools hold before saving, which the history undoes, as
+            ``<name>:<holder>``.
         """
         self._open("workbench_plugin")
         reads = dict(reads or {})
@@ -389,6 +415,12 @@ class Registrar:
             styles=tuple(styles),
             reads=reads,
             writes=writes,
+            title=title,
+            suites=tuple(suites),
+            kinds=tuple(kinds),
+            settings=tuple(settings),
+            terms=tuple(terms),
+            holders=tuple(holders),
         )
         WORKBENCH_PLUGINS.register(name, plugin)
         self._record("workbench_plugin", name, digest)

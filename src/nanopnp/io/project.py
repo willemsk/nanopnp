@@ -5,10 +5,20 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal, TypeGuard
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
 from nanopnp.io.case import said
@@ -39,6 +49,12 @@ FOLDERS: dict[ItemKind, str] = {
     "comparison": "comparisons",
 }
 """The folder of each kind of item, beside the project file."""
+
+PLUGINS_FOLDER = "plugins"
+"""The folder of the plugins' items; a kind ``<plugin>:<noun>``'s are in ``<plugin>/<noun>/``."""
+
+PLUGIN_KIND = r"^([a-z][a-z0-9-]*):([a-z][a-z0-9-]*)$"
+"""What a plugin's kind of item is: ``<plugin>:<noun>``."""
 
 INPUTS_FOLDER = "inputs"
 
@@ -145,13 +161,37 @@ class Workspace(_Strict):
 
 
 class Library(_Strict):
-    """The names of a project's items, by kind; the folder is the truth."""
+    """The names of a project's items, by kind; the folder is the truth.
+
+    ``plugins`` holds the names of the plugins' items by kind, ``<plugin>:<noun>``, whether or
+    not the plugin is installed; a kind with none is not written.
+    """
 
     molecular: list[str] = Field(default_factory=list)
     continuum: list[str] = Field(default_factory=list)
     physics: list[str] = Field(default_factory=list)
     studies: list[str] = Field(default_factory=list)
     comparisons: list[str] = Field(default_factory=list)
+    plugins: dict[str, list[str]] = Field(default_factory=dict)
+
+    @field_validator("plugins")
+    @classmethod
+    def _kinds(cls, value: dict[str, list[str]]) -> dict[str, list[str]]:
+        for kind in value:
+            if not is_plugin_kind(kind):
+                raise ValueError(f"A plugin's kind of item is <plugin>:<noun>. It is {kind!r}.")
+        return value
+
+    @model_serializer(mode="wrap")
+    def _written(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # A kind with no item is not written, so a project with no plugin's item keeps its file.
+        written: dict[str, Any] = handler(self)
+        kept = {kind: names for kind, names in written.get("plugins", {}).items() if names}
+        if kept:
+            written["plugins"] = kept
+        else:
+            written.pop("plugins", None)
+        return written
 
 
 LIBRARY_FIELDS: dict[ItemKind, str] = {
@@ -180,10 +220,20 @@ class ProjectFile(_Strict):
     """The molecular model each continuum model is built alone over, where one was chosen."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    def names(self, kind: ItemKind) -> list[str]:
-        """Return the indexed names of one kind."""
-        found: list[str] = getattr(self.library, LIBRARY_FIELDS[kind])
-        return found
+    def names(self, kind: str) -> list[str]:
+        """Return the indexed names of one kind, the library's or a plugin's.
+
+        Raises
+        ------
+        InvalidValueError
+            If ``kind`` is neither.
+        """
+        if is_own_kind(kind):
+            found: list[str] = getattr(self.library, LIBRARY_FIELDS[kind])
+            return found
+        if is_plugin_kind(kind):
+            return self.library.plugins.setdefault(kind, [])
+        raise InvalidValueError(_kind_refused(kind))
 
 
 COMPARISON_SCHEMA = "nanopnp/comparison/v0.6"
@@ -228,6 +278,32 @@ class ComparisonFile(_Strict):
             low, high = self.range
             raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
         return self
+
+
+def is_own_kind(kind: str) -> TypeGuard[ItemKind]:
+    """Return whether ``kind`` is one of the library's own kinds of item."""
+    return kind in ITEM_KINDS
+
+
+def is_plugin_kind(kind: str) -> bool:
+    """Return whether ``kind`` is written as a plugin's kind of item, ``<plugin>:<noun>``."""
+    return re.fullmatch(PLUGIN_KIND, kind) is not None
+
+
+def item_folder(kind: str) -> str:
+    """Return the folder of a kind's items, relative to the project.
+
+    Raises
+    ------
+    InvalidValueError
+        If ``kind`` is neither the library's nor a plugin's.
+    """
+    if is_own_kind(kind):
+        return FOLDERS[kind]
+    found = re.fullmatch(PLUGIN_KIND, kind)
+    if found is None:
+        raise InvalidValueError(_kind_refused(kind))
+    return f"{PLUGINS_FOLDER}/{found[1]}/{found[2]}"
 
 
 def valid_name(name: str) -> bool:
@@ -277,7 +353,7 @@ def write_project(folder: str | Path, project: ProjectFile) -> Path:
     return target
 
 
-def item_reference(kind: ItemKind, name: str) -> str:
+def item_reference(kind: str, name: str) -> str:
     """Return an item as the project file writes it: ``<kind>/<name>``."""
     return f"{kind}/{name}"
 
@@ -291,3 +367,27 @@ def split_reference(reference: str) -> tuple[ItemKind, str]:
             f"{', '.join(ITEM_KINDS)}."
         )
     return kind, name
+
+
+def split_item(reference: str) -> tuple[str, str]:
+    """Return the kind and name of ``<kind>/<name>``, the kind the library's or a plugin's.
+
+    Raises
+    ------
+    InvalidValueError
+        If the reference is neither.
+    """
+    kind, _, name = reference.partition("/")
+    if not (is_own_kind(kind) or is_plugin_kind(kind)) or not name:
+        raise InvalidValueError(
+            f"{reference!r} is not of the form <kind>/<name>. The kind must be one of: "
+            f"{', '.join(ITEM_KINDS)}, or a plugin's, <plugin>:<noun>."
+        )
+    return kind, name
+
+
+def _kind_refused(kind: str) -> str:
+    return (
+        f"{kind!r} is no kind of item. A kind is one of: {', '.join(ITEM_KINDS)}, or a "
+        "plugin's, <plugin>:<noun>."
+    )
