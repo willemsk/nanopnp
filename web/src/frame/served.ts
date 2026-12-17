@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { commands } from "../platform/commands";
 import { server } from "../platform/server";
 import { toolbox } from "../platform/tools";
-import type { Action, Field, Form, Note, Row, Section, Table, Tool } from "../workbench-api";
+import type { Action, Field, Form, Note, Row, Section, Sending, Table, Tool } from "../workbench-api";
 import { onShownAgain, selectItem, takeEntry } from "./commands";
 import { refusalOf } from "./Form";
 import { store } from "./store";
@@ -30,13 +30,13 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   // `tool` beside it shows that tool's suite and its row under the item.
   // The form is read again once a write is answered, unless the write names one of the tool's topics, whose event
   // reads it again.
-  const write = async (values: Raw): Promise<void> => {
-    const { value: answer, topics } = await server.send<unknown>(owner, served.write, {
-      root: store.laidOut(),
-      item,
-      tool: tool.id,
-      ...values,
-    });
+  // A file of this computer goes as a part of the write, beside its values.
+  const write = async (values: Raw, file?: { file: File; sending?: Sending }): Promise<void> => {
+    const all = { root: store.laidOut(), item, tool: tool.id, ...values };
+    const { value: answer, topics } =
+      file === undefined
+        ? await server.send<unknown>(owner, served.write, all)
+        : await server.upload<unknown>(owner, served.write, all, { file: file.file }, file.sending);
     if (!topics.some((topic) => tool.topics?.includes(topic))) written();
     const select = (answer as Raw | null)?.select;
     const shows = (answer as Raw | null)?.tool;
@@ -84,7 +84,9 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
         ? { choices: parts(choices).map((choice) => present(choice)) as Field["choices"] }
         : {}),
       set: (value) => write({ field: id, value }),
-      ...(rest.kind === "file" ? { send: (file: { name: string; data: string }) => write({ field: id, file }) } : {}),
+      ...(rest.kind === "file"
+        ? { send: (file: File, sending?: Sending) => write({ field: id }, { file, sending }) }
+        : {}),
       ...(resets === true ? { reset: () => write({ field: id, reset: true }) } : {}),
     };
   };

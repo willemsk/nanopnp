@@ -47,6 +47,7 @@ SAVED_WAIT_S = 2.0
 
 PANES_PACKAGE = "nanopnp-fixture-panes"
 PANES_SOURCE = r"""
+import base64
 from pathlib import Path
 
 from nanopnp.core.errors import InvalidValueError
@@ -171,15 +172,19 @@ def set_verdict(context, value):
 def set_value(
     context, root, item, tool, field=None, value=None, reset=False, action=None, file=None
 ):
+    # A file sent is an upload, closed once the write returns: its bytes are kept as base64.
+    sent = None if file is None else {
+        "name": file.name, "data": base64.b64encode(file.open().read()).decode("ascii")
+    }
     WRITES.append({"root": root, "item": item, "tool": tool, "field": field, "value": value,
-                   "reset": reset, "action": action, "file": file})
+                   "reset": reset, "action": action, "file": sent})
     if action == "make":
         return {"select": f"molecular/{context.project.items('molecular')[0]}"}
     if action == "show":
         return {"select": f"physics/{context.project.items('physics')[0]}",
                 "tool": "physics:conditions"}
     if field == "panes.file":
-        VALUES[field] = value if file is None else file["name"]
+        VALUES[field] = value if file is None else file.name
     elif field == "panes.salt" and value is None:
         VALUES.pop(field, None)
     elif field == "panes.salt":

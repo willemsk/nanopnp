@@ -20,7 +20,7 @@ import {
 } from "react-aria-components";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
-import type { Action, Field as FieldSpec, Form as FormSpec, Section, Value } from "../workbench-api";
+import type { Action, Field as FieldSpec, Form as FormSpec, Section, Sending, Value } from "../workbench-api";
 import { FormNoteView } from "./FormNote";
 import { FormTableView } from "./FormTable";
 import { Icon } from "./icons";
@@ -131,53 +131,33 @@ function Mark({ field }: { field: FieldSpec }) {
   );
 }
 
-/** The most a file sent from this computer may hold, in bytes. */
-const FILE_MOST_BYTES = 64 * 1024 * 1024;
-
 /**
  * A file: its name, *Browse…*, the frame's listing of the workbench's computer, and *From this computer…*, the
- * system's picker, whose file is sent as base64 where it holds at most 64 MB.
+ * system's picker, whose file is sent as it is, of any size, with the share sent and *Cancel*, which writes nothing.
  */
 function FileControl({
   field,
   commit,
   send,
-  refuse,
   described,
 }: {
   field: FieldSpec;
   commit: (value: Value) => void;
-  send: (file: { name: string; data: string }) => Promise<void>;
-  refuse: (text: string) => void;
+  send: (file: File, sending: Sending) => Promise<void>;
   described?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  // A file read in the browser, its percentage read, then null while the write takes it.
-  const [upload, setUpload] = useState<{ name: string; read: number | null } | null>(null);
+  // A file being sent: its name, the percentage sent, and what cancels it.
+  const [upload, setUpload] = useState<{ name: string; sent: number; stop: AbortController } | null>(null);
   const held = Boolean(field.held) || upload !== null;
   const path = field.value === null || field.value === "" ? null : String(field.value);
   const take = (file: File): void => {
-    if (file.size > FILE_MOST_BYTES) {
-      refuse("A file over 64 MB is not sent. Put it on the workbench's computer and browse to it.");
-      return;
-    }
-    const reader = new FileReader();
-    reader.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        setUpload({ name: file.name, read: Math.round((100 * event.loaded) / event.total) });
-      }
-    };
-    reader.onload = () => {
-      const url = String(reader.result);
-      setUpload({ name: file.name, read: null });
-      void send({ name: file.name, data: url.slice(url.indexOf(",") + 1) }).finally(() => setUpload(null));
-    };
-    reader.onerror = () => {
-      setUpload(null);
-      refuse(`The browser could not read ${file.name}.`);
-    };
-    setUpload({ name: file.name, read: 0 });
-    reader.readAsDataURL(file);
+    const stop = new AbortController();
+    const mine = (now: typeof upload): boolean => now?.stop === stop;
+    setUpload({ name: file.name, sent: 0, stop });
+    const progress = (sent: number): void =>
+      setUpload((now) => (now !== null && mine(now) ? { ...now, sent: Math.round(100 * sent) } : now));
+    void send(file, { progress, signal: stop.signal }).finally(() => setUpload((now) => (mine(now) ? null : now)));
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of a name and two buttons, which no fieldset frames
@@ -215,20 +195,19 @@ function FileControl({
         }}
       />
       {upload !== null && (
-        <ProgressBar
-          className="np-Progress"
-          value={upload.read ?? 100}
-          isIndeterminate={upload.read === null}
-          aria-label={upload.read === null ? `Sending ${upload.name}` : `Reading ${upload.name}`}
-        >
-          <span className="np-ProgressTrack" aria-hidden="true">
-            {upload.read === null ? (
-              <span className="np-ProgressFill" data-unknown />
-            ) : (
-              <span className="np-ProgressFill" style={{ width: `${upload.read}%` }} />
-            )}
+        <div className="np-Progress" data-sending>
+          <span className="np-ProgressLine">
+            <span>{`Sending ${upload.name}, ${upload.sent} %`}</span>
+            <Button className="np-Button" data-cancel-upload onPress={() => upload.stop.abort()}>
+              Cancel
+            </Button>
           </span>
-        </ProgressBar>
+          <ProgressBar value={upload.sent} aria-label={`Sending ${upload.name}`}>
+            <span className="np-ProgressTrack" aria-hidden="true">
+              <span className="np-ProgressFill" style={{ width: `${upload.sent}%` }} />
+            </span>
+          </ProgressBar>
+        </div>
       )}
     </div>
   );
@@ -502,11 +481,17 @@ export function FieldRow({
         <FileControl
           field={field}
           commit={(value) => void run(() => field.set?.(value))}
-          send={(file) => run(() => field.send?.(file))}
-          refuse={(text) => {
-            setRefusal(text);
-            setTone("blocks");
-          }}
+          send={(file, sending) =>
+            run(async () => {
+              try {
+                await field.send?.(file, sending);
+              } catch (error) {
+                // A cancelled upload wrote nothing, and is no refusal.
+                if (sending.signal?.aborted) return;
+                throw error;
+              }
+            })
+          }
           described={described}
         />
       ) : (

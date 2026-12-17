@@ -2,7 +2,7 @@
 // writes. Every address is relative to the page, so the host works wherever the server mounts it.
 
 import type { ArraysHead, Changed, Listing, Streamed } from "../wire";
-import type { Arrays, NamedArray, Parameters } from "../workbench-api";
+import type { Arrays, NamedArray, Parameters, Sending } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
 
@@ -167,6 +167,53 @@ export const server = {
     );
     const body = (await response.json()) as { value: T; topics?: unknown };
     return { value: body.value, topics: Array.isArray(body.topics) ? body.topics.map(String) : [] };
+  },
+
+  /**
+   * Call a write with files of this computer: `values` and each file a part of one multipart body, the files sent as
+   * they are, of any size. `progress` hears the share of the body sent, from 0 to 1; `signal` aborts the upload,
+   * which then writes nothing and rejects with an `AbortError`. Answers as `send` does.
+   */
+  upload<T>(
+    owner: string,
+    name: string,
+    values: Record<string, unknown>,
+    files: Record<string, File>,
+    sending: Sending = {},
+  ): Promise<{ value: T; topics: string[] }> {
+    const body = new FormData();
+    body.append("values", JSON.stringify(values));
+    for (const [part, file] of Object.entries(files)) body.append(part, file, file.name);
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      const aborted = (): void => reject(new DOMException("The upload was cancelled.", "AbortError"));
+      if (sending.signal?.aborted) {
+        aborted();
+        return;
+      }
+      request.open("POST", route("write", owner, name));
+      request.responseType = "text";
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) sending.progress?.(event.loaded / event.total);
+      };
+      request.onabort = aborted;
+      request.onerror = () => reject(new Error("The upload did not reach the workbench's server."));
+      request.onload = () => {
+        // The answer is read as `fetch`'s is, a refusal thrown as `Refused`.
+        const response = new Response(request.responseText, {
+          status: request.status,
+          headers: { "Content-Type": "application/json" },
+        });
+        answer(response)
+          .then((answered) => answered.json() as Promise<{ value: T; topics?: unknown }>)
+          .then(
+            (read) => resolve({ value: read.value, topics: Array.isArray(read.topics) ? read.topics.map(String) : [] }),
+            reject,
+          );
+      };
+      sending.signal?.addEventListener("abort", () => request.abort(), { once: true });
+      request.send(body);
+    });
   },
 
   /** Listen for the topic of a write; returns the function that stops listening. */

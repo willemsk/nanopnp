@@ -8,6 +8,12 @@
 /** A read's parameters, sent as the query of its address. */
 export type Parameters = Record<string, string | number | boolean>;
 
+/** How an upload goes: `progress` hears the share sent, from 0 to 1, and `signal` cancels it, writing nothing. */
+export interface Sending {
+  progress?(sent: number): void;
+  signal?: AbortSignal;
+}
+
 /** One named array of a binary read, its values in a typed array of its dtype. */
 export interface NamedArray {
   name: string;
@@ -45,7 +51,8 @@ export interface Field {
   /**
    * A `file` is drawn as the file's name, with *Browse…*, the frame's folder browser, and *From this computer…*,
    * the system's picker: a served tool's write takes `{field, value}`, a path on the workbench's computer, or
-   * `{field, file: {name, data}}`, the chosen file's bytes in base64, at most 64 MB.
+   * `{field, file}`, the chosen file sent as a part of the write, of any size, which its Python side is handed as
+   * an `Upload`. The field shows the part sent and *Cancel*.
    */
   kind: "number" | "text" | "choice" | "toggle" | "file";
   /** A file's suffixes, as `.pdb`, the browser lists; it lists every file where absent. */
@@ -84,8 +91,11 @@ export interface Field {
   set?(value: Value | null): void | Promise<void>;
   /** Take the value back to its default; the host offers a reset where it is given. */
   reset?(): void | Promise<void>;
-  /** Take a file of this computer, its bytes in base64; a served tool's field has none, and its write takes it. */
-  send?(file: { name: string; data: string }): void | Promise<void>;
+  /**
+   * Take a file of this computer, sent as it is, `sending` hearing its progress and able to cancel it; a served
+   * tool's field has none, and its write takes it.
+   */
+  send?(file: File, sending?: Sending): void | Promise<void>;
 }
 
 /** A button of a note, a row or a section. A served tool's action has no `run`: its write takes `{action: id}`. */
@@ -392,6 +402,17 @@ export interface WorkbenchApi {
     arrays(name: string, parameters?: Parameters): Promise<Arrays>;
     /** Call a write, its values as the body. */
     write<T>(name: string, values?: Record<string, unknown>): Promise<T>;
+    /**
+     * Call a write with files of this computer, each sent as it is, of any size, as a part named by its key; the
+     * Python side is handed each as an `Upload` beside `values`. `sending` hears the share sent and cancels it,
+     * which writes nothing and rejects with an `AbortError`.
+     */
+    upload<T>(
+      name: string,
+      values: Record<string, unknown>,
+      files: Record<string, File>,
+      sending?: Sending,
+    ): Promise<T>;
     /** Listen for a write's topic; returns the function that stops listening. */
     on(topic: string, listener: () => void): () => void;
     /**

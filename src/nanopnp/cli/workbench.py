@@ -148,7 +148,7 @@ def _gui(args: argparse.Namespace) -> int:
     # Before the server starts, so that a refused extension stops the command, not a page.
     extensions.load()
 
-    for package in ("fastapi", "uvicorn"):
+    for package in ("fastapi", "uvicorn", "python_multipart"):
         if importlib.util.find_spec(package) is None:
             raise MissingExtraError(
                 f"nanopnp gui needs the 'gui' extra: {package!r} is not installed. Install the "

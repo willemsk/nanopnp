@@ -59,6 +59,7 @@ structure = [
 gui = [
     "fastapi>=0.165.0",
     "matplotlib>=3.11.2",
+    "python-multipart>=0.0.34",
     "uvicorn[standard]>=0.55.0",
 ]
 # OPTIONAL MESHER BACKEND ONLY. gmsh is GPLv2+; the default path must never
