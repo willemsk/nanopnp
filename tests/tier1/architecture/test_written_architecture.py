@@ -14,10 +14,10 @@ import pytest
 
 from nanopnp.validation.findings import ITEM_FIELDS, REPOSITORY
 from nanopnp.validation.modularity import node_of, parse_package
+from tests import TESTS
 
 OVERVIEW = REPOSITORY / "specification" / "05-software-design" / "01-architectural-overview.md"
 COMMAND = "uv run .claude/scripts/decisions.py"
-TESTS = REPOSITORY / "tests"
 
 TESTED = re.compile(r"\[tested:\s*([^\]]*)\]")
 TEST_NAME = re.compile(r"\btest_\w+(?:\.py)?")
