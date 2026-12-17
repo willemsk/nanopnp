@@ -298,7 +298,10 @@ and a tool of the five fields; `frame.states.json` gains
   > **Outcome — `current.md` waits for the finish (`finish.md`): `main`'s WP8.30 amendment rewrote it, and the
   > branch is rebased onto `main` before item 14, so the page is written once, on `main`'s text. The changelog also
   > lists the two older faults the walk fixed.**
-- [ ] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 14. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+  > **Outcome — all ten cards kept, with no note or pin ([the verdicts](../../design/reviews/2026-12-17-plugins.md)):
+  > the code box keeps its width beside its label, and the row menu may open over the suite bar. The shots' two
+  > faults, the sliders' raised thumbs and a bare *Default* under an empty text, were fixed before publishing.**
 
 ### Verification
 
