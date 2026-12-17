@@ -9,9 +9,10 @@ between ``$`` signs, which the host sets with KaTeX.
 from __future__ import annotations
 
 import builtins
-from typing import Literal
+import re
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 __all__ = [
     "Action",
@@ -27,7 +28,11 @@ __all__ = [
     "ViewRef",
 ]
 
-Value = float | int | str | bool
+Value = float | int | str | bool | list[int | float] | list[str]
+"""A field's value: a scalar, a range's ``[low, high]`` or a multiple choice's values."""
+
+COLOUR = re.compile(r"#[0-9a-f]{6}")
+"""A colour field's value: ``#`` and six lower-case hex digits."""
 
 
 class _Part(BaseModel):
@@ -69,11 +74,23 @@ class FormField(_Part):
         A file's suffixes, as ``.pdb``, that the host's browser lists; every file where None.
     folder
         The folder on the workbench's computer a file's browser opens in.
+    minimum, maximum
+        A slider's or a range's ends, which it needs; written ``min`` and ``max``.
+    lines
+        The rows a code box shows, 6 where None.
+
+    A ``slider`` holds a number, a ``range`` its ``[low, high]``, a ``multi`` the values of
+    its ``choices`` ticked, a ``code`` a text of several lines in a fixed-width box, and a
+    ``colour`` its ``#rrggbb``.
     """
+
+    model_config = ConfigDict(populate_by_name=True, serialize_by_alias=True)
 
     id: str
     label: str
-    kind: Literal["number", "text", "choice", "toggle", "file"]
+    kind: Literal[
+        "number", "text", "choice", "toggle", "file", "slider", "range", "multi", "code", "colour"
+    ]
     value: Value | None
     unit: str | None = None
     choices: list[Choice] | None = None
@@ -91,6 +108,43 @@ class FormField(_Part):
     resets: bool = False
     accepts: list[str] | None = None
     folder: str | None = None
+    minimum: float | None = Field(default=None, alias="min")
+    maximum: float | None = Field(default=None, alias="max")
+    lines: int | None = Field(default=None, ge=1, le=60)
+
+    @model_validator(mode="after")
+    def _shaped(self) -> Self:
+        # A value of another shape than its kind's would be drawn as no control can hold it.
+        ends = (self.minimum, self.maximum)
+        if self.kind in ("slider", "range") and not (
+            ends[0] is not None and ends[1] is not None and ends[0] < ends[1]
+        ):
+            raise ValueError(f"A {self.kind} needs min < max.")
+        for given in (self.value, self.default):
+            if given is None:
+                continue
+            if self.kind == "range" and not _is_range(given):
+                raise ValueError("A range's value is two numbers, low ≤ high.")
+            if self.kind == "multi" and not (
+                isinstance(given, list) and all(isinstance(each, str) for each in given)
+            ):
+                raise ValueError("A multiple choice's value is a list of its choices' values.")
+            if self.kind == "colour" and not (
+                isinstance(given, str) and COLOUR.fullmatch(given) is not None
+            ):
+                raise ValueError("A colour is # and six lower-case hex digits, such as #5b3fd6.")
+            if isinstance(given, list) and self.kind not in ("range", "multi"):
+                raise ValueError(f"A {self.kind}'s value is one value, not a list.")
+        return self
+
+
+def _is_range(value: Value) -> bool:
+    if not isinstance(value, list) or len(value) != 2:
+        return False
+    low, high = value
+    if isinstance(low, str | bool) or isinstance(high, str | bool):
+        return False
+    return low <= high
 
 
 class Action(_Part):

@@ -1720,6 +1720,120 @@ code {
   width: 8em;
 }
 
+/* A form's colour: its swatch, then its box of #rrggbb. */
+.np-ColourControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A form's slider or range: its track, then its value in words; each thumb a target of 16 px (WCAG 2.2 2.5.8). */
+.np-Slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 8em;
+}
+
+.np-SliderTrack {
+  position: relative;
+  flex: 1;
+  height: 16px;
+}
+
+.np-SliderTrack::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--control-edge);
+}
+
+.np-SliderThumb {
+  top: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--panel);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.np-SliderThumb[data-focus-visible] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.np-Slider[data-disabled] .np-SliderThumb {
+  background: var(--muted);
+  box-shadow: 0 0 0 1px var(--muted);
+}
+
+.np-SliderOutput {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A form's multiple choice: a box per choice, one under another. */
+.np-Multi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.np-Checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--target-min, 24px);
+}
+
+.np-CheckboxBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: transparent;
+}
+
+.np-Checkbox[data-selected] .np-CheckboxBox {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.np-Checkbox[data-focus-visible] .np-CheckboxBox {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 2px;
+}
+
+.np-Checkbox[data-disabled] {
+  color: var(--muted);
+}
+
+/* A form's code: a plain box of fixed-width text, its rows as the field names them. */
+.np-CodeField {
+  flex: 1;
+}
+
+.np-Input.np-Code {
+  font-family: var(--font-num);
+  font-size: var(--text-sm);
+  height: auto;
+  padding: 4px 8px;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+}
+
 /* *The store* closes *Runs*: its line, then its two clean-ups side by side. */
 .np-StoreBlock {
   padding: 8px 0;

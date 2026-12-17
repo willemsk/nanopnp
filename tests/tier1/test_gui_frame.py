@@ -67,7 +67,24 @@ def form(context, item, tool):
         return ServedForm(sections=[FormSection(fields=[shown])]).model_dump(mode="json")
     if tool == "panes:other":
         label = FormField(id="panes.label", label="Label", kind="text", value="a")
-        return ServedForm(sections=[FormSection(fields=[label])]).model_dump(mode="json")
+        shaped = [
+            FormField(id=f"panes.{kind}", label=kind.title(), kind=kind,
+                      value=VALUES.get(f"panes.{kind}", default), default=default, resets=True,
+                      changed=None if VALUES.get(f"panes.{kind}", default) == default else "value",
+                      **extra)
+            for kind, default, extra in (
+                ("slider", 2, {"min": 0, "max": 10, "unit": "nm"}),
+                ("range", [1, 8], {"min": 0, "max": 10}),
+                ("multi", ["a"], {"choices": [
+                    Choice(value="a", label="A"), Choice(value="b", label="B"),
+                    Choice(value="c", label="C", held="C needs flow."),
+                ]}),
+                ("code", "a: 1", {"lines": 4}),
+                ("colour", "#5b3fd6", {}),
+            )
+        ]
+        section = FormSection(fields=[label, *shaped])
+        return ServedForm(sections=[section]).model_dump(mode="json")
     if tool == "panes:file":
         chosen = FormField(
             id="panes.file", label="Structure", kind="file", value=VALUES.get("panes.file"),
@@ -183,7 +200,12 @@ def set_value(
     if action == "show":
         return {"select": f"physics/{context.project.items('physics')[0]}",
                 "tool": "physics:conditions"}
-    if field == "panes.file":
+    if field in ("panes.slider", "panes.range", "panes.multi", "panes.code", "panes.colour"):
+        if reset:
+            VALUES.pop(field, None)
+        else:
+            VALUES[field] = value
+    elif field == "panes.file":
         VALUES[field] = value if file is None else file.name
     elif field == "panes.salt" and value is None:
         VALUES.pop(field, None)
@@ -1093,6 +1115,77 @@ def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and
     # The tool's section and its footer each name the tool.
     assert set(shown) == {"panes:other"}
     assert focused == "panes.label"
+
+
+def _shaped_writes(page: Page, count: int) -> list[tuple[str, Any]]:
+    deadline = time.monotonic() + WRITTEN_WAIT_S
+    while True:
+        found = [
+            (write["field"], "reset" if write["reset"] else write["value"])
+            for write in _writes(page, 0)
+            if str(write["field"]).split(".")[-1] in ("slider", "range", "multi", "code", "colour")
+        ]
+        if len(found) >= count or time.monotonic() > deadline:
+            return found
+        time.sleep(0.1)
+
+
+def test_each_new_field_kind_sends_its_value_and_its_reset_and_a_code_box_lets_tab_move_on(
+    charged: Served, browser: Browser
+) -> None:
+    # A slider sent at each move, a range of one thumb, a multiple choice that sends one value, a
+    # code box that keeps Tab, or a colour box that sends what is no colour would each write a value
+    # its plugin cannot read, or none.
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(charged.url)
+    _ready(page)
+    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.label"})
+    field = "[data-region=properties] [data-field='panes.{}']"
+    page.wait_for_selector(field.format("colour"), timeout=WAIT_MS)
+    page.locator(f"{field.format('slider')} input[type=range]").focus()
+    page.keyboard.press("ArrowRight")
+    _shaped_writes(page, 1)
+    page.locator(f"{field.format('range')} input[type=range]").nth(1).focus()
+    page.keyboard.press("ArrowLeft")
+    _shaped_writes(page, 2)
+    page.locator(field.format("multi")).get_by_text("B", exact=True).click()
+    _shaped_writes(page, 3)
+    held = page.locator(f"{field.format('multi')} input[value=c]").is_disabled()
+    code = page.locator(f"{field.format('code')} textarea")
+    rows = code.get_attribute("rows")
+    code.fill("a: 1\nb: 2")
+    page.keyboard.press("Tab")
+    moved = page.evaluate("() => document.activeElement?.tagName")
+    _shaped_writes(page, 4)
+    colour = page.locator(f"{field.format('colour')} input")
+    colour.fill("#12")
+    colour.press("Tab")
+    page.wait_for_selector(f"{field.format('colour')} .np-Refusal", timeout=WAIT_MS)
+    refused = page.locator(f"{field.format('colour')} .np-Refusal").inner_text()
+    colour.fill("#00FF00")
+    colour.press("Tab")
+    _shaped_writes(page, 5)
+    reset = page.locator(field.format("slider")).get_by_role(
+        "button", name="Reset Slider", exact=True
+    )
+    reset.wait_for(timeout=WAIT_MS)
+    shown = page.locator(f"{field.format('slider')} .np-SliderOutput").inner_text()
+    reset.click()
+    writes = _shaped_writes(page, 6)
+    page.close()
+    assert writes == [
+        ("panes.slider", 3),
+        ("panes.range", [1, 7]),
+        ("panes.multi", ["a", "b"]),
+        ("panes.code", "a: 1\nb: 2"),
+        ("panes.colour", "#00ff00"),
+        ("panes.slider", "reset"),
+    ]
+    assert held
+    assert rows == "4"
+    assert moved != "TEXTAREA"
+    assert refused.startswith("#12 is not a colour.")
+    assert shown == "3 nm"
 
 
 GLYPHS = {"empty": "○", "building": "●", "built": "✓", "blocked": "✕", "none": "\u2013"}

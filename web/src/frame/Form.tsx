@@ -1,10 +1,15 @@
 // The one form: every value a plugin or the frame shows, drawn by the host with its label, its unit, its
 // default, its changed mark, its reset and its refusal; a field held with its reason, a hint under its box and
-// a value set aside; a section's notes, tables of rows and actions.
+// a value set aside; a section's notes, tables of rows and actions. Beside a number, a text, a choice, a toggle and
+// a file, a field is a slider, a range, a multiple choice, a code box or a colour (D9).
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
+  Checkbox,
+  CheckboxGroup,
+  ColorField,
+  ColorSwatch,
   Input,
   Label,
   ListBox,
@@ -13,7 +18,12 @@ import {
   ProgressBar,
   Select,
   SelectValue,
+  Slider,
+  SliderOutput,
+  SliderThumb,
+  SliderTrack,
   Switch,
+  TextArea,
   TextField,
   Tooltip,
   TooltipTrigger,
@@ -240,7 +250,123 @@ function shownNumber(value: FieldSpec["value"], digits: number | undefined): str
   return String(digits === undefined ? value : Number(value.toFixed(digits))).replace(/-/g, "\u2212");
 }
 
-function Control({
+/** A value as the field holds it while the user moves it, the field's own again whenever a read brings another. */
+function useHeld<T>(given: T): [T, (value: T) => void] {
+  const [now, setNow] = useState(given);
+  const key = JSON.stringify(given);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a value read again is told by its text alone
+  useEffect(() => setNow(given), [key]);
+  return [now, setNow];
+}
+
+/** A number of a slider or a range as its words show it, to `digits` decimals where given, its minus U+2212. */
+const sliderNumber = (value: number, field: FieldSpec): string =>
+  `${shownNumber(value, field.digits)}${field.unit ? ` ${field.unit}` : ""}`;
+
+/**
+ * A slider, or a range's two thumbs, *Low* and *High*, between `min` and `max`: the value is written beside it and
+ * sent once the thumb is let go, or at each step of the arrow keys.
+ */
+function SliderControl({
+  field,
+  commit,
+  described,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  described?: string;
+}) {
+  const low = field.min ?? 0;
+  const high = field.max ?? 100;
+  const range = field.kind === "range";
+  const given: number | number[] = range
+    ? Array.isArray(field.value) && field.value.length === 2
+      ? (field.value as number[])
+      : [low, high]
+    : typeof field.value === "number"
+      ? field.value
+      : low;
+  const [now, setNow] = useHeld<number | number[]>(given);
+  const words = Array.isArray(now)
+    ? `${sliderNumber(now[0], field)} to ${sliderNumber(now[1], field)}`
+    : sliderNumber(now, field);
+  return (
+    <Slider
+      className="np-Slider"
+      value={now}
+      minValue={low}
+      maxValue={high}
+      step={field.step ?? 1}
+      isDisabled={Boolean(field.held)}
+      onChange={setNow}
+      onChangeEnd={(value) => commit(value)}
+      aria-label={field.label}
+      aria-describedby={described}
+    >
+      <SliderTrack className="np-SliderTrack">
+        {({ state }) =>
+          state.values.map((_, index) => (
+            <SliderThumb
+              // biome-ignore lint/suspicious/noArrayIndexKey: a thumb is its place, low or high
+              key={index}
+              index={index}
+              className="np-SliderThumb"
+              aria-label={range ? (index === 0 ? "Low" : "High") : undefined}
+            />
+          ))
+        }
+      </SliderTrack>
+      <SliderOutput className="np-SliderOutput">{words}</SliderOutput>
+    </Slider>
+  );
+}
+
+/** A multiple choice: a box per choice, a held one disabled with its reason, the values ticked sent at each tick. */
+function MultiControl({
+  field,
+  commit,
+  described,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  described?: string;
+}) {
+  const [now, setNow] = useHeld<string[]>(Array.isArray(field.value) ? field.value.map(String) : []);
+  return (
+    <CheckboxGroup
+      className="np-Multi"
+      value={now}
+      isDisabled={Boolean(field.held)}
+      onChange={(value) => {
+        setNow(value);
+        commit(value);
+      }}
+      aria-label={field.label}
+      aria-describedby={described}
+    >
+      {(field.choices ?? []).map((choice) => (
+        <Checkbox key={choice.value} value={choice.value} className="np-Checkbox" isDisabled={Boolean(choice.held)}>
+          <span className="np-CheckboxBox" aria-hidden="true">
+            <Icon name="copied" size={12} />
+          </span>
+          {choice.label}
+          {choice.held && (
+            <>
+              <span className="sr-only">, </span>
+              <span className="np-OptionHeld">{choice.held}</span>
+            </>
+          )}
+        </Checkbox>
+      ))}
+    </CheckboxGroup>
+  );
+}
+
+/**
+ * A code box: a plain fixed-width text of `lines` rows, 6 where absent, sent on leaving it where it changed; Enter
+ * starts a new line, Tab moves on, and Escape puts the value back.
+ */
+function CodeControl({
   field,
   commit,
   kept,
@@ -248,14 +374,125 @@ function Control({
   inputId,
 }: {
   field: FieldSpec;
+  commit: (value: Value) => void;
+  kept: () => void;
+  described?: string;
+  inputId: string;
+}) {
+  const given = field.value === null ? "" : String(field.value);
+  const [typed, setTyped] = useHeld(given);
+  const sent = useRef(given);
+  useEffect(() => {
+    sent.current = given;
+  }, [given]);
+  return (
+    <TextField
+      id={inputId}
+      className="np-Text np-CodeField"
+      value={typed}
+      isDisabled={Boolean(field.held)}
+      onChange={setTyped}
+      onBlur={() => {
+        if (typed === sent.current) return;
+        sent.current = typed;
+        if (typed === given) kept();
+        else commit(typed);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && typed !== given) {
+          setTyped(given);
+          sent.current = given;
+          kept();
+        } else event.continuePropagation();
+      }}
+      aria-label={field.label}
+      aria-describedby={described}
+    >
+      <TextArea className="np-Input np-Code" rows={field.lines ?? 6} spellCheck={false} />
+    </TextField>
+  );
+}
+
+/** The text a colour box reads: # and three or six hex digits, the # optional. */
+const HEX = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+/**
+ * A colour, as the settings draw a theme's: its swatch and its box of `#rrggbb`, sent once a colour is read; a text
+ * that is no colour is refused at the field, and the box keeps the colour it held.
+ */
+function ColourControl({
+  field,
+  commit,
+  refuse,
+  described,
+  inputId,
+}: {
+  field: FieldSpec;
+  commit: (value: Value) => void;
+  refuse: (reason: string) => void;
+  described?: string;
+  inputId: string;
+}) {
+  const given = typeof field.value === "string" && field.value !== "" ? field.value : null;
+  // Read before the box's own handlers, which put its colour back: the text is gone after them.
+  const check = (target: EventTarget): void => {
+    const typed = target instanceof HTMLInputElement ? target.value.trim() : "";
+    if (typed !== "" && !HEX.test(typed)) {
+      refuse(`${typed} is not a colour. Write # and six hex digits, such as #5b3fd6.`);
+    }
+  };
+  return (
+    <span
+      className="np-ColourControl"
+      onBlurCapture={(event) => check(event.target)}
+      onKeyDownCapture={(event) => event.key === "Enter" && check(event.target)}
+    >
+      {given !== null && <ColorSwatch className="np-Swatch" color={given} aria-hidden="true" />}
+      <ColorField
+        id={inputId}
+        className="np-ColourField"
+        value={given}
+        isDisabled={Boolean(field.held)}
+        onChange={(color) => {
+          const value = color?.toString("hex").toLowerCase();
+          if (value && value !== given?.toLowerCase()) commit(value);
+        }}
+        aria-label={field.label}
+        aria-describedby={described}
+      >
+        <Input className="np-Input" />
+      </ColorField>
+    </span>
+  );
+}
+
+function Control({
+  field,
+  commit,
+  kept,
+  refuse,
+  described,
+  inputId,
+}: {
+  field: FieldSpec;
   commit: (value: Value | null) => void;
   kept: () => void;
+  refuse: (reason: string) => void;
   described?: string;
   inputId: string;
 }) {
   const unit = field.unit ? <span className="np-Unit">{field.unit}</span> : null;
   const held = Boolean(field.held);
   switch (field.kind) {
+    case "slider":
+    case "range":
+      return <SliderControl field={field} commit={commit} described={described} />;
+    case "multi":
+      return <MultiControl field={field} commit={commit} described={described} />;
+    case "code":
+      return <CodeControl field={field} commit={commit} kept={kept} described={described} inputId={inputId} />;
+    case "colour":
+      return <ColourControl field={field} commit={commit} refuse={refuse} described={described} inputId={inputId} />;
     case "toggle":
       return (
         <Switch
@@ -441,13 +678,20 @@ export function FieldRow({
         setRefusal(refusalOf(error));
         setTone("blocks");
       });
-  // A switch's default in the switch's own words.
+  // A default in its control's own words: a switch's on or off, a range's two ends, a multiple choice's labels.
+  const labelOf = (value: string): string => field.choices?.find((choice) => choice.value === value)?.label ?? value;
   const defaultText =
     field.kind === "toggle" && typeof field.default === "boolean"
       ? field.default
         ? "on"
         : "off"
-      : String(field.default);
+      : field.kind === "range" && Array.isArray(field.default)
+        ? `${shownNumber(field.default[0], field.digits)} to ${shownNumber(field.default[1], field.digits)}`
+        : field.kind === "multi" && Array.isArray(field.default)
+          ? field.default.length === 0
+            ? "none"
+            : field.default.map((value) => labelOf(String(value))).join(", ")
+          : String(field.default);
   const shownDefault = field.default === undefined ? null : `${defaultText}${field.unit ? ` ${field.unit}` : ""}`;
   // The words under a control describe it: its hint, why it is held, a value set aside, its help and its refusal.
   const described =
@@ -460,14 +704,15 @@ export function FieldRow({
     ]
       .filter(Boolean)
       .join(" ") || undefined;
-  // The label names its box and, pressed, focuses it; a file's group has no box, and a choice's button, which a
-  // label's press would open, is focused by the label's own press.
+  // The label names its box and, pressed, focuses it; a file's, a slider's, a range's and a multiple choice's group
+  // has no one box, and a choice's button, which a label's press would open, is focused by the label's own press.
   const boxId = `${id}-box`;
+  const grouped = ["file", "choice", "slider", "range", "multi"].includes(field.kind);
   const label = (
     <Label
       className={compact ? "np-Label sr-only" : "np-Label"}
       id={`${id}-label`}
-      htmlFor={field.kind === "file" || field.kind === "choice" ? undefined : boxId}
+      htmlFor={grouped ? undefined : boxId}
       onClick={field.kind === "choice" ? () => document.getElementById(boxId)?.focus() : undefined}
     >
       {field.label}
@@ -502,6 +747,10 @@ export function FieldRow({
           kept={() => {
             setRefusal(field.refusal ?? null);
             setTone(field.tone);
+          }}
+          refuse={(reason) => {
+            setRefusal(reason);
+            setTone("blocks");
           }}
           described={described}
         />

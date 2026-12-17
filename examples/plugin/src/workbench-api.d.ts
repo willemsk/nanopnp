@@ -35,8 +35,11 @@ export interface ViewContext {
   subject: Record<string, string>;
 }
 
-/** A value of a field: a number, a text, a choice's value or a toggle's state. */
-export type Value = number | string | boolean;
+/**
+ * A value of a field: a number, a text, a choice's value or a toggle's state; a range's `[low, high]`; a multiple
+ * choice's values ticked.
+ */
+export type Value = number | string | boolean | number[] | string[];
 
 /**
  * One value the host's form draws: a number with its unit, a text, a choice, a toggle or a file, with
@@ -53,8 +56,13 @@ export interface Field {
    * the system's picker: a served tool's write takes `{field, value}`, a path on the workbench's computer, or
    * `{field, file}`, the chosen file sent as a part of the write, of any size, which its Python side is handed as
    * an `Upload`. The field shows the part sent and *Cancel*.
+   *
+   * A `slider` is a number between `min` and `max`, its value written beside it and sent once it is let go; a
+   * `range` the two numbers `[low, high]` between them, each a thumb of its own; a `multi` the values of its
+   * `choices` ticked, sent at each tick; a `code` a text of several lines in a fixed-width box of `lines` rows,
+   * where Tab moves on, sent on leaving it; and a `colour` its `#rrggbb`, typed or shown on its swatch.
    */
-  kind: "number" | "text" | "choice" | "toggle" | "file";
+  kind: "number" | "text" | "choice" | "toggle" | "file" | "slider" | "range" | "multi" | "code" | "colour";
   /** A file's suffixes, as `.pdb`, the browser lists; it lists every file where absent. */
   accepts?: string[];
   /** The folder on the workbench's computer the browser opens in; the project's where absent. */
@@ -84,6 +92,11 @@ export interface Field {
   aside?: string;
   step?: number;
   digits?: number;
+  /** A slider's or a range's ends, which it needs. */
+  min?: number;
+  max?: number;
+  /** The rows a code box shows; 6 where absent. */
+  lines?: number;
   /**
    * Take the value the user committed; a served tool's field has none, and its write takes it. A number is the text
    * typed, as `1e-6` or `100 mM`, and null where its box is emptied: a served tool's library reads it.

@@ -23,3 +23,6 @@ WP8.23: the plugin interface opened (ADR-004's *Plugins*; §5.5; VER-113; RUL-8.
 - **Changed (break)**: `Command.group` is removed: nothing read it. *Migration*: drop it from each command. The
   project file's `workspace.frame.bottom_tab` names Analysis's tables `analysis:probes`, `analysis:quantities` and
   `analysis:cut-values`; a project saved on one of them opens the queue once.
+- **Added**: five kinds of form field, in `Field.kind` and `forms.FormField.kind`: `slider` and `range` (`[low,
+  high]`) between `min` and `max`, `multi` (a list of its choices' values), `code` (a fixed-width box of `lines`
+  rows) and `colour` (`#rrggbb`); a field's value may be a list of numbers or of texts.
