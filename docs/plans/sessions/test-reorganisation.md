@@ -2,7 +2,10 @@
 
 **Status: written 17 December 2026 during WP8.30, at `9f827df`, from a discussion with the author. Not a plan and
 not normative; `SPECIFICATION.md` governs. The author asked that Phase 8 be amended for this work once WP8.30 has
-merged (`/np-plan amend 8`).**
+merged (`/np-plan amend 8`). The same day the author folded it into WP8.30 ("I will execute on the reorg in this
+WP"); [WP8.30's plan](../phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D9 to D14, verified it and supersedes
+*A sequence* and *What the amendment must settle*. The counts and claims below are corrected; the other projects'
+layouts were not checked, and nothing in the plan rests on them.**
 
 ## Why
 
@@ -25,8 +28,8 @@ Three mechanisms each carry one axis:
 
 At `9f827df`, `tests/tier1/` holds 169 test files in one folder, `tests/tier2/` 69, `tests/tier3/` 8 and
 `tests/tier4/` none. The 35 `test_gui_*.py` files and the 10 `gui_*.py` helpers hold about 18,000 lines. The
-browser tests number about 300 of Tier 1's 2,553 (293 in the frame, suite and views files alone), and they fill
-most of the Tier 1 shard's slowest list; that shard's median before WP8.30 was 931 s. `tests/conftest.py` holds
+browser tests number 282 of Tier 1's 2,556, in 17 of the 35 files; the other 18, History's 48 tests among them,
+start no browser. The browser tests fill most of the Tier 1 shard's slowest list; that shard's median before WP8.30 was 931 s. `tests/conftest.py` holds
 1,133 lines, and since WP8.30's item 5 `tests/tier1/conftest.py` holds the worker's `browser` and `servers`.
 
 What works: the tiers follow the verification structure (VER, then VAL) and say when a test runs, which suits
@@ -79,14 +82,15 @@ The tier stays the outer folder, so §7.1's rule that a directory sets the tier 
 | | Pros | Cons |
 |---|---|---|
 | Browser suite of its own | Tier 1 means seconds again; selection by folder rather than marker and glob; its own CI job, shardable by folder; a physics failure no longer waits behind the browser tests | §7.1, VER-78's wording, the `ci` marker's meaning, `.claude/rules/tests.md`, the push gate and CI's shards change, under a ruling |
-| Subsystem folders | Tests are found beside their module's name; `tests/conftest.py` splits by subsystem, so fixtures are scoped where they are used | About 250 files move, so plain `git blame` breaks without a `.git-blame-ignore-revs` entry; helpers imported as top-level modules need packages or pytest's `importlib` mode, and test files of one name in two folders then clash |
-| `pytest-playwright` | A trace and a screenshot of each failing browser test as a CI artefact, where a chance failure leaves only a log line today | Its `browser`, `context` and `page` fixtures clash with ours; a new dependency to vet (CON-09); `NANOPNP_CHROMIUM` moves into its launch arguments; item 5's fixtures are reworked soon after landing |
+| Subsystem folders | Tests are found beside their module's name; `tests/conftest.py` splits by subsystem, so fixtures are scoped where they are used | About 240 files move; `git blame` follows a whole-file rename, so only rewritten lines change hands, and no `.git-blame-ignore-revs` is needed. Helpers imported as top-level modules need packages, which also let two folders hold files of one name; pytest's `importlib` mode would bar the 16 imports between test modules |
+| `pytest-playwright` | A trace and a screenshot of each failing browser test as a CI artefact, where a chance failure leaves only a log line today | Its `browser`, `context` and `page` fixtures clash with ours, and its traces cover only pages its own fixtures open; a new test-only dependency to vet (CON-09); `NANOPNP_CHROMIUM` moves into its launch arguments; item 5's fixtures are reworked soon after landing |
 | All three | One move, one ruling, one set of records rewritten | The steadiness WP8.30 proves can be lost when fixtures change scope, so the package must prove it again |
 
-**The records cost most.** At `9f827df`, 409 tracked files outside `tests/` name `tests/tier1` (checked with
-`git grep -l` on 17 December). About 90 are live: about 66 knowledge notes (whose `[tested: …]` tags must name a
-real test), `specification/07-verification/`, the traceability matrix, `docs/design/`, `docs/project/`,
-`data/geometry/` and `pyproject.toml`. They must be rewritten in the move's commit, by script. The other 320 or so
+**The records cost most.** At `9f827df`, 409 tracked files outside `tests/` name `tests/tier1`, and 465 name
+`tests/tier1` or `tests/tier2` (checked with `git grep -l` on 17 December). 109 are live: 72 knowledge notes (whose
+524 `[tested: …]` references must name a real test), the specification outside its history and the traceability
+matrix, the rules, `examples/*/README.md`, `data/`, `docs/project/`, `docs/design/kernel.md` and `pyproject.toml`,
+and `tests/data/ledger.json` names 81 tests. They must be rewritten in the move's commit, by script. The rest, about 355,
 are dated records (code reviews, old plans, rulings), which stay as written and whose paths then no longer resolve.
 
 ## A sequence
@@ -97,11 +101,11 @@ One package, its items in this order:
    and the server pool fit before anything moves.
 2. **The browser suite moves to `tests/gui/`**, with its own CI job and shards, under the author's ruling on §7.1.
 3. **Subsystem folders for Tiers 1 and 2**: one scripted commit moves the files and rewrites the live records, with
-   a `.git-blame-ignore-revs` entry and a guard test that no live record names a missing test path.
+   a guard test that no knowledge tag or specification path names a missing test.
 4. **The steadiness proved again**: five consecutive passing runs of one head, as WP8.30's criterion 21 asks, and
    the shards' times recorded against WP8.30's after measure.
 
-A rough estimate is two sessions; the author acts on the ruling, the plan's merge and the package's merge.
+A rough estimate is two to three sessions; the author acts on the ruling, the plan's merge and the package's merge.
 
 ## What the amendment must settle
 
