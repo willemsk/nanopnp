@@ -9,7 +9,8 @@ WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's ca
 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
 (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
 things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
-(RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+(RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
+page's count of requests (RUL-8.30-1, RUL-8.30-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -197,13 +198,16 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### The workbench's tests made fast and steady (17 December)
 
-- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4). After WP8.23
+- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1,
+  RUL-8.30-2). After WP8.23
   merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
   runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
   a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
   every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
   `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
-  solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI;
+  solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI, kept
+  only where its step's median falls by 5 s or more (RUL-8.30-2); the page's test hook counting its requests in
+  flight (RUL-8.30-1);
   `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
   on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
   in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
@@ -288,7 +292,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | **Settled by the author, 15 December 2026, at WP8.12's design round**: layout B opens, tiles one command away, a run chosen in each view's strip (WB-113, WB-114; RUL-8.12-4, RUL-8.12-5), and *Data* as decision 4 |
 | 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
-| 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | WP8.30's plan |
+| 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | **Settled by [WP8.30's plan](wp8.30-the-gui-tests-made-fast-and-steady.md), 17 December 2026**: a reset at each test's entry, built once per run under a lock by name, `gui_server.until` alone (its D2 to D4) |
 
 ## What the author supplies
 

@@ -1,56 +1,75 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: draft, 17 December 2026; the author's two decisions pending.** Drafted by Opus 5.5 at `xhigh`, the
-author's choice, as `/np-carry`'s planner. Lanes: the author chose "Lanes where they pay" (D8). Inherits the Phase 8
+**Status: planned, not started.** Drafted at `23a9a1d` and finished on 17 December 2026 by Opus 5.5 at `xhigh`, the
+author's choice, the draft's helper resumed with the author's two answers. Lanes: serial (D8). Inherits the Phase 8
 plan's entry and criterion 21, [RUL-P8.5-1 to RUL-P8.5-4](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md)
-(open decision 13 is this plan's), chore PR #893's research and *Determinism and speed* in `.claude/rules/tests.md`,
-and [WP8.23](wp8.23-the-plugin-interface-opened.md)'s merged tests.
+(its open decision 13 is this plan's), [RUL-8.30-1 and RUL-8.30-2](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md),
+chore PR #893's research, and [WP8.23](wp8.23-the-plugin-interface-opened.md)'s merged tests.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.30 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
+## In brief
+
+**What changes.** The workbench's browser tests take 14 to 17 minutes of every pull request's checks and sometimes
+fail by chance: they wait fixed times and start a browser and a workbench for almost every file. After this
+package each parallel worker keeps one browser and one workbench per test state, and each test puts back what it
+reads before it starts. Two slow test projects are built once per run. Tests wait for what they need,
+never for a set time, and the page reports how many requests it still has in flight, so a check that nothing was
+sent is exact. A lint rule and a guard test refuse fixed waits from now on. On macOS, a finished workbench that
+nothing has collected yet reads as stopped. Nothing on screen changes.
+
+**Cost.** About 2 sessions, 5 to 10 agent hours and 2 more touches: this plan's merge and the package's. About 4
+hours of CI while the sessions wait: three timed runs before, five in a row after, and one on all three platforms.
+
+**What could go wrong.** Tests sharing a workbench could see each other's leftovers; that shows as a failed run among
+the five, which is fixed and never rerun. The saving may fall short of the predicted 10 to 12 minutes; it is
+recorded only. The macOS fix is checked before the merge only by the three-platform run. A failure
+rooted in the workbench's own code is fixed in the package, or comes to you if it is large.
+
+**Your call.** Do you approve the plan? *Recommendation:* merge it; both your answers are in it.
+
 ## Execution brief
 
-Scope: the GUI tests under `tests/tier1/` (`test_gui_*.py`, the helpers `gui_*.py`, `conftest.py`), CI's test jobs
-(`.github/workflows/ci.yml`, `.github/actions/tier12/action.yml`), ruff's configuration in `pyproject.toml`,
-`.claude/rules/tests.md`, and `src/nanopnp/gui/web/background.py:process_alive` (CON-13; VER-78; §7.6; criterion 21).
-No screen changes, so no digest.
+Scope: the GUI tests under `tests/tier1/` (`test_gui_*.py`, the helpers `gui_*.py`, `conftest.py`), CI's test jobs,
+ruff's configuration, `.claude/rules/tests.md`, the page's test hook (RUL-8.30-1) and
+`src/nanopnp/gui/web/background.py:process_alive`. It follows WP8.23's merge (RUL-P8.5-1). Pointers: CON-13; VER-78
+and VER-101 to VER-113, whose tests are converted with their assertions unchanged; §7.6; criterion 21. No screen
+changes, so no digest. No clause changes: the hook is not specified, and the test servers keep VER-78's `--state`
+and temporary configuration folder.
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Measures and the steady runs | Before: three runs of the pull request's first head, which adds only `--durations=30` and the summary line in the log; after: the first three of the five steady runs, each the `tests (tier1)` seconds, the Playwright step's beside it. The five are one head's push and four `gh run rerun <id>` of the whole run. A failed run is a flake fixed in the package wherever its cause lies, and the count restarts; a cause outside `tests/` needing more than a small fix goes to the author as a `REV` item | Criterion 21 (RUL-P8.5-3) settles what gates; the reading decided by the plan |
-| D2. One Chromium and one server per state per worker | A session `browser` in `tests/tier1/conftest.py` replaces the three module fixtures; each test opens its own context. A session `servers` starts one server per state and fixture plugin (none, the gallery, the panes) on first use in a worker. At its entry a test resets what it reads: the project's files from the snapshot taken at the ready line, added files outside `store/` deleted; the user's folder from its snapshot, reloaded by a `setting` write with `null`; the queue by `clear-finished`; its suite's held values by today's teardown writes. It asserts only on what it adds to a log that only grows. A test that adds, removes, renames or re-opens an item or a project keeps a private server | RUL-P8.5-2; the reset (open decision 13) decided by the plan: a switch of project drops the booted refusal and walk |
-| D3. The fixture projects shared under a lock | `solved` and the pore are built once per run for every worker under `FileLock` in `shared_directory`, staged and renamed; the key is the name and its build arguments, nothing kept between runs. Each server serves its own copy, `solved` through the server module's `--project` (which walks, as `--state` does), the pore as today | RUL-P8.5-2; the key and lock (open decision 13) decided by the plan: a cache between runs would have to key its builder's code |
-| D4. Waits on conditions | `gui_server.until` holds the one `time.sleep`, with `# noqa: TID251` and its reason; every Python-side poll calls it. A page condition is an `expect(...)` or `wait_for_function`; a save waits on its write's response; "nothing more happens" waits for the action's end, then **the page's in-flight count at nought (Q1)**; the idle test runs on `context.clock` | RUL-P8.5-2, RUL-P8.5-4; the `noqa`'s helper (open decision 13) decided by the plan; Q1 the author's |
-| D5. A fixed wait refused | Ruff's TID251 bans `time.sleep`, a negated per-file ignore confining it to `tests/tier1/{test_gui_*,gui_*}.py`; `tests/tier1/test_fixed_waits.py` refuses there `wait_for_timeout`, `networkidle` and a `time.sleep` off a `# noqa: TID251` line, with no other exception; *Determinism and speed* names both and D2's reset | Ruled by the author (RUL-P8.5-4) |
-| D6. CI | `--durations=30` on every pytest call of `ci.yml` and the composite action; `--dist worksteal` on the pull request's Tier 1 shard alone; `test_gui_frame.py` split by its servers into four files over `gui_frame.py`; **the browser download cached or not (Q2)** | RUL-P8.5-2; worksteal's reach decided by the plan: Tier 2's module fixtures would be set up again in each worker that steals a test; Q2 the author's |
-| D7. A macOS zombie read as ended | Without `/proc`, `process_alive` reads `ps -o stat= -p <pid>`: a leading `Z` has ended. A Tier 1 test of an ended, unreaped child; a dispatched CI run on the branch passes the three platforms' legs before the merge | RUL-P8.5-2; `ps` over libproc decided by the plan: no structure to misread where no pull-request leg checks |
-| D8. Lanes | Serial: about 390 min; lanes A (the frame's and views' files) and B (the suites', servers' and zombie's) about 297 min; 93 min saved is under a quarter of serial | Ruled by the author (RUL-p722-1) and decided by the plan: *Does it pay* fails |
+| D1. Measures and the steady runs | Before: three runs of the PR's first head, which adds only `--durations=30`; after: the first three of five steady runs, a push and four whole reruns of one head. Each is `tests (tier1)`'s seconds. A failed run is a flake fixed in the package and the count restarts; a cause outside `tests/` needing more than a small fix goes to the author | Criterion 21 (RUL-P8.5-3); the reading decided by the plan |
+| D2. One Chromium and one server per state per worker | Session `browser` and `servers` fixtures in `tests/tier1/conftest.py`; a server per state and fixture plugin. At its entry a test resets the files, user settings, queue and suite values it reads, and asserts only on what it adds to a log that only grows; one that changes the project's items keeps a private server | RUL-P8.5-2; a switch of project drops the booted refusal and walk, so the reset (open decision 13) is decided by the plan |
+| D3. Fixture projects under a lock | `solved` and the pore built once per run for every worker under `FileLock`, keyed by name and build arguments, nothing kept between runs; each server serves a copy | RUL-P8.5-2; a cache between runs would key its builder's code, so the key and lock (open decision 13) are decided by the plan |
+| D4. Waits on conditions | `gui_server.until` keeps the one `time.sleep` (`noqa: TID251`); page conditions by `expect(...)` or `wait_for_function`; "nothing more happens" waits for the action's end, then the hook's `pending` at nought; the idle test on `context.clock` | RUL-P8.5-2, RUL-P8.5-4; the `noqa`'s helper decided by the plan; the count ruled by the author (RUL-8.30-1) |
+| D5. A fixed wait refused | TID251 bans `time.sleep` in `tests/tier1/{test_gui_*,gui_*}.py` alone; `tests/tier1/test_fixed_waits.py` refuses `wait_for_timeout`, `networkidle` and a `time.sleep` off a `noqa: TID251` line there; *Determinism and speed* names both and D2's reset | Ruled by the author (RUL-P8.5-4) |
+| D6. CI | `--durations=30` on every CI pytest call; `--dist worksteal` on the PR's Tier 1 shard alone; `test_gui_frame.py` split into four; the browser download cached, kept only if its step's median falls 5 s or more | RUL-P8.5-2; Tier 2's module fixtures would be set up again in each worker that steals, so worksteal's reach is decided by the plan; the cache ruled by the author (RUL-8.30-2) |
+| D7. A macOS zombie read as ended | Without `/proc`, `process_alive` reads `ps -o stat=`; a leading `Z` has ended. A test of an ended, unreaped child; a dispatched three-platform run before the merge | RUL-P8.5-2; with no structure to misread where no PR leg checks, `ps` over libproc is decided by the plan |
+| D8. Lanes | Serial: about 465 min; lanes A (items 7, 9) and B (items 8, 10) about 370 min; 95 min saved is under a quarter of serial | *Does it pay* fails; ruled by the author (RUL-p722-1) and decided by the plan |
 
 ### Grounding
 
 **D1.**
 - `.github/workflows/ci.yml:tests` runs `uv run pytest -rs -n auto --dist loadfile -m "$SHARD and not slow"` and
-  appends `### tests ($SHARD): N s, pytest exit S` to `$GITHUB_STEP_SUMMARY` only; the change pipes it through
-  `tee -a` so `gh run view <id> --log` carries it, and no API reads a step summary.
+  appends `### tests ($SHARD): N s, pytest exit S` to `$GITHUB_STEP_SUMMARY` only; no API reads a step summary.
 - The pytest step of `tests (tier1)` took 888, 846, 1,037, 1,034 and 878 s, and `playwright install --with-deps
-  chromium` 23 to 30 s, in the pull-request runs 50054819726, 50049498789, 50014561370, 49951714340 and 49913630706
+  chromium` 23 to 30 s, in pull-request runs 50054819726, 50049498789, 50014561370, 49951714340 and 49913630706
   (GitHub's jobs API, 16 and 17 December 2026).
-- The PR's legs run on ubuntu alone; a `workflow_dispatch` without `full` runs `platforms`, the three platforms'
-  per-push legs (`changes`' `mode` `main`).
+- The PR's legs run on ubuntu alone; a `workflow_dispatch` without `full` runs `platforms` (`changes`' mode `main`).
 
 **D2.**
 - `tests/tier1/gui_views.py:browser`, `gui_states.py:browser` and `test_gui_frame.py:browser` are module fixtures,
-  each a Playwright and a Chromium; test files import them. A session fixture imported into two modules runs once
-  per module (checked with pytest 9.2 on 17 December), so a fixture once per worker must live in a `conftest.py`.
-- `tests/tier1/conftest.py:pytest_collection_modifyitems` marks `ci` by the fixture name `browser` in
-  `item.fixturenames`, the closure included, so the name is kept.
-- Servers today: a module fixture per file and state through `gui_views.serve`, `gui_physics.served` or
-  `gui_molecular.served`, and per test in 19 `with _serve(...)` blocks of `test_gui_frame.py` and in
-  `test_gui_physics.py:test_ver104_a_…`. The frame's four (`charged`, `tight`, `robust`, `undoing`) are all
-  `charged-tube` with the panes plugin on `PYTHONPATH` (`site`), kept apart because their tests write to them.
+  each a Playwright and a Chromium, imported by test files. A session fixture imported into two modules runs once
+  per module (pytest 9.2.0, checked), so one per worker must live in a `conftest.py`.
+- `tests/tier1/conftest.py:pytest_collection_modifyitems` marks `ci` by the name `browser` in `item.fixturenames`.
+- Servers today: a module fixture per file and state (`gui_views.serve`, `gui_physics.served`,
+  `gui_molecular.served`), and per test in 19 `with _serve(...)` blocks of `test_gui_frame.py` and in
+  `test_gui_physics.py:test_ver104_a_…`. The frame's `charged`, `tight`, `robust` and `undoing` are all
+  `charged-tube` with the panes plugin (`site`, from `tests/conftest.py:extension_distribution`).
 - Each file's `shown` fixture restores its files at teardown and sends its suite's resets
   (`test_gui_continuum.py:shown`: `set … action=cancel`, `pick … id=None`, `clear`; `test_gui_study.py:shown`;
   `test_gui_molecular.py:shown`; `test_gui_physics.py:shown`: `equations action=dismiss`).
@@ -60,26 +79,25 @@ No screen changes, so no digest.
 - `frame.py:Frame.setting` with `scope="user"` loads the user's file, saves it and calls `reload_settings`;
   `value=None` takes a setting back. `clear-finished` is one of `Frame.writes`.
 - The panes plugin (`PANES_SOURCE`) holds `VALUES`, `WRITES` and `SHOWN` in the server's memory.
-- Tests that change the project's index or open another project: `test_gui_physics.py`'s study `other` (re-opens
-  through `open-project`), `test_gui_frame.py`'s `i` (opens a copy), `p` (creates a study), `q` at 700 (a
-  `new-model`), `r` (clone, rename, delete) and `v` (deletes a node).
-- Writes name the project's root; a page reads the token cookie from `/?token=`, as `gui_server._status` and
-  `test_gui_workbench.py` send it.
+- Tests that change the project's items or open another project: `test_gui_physics.py`'s study `other`,
+  `test_gui_frame.py`'s `i` (opens a copy), `p` (creates a study), `q` at 700 (`new-model`), `r` (clone, rename,
+  delete) and `v` (deletes a node).
+- Python sends a write with the cookie the server sets for `/?token=`, as `gui_server._status` and
+  `test_gui_workbench.py` do; a frame write names the project's root.
 
 **D3.**
 - `src/nanopnp/gui/web/states.py:boot` took 12.2 s for `solved` (a solve, two sweep points, a comparison), 0.5 to
   0.8 s for `charged-tube`, 0.3 s for `uncharged` and none for `refused`, after imports, on this 4-core host.
   `.claude/scripts/gui/pore.py:build` took 15.8 s; `gui_molecular.served`, `test_gui_meso.py` and
   `test_gui_history.py:pored` each build it.
-- `solved` boots in `test_gui_analysis.py`, `test_gui_study.py` and through `gui_views.served` in the three
+- `solved` boots in `test_gui_analysis.py`, `test_gui_study.py` and, through `gui_views.served`, the three
   `test_gui_views_*.py`; `--state solved` builds it anew each time.
 - `src/nanopnp/gui/web/server.py:main`'s `--project` sets `walk=True`, so `_boot` calls `boot_project`, as `boot`
   does for a state; `nanopnp gui <folder>` (`cli/workbench.py:_gui`) opens without a walk, as the pore is served.
 - A copied project (13 MB `solved`, 36 MB pore) copies in about 10 ms. Its run records name the old folder and
   store; `gui/web/runs.py` and `api/project/runs.py` read the project's own store first. Walked again, a copy's
-  `case` artefact hash differs and its protonation, region, mesh and charge hashes are equal (measured).
-- `tests/conftest.py:shared_directory` with `FileLock` and a staged rename (`cylindrical_pore_case`) is the
-  pattern for once per run.
+  `case` hash differs and its protonation, region, mesh and charge hashes are equal (measured).
+- `tests/conftest.py:shared_directory` with `FileLock` and a staged rename (`cylindrical_pore_case`) is the pattern.
 
 **D4.**
 - `time.sleep` is called 33 times in eleven `test_gui_*.py` and two helpers, 17 in `test_gui_frame.py`; one more
@@ -93,28 +111,143 @@ No screen changes, so no digest.
   1,000 ms windows); a fake server's or job's hold (`test_gui_detach.py:Handler.do_GET`, `sleep_until_cancelled`,
   `test_gui_plugin_side.py`'s `wait` job); and the idle test, `test_ver102_b_…_idle_send_nothing`, `IDLE_S` = 10 s.
 - `web/src/main.tsx`'s `nanopnp.state()` holds no count of requests in flight; `save` arms a 300 ms timer
-  (`SAVE_AFTER_MS`); `web/src/platform/server.ts:server.read` and `server.write` wrap `fetch`.
-- Playwright 1.65.2: `clock.install` fakes `setTimeout`, `requestAnimationFrame` and `performance`;
-  `pause_at` then `run_for` fires the timers due; `expect` waits 5 s unless `expect.set_options`; `page.expect_response`
-  waits for a response matching a predicate.
+  (`SAVE_AFTER_MS`). `web/src/platform/server.ts:server`'s `listing`, `read`, `arrays`, `send` and `upload` make
+  the page's requests; two views fetch a file directly (`views/revolved/view.ts`, `views/molecule/view.ts`).
+- Playwright 1.65.2: `clock.install` fakes `setTimeout`, `requestAnimationFrame` and `performance`; `pause_at` then
+  `run_for` fires the timers due; `expect` waits 5 s unless `expect.set_options`; `page.expect_response` waits for a
+  matching response.
 
 **D5.**
-- `pyproject.toml` selects neither `TID` nor `TID251`; `RUF` (with RUF100) is selected. Ruff 0.17.6, checked on
-  17 December: `[tool.ruff.lint.flake8-tidy-imports.banned-api] "time.sleep"` with
-  `"!tests/tier1/{test_gui_*,gui_*}.py" = ["TID251"]` flags `time.sleep` and `from time import sleep` in those files
-  alone, and `# noqa: TID251 - <reason>` passes RUF100.
+- `pyproject.toml` selects no `TID` rule; `RUF` (with RUF100) is selected. Ruff 0.17.6, checked:
+  `[tool.ruff.lint.flake8-tidy-imports.banned-api] "time.sleep"` with `"!tests/tier1/{test_gui_*,gui_*}.py" =
+  ["TID251"]` flags `time.sleep` and `from time import sleep` in those files alone, and `# noqa: TID251 - <reason>`
+  passes RUF100.
 
 **D6.**
 - `.github/actions/tier12/action.yml` passes `--durations=20`; `ci.yml`'s `nightly` and `tier3` jobs pass none.
-- 48 Tier 2 files and 77 Tier 1 files hold module fixtures; pytest-xdist 3.8.0's `worksteal` splits the
-  collection evenly, then moves half a queue, so a module's fixture is set up in each worker that runs one of its
-  tests. `gate.sh run` and `justfile` keep `--dist loadfile`.
-- `test_gui_frame.py` holds 77 tests in groups by server: `charged` or a server of the test's own (`a` to `p`,
-  `s`, `v`, `w` to `y`), `tight` (`q`), `robust` (`r`), `undoing` (`t`, `u`).
-- Playwright's CI guide: caching the browser is not recommended, its restore taking about as long as the download,
-  and the system packages are installed each run whatever is cached.
+- 48 Tier 2 and 77 Tier 1 files hold module fixtures; pytest-xdist 3.8.0's `worksteal` splits the collection
+  evenly, then moves half a queue, so a module's fixture is set up in each worker running one of its tests.
+  `gate.sh run` and `justfile` keep `--dist loadfile`.
+- `test_gui_frame.py` holds 77 tests by server: `charged` or the test's own (`a` to `p`, `s`, `v`, `w` to `y`),
+  `tight` (`q`), `robust` (`r`), `undoing` (`t`, `u`).
+- Playwright's CI guide advises against caching the browser: its restore takes about as long as the download, and
+  the system packages install each run. `uv.lock` pins `playwright` 1.65.2.
 
 **D7.**
 - `src/nanopnp/gui/web/background.py:process_alive` reads `/proc/<pid>/stat` after `os.kill(pid, 0)` and returns
-  true without `/proc`; `same_process`, which `find` and `stop` call, calls it. `test_gui_detach.py:_reap` reaps the server its test
-  parents (chore PR #893).
+  true without `/proc`; `same_process`, which `find` and `stop` call, calls it. `test_gui_detach.py:_reap` reaps
+  the server its test parents (chore PR #893).
+
+### Implementation details
+
+**Items 2 and 17, the measures.** Once the PR's run on the head ends, `gh run rerun <run id>` (the whole run, never
+`--failed`), each after the last attempt ends; read an attempt with `gh run view <id> --attempt <k> --log | grep
+'### tests (tier1)'` and the Playwright step's seconds from `--json jobs`. Item 2 records the three seconds, their
+median, the Playwright step's median and attempt 1's 30 slowest tests; item 17 does so over five passing attempts of
+one head, the after median of attempts 1 to 3. A failure is fixed and landed, and item 17 restarts at attempt 1.
+
+**Item 4, the hook.** `server.ts`: a counter raised on entry and lowered in a `finally` of each of the five methods,
+read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer waits; `nanopnp.state()` gains
+`pending: server.pending() + (saveArmed ? 1 : 0)`.
+
+**Item 5, the seams.** In `tests/tier1/gui_server.py`:
+- `until(test, what, timeout_s=30.0)` polls every 0.05 s and fails naming `what`; its sleep carries `# noqa: TID251
+  - the poll's interval, in a loop that ends on its condition or its deadline`. `quiet(page)` waits
+  `window.__nanopnp.state().pending === 0`.
+- `Served` (`url`, `origin`, `config`, `root`, `cookie`) moves here from `gui_views.py` and `test_gui_frame.py`.
+  `Servers.get(state, site=None)` starts a server on first use and keeps it by `(state, site)`;
+  `Servers.private(state, site=None)` is a context manager for one test; `close()` stops all. `empty`,
+  `charged-tube`, `uncharged` and `refused` start by `--state` through `CLI`; `solved` by `MODULE` `--project
+  <copy>`; the pore by `CLI` `<copy>`. Sites: none, `gallery` (`gui_views.gallery().install`), `panes` (the frame's
+  folder, built once per worker).
+- `fixture_project(tmp_path_factory, name)` builds `solved` with `states.boot(SOLVED, staging)` or the pore with
+  `gui_molecular.pore().build(staging, RESIDUES)` (the project's root inside the staging) under `FileLock(shared / f"gui-{key}.lock")` unless `shared /
+  f"gui-{key}"` stands, then renames the staging into place; keys `solved` and `pore-100-130`. A server copies it
+  with `shutil.copytree`.
+- At the ready line `Servers` snapshots every file under the project's root but `store/`, and the configuration
+  folder. `reset(served)` rewrites each changed file, deletes added files and empty folders outside `store/`,
+  restores the configuration folder, sends `frame/setting` for `theme` with the snapshot's value (`null` where
+  unset) to reload it, then `frame/clear-finished` naming the root, by `post(served, owner, name, values)`.
+- `tests/tier1/conftest.py`: session `browser` (`gui_server._launch`) and `servers`; `expect.set_options(timeout=30_000)`.
+- `gui_views.py`, `gui_states.py` and `test_gui_frame.py` lose `browser`; `gui_views.served` becomes
+  `servers.get("solved", "gallery")`; `gui_physics.served` and `gui_molecular.served` take `servers`;
+  `gui_states._choose`'s loop becomes `wait_for_function(..., polling=SETTLE_MS)`, the last view list kept on
+  `window`; the `until`s of `gui_continuum.py` and `gui_molecular.py` call `gui_server.until`.
+
+**Items 7 to 10, the conversions.** Each test of a shared server calls `reset(served)` and its suite's reset (today's
+teardown writes, moved to `reset_<suite>` in the suite's helper) before opening its page.
+
+| Today | Now |
+|---|---|
+| A Python poll with `time.sleep` | `gui_server.until` |
+| `time.sleep(SAVED_WAIT_S)` before a reload | `page.expect_response` on the save's write around the action |
+| A 300 to 1,000 ms or `SETTLE_S` window | the action's end (an `expect(...)`, a probe's count, its response), then `quiet(page)` |
+| `wait_for_timeout` in a poll loop | `wait_for_function` on its predicate |
+| A wait after a style change | `wait_for_function` on the measure standing over two animation frames |
+| The idle test | `context.clock.install()` before both `goto`; after `VIEWS_DRAWN`, `pause_at`, listen, `run_for(IDLE_S * 1000)`, `quiet`, assert |
+| A fake server's or job's hold | a `threading.Event` the test sets, waited with a bound |
+| A child that sleeps | `[sys.executable, "-c", "import sys; sys.stdin.read()"]`, ended by closing its input |
+
+The frame's helpers, constants and `PANES_SOURCE` go to `gui_frame.py`, whose panes plugin gains a write `reset`
+emptying `VALUES` and `SHOWN`, sent at each entry; `q` goes to `test_gui_frame_layout.py`, `r` to
+`test_gui_frame_robust.py`, `t` and `u` to `test_gui_frame_undo.py`. D2's item-changing tests use `private`.
+`test_gui_history.py:pored` and the pore servers use `fixture_project`. Run browser files with
+`NANOPNP_REQUIRE_BROWSER=1`; a file over about 4 minutes goes to a `RUN` hand-back.
+
+**Item 10, the zombie.** Without `/proc`, `process_alive` runs `ps -o stat= -p <pid>` (5 s bound): empty output or a
+leading `Z` is ended; an `OSError` or a timeout keeps `True`. The test starts `[sys.executable, "-c", "pass"]`,
+waits `until` `process_alive` is false (10 s), then reaps it with `wait`.
+
+**Item 12.** `pyproject.toml`: `"TID251"` in `select`, the ban's message naming `gui_server.until`, and the negated
+ignore of D5. The guard test reads both globs, is parametrized on the three tokens, asserts the list of `file:line`
+hits is empty, and that it read at least 40 files. `ci.yml`: `--dist ${{ matrix.shard == 'tier1' && 'worksteal' ||
+'loadfile' }}`; a step writing Playwright's locked version to `$GITHUB_OUTPUT`, `actions/cache@v6` on
+`~/.cache/ms-playwright` keyed `playwright-${{ runner.os }}-<version>`, then `playwright install-deps chromium` on a
+hit, else `playwright install --with-deps chromium`. `tests.md` names TID251, the guard, `until`, `quiet` and
+`reset`, and drops its WP8.30 deferral.
+
+**Items 13 and 14.** `gh workflow run ci.yml --ref <branch>`. The cache stays if three completed `tests (tier1)`
+runs that hit it have a Playwright step median at least 5 s below item 2's; otherwise its steps are removed.
+
+### Work items
+
+- [ ] 1. `ci.yml`'s `tests`, `nightly` and `tier3` pytest calls and `tier12/action.yml`: `--durations=30`; the summary line through `tee -a` (D1, D6); done when the code and review say so, alone on the PR's first head. **Executor:** main
+- [ ] 2. The before measure in this plan (D1); done when the code and review say so, its numbers in its Outcome. **Executor:** main
+- [ ] 3. Compaction checkpoint. **Executor:** main
+- [ ] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
+- [ ] 5. `tests/tier1/conftest.py`, `gui_server.py`, and every other `gui_*.py` helper onto them (D2 to D4); done when the three `tests/tier1/test_gui_states_*.py` pass. **Executor:** main
+- [ ] 6. Compaction checkpoint. **Executor:** main
+- [ ] 7. `test_gui_frame.py` split into it, `test_gui_frame_layout.py`, `test_gui_frame_robust.py` and `test_gui_frame_undo.py` over `gui_frame.py`, converted (D2, D4, D6); done when the four pass. **Executor:** main
+- [ ] 8. `test_gui_analysis.py`, `test_gui_continuum.py`, `test_gui_meso.py`, `test_gui_molecular.py`, `test_gui_physics.py`, `test_gui_study.py`, `test_gui_history.py` (D2 to D4); done when those seven pass. **Executor:** main
+- [ ] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
+- [ ] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
+- [ ] 11. Compaction checkpoint. **Executor:** main
+- [ ] 12. `pyproject.toml`, `tests/tier1/test_fixed_waits.py`, `.claude/rules/tests.md`, `ci.yml`'s worksteal and cache (D5, D6); done when `tests/tier1/test_fixed_waits.py` and the land's push gate pass. **Executor:** main
+- [ ] 13. A dispatched CI run of the branch (D7); done when its three `tier 1-2` legs pass `tests/tier1/test_gui_detach.py` and the land's push gate's selection. **Executor:** main
+- [ ] 14. `ci.yml`'s cache kept or removed (RUL-8.30-2); done when the code and review say so, its median in the Outcome. **Executor:** main
+- [ ] 15. `changelog.d/wp8.30.md`; the zombie's and the suite's-time notes in `knowledge/07-software-stack/` with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1 and RUL-8.30-2; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
+- [ ] 16. Compaction checkpoint. **Executor:** main
+- [ ] 17. The five steady runs and the after measure in this plan (D1); done when the code and review say so: five consecutive runs of one head passed, the medians in the Outcome. **Executor:** main
+
+### Verification
+
+| Test | Tier | Identifiers | Oracle | Command |
+|---|---|---|---|---|
+| `tests/tier1/test_fixed_waits.py` | 1 | Criterion 21; RUL-P8.5-4 | Per token, no `file:line` in the two globs, over at least 40 files read | `uv run pytest tests/tier1/test_fixed_waits.py` |
+| Ruff's TID251 | — | RUL-P8.5-4 | A `time.sleep` there fails the commit hook | `uv run ruff check tests/tier1` |
+| `test_gui_detach.py::test_a_child_ended_and_not_reaped_reads_as_ended` | 1 | CON-13 | `process_alive` false within 10 s, before the reaping; ubuntu here, three platforms in item 13 | `uv run pytest tests/tier1/test_gui_detach.py` |
+| Items 5 and 7 to 10's browser files | 1, `ci` | VER-78, VER-101 to VER-113 | Each assertion unchanged, its waits conditions, from the worker's servers | `NANOPNP_REQUIRE_BROWSER=1 uv run pytest <file>` |
+| The steady runs | — | Criterion 21; RUL-P8.5-3 | Five consecutive passing runs of one head, no failure rerun | The PR's checks (item 17) |
+
+The medians are recorded and gate nothing; tolerances: none.
+
+### Out of scope
+
+- `gui_views.still`'s quiet window, a condition on a view's draws that criterion 21 does not name: that helper's next change.
+- `tests/tier2/test_gui_geometry_2wcd.py`'s polling, a condition outside criterion 21's files: that file's next change.
+- `--dist worksteal` beyond the PR's Tier 1 shard, and the push gate's selection (RUL-p822-2): a chore if the durations ask.
+- The two views' direct fetches, which `pending` does not count: those views' next change.
+
+### Open questions
+
+None.

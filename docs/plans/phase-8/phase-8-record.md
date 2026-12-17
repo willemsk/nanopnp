@@ -497,3 +497,35 @@ was amended; the plan's status line and its order of packages read:
 > finding of the audit has its line in [the ledger](audit-ledger.md), which its package ticks and the close walks
 > (criterion 14). A package that builds a screen ends with its digest (§8.4.4).
 
+## Amended 17 December 2026 (RUL-8.30-1, RUL-8.30-2)
+
+At WP8.30's plan the author ruled that the page's test hook counts its requests in flight and that the browser's
+download is cached only where that is measured to pay
+([the record](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md)). The plan's status line
+read:
+
+> **Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.23. Amended on 6 December 2026 to plan the rebuild, after
+> the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+> delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
+> (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
+> to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
+> WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
+> 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
+> (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
+> things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
+> (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort. Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+> RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
+
+WP8.30's entry read:
+
+> - **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4). After WP8.23
+>   merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
+>   runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
+>   a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
+>   every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
+>   `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
+>   solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI;
+>   `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
+>   on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
+>   in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
+>   changes, so no digest. Criterion 21.
