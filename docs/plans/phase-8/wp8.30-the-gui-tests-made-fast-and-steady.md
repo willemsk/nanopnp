@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 21 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: delivered, 17 December 2026.** Amended in flight on 17 December 2026. Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -12,6 +12,16 @@ this plan alone (RUL-8.30-3).
 Inherits the Phase 8 plan's entry and criterion 21, [RUL-P8.5-1 to RUL-P8.5-4](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md)
 (its open decision 13 is this plan's), [RUL-8.30-1 to RUL-8.30-9](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md),
 chore PR #893's research, and [WP8.23](wp8.23-the-plugin-interface-opened.md)'s merged tests.
+
+**Delivered.** The browser tests are a suite of their own, `tests/gui/`, outside the tiers, run by two CI legs side by
+side and never by the push gate (RUL-8.30-4; §7.1, §7.6, VER-78, VER-101 to VER-108, §8.4.4). Each worker keeps one
+Chromium through pytest-playwright's fixtures and one server per state, each test resetting what it reads, and a
+failing test leaves its trace and screenshot (RUL-8.30-6). Ruff's TID251 and `test_fixed_waits.py` refuse a fixed
+wait (RUL-P8.5-4); the page's hook counts its requests in flight (RUL-8.30-1); the browser cache stays (RUL-8.30-2).
+Tiers 1 and 2 sit in folders named after the library's subpackages, and VER-79 (d) holds every test path the records
+name to the tree (RUL-8.30-5). On macOS a zombie reads as ended (CON-13), checked on the three platforms (item 20).
+Five whole runs of one head passed every leg; the slowest leg's median is 639 s against 931 s before (item 23;
+criterion 21). Open: REV-8.30-2, and RUL-8.30-7's chore.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.30 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
