@@ -19,13 +19,15 @@ from starlette.concurrency import run_in_threadpool
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
 from nanopnp.core.public import __version__
+from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.workbench import frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.history import Holder
-from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Text
-from nanopnp.gui.workbench.suites import SIDES
+from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE, Arrays, Context, Host, Text
+from nanopnp.gui.workbench.suites import OWN, SIDES
+from nanopnp.io.project import ITEM_KINDS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.history import Recording
@@ -35,8 +37,10 @@ __all__ = [
     "INTERFACE",
     "PACKAGE",
     "STATIC",
+    "KindEntry",
     "Listing",
     "PluginEntry",
+    "SuiteEntry",
     "built",
     "hold_plugins",
     "install",
@@ -63,6 +67,7 @@ class PluginEntry(BaseModel):
     """One plugin as the page reads it; ``error`` says why its folder or module is missing."""
 
     name: str
+    title: str
     package: str
     version: str
     base: str
@@ -72,11 +77,42 @@ class PluginEntry(BaseModel):
     error: str | None
 
 
+class SuiteEntry(BaseModel):
+    """One suite of the bar as the page reads it: its plugin, words, group, icon and kind."""
+
+    id: str
+    plugin: str
+    title: str
+    group: Literal["build", "use"]
+    icon: str
+    kind: str | None
+
+
+class KindEntry(BaseModel):
+    """One kind of item as the page reads it: its plugin, branch, words, icon, suite and +."""
+
+    kind: str
+    plugin: str
+    title: str
+    one: str
+    more: str
+    icon: str
+    suite: str
+    add: str | None
+    managed: bool
+
+
 class Listing(BaseModel):
-    """The plugins, the project's own first by name, then the installed by package and name."""
+    """The plugins, the project's own first by name, then the installed by package and name.
+
+    ``suites`` and ``kinds`` are in the suite bar's order: the own in the order they are
+    drawn, then the installed plugins', by package and name.
+    """
 
     interface: int
     plugins: list[PluginEntry]
+    suites: list[SuiteEntry]
+    kinds: list[KindEntry]
 
 
 def built(static: Path = STATIC) -> bool:
@@ -119,6 +155,13 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
             )
         described = json.loads(manifest.read_text(encoding="utf-8"))
         served = None if side is None or opened is None else side(opened)
+        suites, kinds = OWN.get(each.name, ((), ()))
+        for kind in kinds:
+            if kind.kind not in ITEM_KINDS:
+                raise InvalidValueError(
+                    f"The workbench's own plugin {each.name!r} declares the kind {kind.kind!r}, "
+                    f"which is none of the library's: {', '.join(ITEM_KINDS)}."
+                )
         WORKBENCH_PLUGINS.register(
             each.name,
             WorkbenchPlugin(
@@ -131,6 +174,9 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
                 styles=tuple(str(sheet) for sheet in described.get("styles", ())),
                 reads={} if served is None else served.reads(),
                 writes={} if served is None else served.writes(),
+                title=each.name.capitalize(),
+                suites=suites,
+                kinds=kinds,
             ),
         )
 
@@ -160,11 +206,14 @@ def listing() -> Listing:
     installed = sorted(
         (each for each in every if each.package != PACKAGE), key=lambda p: (p.package, p.name)
     )
+    order = list(OWN)
+    drawn = sorted(own, key=lambda p: order.index(p.name) if p.name in order else len(order))
     return Listing(
         interface=INTERFACE,
         plugins=[
             PluginEntry(
                 name=each.name,
+                title=each.title,
                 package=each.package,
                 version=each.version,
                 base=f"plugins/{each.name}/",
@@ -174,6 +223,33 @@ def listing() -> Listing:
                 error=_missing(each),
             )
             for each in (*own, *installed)
+        ],
+        suites=[
+            SuiteEntry(
+                id=suite.id,
+                plugin=each.name,
+                title=suite.title,
+                group=suite.group,
+                icon=suite.icon,
+                kind=suite.kind,
+            )
+            for each in (*drawn, *installed)
+            for suite in each.suites
+        ],
+        kinds=[
+            KindEntry(
+                kind=kind.kind,
+                plugin=each.name,
+                title=kind.title,
+                one=kind.one,
+                more=kind.more,
+                icon=kind.icon,
+                suite=kind.suite,
+                add=kind.add,
+                managed=kind.managed,
+            )
+            for each in (*drawn, *installed)
+            for kind in each.kinds
         ],
     )
 
@@ -254,6 +330,10 @@ def install(
     register_own(static, opened)
     frame.register(opened, static / "plugins" / frame.NAME, stop, events)
     hold_plugins(opened)
+    # The plugins' settings are declared once they are registered, and the values read again,
+    # so that a value the first reading kept unchecked is checked now.
+    settings.plugin_settings()
+    opened.reload_settings()
 
     @app.get("/api/plugins")
     def plugins() -> Listing:
@@ -276,7 +356,7 @@ def install(
         """Call a plugin's read with the query's parameters."""
         parameters: dict[str, object] = dict(request.query_params)
         parameters.pop("token", None)
-        context = Context(opened.project, look=frame.look(opened))
+        context = Context(opened.project, look=frame.look(opened), host=Host(opened, plugin))
         return await run_in_threadpool(_call, "reads", plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
@@ -289,7 +369,7 @@ def install(
             return _refusal("A write's body is one JSON object of its values.", 422)
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
-        context = Context(opened.project, look=frame.look(opened))
+        context = Context(opened.project, look=frame.look(opened), host=Host(opened, plugin))
         # Recorded over the history of the project open when the write arrives.
         history = None if (plugin, name) in frame.UNRECORDED else opened.history()
         recording = None if history is None else history.recording(context, values)

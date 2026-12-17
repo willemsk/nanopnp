@@ -138,9 +138,13 @@ owns it. The workbench shows both and computes neither (VER-60).
 NOTE (a project's settings, VER-78; WP5.15; §8.2.34 AJ9; §8.2.38 AN2, AN3): the workbench's settings are
 one declared list (`nanopnp.gui.web.settings.SETTINGS`): each setting has its section, its scope (the
 user's, the project's, or both), its default, its description and search words, and when it applies. A
-later package or a plugin adds to the list. A user's values, key bindings and themes are per user, in
+later package or a plugin adds to the list. From WP8.23 an installed plugin declares its settings through
+`workbench_plugin` (§5.5), each `<plugin>.<name>`, listed in a section of its own headed by the plugin's title and read by
+the plugin's `context.setting` (RUL-P8.4-1). A user's values, key bindings and themes are per user, in
 `workbench.yaml` under `NANOPNP_CONFIG`, else the operating system's configuration folder; each entry is
-checked alone, and one that fails, or names no setting, is dropped with a warning. A project carries its
+checked alone, and one that fails, or names no setting, is dropped with a warning, except a value `<plugin>.<name>`
+no plugin declares, which is kept as read and written back by each save, so that a plugin removed for a while finds
+its values again. A project carries its
 own values under `settings:` in its project file, and the project's value wins where the setting's scope
 allows; in v0.6 only the store's size cap, the significant figures and the number style allow it. The
 project file carries the values and does not check them; the workbench does. The recent projects are per

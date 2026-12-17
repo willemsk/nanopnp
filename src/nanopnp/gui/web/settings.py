@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 import yaml
-from pydantic import Field, JsonValue, TypeAdapter, ValidationError
+from pydantic import AfterValidator, Field, JsonValue, TypeAdapter, ValidationError
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, RuledValueError
 from nanopnp.core.paths import RECENT_PROJECTS_KEPT, config_root
+from nanopnp.core.plugins import PluginSetting, workbench_plugins
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.io.case import said
 from nanopnp.io.store import atomic_write_bytes
@@ -24,6 +26,7 @@ __all__ = [
     "Setting",
     "Settings",
     "load",
+    "plugin_settings",
     "register",
     "rows",
     "save",
@@ -113,6 +116,67 @@ def register(setting: Setting) -> Setting:
         raise InvalidValueError(f"{setting.id}: the glossary lists no term {', '.join(unlisted)}")
     SETTINGS[setting.id] = setting
     return setting
+
+
+PLUGIN_SECTION = "plugin:"
+"""The start of a plugin's section's identifier, ``plugin:<plugin>``."""
+
+# A setting a plugin declares, ``<plugin>.<name>``: kept as read while no plugin declares it.
+_PLUGIN_SETTING = re.compile(r"[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*")
+
+
+def plugin_settings() -> tuple[Setting, ...]:
+    """Declare each registered plugin's settings, ``<plugin>.<name>``, in a section of its title.
+
+    The plugins' settings declared before are taken away first, so the list follows the
+    plugins registered now. Raises InvalidValueError where a plugin's setting is refused.
+    """
+    for identifier in [k for k, v in SETTINGS.items() if v.section.startswith(PLUGIN_SECTION)]:
+        del SETTINGS[identifier]
+    for section in [k for k in SECTIONS if k.startswith(PLUGIN_SECTION)]:
+        del SECTIONS[section]
+    declared: list[Setting] = []
+    for plugin in workbench_plugins():
+        if not plugin.settings:
+            continue
+        section = f"{PLUGIN_SECTION}{plugin.name}"
+        SECTIONS[section] = plugin.title
+        for each in plugin.settings:
+            declared.append(register(_declared(plugin.name, plugin.title, section, each)))
+    return tuple(declared)
+
+
+def _declared(plugin: str, title: str, section: str, each: PluginSetting) -> Setting:
+    adapter: TypeAdapter[Any]
+    choices: dict[str, str] | None = None
+    if each.kind == "boolean":
+        adapter = _BOOL
+    elif each.kind == "number":
+        adapter = TypeAdapter(Annotated[float, Field(ge=each.minimum, le=each.maximum)])
+    elif each.kind == "text":
+        adapter = TypeAdapter(Annotated[str, Field(max_length=4096)])
+    else:
+        offered = tuple(each.choices or ())
+        choices = {value: value for value in offered}
+
+        def chosen(value: str) -> str:
+            if value not in offered:
+                raise RuledValueError(f"Choose one of: {', '.join(offered)}.")
+            return value
+
+        adapter = TypeAdapter(Annotated[str, AfterValidator(chosen)])
+    return Setting(
+        f"{plugin}.{each.name}",
+        section,
+        each.title,
+        each.description,
+        (title.lower(), plugin),
+        "both" if each.scope == "project" else "user",
+        each.default,
+        adapter,
+        choices,
+        each.applies,
+    )
 
 
 def search(text: str) -> tuple[Setting, ...]:
@@ -333,6 +397,11 @@ def _valid(values: Mapping[str, object], where: str, *, project: bool) -> dict[s
     kept: dict[str, JsonValue] = {}
     for key, value in values.items():
         setting = SETTINGS.get(str(key))
+        if setting is None and not project and _PLUGIN_SETTING.fullmatch(str(key)) is not None:
+            # A plugin's setting no plugin declares now is kept as read, and saved back, so a
+            # plugin uninstalled for a while finds its values again.
+            kept[str(key)] = cast("JsonValue", value)
+            continue
         if setting is None or (project and not setting.per_project):
             logger.warning("%s: ignoring %r, which is no setting here", where, key)
             continue

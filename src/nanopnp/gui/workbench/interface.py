@@ -9,13 +9,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
+from nanopnp.gui.web import settings
 from nanopnp.gui.web.numbers import Style, shown
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
-    from nanopnp.api.project import Project
+    from pydantic import JsonValue
 
-__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Look", "Text"]
+    from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.opened import Opened
+
+__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Host", "Look", "Text"]
 
 ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays"
 """The media type of a read that returns :class:`Arrays`."""
@@ -55,6 +59,22 @@ class Look:
 
 
 @dataclass(frozen=True)
+class Host:
+    """The workbench's means a plugin's read or write reaches through its context.
+
+    Parameters
+    ----------
+    opened
+        What the server holds open: the project, its queue and the settings.
+    plugin
+        The plugin whose read or write is called.
+    """
+
+    opened: Opened
+    plugin: str
+
+
+@dataclass(frozen=True)
 class Context:
     """What a read or a write of a plugin is called with.
 
@@ -70,12 +90,16 @@ class Context:
     steps
         The names a write gave the undo step it makes, by :meth:`named`, in order; the history
         takes the last.
+    host
+        The workbench's means, which the server hands each call; None outside the workbench,
+        where :meth:`setting` is refused.
     """
 
     project: Project | None = None
     topics: list[str] = field(default_factory=list)
     look: Look = field(default_factory=Look)
     steps: list[str] = field(default_factory=list)
+    host: Host | None = field(default=None, repr=False, compare=False)
 
     def changed(self, topic: str) -> None:
         """Name a topic the write changed, which every page listening on it reads again."""
@@ -85,6 +109,36 @@ class Context:
     def named(self, words: str) -> None:
         """Name the undo step the write makes, as the *Edit* menu and the undo's notice say it."""
         self.steps.append(words)
+
+    def setting(self, name: str) -> JsonValue:
+        """Return a setting's value: the project's, the user's or its default.
+
+        ``name`` is one of the calling plugin's settings, or any setting by its identifier,
+        such as ``<plugin>.<name>`` or ``theme``.
+
+        Raises
+        ------
+        InvalidValueError
+            If the context has no host, as outside the workbench.
+        UnknownNameError
+            If no setting has the name.
+        """
+        host = self._host("read a setting")
+        own = f"{host.plugin}.{name}"
+        identifier = own if own in settings.SETTINGS else name
+        if identifier not in settings.SETTINGS:
+            raise UnknownNameError(
+                f"No setting is named {name}, of {host.plugin} or of the workbench."
+            )
+        return host.opened.settings.value(identifier)
+
+    def _host(self, doing: str) -> Host:
+        if self.host is None:
+            raise InvalidValueError(
+                f"This context is not the workbench's, so it cannot {doing}. Call it from a "
+                "plugin's read or write in the workbench."
+            )
+        return self.host
 
 
 def _padding(length: int) -> bytes:

@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Protocol
 
+from nanopnp.core.plugins import PluginKind, PluginSuite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.meso import MesoSide
@@ -18,7 +19,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["SIDES", "Side"]
+__all__ = ["OWN", "SIDES", "Side"]
 
 
 class Side(Protocol):
@@ -45,3 +46,64 @@ SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
     }
 )
 """What builds each own plugin's Python side over the project, by the plugin's folder's name."""
+
+
+def _suite(id_: str, title: str, group: str, kind: str | None) -> PluginSuite:
+    return PluginSuite(id_, title, "build" if group == "Build" else "use", id_, kind)
+
+
+def _kind(kind: str, title: str, one: str, more: str, suite: str, add: str | None) -> PluginKind:
+    # The library's kinds: a study is made by its own dialog, and managed there.
+    return PluginKind(kind, title, one, more, kind, suite, add, managed=kind != "study")
+
+
+OWN: Mapping[str, tuple[tuple[PluginSuite, ...], tuple[PluginKind, ...]]] = MappingProxyType(
+    {
+        "molecular": (
+            (_suite("molecular", "Molecular", "Build", "molecular"),),
+            (
+                _kind(
+                    "molecular",
+                    "Molecular models",
+                    "molecular model",
+                    "molecular models",
+                    "molecular",
+                    None,
+                ),
+            ),
+        ),
+        "meso": ((_suite("meso", "Meso", "Build", "continuum"),), ()),
+        "continuum": (
+            (_suite("continuum", "Continuum", "Build", "continuum"),),
+            (
+                _kind(
+                    "continuum",
+                    "Continuum models",
+                    "continuum model",
+                    "continuum models",
+                    "continuum",
+                    "app:new-model",
+                ),
+            ),
+        ),
+        "physics": (
+            (_suite("physics", "Physics", "Build", "physics"),),
+            (
+                _kind(
+                    "physics",
+                    "Physics models",
+                    "physics model",
+                    "physics models",
+                    "physics",
+                    "app:new-model",
+                ),
+            ),
+        ),
+        "study": (
+            (_suite("study", "Study", "Use", "study"),),
+            (_kind("study", "Studies", "study", "studies", "study", "app:new-study"),),
+        ),
+        "analysis": ((_suite("analysis", "Analysis", "Use", None),), ()),
+    }
+)
+"""The suites and kinds of item each own plugin declares, by its folder, in the bar's order."""
