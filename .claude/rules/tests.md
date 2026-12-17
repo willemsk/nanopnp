@@ -31,15 +31,20 @@ A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
 ## Determinism and speed
 
 These rules govern every new or changed test, and above all the GUI, server and process tests. An
-existing test that breaks one is brought into line when a session changes that test; the fixed
-waits in GUI tests that no session changes are left to WP8.30 (RUL-P8.5-2) rather than rewritten
-piecemeal.
+existing test that breaks one is brought into line when a session changes that test.
 
 - **Wait on a condition, never on the clock.** A test waits with a deadline for the state it needs:
   a Playwright `expect(...)` assertion, `wait_for_function` on the state hook or a `data-*` ready
   attribute, or a polling loop that exits on the condition. It never synchronises with
   `time.sleep` or `wait_for_timeout`. A test about the passing of time controls the clock
   (Playwright's `page.clock`, or an injected time source) instead of waiting it out.
+- **Use the browser tests' waits.** In `tests/tier1/test_gui_*.py` and `gui_*.py`, a Python poll
+  is `gui_server.until`, whose interval is the one `time.sleep` allowed there. A check that an
+  action sent nothing waits for the action's end, then calls `gui_server.quiet(page)`, which waits
+  until the page's state hook counts no request in flight (`pending` at 0). Ruff's TID251 refuses
+  `time.sleep` in those files, and `tests/tier1/test_fixed_waits.py` refuses `wait_for_timeout`,
+  `networkidle`, and any `time.sleep` text off a line marked `# noqa: TID251 - <reason>`. Mark
+  such a line only for a poll that ends on its condition, and give the reason.
 - **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,
   which retries until the page settles, rather than reading an attribute once and comparing it. It
   never uses `networkidle`.
@@ -47,6 +52,13 @@ piecemeal.
   page across its tests. A test that shares a page, server or project with others resets the state
   it reads, or asserts in a way that cannot see a previous test's result. No test depends on the
   order of the tests before it.
+- **Reset a shared server at entry.** Each worker keeps one browser and one server per state and
+  fixture plugin (`tests/tier1/conftest.py`'s `browser` and `servers`). A test on a shared server
+  calls `gui_server.reset(served)`, then its suite's own reset, before it opens its page: `reset`
+  stops the queue, puts back the project's files, reopens the project and restores the user
+  settings. A test that changes the project's items or store, or reads the boot's refusal, takes
+  `servers.private(...)`; a file whose tests walk the history or leave delayed calls takes a server
+  of its own (`servers.get(..., own=<name>)`).
 - **End every process the test starts.** A test that starts a process waits for it, reaps it, or
   ends it, and bounds each such wait. A child that the test's own process parents must be reaped,
   because a zombie reads as alive on macOS (see `knowledge/07-software-stack/`, *A zombie child
