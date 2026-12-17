@@ -529,3 +529,55 @@ WP8.30's entry read:
 >   on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
 >   in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
 >   changes, so no digest. Criterion 21.
+
+## Amended 17 December 2026 (RUL-8.30-3 to RUL-8.30-8)
+
+At WP8.30's build, after its item 12, the author folded the tests' reorganisation into it, its plan over its limits:
+the browser tests a suite of their own, folders for Tiers 1 and 2 that mirror the library, and pytest-playwright; and
+ruled its macOS check retried at its end and owed if no runner takes it. Windows and macOS move from each push to
+`main` to the nightly run by a chore (RUL-8.30-7), which amends no package entry
+([the record](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md)). The plan's status line
+read:
+
+> **Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.23. Amended on 6 December 2026 to plan the rebuild, after
+> the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
+> delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
+> (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
+> to fold in the workbench audit (RUL-P8.4-1 to RUL-P8.4-13), and at its review (RUL-P8.4-14 to RUL-P8.4-17):
+> WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's cap waived for this plan, by Opus
+> 5.5 at `xhigh` effort. Amended on 16 December 2026 at WP8.12's measures for four pieces pulled into it
+> (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
+> things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
+> (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
+> page's count of requests (RUL-8.30-1, RUL-8.30-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+> RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
+
+WP8.30's entry read:
+
+> - **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1,
+>   RUL-8.30-2). After WP8.23
+>   merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
+>   runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
+>   a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
+>   every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
+>   `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
+>   solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI, kept
+>   only where its step's median falls by 5 s or more (RUL-8.30-2); the page's test hook counting its requests in
+>   flight (RUL-8.30-1);
+>   `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
+>   on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
+>   in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
+>   changes, so no digest. Criterion 21.
+
+Criterion 21 read:
+
+> 21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4): no `time.sleep`,
+>     `wait_for_timeout` or `networkidle` in `tests/tier1/test_gui_*.py` or the GUI test helpers, refused by ruff's
+>     TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI passing on five
+>     consecutive runs of one head, with no rerun of a failing test (WP8.30). The Tier 1 shard's `tests (tier1)` time in
+>     the step summary, the median of three runs before and after, is recorded in WP8.30's plan and gates nothing. Predicted: both pass;
+>     14 to 17 min before, 10 to 12 min after. A run that fails is a flake to fix in the package, never a rerun.
+
+WP8.30's verification row read:
+
+> | WP8.30 | 1 | The guard test, reading `tests/tier1/test_gui_*.py` and `tests/tier1/gui_*.py` from the source tree, refuses a fixed wait; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |

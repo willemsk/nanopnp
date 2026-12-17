@@ -10,7 +10,8 @@ WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's ca
 (RUL-8.12-7 to RUL-8.12-10), and at its ship for four of its review items (RUL-8.12-12 to RUL-8.12-15); at WP8.13's plan for the two
 things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
 (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
-page's count of requests (RUL-8.30-1, RUL-8.30-2). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+page's count of requests (RUL-8.30-1, RUL-8.30-2), and at WP8.30's build for the tests' reorganisation folded into it
+(RUL-8.30-3 to RUL-8.30-6) and its macOS check (RUL-8.30-8). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -198,8 +199,8 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### The workbench's tests made fast and steady (17 December)
 
-- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; §7.6; RUL-P8.5-1 to RUL-P8.5-4; RUL-8.30-1,
-  RUL-8.30-2). After WP8.23
+- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; VER-79; §7.1; §7.6; RUL-P8.5-1 to RUL-P8.5-4;
+  RUL-8.30-1 to RUL-8.30-6, RUL-8.30-8). After WP8.23
   merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
   runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
   a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
@@ -209,9 +210,15 @@ WP8.13 a library change that moves a screen is made in both shells.
   only where its step's median falls by 5 s or more (RUL-8.30-2); the page's test hook counting its requests in
   flight (RUL-8.30-1);
   `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
-  on macOS*). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and *Determinism and speed*
-  in `.claude/rules/tests.md` names them. Measured last: the same median, recorded against the first. No screen
-  changes, so no digest. Criterion 21.
+  on macOS*), checked before the merge on ubuntu and Windows, and on macOS where a runner takes it, else owed to the
+  next nightly macOS leg (RUL-8.30-8). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and
+  *Determinism and speed* in `.claude/rules/tests.md` names them. Then, folded in at its build, its plan over its
+  limits (RUL-8.30-3): pytest-playwright gives the browser layer under the project's server pool and keeps a failing
+  test's trace and screenshot (RUL-8.30-6); the browser tests become a suite of their own, `tests/gui/`, outside the
+  tiers, run by two CI legs and never by the push gate (RUL-8.30-4); and Tiers 1 and 2 gain folders that mirror the
+  library's subpackages, the live records rewritten and held to the tree by VER-79 (RUL-8.30-5). Measured last, on
+  the final layout: each test leg's median, the slowest recorded against the first. No screen changes, so no digest.
+  Criterion 21.
 
 ### Each suite's second pass, Phase 5's residuals, and the composer
 
@@ -323,7 +330,7 @@ uv run just docs
 | WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | A change from the console or a notebook reaches the workbench (criterion 20) |
-| WP8.30 | 1 | The guard test, reading `tests/tier1/test_gui_*.py` and `tests/tier1/gui_*.py` from the source tree, refuses a fixed wait; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
+| WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
 `VER-` in its own plan. The kept scripts, not tests, measure the audit and speed marks.
@@ -398,12 +405,14 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     job, by the kept test on `examples/plugin/` (K9, K10) (WP8.23). Predicted: passes.
 20. **Python reaches the workbench through the library**: a change made in the console or a notebook goes through
     `nanopnp.api` and the workbench shows it, Tier 1 (WP8.25). Predicted: passes.
-21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4): no `time.sleep`,
-    `wait_for_timeout` or `networkidle` in `tests/tier1/test_gui_*.py` or the GUI test helpers, refused by ruff's
-    TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI passing on five
-    consecutive runs of one head, with no rerun of a failing test (WP8.30). The Tier 1 shard's `tests (tier1)` time in
-    the step summary, the median of three runs before and after, is recorded in WP8.30's plan and gates nothing. Predicted: both pass;
-    14 to 17 min before, 10 to 12 min after. A run that fails is a flake to fix in the package, never a rerun.
+21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4; RUL-8.30-3): no `time.sleep`,
+    `wait_for_timeout` or `networkidle` in the browser suite, `tests/gui/`, or Tier 1's GUI tests, `tests/tier1/gui/`,
+    refused by ruff's TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI
+    passing on five consecutive runs of the head that merges, with no rerun of a failing test (WP8.30). Recorded in
+    WP8.30's plan, gating nothing: the Tier 1 shard's `tests (tier1)` time in the step summary, the median of three
+    runs before; the same of the converted suite before the tests move; and each test leg's median after, the
+    slowest set against the first. Predicted: both pass; 14 to 17 min before, 10 to 12 min after. A run that fails is
+    a flake to fix in the package, never a rerun.
 
 ## End-of-phase report
 

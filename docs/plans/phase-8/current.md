@@ -1,25 +1,26 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16 and 17 December; WP8.01 to WP8.13 and
-WP8.20 to WP8.23 delivered and merged; WP8.30 planned and its plan reviewed on 17 December, its PR awaiting merge.**
+WP8.20 to WP8.23 delivered and merged; WP8.30 building, items 1 to 12 built, amended in flight on 17 December.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next step is planned: the workbench's browser tests, which take 14 to 17 minutes of every pull
-request's checks and sometimes fail by chance, become faster and steady. Each parallel worker keeps one browser and one
-workbench per test state, each test puts back what it reads, tests wait for what they need instead of fixed times,
-and the page reports its requests in flight. A lint rule and a guard test keep fixed waits out. Nothing on screen
-changes. You chose both recommendations: the page's count of requests, and the browser's download cached only if it
-proves faster.
+**What changes.** The workbench's browser tests, 14 to 17 minutes of each pull request's checks and sometimes
+failing by chance, are being made faster and steady: shared browsers and workbenches per worker, a reset at each
+test's start, and waits on conditions, which a lint rule and a guard test now enforce. At your word the package now
+also moves the browser tests to a folder of their own with two checks running side by side, puts the other tests
+in folders named after the library's parts, and keeps a trace and a screenshot of each failing browser test. Nothing
+on screen changes.
 
-**Cost.** About 2 sessions, 5 to 10 agent hours and 2 more touches, with about 4 hours of CI waited out.
+**Cost.** About 2 to 3 more sessions and one touch, the package's merge, with about 4 hours of checks waited out.
 
-**What could go wrong.** Tests sharing a workbench could see each other's leftovers, which shows as a failed run; the
-saving may fall short of the predicted 10 to 12 minutes, which is recorded only.
+**What could go wrong.** A move could drop a test unseen, which a comparison of the test lists guards; shared
+workbenches could leak between tests, which the five final runs would show. If no macOS machine is free, the macOS
+check is owed after the merge.
 
-**Your call.** Do you approve the plan? *Recommendation:* merge it after its fresh review.
+**Your call.** Approve the amended plan after its fresh review.
 
 ## Position
 
@@ -40,8 +41,10 @@ saving may fall short of the predicted 10 to 12 minutes, which is recorded only.
 - **The amendment of 17 December** ([RUL-P8.5-1 to RUL-P8.5-4](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md);
   [its review](../../code_reviews/pr894.md)), merged: WP8.30, the GUI tests made fast and steady, after WP8.23
   (criterion 21).
-- **WP8.30, planned:** [the GUI tests made fast and steady](wp8.30-the-gui-tests-made-fast-and-steady.md), with
-  [RUL-8.30-1 and RUL-8.30-2](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md); 17 items,
-  serial, on WP8.23's merged tests; [its review](../../code_reviews/wp8.30.md)'s ten findings fixed.
-- **Next:** the merge of WP8.30's plan's PR, then `/np-implement wp 8.30` (`/np-carry`).
-- **Waiting on the author:** the merge of WP8.30's plan.
+- **WP8.30, building:** [the GUI tests made fast and steady](wp8.30-the-gui-tests-made-fast-and-steady.md), with
+  [RUL-8.30-1 to RUL-8.30-8](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md); items 1 to
+  12 built; amended in flight to fold in [the tests' reorganisation](../sessions/test-reorganisation.md), its plan over
+  its limits, 23 items, serial. Windows and macOS move to the nightly run by a chore (RUL-8.30-7).
+- **Next:** the fresh-context review of WP8.30's amended plan (`/np-plan wp 8.30 review`, run by `/np-carry`), then
+  item 13 onwards; the chore of RUL-8.30-7.
+- **Waiting on the author:** approval of the amended plan.
