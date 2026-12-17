@@ -17,7 +17,8 @@ view's drawing, and ``plane-marks``, its pick; ``outline``, an outline whose ver
 the shared views send them. Writes: ``place``, a probe; ``move-cut``; ``move-vertex``;
 ``choose-vertex``, ``insert-vertex`` and ``remove-vertex``; ``widen-outline``, the outline's window
 grown; ``switch``, a molecule's switch; ``refile``, the molecule's framing renewed; ``clear``;
-``pick``, a boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
+``reset``, ``clear`` with the outline's vertices and the framing taken back too; ``pick``, a
+boundary of the plane. The writes keep the marks in memory, rounded to 0.01 nm, and
 each names ``gallery:marks``.
 
 The gallery also adds what a plugin may add to the frame (WP8.23): the suite *Gallery*, its icon
@@ -215,7 +216,10 @@ class Gallery:
         raise InvalidValueError("The open project holds no run.")
 
     def fields(self, context: Context) -> SolutionFields:
-        """Return the run's fields, read once."""
+        """Return the run's fields, read once.
+
+        The open project's store is read first: a copied project's records name the old one.
+        """
         from nanopnp.api.results import RunData
         from nanopnp.core.errors import InvalidValueError
 
@@ -223,7 +227,12 @@ class Gallery:
         with self.lock:
             found = self.held.get(folder)
         if found is None:
-            read = RunData.open(folder).fields(write=True)
+            project = context.project
+            read = (
+                project.results.fields(folder)
+                if project is not None
+                else RunData.open(folder).fields(write=True)
+            )
             if read is None:
                 raise InvalidValueError(f"The run {folder} holds no fields.")
             found = read
@@ -941,6 +950,13 @@ class Gallery:
         context.changed(TOPIC)
         return None
 
+    def reset(self, context: Context) -> object:
+        """Take every mark, the outline's vertices and the molecule's framing back to the start."""
+        with self.lock:
+            self.vertices = None
+            self.framing = 0
+        return self.clear(context)
+
 
 HELD = Gallery()
 """The gallery's one state: a registered handler is a function, which keys what it reads."""
@@ -1069,6 +1085,11 @@ def switch(context: Context, id: str, on: bool, source: str = "") -> object:
 def clear(context: Context) -> object:
     """Clear the marks."""
     return HELD.clear(context)
+
+
+def reset(context: Context) -> object:
+    """Take the gallery back to its start, as a test of a shared server does at its entry."""
+    return HELD.reset(context)
 
 
 def regions(context: Context, **parameters: str) -> Arrays:
@@ -1265,6 +1286,7 @@ def register(registrar: Registrar) -> None:
             "widen-outline": widen_outline,
             "switch": switch,
             "clear": clear,
+            "reset": reset,
             "pick": pick,
             "move-handle": move_handle,
             "pick-region": pick_region,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
@@ -12,8 +13,19 @@ from xml.etree import ElementTree
 
 import numpy as np
 import pytest
-from gui_views import click_residue, drawn_points, execute, opened, read, served, still
+from gui_server import quiet
+from gui_views import (
+    click_residue,
+    drawn_points,
+    execute,
+    opened,
+    read,
+    served,
+    stands,
+    still,
+)
 from PIL import Image
+from playwright.sync_api import expect
 
 from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.interface import Look
@@ -87,11 +99,14 @@ def _graph(page: Page, view: str) -> dict[str, Any]:
     return found
 
 
-@pytest.fixture(scope="module")
-def page(browser: Browser, served: Served) -> Page:
+@pytest.fixture
+def page(browser: Browser, served: Served) -> Iterator[Page]:
     found, errors, _asked = opened(browser, served)
-    assert errors == []
-    return found
+    try:
+        assert errors == []
+        yield found
+    finally:
+        found.close()
 
 
 def test_ver103_f_the_plot_along_the_cut_holds_the_librarys_cutline(page: Page) -> None:
@@ -251,6 +266,14 @@ def test_ver103_g_the_equations_view_draws_each_block_with_mathml(page: Page) ->
     assert all(each["mathml"] == 1 and each["errors"] == 0 for each in shown)
 
 
+# What a molecule shown again may change: its mounts, and its probe's canvas and builds.
+SHOWN_MOLECULE = """(id) => {
+  const state = window.__nanopnp.state();
+  const probe = state.probes[id] ?? {};
+  return [state.mounts[id], probe.canvasCreated, probe.builds, probe.canvases];
+}"""
+
+
 def test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canvas(
     page: Page,
 ) -> None:
@@ -262,7 +285,8 @@ def test_ver103_h_a_molecule_moved_hidden_and_shown_keeps_its_one_mount_and_canv
     execute(page, "gallery:equations")
     hidden = _state(page)
     execute(page, "gallery:molecule")
-    page.wait_for_timeout(1000)
+    page.wait_for_function("(id) => window.__nanopnp.state().activeView === id", arg=MOLECULE)
+    stands(page, SHOWN_MOLECULE, MOLECULE)
     after = _state(page)
     assert any(
         MOLECULE in group["views"] and group["active"] != MOLECULE for group in hidden["groups"]
@@ -455,7 +479,8 @@ def test_ver103_m_a_number_typed_and_entered_is_written_picking_nothing_and_esca
     entered = read(page, "gallery/table")
     box.fill("99")
     box.press("Escape")
-    page.wait_for_timeout(500)
+    expect(box).to_have_value("12.5")
+    quiet(page)
     escaped = read(page, "gallery/table")["rows"][1][3]
     shown = box.input_value()
     _write(page, "gallery/clear", {})

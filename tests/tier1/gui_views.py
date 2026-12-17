@@ -1,6 +1,7 @@
 """The shared views' server: the rebuilt workbench in the state ``solved``, with the gallery.
 
-A test file of the shared views imports ``served`` from here as its fixture. The gallery,
+A test file of the shared views imports ``served`` from here as its fixture: the worker's server,
+reset at each test's entry by ``gui_server.reset`` and ``reset_views``. The gallery,
 ``.claude/scripts/gui/gallery/``, is a fixture plugin whose reads build each scene with
 ``nanopnp.gui.workbench.scenes`` over the solved run, and whose commands open each view.
 """
@@ -13,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
-from gui_server import GALLERY_SITE, Served, Servers
+from gui_server import GALLERY_SITE, Served, Servers, post, quiet, reset
 from PIL import Image
 
 from nanopnp.gui.web.states import SOLVED
@@ -27,9 +28,22 @@ READY_WAIT_MS = 90_000
 CLICK_WAIT_MS = 30_000
 
 
-@pytest.fixture(scope="module")
+def reset_views(served: Served) -> None:
+    """Take the gallery's marks, outline and framing, held in the server's memory, back."""
+    post(served, "gallery", "reset")
+
+
+def shared(servers: Servers) -> Served:
+    """Return the worker's server of the shared views, reset for what follows."""
+    found = servers.get(SOLVED, GALLERY_SITE)
+    reset(found)
+    reset_views(found)
+    return found
+
+
+@pytest.fixture
 def served(servers: Servers) -> Served:
-    return servers.get(SOLVED, GALLERY_SITE)
+    return shared(servers)
 
 
 def opened(browser: Browser, served: Served) -> tuple[Page, list[str], list[str]]:
@@ -98,6 +112,25 @@ def click_residue(page: Page, view: str, x: float, y: float) -> str | None:
             timeout=CLICK_WAIT_MS,
         )
     return key
+
+
+def stands(page: Page, measure: str, arg: object, timeout_ms: int = CLICK_WAIT_MS) -> None:
+    """Wait until the page's reads are answered and ``measure(arg)`` holds over two frames.
+
+    ``measure`` is a JavaScript function's source; what a change of layout or style moves stands
+    once its measure gives the same JSON on two animation frames in a row.
+    """
+    quiet(page)
+    page.wait_for_function(
+        f"""async (arg) => {{
+          const measure = {measure};
+          const before = JSON.stringify(measure(arg));
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return before !== undefined && JSON.stringify(measure(arg)) === before;
+        }}""",
+        arg=arg,
+        timeout=timeout_ms,
+    )
 
 
 def still(page: Page, view: str, quiet_ms: int = 1000, timeout_ms: int = 60_000) -> None:

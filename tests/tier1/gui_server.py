@@ -417,7 +417,9 @@ def reset(served: Served) -> None:
 def fixture_project(tmp_path_factory: pytest.TempPathFactory, name: str) -> Path:
     """Return the root of the project ``name``, ``solved`` or the pore, built once per run.
 
-    Every worker shares one build under a lock; a server serves a copy of it.
+    Every worker shares one build under a lock; a server serves a copy of it. The build stands
+    where it was made, so the store its run records name stays readable; a file beside it marks
+    it whole.
     """
     if name == SOLVED:
         key, inside = SOLVED, Path(SOLVED, "project")
@@ -425,15 +427,15 @@ def fixture_project(tmp_path_factory: pytest.TempPathFactory, name: str) -> Path
         key, inside = f"{PORE}-{RESIDUES[0]}-{RESIDUES[1]}", Path("project")
     shared = shared_directory(tmp_path_factory)
     built_at = shared / f"gui-{key}"
+    whole = shared / f"gui-{key}.built"
     with FileLock(str(shared / f"gui-{key}.lock")):
-        if not built_at.is_dir():
-            staging = shared / f"gui-{key}.{os.getpid()}"
-            shutil.rmtree(staging, ignore_errors=True)
+        if not whole.is_file():
+            shutil.rmtree(built_at, ignore_errors=True)
             if name == SOLVED:
-                boot(SOLVED, staging)
+                boot(SOLVED, built_at)
             else:
-                pore().build(staging / inside, RESIDUES)
-            staging.rename(built_at)
+                pore().build(built_at / inside, RESIDUES)
+            whole.touch()
     return built_at / inside
 
 

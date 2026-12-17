@@ -181,10 +181,11 @@ one head, the after median of attempts 1 to 3. A failure is fixed and landed, an
   `charged-tube`, `uncharged` and `refused` start by `--state` through `CLI`; `solved` by `MODULE` `--project
   <copy>`; the pore by `CLI` `<copy>`. Sites: none, `gallery` (`gui_views.gallery().install`), `panes` (the frame's
   folder, built once per worker).
-- `fixture_project(tmp_path_factory, name)` builds `solved` with `states.boot(SOLVED, staging)` or the pore with
-  `gui_molecular.pore().build(staging, RESIDUES)` (the project's root inside the staging) under `FileLock(shared / f"gui-{key}.lock")` unless `shared /
-  f"gui-{key}"` stands, then renames the staging into place; keys `solved` and `pore-100-130`. A server copies it
-  with `shutil.copytree`.
+- `fixture_project(tmp_path_factory, name)` builds `solved` with `states.boot(SOLVED, built)` or the pore with
+  `gui_molecular.pore().build(built, RESIDUES)` (the project's root inside `built = shared / f"gui-{key}"`) under
+  `FileLock(shared / f"gui-{key}.lock")` unless `shared / f"gui-{key}.built"` stands, which it then writes; keys
+  `solved` and `pore-100-130`. A server copies it with `shutil.copytree`. The build is not renamed into place: a
+  run record names its folder and store, and a reader given no store reads the one it names.
 - At the ready line `Servers` snapshots every file under the project's root but `store/`, and the configuration
   folder. `reset(served)`, by `post(served, owner, name, values)`: `frame/cancel-all` with no value, `until`
   `frame/queue` lists no `waiting` or `running` entry, `frame/clear-finished` with no value; rewrites each changed
@@ -289,6 +290,16 @@ item 2's Playwright step median; otherwise its steps are removed.
   > them all; each puts back the study's files. Continuum's 1 s window before its teardown's wait is `quiet`: the
   > grip's test waits for each rebuild (`_rebuilt`), so none is pending at the restore.
 - [ ] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
+
+  > **Outcome — the three files pass in 109 s with four workers.** 75 passed in 109 s with `-n 4 --dist load`, twice,
+  > once in file order and once shuffled. The gallery gains a write `reset`, `clear` with the outline's vertices and
+  > the molecule's framing taken back, which `gui_views.reset_views` sends at each entry after `gui_server.reset`.
+  > `test_gui_views_others.py`'s module page becomes one page per test, about 1.3 s of setup each, since a page held
+  > across tests would outlive each entry's reopened project. The staged rename of item 5's `fixture_project` left
+  > `solved`'s run records naming a folder that no longer stood, so a read given no store found no solve
+  > (`test_ver112_d_…`'s `RunData.mesh()`); the build now stands where it is made, and the gallery reads fields
+  > through `project.results.fields`, the open project's store first. A style change's wait is
+  > `gui_views.stands`, moved there from `test_gui_analysis.py`'s `_stands`.
 - [ ] 10. `test_gui_detach.py`, `test_gui_server.py`, `test_gui_solver_process.py`, `test_gui_plugin_side.py`, `test_gui_plugins.py`, `test_gui_continuum_side.py`; `process_alive` and its test (D4, D7); done when those six pass. **Executor:** main
 - [ ] 11. Compaction checkpoint. **Executor:** main
 - [ ] 12. `pyproject.toml`, `tests/tier1/test_fixed_waits.py`, `.claude/rules/tests.md`, `ci.yml`'s worksteal and cache (D5, D6); done when `tests/tier1/test_fixed_waits.py` and the land's push gate pass. **Executor:** main

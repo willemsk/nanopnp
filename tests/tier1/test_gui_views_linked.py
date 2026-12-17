@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
@@ -27,7 +26,7 @@ __all__ = ["served"]
 DRAWN_WAIT_MS = 60_000
 WRITTEN_WAIT_MS = 20_000
 # How long the plot may take to draw the dragged cut's place while the pointer is still down.
-FOLLOW_WAIT_S = 20.0
+FOLLOW_WAIT_MS = 20_000
 
 
 def _id(kind: str, **subject: str) -> str:
@@ -95,6 +94,30 @@ def _cutline(fields: SolutionFields, r_nm: float) -> np.ndarray:
     return found
 
 
+# The page's side of `_holds`, over the plot's first curve: a gap is null or NaN, sent as null.
+HOLDS = """([id, expected]) => {
+  const panel = [...document.querySelectorAll("[data-view-id]")]
+    .find((node) => node.dataset.viewId === id);
+  const shown = panel?.querySelector('.js-plotly-plot')?.data?.[0]?.y;
+  if (!shown || shown.length !== expected.length) return false;
+  const gap = (value) => value === null || value === undefined || Number.isNaN(value);
+  let scale = 0;
+  for (const value of expected) if (!gap(value)) scale = Math.max(scale, Math.abs(value));
+  for (let k = 0; k < expected.length; k += 1) {
+    if (gap(shown[k]) !== gap(expected[k])) return false;
+    if (!gap(expected[k]) && Math.abs(shown[k] - expected[k]) > 1e-12 * scale) return false;
+  }
+  return true;
+}"""
+
+
+def _drew(page: Page, expected: np.ndarray, what: str) -> None:
+    # Waits until the plot holds `expected`, then asserts it as `_holds` reads it.
+    sent = [None if math.isnan(value) else float(value) for value in expected]
+    page.wait_for_function(HOLDS, arg=[PLOT, sent], timeout=FOLLOW_WAIT_MS)
+    assert _holds(_trace(page), expected), what
+
+
 def _holds(shown: np.ndarray, expected: np.ndarray) -> bool:
     """Whether the plot holds ``expected``: the same gaps, and values within 10⁻¹² of its scale."""
     if shown.shape != expected.shape or not np.array_equal(np.isnan(shown), np.isnan(expected)):
@@ -125,10 +148,7 @@ def test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_be
         typed.fill(str(START_NM))
         typed.press("Enter")
         _wait_probe(page, MAP, "probe.cuts[0].at_nm === argument", START_NM)
-        deadline = time.monotonic() + FOLLOW_WAIT_S
-        while not _holds(_trace(page), _cutline(fields, START_NM)):
-            assert time.monotonic() < deadline, "the plot did not draw the typed cut"
-            page.wait_for_timeout(100)
+        _drew(page, _cutline(fields, START_NM), "the plot did not draw the typed cut")
 
         probe = _probe(page, MAP)
         start, end = _pixel(probe, START_NM, Z_NM), _pixel(probe, END_NM, Z_NM)
@@ -144,10 +164,7 @@ def test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_be
         assert dragged == pytest.approx(END_NM, abs=0.01)
         assert dragged != START_NM
         expected = _cutline(fields, dragged)
-        deadline = time.monotonic() + FOLLOW_WAIT_S
-        while not _holds(_trace(page), expected):
-            assert time.monotonic() < deadline, "the plot did not follow the dragged cut"
-            page.wait_for_timeout(100)
+        _drew(page, expected, "the plot did not follow the dragged cut")
         assert _probe(page, PLOT)["draws"] > draws
         (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
         assert stored["at_nm"] == START_NM
@@ -156,10 +173,7 @@ def test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_be
         _wait_probe(page, MAP, "probe.cuts[0].at_nm !== argument", START_NM)
         (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
         assert stored["at_nm"] == _probe(page, MAP)["cuts"][0]["at_nm"]
-        deadline = time.monotonic() + FOLLOW_WAIT_S
-        while not _holds(_trace(page), _cutline(fields, stored["at_nm"])):
-            assert time.monotonic() < deadline, "the plot did not draw the written cut"
-            page.wait_for_timeout(100)
+        _drew(page, _cutline(fields, stored["at_nm"]), "the plot did not draw the written cut")
         assert errors == []
     finally:
         page.close()
