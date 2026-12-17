@@ -1,24 +1,19 @@
 # WP8.23 hand-off, plan
 
-- **Step:** plan, finished (`np-plan/write.md`, *Finishing*, step 5). The plan and its rulings are committed; the
-  main session's fresh-context review of the plan comes next (RUL-p855-1).
-- **Done:** `c098ce7` docs: WP8.23 plan draft; `51e3434` docs: WP8.23 hand-off, plan; `b3267f4` docs: WP8.23
-  implementation plan, which finishes `wp8.23-the-plugin-interface-opened.md`, writes the ruling record
-  `specification/history/wp8.23-the-plugin-interface-opened.md` with its holds file, defines VER-113 in §7.2 and
-  Appendix A, and rewrites this stream's `current.md`.
-- **Measured:** the plan holds 3,471 words (cap 3,850); 1,628 sit outside Grounding and Implementation details (cap
-  1,650); Implementation details hold 955 (cap 1,100); the In brief 273 (cap 275). `current.md` holds 460 words
-  (cap 500), its In brief 193. `decisions.py --check` passes, and so do the 3 `records` tests.
-- **Decided:** the author's answers are recorded as RUL-8.23-1 (a plugin's kind of item is project files, as
-  recommended), RUL-8.23-2 (no upload size limit, against the recommendation of 2 GB) and RUL-8.23-3 (the code
-  field is a plain fixed-width box, as recommended). The plan keeps twelve decisions because the entry opens eleven
-  separate surfaces. The plan decided that a right-click and Shift+F10 open an item's row menu, and that an old
-  project's saved Analysis tab opens the queue once. These clauses are amended by the items that build them: §5.3.5,
-  §5.5, ADR-004's two NOTEs and VER-101 (i) to (m). The pull request's title and body are in
-  `$(git rev-parse --git-common-dir)/np-pr-title` and `np-pr.md`.
+- **Step:** plan, reviewed (`np-plan/review.md`, *The review*, steps 3 to 5, under `/np-carry`). The main session's
+  fresh-context review at `25c8487` reported five important findings; all are fixed, and the plan waits for the
+  author's merge.
+- **Done:** `6920e7e` docs: WP8.23 implementation plan, review fixes, which writes the report
+  `docs/code_reviews/wp8.23.md`, amends the plan (D12, new, for a plugin's held values; Lanes now D13), VER-113 (c),
+  (d) and (i), and Appendix A's VER-113 entry, and updates this stream's `current.md`.
+- **Measured:** the plan holds 3,657 words (cap 3,850), counted by section with headings; 1,650 sit outside Grounding
+  and Implementation details (cap 1,650); Implementation details hold 1,014 (cap 1,100); the In brief 275 (cap 275).
+  `current.md` holds 458 words (cap 500).
+- **Decided:** no ruling changed. WP8.08's audit note (`docs/design/audit/wp8.08-criteria.md:94`) stays, as a dated
+  record of its head; `docs/plans/phase-8/what-todays-workbench-does.md`'s 64 MB stays, as an inventory of the old
+  workbench. PR #891's body was updated with `gh api` to match the tree; its *Fresh-context review* box is left
+  unticked for the main session.
 - **Open:** none for the author.
-- **Next:** the main session lands `b3267f4` and this note, opens the plan's pull request from `np-pr-title` and
-  `np-pr.md`, then runs `/np-plan wp 8.23 review` (`np-plan/review.md`, *The review*): `code-review` at medium
-  effort on the plan's head in a fresh context. If the review reports findings, a fresh fixer helper starts at
-  steps 3 to 5 of *The review*, reading `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md` as the review
-  left it.
+- **Next:** the main session lands `6920e7e` and this note, ticks PR #891's *Fresh-context review* box (head `25c8487`,
+  five findings fixed in `6920e7e`), and puts the plan's merge to the author; once merged, `/np-implement wp 8.23`
+  starts at item 1 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`.
