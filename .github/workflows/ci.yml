@@ -53,7 +53,7 @@ env:
   # UV_FROZEN would only skip re-locking and install the stale lock as it stands.
   UV_LOCKED: "1"
   # pytest runs as `-n auto --dist loadfile` (`worksteal` on a pull request's
-  # Tier 1 shard) with one BLAS thread per worker.
+  # browser legs) with one BLAS thread per worker.
   # Serially the BLAS threads buy no wall time on this suite; under xdist they
   # oversubscribe the cores: 6m10s serial, 7m20s unpinned, 3m19s pinned on
   # four cores (knowledge/07-software-stack/index.md). The push gate does the same.

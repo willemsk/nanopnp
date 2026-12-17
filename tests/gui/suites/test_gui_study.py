@@ -210,7 +210,7 @@ def _ran(page: Page, shown: Shown) -> tuple[int, str]:
                 )
             ),
             "a run ended",
-            RUN_WAIT_MS,
+            RUN_WAIT_MS / 1000,
         )
         shown.set("setup", field=BIAS, reset=True)
         entries = read(page, "frame/queue")["entries"]
@@ -770,7 +770,7 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
         timeout=RUN_WAIT_MS,
     )
     page.wait_for_selector(f"{running}[data-state='built']", timeout=RUN_WAIT_MS)
-    until(lambda: len(alone.records()) == len(before) + 1, "the run's record", RUN_WAIT_MS)
+    until(lambda: len(alone.records()) == len(before) + 1, "the run's record", RUN_WAIT_MS / 1000)
     (new,) = [record for record in alone.records() if record.name not in before]
     until(
         lambda: (

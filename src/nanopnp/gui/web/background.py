@@ -293,7 +293,11 @@ def process_alive(pid: int) -> bool:
     except (OSError, subprocess.SubprocessError):
         return True
     state = listed.stdout.strip()
-    return bool(state) and not state.startswith("Z")
+    if not state:
+        # `ps` names no process that is gone; one that fails says why, and an unknown state, as
+        # where it cannot run, reads as running, so that a live server's record is kept.
+        return bool(listed.stderr.strip())
+    return not state.startswith("Z")
 
 
 def start(arguments: Sequence[str], ready: Callable[[str], re.Match[str] | None]) -> Running:
