@@ -267,7 +267,7 @@ item 2's Playwright step median; otherwise its steps are removed.
   > `test_gui_meso.py::test_ver107_i_…` 10.64; `test_gui_study_side.py::test_study_side_a_…` 10.55 setup. Of the 30,
   > 24 are `test_gui_*` tests, nine of them `test_gui_molecular.py`'s. Attempt 2's seven slowest were the same tests
   > at 1.4 to 1.7 times attempt 1's seconds, `test_models.py::test_fr39_a_…`'s setup first at 82.93 s.
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
 - [ ] 5. `tests/tier1/conftest.py`, `gui_server.py`, every other `gui_*.py` helper onto them, and the test files' imports, `_launch` and `asyncio.run` (D2 to D4); done when `uv run pytest tests/tier1 --collect-only -q` passes and the three `tests/tier1/test_gui_states_*.py` pass in one run with `test_gui_plugins.py`, `test_gui_frame_side.py` and `test_gui_plugin_side.py`. **Executor:** main
 - [ ] 6. Compaction checkpoint. **Executor:** main
