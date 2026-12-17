@@ -9,8 +9,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from gui_server import require_front_end
-from test_structure_axis import _tilted_ring_pdb
 
 from nanopnp import Case, Session
 from nanopnp.cli import build_parser, main
@@ -24,6 +22,8 @@ from nanopnp.pipeline.run import (
     RUN_RECORD_FILENAME,
 )
 from nanopnp.validation.errors import error_classes
+from tests.gui.gui_server import require_front_end
+from tests.tier1.test_structure_axis import _tilted_ring_pdb
 
 IDEALISED_CASE = """\
 schema: nanopnp/case/v0.8
@@ -367,11 +367,10 @@ def test_stage_export_writes_the_stored_region_and_the_solid_fraction_the_solve_
 ) -> None:
     # An export that rebuilds the region or chi in place of copying the stored artefact, or a
     # derived chi's document that drops the solids it holds at 1, hands a tool another field.
-    from test_derived_dielectric import DELTA_NM, case_text
-
     from nanopnp.charge.dielectric import load_solid_fraction
     from nanopnp.density.grid import read_grid
     from nanopnp.io.store import Store
+    from tests.tier1.test_derived_dielectric import DELTA_NM, case_text
 
     case = tmp_path / "chi.case.yaml"
     case.write_text(

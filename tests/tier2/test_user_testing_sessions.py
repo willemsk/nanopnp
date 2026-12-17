@@ -14,12 +14,12 @@ from nanopnp.validation.examples import (
     tagged_commands,
     untagged_commands,
 )
+from tests import REPOSITORY
 
 pytestmark = pytest.mark.nightly
 
 logger = logging.getLogger(__name__)
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 SESSIONS = REPOSITORY / "docs" / "user-testing" / "sessions"
 # Every directory, not every README: one without a README is a session nothing would run.
 SESSION_DIRECTORIES = sorted(path for path in SESSIONS.iterdir() if path.is_dir())

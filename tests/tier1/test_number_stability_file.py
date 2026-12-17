@@ -6,12 +6,11 @@ import ast
 import math
 import re
 from collections import Counter
-from pathlib import Path
 
 from nanopnp.validation import stability
 from nanopnp.validation.stability import StabilityGolden
+from tests import TESTS
 
-TESTS = Path(__file__).resolve().parents[1]
 GOLDEN = TESTS / "tier2" / "data" / "number_stability.json"
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 ENVIRONMENT = re.compile(r"^[a-z0-9]+-[A-Za-z0-9_]+/[A-Za-z0-9_]+$")

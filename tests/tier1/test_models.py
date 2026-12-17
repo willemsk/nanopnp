@@ -28,11 +28,12 @@ from nanopnp.io.models import (
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case
 from nanopnp.sweep.plan import SweepPlanError, plan_from_document
+from tests import REPOSITORY
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 QUICKSTART = EXAMPLES / "01-quickstart" / "quickstart.case.yaml"
 CHARGED = EXAMPLES / "07-pdb-to-charged-run" / "2wcd.case.yaml"
-PARAMETERS = Path(__file__).resolve().parents[2] / "data" / "corrections" / "willems2020_nacl.yaml"
+PARAMETERS = REPOSITORY / "data" / "corrections" / "willems2020_nacl.yaml"
 
 
 def split_case(

@@ -10,15 +10,6 @@ import ngsolve as ngs
 import pytest
 from netgen import occ
 from scipy.special import i0
-from test_access_conductance import (
-    BIAS_V,
-    CONCENTRATION_M,
-    MEMBRANE_THICKNESS_NM,
-    PORE_RADIUS_NM,
-    TOLERANCE,
-    bulk_conductivity_S_m,
-    maxwell_hall_conductance_S,
-)
 
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore_3d
@@ -28,6 +19,15 @@ from nanopnp.physics.pb import solve_pb_recorded
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
+from tests.tier2.test_access_conductance import (
+    BIAS_V,
+    CONCENTRATION_M,
+    MEMBRANE_THICKNESS_NM,
+    PORE_RADIUS_NM,
+    TOLERANCE,
+    bulk_conductivity_S_m,
+    maxwell_hall_conductance_S,
+)
 
 logger = logging.getLogger(__name__)
 

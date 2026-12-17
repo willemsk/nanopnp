@@ -240,10 +240,11 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   repaired on the author's word, and a session that reads the comment tells the author and starts
   nothing. (§8.2.67 BQ7, BQ9, BQ10; the concurrent-development plan, D10, D17)
 * An implementing session may restructure any code it works with, beyond what its plan names, as long
-  as every test of the per-push selection passes: Tiers 1 and 2 as a push selects them, without the
-  `nightly` and `slow` tests (§7.6), with the number-stability golden's per-push walks (VER-62), the
-  layering guard (VER-61) and the backend guard (VER-65); the push gate runs them but the `ci` tests,
-  which CI's pull-request legs run (RUL-p822-2). The nightly run holds the other walks. A change of specified behaviour still edits
+  as every test of the per-push selection and the browser suite passes: Tiers 1 and 2 as a push
+  selects them, without the `nightly` and `slow` tests (§7.6), with the number-stability golden's
+  per-push walks (VER-62), the layering guard (VER-61) and the backend guard (VER-65), and the browser
+  suite (§7.1); the push gate runs them but the suite and the `ci` tests, which CI's pull-request legs
+  run (RUL-p822-2, RUL-8.30-4). The nightly run holds the other walks. A change of specified behaviour still edits
   its clause, and a break of the public surface or the case schema is still listed in `CHANGELOG.md`
   with its migration. The pull request names the restructure. A study package that its plan says
   changes no code changes none. Where a clearer structure and a held number disagree, the more modular and

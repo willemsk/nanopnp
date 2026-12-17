@@ -11,8 +11,9 @@ specified equations correctly. Validation activities carry `VAL-nn` identifiers 
 those equations describe the physical system. The structure follows IEEE 1012.
 
 Print one row with `uv run .claude/scripts/clause.py VER-nn`; do not read a table whole. A §7.2
-row may carry its Tier 2 and Tier 3 halves: the tier of a test is its directory (§7.3, the NOTE on
-VER-26), and `clause.py` prints the whole row.
+row may carry its Tier 2 and Tier 3 halves and its browser half: the tier of a test is its directory
+(§7.3, the NOTE on VER-26), a test in `tests/gui/` is in the browser suite outside the tiers (§7.1),
+and `clause.py` prints the whole row.
 
 The subsections, one file each:
 

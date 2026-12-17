@@ -11,9 +11,6 @@ from typing import Any
 import ngsolve as ngs
 import pytest
 import sympy as sp
-import test_electroosmosis as electroosmosis
-import test_mms as mms
-import test_reversal_potential as reversal
 from scipy.special import i0, i1
 
 from nanopnp.api.case import Case
@@ -31,6 +28,9 @@ from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.mesh_error import FLOOR_TIMES_RTOL, MeshErrorEstimate, estimate
 from nanopnp.validation.mms import AXIAL, RADIAL, ManufacturedSolution
+from tests.tier2 import test_electroosmosis as electroosmosis
+from tests.tier2 import test_mms as mms
+from tests.tier2 import test_reversal_potential as reversal
 
 logger = logging.getLogger(__name__)
 

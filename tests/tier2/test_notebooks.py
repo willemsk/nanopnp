@@ -10,12 +10,12 @@ from pathlib import Path
 import pytest
 
 from nanopnp.validation.examples import run_tagged
+from tests import REPOSITORY
 
 pytestmark = pytest.mark.nightly
 
 logger = logging.getLogger(__name__)
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 NOTEBOOKS = ("01-geometry", "02-charge", "03-solve", "04-sweep", "05-cylinder", "06-2wcd")
 
 

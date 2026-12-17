@@ -42,11 +42,6 @@ from nanopnp.validation.ledger import (
 )
 from nanopnp.validation.stability import environment
 
-# Make ``tests.conftest`` name this module, so both import paths share its fixtures.
-sys.modules["tests.conftest"] = sys.modules[__name__]
-if "tests" in sys.modules:
-    sys.modules["tests"].conftest = sys.modules[__name__]
-
 if TYPE_CHECKING:
     import MDAnalysis as mda  # noqa: N813 - the alias the library documents
     import ngsolve

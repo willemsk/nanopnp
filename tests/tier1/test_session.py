@@ -10,10 +10,9 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.core.stages import CancelFlag
 from nanopnp.pipeline.run import MissingUpstreamError
+from tests import REPOSITORY
 
-QUICKSTART = (
-    Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-)
+QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
 
 
 @pytest.fixture

@@ -28,6 +28,7 @@ from nanopnp.post.export import (
     wall_currents,
 )
 from nanopnp.post.qoi import current_densities
+from tests import REPOSITORY
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import meshio
@@ -336,7 +337,7 @@ def test_if07_the_report_exports_the_fixed_charge_it_read_for_the_restore(
     from nanopnp.cli import main
     from nanopnp.io.store import Store
 
-    example = Path(__file__).resolve().parents[2] / "examples" / "02-charged-pore"
+    example = REPOSITORY / "examples" / "02-charged-pore"
     field = Path(shutil.copy(example / "ring.field.yaml", tmp_path))
     mesh_path = tmp_path / "pore.msh"
     geometry_path = tmp_path / "pore.yaml"

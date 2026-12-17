@@ -109,9 +109,9 @@ Before pushing a branch, you can run the full local push gate (`.claude/hooks/ga
 
 This checks the lockfile, formatting, linting, types, records, the front-end build, and the fast
 per-push test selection (`uv run pytest -m "(tier1 or tier2) and not ci"`). Longer Tier 2
-benchmarks and browser tests (marked `ci`) run automatically in GitHub Actions on every pull
-request, alongside linting, type checking, and the strict documentation build (`CI result` is the
-required status check).
+benchmarks (marked `ci`) and the browser tests in `tests/gui/` run automatically in GitHub Actions
+on every pull request, alongside linting, type checking, and the strict documentation build
+(`CI result` is the required status check).
 
 After merging to `main`, CI also runs the test suite on macOS and Windows; nightly and pre-release
 workflows run the full Tier 1 and Tier 2 suites (including `nightly` and `slow` tests) across
@@ -147,9 +147,11 @@ or `refused`. To open an existing project pass its folder to
 `nanopnp gui`, or launch directly from a case file with
 `uv run python -m nanopnp.gui.web.server --dev my.case.yaml`.
 
-Browser tests use Playwright with Chromium. To run them locally, install Chromium once with
-`uv run playwright install chromium` (or set `NANOPNP_CHROMIUM` to an existing browser executable)
-and set `NANOPNP_REQUIRE_BROWSER=1`.
+The browser tests live in `tests/gui/` and use Playwright with Chromium through pytest-playwright.
+To run them locally, install Chromium once with `uv run playwright install chromium` (or set
+`NANOPNP_CHROMIUM` to an existing browser executable), then run
+`NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui`. A failing browser test in CI uploads its trace
+and screenshot as the `test-results-<leg>` artifact.
 
 ## Building the documentation
 
@@ -200,8 +202,10 @@ numerical methods, and verification. When contributing code:
 - **Guard model deviations behind default-off flags.** Any behaviour that departs from the
   validated ePNP-NS model must be opt-in and recorded in the run's provenance manifest.
 
-Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically). Tests must
-not access the network or require a COMSOL licence.
+Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically), and the
+browser tests in `tests/gui/` (marked `gui`). Tests import shared helpers absolutely, as in
+`from tests.gui.gui_server import until`. Tests must not access the network or require a COMSOL
+licence.
 
 ## Physics guidelines
 

@@ -21,8 +21,9 @@ from nanopnp.physics.registry import MODELS, declaration
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests import REPOSITORY
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 QUICKSTART = EXAMPLES / "01-quickstart" / "quickstart.case.yaml"
 
 EDITS: tuple[tuple[str, FieldValue], ...] = (

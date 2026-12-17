@@ -1,0 +1,372 @@
+"""VER-102 (r): the frame over a cut stream, its reads, its models' dialogs, boxes and log."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+import yaml
+
+from tests.gui.gui_frame import (
+    FOCUSED,
+    NOTICE_SAYS,
+    OPEN_DIALOG,
+    PANES_SITE,
+    SERVED,
+    WAIT_MS,
+    api,
+    charged,
+    execute,
+    field,
+    new_model,
+    pane,
+    project_root,
+    ready,
+    reset_panes,
+    served_form,
+    state,
+    writes,
+)
+from tests.gui.gui_server import quiet
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, Route
+
+    from tests.gui.gui_server import Served, Servers
+
+__all__ = ["charged"]
+
+
+@pytest.fixture
+def robust(servers: Servers) -> Served:
+    # The fixture's values and the project's models are written to this file's server alone; no
+    # two of its tests write one model.
+    served = servers.get("charged-tube", PANES_SITE, own="robust")
+    reset_panes(served)
+    return served
+
+
+LOST = "The connection to the workbench's server is lost."
+COUNT = f"{field('panes.count')} input"
+
+
+def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again(
+    robust: Served, page: Page
+) -> None:
+    cut: dict[str, int] = {"on": 1, "asked": 0}
+
+    def events(route: Route) -> None:
+        # The first stream opens and ends at once; the browser asks again, refused while cut.
+        cut["asked"] += 1
+        if cut["asked"] == 1:
+            route.fulfill(
+                status=200,
+                headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"},
+                body="retry: 200\n: listening\n\n",
+            )
+        elif cut["on"]:
+            route.abort()
+        else:
+            route.continue_()
+
+    page.route("**/api/events*", events)
+    reads: list[str] = []
+    page.on("request", lambda request: reads.append(api(request.url)))
+    served_form(page, robust.url)
+    page.wait_for_function(NOTICE_SAYS, arg=LOST, timeout=WAIT_MS)
+    root = page.evaluate(
+        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
+    )
+    written = page.evaluate(
+        "async (root) => (await fetch('api/write/panes/set', {method: 'POST', headers: "
+        "{'content-type': 'application/json'}, body: JSON.stringify({root, item: "
+        "'study/charged-tube', tool: 'panes:served', field: 'panes.count', value: 7})})).ok",
+        root,
+    )
+    quiet(page)
+    while_cut = page.locator(COUNT).input_value()
+    said = page.evaluate(NOTICE_SAYS, LOST)
+    before = len(reads)
+    cut["on"] = 0
+    page.wait_for_function(
+        f"() => document.querySelector(`{COUNT}`)?.value === '7'", timeout=WAIT_MS
+    )
+    page.wait_for_function(f"(text) => !({NOTICE_SAYS})(text)", arg=LOST, timeout=WAIT_MS)
+    again = set(reads[before:])
+    assert written
+    assert while_cut != "7", "the stream was not cut"
+    assert said
+    frame = {f"api/read/frame/{name}" for name in ("project", "problems", "changes", "queue")}
+    assert frame <= {read.split("?")[0] for read in again}
+    assert "api/read/panes/form" in again
+
+
+def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_once_a_suite(
+    robust: Served, page: Page
+) -> None:
+    served_form(page, robust.url)
+    quiet(page)
+    reads: list[str] = []
+    page.on("request", lambda request: reads.append(api(request.url)))
+    count = page.locator(COUNT)
+    count.fill("4")
+    count.press("Enter")
+    page.wait_for_function(
+        f"() => document.querySelector(`{SERVED} [data-note='counted']`)"
+        "?.textContent.includes('The count is 4 nm.')",
+        timeout=WAIT_MS,
+    )
+    quiet(page)
+    sets = [n for n, read in enumerate(reads) if read == "api/write/panes/set"]
+    after = reads[sets[0] :] if sets else []
+    states = [read for read in after if read.startswith("api/read/") and read.endswith("/states")]
+    assert len(sets) == 1
+    assert after.count("api/read/panes/form") == 1
+    assert "api/read/panes/states" in states
+    assert sorted(states) == sorted(set(states)), states
+
+
+def test_ver102_r_continuum_and_physics_models_hold_a_plus_and_molecular_models_none(
+    charged: Served, page: Page
+) -> None:
+    page.goto(charged.url)
+    ready(page)
+    heads = page.evaluate(
+        "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
+        "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
+    )
+    assert heads == [None, "New continuum model", "New physics model", "New study"]
+
+
+def _selected(page: Page, item: str) -> None:
+    page.wait_for_function(
+        "(item) => window.__nanopnp.state().selection === item", arg=item, timeout=WAIT_MS
+    )
+
+
+def _model_menu(page: Page, item: str, entry: str) -> None:
+    page.locator(f"[data-item='{item}']").hover()
+    page.locator(f"[data-model-menu='{item}']").click()
+    page.get_by_role("menuitem", name=entry, exact=True).click()
+
+
+def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follows(
+    robust: Served, page: Page
+) -> None:
+    page.goto(robust.url)
+    ready(page)
+    kept = pane("kept", "continuum/charged-tube")
+    execute(page, "panes:open", {"n": "kept", "item": "continuum/charged-tube"})
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().groups.some((g) => g.views.includes(id))", arg=kept
+    )
+    _model_menu(page, "physics/charged-tube", "Clone…")
+    dialog = page.locator("[role=dialog]")
+    filled = dialog.get_by_role("textbox", name="Name").input_value()
+    dialog.get_by_role("textbox", name="Name").fill("cloned")
+    dialog.get_by_role("button", name="Clone", exact=True).click()
+    _selected(page, "physics/cloned")
+    page.wait_for_selector("[data-item='physics/cloned']", timeout=WAIT_MS)
+    cloned = page.locator("[data-item='physics/cloned']").count()
+    _model_menu(page, "continuum/charged-tube", "Rename…")
+    dialog.get_by_role("textbox", name="Name").fill("renamed")
+    dialog.get_by_role("button", name="Rename", exact=True).click()
+    _selected(page, "continuum/renamed")
+    page.wait_for_selector("[data-item='continuum/charged-tube']", state="detached")
+    views = [view for group in state(page)["groups"] for view in group["views"]]
+    root = project_root(page)
+    study = yaml.safe_load((root / "studies" / "charged-tube.yaml").read_text(encoding="utf-8"))
+    assert filled == "charged-tube-copy"
+    assert cloned == 1
+    assert Path(study["models"]["continuum"]).stem == "renamed"
+    assert kept not in views
+
+
+def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
+    robust: Served, page: Page
+) -> None:
+    page.goto(robust.url)
+    ready(page)
+    _model_menu(page, "physics/charged-tube", "Delete…")
+    refusal = "charged-tube is used by the study charged-tube."
+    page.wait_for_function(NOTICE_SAYS, arg=refusal, timeout=WAIT_MS)
+    asked = page.get_by_role("alertdialog").count()
+    root = project_root(page)
+    assert asked == 0
+    assert (root / "models" / "physics" / "charged-tube.yaml").is_file()
+
+
+SETTING = (
+    "async (value) => (await fetch('api/write/frame/setting', {method: 'POST', headers: "
+    "{'content-type': 'application/json'}, body: JSON.stringify({id: 'confirm', value})})).ok"
+)
+
+
+def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_questions_off(
+    robust: Served, page: Page
+) -> None:
+    page.goto(robust.url)
+    ready(page)
+    new_model(page, "physics", "spare")
+    off = page.evaluate(SETTING, False)
+    try:
+        page.reload()
+        ready(page)
+        _model_menu(page, "physics/spare", "Delete…")
+        dialog = page.get_by_role("alertdialog")
+        dialog.wait_for(timeout=WAIT_MS)
+        title = dialog.get_by_role("heading").inner_text()
+        focused = page.evaluate("() => document.activeElement?.textContent ?? null")
+        dialog.get_by_role("button", name="Delete", exact=True).click()
+        page.wait_for_selector("[data-item='physics/spare']", state="detached", timeout=WAIT_MS)
+        root = project_root(page)
+    finally:
+        page.evaluate(SETTING, None)
+    assert off
+    assert title == "Delete the physics model spare?"
+    assert focused == "Cancel"
+    assert not (root / "models" / "physics" / "spare.yaml").exists()
+
+
+SALT = f"{field('panes.salt')} input"
+
+
+def _field_writes(page: Page, field: str, after: int) -> list[Any]:
+    # The values the fixture's write received for one field, after the first `after` writes.
+    return [each["value"] for each in writes(page, after)[after:] if each["field"] == field]
+
+
+def _shows(page: Page, box: str, text: str) -> None:
+    page.wait_for_function(
+        "([box, text]) => document.querySelector(box)?.value === text",
+        arg=[box, text],
+        timeout=WAIT_MS,
+    )
+
+
+def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
+    robust: Served, page: Page
+) -> None:
+    served_form(page, robust.url)
+    before = len(writes(page, 0))
+    page.locator(COUNT).fill("1e-6")
+    page.locator(COUNT).press("Enter")
+    _shows(page, COUNT, "0.000001")
+    page.locator(SALT).fill("100 mM")
+    page.locator(SALT).press("Enter")
+    _shows(page, SALT, "0.1")
+    counts = _field_writes(page, "panes.count", before)
+    salts = _field_writes(page, "panes.salt", before)
+    assert counts == ["1e-6"]
+    assert salts == ["100 mM"]
+
+
+def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, page: Page) -> None:
+    served_form(page, robust.url)
+    page.locator(COUNT).fill("6")
+    page.locator(COUNT).press("Enter")
+    _shows(page, COUNT, "6")
+    before = len(writes(page, 0))
+    page.locator(COUNT).fill("")
+    page.locator(COUNT).press("Enter")
+    # The note the count adds goes once the form is read again with no count.
+    page.wait_for_selector(f"{SERVED} [data-note='counted']", state="detached", timeout=WAIT_MS)
+    shown = page.locator(COUNT).input_value()
+    sent = _field_writes(page, "panes.count", before)
+    assert sent == [None]
+    assert shown == ""
+
+
+def test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_it(
+    robust: Served, page: Page
+) -> None:
+    served_form(page, robust.url)
+    before = len(writes(page, 0))
+    page.locator(COUNT).fill("8")
+    page.locator(COUNT).press("Enter")
+    page.locator(COUNT).press("Tab")
+    _shows(page, COUNT, "8")
+    page.locator(COUNT).fill("9")
+    page.locator(COUNT).press("Escape")
+    restored = page.locator(COUNT).input_value()
+    page.locator(COUNT).press("Tab")
+    quiet(page)
+    sent = _field_writes(page, "panes.count", before)
+    assert sent == ["8"]
+    assert restored == "8"
+
+
+def test_ver102_r_a_fields_label_focuses_its_box(robust: Served, page: Page) -> None:
+    served_form(page, robust.url)
+    page.locator(f"{field('panes.count')} .np-Label").click()
+    focused = page.evaluate(FOCUSED)
+    tag = page.evaluate("() => document.activeElement?.tagName ?? null")
+    assert focused == "panes.count"
+    assert tag == "INPUT"
+
+
+PALETTE_KEYS = "() => [...document.querySelectorAll('[role=option]')].map((e) => e.dataset.key)"
+
+
+def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a_keyword(
+    charged: Served, page: Page
+) -> None:
+    page.goto(charged.url)
+    ready(page)
+    execute(page, "app:palette")
+    page.wait_for_selector("[role=option]", timeout=WAIT_MS)
+    listed = page.evaluate(PALETTE_KEYS)
+    page.keyboard.type("cache")
+    page.wait_for_selector("[role=option][data-key='setting:store_cap_gb']", timeout=WAIT_MS)
+    page.keyboard.press("Enter")
+    page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
+    searched = page.get_by_role("searchbox", name="Search the settings").input_value()
+    assert not {"app:show-field", "app:show-tool", "app:ask"} & set(listed)
+    assert "app:settings" in listed
+    assert searched == "Store size cap (GB)"
+
+
+def test_ver102_r_a_dialog_submits_on_enter(robust: Served, page: Page) -> None:
+    page.goto(robust.url)
+    ready(page)
+    page.get_by_role("button", name="New continuum model", exact=True).click()
+    page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("entered")
+    page.keyboard.press("Enter")
+    _selected(page, "continuum/entered")
+    open_dialogs = page.evaluate(OPEN_DIALOG)
+    root = project_root(page)
+    assert open_dialogs == 0
+    assert (root / "models" / "continuum" / "entered.yaml").is_file()
+
+
+LOG_ROWS = (
+    "() => [...document.querySelectorAll('[data-region=bottom] .np-LogLine')]"
+    ".map((e) => e.textContent.trim())"
+)
+# The page's clipboard, kept in the page: a copy writes its text there to be read back.
+CLIPBOARD = (
+    "window.__copied = [];"
+    "Object.defineProperty(navigator, 'clipboard', {configurable: true, value: "
+    "{writeText: async (text) => { window.__copied.push(text); }}});"
+)
+
+
+def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
+    charged: Served, page: Page
+) -> None:
+    page.add_init_script(CLIPBOARD)
+    page.goto(charged.url)
+    ready(page)
+    execute(page, "app:show-log")
+    page.wait_for_selector("[data-region=bottom] .np-LogLine", timeout=WAIT_MS)
+    every = page.evaluate(LOG_ROWS)
+    page.get_by_role("searchbox", name="Find in the log").fill("queued")
+    page.wait_for_function(f"(n) => ({LOG_ROWS})().length < n", arg=len(every), timeout=WAIT_MS)
+    found = page.evaluate(LOG_ROWS)
+    page.get_by_role("button", name="Copy the lines shown").click()
+    page.wait_for_function("() => window.__copied.length === 1", timeout=WAIT_MS)
+    copied = page.evaluate("() => window.__copied[0]").split("\n")
+    assert found
+    assert all("queued" in row.lower() for row in found)
+    assert copied == found

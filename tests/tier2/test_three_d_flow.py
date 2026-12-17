@@ -10,7 +10,6 @@ import ngsolve as ngs
 import numpy as np
 import pytest
 from netgen import occ
-from test_electroosmosis import RADIUS_NM, exact_profile, stokes_flow
 
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore, mesh_cylinder_pore_3d
@@ -22,6 +21,7 @@ from nanopnp.physics.interface import ModelSolution, PhysicsModel
 from nanopnp.physics.registry import create
 from nanopnp.post import qoi
 from nanopnp.post.indicator import axial_indicator, lumen_band
+from tests.tier2.test_electroosmosis import RADIUS_NM, exact_profile, stokes_flow
 
 logger = logging.getLogger(__name__)
 

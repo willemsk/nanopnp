@@ -15,13 +15,12 @@ from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.sweep.collect import collect
 from nanopnp.sweep.plan import read_plan
 from nanopnp.validation.examples import CommandResult, copy_example, run_tagged
+from tests import REPOSITORY
 
 if TYPE_CHECKING:
     from conftest import NumberStability
 
 pytestmark = pytest.mark.nightly
-
-REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 def _dataset(directory: Path) -> dict[str, object]:

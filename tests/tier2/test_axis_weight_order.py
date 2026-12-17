@@ -15,7 +15,6 @@ from pathlib import Path
 import ngsolve as ngs
 import numpy as np
 import pytest
-from test_mms import BOUNDARIES, LENGTH_NM, MESH_SIZES_NM, RADIUS_NM, _model
 
 from nanopnp import Case, Session
 from nanopnp.core.constants import AVOGADRO
@@ -40,12 +39,13 @@ from nanopnp.solve import state as solve_state
 from nanopnp.validation.examples import copy_example
 from nanopnp.validation.mms import ManufacturedSolution, convergence_rates, weighted_l2_error
 from nanopnp.validation.runs import reopen
+from tests import REPOSITORY
+from tests.tier2.test_mms import BOUNDARIES, LENGTH_NM, MESH_SIZES_NM, RADIUS_NM, _model
 
 pytestmark = pytest.mark.slow
 
 logger = logging.getLogger(__name__)
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 CASE_NAME = "clya-0.5M-plus50mV.case.yaml"
 
 ORDERS = (0, 1)

@@ -732,7 +732,8 @@ def test_ver56_rerecorded_models_have_bit_identical_fingerprints(
     import netgen.occ as occ
     import ngsolve as ngs
     import numpy as np
-    from test_case_leaves import fingerprint
+
+    from tests.tier1.test_case_leaves import fingerprint
 
     def equal(a: tuple[object, ...], b: tuple[object, ...]) -> bool:
         return (

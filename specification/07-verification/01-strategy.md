@@ -16,6 +16,13 @@ description: "Sets out the verification strategy: the four test tiers, their run
 Tiers 1 and 2 are the acceptance gate for Phases 0 and 1. Tier 3 runs only after Tier 2 passes.
 Tier 4 gates releases.
 
+NOTE (the browser suite; RUL-8.30-4; from WP8.30): the tests that drive the workbench in a browser,
+and their helpers, are a suite of their own outside the tiers, in `tests/gui/`, which marks each of
+its tests `gui` by its directory as a tier's directory marks its tier. `uv run pytest` runs the
+suite with Tiers 1 and 2, and CI runs it on every pull request in its browser legs (§7.6); the push
+gate never runs it. A `VER-` row whose browser half is in the suite keeps its server half in Tier 1,
+and Tier 1 holds no test that takes a browser.
+
 NOTE (the test scope; §8.2.13 N1, N3; in force: §8.4.3): a test is written only for code that could silently give a
 wrong answer or that drives a core mechanism: physics and numerics, content hashing and cache keys,
 the store, case resolution, the stage walk and cancellation, warm start, reproducibility, the

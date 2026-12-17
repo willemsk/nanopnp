@@ -22,6 +22,7 @@ from nanopnp.core.stages import (
 from nanopnp.io.artefact import Artefact, StageInputs
 from nanopnp.io.store import READ_MARK
 from nanopnp.pipeline.case import loads_case, resolve
+from tests import REPOSITORY
 
 MINIMAL = """
 schema: nanopnp/case/v0.8
@@ -196,9 +197,7 @@ def test_fr27_a_function_stage_is_keyed_by_its_code_and_its_inputs(tmp_path: Pat
     from nanopnp.api.case import Case
     from nanopnp.api.session import Session
 
-    quickstart = (
-        Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-    )
+    quickstart = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
     case = Case.load(quickstart)
 
     def elements(mesh: Artefact) -> dict[str, object]:
@@ -243,9 +242,7 @@ def test_fr25_a_stage_of_ones_own_files_its_summary_in_the_manifest_group_it_nam
     from nanopnp.api.session import Session
     from nanopnp.io.manifest import STAGE_GROUPS, STAGES_KEY
 
-    quickstart = (
-        Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-    )
+    quickstart = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
     case = Case.load(quickstart)
 
     def elements(mesh: Artefact) -> dict[str, object]:
@@ -273,9 +270,7 @@ def test_fr27_the_upstream_lookup_keys_own_stages_as_the_walk_does(tmp_path: Pat
     from nanopnp.api.session import Session
     from nanopnp.pipeline.run import stored_upstream
 
-    quickstart = (
-        Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-    )
+    quickstart = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
     case = Case.load(quickstart)
 
     def elements(mesh: Artefact) -> dict[str, object]:

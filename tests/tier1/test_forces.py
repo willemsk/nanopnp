@@ -402,9 +402,9 @@ def test_ver81_the_force_split_reads_each_density_in_force(
     # A permittivity wall fit whose gradient the dielectric density leaves out gives a split
     # that looks plausible and is wrong: it no longer sums to the Maxwell stress's work.
     import ngsolve as ngs
-    from tests.conftest import PERMITTIVITY_WALL_FIT
 
     from nanopnp.post.forces import dielectric_gradient_residual
+    from tests.conftest import PERMITTIVITY_WALL_FIT
 
     mesh, extension, fraction = sphere_in_a_box
     options, solid, wall, charged = SPLIT_VARIANTS[variant]

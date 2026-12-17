@@ -11,8 +11,9 @@ from nanopnp.io.case import CaseValidationError
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.validation.stability import environment
+from tests import TESTS
 
-GOLDEN = Path(__file__).parents[1] / "tier2" / "data" / "number_stability.json"
+GOLDEN = TESTS / "tier2" / "data" / "number_stability.json"
 
 CASE: dict[str, object] = {
     "schema": "nanopnp/case/v0.8",

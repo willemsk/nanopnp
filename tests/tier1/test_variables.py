@@ -20,6 +20,7 @@ from nanopnp.io.case import CaseValidationError, FieldValue, dumps_case
 from nanopnp.io.variables import field_unit, numeric_paths, resolve, typed_number
 from nanopnp.sweep.document import load_sweep
 from nanopnp.sweep.plan import SweepPlanError, build_plan
+from tests import REPOSITORY
 
 SOURCE = "<test>"
 
@@ -200,9 +201,7 @@ def test_fr39_a_case_without_variables_is_returned_as_given() -> None:
     assert same is raw and found is None
 
 
-QUICKSTART = (
-    Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-)
+QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
 
 
 def _with_variable(text: str) -> str:

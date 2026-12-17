@@ -9,8 +9,7 @@ import pytest
 
 from nanopnp import Case, Session, Store
 from nanopnp.post.export import wall_current_shares
-
-REPOSITORY = Path(__file__).resolve().parents[2]
+from tests import REPOSITORY
 
 CASE = REPOSITORY / "examples" / "02-charged-pore" / "epnpns.case.yaml"
 

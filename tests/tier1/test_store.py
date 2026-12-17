@@ -18,8 +18,9 @@ from nanopnp.io.artefact import Artefact
 from nanopnp.io.store import META, READ_MARK, Store, StoreBusy
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk
+from tests import REPOSITORY
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY
 
 QUICKSTART = ROOT / "examples" / "01-quickstart" / "quickstart.case.yaml"
 

@@ -10,7 +10,6 @@ from typing import Any
 import numpy as np
 import pytest
 import yaml
-from gui_server import until
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.continuum import ContinuumModel
@@ -20,6 +19,7 @@ from nanopnp.gui.workbench.interface import Arrays, Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.mesh.locate import locate_points
+from tests.gui.gui_server import until
 
 WAIT_S = 90.0
 """How long a build of the charged tube's region or mesh may take before the test fails."""

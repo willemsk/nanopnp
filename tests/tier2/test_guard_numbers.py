@@ -11,6 +11,7 @@ import pytest
 from nanopnp import Case, Session, Store
 from nanopnp.solve.state import DESCRIPTOR_ENTRY, STATE_KEY
 from nanopnp.validation import stability
+from tests import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -21,7 +22,6 @@ if TYPE_CHECKING:
 
 pytestmark = pytest.mark.nightly
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 
 CASE = REPOSITORY / "examples" / "02-charged-pore" / "epnpns.case.yaml"
 

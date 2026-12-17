@@ -8,7 +8,9 @@ from collections.abc import Iterator
 
 import numpy as np
 import pytest
-from ver58_sphere import (
+
+from nanopnp.core.constants import ELEMENTARY_CHARGE, VACUUM_PERMITTIVITY
+from tests.tier2.ver58_sphere import (
     SPHERE_NM,
     WIDTH_NM,
     Z_ATOM_NM,
@@ -16,8 +18,6 @@ from ver58_sphere import (
     exact_potential_V,
     release,
 )
-
-from nanopnp.core.constants import ELEMENTARY_CHARGE, VACUUM_PERMITTIVITY
 
 logger = logging.getLogger(__name__)
 

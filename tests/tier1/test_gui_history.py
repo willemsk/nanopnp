@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from gui_server import fixture_project
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, Refusal
@@ -36,6 +35,7 @@ from nanopnp.io.project import (
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests.gui.gui_server import fixture_project
 
 NAME = "charged-tube"
 TEMPERATURE = "electrolyte.temperature_K"

@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
-TESTS = Path(__file__).parent
-GLOBS = ("test_gui_*.py", "gui_*.py")
+from tests import TESTS
+
+GLOBS = ("gui/**/*.py", "tier1/test_gui_*.py")
 ALLOWED = "noqa: TID251"
 """A line carrying this marker states why its sleep is not a fixed wait."""
 FEWEST_FILES = 40
@@ -28,7 +29,7 @@ def test_a_fixed_wait_in_the_browser_tests_is_refused(token: str) -> None:
     files = _files()
     assert len(files) >= FEWEST_FILES, f"read only {len(files)} files"
     hits = [
-        f"{path.name}:{number}"
+        f"{path.relative_to(TESTS).as_posix()}:{number}"
         for path in files
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
         if token in line and not (token == "time.sleep" and ALLOWED in line)

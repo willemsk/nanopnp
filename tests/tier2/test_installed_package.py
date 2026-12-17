@@ -14,15 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_access_conductance import (
-    BIAS_V,
-    CONCENTRATION_M,
-    MEMBRANE_THICKNESS_NM,
-    PORE_RADIUS_NM,
-    TOLERANCE,
-    bulk_conductivity_S_m,
-    maxwell_hall_conductance_S,
-)
 
 from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, EXIT_OK
 from nanopnp.core.hashing import decode_floats
@@ -31,6 +22,15 @@ from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.io.store import Store
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.physics import registry
+from tests.tier2.test_access_conductance import (
+    BIAS_V,
+    CONCENTRATION_M,
+    MEMBRANE_THICKNESS_NM,
+    PORE_RADIUS_NM,
+    TOLERANCE,
+    bulk_conductivity_S_m,
+    maxwell_hall_conductance_S,
+)
 
 logger = logging.getLogger(__name__)
 

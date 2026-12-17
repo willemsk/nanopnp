@@ -13,8 +13,9 @@ from nanopnp.validation.errors import (
     raise_findings,
     text_findings,
 )
+from tests import REPOSITORY
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY
 PACKAGE = ROOT / "src" / "nanopnp"
 
 BASE = '''\

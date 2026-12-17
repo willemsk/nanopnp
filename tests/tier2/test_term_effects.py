@@ -10,7 +10,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from test_axis_weight_order import _in_pore, _numbers
 
 from nanopnp import Case, Session
 from nanopnp.cli import main
@@ -23,12 +22,13 @@ from nanopnp.post.qoi import cis_referenced_bias, extract
 from nanopnp.post.stage import membrane_band
 from nanopnp.validation.runs import ReopenedRun, reopen
 from nanopnp.validation.terms import switched
+from tests import REPOSITORY
+from tests.tier2.test_axis_weight_order import _in_pore, _numbers
 
 pytestmark = pytest.mark.slow
 
 logger = logging.getLogger(__name__)
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 CASES = REPOSITORY / "docs" / "validation" / "cases"
 FROZEN = tuple(sorted(path.name for path in CASES.glob("clya-*.case.yaml")))
 EXAMPLE_02 = REPOSITORY / "examples" / "02-charged-pore" / "epnpns.case.yaml"

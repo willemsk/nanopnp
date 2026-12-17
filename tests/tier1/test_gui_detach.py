@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from gui_server import require_front_end, until
 
 from nanopnp.gui.web import background, server
+from tests.gui.gui_server import require_front_end, until
 
 ENTRY = ["-c", "import sys; from nanopnp.cli import main; sys.exit(main(sys.argv[1:]))", "gui"]
 COMMAND_WAIT_S = 150.0

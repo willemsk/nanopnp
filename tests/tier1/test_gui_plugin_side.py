@@ -13,10 +13,10 @@ from urllib.parse import urlsplit
 
 import pytest
 import yaml
-from gui_server import CLI, _start, _stop, require_front_end, run_apart, until
-from test_gui_workbench import _get, _post
 
 from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
+from tests.gui.gui_server import CLI, _start, _stop, require_front_end, run_apart, until
+from tests.tier1.test_gui_workbench import _get, _post
 
 PACKAGE = "nanopnp-probe-plugin"
 JOB_WAIT_S = 30.0
