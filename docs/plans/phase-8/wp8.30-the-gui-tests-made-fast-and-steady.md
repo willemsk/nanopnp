@@ -308,7 +308,12 @@ item 2's Playwright step median; otherwise its steps are removed.
   > Continuum's pump, which ticks the queue inside the condition. The `ps` branch of `process_alive` was also
   > checked on this host with `/proc` hidden: a running child reads alive, its zombie ended.
 - [x] 11. Compaction checkpoint. **Executor:** main
-- [ ] 12. `pyproject.toml`, `tests/tier1/test_fixed_waits.py`, `.claude/rules/tests.md`, `ci.yml`'s worksteal and cache (D5, D6); done when `tests/tier1/test_fixed_waits.py` and the land's push gate pass. **Executor:** main
+- [x] 12. `pyproject.toml`, `tests/tier1/test_fixed_waits.py`, `.claude/rules/tests.md`, `ci.yml`'s worksteal and cache (D5, D6); done when `tests/tier1/test_fixed_waits.py` and the land's push gate pass. **Executor:** main
+
+  > **Outcome — ruff and the guard refuse a fixed wait.** The guard's three cases pass over 45 files; a planted
+  > `wait_for_timeout` and `time.sleep` in `gui_server.py` fail two of them, and ruff flags `time.sleep` and `from time
+  > import sleep` in a `gui_*.py` file and not in another `tests/tier1` file. The cache's key reads Playwright's
+  > version from the installed package, which `uv.lock` pins.
 - [ ] 13. A dispatched CI run of the branch (D7); done when its three `tier 1-2` legs pass `tests/tier1/test_gui_detach.py` and the land's push gate's selection. **Executor:** main
 - [ ] 14. `ci.yml`'s cache kept or removed (RUL-8.30-2); done when the code and review say so, its median in the Outcome. **Executor:** main
 - [ ] 15. `changelog.d/wp8.30.md`; the zombie's and the suite's-time notes in `knowledge/07-software-stack/` with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1 and RUL-8.30-2; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
