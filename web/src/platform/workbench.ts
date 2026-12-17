@@ -2,6 +2,7 @@
 // what it registers is kept by its owner, and a refused plugin's registrations go with it.
 
 import { typeset } from "../frame/Math";
+import { store } from "../frame/store";
 import { termElement } from "../frame/Term";
 import type { PluginEntry, WorkbenchApi } from "../workbench-api";
 import { commands } from "./commands";
@@ -93,6 +94,20 @@ export function handTo(owner: string, plugins: () => PluginEntry[]): Handed {
     },
     trees: {
       register: (tree) => keep(treebox.register(tree, owner)),
+    },
+    settings: {
+      get: (id) => store.setting(id),
+      on: (listener) => {
+        let held = store.get().settings;
+        const stop = store.subscribe(() => {
+          const now = store.get().settings;
+          if (now === held) return;
+          held = now;
+          listener();
+        });
+        keep(stop);
+        return stop;
+      },
     },
     notify: (text, link) => void notices.notify(owner, text, link),
     term: (id, text) => termElement(id, text),

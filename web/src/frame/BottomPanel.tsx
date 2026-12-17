@@ -29,6 +29,7 @@ import {
 } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { type Notice, notices } from "../platform/notices";
+import { suitebox } from "../platform/suites";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import { setChangedOnly } from "./ChangedOnly";
@@ -101,13 +102,6 @@ const stateOf = (entry: Entry): string =>
         ? "dropped"
         : "failed";
 
-const KIND_NAMES: Record<string, string> = {
-  molecular: "molecular model",
-  continuum: "continuum model",
-  physics: "physics model",
-  study: "study",
-};
-
 const UNIT_SUFFIX = /_(nm|um|m|mv|v|k|s|ns|ps|mol|mm|molar|deg|kcal|kj|e|pct)$/i;
 
 /** A case path's field as a label: its last two names, the unit's suffix dropped (`Reservoir radius`). */
@@ -124,7 +118,7 @@ const labelOf = (value: { path: string | null; label?: string | null }): string 
 /** An item's reference as its name and kind: `charged-tube, continuum model`. */
 const itemName = (reference: string): { name: string; kind: string } => {
   const [kind, name] = reference.split("/", 2);
-  return { name: name ?? kind, kind: KIND_NAMES[kind] ?? kind };
+  return { name: name ?? kind, kind: suitebox.kind(kind)?.one ?? kind };
 };
 
 /** A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. */

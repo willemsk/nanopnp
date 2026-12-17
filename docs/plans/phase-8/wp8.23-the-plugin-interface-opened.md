@@ -264,6 +264,9 @@ and a tool of the five fields; `frame.states.json` gains
 - [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The page's registry (D1, D2, D6), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
+  > **Outcome — a refused plugin's suites stay in the bar, as VER-102 (w) asks a suite whose plugin did not load to
+  > say so; the item's "leave the bar" is dropped. The own kinds' + names `app:new-model`, a plugin's `app:new-item`,
+  > both opening the name dialog; the bar's count leaves out an own kind's leading id (`model`, `models`).**
 - [ ] 5. Jobs and streams (D3, D4), ADR-004's *Plugins* amended; done when `test_gui_plugin_side.py`'s VER-113 (g)
   and (h) pass. **Executor:** main
 - [ ] 6. Uploads (D5), ADR-004's two NOTEs amended; done when VER-113 (i) and, `ci`, `tests/tier1/test_gui_molecular.py`

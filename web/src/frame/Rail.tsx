@@ -1,7 +1,7 @@
-// The project rail: the project's items by kind as a tree, each with its kind's icon, its changed and
-// blocked marks, and the open item marked; under each item of the shown suite's kind, a row per tool of the
-// suite (WB-75); the heads of Studies, Continuum models and Physics models hold a + that opens the frame's dialog
-// making one, and each model's row a menu that clones, renames or deletes it (WB-110). Folded, it is hidden, and the
+// The project rail: the project's items by kind as a tree, the kinds as the listing declares them (D1, D2), each
+// item with its kind's icon, its changed and blocked marks, and the open item marked; under each item of the shown
+// suite's kind, a row per tool of the suite (WB-75); the head of each kind that names a command to make one holds a
+// + that runs it, and each managed item's row a menu that clones, renames or deletes it (WB-110). Folded, it is hidden, and the
 // suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
 // results, not a project item (WB-54).
 
@@ -22,38 +22,32 @@ import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { server } from "../platform/server";
 import { state } from "../platform/state";
+import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Tool, ToolState } from "../workbench-api";
 import { ChangedOnlyNote } from "./ChangedOnly";
-import { SUITE_KINDS, selectItem } from "./commands";
+import { selectItem, useSuites } from "./commands";
 import { Icon } from "./icons";
 import { PaneHead } from "./PaneHead";
 import { SuiteTree } from "./SuiteTree";
 import { Stale, store, useFrame } from "./store";
 
-export const KINDS: [string, string][] = [
-  ["molecular", "Molecular models"],
-  ["continuum", "Continuum models"],
-  ["physics", "Physics models"],
-  ["study", "Studies"],
-];
+/** A kind of item as a sentence names one: `continuum model`; `item` for a kind not listed. */
+export const oneOf = (kind: string): string => suitebox.kind(kind)?.one ?? "item";
 
-/** The kinds of model, each as a sentence names one. */
-export const MODEL_WORDS: Record<string, string> = {
-  molecular: "molecular model",
-  continuum: "continuum model",
-  physics: "physics model",
-};
-
-/** The branches whose head holds a +, with what it makes: a study, or a continuum or physics model (WB-110). */
-const ADDS: Record<string, { label: string; run: () => void }> = {
-  study: { label: "New study", run: () => void commands.execute("app:new-study").catch(() => undefined) },
-  continuum: { label: "New continuum model", run: () => store.set({ dialog: "new-model", opening: "continuum" }) },
-  physics: { label: "New physics model", run: () => store.set({ dialog: "new-model", opening: "physics" }) },
-};
+/** A branch's +, where its kind names the command that makes one, run with `{kind}` (WB-110). */
+function addOf(kind: string): { label: string; run: () => void } | undefined {
+  const listed = suitebox.kind(kind);
+  const add = listed?.add;
+  if (listed === undefined || add == null) return undefined;
+  return {
+    label: `New ${listed.one}`,
+    run: () => void commands.execute(add, { kind }).catch((error: unknown) => console.warn(error)),
+  };
+}
 
 /**
  * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
@@ -73,7 +67,7 @@ async function deleteModel(item: string): Promise<void> {
   store.set({
     dialog: "confirm",
     asking: {
-      title: `Delete the ${MODEL_WORDS[kind] ?? "model"} ${name}?`,
+      title: `Delete the ${oneOf(kind)} ${name}?`,
       text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
       action: "Delete",
       always: true,
@@ -86,7 +80,7 @@ async function deleteModel(item: string): Promise<void> {
   });
 }
 
-/** A model row's menu: *Clone…* and *Rename…* open the frame's dialog, *Delete…* asks first. */
+/** A managed item's row menu: *Clone…* and *Rename…* open the frame's dialog, *Delete…* asks first. */
 function ModelMenu({ item, name }: { item: string; name: string }) {
   return (
     <MenuTrigger>
@@ -96,7 +90,7 @@ function ModelMenu({ item, name }: { item: string; name: string }) {
       <Popover className="np-Popover" placement="bottom end">
         <Menu
           className="np-Menu"
-          aria-label={`The model ${name}`}
+          aria-label={`The ${oneOf(item.slice(0, item.indexOf("/")))} ${name}`}
           onAction={(key) => {
             if (key === "clone") store.set({ dialog: "clone-model", opening: item });
             else if (key === "rename") store.set({ dialog: "rename-model", opening: item });
@@ -118,8 +112,9 @@ function ModelMenu({ item, name }: { item: string; name: string }) {
   );
 }
 
+/** A kind's icon, as the listing names it. */
 export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
-  return <Icon name={kind} size={size} className="np-KindIcon" />;
+  return <Icon name={suitebox.kind(kind)?.icon ?? kind} size={size} className="np-KindIcon" />;
 }
 
 // The tools and trees listed: the tree draws again as a plugin lists or removes one.
@@ -224,16 +219,34 @@ function StateMark({ found }: { found: ToolState | undefined }) {
   );
 }
 
+/** A branch head's +, where its kind has one: an item is made in the frame's dialog, from the head of its branch. */
+function adds(kind: string) {
+  const add = addOf(kind);
+  if (add === undefined) return null;
+  return (
+    <TooltipTrigger delay={300}>
+      <Button className="np-HeadAdd" aria-label={add.label} onPress={add.run}>
+        <Icon name="add" size={14} />
+      </Button>
+      <Tooltip className="np-Tooltip" placement="end" offset={6}>
+        {add.label}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+}
+
 /** A tool row's key: its item's, then `#` and the tool's id. */
 const toolKey = (item: string, tool: string): string => `${item}#${tool}`;
 
 export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
   useTools();
+  useSuites();
   const { project, changedOnly, suite, tool } = useFrame();
+  const kinds = suitebox.kinds();
   // The changed values' filter keeps the items with a changed value (WB-36).
   const itemsOf = (kind: string) => (project?.items[kind] ?? []).filter((item) => !changedOnly || item.changed);
   const selection = useSyncExternalStore((listener) => state.on("selection", listener), state.selection);
-  const toolKind = SUITE_KINDS[suite];
+  const toolKind = suitebox.kindOf(suite);
   const tools = toolKind === undefined ? [] : toolbox.of(suite);
   const toolStates = useToolStates(
     tools,
@@ -242,8 +255,8 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
   // Every branch and item is open but those the user closed.
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const keys = [
-    ...KINDS.map(([kind]) => kind),
-    ...KINDS.flatMap(([kind]) => itemsOf(kind).map((item) => `${kind}/${item.name}`)),
+    ...kinds.map(({ kind }) => kind),
+    ...kinds.flatMap(({ kind }) => itemsOf(kind).map((item) => `${kind}/${item.name}`)),
   ];
   const selected =
     selection === null
@@ -280,7 +293,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
             selectItem(item, toolId);
           }}
         >
-          {KINDS.map(([kind, title]) => (
+          {kinds.map(({ kind, title, managed }) => (
             <TreeItem key={kind} id={kind} textValue={title}>
               <TreeItemContent>
                 <span className="np-Row np-RowHead">
@@ -289,17 +302,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                   </Button>
                   {title}
                   <span className="np-Count">{itemsOf(kind).length}</span>
-                  {ADDS[kind] && (
-                    // A study or a model is made in the frame's dialog, from the head of its branch.
-                    <TooltipTrigger delay={300}>
-                      <Button className="np-HeadAdd" aria-label={ADDS[kind].label} onPress={ADDS[kind].run}>
-                        <Icon name="add" size={14} />
-                      </Button>
-                      <Tooltip className="np-Tooltip" placement="end" offset={6}>
-                        {ADDS[kind].label}
-                      </Tooltip>
-                    </TooltipTrigger>
-                  )}
+                  {adds(kind)}
                 </span>
               </TreeItemContent>
               {itemsOf(kind).map((item) => {
@@ -338,7 +341,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                             <span className="sr-only">, blocked</span>
                           </span>
                         )}
-                        {kind in MODEL_WORDS && <ModelMenu item={id} name={item.name} />}
+                        {managed && <ModelMenu item={id} name={item.name} />}
                       </span>
                     </TreeItemContent>
                     {rows.map((each) => {

@@ -6,11 +6,17 @@ export interface Listing {
   /** The plugin interface version the server's host serves. */
   interface: number;
   plugins: ListedPlugin[];
+  /** The suites of the bar, in its order: the own as they are drawn, then the installed plugins', by package and name. */
+  suites: ListedSuite[];
+  /** The kinds of item, in the bar's order, each the branch of the project tree its suite's items stand in. */
+  kinds: ListedKind[];
 }
 
 /** One plugin: the project's own first by name, then the installed by package and name. */
 export interface ListedPlugin {
   name: string;
+  /** Its name in words, as the settings' section of its own settings is titled. */
+  title: string;
   package: string;
   version: string;
   /** `plugins/<name>/`, under which its folder's files are served. */
@@ -23,6 +29,38 @@ export interface ListedPlugin {
   styles: string[];
   /** Why its folder or module is missing, or null. */
   error: string | null;
+}
+
+/** A suite of the bar, `<plugin>` or `<plugin>-<noun>`, declared by its plugin. */
+export interface ListedSuite {
+  id: string;
+  plugin: string;
+  title: string;
+  group: "build" | "use";
+  /** A host icon's name, or an `.svg` of the plugin's folder, relative to its `base`. */
+  icon: string;
+  /** The kind of item its tools edit, or null where they edit none. */
+  kind: string | null;
+}
+
+/** A kind of item, `<kind>` for the library's own or `<plugin>:<noun>`, declared by its plugin. */
+export interface ListedKind {
+  kind: string;
+  plugin: string;
+  /** Its branch's head in the project tree: `Continuum models`. */
+  title: string;
+  /** One of it, as a sentence names it: `continuum model`. */
+  one: string;
+  /** More than one, as a sentence names them. */
+  more: string;
+  /** A host icon's name, or an `.svg` of the plugin's folder, relative to its `base`. */
+  icon: string;
+  /** The suite it belongs to, whose bar icon counts its items while the tree is folded. */
+  suite: string;
+  /** The command its branch's + runs with `{kind}`, or null where the branch has no +. */
+  add: string | null;
+  /** Whether each item's row has a menu that clones, renames or deletes it. */
+  managed: boolean;
 }
 
 /** `GET api/read/<plugin>/<name>` and `POST api/write/<plugin>/<name>`, answered as JSON. */

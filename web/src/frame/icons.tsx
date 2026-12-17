@@ -1,5 +1,5 @@
-// The frame's icons: Lucide's (ISC; lucide-static, pinned in web/), one per suite, each the icon of its items'
-// kind too, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a
+// The frame's icons: Lucide's (ISC; lucide-static, pinned in web/), one per own suite, each the icon of its items'
+// kind too, a plugin's own `.svg` read from its folder, and the controls' icons: a form's reset, remove and delete, a branch's add, a row's small actions, a
 // tree's chevron, a pane's and an area's menu and the drawer's button, drawn in the text's colour and hidden from
 // assistive technology: the button that holds one is named by its label. Only the icons named here are bundled.
 
@@ -37,7 +37,7 @@ import {
   Variable,
   X,
 } from "lucide-static";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 // A map plot group's icon: Lucide's `square` (ISC, lucide-static 1.89.0) with its inside shaded in
 // three bands of the text's colour, light at the top and dark at the bottom, COMSOL's heat-map square drawn in one
@@ -62,8 +62,8 @@ const BANDED_SQUARE = `
 </svg>
 `;
 
-/** Each suite's icon, by its id; an item's kind shows its own suite's. */
-export const SUITE_ICONS: Record<string, string> = {
+/** The icons the own suites and kinds name, each by its suite's id; a plugin's suite or kind may name them too. */
+export const OWN_ICONS: Record<string, string> = {
   molecular: Atom,
   meso: Layers,
   continuum: Triangle,
@@ -109,16 +109,52 @@ export const TREE_ICONS: Record<string, string> = {
   warning: TriangleAlert,
 };
 
-/** A suite's, a kind's or a control's icon as an element, `size` pixels square; null for a name not listed. */
+// A plugin's icons, `plugins/<plugin>/<name>.svg`, by address: each read once, its source kept, null while it is read
+// or where it was refused.
+const PLUGIN_ICONS = new Map<string, string | null>();
+let iconsRead = 0;
+const iconListeners = new Set<() => void>();
+
+function readIcon(address: string): void {
+  if (PLUGIN_ICONS.has(address)) return;
+  PLUGIN_ICONS.set(address, null);
+  fetch(new URL(address, document.baseURI))
+    .then((response) => (response.ok ? response.text() : Promise.reject(new Error(`it answered ${response.status}`))))
+    .then(
+      (source) => {
+        PLUGIN_ICONS.set(address, source);
+        iconsRead += 1;
+        for (const listener of [...iconListeners]) listener();
+      },
+      (error: unknown) => console.warn(`the icon ${address} was not read`, error),
+    );
+}
+
+// A plugin's icon is drawn, never run: its scripts and handlers go.
+function drawnOnly(svg: Element): void {
+  for (const script of svg.querySelectorAll("script, foreignObject")) script.remove();
+  for (const element of [svg, ...svg.querySelectorAll("*")]) {
+    for (const { name } of [...element.attributes]) if (/^on/i.test(name)) element.removeAttribute(name);
+  }
+}
+
+/**
+ * A suite's, a kind's or a control's icon as an element, `size` pixels square; null for a name not listed, or a
+ * plugin's `.svg` not read yet, which is read once.
+ */
 export function iconNode(name: string, size: number): Element | null {
-  const source = SUITE_ICONS[name] ?? CONTROL_ICONS[name] ?? TREE_ICONS[name];
-  if (source === undefined) return null;
+  const own = name.endsWith(".svg");
+  if (own) readIcon(name);
+  const source = own ? PLUGIN_ICONS.get(name) : (OWN_ICONS[name] ?? CONTROL_ICONS[name] ?? TREE_ICONS[name]);
+  if (source == null) return null;
   // Lucide's source is laid out on lines: the spaces between its tags would join the text around the icon.
   const parsed = new DOMParser().parseFromString(
     source.replace(/>\s+</g, "><").trim(),
     "image/svg+xml",
   ).documentElement;
+  if (parsed.localName !== "svg") return null;
   const svg = document.importNode(parsed, true);
+  if (own) drawnOnly(svg);
   svg.setAttribute("width", String(size));
   svg.setAttribute("height", String(size));
   svg.setAttribute("aria-hidden", "true");
@@ -129,9 +165,18 @@ export function iconNode(name: string, size: number): Element | null {
 /** A suite's, a kind's or a control's icon, `size` pixels square. */
 export function Icon({ name, size, className }: { name: string; size: number; className?: string }) {
   const at = useRef<HTMLSpanElement>(null);
+  // A plugin's icon is drawn once it is read.
+  const read = useSyncExternalStore(
+    (listener) => {
+      iconListeners.add(listener);
+      return () => void iconListeners.delete(listener);
+    },
+    () => iconsRead,
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: an icon read draws the icons not drawn yet again
   useLayoutEffect(() => {
     const svg = iconNode(name, size);
     if (at.current && svg) at.current.replaceChildren(svg);
-  }, [name, size]);
+  }, [name, size, read]);
   return <span ref={at} className={className ?? "np-Icon"} aria-hidden="true" data-icon={name} />;
 }

@@ -18,12 +18,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { state } from "../platform/state";
+import { suitebox } from "../platform/suites";
 import { toolbox } from "../platform/tools";
 import { isNode, treebox } from "../platform/trees";
 import { workspace } from "../platform/workspace";
 import type { Action, Form, Note, Tool } from "../workbench-api";
 import { ChangedOnlyNote, changedFields } from "./ChangedOnly";
-import { SUITE_KINDS, SUITES, shownTool, suiteFor } from "./commands";
+import { shownTool, suiteFor, useSuites } from "./commands";
 import { Actions, FormView } from "./Form";
 import { FormNoteView } from "./FormNote";
 import { Icon } from "./icons";
@@ -287,6 +288,7 @@ function ViewForm({
 }
 
 export function Properties({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
+  useSuites();
   useRedraw();
   const pane = useFocusInView();
   const [said, setSaid] = useState("");
@@ -303,14 +305,14 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
   const [kind, name] = node !== undefined ? [node.icon ?? "", node.label] : (selection?.split("/") ?? []);
   const listed = !treed && name !== undefined && project?.items[kind]?.some((each) => each.name === name);
   const item = node !== undefined || listed ? selection : null;
-  const suiteTitle = SUITES.find((each) => each.id === suite)?.title ?? suite;
+  const suiteTitle = suitebox.get(suite)?.title ?? suite;
   let title: ReactNode;
   let body: ReactNode;
   let empty = false;
   if (item !== null) {
     const toolSuite = suiteFor(item);
     const tool = shownTool(item);
-    const itemSuite = SUITES.find((each) => each.id === toolSuite)?.title ?? toolSuite;
+    const itemSuite = suitebox.get(toolSuite)?.title ?? toolSuite;
     const viewShown = following && (viewItem === null || viewItem === item);
     const viewForm = viewShown && <ViewForm view={view} form={form} labelled={tool !== undefined} />;
     empty = tool === undefined && !viewShown;
@@ -345,7 +347,7 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
   } else {
     const every = toolbox.of(suite);
     // A served tool's form is an item's: with none selected, the pane says where to find one.
-    const tools = every.filter((each) => each.served === undefined || (SUITE_KINDS[suite] === undefined && !treed));
+    const tools = every.filter((each) => each.served === undefined || (suitebox.kindOf(suite) === undefined && !treed));
     title = suiteTitle;
     empty = every.length === 0;
     body =
