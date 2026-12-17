@@ -237,3 +237,6 @@ site/
 # package, which the sdist and the wheel carry and git does not (ADR-004's packaging NOTE).
 node_modules/
 /src/nanopnp/gui/workbench/static/
+
+# A failed browser test's trace and screenshot, which pytest-playwright writes (WP8.30).
+test-results/

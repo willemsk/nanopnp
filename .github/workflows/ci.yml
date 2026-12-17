@@ -291,19 +291,35 @@ jobs:
           SHARD: ${{ matrix.shard }}
           NANOPNP_REQUIRE_BROWSER: ${{ matrix.shard == 'tier1' && '1' || '0' }}
           DIST: ${{ matrix.shard == 'tier1' && 'worksteal' || 'loadfile' }}
+          # pytest-playwright keeps a failed browser test's trace and screenshot
+          # under test-results/, which the next step uploads (RUL-8.30-6).
+          BROWSER_FLAGS: >-
+            ${{ matrix.shard == 'tier1'
+            && '--tracing retain-on-failure --screenshot only-on-failure --output test-results'
+            || '' }}
         run: |
           start=$SECONDS
           status=0
           # Tier 1 is spread by worksteal: its slow files are browser files,
           # which loadfile holds each on one worker. Tier 2 keeps loadfile, since
           # each worker that stole a test would set its module's fixtures up again.
-          uv run pytest -rs --durations=30 -n auto --dist "$DIST" \
+          # BROWSER_FLAGS is unquoted, so that it splits into its options.
+          # shellcheck disable=SC2086
+          uv run pytest -rs --durations=30 -n auto --dist "$DIST" $BROWSER_FLAGS \
             -m "$SHARD and not slow" || status=$?
           # Through tee, so the line stands in the job's log as well: no API
           # reads a step summary, and WP8.30's measures read the log.
           echo "### tests ($SHARD): $((SECONDS - start)) s, pytest exit $status" \
             | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
+      # A failed browser test's trace and screenshot, kept for a week.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       # The installation's self-test (RSK-13), on the Tier 1 leg.
       - if: env.CODE == 'true' && matrix.shard == 'tier1'
         run: uv run nanopnp gui --selftest

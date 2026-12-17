@@ -41,7 +41,7 @@ from nanopnp.plot.data import mesh_of, region_drawing, region_faces
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 THICKNESS = "geometry.membrane.thickness_nm"
 RESERVOIR = "geometry.reservoir.radius_nm"
@@ -110,8 +110,7 @@ class Shown:
         ]
 
 
-def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -126,8 +125,8 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
 
 
 @pytest.fixture
-def shown(charged_tube: Served, browser: Browser) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, charged_tube.url)
+def shown(charged_tube: Served, page: Page) -> Iterator[Shown]:
+    page, errors, asked = _open(page, charged_tube.url)
     found = Shown(page, errors, asked)
     # Every test leaves the model's file, and what the server shows of it, as it found them.
     text = found.file.read_text(encoding="utf-8")
@@ -147,7 +146,6 @@ def shown(charged_tube: Served, browser: Browser) -> Iterator[Shown]:
             lambda: found.states()["region"] == found.states()["mesh"] == "built",
             "the model built again at its restored values",
         )
-        page.close()
 
 
 def _region_faces(shown: Shown) -> set[str]:
@@ -183,10 +181,10 @@ def _number(page: Page, tool: str, path: str) -> float:
 
 @pytest.mark.parametrize("state_name", ["charged_tube", "uncharged", "refused"])
 def test_ver105_a_each_state_shows_each_tools_form_and_views_with_no_error_or_outside_request(
-    state_name: str, request: pytest.FixtureRequest, browser: Browser
+    state_name: str, request: pytest.FixtureRequest, page: Page
 ) -> None:
     found: Served = request.getfixturevalue(state_name)
-    page, errors, asked = _open(browser, found.url)
+    page, errors, asked = _open(page, found.url)
     try:
         shown = Shown(page, errors, asked)
         drawn_views: dict[str, int] = {}
@@ -632,25 +630,22 @@ def test_ver105_h_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
 
 
 def test_ver105_i_refused_rows_read_blocked_and_the_problems_link_selects_regions_row(
-    refused: Served, browser: Browser
+    refused: Served, page: Page
 ) -> None:
-    page, errors, asked = _open(browser, refused.url)
-    try:
-        shown = Shown(page, errors, asked)
-        row_state(page, shown.item, "region", "blocked")
-        row_state(page, shown.item, "mesh", "blocked")
-        execute(page, "app:suite-study")
-        execute(page, "app:show-problems")
-        link = page.locator(".np-Problems li .np-Link")
-        link.first.wait_for(timeout=WRITTEN_WAIT_MS)
-        link.first.click()
-        page.wait_for_function(
-            "() => window.__nanopnp.state().suite === 'continuum'", timeout=WRITTEN_WAIT_MS
-        )
-        page.wait_for_function(f"() => ({SELECTED_ROWS})().length === 1", timeout=WRITTEN_WAIT_MS)
-        selected = page.evaluate(SELECTED_ROWS)
-    finally:
-        page.close()
+    page, errors, asked = _open(page, refused.url)
+    shown = Shown(page, errors, asked)
+    row_state(page, shown.item, "region", "blocked")
+    row_state(page, shown.item, "mesh", "blocked")
+    execute(page, "app:suite-study")
+    execute(page, "app:show-problems")
+    link = page.locator(".np-Problems li .np-Link")
+    link.first.wait_for(timeout=WRITTEN_WAIT_MS)
+    link.first.click()
+    page.wait_for_function(
+        "() => window.__nanopnp.state().suite === 'continuum'", timeout=WRITTEN_WAIT_MS
+    )
+    page.wait_for_function(f"() => ({SELECTED_ROWS})().length === 1", timeout=WRITTEN_WAIT_MS)
+    selected = page.evaluate(SELECTED_ROWS)
     assert selected == [f"{shown.item}#continuum:region"]
     assert errors == []
 

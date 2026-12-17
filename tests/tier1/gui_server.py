@@ -43,9 +43,11 @@ from nanopnp.gui.workbench.app import STATIC, built
 from nanopnp.io.project import STORE_FOLDER
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page, Playwright
+    from playwright.sync_api import Page, ViewportSize
 
 BROWSER_ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"]
+VIEWPORT: ViewportSize = {"width": 1440, "height": 900}
+"""The size of every browser test's page: the workbench's desktop layout."""
 READY_WAIT_S = 120
 STOP_WITHIN_S = 10
 TAIL_CHARACTERS = 4000
@@ -148,22 +150,6 @@ def require_views() -> None:
     if os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1":
         pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and {message}")
     pytest.skip(message)
-
-
-# Returns (playwright, browser), or skips, or fails where the gate requires a browser.
-def _launch() -> tuple[Playwright, Browser]:
-    sync = pytest.importorskip("playwright.sync_api")
-    required = os.environ.get("NANOPNP_REQUIRE_BROWSER") == "1"
-    handle = sync.sync_playwright().start()
-    try:
-        path = os.environ.get("NANOPNP_CHROMIUM")
-        browser = handle.chromium.launch(args=BROWSER_ARGS, executable_path=path or None)
-    except Exception as error:
-        handle.stop()
-        if required:
-            pytest.fail(f"NANOPNP_REQUIRE_BROWSER=1 and no browser launches: {error}")
-        pytest.skip(f"no browser: {error}")
-    return handle, browser
 
 
 def _start(

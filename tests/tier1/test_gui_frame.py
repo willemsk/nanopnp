@@ -55,7 +55,7 @@ from nanopnp.gui.web.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, BrowserContext, Page
+    from playwright.sync_api import BrowserContext, Page
 
 __all__ = ["charged"]
 
@@ -83,12 +83,11 @@ def _settled(page: Page) -> None:
 
 @pytest.mark.parametrize("name", STATES)
 def test_ver102_a_each_state_loads_the_frame_with_no_error_and_no_request_outside(
-    name: str, servers: Servers, browser: Browser
+    name: str, servers: Servers, page: Page
 ) -> None:
     errors: list[str] = []
     requests: list[str] = []
     served = shared(servers, name)
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.on("request", lambda request: requests.append(request.url))
@@ -97,7 +96,6 @@ def test_ver102_a_each_state_loads_the_frame_with_no_error_and_no_request_outsid
     regions = page.evaluate(
         "() => [...document.querySelectorAll('[data-region]')].map((e) => e.dataset.region)"
     )
-    page.close()
     assert errors == []
     assert {"title", "suites", "views", "properties", "bottom"} <= set(regions)
     assert [url for url in requests if not url.startswith(f"{served.origin}/")] == []
@@ -120,9 +118,8 @@ def _pause(context: BrowserContext, pages: tuple[Page, ...]) -> None:
 
 
 def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_nothing(
-    charged: Served, browser: Browser
+    charged: Served, context: BrowserContext
 ) -> None:
-    context = browser.new_context(viewport={"width": 1440, "height": 900})
     # The page's clock runs as the wall's until the idle window, which runs it on at once.
     context.clock.install()
     first, second = context.new_page(), context.new_page()
@@ -143,15 +140,13 @@ def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_not
     _pause(context, (first, second))
     context.clock.run_for(IDLE_S * 1000)
     quiet(page)
-    context.close()
     assert selections == ("study/charged-tube", "molecular/charged-tube")
     assert sent == []
 
 
 def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_in_the_file(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     ready(page)
     for n in (1, 2, 3, 4):
@@ -174,7 +169,6 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
     page.reload()
     ready(page)
     after = state(page)
-    page.close()
     saved = yaml.safe_load((root / PROJECT_FILENAME).read_text(encoding="utf-8"))
 
     def areas(state: dict[str, Any]) -> list[tuple[tuple[str, ...], float, float, float, float]]:
@@ -192,11 +186,10 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
 
 
 def test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     # The boot's refusal is read: a shared server's reset opens the project again, which drops it.
     with servers.private("refused", PANES_SITE) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(served.url)
         ready(page)
         listed = page.evaluate(
@@ -205,7 +198,6 @@ def test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems(
         execute(page, "app:show-problems")
         page.wait_for_selector("[data-problems]", timeout=5000)
         shown = page.locator("[data-problems] > li").count()
-        page.close()
     assert len(listed) >= 1
     assert shown == len(listed)
 
@@ -221,10 +213,9 @@ def _theme(page: Page) -> str | None:
 
 
 def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_written(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     served = shared(servers, "empty")
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(served.url)
     ready(page)
     _open_settings_section(page, "Appearance and accessibility")
@@ -235,7 +226,6 @@ def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_wri
     page.reload()
     ready(page)
     kept = _theme(page)
-    page.close()
     written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert chosen == "dark"
     assert kept == "dark"
@@ -246,10 +236,9 @@ ACCENT = "() => getComputedStyle(document.documentElement).getPropertyValue('--a
 
 
 def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_reload(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     served = shared(servers, "empty")
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(served.url)
     ready(page)
     _open_settings_section(page, "Appearance and accessibility")
@@ -268,7 +257,6 @@ def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_relo
     page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
     kept = page.evaluate(ACCENT)
     based = _theme(page)
-    page.close()
     written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert before != "#123456"
     assert kept == "#123456"
@@ -288,12 +276,11 @@ def _clean(page: Page, button: str) -> int:
 
 
 def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_once(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     # The store is emptied, which a shared server's reset does not put back.
     with servers.private("charged-tube", PANES_SITE) as served:
         (served.config / SETTINGS_FILENAME).write_text("confirm: false\n", encoding="utf-8")
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
         writes: list[str] = []
         page.on(
             "request",
@@ -314,7 +301,6 @@ def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_
         every = _clean(page, "Remove every result…")
         page.wait_for_function(f"() => ({STORE_LINE})()?.startsWith('0 B in 0 ')")
         after = page.evaluate(STORE_LINE)
-        page.close()
     assert before is not None and " 0 results" not in before
     assert (unused, every) == (1, 1)
     assert len(writes) == 2
@@ -327,22 +313,19 @@ LISTED_SETTINGS = (
 )
 
 
-def test_ver102_w_about_says_the_licence(charged: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_w_about_says_the_licence(charged: Served, page: Page) -> None:
     page.goto(charged.url)
     ready(page)
     execute(page, "app:help")
     page.get_by_role("button", name="About", exact=True).click()
     said = page.get_by_text("Open source under the BSD 3-Clause licence.", exact=True).count()
-    page.close()
     assert said == 1
 
 
 def test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_alone(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     served = shared(servers, "empty")
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(served.url)
     ready(page)
     _open_settings_section(page, "Appearance and accessibility")
@@ -355,16 +338,14 @@ def test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_alon
     page.get_by_role("button", name="Modified only", exact=True).click()
     modified = page.evaluate(LISTED_SETTINGS)
     keys_shown = page.get_by_role("heading", name="Keyboard shortcuts").count()
-    page.close()
     assert len(every) > 1
     assert modified == ["density"]
     assert keys_shown == 0
 
 
 def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugins(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.route("**/plugins/meso/index.js", lambda route: route.abort())
     page.goto(charged.url)
     ready(page)
@@ -377,7 +358,6 @@ def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugin
     listed = page.evaluate(
         "() => [...document.querySelectorAll('[data-view-id]')].map((e) => e.textContent ?? '')"
     )
-    page.close()
     assert "Meso has no tool: its plugin did not load." in said
     assert any("meso" in text for text in listed)
 
@@ -393,10 +373,9 @@ def _opens(page: Page, chord: str) -> int:
 
 
 def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     served = shared(servers, "empty")
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(served.url)
     ready(page)
     _open_settings_section(page, "Keyboard and editing guards")
@@ -408,7 +387,6 @@ def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound
     rebound = _opens(page, "Control+Alt+Y")
     old = _opens(page, "F1")
     unbound = _opens(page, "Control+K")
-    page.close()
     written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert written["keys"] == {"app:help": "Accel Alt Y", "app:palette": ""}
     assert rebound == 1
@@ -453,7 +431,7 @@ MARKED_SCREENS = (
 
 
 def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     listed = {term.id for term in GLOSSARY}
     found: dict[tuple[str, str | None], list[str]] = {}
@@ -461,7 +439,6 @@ def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
     opened: dict[str, str | None] = {}
     for name in ("empty", "charged-tube"):
         served = shared(servers, name)
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(served.url)
         ready(page)
         for shown, command in MARKED_SCREENS:
@@ -479,7 +456,6 @@ def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
         marker.click()
         page.wait_for_selector("[data-glossary].np-At", timeout=5000)
         opened[name] = page.locator("[data-glossary].np-At").get_attribute("data-glossary")
-        page.close()
     assert {term for terms in found.values() for term in terms} <= listed
     assert [screen for screen, terms in found.items() if not terms] == []
     assert opened == pressed
@@ -495,12 +471,11 @@ def _listed(changes: list[dict[str, Any]], item: str, change: dict[str, Any]) ->
 
 
 def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_the_second_untouched(
-    servers: Servers, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, tmp_path_factory: pytest.TempPathFactory, context: BrowserContext
 ) -> None:
     errors: list[str] = []
     # The server opens another project, which a shared server's reset would only open back.
     with servers.private("charged-tube", PANES_SITE) as served:
-        context = browser.new_context(viewport={"width": 1440, "height": 900})
         api = context.request
         first, stale = context.new_page(), context.new_page()
         # Neither tab hears an event, so neither reloads, nor saves its workspace into the copy,
@@ -568,8 +543,7 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
     assert [error for error in errors if "status of 422" not in error] == []
 
 
-def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, page: Page) -> None:
     served_form(page, charged.url)
     unset = page.locator(f"{field('panes.count')} input").input_value()
     hint = page.locator(f"{field('panes.count')} [data-hint]").text_content()
@@ -592,7 +566,6 @@ def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser
     option_disabled = option.get_attribute("aria-disabled")
     option_text = option.text_content()
     page.keyboard.press("Escape")
-    page.close()
     assert unset == ""
     assert hint is not None
     assert hint.startswith("Empty: as")
@@ -615,9 +588,8 @@ def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser
 
 
 def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_the_project(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     root = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
@@ -638,7 +610,6 @@ def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_t
     refusal.wait_for(timeout=10_000)
     refused = refusal.text_content()
     written = writes(page, before + 4)[before:]
-    page.close()
     sent = [{k: v for k, v in each.items() if v not in (None, False)} for each in written]
     common = {"root": root, "item": STUDY, "tool": "panes:served"}
     assert len(sent) == 4
@@ -672,12 +643,10 @@ def _fold(page: Page, group: str, expanded: str) -> None:
 
 
 def test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     groups = _groups(page)
-    page.close()
     assert groups == [
         {"group": "Domains", "folded": False, "expanded": "true", "rows": ["alpha", "beta"]},
         {"group": "Boundaries", "folded": False, "expanded": "true", "rows": ["gamma"]},
@@ -685,30 +654,26 @@ def test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows(
 
 
 def test_ver102_s_a_groups_header_pressed_folds_its_rows_and_shows_them_again(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     _fold(page, "Domains", "false")
     folded = _groups(page)
     _fold(page, "Domains", "true")
     shown = _groups(page)
-    page.close()
     assert folded[0] == {"group": "Domains", "folded": True, "expanded": "false", "rows": []}
     assert folded[1]["rows"] == ["gamma"]
     assert shown[0]["rows"] == ["alpha", "beta"]
 
 
 def test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     _fold(page, "Boundaries", "false")
     execute(page, "app:show-field", {"item": STUDY, "path": "panes.parts.gamma"})
     page.wait_for_function(f"() => ({FOCUSED})() === 'panes.parts.gamma'", timeout=10_000)
     groups = _groups(page)
-    page.close()
     assert groups[1] == {
         "group": "Boundaries",
         "folded": False,
@@ -724,9 +689,8 @@ SELECTED_ROWS = (
 
 
 def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and_focuses_it(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     ready(page)
     execute(page, "app:show-field", {"item": STUDY, "path": "panes.label"})
@@ -737,7 +701,6 @@ def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and
         "(each) => each.map((e) => e.dataset.tool)"
     )
     focused = page.evaluate(FOCUSED)
-    page.close()
     assert suite == "study"
     assert selected == [f"{STUDY}#panes:other"]
     # The tool's section and its footer each name the tool.
@@ -750,9 +713,8 @@ SERVED_ROW = f"[data-tool-row='{STUDY}#panes:served']"
 
 
 def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_builds(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     ready(page)
     # The study's tools stand under its row once Study's suite shows.
@@ -774,7 +736,6 @@ def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_
             row.locator(".np-ToolBar").count(),
         )
     other = page.locator(f"[data-tool-row='{STUDY}#panes:other'] .np-ToolState").text_content()
-    page.close()
     for held in ("empty", "building", "built", "blocked"):
         glyph, title, said, bars = shown[held]
         assert glyph == GLYPHS[held], held
@@ -785,9 +746,8 @@ def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_
 
 
 def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is_the_main(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     build = page.locator(f"{SERVED} [data-action='build']")
     cancel = page.locator(f"{SERVED} [data-action='cancel']")
@@ -802,7 +762,6 @@ def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is
         "() => ['build', 'cancel'].map((id) => getComputedStyle("
         "document.querySelector(`[data-action='${id}']`)).backgroundColor)"
     )
-    page.close()
     assert primary == "true"
     assert "np-Primary" in build_class
     assert "np-Primary" not in cancel_class
@@ -828,9 +787,8 @@ def _file_tool(page: Page, url: str) -> str:
 
 
 def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_path_chosen(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     root = Path(_file_tool(page, charged.url)).resolve()
     (root / "a.pdb").write_text("ATOM\n", encoding="utf-8")
     (root / "b.txt").write_text("text\n", encoding="utf-8")
@@ -846,7 +804,6 @@ def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_pat
         timeout=10_000,
     )
     written = writes(page, before + 1)[before:]
-    page.close()
     assert any("a.pdb" in each for each in listed)
     assert not any("b.txt" in each for each in listed)
     assert written[-1]["field"] == "panes.file"
@@ -854,9 +811,8 @@ def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_pat
 
 
 def test_ver102_m_a_file_from_this_computer_reaches_the_write_with_its_bytes(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
     before = len(writes(page, 0))
     data = b"ATOM      1  N   GLU A  57\n\x00\xff"
@@ -864,21 +820,18 @@ def test_ver102_m_a_file_from_this_computer_reaches_the_write_with_its_bytes(
         files=[{"name": "c.pdb", "mimeType": "chemical/x-pdb", "buffer": data}]
     )
     written = writes(page, before + 1)[before:]
-    page.close()
     assert written[-1]["field"] == "panes.file"
     assert written[-1]["file"]["name"] == "c.pdb"
     assert base64.b64decode(written[-1]["file"]["data"]) == data
 
 
-def test_ver102_m_a_writes_select_selects_its_item(charged: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_m_a_writes_select_selects_its_item(charged: Served, page: Page) -> None:
     _file_tool(page, charged.url)
     page.locator(f"{FILE_TOOL} [data-action='make']").click()
     page.wait_for_function(
         "() => window.__nanopnp.state().selection?.startsWith('molecular/')", timeout=10_000
     )
     selection = state(page)["selection"]
-    page.close()
     assert selection == "molecular/charged-tube"
 
 
@@ -891,8 +844,8 @@ BOXES_STAND = (
 )
 
 
-def _three_areas(served: Served, browser: Browser, width: int = 1440) -> list[dict[str, Any]]:
-    page = browser.new_page(viewport={"width": width, "height": 900})
+def _three_areas(served: Served, page: Page, width: int = 1440) -> list[dict[str, Any]]:
+    page.set_viewport_size({"width": width, "height": 900})
     _file_tool(page, served.url)
     page.wait_for_function(
         "() => window.__nanopnp.state().groups.some((g) => g.views.some((v) => "
@@ -901,7 +854,6 @@ def _three_areas(served: Served, browser: Browser, width: int = 1440) -> list[di
     )
     until(lambda: page.evaluate(BOXES_STAND), "the areas standing still")
     boxes: list[dict[str, Any]] = state(page)["boxes"]
-    page.close()
     return [{**box, "views": [unquote(view) for view in box["views"]]} for box in boxes]
 
 
@@ -911,44 +863,37 @@ def _box(boxes: list[dict[str, Any]], name: str) -> dict[str, Any]:
     return found[0]
 
 
-def test_ver102_m_a_view_named_beside_opens_in_a_second_area(
-    charged: Served, browser: Browser
-) -> None:
-    boxes = _three_areas(charged, browser)
+def test_ver102_m_a_view_named_beside_opens_in_a_second_area(charged: Served, page: Page) -> None:
+    boxes = _three_areas(charged, page)
     assert _box(boxes, "beside") != _box(boxes, "file")
 
 
 def test_ver102_n_a_tools_three_views_beside_open_in_an_area_each(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    boxes = _three_areas(charged, browser)
+    boxes = _three_areas(charged, page)
     assert len(boxes) == 3
 
 
 def test_ver102_n_the_view_beside_right_stands_over_the_full_height(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    boxes = _three_areas(charged, browser)
+    boxes = _three_areas(charged, page)
     first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
     assert right["left"] > first["left"]
     assert right["top"] == pytest.approx(first["top"], abs=2)
     assert right["height"] == pytest.approx(under["top"] + under["height"] - first["top"], abs=2)
 
 
-def test_ver102_n_the_view_beside_down_stands_under_the_first(
-    charged: Served, browser: Browser
-) -> None:
-    boxes = _three_areas(charged, browser)
+def test_ver102_n_the_view_beside_down_stands_under_the_first(charged: Served, page: Page) -> None:
+    boxes = _three_areas(charged, page)
     first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
     assert under["left"] == pytest.approx(first["left"], abs=2)
     assert under["top"] > first["top"]
     assert under["left"] + under["width"] <= right["left"] + 2
 
 
-def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_n_a_tools_shown_write_hears_its_row_selected(charged: Served, page: Page) -> None:
     page.goto(charged.url)
     ready(page)
     # The study's tools stand under its row once Study's suite shows, whatever suite the page
@@ -962,7 +907,6 @@ def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
     )
     found = shown_rows(page, before + 1)[before:]
-    page.close()
     assert {"root": root, "item": STUDY, "tool": "panes:file"} in found
 
 
@@ -975,27 +919,23 @@ def _discard(page: Page, answer: str) -> None:
 
 
 def test_ver102_n_an_action_that_names_confirm_writes_nothing_where_cancelled(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
     before = len(writes(page, 0))
     _discard(page, "Cancel")
     quiet(page)
     written = writes(page, 0)[before:]
-    page.close()
     assert all(each["action"] != "discard" for each in written)
 
 
 def test_ver102_n_an_action_that_names_confirm_writes_once_confirmed(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
     before = len(writes(page, 0))
     _discard(page, "Discard")
     written = writes(page, before + 1)[before:]
-    page.close()
     assert [each["action"] for each in written] == ["discard"]
 
 
@@ -1003,9 +943,8 @@ SAID = "[data-region='properties'] [data-said='notes']"
 
 
 def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_draw_is_silent(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, charged.url)
     _settled(page)
     first = page.locator(SAID).text_content()
@@ -1024,7 +963,6 @@ def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_
     regions = page.locator(SAID).count()
     role = page.locator(SAID).get_attribute("role")
     statuses = page.locator("[data-region='properties'] [aria-live]:not([role='status'])").count()
-    page.close()
     assert first == ""
     assert said == "Note: Counted. The count is 8 nm."
     assert regions == 1
@@ -1033,17 +971,16 @@ def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_
 
 
 def test_ver102_o_in_a_narrow_view_area_a_tools_views_beside_open_as_tabs_of_one_area(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    boxes = _three_areas(charged, browser, width=600)
+    boxes = _three_areas(charged, page, width=600)
     assert len(boxes) == 1
     assert _box(boxes, "file") == _box(boxes, "beside") == _box(boxes, "under")
 
 
 def test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
     page.locator(f"{FILE_TOOL} [data-action='show']").click()
     page.wait_for_function(
@@ -1053,7 +990,6 @@ def test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row(
     row = page.locator("[data-tool-row='physics/charged-tube#physics:conditions']")
     row.wait_for(timeout=10_000)
     selected = row.locator("xpath=ancestor::*[@role='row'][1]").get_attribute("aria-selected")
-    page.close()
     assert (found["suite"], found["selection"]) == ("physics", "physics/charged-tube")
     assert selected == "true"
 
@@ -1071,21 +1007,17 @@ def _asked(page: Page, answer: str) -> bool:
     return said
 
 
-def test_ver102_p_ask_resolves_true_once_confirmed(charged: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_p_ask_resolves_true_once_confirmed(charged: Served, page: Page) -> None:
     page.goto(charged.url)
     ready(page)
     said = _asked(page, "Stop run")
-    page.close()
     assert said is True
 
 
-def test_ver102_p_ask_resolves_false_where_cancelled(charged: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_p_ask_resolves_false_where_cancelled(charged: Served, page: Page) -> None:
     page.goto(charged.url)
     ready(page)
     said = _asked(page, "Cancel")
-    page.close()
     assert said is False
 
 
@@ -1104,19 +1036,14 @@ def _new_study_dialog(page: Page, url: str, by: str) -> None:
 
 @pytest.mark.parametrize("by", ["plus", "command"])
 def test_ver102_p_the_plus_and_the_command_open_new_study(
-    charged: Served, browser: Browser, by: str
+    charged: Served, page: Page, by: str
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _new_study_dialog(page, charged.url, by)
     dialog = state(page)["dialog"]
-    page.close()
     assert dialog == "new-study"
 
 
-def test_ver102_p_new_studys_labels_stand_beside_their_boxes(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_p_new_studys_labels_stand_beside_their_boxes(charged: Served, page: Page) -> None:
     _new_study_dialog(page, charged.url, "command")
     boxes = page.evaluate(
         """() => [...document.querySelectorAll('[role=dialog] .np-Pairs .np-Label')].map((label) =>
@@ -1127,7 +1054,6 @@ def test_ver102_p_new_studys_labels_stand_beside_their_boxes(
                   own: own.top + own.height / 2, box: box.top + box.height / 2};
         })"""
     )
-    page.close()
     assert [each["label"] for each in boxes] == [
         "Name",
         "Molecular model",
@@ -1139,26 +1065,21 @@ def test_ver102_p_new_studys_labels_stand_beside_their_boxes(
     ), boxes
 
 
-def test_ver102_p_create_study_is_held_until_a_name_is_typed(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_p_create_study_is_held_until_a_name_is_typed(charged: Served, page: Page) -> None:
     _new_study_dialog(page, charged.url, "command")
     create = page.locator(NEW_STUDY).get_by_role("button", name="Create study")
     held = create.is_disabled()
     why = page.locator(f"{NEW_STUDY} #np-ask-why").inner_text()
     page.locator(NEW_STUDY).get_by_role("textbox", name="Name").fill("second")
-    page.close()
     assert held
     assert why == "Name the study."
 
 
 def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selects_it(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     # A study is made, which a shared server's reset would leave among the project's items.
     with servers.private("charged-tube", PANES_SITE) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
         _new_study_dialog(page, served.url, "plus")
         page.locator(NEW_STUDY).get_by_role("textbox", name="Name").fill("second")
         page.locator(NEW_STUDY).get_by_role("button", name="Create study").click()
@@ -1168,7 +1089,6 @@ def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selec
         root: str = page.evaluate(
             "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
         )
-        page.close()
         written = yaml.safe_load(Path(root, "studies", "second.yaml").read_text(encoding="utf-8"))
     assert {kind: Path(path).stem for kind, path in written["models"].items()} == {
         "molecular": "charged-tube",
@@ -1197,9 +1117,8 @@ def _node_field(page: Page, node: str) -> None:
 
 
 def test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_form_and_views(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _analysis_tree(page, charged.url)
     before = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.current"
@@ -1222,7 +1141,6 @@ def test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_
     after = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.current"
     )
-    page.close()
     assert items == 0
     assert mark == "two deviations"
     assert selected == "panes/things:one"
@@ -1239,11 +1157,10 @@ def _bottom_tabs(page: Page) -> tuple[list[str], str]:
 
 
 def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suite_the_queue(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
     # A table tab left in every suite would read Analysis's results under Study; a saved tab the
     # suite does not list would leave the panel with no tab shown.
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _analysis_tree(page, charged.url)
     execute(page, "app:show-queue")
     page.locator(BOTTOM_TABS, has_text="Probes").click()
@@ -1262,7 +1179,6 @@ def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suit
         f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=10_000
     )
     again = _bottom_tabs(page)
-    page.close()
     assert analysis == (
         ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
         "Probes",
@@ -1273,9 +1189,8 @@ def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suit
 
 
 def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_views(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     _analysis_tree(page, charged.url)
     root: str = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
@@ -1300,6 +1215,5 @@ def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_v
         ".some((node) => decodeURIComponent(node.dataset.viewId).includes('things:one'))",
         timeout=10_000,
     )
-    page.close()
     assert {"root": root, "node": "panes/things", "action": "add"} in added
     assert opened >= 1

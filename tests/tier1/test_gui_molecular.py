@@ -48,7 +48,7 @@ from nanopnp.structure.orient import PreparationRecord
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 SOURCE = "structure.source.path"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
@@ -118,8 +118,7 @@ class Shown:
         ]
 
 
-def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -134,17 +133,14 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
 
 
 @contextlib.contextmanager
-def _shown(browser: Browser, url: str) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, url)
-    try:
-        yield Shown(page, errors, asked)
-    finally:
-        page.close()
+def _shown(page: Page, url: str) -> Iterator[Shown]:
+    page, errors, asked = _open(page, url)
+    yield Shown(page, errors, asked)
 
 
 @pytest.fixture
-def shown(pore_served: Served, browser: Browser) -> Iterator[Shown]:
-    with _shown(browser, pore_served.url) as found:
+def shown(pore_served: Served, page: Page) -> Iterator[Shown]:
+    with _shown(page, pore_served.url) as found:
         yield found
 
 
@@ -166,10 +162,10 @@ def _file_reads(asked: list[str]) -> list[str]:
 
 @pytest.mark.parametrize("state_name", ["pore_served", "charged_tube"])
 def test_ver106_a_each_state_shows_each_tools_form_and_views_with_no_error_or_outside_request(
-    state_name: str, request: pytest.FixtureRequest, browser: Browser
+    state_name: str, request: pytest.FixtureRequest, page: Page
 ) -> None:
     found: Served = request.getfixturevalue(state_name)
-    page, errors, asked = _open(browser, found.url)
+    page, errors, asked = _open(page, found.url)
     try:
         opened = show_molecular(page)
         item = f"molecular/{PREPARED}" if state_name == "pore_served" else opened
@@ -439,10 +435,10 @@ def test_ver106_g_a_typed_ph_stands_in_the_file_unbuilds_protonation_and_a_build
 
 
 def test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_charge_by_twelve(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     # The variant it saves is a new item, so the test keeps a server of its own.
-    with servers.private(PORE) as own, _shown(browser, own.url) as shown:
+    with servers.private(PORE) as own, _shown(page, own.url) as shown:
         page = shown.page
         item = shown.item(PREPARED)
         select_tool(page, item, "edit")
@@ -550,30 +546,27 @@ def test_ver106_j_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
 
 
 def test_ver106_k_a_pqr_models_building_rows_show_no_state_their_values_held_and_view_draws(
-    charged_tube: Served, browser: Browser
+    charged_tube: Served, page: Page
 ) -> None:
-    page, errors, _ = _open(browser, charged_tube.url)
-    try:
-        item = show_molecular(page)
-        titles = {}
-        held: dict[str, list[object]] = {}
-        for tool in BUILDING:
-            row_state(page, item, tool, "none")
-            titles[tool] = page.locator(row(item, tool)).get_attribute("title")
-            pane = read(page, "molecular/pane", {"item": item, "tool": f"molecular:{tool}"})
-            held[tool] = [
-                each["held"]
-                for section in pane["sections"]
-                for each in section["fields"]
-                if not each["id"].startswith("look.")
-            ]
-        select_tool(page, item, "view")
-        structure = view_ids("view", item)[0]
-        drawn(page, structure)
-        loads = probe(page, structure)["loads"]
-        refusals = page.locator(VIEW_REFUSAL).all_text_contents()
-    finally:
-        page.close()
+    page, errors, _ = _open(page, charged_tube.url)
+    item = show_molecular(page)
+    titles = {}
+    held: dict[str, list[object]] = {}
+    for tool in BUILDING:
+        row_state(page, item, tool, "none")
+        titles[tool] = page.locator(row(item, tool)).get_attribute("title")
+        pane = read(page, "molecular/pane", {"item": item, "tool": f"molecular:{tool}"})
+        held[tool] = [
+            each["held"]
+            for section in pane["sections"]
+            for each in section["fields"]
+            if not each["id"].startswith("look.")
+        ]
+    select_tool(page, item, "view")
+    structure = view_ids("view", item)[0]
+    drawn(page, structure)
+    loads = probe(page, structure)["loads"]
+    refusals = page.locator(VIEW_REFUSAL).all_text_contents()
     names = {"prepare": "Prepare structure", "ensemble": "Ensemble"}
     for tool in BUILDING:
         assert titles[tool] is not None and titles[tool].endswith(f": {PQR_REASON}"), titles
