@@ -2794,8 +2794,9 @@ def test_a_plugins_tab_menu_entry_row_command_bus_and_title_reach_the_frame(
     charged: Served, browser: Browser
 ) -> None:
     # A plugin's tab not listed, its menu entry or row command dropped, a row menu that only its
-    # button opens, a value the bus does not carry or a title not taken: each leaves the plugin's
-    # part unreachable while the page loads with no error.
+    # button opens or that Shift+F10 opens with no entry focused, a value the bus does not carry or
+    # a title not taken: each leaves the plugin's part unreachable while the page loads with no
+    # error.
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     _ready(page)
@@ -2818,6 +2819,7 @@ def test_a_plugins_tab_menu_entry_row_command_bus_and_title_reach_the_frame(
     row.click()
     page.keyboard.press("Shift+F10")
     by_keys = _menu_items(page, "The continuum model charged-tube")
+    focused = page.evaluate("() => document.activeElement?.textContent ?? null")
     page.keyboard.press("Escape")
     run = page.evaluate("() => window.__panesRun")
 
@@ -2832,6 +2834,7 @@ def test_a_plugins_tab_menu_entry_row_command_bus_and_title_reach_the_frame(
     assert help_menu[-2:] == ["-", "Say on the board"]
     assert row_menu == ["Clone…", "Rename…", "Delete…", "-", "Mark this model"]
     assert by_keys == row_menu
+    assert focused == "Clone…"
     assert run == ["continuum/charged-tube"]
     assert ["Named anew", "Named anew"] in titles
 

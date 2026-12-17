@@ -247,8 +247,10 @@ const CHECKS = {
 function focusOf() {
   const focused = document.activeElement;
   if (!focused || focused === document.body || focused === document.documentElement) return { kept: false };
-  // A visually hidden input, React Aria's switch, checkbox or radio, is drawn by the label around it.
-  const hidden = focused.tagName === "INPUT" && focused.parentElement.getBoundingClientRect().width <= 1 && focused.closest("label");
+  // A visually hidden input, React Aria's switch, checkbox or radio, is drawn by the label around it; a slider's by
+  // its thumb, which React Aria marks as focused from the keyboard.
+  const tiny = focused.tagName === "INPUT" && focused.parentElement.getBoundingClientRect().width <= 1;
+  const hidden = tiny && (focused.closest("label") || focused.parentElement.closest("[data-focus-visible]"));
   const el = hidden || focused;
   const style = getComputedStyle(el);
   // A view whose canvas covers it draws its ring on its `::after`, over the canvas.
@@ -854,7 +856,9 @@ function frameSnap() {
       return [e.dataset.field, shownValue];
     }),
   );
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, actions, states, fields };
+  // An open menu's name, as a row's menu opened by Shift+F10 is named by its item.
+  const menu = document.querySelector('[role="menu"]')?.getAttribute("aria-label") ?? null;
+  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, changed, notes, listed, actions, states, fields, menu };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.
@@ -888,6 +892,14 @@ const FRAME_CHECKS = {
   unbind: (s) => s.dialog === null,
   "run-unbound": (s, b) => frameOf(s).bottom_folded === frameOf(b).bottom_folded,
   "suite-back": (s) => s.suite === "analysis",
+  // The gallery's suite, kind, tool, fields, row menu and tab, a plugin's parts (WP8.23).
+  "suite-gallery": (s) => s.suite === "gallery",
+  "sample-tool": (s) => s.selection === "gallery:sample/keyed" && s.fields["gallery.level"] !== undefined,
+  "level-up": (s, b) => Number(s.fields["gallery.level"]) === Number(b.fields["gallery.level"]) + 1,
+  "tag-pore": (s, b) => s.fields["gallery.tags"] !== b.fields["gallery.tags"],
+  "row-menu": (s) => /sample keyed/i.test(s.menu || ""),
+  "row-menu-run": (s) => s.menu === null && s.views.includes("gallery:samples"),
+  "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:samples",
 };
 
 // A frame step by keys alone: a key pressed, text typed, a wait, Tab pressed until the focused element

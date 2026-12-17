@@ -88,7 +88,8 @@ const COMMAND = "command:";
 /**
  * An item's row menu: for a managed item, *Clone…* and *Rename…*, which open the frame's dialog, and *Delete…*, which
  * asks first; then the commands of the plugins that list its kind, each run with `{item}` (D8). It opens by its
- * button, and by a right-click on the row or Shift+F10 there, which the rail hands it as `open`.
+ * button, and by a right-click on the row or Shift+F10 there, which the rail hands it as `open`, and Shift+F10 as
+ * `byKey` too, which focuses its first entry.
  */
 function RowMenu({
   item,
@@ -96,6 +97,7 @@ function RowMenu({
   managed,
   listed,
   open,
+  byKey,
   onOpenChange,
 }: {
   item: string;
@@ -103,6 +105,7 @@ function RowMenu({
   managed: boolean;
   listed: Command[];
   open: boolean;
+  byKey: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   return (
@@ -117,6 +120,8 @@ function RowMenu({
       <Popover className="np-Popover" placement="bottom end">
         <Menu
           className="np-Menu"
+          // Opened by Shift+F10, the menu's first entry takes the focus, as its button's Enter gives it.
+          {...(open && byKey ? { autoFocus: "first" as const } : {})}
           aria-label={`The ${oneOf(item.slice(0, item.indexOf("/")))} ${name}`}
           disabledKeys={listed.filter((each) => !commands.enabled(each.id)).map((each) => `${COMMAND}${each.id}`)}
           onAction={(key) => {
@@ -312,17 +317,22 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
   );
   // Every branch and item is open but those the user closed.
   const [closed, setClosed] = useState<Set<string>>(new Set());
-  // The item whose row menu is open, by its button, a right-click or Shift+F10.
+  // The item whose row menu is open, by its button, a right-click or Shift+F10; Shift+F10 focuses its first entry.
   const [menuOf, setMenuOf] = useState<string | null>(null);
+  const [menuByKey, setMenuByKey] = useState(false);
   const hasMenu = (item: string): boolean => {
     const kind = item.slice(0, item.indexOf("/"));
     return suitebox.kind(kind)?.managed === true || commands.ofKind(kind).length > 0;
   };
-  const askMenu = (event: { target: EventTarget | null; preventDefault(): void; stopPropagation(): void }): void => {
+  const askMenu = (
+    event: { target: EventTarget | null; preventDefault(): void; stopPropagation(): void },
+    byKey = false,
+  ): void => {
     const item = rowItemOf(event.target);
     if (item === null || !hasMenu(item)) return;
     event.preventDefault();
     event.stopPropagation();
+    setMenuByKey(byKey);
     setMenuOf(item);
   };
   const keys = [
@@ -343,7 +353,8 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
       hidden={hidden}
       onContextMenu={askMenu}
       onKeyDownCapture={(event) => {
-        if (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) askMenu(event);
+        if (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey)
+          askMenu(event, true);
       }}
     >
       {head && <PaneHead size="rail_px" title={project?.name ?? "Project"} />}
@@ -430,7 +441,11 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
                               managed={managed}
                               listed={listed}
                               open={menuOf === id}
-                              onOpenChange={(opened) => setMenuOf(opened ? id : null)}
+                              byKey={menuByKey}
+                              onOpenChange={(opened) => {
+                                setMenuByKey(false);
+                                setMenuOf(opened ? id : null);
+                              }}
                             />
                           )}
                         </span>

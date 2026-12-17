@@ -1,5 +1,10 @@
 // The gallery's front end: a command per view it opens, each over one of `gallery.py`'s reads. It
-// draws nothing itself: the shared views of the plugin `views` draw every scene.
+// draws nothing itself in those: the shared views of the plugin `views` draw every scene.
+//
+// It also adds what a plugin may add to the frame, for the measures of WP8.23: the tool *Sample*
+// under each sample of its suite, its form `gallery.py`'s; the bottom panel's tab *Samples*, a list
+// of the project's samples read again on a write to one; and *Open the samples*, in the View menu
+// and in a sample's row menu, which opens the same list in the view area.
 
 const OPENS = [
   ["map", "Open the potential's map", "views:map", { source: "gallery/field", quantity: "potential" }],
@@ -21,6 +26,49 @@ const OPENS = [
   ["scales", "Open the scales' map", "views:map", { source: "gallery/scales" }],
 ];
 
+// The gallery's kind of item and its tool, as `gallery.py` names them, and the topic a write to a
+// sample names; the samples' list, a view kind and the bottom panel's tab.
+const SAMPLE = "gallery:sample";
+const SAMPLES = "gallery:samples";
+const FIELDS = ["level", "window", "tags", "text", "colour"].map((key) => `gallery.${key}`);
+
+// The samples' list: each sample's name, level and colour, its swatch beside it.
+function listSamples(workbench, element, view) {
+  const said = document.createElement("p");
+  const list = document.createElement("ul");
+  list.style.margin = "0";
+  element.append(said, list);
+  const show = async () => {
+    try {
+      const found = await workbench.server.read("samples");
+      said.textContent = found.length > 0 ? "The project's samples, each with its level:" : "The project holds no sample yet.";
+      list.replaceChildren(
+        ...found.map((sample) => {
+          const row = document.createElement("li");
+          row.dataset.sample = sample.name;
+          const swatch = document.createElement("span");
+          swatch.setAttribute("aria-hidden", "true");
+          Object.assign(swatch.style, {
+            display: "inline-block",
+            width: "0.8em",
+            height: "0.8em",
+            marginRight: "0.4em",
+            background: sample.colour,
+          });
+          row.append(swatch, `${sample.name}, level ${sample.level}`);
+          return row;
+        }),
+      );
+      workbench.views.refused(view.id, null);
+      workbench.drawn(view.id);
+    } catch (error) {
+      workbench.views.refused(view.id, error?.refusal ?? "The samples could not be read.");
+    }
+  };
+  void show();
+  return workbench.server.on(SAMPLE, () => void show());
+}
+
 export default {
   name: "gallery",
   api: 0,
@@ -32,6 +80,35 @@ export default {
         run: () => workbench.views.open(kind, subject),
       });
     }
+    workbench.views.register({
+      kind: SAMPLES,
+      title: () => "Samples",
+      mount(element, view) {
+        const stop = listSamples(workbench, element, view);
+        return {
+          dispose() {
+            stop();
+            element.replaceChildren();
+          },
+        };
+      },
+    });
+    workbench.bottom.register({ id: SAMPLES, title: "Samples", suite: "gallery", view: { kind: SAMPLES } });
+    workbench.tools.register({
+      id: SAMPLE,
+      suite: "gallery",
+      title: "Sample",
+      paths: FIELDS,
+      topics: [SAMPLE],
+      served: { read: "sample-form", write: "sample-set" },
+    });
+    workbench.commands.register({
+      id: "gallery:open-samples",
+      label: "Open the samples",
+      menu: "view",
+      items: [SAMPLE],
+      run: () => workbench.views.open(SAMPLES),
+    });
     workbench.commands.register({
       id: "gallery:clear",
       label: "Clear the gallery's marks",
