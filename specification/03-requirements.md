@@ -382,14 +382,15 @@ Intel Xeon at 2.30 GHz, 4 cores and 15.7 GiB, no thread count pinned; there the 
 at the last stage, with UMFPACK (`docs/project/speed-up.json`, `whole`; `python -m nanopnp.validation.speedup whole`).
 It is measured again at each phase's close, recorded and not gated.
 
-NOTE (QR-07, threads; RUL-7.16-3; RUL-7.16-5; RUL-p888-1): a solve builds its equations in NGSolve's task manager on the count
-`--threads`, a sweep's worker or the workbench's threads per solve pinned, and on every core where none was pinned; the
-threaded assembly agrees with the serial one's Jacobian and residual at rounding, not bit for bit: on four cores two
-solves of one case, from one bit-identical start, assemble a first Jacobian and residual that differ in their last digits,
-so a result's last digits move with the thread count and from one threaded run to the next, while each scalar quantity
-stays within QR-08's tolerance (RUL-p888-1, which keeps the threaded assembly). Inside it the BLAS under the direct solver is held
-to one thread at run time (threadpoolctl, §2.6): its threads oversubscribe the cores the task manager holds, which
-made the quick-start example's solve 2.8 times slower on four cores, and on the tube they buy nothing.
+NOTE (QR-07, threads; RUL-7.16-3; RUL-7.16-5; RUL-p888-1): a solve builds its equations in NGSolve's task manager on
+the count `--threads`, a sweep's worker or the workbench's threads per solve pinned, and on every core where none was
+pinned; the threaded assembly agrees with the serial one's Jacobian and residual at rounding, not bit for bit: on four
+cores two solves of one case, from one bit-identical start, assemble a first Jacobian and residual that differ in their
+last digits, so a result's last digits move with the thread count and from one threaded run to the next. On the charged
+tube each scalar quantity stayed within QR-08's tolerance (RUL-p888-1, which keeps the threaded assembly); a quantity
+near zero compared relative to itself is not shown to. Inside the task manager the BLAS under the direct solver is held
+to one thread at run time (threadpoolctl, §2.6): its threads oversubscribe the cores the task manager holds, which made
+the quick-start example's solve 2.8 times slower on four cores, and on the tube they buy nothing.
 
 NOTE (QR-10): QR-10 is observed on v1.0's release candidate (§8.2.47 AW2).
 
