@@ -157,8 +157,17 @@ function FileControl({
   described?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const fromHere = useRef<HTMLButtonElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
   // A file being sent: its name, the percentage sent, and what cancels it.
   const [upload, setUpload] = useState<{ name: string; sent: number; stop: AbortController } | null>(null);
+  // *Cancel* goes with the upload it ends: the focus it held passes to *From this computer…*, not to the page.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (upload !== null || !refocus.current) return;
+    refocus.current = false;
+    fromHere.current?.focus();
+  }, [upload]);
   const held = Boolean(field.held) || upload !== null;
   const path = field.value === null || field.value === "" ? null : String(field.value);
   const take = (file: File): void => {
@@ -167,7 +176,10 @@ function FileControl({
     setUpload({ name: file.name, sent: 0, stop });
     const progress = (sent: number): void =>
       setUpload((now) => (now !== null && mine(now) ? { ...now, sent: Math.round(100 * sent) } : now));
-    void send(file, { progress, signal: stop.signal }).finally(() => setUpload((now) => (mine(now) ? null : now)));
+    void send(file, { progress, signal: stop.signal }).finally(() => {
+      refocus.current = cancel.current !== null && cancel.current === document.activeElement;
+      setUpload((now) => (mine(now) ? null : now));
+    });
   };
   return (
     // biome-ignore lint/a11y/useSemanticElements: a group of a name and two buttons, which no fieldset frames
@@ -188,7 +200,7 @@ function FileControl({
       >
         Browse…
       </Button>
-      <Button className="np-Button" isDisabled={held} data-upload onPress={() => input.current?.click()}>
+      <Button ref={fromHere} className="np-Button" isDisabled={held} data-upload onPress={() => input.current?.click()}>
         From this computer…
       </Button>
       <input
@@ -208,7 +220,7 @@ function FileControl({
         <div className="np-Progress" data-sending>
           <span className="np-ProgressLine">
             <span>{`Sending ${upload.name}, ${upload.sent} %`}</span>
-            <Button className="np-Button" data-cancel-upload onPress={() => upload.stop.abort()}>
+            <Button ref={cancel} className="np-Button" data-cancel-upload onPress={() => upload.stop.abort()}>
               Cancel
             </Button>
           </span>
