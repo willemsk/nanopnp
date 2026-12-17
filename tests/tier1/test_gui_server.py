@@ -13,7 +13,10 @@ import time
 from pathlib import Path
 
 import pytest
-from gui_server import (
+
+from nanopnp.gui.web import server
+from tests import REPOSITORY
+from tests.gui.gui_server import (
     CLI,
     STOP_WITHIN_S,
     _launched,
@@ -24,9 +27,9 @@ from gui_server import (
     until,
 )
 
-from nanopnp.gui.web import server
-
 ANSWER_WAIT_S = 30.0
+IDLE_S = 10
+"""The frame's idle window, which the server's stop must beat."""
 
 
 def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
@@ -62,6 +65,31 @@ def test_ver78_the_server_keeps_its_contract(tmp_path: Path) -> None:
         terminated.wait(STOP_WITHIN_S)
     finally:
         terminated.kill()
+
+
+def test_ver102_g_the_server_says_ready_first_refuses_a_foreign_host_or_token_and_stops(
+    tmp_path: Path,
+) -> None:
+    require_front_end()
+    process, found = _start(entry=CLI, config=tmp_path)
+    url = found.group(1)
+    token = url.split("token=")[1]
+    try:
+        foreign = _status(url, f"/?token={token}", host="evil.example")[0]
+        none = _status(url, "/api/health")[0]
+        wrong = _status(url, "/api/health?token=wrong")[0]
+        right = _status(url, f"/api/health?token={token}")[0]
+        assert process.stdin is not None
+        started = time.monotonic()
+        process.stdin.close()
+        code = process.wait(STOP_WITHIN_S)
+        took = time.monotonic() - started
+    finally:
+        process.kill()
+    assert found.string == f"nanopnp-gui ready {url}"
+    assert (foreign, none, wrong, right) == (403, 403, 403, 200)
+    assert code == 0
+    assert took < IDLE_S
 
 
 def test_ver78_the_command_line_entry_writes_its_ready_line_as_json(tmp_path: Path) -> None:
@@ -117,7 +145,7 @@ def test_ver78_the_server_cancels_the_solves_it_started() -> None:
 
 @pytest.mark.parametrize("library", ["molstar", "katex"])
 def test_con09_the_vendored_libraries_are_unmodified(library: str) -> None:
-    folder = Path(__file__).resolve().parents[2] / "web" / "vendor" / library
+    folder = REPOSITORY / "web" / "vendor" / library
     notice = (folder / "NOTICE.md").read_text(encoding="utf-8")
     shipped = [
         path

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ast
 import math
-from pathlib import Path
 
 import pytest
 
@@ -14,8 +13,8 @@ from nanopnp.io.vocabulary import POTENTIAL
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.physics.coupled import coupled_slots
 from nanopnp.physics.poisson import potential_slots
+from tests import REPOSITORY
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 RING = REPOSITORY / "examples" / "02-charged-pore" / "ring.field.yaml"
 PHYSICS = REPOSITORY / "src" / "nanopnp" / "physics"
 SLOT_MODULES = frozenset({"coupled.py", "poisson.py"})

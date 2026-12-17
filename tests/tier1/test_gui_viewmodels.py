@@ -5,7 +5,8 @@ from __future__ import annotations
 import ast
 import subprocess
 import sys
-from pathlib import Path
+
+from tests import REPOSITORY
 
 VOCABULARY = (
     "epnp-ns",
@@ -82,7 +83,7 @@ def _without_payloads(source: str) -> str:
 
 # FR-25
 def test_if09_no_option_list_is_written_in_the_shell() -> None:
-    root = Path(__file__).resolve().parents[2] / "src" / "nanopnp" / "gui"
+    root = REPOSITORY / "src" / "nanopnp" / "gui"
     offenders = {
         f"{path.relative_to(root)}: {value}"
         for path in root.rglob("*.py")

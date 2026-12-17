@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 import yaml
-from test_gui_history import Bench
 
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.core.plugins import WORKBENCH_PLUGINS, PluginHolder, PluginKind, WorkbenchPlugin
 from nanopnp.gui.workbench.app import hold_plugins
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.io.project import PROJECT_FILENAME, read_project
+from tests.tier1.test_gui_history import Bench
 
 KIND = "probe:note"
 FOLDER = Path("plugins/probe/note")

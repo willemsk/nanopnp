@@ -9,7 +9,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from test_deployed import _volumes_m3
 
 from nanopnp import Case
 from nanopnp.api.project import Project
@@ -28,6 +27,7 @@ from nanopnp.io.store import Store
 from nanopnp.pipeline.run import RunResult
 from nanopnp.plot.data import ResidueCharges
 from nanopnp.post.export import FIXED_CHARGE_ATTRIBUTE
+from tests.tier1.test_deployed import _volumes_m3
 
 
 @pytest.fixture(scope="module")

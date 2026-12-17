@@ -25,6 +25,7 @@ from nanopnp.io.defaults import CONFIGURATION_PATHS, SWITCH_PATHS
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.pipeline.run import stored_upstream
+from tests import REPOSITORY
 
 
 def test_fr25_switch_paths_are_the_same_walk() -> None:
@@ -42,7 +43,7 @@ def test_if09_the_walk_reaches_a_block_behind_an_optional_and_a_sequence() -> No
     assert "electrolyte.species.0.name" in paths
 
 
-QUICKSTART = Path(__file__).parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
+QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
 """A supplied-mesh case: the one beside which ``geometry: {}`` is refused."""
 
 

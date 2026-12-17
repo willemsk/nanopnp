@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from gui_server import require_front_end
 
 from nanopnp.charge import protonation
 from nanopnp.cli import main as cli_main
@@ -26,6 +25,7 @@ from nanopnp.gui.web.selftest import (
 )
 from nanopnp.gui.workbench.app import STATIC
 from nanopnp.io.resolved import ResolvedProtonation
+from tests.gui.gui_server import require_front_end
 
 AMENDED_PAYLOAD_SET = frozenset(
     {

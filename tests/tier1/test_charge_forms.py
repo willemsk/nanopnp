@@ -16,8 +16,9 @@ from nanopnp.core.extensions import ExtensionState
 from nanopnp.io.artefact import CaseArtefact
 from nanopnp.pipeline.case import loads_case, read_case, resolve
 from nanopnp.pipeline.registrar import Registrar
+from tests import REPOSITORY
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 
 FORM = (
     "{name: gaussian_ring, quantity: areal_charge_density, "

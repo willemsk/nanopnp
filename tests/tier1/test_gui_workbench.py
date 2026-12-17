@@ -10,7 +10,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
-from gui_server import CLI, _start, _stop, require_front_end
+
+from tests.gui.gui_server import CLI, _start, _stop, require_front_end
 
 FIXTURE_PACKAGE = "nanopnp-fixture-plugin"
 FIXTURE_SOURCE = """

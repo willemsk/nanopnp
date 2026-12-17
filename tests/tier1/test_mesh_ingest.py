@@ -25,6 +25,7 @@ from nanopnp.mesh.ingest import (
 from nanopnp.mesh.quality import MeshQualityError
 from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
+from tests import REPOSITORY
 
 FILE_GROUPS = (
     "{PoreFluid: electrolyte, Membrane: membrane, "
@@ -319,7 +320,7 @@ def test_ver25_a_cancelled_mesh_stage_writes_nothing(mesh_file: Path, tmp_path: 
 
 
 def test_a_mesh_named_by_store_key_is_the_stored_artefact(tmp_path: Path) -> None:
-    quickstart = Path(__file__).resolve().parents[2] / "examples/01-quickstart/quickstart.case.yaml"
+    quickstart = REPOSITORY / "examples/01-quickstart/quickstart.case.yaml"
     session = Session(Store(tmp_path / "store"), write=False)
     generated = session.run(Case.load(quickstart), upto="mesh").artefacts["mesh"]
 

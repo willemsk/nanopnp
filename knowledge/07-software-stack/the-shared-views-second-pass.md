@@ -18,29 +18,29 @@ sources:
   resource: docs/design/audit/wp8.21-criteria.md
   title: K4's walk of the shared views' second pass against WCAG 2.2 A and AA
 verified:
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_w_a_molecule_keeps_its_camera_through_a_new_look_of_the_same_framing
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_w_a_molecule_fits_again_once_its_framing_changes
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_w_a_molecule_fits_again_once_its_framing_changes
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_molecular.py::test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut
+- by: process:tests/gui/suites/test_gui_molecular.py::test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_cut
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_shift_and_a_drag_pans_the_plot
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_u_shift_and_a_drag_pans_the_plot
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_u_a_double_click_gives_back_the_scenes_range
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_u_a_double_click_gives_back_the_scenes_range
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_map.py::test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels
+- by: process:tests/gui/views/test_gui_views_map.py::test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixels
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_map.py::test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z
+- by: process:tests/gui/views/test_gui_views_map.py::test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_meso.py::test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked
+- by: process:tests/gui/suites/test_gui_meso.py::test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked
   at: '2026-12-15T00:00:00Z'
-- by: process:tests/tier1/test_gui_views_others.py::test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key
+- by: process:tests/gui/views/test_gui_views_others.py::test_ver103_l_a_residue_clicked_in_the_molecule_is_written_with_its_key
   at: '2026-12-15T00:00:00Z'
 generated:
   by: claude-code/0.9.0-alpha.9

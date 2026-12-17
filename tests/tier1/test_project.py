@@ -10,7 +10,6 @@ from urllib.parse import quote
 
 import pytest
 import yaml
-from test_models import split_case
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
@@ -36,11 +35,13 @@ from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import keyed_walk, read_run, selected_stages
 from nanopnp.sweep.document import load_sweep
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests import REPOSITORY
+from tests.tier1.test_models import split_case
 
 if TYPE_CHECKING:
     from conftest import Prepared2WCD, Seed2WCD
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 QUICKSTART = EXAMPLES / "01-quickstart" / "quickstart.case.yaml"
 
 

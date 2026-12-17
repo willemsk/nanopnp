@@ -50,13 +50,12 @@ from nanopnp.pipeline.run import WALK_RECORDED
 from nanopnp.post import outputs
 from nanopnp.sweep import forecast as forecast_module
 from nanopnp.validation.ledger import CORRECTION_CASES, ESTIMATE_CASES, STERIC_CASES, read_ledger
+from tests import REPOSITORY, TESTS
 
 PACKAGE = "nanopnp-test-ext"
 VERSION = "4.5.6"
-QUICKSTART = (
-    Path(__file__).resolve().parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
-)
-LEDGER = Path(__file__).resolve().parents[1] / "data" / "ledger.json"
+QUICKSTART = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
+LEDGER = TESTS / "data" / "ledger.json"
 
 
 @dataclass

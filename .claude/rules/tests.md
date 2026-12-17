@@ -5,7 +5,11 @@ paths:
 
 ## Testing
 
-A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
+A test's directory (`tests/tier{1,2,3,4}/`) determines its tier, and a browser test lives in
+`tests/gui/`, the browser suite outside the tiers (§7.1; RUL-8.30-4). Every folder under `tests/`
+is a package: import another test module or helper absolutely (`from tests.gui.gui_server import
+until`), and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never through
+`Path(__file__).parents[k]`.
 
 | Tier | Content | Runtime | When |
 |---|---|---|---|
@@ -13,6 +17,7 @@ A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
 | 2 | Analytic benchmarks (VER-12 … VER-22) | minutes | every push |
 | 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
 | 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
+| `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request, in CI's browser legs; never in the push gate |
 
 - **Test scope (§7.1; §8.2.13 N1):** Write tests only for physics and numerics, core mechanisms,
   and licence/architecture guards (CON-10, CON-12, VER-61, VER-65, VER-79, and no forbidden backend
@@ -38,7 +43,7 @@ existing test that breaks one is brought into line when a session changes that t
   attribute, or a polling loop that exits on the condition. It never synchronises with
   `time.sleep` or `wait_for_timeout`. A test about the passing of time controls the clock
   (Playwright's `page.clock`, or an injected time source) instead of waiting it out.
-- **Use the browser tests' waits.** In `tests/tier1/test_gui_*.py` and `gui_*.py`, a Python poll
+- **Use the browser tests' waits.** In `tests/gui/` and `tests/tier1/test_gui_*.py`, a Python poll
   is `gui_server.until`, whose interval is the one `time.sleep` allowed there. A check that an
   action sent nothing waits for the action's end, then calls `gui_server.quiet(page)`, which waits
   until the page's state hook counts no request in flight (`pending` at 0). Ruff's TID251 refuses
@@ -53,7 +58,7 @@ existing test that breaks one is brought into line when a session changes that t
   it reads, or asserts in a way that cannot see a previous test's result. No test depends on the
   order of the tests before it.
 - **Reset a shared server at entry.** Each worker keeps one browser and one server per state and
-  fixture plugin (`tests/tier1/conftest.py`'s `browser` and `servers`). A test on a shared server
+  fixture plugin (`tests/gui/conftest.py`'s `browser` and `servers`). A test on a shared server
   calls `gui_server.reset(served)`, then its suite's own reset, before it opens its page: `reset`
   stops the queue, puts back the project's files, reopens the project and restores the user
   settings. A test that changes the project's items or store, or reads the boot's refusal, takes

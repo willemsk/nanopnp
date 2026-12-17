@@ -16,7 +16,7 @@ project's inputs, and holds two molecular models, a continuum model and no study
   which Charge map draws the deployed charge.
 
 VER-106's and VER-107's tests serve the project of residues 100 to 130
-(``tests/tier1/gui_molecular.py``, ``tests/tier1/gui_meso.py``); the measures and the digest the
+(``tests/gui/gui_molecular.py``, ``tests/gui/gui_meso.py``); the measures and the digest the
 whole chains.
 """
 

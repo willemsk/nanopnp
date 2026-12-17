@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from gui_server import until
-
 from nanopnp.core.hashing import decode_floats
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.solver import (
@@ -24,6 +22,7 @@ from nanopnp.gui.solver import (
 )
 from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, open_run
+from tests.gui.gui_server import until
 
 TIMEOUT_S = 300.0
 

@@ -7,7 +7,8 @@ import math
 from collections.abc import Iterator
 
 import pytest
-from ver58_sphere import errors_and_rates, release, solve_error
+
+from tests.tier2.ver58_sphere import errors_and_rates, release, solve_error
 
 logger = logging.getLogger(__name__)
 

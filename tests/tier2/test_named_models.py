@@ -10,8 +10,9 @@ from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.io.artefact import CASE_SCHEMA
 from nanopnp.io.store import Store
+from tests import REPOSITORY
 
-QUICKSTART = Path(__file__).resolve().parents[2] / "examples/01-quickstart/quickstart.case.yaml"
+QUICKSTART = REPOSITORY / "examples/01-quickstart/quickstart.case.yaml"
 PHYSICS_KEYS = ("electrolyte", "boundary_conditions", "physics")
 
 

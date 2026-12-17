@@ -484,8 +484,8 @@ if [[ $mode == run ]]; then
         Darwin/* | Linux/x86_64) export NANOPNP_REQUIRE_APBS=1 ;;
     esac
     # Gmsh's tests fail rather than skip where it cannot import, as in CI. The push gate runs no
-    # browser test (the `ci` marker), but the variable still fails the server tests it runs where
-    # the front end is not built, instead of skipping them.
+    # browser test (tests/gui/), but the variable still fails the server tests it runs where the
+    # front end is not built, instead of skipping them.
     export NANOPNP_REQUIRE_GMSH=1 NANOPNP_REQUIRE_BROWSER=1
 else
     lead="The commit was not made: the gate"
@@ -570,10 +570,10 @@ if $docs_only; then
 else
     check "mypy --strict"   uv run mypy src/
     if [[ $mode == run ]]; then
-        # The front end is built and linted (Biome) before pytest, as in CI's tier1 shard.
+        # The front end is built and linted (Biome) before pytest, as in CI's tier1 and gui legs.
         check "front end" uv run just web
-        # The per-push selection less the `ci` tests, the browser tests and the heaviest Tier 2
-        # benchmarks, which CI's pull-request legs run (SPECIFICATION.md section 7.6).
+        # The per-push selection less the browser suite (tests/gui/) and the `ci` tests, the
+        # heaviest Tier 2 benchmarks, which CI's pull-request legs run (SPECIFICATION.md 7.1, 7.6).
         check "pytest (push selection)" uv run pytest -q -rsfE -n auto --dist loadfile \
             -m "(tier1 or tier2) and not ci"
         check "self-test" uv run nanopnp gui --selftest

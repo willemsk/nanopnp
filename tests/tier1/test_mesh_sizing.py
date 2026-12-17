@@ -37,6 +37,7 @@ from nanopnp.pipeline.case import (
 )
 from nanopnp.sweep.plan import SweepPlanError, plan_from_document
 from nanopnp.validation.charged_tube import write_charged_tube
+from tests import REPOSITORY
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
@@ -362,7 +363,7 @@ def test_ver53_upstream_geometry_axes_are_barriers(tmp_path: Path) -> None:
     assert [point.parent for point in plan.points] == [None, None]
 
 
-SHIPPED_CASES = sorted((Path(__file__).parents[2] / "examples").glob("*/*.case.yaml"))
+SHIPPED_CASES = sorted((REPOSITORY / "examples").glob("*/*.case.yaml"))
 """Every case file the repository ships, each a document a user runs as written."""
 
 

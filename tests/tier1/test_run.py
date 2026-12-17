@@ -35,6 +35,7 @@ from nanopnp.pipeline.run import (
     MissingUpstreamError,
     UnknownStageError,
 )
+from tests import REPOSITORY
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.mesh.adapter import MeshData
@@ -512,7 +513,7 @@ def test_protonation_walks_before_the_density_it_feeds() -> None:
     from nanopnp.pipeline.case import load_case
     from nanopnp.pipeline.run import selected_stages
 
-    examples = Path(__file__).parents[2] / "examples" / "07-pdb-to-charged-run"
+    examples = REPOSITORY / "examples" / "07-pdb-to-charged-run"
     charged = load_case(examples / "from-pqr.case.yaml")
     supplied = load_case(examples / "resupplied.case.yaml")
     as_loaded = Geometry(density=Density(atoms="as_loaded"))

@@ -33,8 +33,9 @@ from nanopnp.validation.modularity import (
     stage_sets,
     undeclared_reads,
 )
+from tests import REPOSITORY
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY
 
 QUICKSTART = ROOT / "examples" / "01-quickstart" / "quickstart.case.yaml"
 

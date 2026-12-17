@@ -6,7 +6,6 @@ import math
 
 import numpy as np
 import pytest
-from test_analysis import FIRST, FIRST_FIELDS, _populated
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.quantities import DISPLAY, ion_label
@@ -34,6 +33,7 @@ from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.plot.data import MeshElements, fluid_outline_nm, map_scale, mesh_elements
 from nanopnp.post.export import SolutionFields, fields_of
 from nanopnp.post.fields import field_values, subdivided
+from tests.tier1.test_analysis import FIRST, FIRST_FIELDS, _populated
 
 # Each quantity, and the factor from its SI values to the display unit the map draws in.
 SHOWN = (

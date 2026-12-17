@@ -23,6 +23,7 @@ from nanopnp.io.artefact import FIELDS_SCHEMA, PROTONATION_SCHEMA
 from nanopnp.io.store import Store
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.validation.examples import CommandResult, copy_example, run_tagged
+from tests import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,7 +35,6 @@ pytestmark = pytest.mark.nightly
 
 logger = logging.getLogger(__name__)
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 
 TIMEOUT_S = 1800.0
 

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -19,10 +18,9 @@ from nanopnp.post.export import (
     current_density_name,
 )
 from nanopnp.validation.examples import copy_example, run_tagged
+from tests import REPOSITORY
 
 pytestmark = pytest.mark.nightly
-
-REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="module")

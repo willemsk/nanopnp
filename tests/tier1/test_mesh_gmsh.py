@@ -38,8 +38,7 @@ from nanopnp.mesh.quality import QUALITY_FLOOR, inverted_elements
 from nanopnp.mesh.sizing import SIZES
 from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import loads_case, resolve
-
-REPOSITORY = Path(__file__).resolve().parents[2]
+from tests import REPOSITORY
 
 NETGEN_KEY = "2362bdaaf696f5c5e1a1948ac50363395b17a76084005b1e0371cc3b23f0484b"
 """Netgen's stage-6 key for the coarse parallelogram case, re-recorded by WP46 D2, and again

@@ -12,8 +12,8 @@ from nanopnp import Case, Session
 from nanopnp.cli import main
 from nanopnp.core.errors import EXIT_OK
 from nanopnp.io.store import Store
+from tests import REPOSITORY
 
-REPOSITORY = Path(__file__).resolve().parents[2]
 FROZEN = REPOSITORY / "examples" / "05-clya-reference" / "clya-0.5M-plus50mV.case.yaml"
 
 

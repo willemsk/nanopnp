@@ -1,0 +1,847 @@
+"""VER-112 (i) to (m): Analysis shows the tree of results in a browser, its values the library's."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote
+
+import numpy as np
+import pytest
+
+from nanopnp.api.project import Project
+from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
+from nanopnp.gui.workbench import scenes
+from nanopnp.gui.workbench.suites.analysis import arrow_segments
+from nanopnp.io.results import RESULTS_FILENAME, RunNode, read_results
+from nanopnp.io.runs import held_record
+from nanopnp.plot.data import qoi_rows
+from nanopnp.post.fields import field_values
+from tests.gui.gui_analysis import (
+    FOCUSED_ROW,
+    FORM_WAIT_MS,
+    SHOWN,
+    TREE_ROWS,
+    WRITTEN_WAIT_MS,
+    arrays,
+    bottom_rows,
+    drawn,
+    field,
+    form,
+    opened_views,
+    root,
+    row,
+    select,
+    served,
+    show_analysis,
+    state,
+    view_of,
+    write,
+)
+from tests.gui.gui_server import reset, until
+from tests.gui.gui_views import execute, measure, probe, read, stands
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator, Page
+
+    from nanopnp.post.fields import SolutionFields
+    from tests.gui.gui_server import Served, Servers
+
+POTENTIAL = "analysis/groups:map/potential"
+FLOW = "analysis/groups:map/u_z"
+COMPARED = "analysis/groups:map/tube-bias"
+AXIAL = "analysis/groups:line/axial"
+AGAINST_BIAS = "analysis/groups:global/current-bias"
+BOTTOM_TABS = "[data-region='bottom'] [role='tab']"
+SUITE_BUTTONS = (
+    "() => [...document.querySelectorAll('[data-region=suites] [data-suite]')].map((e) => "
+    "({suite: e.dataset.suite, name: e.getAttribute('aria-label')}))"
+)
+REGION_WIDTH = (
+    "(name) => document.querySelector(`[data-region=${name}]`)?.getBoundingClientRect().width ?? 0"
+)
+# The relative tolerance of a value served against the library's read of it (VER-112, C3's).
+RELATIVE = 1e-12
+
+
+@pytest.fixture
+def solved(servers: Servers) -> Served:
+    # Analysis holds nothing a test changes but the project's files, which the reset puts back.
+    found = served(servers, "solved")
+    reset(found)
+    return found
+
+
+class Shown:
+    def __init__(self, page: Page, errors: list[str], asked: list[str]) -> None:
+        self.page = page
+        self.errors = errors
+        self.asked = asked
+        show_analysis(page)
+        self.root = root(page)
+        self.file = self.root / RESULTS_FILENAME
+
+    def project(self) -> Project:
+        return Project.open(self.root)
+
+    def shown_run(self) -> Path:
+        return self.project().results.runs_of("shown")[0]
+
+    def fields(self, run: Path | None = None) -> SolutionFields:
+        project = self.project()
+        return project.results.fields(run or project.results.runs_of("shown")[0])
+
+    def tree(self) -> dict[str, Any]:
+        found: dict[str, Any] = read(self.page, "analysis/tree")
+        return found
+
+    def branch(self, name: str) -> list[dict[str, Any]]:
+        nodes: list[dict[str, Any]] = next(
+            b["nodes"] for b in self.tree()["branches"] if b["id"] == name
+        )
+        return nodes
+
+    def written_run(self) -> str | None:
+        results = read_results(self.root)
+        node = None if results is None else next(n for n in results.data if n.id == "shown")
+        return node.run if isinstance(node, RunNode) else None
+
+
+@pytest.fixture
+def shown(solved: Served, page: Page) -> Iterator[Shown]:
+    errors: list[str] = []
+    asked: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: asked.append(request.url))
+    page.goto(solved.url)
+    page.wait_for_function(
+        "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
+    )
+    assert page.evaluate("() => document.body.dataset.ready") == "true"
+    yield Shown(page, errors, asked)
+
+
+MAP_BOX = (
+    "(id) => [...document.querySelectorAll('[data-view-id]')].find((n) => n.dataset.viewId === id)"
+    "?.querySelector('.np-map')?.getBoundingClientRect()"
+)
+"""The box of a map view's drawing, which the bottom panel's opening shrinks."""
+
+
+def _outside(asked: list[str], origin: str) -> list[str]:
+    return [url for url in asked if not url.startswith((f"{origin}/", f"blob:{origin}/"))]
+
+
+def _walk(nodes: list[dict[str, Any]]) -> list[str]:
+    return [id for node in nodes for id in (node["id"], *_walk(node.get("nodes", [])))]
+
+
+# -- (i) ------------------------------------------------------------------------------------------
+
+
+def test_ver112_i_analysis_shows_the_tree_of_results_in_place_of_the_items_each_row_reached_by_keys(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    expected = [
+        id
+        for branch in shown.tree()["branches"]
+        for id in (f"analysis/{branch['id']}", *_walk(branch["nodes"]))
+    ]
+    rows = page.evaluate(TREE_ROWS)
+    items = page.locator("[data-region='rail'] [data-item]").count()
+    page.locator("[data-region='rail'] [role='row']").first.focus()
+    reached = [page.evaluate(FOCUSED_ROW)]
+    while len(reached) <= len(expected):
+        page.keyboard.press("ArrowDown")
+        at = page.evaluate(FOCUSED_ROW)
+        if at == reached[-1]:
+            break
+        reached.append(at)
+    assert items == 0
+    assert rows == expected
+    assert reached == expected
+
+
+def test_ver112_i_data_lists_the_shown_run_then_each_study_then_comparisons_and_revolutions(
+    shown: Shown,
+) -> None:
+    # A revolution listed among a study's runs, or Shown run anywhere but first, reads as a run of
+    # its own.
+    page = shown.page
+    status, _ = write(page, "act", {"root": str(shown.root), "node": SHOWN, "action": "revolve"})
+    assert status == 200
+    until(lambda: any(n["icon"] == "revolution" for n in shown.branch("data")), "a revolution")
+    data = shown.branch("data")
+    icons = [node["icon"] for node in data]
+    page.wait_for_selector(row(data[-1]["id"]), timeout=WRITTEN_WAIT_MS)
+    rows = [each for each in page.evaluate(TREE_ROWS) if each.startswith("analysis/data:")]
+    (study,) = [node for node in data if node["id"].startswith("analysis/data:study/")]
+    under = [node["icon"] for node in study["nodes"]]
+    assert data[0]["id"] == SHOWN and data[0]["label"].startswith("Shown: ")
+    assert icons == ["run", "data", "comparison", "revolution"]
+    assert under == ["run", "sweep"]
+    assert [node["icon"] for node in study["nodes"][1]["nodes"]] == ["run", "run"]
+    assert rows == _walk(data)
+
+
+def test_ver112_i_analysis_opens_in_layout_b_tiles_lays_out_four_and_reset_gives_b_again(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    opened = state(page)
+    execute(page, "analysis:lay-out-tiles", {"asked": True})
+    page.wait_for_function(
+        "() => window.__nanopnp.state().boxes.length === 4", timeout=FORM_WAIT_MS
+    )
+    for view in opened_views(page):
+        drawn(page, view)
+    tiled = state(page)
+    execute(page, "workspace:reset-layout", {"asked": True})
+    page.wait_for_function(
+        "() => window.__nanopnp.state().groups.length === 0", timeout=FORM_WAIT_MS
+    )
+    again = state(page)
+    boxes = {
+        box["views"][0].partition("?")[0]
+        + " "
+        + box["views"][0].split("source=")[1].split("&")[0]: (
+            box["left"],
+            box["top"],
+        )
+        for box in tiled["boxes"]
+    }
+    (map_at,) = [at for key, at in boxes.items() if key == "views:map analysis%2Fmap"]
+    (line_at,) = [at for key, at in boxes.items() if key == "views:plot analysis%2Fline"]
+    (table_at,) = [at for key, at in boxes.items() if key == "views:table analysis%2Fquantities"]
+    (global_at,) = [at for key, at in boxes.items() if key == "views:plot analysis%2Fglobal"]
+    assert opened["groups"] == []
+    assert not opened["workspace"]["frame"]["rail_folded"]
+    assert not opened["workspace"]["frame"]["properties_folded"]
+    assert map_at[1] == line_at[1] < table_at[1] == global_at[1]
+    assert map_at[0] == table_at[0] < line_at[0] == global_at[0]
+    assert tiled["workspace"]["frame"]["properties_folded"]
+    assert tiled["workspace"]["frame"]["rail_px"] < opened["workspace"]["frame"]["rail_px"]
+    assert again["groups"] == []
+    assert again["workspace"]["frame"] == opened["workspace"]["frame"]
+
+
+def test_ver112_i_each_node_selected_shows_its_form_and_opens_its_views_with_no_error(
+    solved: Served, shown: Shown
+) -> None:
+    page = shown.page
+    groups = [node["id"] for node in shown.branch("groups")]
+    others = [SHOWN, "analysis/marks:cut/axis", "analysis/quantities:current_A"]
+    formed: dict[str, int] = {}
+    for node in [*others, *groups]:
+        tool = node.partition("/")[2].partition(":")[0]
+        noun = {"data": "data", "marks": "marks", "quantities": "quantities"}.get(tool, "group")
+        select(page, node, noun)
+        formed[node] = page.locator(form(noun, "[data-field], [data-note], [data-table]")).count()
+        if node in groups:
+            view_of(page, node)
+    selected = state(page)["selection"]
+    refused = page.locator(".np-ViewRefusal:not([hidden])").all_text_contents()
+    assert all(count >= 1 for count in formed.values()), formed
+    assert selected == groups[-1]
+    assert len(opened_views(page)) >= len(groups)
+    assert refused == []
+    assert shown.errors == []
+    assert _outside(shown.asked, solved.origin) == []
+
+
+def test_ver112_i_with_the_tree_folded_no_strip_stands_and_analysis_carries_no_count(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    execute(page, "app:toggle-rail")
+    page.wait_for_function(
+        "() => window.__nanopnp.state().workspace.frame.rail_folded", timeout=FORM_WAIT_MS
+    )
+    width = page.evaluate(REGION_WIDTH, "rail")
+    buttons = page.evaluate(SUITE_BUTTONS)
+    execute(page, "app:toggle-rail")
+    page.wait_for_function(
+        "() => !window.__nanopnp.state().workspace.frame.rail_folded", timeout=FORM_WAIT_MS
+    )
+    # The project's saved frame unfolded again: a fold saved last folds the next page's rail.
+    until(
+        lambda: not read(page, "frame/workspace")["frame"]["rail_folded"], "the unfolded rail saved"
+    )
+    (analysis,) = [each["name"] for each in buttons if each["suite"] == "analysis"]
+    assert width == 0
+    assert analysis == "Analysis"
+
+
+# -- (j) ------------------------------------------------------------------------------------------
+
+
+def test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments(
+    shown: Shown,
+) -> None:
+    # Arrows drawn as one polyline would join each arrow's head to the next arrow's tail.
+    page = shown.page
+    select(page, POTENTIAL, "group")
+    potential = view_of(page, POTENTIAL, "views:map")
+    head, served_arrays = arrays(page, "analysis/map", {"group": "potential"})
+    coloured = measure(page, potential, "values")
+    drawn_potential = probe(page, potential)
+    select(page, FLOW, "group")
+    flow = view_of(page, FLOW, "views:map")
+    flow_head, flow_arrays = arrays(page, "analysis/map", {"group": "u_z"})
+    drawn_flow = probe(page, flow)
+    window = tuple(flow_head["window_nm"])
+    expected = np.asarray(arrow_segments(shown.fields(), "u_m_s", window), dtype=np.float32)
+    (arrows,) = [layer for layer in flow_head["layers"] if layer["id"] == "arrows"]
+    assert drawn_potential["coloured"] == ["field"]
+    assert drawn_potential["triangles"] == len(served_arrays["field.triangles"])
+    assert np.array_equal(
+        np.asarray(coloured["field"]["values"], dtype=np.float32),
+        served_arrays["field.values"],
+        equal_nan=True,
+    )
+    assert head["title"] == field_title("potential")
+    assert "arrows" in drawn_flow["shown"]
+    assert arrows["kind"] == "lines" and arrows["segments"] is True
+    assert np.array_equal(flow_arrays["arrows.points"].reshape(-1), expected.reshape(-1))
+    assert len(expected) > 0
+
+
+def _framed(page: Page, view: str) -> dict[str, Any]:
+    # A view's revision counts its draw before its mount returns the handle its probe reads.
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.frames ?? 0) > 0", arg=view, timeout=FORM_WAIT_MS
+    )
+    found: dict[str, Any] = probe(page, view)
+    return found
+
+
+def _chosen_view(page: Page, view: str, value: str) -> None:
+    page.locator(f"[data-view-id='{view}'] select[data-chooser='view']").select_option(value)
+
+
+def _compared_views(page: Page) -> list[str]:
+    return [view for view in opened_views(page, "views:map") if f"item={COMPARED}" in unquote(view)]
+
+
+def _redrawn(page: Page, source: str, sides: int) -> bool:
+    # The open views are the new drawing's alone, with no reset: its views opened, the last
+    # drawing's closed (WB-117). Side by side's two views name their side; mirrored's one none.
+    opened = _compared_views(page)
+    return (
+        len(opened) == max(sides, 1)
+        and all(f"source={source}" in unquote(view) for view in opened)
+        and all(("side=" in view) == (sides > 0) for view in opened)
+    )
+
+
+def test_ver112_j_the_comparison_draws_mirrored_side_by_side_and_as_a_difference_outlined(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select(page, COMPARED, "group")
+    first = view_of(page, COMPARED, "views:map")
+    drawn_as: dict[str, list[dict[str, Any]]] = {}
+    for how, source, sides in (
+        ("mirrored", "analysis/pair", 0),
+        ("side_by_side", "analysis/pair", 2),
+        ("difference", "analysis/difference", 0),
+    ):
+        _chosen_view(page, _compared_views(page)[-1], how)
+        until(
+            lambda how=how: (
+                next(n for n in shown.branch("groups") if n["id"] == COMPARED).get("draws") == how
+            ),
+            f"drawn {how}",
+        )
+        until(
+            lambda source=source, sides=sides: _redrawn(page, source, sides),
+            f"redrawn {how} with no reset",
+        )
+        drawn_as[how] = [_framed(page, view) for view in _compared_views(page)]
+        if how == "mirrored":
+            mirrored_head, mirrored = arrays(page, "analysis/pair", {"group": "tube-bias"})
+    (pair,) = drawn_as["mirrored"]
+    assert first
+    assert pair["triangles"] == len(mirrored["field.triangles"])
+    assert mirrored["field.points"][:, 0].min() < 0 < mirrored["field.points"][:, 0].max()
+    assert len(drawn_as["side_by_side"]) == 2
+    assert all(
+        each["linked"] and each["coloured"] == ["field"] for each in drawn_as["side_by_side"]
+    )
+    (difference,) = drawn_as["difference"]
+    assert {"field", "outline"} <= set(difference["shown"])
+    assert difference["coloured"] == ["field"]
+    assert len(mirrored_head["bars"]) == 1
+
+
+def _revolved(shown: Shown) -> tuple[str, str]:
+    # A run turned in 3D from its node's menu: its revolution's map group, selected, and its view.
+    page = shown.page
+    page.locator(f"[data-node-menu='{SHOWN}']").click()
+    page.get_by_role("menuitem", name="Turn it in 3D").click()
+    page.wait_for_function(
+        "() => (window.__nanopnp.state().selection ?? '').includes('-3d-')",
+        timeout=WRITTEN_WAIT_MS,
+    )
+    node: str = state(page)["selection"]
+    page.wait_for_selector(form("group", "[data-field='quantity']"), timeout=FORM_WAIT_MS)
+    page.wait_for_function(
+        "(node) => window.__nanopnp.state().groups.some((g) => g.views.some("
+        "(v) => v.startsWith('views:revolved') && decodeURIComponent(v).includes(node)))",
+        arg=node,
+        timeout=FORM_WAIT_MS,
+    )
+    (view,) = opened_views(page, "views:revolved")
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.frames ?? 0) > 0", arg=view, timeout=60_000
+    )
+    return node, view
+
+
+def _frames(page: Page, view: str, after: int) -> None:
+    page.wait_for_function(
+        "([id, n]) => (window.__nanopnp.probe(id)?.frames ?? 0) > n",
+        arg=[view, after],
+        timeout=WRITTEN_WAIT_MS,
+    )
+
+
+def test_ver112_j_a_revolution_draws_its_parts_turns_by_the_keys_and_is_built_once_through_a_move(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    # A second view in the area, so that the revolution can be split off from it and moved.
+    select(page, POTENTIAL, "group")
+    view_of(page, POTENTIAL, "views:map")
+    node, view = _revolved(shown)
+    group = node.rpartition("/")[2]
+    head, _ = arrays(page, "analysis/revolved", {"group": group})
+    before = probe(page, view)
+    holder = page.locator(f"[data-view-id='{view}'] .np-revolved")
+    holder.press("ArrowRight")
+    _frames(page, view, before["frames"])
+    turned = probe(page, view)
+    execute(page, "workspace:split-right")
+    split = len(state(page)["groups"])
+    execute(page, "workspace:move-to-next")
+    page.wait_for_function(
+        "(id) => window.__nanopnp.state().activeView === id", arg=view, timeout=FORM_WAIT_MS
+    )
+    moved = state(page)
+    assert [part["id"] for part in before["parts"]] == [part["id"] for part in head["parts"]]
+    assert not np.allclose(turned["camera"]["position"], before["camera"]["position"])
+    assert np.allclose(turned["camera"]["focal"], before["camera"]["focal"])
+    assert split == 2
+    assert moved["mounts"][view] == 1
+    assert moved["probes"][view]["contextLost"] == 0
+    assert shown.errors == []
+
+
+def _typed(page: Page, path: str, text: str) -> None:
+    box = page.locator(f"{field('group', path)} input")
+    box.fill(text)
+    box.press("Enter")
+
+
+def test_ver112_j_a_materials_opacity_is_the_forms_and_an_unmapped_one_grey_unless_coloured(
+    shown: Shown,
+) -> None:
+    # The sodium's concentration maps the fluid alone: the protein is drawn from its own elements.
+    page = shown.page
+    node, view = _revolved(shown)
+    status, _ = write(
+        page,
+        "set",
+        {
+            "root": str(shown.root),
+            "item": node,
+            "tool": "analysis:group",
+            "field": "quantity",
+            "value": "c_Na+_mol_m3",
+        },
+    )
+    assert status == 200
+    page.wait_for_selector(field("group", "materials.protein.colour"), timeout=FORM_WAIT_MS)
+
+    def part(name: str) -> dict[str, Any]:
+        found: dict[str, Any] = next(p for p in probe(page, view)["parts"] if p["id"] == name)
+        return found
+
+    until(lambda: part("protein")["mapped"] is False, "the protein unmapped")
+    grey = part("protein")["colours"]
+    _typed(page, "materials.electrolyte.opacity", "0.4")
+    until(lambda: part("electrolyte")["opacity"] == pytest.approx(0.4), "the opacity drawn")
+    _typed(page, "materials.protein.colour", "#ff0000")
+    until(lambda: part("protein")["colours"] == [1, 0, 0], "the colour drawn")
+    assert grey == pytest.approx([0xB4 / 255] * 3)
+    assert part("electrolyte")["mapped"] is True
+    assert part("membrane")["colours"] == pytest.approx([0xB4 / 255] * 3)
+
+
+# -- (k) ------------------------------------------------------------------------------------------
+
+
+def _bottom_tabs(page: Page) -> tuple[list[str], str]:
+    names = page.locator(BOTTOM_TABS).all_inner_texts()
+    chosen = page.locator(f"{BOTTOM_TABS}[aria-selected='true']").inner_text()
+    return [name.strip() for name in names], chosen.strip()
+
+
+def _tab(page: Page, name: str) -> None:
+    page.locator(BOTTOM_TABS, has_text=name).click()
+    page.wait_for_selector(
+        "[data-region='bottom'] .np-PanelView .np-ViewContent :is(table, p)",
+        timeout=FORM_WAIT_MS,
+    )
+
+
+def test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    execute(page, "app:show-queue")
+    _tab(page, "Cut values")
+    analysis = _bottom_tabs(page)
+    execute(page, "app:suite-study")
+    page.wait_for_function(
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4', timeout=FORM_WAIT_MS
+    )
+    study = _bottom_tabs(page)
+    execute(page, "app:suite-analysis")
+    page.wait_for_function(
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=FORM_WAIT_MS
+    )
+    again = _bottom_tabs(page)
+    assert analysis == (
+        ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
+        "Cut values",
+    )
+    assert study == (["Queue", "Log", "Problems", "Changed values"], "Queue")
+    assert again[1] == "Cut values"
+
+
+def _probes_read(page: Page) -> dict[str, Any]:
+    found: dict[str, Any] = read(page, "analysis/probes")
+    return found
+
+
+def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_the_librarys(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select(page, POTENTIAL, "group")
+    view = view_of(page, POTENTIAL, "views:map")
+    execute(page, "app:show-queue")
+    _tab(page, "Probes")
+    stands(page, MAP_BOX, view, WRITTEN_WAIT_MS)
+    page.locator(f"[data-view-id='{view}'] .np-map").focus()
+    page.keyboard.press("p")
+    page.keyboard.press("Shift+ArrowRight")
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.probes ?? []).length === 1",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    results = read_results(shown.root)
+    assert results is not None
+    (placed,) = results.probes
+    until(lambda: len(bottom_rows(page)) == 1, "the probe's row")
+    placed_row = bottom_rows(page)[0]
+    select(page, f"analysis/marks:probe/{placed.id}", "marks")
+    box = page.locator(f"{field('marks', 'z_nm')} input")
+    box.fill("-2")
+    box.press("Enter")
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.probes ?? [])[0]?.z_nm === -2",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    table = _probes_read(page)
+    until(lambda: bottom_rows(page) == [table["rows"][0]], "the moved probe's row")
+    fields = shown.fields()
+    held = probe_quantities(fields)
+    (values,) = table["values"]
+    located = fields.locate(np.array([placed.r_nm]), np.array([-2.0]))
+    assert values[1:3] == [placed.r_nm, -2.0]
+    assert placed_row != bottom_rows(page)[0]
+    for at, key in enumerate(held, start=3):
+        expected = float(located.read(key)[0]) * scenes.display_of(key)[1]
+        assert values[at] == pytest.approx(expected, rel=RELATIVE), key
+
+
+PROBE_ROW = "[data-region='bottom'] .np-PanelView tr[data-key='probe/p1']"
+
+
+def _probe_box(page: Page, path: str) -> Locator:
+    return page.locator(f"{PROBE_ROW} input[data-field='{path}']")
+
+
+def _probe_in_file(shown: Shown) -> tuple[float, float] | None:
+    results = read_results(shown.root)
+    return None if results is None else (results.probes[0].r_nm, results.probes[0].z_nm)
+
+
+def _probes_tab_with_one(shown: Shown) -> None:
+    page = shown.page
+    status, _ = write(page, "probe", {"root": str(shown.root), "r_nm": 0.5, "z_nm": 1.0})
+    assert status == 200
+    execute(page, "app:show-queue")
+    _tab(page, "Probes")
+    _probe_box(page, "r_nm").wait_for(timeout=FORM_WAIT_MS)
+
+
+def test_ver112_k_a_probes_r_and_z_typed_in_its_row_are_its_marks_and_its_forms(
+    shown: Shown,
+) -> None:
+    # A box that writes nothing, or writes its text to the other field, leaves the probe where the
+    # map and its form still show it.
+    page = shown.page
+    _probes_tab_with_one(shown)
+    r = _probe_box(page, "r_nm")
+    r.fill("0.25")
+    r.press("Enter")
+    until(lambda: _probe_in_file(shown) == (0.25, 1.0), "the r typed and entered")
+    z = _probe_box(page, "z_nm")
+    z.fill("-2")
+    z.press("Tab")
+    until(lambda: _probe_in_file(shown) == (0.25, -2.0), "the z typed and left")
+    marks = read(page, "analysis/marks", {"group": "potential"})
+    select(page, "analysis/marks:probe/p1", "marks")
+    texts = [
+        page.locator(f"{field('marks', path)} input").input_value() for path in ("r_nm", "z_nm")
+    ]
+    assert [(each["r_nm"], each["z_nm"]) for each in marks["probes"]] == [(0.25, -2.0)]
+    assert [float(text.replace("\N{MINUS SIGN}", "-")) for text in texts] == [0.25, -2.0]
+
+
+def test_ver112_k_a_probes_text_refused_is_said_by_its_box_and_escape_gives_back_the_read(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    _probes_tab_with_one(shown)
+    before = shown.file.read_bytes()
+    r = _probe_box(page, "r_nm")
+    read_text = r.input_value()
+    r.fill("abc")
+    r.press("Enter")
+    page.wait_for_selector(f"{PROBE_ROW} input[data-field='r_nm'][aria-invalid='true']")
+    described = page.evaluate(
+        """(selector) => (document.querySelector(selector).getAttribute('aria-describedby') ?? '')
+          .split(' ').map((id) => document.getElementById(id)?.textContent ?? '').join(' ')""",
+        f"{PROBE_ROW} input[data-field='r_nm']",
+    )
+    readout = page.locator("[data-region='bottom'] .np-PanelView .np-views-readout").inner_text()
+    r.press("Escape")
+    after = (r.input_value(), r.get_attribute("aria-invalid"))
+    assert "A probe's r is a finite number in nm, not abc." in described
+    assert "A probe's r is a finite number in nm, not abc." in readout
+    assert after == (read_text, None)
+    assert shown.file.read_bytes() == before
+
+
+def test_ver112_k_quantities_and_cut_values_show_the_shown_runs_numbers_as_the_library_reads_them(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    execute(page, "app:show-queue")
+    _tab(page, "Quantities")
+    quantities = read(page, "analysis/quantities")
+    until(lambda: bottom_rows(page) == quantities["rows"], "the quantities' rows")
+    _tab(page, "Cut values")
+    cuts = read(page, "analysis/cuts")
+    until(lambda: len(bottom_rows(page)) == len(cuts["rows"]), "the cut values' rows")
+    shown_cuts = bottom_rows(page)
+    run = shown.shown_run()
+    record = held_record(run)
+    assert record is not None
+    order = read_results(shown.root).quantities  # type: ignore[union-attr]
+    expected = [
+        [each["quantity"], each["value"], each["unit"]]
+        for key in order
+        if key in record.quantities
+        for each in qoi_rows({key: record.quantities[key]})
+    ]
+    fields = shown.fields(run)
+    held = probe_quantities(fields)
+    marks = read_results(shown.root).cuts  # type: ignore[union-attr]
+    assert quantities["rows"] == expected
+    assert shown_cuts == cuts["rows"]
+    for k, (cut, key) in enumerate((cut, key) for cut in marks for key in held):
+        low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
+        assert low is not None and high is not None
+        factor = scenes.display_of(key)[1]
+        assert cuts["values"][k][1:5] == pytest.approx(
+            [low[1] * factor, low[0], high[1] * factor, high[0]], rel=RELATIVE
+        )
+
+
+# -- (l) ------------------------------------------------------------------------------------------
+
+
+GRAPH_POINTS = """(id) => {
+  const panel = [...document.querySelectorAll('[data-view-id]')]
+    .find((node) => node.dataset.viewId === id);
+  const graph = panel?.querySelector('.js-plotly-plot');
+  const layout = graph?._fullLayout;
+  if (!layout || !graph.data) return undefined;
+  const box = graph.getBoundingClientRect();
+  return graph.data.map((trace) => trace.x.map((x, k) => {
+    const xa = layout[(trace.xaxis || 'x').replace('x', 'xaxis')];
+    const ya = layout[(trace.yaxis || 'y').replace('y', 'yaxis')];
+    return [box.left + xa._offset + xa.d2p(x), box.top + ya._offset + ya.d2p(trace.y[k])];
+  }));
+}"""
+"""Each trace's points of a plot view, in the page's pixels, as Plotly has laid them out."""
+
+
+def _graph_points(page: Page, view: str) -> list[list[tuple[float, float]]]:
+    found: list[list[tuple[float, float]]] = page.evaluate(GRAPH_POINTS, view)
+    return found
+
+
+def test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newest_sets_it_back(
+    shown: Shown,
+) -> None:
+    # The sweep's first point is the run at -50 mV, not the newest: only a click that reached the
+    # server shows it.
+    page = shown.page
+    select(page, POTENTIAL, "group")
+    potential = view_of(page, POTENTIAL, "views:map")
+    select(page, AGAINST_BIAS, "group")
+    plot = view_of(page, AGAINST_BIAS, "views:plot")
+    scene = read(page, "analysis/global", {"group": "current-bias"})
+    series = scene["series"]
+    picks = scene["picks"]
+    joined = next(k for k, each in enumerate(series) if each["id"] in picks)
+    run = picks[series[joined]["id"]][0]
+    newest = shown.written_run()
+    revision = state(page)["revs"][potential]
+    stands(page, GRAPH_POINTS, plot, WRITTEN_WAIT_MS)
+    x, y = _graph_points(page, plot)[joined][0]
+    page.mouse.click(x, y)
+    until(lambda: shown.written_run() == run, "the point's run shown")
+    drawn(page, potential, revision + 1)
+    suite = state(page)["suite"]
+    page.locator(row(SHOWN), has_text="\N{MINUS SIGN}50 mV").wait_for(timeout=WRITTEN_WAIT_MS)
+    page.locator(f"[data-node-menu='{SHOWN}']").click()
+    page.get_by_role("menuitem", name="Follow newest").click()
+    until(lambda: shown.written_run() is None, "the newest followed")
+    assert newest is None
+    assert run != shown.project().results.runs_of("shown")[0].relative_to(shown.root).as_posix()
+    assert suite == "analysis"
+
+
+def test_ver112_l_a_point_entered_says_the_run_it_shows_and_the_chart_says_enter_picks(
+    shown: Shown,
+) -> None:
+    # A pick that changes the shown run unsaid leaves a keyboard user unaware the click did
+    # anything; a chart whose description leaves out Enter hides that the keys pick at all.
+    page = shown.page
+    select(page, AGAINST_BIAS, "group")
+    plot = view_of(page, AGAINST_BIAS, "views:plot")
+    scene = read(page, "analysis/global", {"group": "current-bias"})
+    picks = scene["picks"]
+    joined = next(k for k, each in enumerate(scene["series"]) if each["id"] in picks)
+    run = picks[scene["series"][joined]["id"]][0]
+    chart = page.locator(f"[data-view-id='{plot}'] .np-views-chart")
+    chart.focus()
+    page.keyboard.press("ArrowRight")
+    for _ in range(joined):
+        page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")
+    until(lambda: shown.written_run() == run, "the entered point's run shown")
+    readout = f"[data-view-id='{plot}'] .np-views-readout"
+    page.wait_for_function(
+        "(selector) => document.querySelector(selector)?.textContent.startsWith('Shown run: ')",
+        arg=readout,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    said = page.locator(readout).inner_text()
+    described = page.evaluate(
+        """(id) => document.getElementById(id)?.textContent ?? ''""",
+        chart.get_attribute("aria-describedby") or "",
+    )
+    title = chart.get_attribute("title") or ""
+    assert said.startswith("Shown run: ") and "\N{MINUS SIGN}50 mV" in said
+    assert described == "Enter picks the point chosen, as a click does."
+    assert title.endswith("Enter picks the point chosen, as a click does.")
+
+
+def test_ver112_l_a_run_chosen_in_a_maps_strip_draws_that_run_and_the_form_names_it(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    select(page, POTENTIAL, "group")
+    view = view_of(page, POTENTIAL, "views:map")
+    chooser = page.locator(f"[data-view-id='{view}'] select[data-chooser='data']")
+    choices = chooser.evaluate("(e) => [...e.options].map((o) => o.value)")
+    chosen = next(value for value in choices if value.startswith("run/") and "-" in value[4:])
+    folder = shown.root / chosen.removeprefix("run/")
+    revision = state(page)["revs"][view]
+    chooser.select_option(chosen)
+    drawn(page, view, revision + 1)
+    results = read_results(shown.root)
+    assert results is not None
+    (group,) = [g for g in results.plot_groups if g.id == "potential"]
+    entry = next(node for node in results.data if node.id == group.data)
+    pane = read(page, "analysis/pane", {"item": POTENTIAL, "tool": "analysis:group"})
+    data = next(f for each in pane["sections"] for f in each["fields"] if f["id"] == "data")
+    label = next(c["label"] for c in data["choices"] if c["value"] == data["value"])
+    page.wait_for_function(
+        "([selector, label]) => document.querySelector(selector)?.textContent === `${label}\u25be`",
+        arg=[f"{field('group', 'data')} button.np-SelectButton", label],
+        timeout=FORM_WAIT_MS,
+    )
+    strip = chooser.evaluate("(e) => e.options[e.selectedIndex].textContent")
+    _, served_arrays = arrays(page, "analysis/map", {"group": "potential"})
+    coloured = measure(page, view, "values")["field"]["values"]
+    factor = scenes.display_of("potential")[1]
+    expected = (
+        np.asarray(field_values(shown.fields(folder), "potential")[2], dtype=np.float64) * factor
+    )
+    assert isinstance(entry, RunNode) and entry.run == chosen.removeprefix("run/")
+    assert data["value"] == group.data
+    assert strip == label
+    assert np.array_equal(np.asarray(coloured, dtype=np.float32), served_arrays["field.values"])
+    assert np.array_equal(
+        served_arrays["field.values"], expected.astype(np.float32), equal_nan=True
+    )
+
+
+# -- (m) ------------------------------------------------------------------------------------------
+
+
+def test_ver112_m_the_runs_node_carries_its_deviations_and_its_form_heads_with_one_line_of_them(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    listed = AnalysisModel(shown.project()).deviations(shown.shown_run())
+    count = len(listed)
+    mark = page.locator(f"{row(SHOWN)} [data-mark='warning']")
+    word = mark.get_attribute("title")
+    marked = mark.inner_text()
+    select(page, SHOWN, "data")
+    note = page.locator(form("data", "[data-note]")).first
+    head = note.get_attribute("data-note")
+    title = note.locator(".np-FormNoteTitle").inner_text()
+    folded = note.locator("li").count()
+    note.get_by_role("button", name=f"Show the {count}").click()
+    page.wait_for_selector(form("data", "[data-note='deviations'] li"), timeout=WRITTEN_WAIT_MS)
+    items = page.locator(form("data", "[data-note='deviations'] li")).all_inner_texts()
+    page.locator(form("data", "[data-note='deviations']")).get_by_role(
+        "button", name="Hide them"
+    ).click()
+    page.wait_for_selector(
+        form("data", "[data-note='deviations'] li"), state="detached", timeout=WRITTEN_WAIT_MS
+    )
+    assert count > 1
+    assert word == f"{count} deviations from the validated model"
+    assert str(count) in marked
+    assert head == "deviations"
+    assert title.endswith(f"{count} settings away from the validated model")
+    assert folded == 0
+    assert len(items) == count

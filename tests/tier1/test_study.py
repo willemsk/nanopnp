@@ -18,8 +18,9 @@ from nanopnp.pipeline.run import keyed_walk
 from nanopnp.sweep.document import loads_sweep
 from nanopnp.sweep.forecast import forecast
 from nanopnp.sweep.plan import build_plan
+from tests import REPOSITORY
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 QUICKSTART = EXAMPLES / "01-quickstart" / "quickstart.case.yaml"
 
 

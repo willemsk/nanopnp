@@ -11,7 +11,6 @@ from typing import Any, cast
 
 import pytest
 import yaml
-from gui_server import run_apart
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
@@ -31,6 +30,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened, pump
+from tests.gui.gui_server import run_apart
 
 
 def _idle() -> None:

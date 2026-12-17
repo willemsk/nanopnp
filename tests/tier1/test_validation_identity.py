@@ -28,10 +28,11 @@ from nanopnp.validation.comsol import (
     case_identity,
     charge_grid_key,
 )
+from tests import REPOSITORY
 
 pytest.importorskip("MDAnalysis", reason="stage 1's key needs the structure extra")
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY
 DEPOSITED_2WCD = ROOT / "tests" / "data" / "structures" / "2wcd.pdb.gz"
 EXAMPLE_06 = ROOT / "examples" / "06-pdb-to-mesh" / "2wcd.case.yaml"
 

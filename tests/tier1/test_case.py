@@ -17,8 +17,9 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.case import SCHEMA
 from nanopnp.io.case_paths import UnknownCasePathError, input_paths, rebase_inputs
 from nanopnp.io.store import Store
+from tests import REPOSITORY
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = REPOSITORY
 CASE = ROOT / "examples" / "02-charged-pore" / "epnpns.case.yaml"
 QUICKSTART = ROOT / "examples" / "01-quickstart" / "quickstart.case.yaml"
 CHARGED = ROOT / "examples" / "07-pdb-to-charged-run" / "2wcd.case.yaml"

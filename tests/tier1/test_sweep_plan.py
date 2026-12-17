@@ -23,6 +23,7 @@ from nanopnp.sweep.plan import (
     write_plan,
 )
 from nanopnp.sweep.run import MemberResult
+from tests import REPOSITORY
 
 REFERENCE_SWEEP = Path("docs/sweeps/phase1-reference.sweep.yaml")
 
@@ -649,7 +650,7 @@ def test_ver36_the_reference_sweep_resolves_a_sample_of_its_members(
 def test_fr39_a_plan_moved_to_another_directory_resolves_its_members_there(
     tmp_path: Path,
 ) -> None:
-    shipped = Path(__file__).resolve().parents[2] / "data" / "corrections" / "willems2020_nacl.yaml"
+    shipped = REPOSITORY / "data" / "corrections" / "willems2020_nacl.yaml"
     text = BASE.format(mesh=tmp_path / "pore.vol", outputs="[current]").replace(
         "parameters: willems2020_nacl", "parameters: params.yaml"
     )

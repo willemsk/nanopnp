@@ -11,12 +11,11 @@ import pytest
 from nanopnp.core.hashing import decode_floats
 from nanopnp.post.qoi import ROUTE_AGREEMENT_TOLERANCE
 from nanopnp.validation.examples import copy_example, run_tagged
+from tests import REPOSITORY
 
 logger = logging.getLogger(__name__)
 
 pytestmark = pytest.mark.slow
-
-REPOSITORY = Path(__file__).resolve().parents[2]
 
 
 def test_ver46_the_frozen_case_solves_on_the_reference_mesh(tmp_path: Path) -> None:

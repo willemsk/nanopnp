@@ -11,7 +11,7 @@ generated:
 verified:
 - by: process:tests/tier1/test_gui_selftest.py::test_rsk13_the_selftest_names_the_payloads_it_must_carry
   at: '2026-11-21T00:00:00Z'
-- by: process:tests/tier1/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing
+- by: process:tests/gui/frame/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing
   at: '2026-12-16T00:00:00Z'
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
@@ -374,7 +374,7 @@ Mol* is served as its unmodified standalone bundle, `molstar.js` and `molstar.cs
 (`web/vendor/molstar/NOTICE.md`, copied into the built front end); the server's contract is ADR-004's NOTE (the desktop wrapper), kept by
 `tests/tier1/test_gui_server.py::test_ver78_the_server_keeps_its_contract`.
 
-### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/tier1/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}
+### A shortcut is matched in the page, because only the page can stop the browser's own **[tested: tests/gui/frame/test_gui_frame.py::test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing]** {#a-shortcut-is-matched-in-the-page-because-only-the-page-can-stop-the-browsers-own}
 
 A server that hears a key press has heard it after the browser acted on it. The workbench's
 `web/src/platform/commands.ts:listen` therefore takes `keydown` in the capture phase, where Lumino's tab bar

@@ -5,12 +5,12 @@ from __future__ import annotations
 import ngsolve as ngs
 import numpy as np
 import pytest
-from test_kernel import _coupled_state
 
 from nanopnp.core.threads import PINNING_VARIABLES
 from nanopnp.mesh.primitives import CylinderGeometry
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.solve.stage import _task_manager
+from tests.tier1.test_kernel import _coupled_state
 
 
 def _assembled(form: ngs.BilinearForm, state: ngs.GridFunction) -> tuple[np.ndarray, np.ndarray]:

@@ -51,13 +51,13 @@ keeps. The example's `npm ci` installed 17 packages, its `index.js` was 1.36 kB 
   `"types": ["vite/client"]`, which declares the module **[verified][^wp803]**.
 - `@lumino/widgets` 2.11.0's `DockLayout` gives each widget the role `tabpanel` and `aria-labelledby` its tab,
   whose text is the widget's `title.label`, and sets no description. The host adds `aria-describedby` a hidden
-  element that holds the view kind's `keys` [tested: tests/tier1/test_gui_plugins.py::test_ver101_b_the_examples_panel_is_named_by_its_title_and_described_by_its_keys].
+  element that holds the view kind's `keys` [tested: tests/gui/frame/test_gui_plugins.py::test_ver101_b_the_examples_panel_is_named_by_its_title_and_described_by_its_keys].
 - A plugin's module is imported by its address at run time (`import(/* @vite-ignore */ url)`), so the host's
-  build is the same whatever plugins are installed [tested: tests/tier1/test_gui_plugins.py::test_ver101_c_the_built_front_end_is_the_same_with_plugins_installed].
+  build is the same whatever plugins are installed [tested: tests/gui/frame/test_gui_plugins.py::test_ver101_c_the_built_front_end_is_the_same_with_plugins_installed].
 - An unpacked wheel on `PYTHONPATH` is a distribution `importlib.metadata` finds, as a hand-written
   `.dist-info` is ([An installed extension found by its entry point](an-installed-extension-found-by-entry-point.md)):
   the example's wheel, unpacked with `zipfile`, loads in the workbench with nothing installed
-  [tested: tests/tier1/test_gui_plugins.py::test_ver101_a_the_example_loads_its_view_shows_its_read_and_its_command_is_listed].
+  [tested: tests/gui/frame/test_gui_plugins.py::test_ver101_a_the_example_loads_its_view_shows_its_read_and_its_command_is_listed].
 
 ### Running the browser tests here
 

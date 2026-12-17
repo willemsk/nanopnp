@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 from nanopnp.validation.examples import EXPECTED_EXIT, untagged_commands
+from tests import REPOSITORY
 
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
+EXAMPLES = REPOSITORY / "examples"
 
 
 @pytest.mark.parametrize(

@@ -37,13 +37,14 @@ from nanopnp.structure.read import (
     select,
     select_frames,
 )
+from tests import REPOSITORY, TESTS
 
 if TYPE_CHECKING:
     from conftest import Prepared2WCD
 
 logger = logging.getLogger(__name__)
 
-STRUCTURES = Path(__file__).parents[1] / "data" / "structures"
+STRUCTURES = TESTS / "data" / "structures"
 PDB = STRUCTURES / "2wcd.pdb.gz"
 CIF = STRUCTURES / "2wcd.cif.gz"
 DODECAMER = "A,B,C,D,E,F,G,H,I,J,K,L"
@@ -438,7 +439,7 @@ def test_ver48_walk_rules(prepared: Path, tmp_path: Path) -> None:
     assert "structure" in ran.manifest.geometry_and_mesh
     assert set(ran.manifest.inputs["files"]) >= {"structure"}  # type: ignore[arg-type]
 
-    plain = Path(__file__).parents[2] / "examples" / "01-quickstart" / "quickstart.case.yaml"
+    plain = REPOSITORY / "examples" / "01-quickstart" / "quickstart.case.yaml"
     with pytest.raises(UnknownStageError, match=r"has no structure: section"):
         Session(store, write=False).run(Case.load(plain), upto="structure")
 

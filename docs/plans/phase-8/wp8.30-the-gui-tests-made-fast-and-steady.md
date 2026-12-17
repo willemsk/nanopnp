@@ -580,6 +580,20 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > own headless shell (build 1255) is absent on this host, so `NANOPNP_CHROMIUM` named build 1243's.
 - [x] 16. Compaction checkpoint. **Executor:** main
 - [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
+
+  > **Outcome — the browser suite stands in `tests/gui/`, its 282 tests passing, and the collection is unchanged.**
+  > The collection lists 2,929 ids before and after, equal under the move's map, `test_ver102_g_…` now in Tier 1's
+  > `test_gui_server.py`. `-m gui` selects 282, `-m tier1` 2,274 (2,556 less the 282), `-m ci` 18, Tier 2's alone, and the push
+  > gate's selection 2,495, as before. A planted Tier 1 test taking `page` stops the collection with a
+  > `UsageError` naming it. Under `NANOPNP_REQUIRE_BROWSER=1`, `-n 4 --dist load`: the states, plugins, undo and robust
+  > files with five Tier 1 server and guard files, 95 tests in 61.28 s, one failing; frame, layout and Physics 70 passed in 64.30 s;
+  > Continuum, Meso and Molecular 42 in 117.76 s; Study and Analysis 36 in 85.14 s; the views 75 in 110.38 s. The failure,
+  > `test_ver101_k_…`, read the job's count, its total and its text in three reads while the job still counted;
+  > it now reads them in one evaluation, its assertions unchanged, and the plugins file then passed twice. `ruff check --fix` run
+  > while TID251's ignore still named `tests/tier1/` took `gui_server.until`'s `noqa: TID251` for unused (RUF100)
+  > and dropped it; the line is restored, and item 18 moves the ignore before it runs the fix. Live records rewritten:
+  > 25 lines in eight files, none after a `<sha>:`; `wp.md` and `failures.md` also name the new legs. The 24
+  > `<sha>:tests/…` paths are untouched.
 - [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
 - [ ] 19. Compaction checkpoint. **Executor:** main
 - [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main

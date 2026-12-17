@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from test_models import split_case
 
 from nanopnp.api.case import Case
 from nanopnp.api.results import RunData
@@ -26,6 +25,7 @@ from nanopnp.post import outputs
 from nanopnp.post.definitions import DefinitionError, Definitions, for_fields
 from nanopnp.post.export import field_keys
 from nanopnp.post.fields import Located, SolutionFields
+from tests.tier1.test_models import split_case
 
 NAMES = "  names: {phi: V, u: w, c_Na: sodium, j_Cl: J}\n"
 
