@@ -44,7 +44,7 @@ check is owed after the merge.
 - **WP8.30, building:** [the GUI tests made fast and steady](wp8.30-the-gui-tests-made-fast-and-steady.md), with
   [RUL-8.30-1 to RUL-8.30-8](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md); items 1 to
   12 built; amended in flight to fold in [the tests' reorganisation](../sessions/test-reorganisation.md), its plan over
-  its limits, 23 items, serial. Windows and macOS move to the nightly run by a chore (RUL-8.30-7).
-- **Next:** the fresh-context review of WP8.30's amended plan (`/np-plan wp 8.30 review`, run by `/np-carry`), then
-  item 13 onwards; the chore of RUL-8.30-7.
+  its limits, 23 items, serial; [the amendment's review](../../code_reviews/wp8.30-2.md), five findings fixed. Windows
+  and macOS move to the nightly run by a chore (RUL-8.30-7).
+- **Next:** `/np-implement wp 8.30` at item 13 (`/np-carry`); the chore of RUL-8.30-7.
 - **Waiting on the author:** approval of the amended plan.

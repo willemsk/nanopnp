@@ -5,7 +5,9 @@ on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's hel
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
 draft's helper resumed with the author's three answers (RUL-8.30-3 to RUL-8.30-8), from
-[the reorganisation's note](../sessions/test-reorganisation.md). Its caps are waived for this plan alone (RUL-8.30-3).
+[the reorganisation's note](../sessions/test-reorganisation.md). The amendment's
+[review](../../code_reviews/wp8.30-2.md) was fixed by Fable 5.2 at high, the author's choice. Its caps are waived for
+this plan alone (RUL-8.30-3).
 Inherits the Phase 8 plan's entry and criterion 21, [RUL-P8.5-1 to RUL-P8.5-4](../../../specification/history/phase-8.5-the-gui-tests-made-fast-and-steady.md)
 (its open decision 13 is this plan's), [RUL-8.30-1 to RUL-8.30-8](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md),
 chore PR #893's research, and [WP8.23](wp8.23-the-plugin-interface-opened.md)'s merged tests.
@@ -24,12 +26,12 @@ screenshot with its check. Nothing on screen changes.
 
 **Cost.** About 2 to 3 more sessions and 8 to 12 agent hours on top of the 2 sessions spent, and one more touch, the
 package's merge. About 4 hours of checks waited out: three reruns now, one run on the platforms, five in a row at the
-end. One new dependency, for the tests alone.
+end, again after any code fix. One new dependency, for tests alone.
 
 **What could go wrong.** A move could drop or skip a test unseen; the full list of tests is compared before and after
 each move. Tests sharing a workbench could see each other's leftovers, which shows as a failed run among the final
-five. The first run of the built part was slower than before, apparently on a slow machine; three reruns will tell.
-If no macOS machine is free, the macOS check is owed after the merge.
+five. The built part's first run was slower than before, apparently on a slow machine; three reruns will tell.
+If no macOS machine is free, that check is owed after the merge.
 
 **Your call.** Do you approve the amended plan? *Recommendation:* approve it after its fresh review; your three
 answers are in it.
@@ -41,16 +43,16 @@ ruff's configuration, `.claude/rules/tests.md`, the page's test hook (RUL-8.30-1
 `src/nanopnp/gui/web/background.py:process_alive`; from item 15, every Python file under `tests/`, `pyproject.toml`,
 `uv.lock`, `.gitignore`, `ci.yml`, the live records that name a test (D14) and the clauses below. It follows WP8.23's
 merge (RUL-P8.5-1). Pointers: CON-13; VER-78 and VER-101 to VER-113, whose tests are converted and moved with their
-assertions unchanged; VER-79; §7.1; §7.6; §8.4.4; criterion 21. No screen changes, so no digest. Items 1 to 14 change
-no clause: the hook is not specified, and the test servers keep VER-78's `--state` and temporary configuration
-folder. Item 17 amends §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4 (RUL-8.30-4); item 18 amends
+assertions unchanged; VER-62, whose check reads Tier 2's files; VER-79; §7.1; §7.6; §8.4.4; criterion 21. No screen
+changes, so no digest. Items 1 to 14 change no clause: the hook is not specified, and the test servers keep VER-78's
+`--state` and temporary configuration folder. Item 17 amends §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4 (RUL-8.30-4); item 18 amends
 VER-79 (RUL-8.30-5).
 
 ### Decisions
 
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. Measures and the steady runs | Before: three runs of the PR's first head, which adds only `--durations=30`; after: the first three of five steady runs of the final head, a push and four whole reruns, each test leg's seconds, the slowest leg set against the before; between, item 14's three reruns give the converted suite's `tests (tier1)` before the move. A failed run is a flake fixed in the package and the count restarts; a cause outside `tests/` needing more than a small fix goes to the author | Criterion 21 (RUL-P8.5-3; RUL-8.30-3); the reading decided by the plan |
+| D1. Measures and the steady runs | Before: three runs of the PR's first head, which adds only `--durations=30`; after: the first three of five steady runs of one head, the package's last that changes more than prose, a push and four whole reruns, each test leg's seconds, the slowest leg set against the before; between, item 14's three reruns give the converted suite's `tests (tier1)` before the move. A failed run is a flake fixed in the package and the count restarts; a cause outside `tests/` needing more than a small fix goes to the author | Criterion 21 (RUL-P8.5-3; RUL-8.30-3); the reading decided by the plan |
 | D2. One Chromium and one server per state per worker | Session `browser` and `servers` fixtures in `tests/tier1/conftest.py`; a server per state and fixture plugin. At its entry a test stops the queue, resets the files, reopens the project, and resets the user settings and suite values it reads; it asserts only on what it adds to a log that only grows. One that changes the items or store, or reads the boot's refusal, keeps a private server; a file walking the history or leaving delayed calls keeps its own | RUL-P8.5-2; a switch of project drops the booted refusal and walk, so the reset (open decision 13) is decided by the plan |
 | D3. Fixture projects under a lock | `solved` and the pore built once per run for every worker under `FileLock`, keyed by name and build arguments, nothing kept between runs; each server serves a copy | RUL-P8.5-2; a cache between runs would key its builder's code, so the key and lock (open decision 13) are decided by the plan |
 | D4. Waits on conditions | `gui_server.until` keeps the one `time.sleep` (`noqa: TID251`); page conditions by `expect(...)` or `wait_for_function`; "nothing more happens" waits for the action's end, then the hook's `pending` at nought; the idle test on `context.clock` | RUL-P8.5-2, RUL-P8.5-4; the `noqa`'s helper decided by the plan; the count ruled by the author (RUL-8.30-1) |
@@ -58,12 +60,12 @@ VER-79 (RUL-8.30-5).
 | D6. CI | `--durations=30` on every CI pytest call; `--dist worksteal` on the PR's Tier 1 shard alone; `test_gui_frame.py` split into four; the browser download cached, kept only if its step's median falls 5 s or more | RUL-P8.5-2; Tier 2's module fixtures would be set up again in each worker that steals, so worksteal's reach is decided by the plan; the cache ruled by the author (RUL-8.30-2) |
 | D7. A macOS zombie read as ended | Without `/proc`, `process_alive` reads `ps -o stat=`; a leading `Z` has ended. A test of an ended, unreaped child; a dispatched run before the merge (item 13), macOS retried at item 20 and owed if no runner takes it | RUL-P8.5-2; with no structure to misread where no PR leg checks, `ps` over libproc is decided by the plan; the retry ruled by the author (RUL-8.30-8) |
 | D8. Lanes | Serial: about 465 min; lanes A (items 7, 9) and B (items 8, 10) about 370 min; 95 min saved is under a quarter of serial; items 15 to 18 run in sequence, each writing `pyproject.toml`, `ci.yml` and the browser fixtures' `conftest.py`, so *Can it be split* fails for them | *Does it pay* fails; ruled by the author (RUL-p722-1) and decided by the plan |
-| D9. The reorganisation in this package | WP8.30 takes it as items 15 to 20, after item 14 and before the records, in this pull request; its plan holds about 7,000 words against 3,850, the caps waived for this plan alone | Ruled by the author (RUL-8.30-3) |
-| D10. The order of proof | Item 13 counts the ubuntu and Windows legs of run 50124274109. Item 14 reads three whole reruns of run 50124241966 on `9f827df`, which hit the cache: the cache's verdict, and the converted suite's `tests (tier1)` median. Items 15 to 18 build D12, D11, D13 and D14; item 20 dispatches a run of the moved tree and retries macOS; item 23's five steady runs prove the final head, each test leg's median recorded and the slowest set against 931 s | Criterion 21's five runs prove the head that merges, and the cache's steps settle before it, decided by the plan; the macOS retry ruled by the author (RUL-8.30-8) |
+| D9. The reorganisation in this package | WP8.30 takes it as items 15 to 20, after item 14 and before the records, in this pull request; its plan holds about 7,900 words against 3,850, the caps waived for this plan alone | Ruled by the author (RUL-8.30-3) |
+| D10. The order of proof | Item 13 counts the ubuntu and Windows legs of run 50124274109. Item 14 reads three whole reruns of run 50124241966 on `9f827df`, which hit the cache: the cache's verdict, and the converted suite's `tests (tier1)` median. Items 15 to 18 build D12, D11, D13 and D14; item 20 dispatches a run of the moved tree, with `full` if a plain dispatch no longer reaches Windows and macOS, and retries macOS; item 23's five steady runs prove one head that holds the layout that merges, the package's last that changes more than prose, each test leg's median recorded and the slowest set against 931 s. Prose committed afterwards and the rebase merge leave the five standing; a later change beyond prose restarts them | Criterion 21's five runs prove the layout that merges (RUL-8.30-3), on the last head whose tests could differ, since the Outcome's commit, a review's fixes and the rebase merge each make a later head; the cache's steps settle before it; both decided by the plan. The macOS retry ruled by the author (RUL-8.30-8) |
 | D11. The browser suite | `tests/gui/` (`frame/`, `states/`, `suites/`, `views/`), outside the tiers, marked `gui` by its `conftest.py`: the 17 files with a `browser` test, the nine browser helpers and `gui_server.py`; `test_gui_frame.py`'s server test goes to Tier 1's `test_gui_server.py`. `addopts` selects `tier1 or tier2 or gui`; the push gate's selection stands and runs none; `ci` marks Tier 2's heavy tests alone; Tier 1's `conftest.py` refuses a test of its tier taking `browser`. CI's legs `tests (gui-suites)` (suites, states) and `tests (gui-frame)` (frame, views) spread by worksteal; Tier 1 by loadfile, without Playwright | Ruled by the author (RUL-8.30-4), amending §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; the legs and their spread decided by the plan |
 | D12. pytest-playwright | 0.10.0 in `dev`. Session overrides of `browser_type_launch_args` (`BROWSER_ARGS`, `NANOPNP_CHROMIUM`), `browser` (VER-78's skip or fail, `expect`'s 30 s) and `browser_context_args` (1440 × 900); pages come from `page`, `context` and `new_context`, but in three module fixtures; `_launch` goes. The browser legs pass `--tracing retain-on-failure --screenshot only-on-failure` and upload `test-results/` on a failure, kept 7 days. Built first, the files where they are; a misfit goes to the author | Ruled by the author (RUL-8.30-6); the overrides and the vetting decided by the plan |
 | D13. Folders and imports | Tier 1's and Tier 2's files move, names unchanged, into folders named after §5.1's subpackages by the rule of item 18, with `architecture/` for the guards and `examples/` for Tier 2's examples. `__init__.py` in `tests/` and each folder beneath; imports absolute from `tests.`; `tests/__init__.py`'s `REPOSITORY` and `TESTS` replace each `Path(__file__)…parents[k]`; no `.git-blame-ignore-revs` | The folders ruled by the author (RUL-8.30-5); the rule, and packages over `importlib` mode, which bars the 16 imports between test modules, decided by the plan |
-| D14. Records and guards | Each move's commit rewrites the live records naming a moved file, and `tests/data/ledger.json`'s test names; dated records stay as written. VER-79 gains (d): a knowledge `[tested: …]` tag or a specification path naming a missing test file, test or class fails, and so do two test modules of one name. TID251 holds in `tests/{gui,tier1/gui}/**/*.py`, and `test_fixed_waits.py` reads both folders at any depth | VER-79 ruled by the author (RUL-8.30-5); RUL-P8.5-4 follows its files; the rest decided by the plan |
+| D14. Records and guards | Each move's commit rewrites the live records naming a moved file, and `tests/data/ledger.json`'s test names; dated records stay as written, and so does a live record's pointer to a file at a commit (`<sha>:tests/…`). VER-79 gains (d): a knowledge `[tested: …]` tag that names a test, by its path or by its bare name, or a specification path, naming a missing test file, test or class fails, and so do two test modules of one name. TID251 holds in `tests/{gui,tier1/gui}/**/*.py`, and `test_fixed_waits.py` reads both folders at any depth | VER-79 ruled by the author (RUL-8.30-5); RUL-P8.5-4 follows its files; the rest decided by the plan |
 
 ### Grounding
 
@@ -189,6 +191,14 @@ VER-79 (RUL-8.30-5).
   runner.
 - `ci.yml:concurrency` puts a pull request's runs in one group with `cancel-in-progress`, so a push cancels a rerun of
   an older run still going.
+- `changes` reads a pull request's `code` over its whole diff (`PR_BASE...PR_HEAD`), so each push to this one runs
+  its test legs, a commit of prose alone too. Item 23's Outcome is a commit after its five runs, `/np-ship`'s review
+  and fixes follow it, and GitHub's rebase merge rewrites each SHA: no five runs can be of the head that merges.
+  `.github/scripts/prose-only.sh` passes Markdown outside `src/`, `data/` and `examples/`, and `.claude/`.
+- `changes` gives a dispatch without `full` the mode `main`, the mode of a push to `main`, which RUL-8.30-7's chore
+  narrows to ubuntu; the branch is rebased onto `main` where it is behind. With `-f full=true`, `full-matrix` runs
+  `full tier 1-2 (<os>, py<version>)` on the three platforms and Python 3.12 to 3.14 with `--nightly` and the `slow`
+  tests, bound 240 min. `np-ship/phase.md`'s step 3 dispatches with no inputs and reads the `platforms` legs.
 - AZ8: a package's `/np-ship` reads no platform leg and dispatches no run. The Phase 8 plan's criterion 13 asks the
   three platforms on the close's own run (AY4), its pull request a draft until then (RUL-P7.1-5).
 
@@ -236,6 +246,10 @@ VER-79 (RUL-8.30-5).
   the repository's, and two `test_same.py` collect as `tests.gui.test_same` and `tests.tier1.mesh.test_same`.
 - 54 test and helper files reach the repository by `Path(__file__)…parents[2]`, or `tests/` by `parents[1]`, 61 times; a folder
   deeper they point into `tests/`, and `test_mesh_sizing.py:SHIPPED_CASES` would glob nothing.
+- `tests/tier1/test_number_stability_file.py:_asserted_walks` lists `(TESTS / "tier2").glob("test_*.py")`, without
+  recursion. With Tier 2's files in folders it reads none of the eight that call `number_stability`, and
+  `test_ver62_every_golden_walk_is_asserted_by_exactly_one_test` fails on the golden's walks against an empty set.
+  No other test or script lists test files without recursion but `test_fixed_waits.py` (D14).
 - `git blame` follows a whole-file rename (git 2.43, checked): an unchanged line keeps its commit. GitHub's rebase
   merge rewrites SHAs, so an ignore list written in the pull request names no commit of `main`.
 - Item 18's rule, run at `fdaab08` over the files that stay in the tiers, places Tier 1's 152 test files in 20
@@ -254,9 +268,18 @@ VER-79 (RUL-8.30-5).
   `docs/validation/`, `CONTRIBUTING.md`, `pyproject.toml`, `.gitattributes` and `.github/`. Dated: `docs/code_reviews/`,
   `docs/plans/`, `specification/history/`, `docs/project/review/` (44 items, all `fixed`), `docs/design/audit/`,
   `CHANGELOG.md`, `knowledge/log.md`.
-- 67 knowledge notes hold 524 `[tested: tests/tier…]` references, each to an existing file and each `::` name to an
-  existing test or class; the specification names 73 test files, all existing. Five live records name a missing file,
-  each a history (`git show 3782c43:…`, "since withdrawn") or the template's `test_x.py`.
+- The knowledge base outside its log holds 584 `[tested: …]` tags. 524, in 67 notes, name a path under `tests/`, 12
+  of them inside backticks and four in Tier 3: each an existing file and, in 522, a `::` name that is a test or class
+  of it. 60 name no path: 54 a bare `test_…` name, 53 defined once under `tests/` and one by no file
+  (`test_continuum_side_each_region_…` in `knowledge/07-software-stack/the-continuum-suite-in-the-rebuilt-workbench.md`,
+  never a test's name in the history of `tests/`); one a bare file name, `test_region_faces.py`, which stands; four
+  the template's `<test>`; one `the same test`. The specification names 73 test files, all existing. Five live records
+  name a missing file, each a history (`git show 3782c43:…`, "since withdrawn") or the template's `test_x.py`.
+- Six test-evidence notes, in `knowledge/04-clya-geometry-and-charge/` to `knowledge/07-software-stack/`, cite a test
+  file of Tier 1 or Tier 2 as it stood at `3782c43`: 19 paths follow `3782c43:`, nine in front matter (`resource:
+  git:3782c43:tests/tier2/…`) and ten in footnotes (`git show 3782c43:tests/tier2/…`), 18 of them to files that still
+  stand and so would move; nine `title:` lines of those sources name the same files. Five more paths follow
+  `3782c43:` to `tests/conftest.py` and Tier 3, which stay; the live records pin a test path at no other commit.
 - `tests/data/ledger.json` names 81 tests by path (`tests/conftest.py:LEDGER_FILE`; `docs/scripts/generate.py`).
 - Ruff 0.17.6, probed: `"tests/*"`'s ignores reach nested files, and `"!tests/tier1/{test_gui_*,gui_*}.py"` lifts
   TID251 from a moved file, so its `time.sleep` would pass; `"!tests/{gui,tier1/gui}/**/*.py"` bans it in both
@@ -275,7 +298,10 @@ attempt with `gh run view <id> --attempt <k> --log | grep '### tests ('` and the
 `--json jobs`. Item 2 records the three seconds, their median, the Playwright step's median and attempt 1's 30
 slowest tests; item 14 the same of `tests (tier1)` over three reruns of run 50124241966; item 23 each test leg's over
 five passing attempts of one head, the after medians of attempts 1 to 3, and the slowest leg's against 931 s. A
-failure is fixed and landed, and item 23 restarts at attempt 1.
+failure is fixed and landed, and item 23 restarts at attempt 1. Its head is the package's last that changes a file
+`.github/scripts/prose-only.sh` does not pass. The Outcome's commit, later prose and the rebase merge leave the five
+standing, each later push's own run passing; a later change beyond prose, a review's fix at `/np-ship` among them,
+restarts the five at its head, and the Outcome takes the new medians.
 
 **Item 4, the hook.** `server.ts`: a counter raised on entry and lowered in a `finally` of `listing`, `read`,
 `arrays` and `send`, and in `upload`'s promise's `.finally(...)`, read by `server.pending()`. `main.tsx`: `saveArmed`, true while `save`'s timer waits; `nanopnp.state()` gains
@@ -413,16 +439,28 @@ two lists are equal. A planted `assert False` in one browser test, run alone wit
   `api`, `core` and `io` only when nothing else is named, ties by §5.1's order. `ver58_sphere.py` goes to `charge/`;
   conftests and `data/` stay.
 - `git mv` each; an `__init__.py` per folder; the `tests.<tier>.` imports of moved modules rewritten; TID251's ignore
-  `"!tests/{gui,tier1/gui}/**/*.py"`; `test_fixed_waits.py` reads `tests/gui/**/*.py` and `tests/tier1/gui/**/*.py`.
+  `"!tests/{gui,tier1/gui}/**/*.py"`; `test_fixed_waits.py` reads `tests/gui/**/*.py` and `tests/tier1/gui/**/*.py`;
+  `test_number_stability_file.py:_asserted_walks` reads `(TESTS / "tier2").rglob("test_*.py")`.
 - A scratch script maps every moved path in D14's live records and the `test` fields of `tests/data/ledger.json`;
-  dated records are not touched.
-- VER-79 gains (d), each `[tested: …]` of `knowledge/**/*.md` but `log.md` and `log.d/` naming an existing file and a
-  `def` or `class` after `::`, each `tests/…py` of the specification outside `history/` existing, and no two
-  `test_*.py` under `tests/` of one name: three `records` tests in `test_written_architecture.py`.
+  dated records are not touched. Nor is a path that follows `<sha>:`, or the `title:` of a source whose `resource:`
+  holds one (D14): the file moved after that commit, where `git show` finds it at the old path alone. The live
+  records hold the same 24 `<sha>:tests/…` paths before and after, in items 17 and 18.
+- VER-79 gains (d), three `records` tests in `test_written_architecture.py`. The first reads each `[tested: …]` of
+  `knowledge/**/*.md` but `log.md` and `log.d/`, backticks aside: a text that starts with `tests/` names an existing
+  file and, after `::`, a `def` or `class` of it; a bare `test_…` name is a `def` of a file under `tests/`, and a bare
+  `test_….py` a file there; a tag holding no `test_` name (the template's `<test>`, `the same test`) is not read. The
+  second holds each `tests/…py` of the specification outside `history/` to an existing file; the third, no two
+  `test_*.py` under `tests/` of one name.
+- The one bare name no file defines (D14) is put right in this commit, as *Durable learnings* says: its claim tagged
+  with the test that makes it or, where none does, reworded to what is tested, a review item holding the missing
+  test.
 
-**Item 20.** `gh workflow run ci.yml --ref claude/gifted-babbage-hixegd`. If no runner takes the macOS leg by the end
-of the others, rerun that job once (`gh run rerun <id> --job <job id>`); if none takes it again,
-`docs/project/review/REV-8.30-1.md` holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
+**Item 20.** `gh workflow run ci.yml --ref claude/gifted-babbage-hixegd`, its legs read with `gh run view <id> --json
+jobs`. If that run holds no `tier 1-2` leg on Windows and macOS, the chore of RUL-8.30-7 having merged first and
+narrowed a dispatch, dispatch again with `-f full=true` and read the three `full tier 1-2 (<os>, py3.14)` legs, which
+add the `nightly` and `slow` tests and are waited out. If no runner takes the macOS leg by the end of the others,
+rerun that job once (`gh run rerun <id> --job <job id>`); if none takes it again, `docs/project/review/REV-8.30-1.md`
+holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
 
 ### Work items
 
@@ -502,12 +540,12 @@ of the others, rerun that job once (`gh run rerun <id> --job <job id>`); if none
 - [ ] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
 - [ ] 16. Compaction checkpoint. **Executor:** main
 - [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
-- [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, the live records and `tests/data/ledger.json`; VER-79 (d) and its three tests in `test_written_architecture.py` (D13, D14; RUL-8.30-5); done when the collection comparison holds and `uv run pytest -m records` and the land's push gate pass. **Executor:** main
+- [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
 - [ ] 19. Compaction checkpoint. **Executor:** main
-- [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
+- [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
 - [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
 - [ ] 22. Compaction checkpoint. **Executor:** main
-- [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head passed on every leg, the medians in the Outcome. **Executor:** main
+- [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
 ### Verification
 
@@ -517,10 +555,11 @@ of the others, rerun that job once (`gh run rerun <id> --job <job id>`); if none
 | Ruff's TID251 | — | RUL-P8.5-4 | A `time.sleep` in those folders fails the commit hook; elsewhere it does not | `uv run ruff check tests` |
 | `test_gui_detach.py::test_a_child_ended_and_not_reaped_reads_as_ended` | 1 | CON-13 | `process_alive` false within 10 s, before the reaping; ubuntu here, ubuntu and Windows in items 13 and 20, macOS where a runner takes it (RUL-8.30-8) | `uv run pytest -k test_a_child_ended_and_not_reaped` |
 | The browser files | `gui` | VER-78, VER-101 to VER-113 | Each assertion unchanged, its waits conditions, from the worker's servers, its pages from the plugin's fixtures | `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui` (before item 17, the 17 files) |
-| `test_written_architecture.py`'s three VER-79 (d) tests | 1, `records` | VER-79; RUL-8.30-5 | Empty lists of misses: knowledge tags over at least 500 references, specification paths over at least 70, test modules of one name over at least 240 files | `uv run pytest -m records` |
+| `test_written_architecture.py`'s three VER-79 (d) tests | 1, `records` | VER-79; RUL-8.30-5 | Empty lists of misses: knowledge tags over at least 550 read, by path or by bare name, specification paths over at least 70, test modules of one name over at least 240 files | `uv run pytest -m records` |
+| `test_number_stability_file.py::test_ver62_every_golden_walk_is_asserted_by_exactly_one_test` (item 18) | 1 | VER-62 | The golden's walks equal those Tier 2's files assert, read from `tests/tier2/` at any depth; a reader that finds no file fails it | `uv run pytest -k test_ver62_every_golden_walk_is_asserted` |
 | The collection comparison (items 15, 17, 18) | — | RUL-8.30-4 to RUL-8.30-6 | Equal id lists before and after, under the move's map, `[chromium]` and `-chromium` aside | `uv run pytest --collect-only -q --nightly --slow -m ""` |
 | A planted failure (item 15) | — | RUL-8.30-6 | `trace.zip` and a `test-failed-*.png` under `test-results/<test>/` | The planted test alone, with the browser legs' flags |
-| The steady runs | — | Criterion 21; RUL-P8.5-3 | Five consecutive passing runs of one head on every leg, no failure rerun | The PR's checks (item 23) |
+| The steady runs | — | Criterion 21; RUL-P8.5-3 | Five consecutive passing runs of one head on every leg, the last that changes more than prose, no failure rerun; five again from a later change beyond prose | The PR's checks (item 23) |
 
 The medians are recorded and gate nothing; tolerances: none.
 

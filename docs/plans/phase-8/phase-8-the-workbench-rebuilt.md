@@ -408,11 +408,11 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
 21. **The GUI tests wait on conditions and run steadily** (RUL-P8.5-3, RUL-P8.5-4; RUL-8.30-3): no `time.sleep`,
     `wait_for_timeout` or `networkidle` in the browser suite, `tests/gui/`, or Tier 1's GUI tests, `tests/tier1/gui/`,
     refused by ruff's TID251 and a guard test, a `noqa` with its reason the only exception; and the pull request's CI
-    passing on five consecutive runs of the head that merges, with no rerun of a failing test (WP8.30). Recorded in
-    WP8.30's plan, gating nothing: the Tier 1 shard's `tests (tier1)` time in the step summary, the median of three
-    runs before; the same of the converted suite before the tests move; and each test leg's median after, the
-    slowest set against the first. Predicted: both pass; 14 to 17 min before, 10 to 12 min after. A run that fails is
-    a flake to fix in the package, never a rerun.
+    passing on five consecutive runs of one head, the package's last that changes more than prose, with no rerun of
+    a failing test (WP8.30). Recorded in WP8.30's plan, gating nothing: the Tier 1 shard's `tests (tier1)` time in the
+    step summary, the median of three runs before; the same of the converted suite before the tests move; and each
+    test leg's median after, the slowest set against the first. Predicted: both pass; 14 to 17 min before, 10 to 12
+    min after. A run that fails is a flake to fix in the package, never a rerun.
 
 ## End-of-phase report
 
