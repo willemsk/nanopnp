@@ -261,7 +261,7 @@ and a tool of the five fields; `frame.states.json` gains
   `test_gui_workbench.py` pass. **Executor:** main
   > **Outcome — the frame's four writes and `hold_plugins` came in item 1, for VER-113 (d); `Context.host` and
   > `setting` came here, for (j), item 5 adding `queue` and `send`.**
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The page's registry (D1, D2, D6), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
   `tests/tier1/test_gui_frame.py` and `tests/tier1/test_gui_plugins.py` pass. **Executor:** main
 - [ ] 5. Jobs and streams (D3, D4), ADR-004's *Plugins* amended; done when `test_gui_plugin_side.py`'s VER-113 (g)
