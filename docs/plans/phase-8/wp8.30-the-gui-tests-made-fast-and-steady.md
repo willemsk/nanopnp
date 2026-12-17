@@ -393,8 +393,8 @@ and skips otherwise on an exception, as `_launch` did, sets `expect`'s 30 s and 
 `browser_context_args` adds the 1440 × 900 viewport. `gui_server._launch` goes. A test's `browser.new_page(...)`
 becomes its `page` parameter; two pages of one context, `context.new_page()`; two contexts, `new_context()`.
 `gui_views.opened`, `gui_states.walk`, `test_gui_analysis.py:shown`, `test_gui_frame.py:_three_areas` and the `_open`
-of the continuum, meso, molecular, physics and study files take a `Page`; `test_gui_views_others.py:page` becomes
-`opened_page` over the plugin's `page`. The module fixtures `test_gui_plugins.py`'s `loaded` and `noted` and
+of the continuum, meso, molecular, physics and study files take a `Page`; `test_gui_views_others.py:page` overrides
+the plugin's `page` by its name, so its 47 tests keep their bodies. The module fixtures `test_gui_plugins.py`'s `loaded` and `noted` and
 `test_gui_views_map.py:run_fields` (through `_start_on`) keep `browser.new_page`. The tier1 leg's pytest gains `--tracing retain-on-failure --screenshot only-on-failure --output
 test-results`, and a step `actions/upload-artifact@v7` (`if: failure()`, `name: test-results-${{ matrix.shard }}`,
 `path: test-results/`, `retention-days: 7`, `if-no-files-found: ignore`); `.gitignore` gains `test-results/`.
@@ -562,6 +562,22 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > fetched 22.7 MB of system packages at 139 kB/s from the runner's mirror, a fetch a miss's
   > `install --with-deps` also makes. `tests (tier2)`: 245, 241 and 227 s.
 - [ ] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
+
+  > **Outcome — the 283 tests of the 17 files pass on the plugin's pages, and a failure leaves its trace and
+  > screenshot.** pytest-playwright 0.10.0 installs `__init__.py`, `py.typed` and `pytest_playwright.py` with the
+  > entry point `playwright = pytest_playwright.pytest_playwright`. Under `NANOPNP_REQUIRE_BROWSER=1`, `-n 4 --dist
+  > load`: the states, plugins, undo and robust files 59 passed in 55.90 s; the frame, layout and Physics 71 in
+  > 69.19 s; Continuum, Meso and Molecular 42 in 119.47 s; Study and Analysis 36 in 86.90 s; the three views 75 in
+  > 106.74 s. The 282 browser tests and `test_ver102_g_…`, which takes no browser. The collection lists 2,929 ids
+  > before and after, equal once `[chromium]` and `chromium-` are dropped, and 282 carry `ci` as before. A planted
+  > `assert False` in `test_ver102_w_about_says_the_licence` left `trace.zip` (323 kB) and `test-failed-1.png`
+  > under `test-results/tests-tier1-test-gui-frame-py-test-ver102-w-about-says-the-licence-chromium/`; the plant is
+  > removed. A page the plugin opened is never closed by its test, since the plugin screenshots only the pages
+  > still open when it closes their context; a test that closes a context early, `test_ver102_i_…` inside its
+  > private server and `test_ver103_i_…` between its themes, closes it through the plugin, which keeps its trace
+  > and screenshot. `test_ver103_x_a_…` takes its dark theme by the plugin's `browser_context_args` marker. The
+  > plugin's `base_url` fallback raises pytest 9.2's `PytestRemovedIn10Warning` once per run. Playwright 1.65.2's
+  > own headless shell (build 1255) is absent on this host, so `NANOPNP_CHROMIUM` named build 1243's.
 - [ ] 16. Compaction checkpoint. **Executor:** main
 - [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
 - [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
