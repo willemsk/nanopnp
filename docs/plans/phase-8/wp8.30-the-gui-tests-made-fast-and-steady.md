@@ -609,7 +609,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > [REV-8.30-2](../../project/review/REV-8.30-2.md) holds the missing test. TID251's ignore moved before
   > `ruff check --fix` ran, and the 38 `noqa` comments under `tests/` stand.
 - [x] 19. Compaction checkpoint. **Executor:** main
-- [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
+- [x] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
 
   > **Outcome — the moved tree passes on the three platforms, macOS's runner taking its leg at the first try.**
   > Run 50167905351, dispatched on `4fbf0cf` with no inputs, held the three `tier 1-2` legs, each `uv run pytest -rs
