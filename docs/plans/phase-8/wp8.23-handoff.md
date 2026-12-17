@@ -1,56 +1,46 @@
 # WP8.23 hand-off, implement
 
-- **Step:** implement; items 1 to 9 are done. Item 10, the example and VER-101 (i) to (m), is next, and item 11 is
-  the compaction checkpoint after it. No PR is open for the package yet.
+- **Step:** implement; items 1 to 11 are done, item 11 being the compaction checkpoint. Item 12, the measures, is
+  next. No PR is open for the package yet.
 - **Done:**
-  - `792da71` feat: a plugin's bottom tabs, menu entries, row commands, bus and titles (WP8.23 item 8)
-  - `a1edf52` docs: tick WP8.23 item 8
-  - `f68d19c` feat: five kinds of form field, from slider to colour (WP8.23 item 9)
-  - `bfd3197` docs: tick WP8.23 item 9
+  - `209802d` fix: an item's file is replaced whole, never seen half written
+  - `637bc20` feat: the example's suite, notes, job, tab and five fields (WP8.23 item 10)
+  - `2309776` docs: tick WP8.23 item 10
+  - the checkpoint's tick and this note, in `docs: WP8.23 hand-off, item 11's checkpoint`
 - **Measured:**
-  - `test_gui_frame.py` with `test_gui_analysis.py`: 100 browser tests in 136.4 s (`-n 4 --dist load`).
-  - `test_gui_frame.py` with `test_gui_plugins.py`: 92 tests in 95.5 s.
-  - Tier 1 tests matching `gui or form or plugin`, not `ci`: 363 in 67.2 s.
-  - The three fast static files: 38 tests in 26.5 s.
+  - `test_gui_plugins.py`: 14 browser tests in 15.1 s (`-n 4 --dist load`); the five new ones alone in 6.7 s.
+  - `test_gui_frame.py`, `test_gui_plugin_side.py` and `test_gui_frame_side.py`: 108 of 109 passed in 77.1 s; the
+    one failure is the cause of `209802d`, and the test then passed three runs of three.
+  - `test_project.py`, `test_gui_history.py` and `test_plugin_items.py`: 74 tests in 31.7 s.
+  - The three fast static files: 38 tests in 21.6 s.
 - **Decided:**
-  - `platform/bottom.ts:bottombox` (`register(tab, owner)`, `of(suite)`, `on`) and `platform/bus.ts:bus`
-    (`publish(topic, value, owner)`, `on`) are handed out as `WorkbenchApi.bottom` and `WorkbenchApi.bus`.
-    - A tab's id is `<plugin>:<noun>` of at most 64 characters.
-    - `BottomPanel.tsx:TabView` embeds a tab's `view.kind` once that kind is registered, marked
-      `data-bottom-tab=<id>`.
-    - The analysis plugin registers `analysis:probes`, `analysis:quantities` and `analysis:cut-values`.
-    - `FrameSizes.bottom_tab` is a string matching `BOTTOM_TAB`. A project saved on an old id opens the queue,
-      which the changelog records.
-  - `commands.ofMenu(menu)` and `commands.ofKind(kind)` feed `TitleBar.tsx` and `Rail.tsx:RowMenu`.
-    - `register` refuses a `menu` outside the five and an `items` entry that is not a kind.
-    - A row menu shows where the kind is managed or a command lists it. The plugin's commands follow a
-      separator, and each is run with `{item}`.
-    - A right-click on the rail (`onContextMenu`) and Shift+F10 (`onKeyDownCapture`) open the row's menu.
-  - `workspace.retitle(id, title)` sets the caption and the label, then runs `relabel()`. It does nothing for an
-    embedded view and throws for a view that is not open.
-  - `Command.group` is removed from the host, the about plugin, the example and the gallery and boards scripts.
-  - `FormField` takes `min` and `max` by alias (`minimum`, `maximum`) and `lines` (1 to 60). Its `_shaped`
-    validator refuses a slider or range without `min < max`, a range that is not two numbers with low ≤ high, a
-    `multi` value that is not a list of texts, a colour other than `#rrggbb` in lower case, and a list on any other
-    kind.
-  - `Form.tsx` holds `SliderControl` (range thumbs *Low* and *High*, `.np-SliderOutput` words), `MultiControl`,
-    `CodeControl` and `ColourControl`; the styles are in `frame.css` before `.np-StoreBlock`.
-    - React Aria's `ColorField` accepts hex digits alone, so a refused colour text is a partial one such as `#12`.
-  - The `panes` fixture plugin in `test_gui_frame.py` now carries a tab (Physics), `panes:say` (Help),
-    `panes:mark` (continuum rows), `panes:retitle` and five fields on its *Other* tool. Two new tests cover them:
-    `test_a_plugins_tab_menu_entry_row_command_bus_and_title_reach_the_frame` and
-    `test_each_new_field_kind_sends_its_value_and_its_reset_and_a_code_box_lets_tab_move_on`.
-  - `changelog.d/wp8.23.md` gains items 8 and 9; item 13 completes it.
-  - No own screen moved, so no `/np-gui render` was run. Item 12's `RUN` and item 14's digest cover the new
-    parts.
+  - The example (`examples/plugin/nanopnp_example_plugin/__init__.py`): suite `example` (Use, icon `example.svg`),
+    kind `example:note` (*Notes*, model `NoteFile.model_validate`, template each field's default), setting
+    `example.count-to` (10, 1 to 1,000), term *Example note* (`example:example-note`). The tool `example:note`
+    holds `example.level` (slider 0 to 10), `example.window` (range), `example.tags` (multi: pore, salt, protein),
+    `example.text` (code, 6 lines) and `example.colour`, each a key of the note's file, and the action `count`.
+    The job is labelled `Count <name> to <n>` and sends `{note, count, of}` on `example:count` every 0.2 s; the
+    view and tab `example:counts` show it in `output[data-counted]` with `data-count` and `data-of`.
+  - The icon's `<svg>` carries `aria-hidden="true"`, as Biome's `noSvgWithoutTitle` asks of a file with no title.
+  - VER-101 (i) to (m) share one module fixture, `noted`: `charged-tube`, the example's wheel alone, and
+    `example.count-to: 500` in the config folder's `workbench.yaml`, so the job still runs when it is stopped.
+    React Aria opens a suite's tooltip on a keyboard focus (`Shift`, then `focus()`); a hover did not open it.
+  - VER-101 (l) uses the queue's *Stop*, which a running entry offers; the plan's *Cancel* is recorded as an
+    Outcome. `plainEntry` read `Count first to 500` as a build's stage, so `EntryView.job` and `LineView.job` mark a
+    plugin's job and the frame shows its label unchanged; ADR-004's *Plugins* states it.
+  - `ProjectFolder.write_item` wrote with `write_text`, so a reader between the truncation and the write found an
+    empty file (`test_ver102_u_a_changed_values_reset_writes_at_once`, once in five runs); it now uses
+    `atomic_write_bytes`.
+  - `changelog.d/wp8.23.md` gains item 10 and the two fixes; item 13 completes it. The example's `README.md` lists
+    the new parts; `docs/guide/plugins.md` is item 13's.
+  - No own screen moved apart from the queue's wording of a job, so no `/np-gui render` was run; item 12's `RUN`
+    and item 14's digest cover the new parts.
   - In this container a browser test needs `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
 - **Open:** none.
-- **Next:** start item 10 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`.
-  1. Read the item's *Implementation details* entry.
-  2. Run `uv run .claude/scripts/clause.py VER-101`.
-  3. Extend `examples/plugin/`: its Python `register`, `src/index.ts` and `public/example.svg` with
-     `publicDir: "public"`.
-  4. Add VER-101 (i) to (m) to `tests/tier1/test_gui_plugins.py` on a second module fixture on `charged-tube`.
-  5. Run `uv run just web`.
-  6. The item is done when
-     `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_plugins.py -n 4 --dist load` passes.
+- **Next:** start item 12 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`.
+  1. Read the item's *Implementation details* entry, then `.claude/scripts/gui/gallery/gallery.py`, its
+     `index.js`, and `frame.states.json` beside the frame's states.
+  2. Register a suite, a kind, a tab and a tool of the five fields in the gallery, and add the states
+     `plugin-suite`, `plugin-tab` and `plugin-menu`.
+  3. Hand back `RUN` (`.claude/workflow/handbacks.md`) for the measures and K4's walk; the item is done when
+     `docs/design/audit/wp8.23.json` holds them and the land's push gate passes.
