@@ -1,0 +1,333 @@
+{
+  "about": "WP8.23's plugin interface measured against the Phase 8 plan's criteria 4 and 19 (D11) over the six states files: .claude/scripts/gui/frame.states.json (40 states, the three of item 12 among them: plugin-suite, the gallery's suite with its tool Sample of the five new fields; plugin-tab, its bottom tab Samples; plugin-menu, a sample's row menu with the plugin's entry after a separator, each on the server plugin, charged-tube with the gallery) and the five suites' files, on 17 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader. The RUN at 826bb30 (<git common dir>/wp8.23/run.sh, every part exiting 0 with no page error): render_workbench.py --kit with --shots and --json over frame.states.json, measuring K1, K2, K3 and K11, and --kit --only k1,k2,k3,k11 (Molecular and Meso with p1) over the five suites' files, physics and continuum on the fixture server (fixture.sh). K1 axe-core in each state in both themes; K2 shoot.cjs's checkPage in each state, both themes, both densities; K3 each file's key actions, keys alone, in both themes, then presses of Tab and Shift+Tab reaching the six regions, each focus ringed and topmost; K11 the dock's tabs, separators and a separator moved by its keys. Before the RUN, K1 and K2 over the three plugin states alone (--state-ids) met (0 of 6 and 0 of 12 runs failing) and K3 over the frame's keys found the row menu opened by Shift+F10 unringed, fixed at 976e2a6. The RUN's K3 missed Meso's edit action in both themes, the edit's name covered by the properties' footer, fixed at e1e1327 and 23bef8e and met after (22 of 22 in each theme). K4 is the walk of WCAG 2.2's 31 A and 24 AA criteria over what WP8.23 changes, in wp8.23-criteria.md, which found three more faults a small edit fixes: the slider's thumbs a target of 16 px (66fa279), the changed values widening the page at 320 px (532fb11) and Cancel dropping the focus to the page (818c2de); after them K3 over the frame's keys met 28 of 28 in each theme, and K1 and K2 over changes, changes-table, stack-700 and the three plugin states 0 of 12 and 0 of 24 runs failing.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 202,
+      "failing": 0,
+      "after_fixes": "changes, changes-table, stack-700, plugin-suite, plugin-tab, plugin-menu (--state-ids): 0 of 12 runs failing."
+    },
+    "K2": {
+      "met": true,
+      "runs": 404,
+      "failing": 0,
+      "after_fixes": "the same six states: 0 of 24 runs failing."
+    },
+    "K3": {
+      "met": true,
+      "actions": 131,
+      "good": {
+        "light": 131,
+        "dark": 131
+      },
+      "before_fix": "the RUN at 826bb30: 129 of 131 in each theme, Meso's edit missing: the edit's name, given the focus by Edit, covered by p.np-FormNoteTitle in the properties' footer grown by the edit's checks (2.4.11); 22 of 22 in Meso's file after e1e1327 and 23bef8e, 28 of 28 in the frame's after 66fa279."
+    },
+    "K4": {
+      "met": true,
+      "criteria": 55,
+      "pass": 39,
+      "fail": 0,
+      "not_applicable": 16,
+      "level_A": {
+        "pass": 22,
+        "fail": 0,
+        "not_applicable": 9
+      },
+      "level_AA": {
+        "pass": 17,
+        "fail": 0,
+        "not_applicable": 7
+      },
+      "failing": [],
+      "faults_fixed": 5,
+      "walk": "wp8.23-criteria.md",
+      "looks": "In Gallery, as in every suite, the tree lists every kind, and a molecular model selected there shows Molecular's tool; the colour's box writes #2A78D6 in capitals. Each goes to the digest for the author.",
+      "fixed_at": [
+        "976e2a6",
+        "e1e1327",
+        "23bef8e",
+        "66fa279",
+        "532fb11",
+        "818c2de"
+      ]
+    },
+    "K11": {
+      "met": true,
+      "files": 6,
+      "tabs_wired": "every file's",
+      "separators_whole": "every file's",
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    },
+    "P1": {
+      "met": true,
+      "molecular": {
+        "drew": true,
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 32,
+        "drawsShown": 41,
+        "hidden": true,
+        "tableFirstDrawMs": 2781,
+        "met": true
+      },
+      "meso": {
+        "drew": true,
+        "order": "moved, hidden, shown, split",
+        "split": true,
+        "moved": true,
+        "mounts": 1,
+        "builds": 1,
+        "canvases": 1,
+        "sameCanvas": true,
+        "contextLost": false,
+        "drawsHidden": 31,
+        "drawsShown": 42,
+        "hidden": true,
+        "tableFirstDrawMs": 2840,
+        "met": true
+      }
+    }
+  },
+  "files": {
+    "frame": {
+      "states": 40,
+      "K1": {
+        "runs": 78,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 156,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 28,
+          "actions": 28,
+          "tab_presses_to_every_region": [
+            23,
+            25
+          ]
+        },
+        "dark": {
+          "good": 28,
+          "actions": 28,
+          "tab_presses_to_every_region": [
+            23,
+            25
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "physics": {
+      "states": 11,
+      "K1": {
+        "runs": 22,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 44,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            34,
+            35
+          ]
+        },
+        "dark": {
+          "good": 20,
+          "actions": 20,
+          "tab_presses_to_every_region": [
+            34,
+            35
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "continuum": {
+      "states": 11,
+      "K1": {
+        "runs": 22,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 44,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 17,
+          "actions": 17,
+          "tab_presses_to_every_region": [
+            36,
+            37
+          ]
+        },
+        "dark": {
+          "good": 17,
+          "actions": 17,
+          "tab_presses_to_every_region": [
+            36,
+            37
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "molecular": {
+      "states": 13,
+      "K1": {
+        "runs": 26,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 52,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            48,
+            32
+          ]
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            48,
+            32
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 1,
+        "separatorsGood": 1
+      }
+    },
+    "meso": {
+      "states": 14,
+      "K1": {
+        "runs": 28,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 56,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 21,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            47,
+            46
+          ]
+        },
+        "dark": {
+          "good": 21,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            47,
+            46
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 3,
+        "tabsWired": 3,
+        "separators": 2,
+        "separatorsGood": 2
+      },
+      "K3_after_fix": {
+        "light": {
+          "good": 22,
+          "actions": 22
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22
+        },
+        "at": "e1e1327 with 23bef8e"
+      }
+    },
+    "study": {
+      "states": 13,
+      "K1": {
+        "runs": 26,
+        "failing": 0
+      },
+      "K2": {
+        "runs": 52,
+        "failing": 0
+      },
+      "K3": {
+        "light": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            27,
+            44
+          ]
+        },
+        "dark": {
+          "good": 22,
+          "actions": 22,
+          "tab_presses_to_every_region": [
+            27,
+            44
+          ]
+        }
+      },
+      "K11": {
+        "tabs": 4,
+        "tabsWired": 4,
+        "separators": 2,
+        "separatorsGood": 2
+      }
+    }
+  },
+  "faults_fixed": [
+    "K3 (2.4.7 and 2.1.1 nearest): an item's row menu opened by Shift+F10 focused the menu, not an entry, so no ring showed; the menu focuses its first entry when the key opened it (web/src/frame/Rail.tsx), fixed at 976e2a6, test_gui_frame.py's plugin test asserting the focus on Clone….",
+    "K3 (2.4.11): Meso's Edit, pressed, gives the focus to the edit's name, and the properties' footer, grown by the edit's checks, then covered it; the footer's observer scrolls the pane's focused control clear each time its height changes (web/src/frame/Properties.tsx), fixed at e1e1327 (VER-107 (k)'s assertion) and 23bef8e (the code), Meso's K3 22 of 22 in each theme after.",
+    "K4 (2.5.8): the slider's and the range's thumbs took the pointer over 16 x 16 px on a track 16 px tall, which K2 does not measure, reading the thumb's hidden input; the track is 24 px tall and each thumb takes the pointer over a circle of 24 px (web/src/frame/frame.css), fixed at 66fa279.",
+    "K4 (1.4.10): at 320 x 256 the bottom panel's Changed values ran past the panel and the page was 479 px wide; the list scrolls in its own box and holds its buttons' hidden words (web/src/frame/frame.css), fixed at 532fb11, the page 320 px wide after.",
+    "K4 (2.4.3): Cancel left with the upload it ended and the focus fell to the page's body, a cancelled upload writing nothing and no read of the form following; Cancel's focus passes to From this computer… (web/src/frame/Form.tsx), fixed at 818c2de, walked again with the focus there and the field unchanged."
+  ],
+  "page_errors": 0
+}
