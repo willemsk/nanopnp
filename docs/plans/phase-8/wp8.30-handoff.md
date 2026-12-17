@@ -1,35 +1,28 @@
-# WP8.30 hand-off, implement item 11
+# WP8.30 hand-off, implement item 12
 
-- **Step:** Implement. Items 9, 10 and the compaction checkpoint 11 are ticked; item 12 is next.
-- **Done:** `62ffa48 test: the views' browser tests reset the shared server at entry and wait on conditions (WP8.30
-  item 9)`; `a52447e docs: tick WP8.30 item 9`; `bd8f72c fix: a zombie reads as ended without /proc; the server and
-  process tests wait on conditions (WP8.30 item 10)`; `f3f3929 docs: tick WP8.30 item 10`; `cdc12f7 docs: tick
-  WP8.30 item 11, compaction checkpoint`.
-- **Measured:** The three views files: 75 passed in 109 s with `-n 4 --dist load`, twice. The others file alone:
-  setup 109 s summed over 47 tests, about 52 s of it four first server boots. The six item 10 files: 46 passed in
-  19 s. Item 8's five `solved` and pore files rerun after the `fixture_project` change: 114 passed in 159 s; an
-  earlier run of the same, with the host's load near 7, failed once on `test_gui_meso.py::test_ver107_l_…`, its
-  second outline build over the 120 s `BUILD_WAIT_MS`, and the file passed alone (16 in 64 s). Static Tier 1
-  checks: 38 passed.
+- **Step:** Implement. Item 12 is ticked; item 13, the dispatched three-platform run, is next and waits on the land.
+- **Done:** `347cdbc test: ruff and a guard refuse fixed waits in the browser tests; CI spreads Tier 1 by worksteal
+  and caches the browser (WP8.30 item 12)`; `ed56931 docs: tick WP8.30 item 12`.
+- **Measured:** `tests/tier1/test_fixed_waits.py`: 3 passed over 45 files read. Static Tier 1 checks with the
+  guard: 41 passed in 37 s. `pytest -m records`: 3 passed.
 - **Decided:**
-  - `fixture_project` builds in place, marked whole by `gui-<key>.built` beside it, not renamed from a staging
-    folder: the run records name their folder and store, and a reader given no store (`RunData.mesh()`,
-    `fields(write=True)`) found none. The plan's *Items 5* paragraph says so.
-  - The gallery gains a write `reset` (`clear`, plus the outline's vertices and the molecule's framing), sent by
-    `gui_views.reset_views` after `gui_server.reset` at each entry; its `fields` reads through
-    `project.results.fields`, the open project's store first.
-  - `gui_views.stands(page, measure, arg, timeout_ms)` replaces `test_gui_analysis.py`'s `_stands`.
-  - `test_gui_views_others.py`'s page is one per test; `test_gui_views_map.py`'s `run_fields` takes `servers` and
-    `gui_views.shared(servers)`.
-  - `test_gui_continuum_side.py:Bench.run`'s condition parameter is now `done`.
-  - On this host, set `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`
-    and run `uv run just web` first in a fresh worktree.
+  - The cache's key reads Playwright's version with `importlib.metadata` after `uv sync` (step `id: playwright`);
+    `actions/cache@v6` (step `id: browser`) on `~/.cache/ms-playwright`; on a hit `playwright install-deps
+    chromium`, else `playwright install --with-deps chromium`. Item 14 sums the steps `playwright`, `browser`
+    (its restore) and whichever install ran. The first run on the new head misses and saves; a hit needs a later
+    run or rerun of that key.
+  - `--dist` comes from the step's `DIST` variable, `worksteal` on the `tier1` shard and `loadfile` on `tier2`.
+    Worksteal may set a non-GUI module fixture up in two workers, such as `test_models.py`'s 56 s setup; item 17's
+    durations show it.
+  - `actionlint` is absent on this host and GitHub's API is closed to this helper, so `actions/cache@v6` stands as
+    the plan names it, unchecked against the action's releases; the YAML parses.
 - **Open:** None.
-- **Next:** Start item 12 from the plan's *Item 12* paragraph: in `pyproject.toml`, add `"TID251"` to ruff's
-  `select`, `[tool.ruff.lint.flake8-tidy-imports.banned-api] "time.sleep"` with a message naming
-  `gui_server.until`, and the per-file ignore `"!tests/tier1/{test_gui_*,gui_*}.py" = ["TID251"]`; mark
-  `gui_server.until`'s sleep `# noqa: TID251 - the poll's interval, in a loop that ends on its condition or its
-  deadline`. Write `tests/tier1/test_fixed_waits.py`; the one allowed text hit is
-  `test_gui_plugin_side.py:56`, already marked; `gui_server.py:81` is the only other `time.sleep` left. Then `.claude/rules/tests.md` and `ci.yml`'s worksteal and cache.
-  Run `uv run ruff check tests/tier1` and `uv run pytest tests/tier1/test_fixed_waits.py`. The next stretch runs on
-  Opus 5.5 at high.
+- **Next:** After the land pushes, the main session dispatches item 13's run: `gh workflow run ci.yml --ref
+  claude/gifted-babbage-hixegd` (`changes`' mode `main` runs `platforms`). Item 13 is done when its three `tier
+  1-2` legs pass, `tests/tier1/test_gui_detach.py` among them (`test_a_child_ended_and_not_reaped_reads_as_ended`
+  on macOS above all). A failed leg is fixed from its log under `.claude/skills/steward/failures.md`. Then item
+  14 reads three `tests (tier1)` runs that hit the cache (`gh run view <id> --attempt <k> --json jobs`, the summed
+  seconds of the version, cache and install steps) against item 2's 38 s median and keeps the cache only at 33 s
+  or less, otherwise removes its two steps and the hit's install. The PR's own run on the landed head is
+  worksteal's first: its `### tests (tier1)` line is worth recording beside the before median of 931 s. The next
+  stretch runs on Opus 5.5 at high.
