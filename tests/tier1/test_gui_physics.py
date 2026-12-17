@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
 import shutil
-import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +19,7 @@ from gui_physics import (
     drawn,
     field,
     form,
+    reset_physics,
     root,
     select_tool,
     served,
@@ -26,6 +27,7 @@ from gui_physics import (
     state,
     view_id,
 )
+from gui_server import reset, until
 from gui_views import execute, read
 
 from nanopnp.api.project import Project
@@ -56,9 +58,15 @@ is on, so they are written as a file edited elsewhere would hold them, through t
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 
 
-@pytest.fixture(scope="module")
+def _reset(found: Served) -> Served:
+    reset(found)
+    reset_physics(found)
+    return found
+
+
+@pytest.fixture
 def charged(servers: Servers) -> Served:
-    return served(servers, "charged-tube")
+    return _reset(served(servers, "charged-tube"))
 
 
 class Shown:
@@ -80,13 +88,6 @@ class Shown:
         assert isinstance(loaded, dict)
         return loaded
 
-    def until(self, test: Callable[[], bool], what: str) -> None:
-        deadline = time.monotonic() + WRITTEN_WAIT_MS / 1000
-        while not test():
-            if time.monotonic() > deadline:
-                pytest.fail(f"not within {WRITTEN_WAIT_MS} ms: {what}")
-            time.sleep(0.1)
-
     def model(self) -> PhysicsModel:
         return PhysicsModel(Project.open(self.root), self.name)
 
@@ -106,26 +107,26 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
     return page, errors, asked
 
 
+@contextlib.contextmanager
+def _shown(browser: Browser, url: str) -> Iterator[Shown]:
+    page, errors, asked = _open(browser, url)
+    try:
+        yield Shown(page, errors, asked)
+    finally:
+        page.close()
+
+
 @pytest.fixture
 def shown(charged: Served, browser: Browser) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, charged.url)
-    found = Shown(page, errors, asked)
-    # Every test leaves the model's file as it found it, whatever it wrote.
-    text = found.file.read_text(encoding="utf-8")
-    try:
+    with _shown(browser, charged.url) as found:
         yield found
-    finally:
-        # A change of model is kept for its Undo, in the server: forgotten with the file restored.
-        _write(page, found, "equations", action="dismiss")
-        page.close()
-        found.file.write_text(text, encoding="utf-8")
 
 
 @pytest.mark.parametrize("state_name", ["charged-tube", "uncharged", "refused"])
 def test_ver104_a_each_state_shows_each_tools_form_and_view_with_no_error_or_outside_request(
     state_name: str, servers: Servers, browser: Browser
 ) -> None:
-    found = served(servers, state_name)
+    found = _reset(served(servers, state_name))
     page, errors, asked = _open(browser, found.url)
     try:
         shown = Shown(page, errors, asked)
@@ -166,7 +167,7 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
     count_before = _changed_count(page)
     box.fill("301.5")
     box.press("Enter")
-    shown.until(lambda: shown.body().get("electrolyte", {}).get("temperature_K") == 301.5, "set")
+    until(lambda: shown.body().get("electrolyte", {}).get("temperature_K") == 301.5, "set")
     page.wait_for_selector(
         f"{field('electrolyte', TEMPERATURE)} [data-changed='value']", timeout=WRITTEN_WAIT_MS
     )
@@ -202,12 +203,12 @@ def test_ver104_c_another_model_changes_the_file_as_choose_physics_and_undo_rest
     expected = yaml.safe_load(project.path("physics", shown.name).read_text(encoding="utf-8"))
     select_tool(page, shown.item, "equations")
     choose(page, field("equations", "physics.model"), "pnp")
-    shown.until(lambda: shown.body().get("physics", {}).get("model") == "pnp", "chosen")
+    until(lambda: shown.body().get("physics", {}).get("model") == "pnp", "chosen")
     after = shown.body()
     undo = page.locator(form("equations", "[data-note='chosen'] [data-action='undo']"))
     undo.wait_for(timeout=WRITTEN_WAIT_MS)
     undo.click()
-    shown.until(lambda: shown.file.read_bytes() == before, "undone")
+    until(lambda: shown.file.read_bytes() == before, "undone")
     page.wait_for_selector(
         form("equations", "[data-note='chosen']"), state="detached", timeout=WRITTEN_WAIT_MS
     )
@@ -224,7 +225,7 @@ def test_ver104_d_a_refused_pair_of_switches_is_a_problem_whose_link_focuses_its
     select_tool(page, shown.item, "equations")
     for path, value in REFUSED_PAIR:
         _write(page, shown, "equations", field=path, value=value)
-    shown.until(
+    until(
         lambda: [_leaf(shown.body(), path) for path, _ in REFUSED_PAIR] == [True, True], "written"
     )
     execute(page, "app:suite-study")
@@ -284,12 +285,12 @@ def test_ver104_e_the_electrolyte_plots_table_holds_the_librarys_chart_in_the_se
     # The charged tube's PNP-NS reads no correction, so the plot draws nothing: one is chosen.
     select_tool(page, shown.item, "equations")
     choose(page, field("equations", "physics.model"), "epnp-ns")
-    shown.until(lambda: _leaf(shown.body(), "physics.model") == "epnp-ns", "chosen")
+    until(lambda: _leaf(shown.body(), "physics.model") == "epnp-ns", "chosen")
     select_tool(page, shown.item, "electrolyte")
     correction = field("electrolyte", DIFFUSIVITY)
     page.wait_for_selector(f"{correction}:not([data-held])", timeout=WRITTEN_WAIT_MS)
     choose(page, correction, "willems2020_nacl")
-    shown.until(lambda: _leaf(shown.body(), DIFFUSIVITY) == "willems2020_nacl", "corrected")
+    until(lambda: _leaf(shown.body(), DIFFUSIVITY) == "willems2020_nacl", "corrected")
     panel = f"[data-view-id='{view}']"
     page.locator(f"{panel} .np-views-strip button[data-tool='table']").click()
     page.wait_for_selector(f"{panel} .np-views-plot-table tbody tr", timeout=WRITTEN_WAIT_MS)
@@ -465,7 +466,7 @@ def test_ver104_i_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
     drawn(page, view)
     choose(page, field("exposed", "expose"), TEMPERATURE)
     leaf = TEMPERATURE.rpartition(".")[2]
-    shown.until(
+    until(
         lambda: any(each.get("path") == TEMPERATURE for each in shown.body().get("exposes", [])),
         "exposed",
     )
@@ -493,56 +494,57 @@ def test_ver104_i_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
 
 
 def test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_reads_again(
-    shown: Shown,
+    servers: Servers, browser: Browser
 ) -> None:
-    # Last: the study it adds stays in the project, which no call removes.
-    page = shown.page
-    project = Project.open(shown.root)
-    project.models.new("physics", "other")
-    # The other model holds the charged tube's values, so the other study forms a case.
-    for path in (
-        "electrolyte.species",
-        "electrolyte.concentration_M",
-        "boundary_conditions.bias_V",
-    ):
-        project.models.set_value("physics", "other", path, _leaf(shown.body(), path))
-    molecular, continuum = project.items("molecular")[0], project.items("continuum")[0]
-    project.studies.new("other", molecular, continuum, "other")
-    # The server holds the project's index as it opened it: opened again, it lists the study.
-    status = page.evaluate(
-        """async (path) => (await fetch('api/write/frame/open-project', {
-          method: 'POST', headers: {'content-type': 'application/json'},
-          body: JSON.stringify({path})})).status""",
-        str(shown.root),
-    )
-    assert status == 200, status
-    page.reload()
-    page.wait_for_function("() => document.body.dataset.ready === 'true'", timeout=90_000)
-    show_physics(page)
-    for tool in TOOLS:
-        select_tool(page, shown.item, tool)
-        drawn(page, shown.view(tool))
-    select_tool(page, shown.item, "equations")
-    note = form("equations", "[data-note='status']")
-    before_note = page.locator(note).text_content()
-    revs = {tool: state(page)["revs"][shown.view(tool)] for tool in TOOLS}
-    try:
-        choose(page, field("equations", "shown-in"), "other")
-        page.wait_for_function(
-            "([selector, before]) => document.querySelector(selector)?.textContent !== before",
-            arg=[note, before_note],
-            timeout=WRITTEN_WAIT_MS,
-        )
-        after_note = page.locator(note).text_content()
-        for tool, rev in revs.items():
-            drawn(page, shown.view(tool), rev + 1)
-    finally:
-        page.evaluate(
-            """async ([root, model, study]) => fetch('api/write/physics/set', {
+    # The study it adds changes the project's items, so the test keeps a server of its own.
+    with servers.private("charged-tube") as own, _shown(browser, own.url) as shown:
+        page = shown.page
+        project = Project.open(shown.root)
+        project.models.new("physics", "other")
+        # The other model holds the charged tube's values, so the other study forms a case.
+        for path in (
+            "electrolyte.species",
+            "electrolyte.concentration_M",
+            "boundary_conditions.bias_V",
+        ):
+            project.models.set_value("physics", "other", path, _leaf(shown.body(), path))
+        molecular, continuum = project.items("molecular")[0], project.items("continuum")[0]
+        project.studies.new("other", molecular, continuum, "other")
+        # The server holds the project's index as it opened it: opened again, it lists the study.
+        status = page.evaluate(
+            """async (path) => (await fetch('api/write/frame/open-project', {
               method: 'POST', headers: {'content-type': 'application/json'},
-              body: JSON.stringify({root, item: `physics/${model}`, tool: 'physics:equations',
-                                    field: 'shown-in', value: study})})""",
-            [str(shown.root), shown.name, project.items("study")[0]],
+              body: JSON.stringify({path})})).status""",
+            str(shown.root),
         )
-    assert before_note is not None and "uses this model" in before_note
-    assert after_note is not None and "preview" in after_note
+        assert status == 200, status
+        page.reload()
+        page.wait_for_function("() => document.body.dataset.ready === 'true'", timeout=90_000)
+        show_physics(page)
+        for tool in TOOLS:
+            select_tool(page, shown.item, tool)
+            drawn(page, shown.view(tool))
+        select_tool(page, shown.item, "equations")
+        note = form("equations", "[data-note='status']")
+        before_note = page.locator(note).text_content()
+        revs = {tool: state(page)["revs"][shown.view(tool)] for tool in TOOLS}
+        try:
+            choose(page, field("equations", "shown-in"), "other")
+            page.wait_for_function(
+                "([selector, before]) => document.querySelector(selector)?.textContent !== before",
+                arg=[note, before_note],
+                timeout=WRITTEN_WAIT_MS,
+            )
+            after_note = page.locator(note).text_content()
+            for tool, rev in revs.items():
+                drawn(page, shown.view(tool), rev + 1)
+        finally:
+            page.evaluate(
+                """async ([root, model, study]) => fetch('api/write/physics/set', {
+                  method: 'POST', headers: {'content-type': 'application/json'},
+                  body: JSON.stringify({root, item: `physics/${model}`, tool: 'physics:equations',
+                                        field: 'shown-in', value: study})})""",
+                [str(shown.root), shown.name, project.items("study")[0]],
+            )
+        assert before_note is not None and "uses this model" in before_note
+        assert after_note is not None and "preview" in after_note

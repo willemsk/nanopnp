@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -12,6 +13,7 @@ import yaml
 from gui_molecular import (
     BUILD_WAIT_MS,
     PORE,
+    PREPARED,
     TOOLS,
     choose,
     drawn,
@@ -19,6 +21,7 @@ from gui_molecular import (
     form,
     pore,
     probe,
+    reset_molecular,
     root,
     row,
     row_state,
@@ -31,6 +34,7 @@ from gui_molecular import (
     write,
 )
 from gui_physics import FOCUSED, FORM_WAIT_MS, SELECTED_ROWS, WRITTEN_WAIT_MS
+from gui_server import reset
 from gui_views import click_residue, drawn_points, measure, read, still
 
 from nanopnp.api.project import Project
@@ -46,7 +50,6 @@ if TYPE_CHECKING:
     from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
 
-PREPARED = "pore-prepared"
 SOURCE = "structure.source.path"
 BUILDING = ("prepare", "ensemble", "protonation", "edit")
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
@@ -58,14 +61,20 @@ DRAFT_DEG = 5e-4
 """VER-106 (c): Prepare's draft holds an estimated angle to three decimal places."""
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def pore_served(servers: Servers) -> Served:
-    return served(servers, PORE)
+    found = served(servers, PORE)
+    reset(found)
+    reset_molecular(found)
+    return found
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def charged_tube(servers: Servers) -> Served:
-    return served(servers, "charged-tube")
+    found = served(servers, "charged-tube")
+    reset(found)
+    reset_molecular(found)
+    return found
 
 
 class Shown:
@@ -124,20 +133,19 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
     return page, errors, asked
 
 
+@contextlib.contextmanager
+def _shown(browser: Browser, url: str) -> Iterator[Shown]:
+    page, errors, asked = _open(browser, url)
+    try:
+        yield Shown(page, errors, asked)
+    finally:
+        page.close()
+
+
 @pytest.fixture
 def shown(pore_served: Served, browser: Browser) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, pore_served.url)
-    found = Shown(page, errors, asked)
-    # Every test leaves the models' files as it found them; a variant it saved stays.
-    texts = {name: found.file(name).read_text(encoding="utf-8") for name in (PORE, PREPARED)}
-    try:
+    with _shown(browser, pore_served.url) as found:
         yield found
-    finally:
-        for name, text in texts.items():
-            found.write("set", item=found.item(name), tool="molecular:prepare", action="cancel")
-            found.file(name).write_text(text, encoding="utf-8")
-        found.write("set", item=found.item(PREPARED), tool="molecular:view", action="cancel")
-        page.close()
 
 
 def _build(page: Page, item: str, tool: str) -> None:
@@ -431,45 +439,47 @@ def test_ver106_g_a_typed_ph_stands_in_the_file_unbuilds_protonation_and_a_build
 
 
 def test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_charge_by_twelve(
-    shown: Shown,
+    servers: Servers, browser: Browser
 ) -> None:
-    page = shown.page
-    item = shown.item(PREPARED)
-    select_tool(page, item, "edit")
-    choose(page, field("edit", "edit.residue"), "GLU 129")
-    choose(page, field("edit", "edit.kind"), "charge_change_e")
-    number = page.locator(f"{field('edit', 'edit.number')} input")
-    number.fill("1")
-    number.press("Enter")
-    page.wait_for_function(
-        "(selector) => Number(document.querySelector(selector)?.value) === 1",
-        arg=f"{field('edit', 'edit.number')} input",
-        timeout=WRITTEN_WAIT_MS,
-    )
-    page.locator(form("edit", "button[data-action='add-edit']")).click()
-    page.wait_for_selector(form("edit", "[data-note='staged']"), timeout=WRITTEN_WAIT_MS)
-    staged = page.locator(form("edit", "[data-table='edits'] [data-row='0']")).inner_text()
-    parent_edits = shown.value(PREPARED, "charge.edits")
-    page.locator(form("edit", "button[data-action='save-variant']")).click()
-    variant = f"{PREPARED}-variant"
-    page.wait_for_function(
-        "(item) => window.__nanopnp.state().selection === item",
-        arg=f"molecular/{variant}",
-        timeout=WRITTEN_WAIT_MS,
-    )
-    body = shown.body(variant)
-    _build(page, f"molecular/{variant}", "protonation")
-    row_state(page, f"molecular/{variant}", "protonation", "built", BUILD_WAIT_MS)
-    charge = shown.model(variant).artefacts()["protonation"].summary["q_net_e"]
-    parent = shown.model(PREPARED).artefacts()["protonation"].summary["q_net_e"]
-    edit = {"residue": "GLU 129", "charge_change_e": 1}
-    assert staged.startswith("GLU 129: charge change 1")
-    assert parent_edits is None
-    assert Path(body["variant_of"]["model"]).stem == PREPARED
-    assert set(body) - {"schema", "name", "exposes", "variant_of"} == {"charge"}
-    assert body["charge"] == {"edits": [edit]}
-    assert [c - p for c, p in zip(charge, parent, strict=True)] == [12] * len(parent)
-    assert shown.errors == []
+    # The variant it saves is a new item, so the test keeps a server of its own.
+    with servers.private(PORE) as own, _shown(browser, own.url) as shown:
+        page = shown.page
+        item = shown.item(PREPARED)
+        select_tool(page, item, "edit")
+        choose(page, field("edit", "edit.residue"), "GLU 129")
+        choose(page, field("edit", "edit.kind"), "charge_change_e")
+        number = page.locator(f"{field('edit', 'edit.number')} input")
+        number.fill("1")
+        number.press("Enter")
+        page.wait_for_function(
+            "(selector) => Number(document.querySelector(selector)?.value) === 1",
+            arg=f"{field('edit', 'edit.number')} input",
+            timeout=WRITTEN_WAIT_MS,
+        )
+        page.locator(form("edit", "button[data-action='add-edit']")).click()
+        page.wait_for_selector(form("edit", "[data-note='staged']"), timeout=WRITTEN_WAIT_MS)
+        staged = page.locator(form("edit", "[data-table='edits'] [data-row='0']")).inner_text()
+        parent_edits = shown.value(PREPARED, "charge.edits")
+        page.locator(form("edit", "button[data-action='save-variant']")).click()
+        variant = f"{PREPARED}-variant"
+        page.wait_for_function(
+            "(item) => window.__nanopnp.state().selection === item",
+            arg=f"molecular/{variant}",
+            timeout=WRITTEN_WAIT_MS,
+        )
+        body = shown.body(variant)
+        _build(page, f"molecular/{variant}", "protonation")
+        row_state(page, f"molecular/{variant}", "protonation", "built", BUILD_WAIT_MS)
+        charge = shown.model(variant).artefacts()["protonation"].summary["q_net_e"]
+        parent = shown.model(PREPARED).artefacts()["protonation"].summary["q_net_e"]
+        edit = {"residue": "GLU 129", "charge_change_e": 1}
+        assert staged.startswith("GLU 129: charge change 1")
+        assert parent_edits is None
+        assert Path(body["variant_of"]["model"]).stem == PREPARED
+        assert set(body) - {"schema", "name", "exposes", "variant_of"} == {"charge"}
+        assert body["charge"] == {"edits": [edit]}
+        assert [c - p for c, p in zip(charge, parent, strict=True)] == [12] * len(parent)
+        assert shown.errors == []
 
 
 def test_ver106_i_a_file_from_this_computer_stands_in_the_inputs_with_its_bytes_and_is_named(

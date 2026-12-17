@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from gui_molecular import RESIDUES, pore
+from gui_server import fixture_project
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError, Refusal
@@ -242,8 +242,7 @@ MOLECULAR: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
 
 @pytest.fixture(scope="module")
 def pored(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    found: Path = pore().build(tmp_path_factory.mktemp("pore") / "project", RESIDUES)
-    return found
+    return fixture_project(tmp_path_factory, PORE)
 
 
 @pytest.fixture

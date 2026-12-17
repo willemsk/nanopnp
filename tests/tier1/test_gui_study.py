@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
-import time
-from collections.abc import Callable, Iterator
+import contextlib
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
 import yaml
+from gui_server import reset, until
 from gui_study import (
     TOOLS,
     WRITTEN_WAIT_MS,
@@ -17,6 +18,7 @@ from gui_study import (
     drawn,
     field,
     form,
+    reset_study,
     root,
     row,
     select_tool,
@@ -73,9 +75,12 @@ RUN_WAIT_MS = 180_000
 VIEW_REFUSAL = ".np-ViewRefusal:not([hidden])"
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def solved(servers: Servers) -> Served:
-    return served(servers, "solved")
+    found = served(servers, "solved")
+    reset(found)
+    reset_study(found)
+    return found
 
 
 def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
@@ -91,14 +96,6 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
     )
     assert page.evaluate("() => document.body.dataset.ready") == "true"
     return page, errors, asked
-
-
-def until(test: Callable[[], bool], what: str, timeout_ms: int = WRITTEN_WAIT_MS) -> None:
-    deadline = time.monotonic() + timeout_ms / 1000
-    while not test():
-        if time.monotonic() > deadline:
-            pytest.fail(f"not within {timeout_ms} ms: {what}")
-        time.sleep(0.1)
 
 
 class Shown:
@@ -155,14 +152,15 @@ class Shown:
         return None
 
 
-@pytest.fixture
-def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, solved.url)
+@contextlib.contextmanager
+def _shown(browser: Browser, url: str, *, restore: bool = False) -> Iterator[Shown]:
+    page, errors, asked = _open(browser, url)
     found = Shown(page, errors, asked)
-    # Every test leaves the study's files and what the server holds of the study as it found them.
-    texts = {
-        path: path.read_bytes() if path.is_file() else None for path in (found.file, found.sweep)
-    }
+    texts = (
+        {path: path.read_bytes() if path.is_file() else None for path in (found.file, found.sweep)}
+        if restore
+        else {}
+    )
     try:
         yield found
     finally:
@@ -171,10 +169,24 @@ def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(text)
-        for box in ("whole", "more", "variable-name", "variable-value", "variable-unit"):
-            found.set("setup", field=box, value=None)
-        write(page, "pick", {"root": str(found.root), "study": found.name, "key": None})
         page.close()
+
+
+@pytest.fixture
+def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
+    with _shown(browser, solved.url) as found:
+        yield found
+
+
+@pytest.fixture
+def alone(servers: Servers, browser: Browser) -> Iterator[Shown]:
+    # A run adds to the project's runs and store, and one serves each test after it (`_ran`), so
+    # these tests keep a server of the file's own, to which no `reset` is sent: each puts back the
+    # study's files it changed.
+    found = served(servers, "solved", own="study")
+    reset_study(found)
+    with _shown(browser, found.url, restore=True) as each:
+        yield each
 
 
 def _ran(page: Page, shown: Shown) -> tuple[int, str]:
@@ -720,25 +732,25 @@ def test_ver108_h_runs_stands_right_of_convergence_and_rungs_under_it_each_value
 
 
 def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_listed_once(
-    shown: Shown,
+    alone: Shown,
 ) -> None:
-    page = shown.page
-    select_tool(page, shown.item, "setup")
+    page = alone.page
+    select_tool(page, alone.item, "setup")
     box = page.locator(f"{field('setup', BIAS)} input")
     box.fill(str(TYPED_BIAS_V))
     box.press("Enter")
     until(
-        lambda: shown.body().get("boundary_conditions", {}).get("bias_V") == TYPED_BIAS_V,
+        lambda: alone.body().get("boundary_conditions", {}).get("bias_V") == TYPED_BIAS_V,
         "the bias typed",
     )
-    before = {record.name for record in shown.records()}
-    select_tool(page, shown.item, "runs")
-    plot, runs, _ = views("runs", shown.item)
+    before = {record.name for record in alone.records()}
+    select_tool(page, alone.item, "runs")
+    plot, runs, _ = views("runs", alone.item)
     drawn(page, plot)
     _plot_rows(page, plot)
     page.evaluate("() => { window.__kept = true; }")
     page.locator(action("runs", "run")).click()
-    running = f"{row(shown.item, 'runs')}"
+    running = f"{row(alone.item, 'runs')}"
     page.wait_for_function(
         "(selector) => document.querySelector(selector)?.textContent.includes('running')",
         arg=running,
@@ -759,8 +771,8 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
         timeout=RUN_WAIT_MS,
     )
     page.wait_for_selector(f"{running}[data-state='built']", timeout=RUN_WAIT_MS)
-    until(lambda: len(shown.records()) == len(before) + 1, "the run's record", RUN_WAIT_MS)
-    (new,) = [record for record in shown.records() if record.name not in before]
+    until(lambda: len(alone.records()) == len(before) + 1, "the run's record", RUN_WAIT_MS)
+    (new,) = [record for record in alone.records() if record.name not in before]
     until(
         lambda: (
             [r["key"] for r in table_rows(page, runs)].count(f"record:{new.name}") == 1
@@ -791,10 +803,10 @@ def test_ver108_i_run_study_is_followed_step_by_step_and_ends_as_its_record_list
 
 
 def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_its_row(
-    shown: Shown,
+    alone: Shown,
 ) -> None:
-    page = shown.page
-    number, record = _ran(page, shown)
+    page = alone.page
+    number, record = _ran(page, alone)
     execute(page, "app:suite-physics")
     page.wait_for_function(
         "() => window.__nanopnp.state().suite === 'physics'", timeout=WRITTEN_WAIT_MS
@@ -812,16 +824,16 @@ def test_ver108_j_a_runs_line_in_the_queue_shows_study_selects_runs_and_marks_it
         "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
         ".map((e) => e.dataset.toolRow)"
     )
-    runs = views("runs", shown.item)[1]
+    runs = views("runs", alone.item)[1]
     drawn(page, runs)
     until(
         lambda: [r["key"] for r in table_rows(page, runs) if r["picked"]] == [f"record:{record}"],
         "the run's row marked",
     )
     (marked,) = [r for r in table_rows(page, runs) if r["picked"]]
-    assert (found["suite"], found["selection"]) == ("study", shown.item)
-    assert selected == [f"{shown.item}#study:runs"]
-    assert line == f"{str(marked['cells'][0]).split(',')[0]} of {shown.name}"
+    assert (found["suite"], found["selection"]) == ("study", alone.item)
+    assert selected == [f"{alone.item}#study:runs"]
+    assert line == f"{str(marked['cells'][0]).split(',')[0]} of {alone.name}"
 
 
 def _shown_run(shown: Shown) -> str | None:
@@ -831,14 +843,14 @@ def _shown_run(shown: Shown) -> str | None:
 
 
 def test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_in_analysis(
-    shown: Shown,
+    alone: Shown,
 ) -> None:
     # A button that showed Analysis alone would leave the shown run following the newest, which
     # the run just solved is: the second run shown is the older one, so that only its folder
     # passes.
-    page = shown.page
-    number, record = _ran(page, shown)
-    results = shown.root / RESULTS_FILENAME
+    page = alone.page
+    number, record = _ran(page, alone)
+    results = alone.root / RESULTS_FILENAME
     before = results.read_bytes() if results.is_file() else None
     try:
         execute(page, "app:show-queue")
@@ -849,22 +861,22 @@ def test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_i
             "() => window.__nanopnp.state().selection === 'analysis/data:shown'",
             timeout=WRITTEN_WAIT_MS,
         )
-        from_queue = (state(page)["suite"], _shown_run(shown))
-        older = shown.records()[-1]
+        from_queue = (state(page)["suite"], _shown_run(alone))
+        older = alone.records()[-1]
         assert older.name != record
         execute(page, "app:suite-study")
-        select_tool(page, shown.item, "runs")
+        select_tool(page, alone.item, "runs")
         write(
             page,
             "pick",
-            {"root": str(shown.root), "study": shown.name, "key": f"record:{older.name}"},
+            {"root": str(alone.root), "study": alone.name, "key": f"record:{older.name}"},
         )
         page.locator(
             form("runs", f"[data-note]:has-text('Identifier: {older.name[:12]}.')")
         ).wait_for(timeout=WRITTEN_WAIT_MS)
         page.locator(action("runs", "show-result")).click()
-        older_run = older.relative_to(shown.root).as_posix()
-        until(lambda: _shown_run(shown) == older_run, "the older run shown")
+        older_run = older.relative_to(alone.root).as_posix()
+        until(lambda: _shown_run(alone) == older_run, "the older run shown")
         page.wait_for_function(
             "() => window.__nanopnp.state().suite === 'analysis'", timeout=WRITTEN_WAIT_MS
         )
@@ -873,22 +885,22 @@ def test_ver112_l_result_on_a_queue_line_and_show_result_in_runs_show_that_run_i
             results.unlink(missing_ok=True)
         else:
             results.write_bytes(before)
-    assert from_queue == ("analysis", f"runs/{shown.name}/{record}")
+    assert from_queue == ("analysis", f"runs/{alone.name}/{record}")
 
 
 # -- (k) ------------------------------------------------------------------------------------------
 
 
 def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_rungs(
-    shown: Shown,
+    alone: Shown,
 ) -> None:
-    page = shown.page
-    _ran(page, shown)
-    records = shown.records()
+    page = alone.page
+    _ran(page, alone)
+    records = alone.records()
     assert len(records) >= 2
     older = records[-1]
-    select_tool(page, shown.item, "runs")
-    plot, runs, rungs = views("runs", shown.item)
+    select_tool(page, alone.item, "runs")
+    plot, runs, rungs = views("runs", alone.item)
     drawn(page, runs)
     until(lambda: len(table_rows(page, runs)) == len(records), "a row a record")
     page.locator(f"[data-view-id='{runs}'] tbody tr[data-key='record:{older.name}']").focus()
@@ -899,11 +911,11 @@ def test_ver108_k_the_older_record_picked_by_enter_draws_its_convergence_and_run
         ),
         "the older record picked",
     )
-    expected_rungs = _rungs(shown, older)
+    expected_rungs = _rungs(alone, older)
     until(lambda: [r["cells"] for r in table_rows(page, rungs)] == expected_rungs, "its rungs")
-    samples = _samples(shown, older)
+    samples = _samples(alone, older)
     until(lambda: len(_plot_rows(page, plot)) == samples, "its samples")
     assert expected_rungs
     assert samples > 0
     # The newest run's rungs differ, so that a plot left on it cannot pass for the older one's.
-    assert expected_rungs != _rungs(shown, records[0])
+    assert expected_rungs != _rungs(alone, records[0])
