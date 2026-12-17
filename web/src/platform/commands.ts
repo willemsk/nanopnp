@@ -36,6 +36,13 @@ function enabled(command: Command): boolean {
 
 const MODIFIERS = new Set(["Accel", "Alt", "Cmd", "Ctrl", "Meta"]);
 
+/** The title bar's menus a command may join. */
+const MENUS = new Set<string>(["file", "edit", "view", "go", "help"]);
+
+/** Whether a value names a kind of item: the library's own, as `molecular`, or a plugin's `<plugin>:<noun>`. */
+const isKind = (kind: unknown): boolean =>
+  typeof kind === "string" && /^[a-z][a-z0-9-]*(:[a-z][a-z0-9-]*)?$/.test(kind);
+
 /**
  * Whether a chord holds Ctrl, Alt, Meta or Accel, the last Ctrl or Cmd by platform, or is a function
  * key, which types nothing.
@@ -79,6 +86,14 @@ export const commands = {
     }
     const taken = owners.get(command.id);
     if (taken) throw new Error(`the command ${command.id} is already registered by ${taken.owner}`);
+    if (command.menu !== undefined && !MENUS.has(command.menu)) {
+      throw new Error(
+        `the command ${command.id} names the menu "${command.menu}", not one of ${[...MENUS].join(", ")}`,
+      );
+    }
+    if (command.items !== undefined && !(Array.isArray(command.items) && command.items.every(isKind))) {
+      throw new Error(`the command ${command.id} lists items that are not kinds of item`);
+    }
     const sequences = (command.keys ?? []).map((keys) => keys.split(/\s*,\s*/));
     if (command.view === undefined) {
       const bare = sequences.flat().find((chord) => !modified(chord));
@@ -122,8 +137,16 @@ export const commands = {
     return entry !== undefined && enabled(entry.command);
   },
 
-  /** A command's label, group and default keys, as it registered them. */
+  /** A command as it registered it: its label, its default keys and where it is listed. */
   get: (id: string): Command | undefined => owners.get(id)?.command,
+
+  /** The commands a title-bar menu lists after its own, in the order they were added (D8). */
+  ofMenu: (menu: NonNullable<Command["menu"]>): string[] =>
+    [...owners.values()].filter(({ command }) => command.menu === menu).map(({ command }) => command.id),
+
+  /** The commands a row of the kind `kind` lists in its menu, in the order they were added (D8). */
+  ofKind: (kind: string): Command[] =>
+    [...owners.values()].filter(({ command }) => command.items?.includes(kind) === true).map(({ command }) => command),
 
   /** Listen for a command added, removed or rebound. */
   onChange(listener: () => void): () => void {

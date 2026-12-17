@@ -1,8 +1,9 @@
 // The project rail: the project's items by kind as a tree, the kinds as the listing declares them (D1, D2), each
 // item with its kind's icon, its changed and blocked marks, and the open item marked; under each item of the shown
 // suite's kind, a row per tool of the suite (WB-75); the head of each kind that names a command to make one holds a
-// + that runs it, and each managed item's row a menu that clones, renames or deletes it (WB-110). Folded, it is hidden, and the
-// suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
+// + that runs it, and each managed item's row a menu that clones, renames or deletes it (WB-110), followed by the
+// plugins' commands that list its kind, the menu opened by a right-click or Shift+F10 too (D8). Folded, it is hidden,
+// and the suites' bar shows its branches' counts and states (WB-103). A comparison is a Data node of Analysis's tree of
 // results, not a project item (WB-54).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -12,6 +13,7 @@ import {
   MenuItem,
   MenuTrigger,
   Popover,
+  Separator,
   Tooltip,
   TooltipTrigger,
   Tree,
@@ -27,7 +29,7 @@ import { toolbox } from "../platform/tools";
 import { treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
-import type { Tool, ToolState } from "../workbench-api";
+import type { Command, Tool, ToolState } from "../workbench-api";
 import { ChangedOnlyNote } from "./ChangedOnly";
 import { selectItem, useSuites } from "./commands";
 import { Icon } from "./icons";
@@ -80,36 +82,91 @@ async function deleteModel(item: string): Promise<void> {
   });
 }
 
-/** A managed item's row menu: *Clone…* and *Rename…* open the frame's dialog, *Delete…* asks first. */
-function ModelMenu({ item, name }: { item: string; name: string }) {
+/** The ids a row menu gives a plugin's command, apart from the host's own *Clone…*, *Rename…* and *Delete…*. */
+const COMMAND = "command:";
+
+/**
+ * An item's row menu: for a managed item, *Clone…* and *Rename…*, which open the frame's dialog, and *Delete…*, which
+ * asks first; then the commands of the plugins that list its kind, each run with `{item}` (D8). It opens by its
+ * button, and by a right-click on the row or Shift+F10 there, which the rail hands it as `open`.
+ */
+function RowMenu({
+  item,
+  name,
+  managed,
+  listed,
+  open,
+  onOpenChange,
+}: {
+  item: string;
+  name: string;
+  managed: boolean;
+  listed: Command[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
-    <MenuTrigger>
-      <Button className="np-HeadAdd np-RowMenu" aria-label={`Clone, rename or delete ${name}`} data-model-menu={item}>
+    <MenuTrigger isOpen={open} onOpenChange={onOpenChange}>
+      <Button
+        className="np-HeadAdd np-RowMenu"
+        aria-label={managed ? `Clone, rename or delete ${name}` : `The menu of ${name}`}
+        data-model-menu={item}
+      >
         <Icon name="more" size={14} />
       </Button>
       <Popover className="np-Popover" placement="bottom end">
         <Menu
           className="np-Menu"
           aria-label={`The ${oneOf(item.slice(0, item.indexOf("/")))} ${name}`}
+          disabledKeys={listed.filter((each) => !commands.enabled(each.id)).map((each) => `${COMMAND}${each.id}`)}
           onAction={(key) => {
-            if (key === "clone") store.set({ dialog: "clone-model", opening: item });
-            else if (key === "rename") store.set({ dialog: "rename-model", opening: item });
-            else if (key === "delete") void deleteModel(item);
+            const chosen = String(key);
+            if (chosen === "clone") store.set({ dialog: "clone-model", opening: item });
+            else if (chosen === "rename") store.set({ dialog: "rename-model", opening: item });
+            else if (chosen === "delete") void deleteModel(item);
+            else if (chosen.startsWith(COMMAND)) {
+              void commands
+                .execute(chosen.slice(COMMAND.length), { item })
+                .catch((error: unknown) => notices.notify("frame", reasonOf(error)));
+            }
           }}
         >
-          <MenuItem id="clone" className="np-MenuItem">
-            Clone…
-          </MenuItem>
-          <MenuItem id="rename" className="np-MenuItem">
-            Rename…
-          </MenuItem>
-          <MenuItem id="delete" className="np-MenuItem">
-            Delete…
-          </MenuItem>
+          {managed && (
+            <MenuItem id="clone" className="np-MenuItem">
+              Clone…
+            </MenuItem>
+          )}
+          {managed && (
+            <MenuItem id="rename" className="np-MenuItem">
+              Rename…
+            </MenuItem>
+          )}
+          {managed && (
+            <MenuItem id="delete" className="np-MenuItem">
+              Delete…
+            </MenuItem>
+          )}
+          {managed && listed.length > 0 && <Separator className="np-MenuSeparator" />}
+          {listed.map((each) => (
+            <MenuItem key={each.id} id={`${COMMAND}${each.id}`} className="np-MenuItem" textValue={each.label}>
+              {each.label}
+            </MenuItem>
+          ))}
         </Menu>
       </Popover>
     </MenuTrigger>
   );
+}
+
+/**
+ * The item whose row a right-click or Shift+F10 asks the menu of: the row's own `data-item`, whether the event is on
+ * the row's content or, from the keyboard, on the row itself; null where it is on no item's row.
+ */
+function rowItemOf(target: EventTarget | null): string | null {
+  if (!(target instanceof Element)) return null;
+  const row = target.closest('[role="row"]');
+  const marked = target.closest<HTMLElement>("[data-item]") ?? row?.querySelector<HTMLElement>(":scope [data-item]");
+  return marked?.dataset.item ?? null;
 }
 
 /** A kind's icon, as the listing names it. */
@@ -117,11 +174,12 @@ export function KindIcon({ kind, size = 14 }: { kind: string; size?: number }) {
   return <Icon name={suitebox.kind(kind)?.icon ?? kind} size={size} className="np-KindIcon" />;
 }
 
-// The tools and trees listed: the tree draws again as a plugin lists or removes one.
+// The tools, trees and commands listed: the tree draws again as a plugin lists or removes one.
 function useTools(): void {
   const [, tick] = useState(0);
   useEffect(() => toolbox.on(() => tick((n) => n + 1)), []);
   useEffect(() => treebox.on(() => tick((n) => n + 1)), []);
+  useEffect(() => commands.onChange(() => tick((n) => n + 1)), []);
 }
 
 /** The glyph of each state a tool's row shows; a dash where the tool builds nothing. */
@@ -254,6 +312,19 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
   );
   // Every branch and item is open but those the user closed.
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  // The item whose row menu is open, by its button, a right-click or Shift+F10.
+  const [menuOf, setMenuOf] = useState<string | null>(null);
+  const hasMenu = (item: string): boolean => {
+    const kind = item.slice(0, item.indexOf("/"));
+    return suitebox.kind(kind)?.managed === true || commands.ofKind(kind).length > 0;
+  };
+  const askMenu = (event: { target: EventTarget | null; preventDefault(): void; stopPropagation(): void }): void => {
+    const item = rowItemOf(event.target);
+    if (item === null || !hasMenu(item)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuOf(item);
+  };
   const keys = [
     ...kinds.map(({ kind }) => kind),
     ...kinds.flatMap(({ kind }) => itemsOf(kind).map((item) => `${kind}/${item.name}`)),
@@ -265,7 +336,16 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
         ? [toolKey(selection, tool)]
         : [selection];
   return (
-    <aside className="np-Rail" data-region="rail" aria-label="Project" hidden={hidden}>
+    <aside
+      className="np-Rail"
+      data-region="rail"
+      aria-label="Project"
+      hidden={hidden}
+      onContextMenu={askMenu}
+      onKeyDownCapture={(event) => {
+        if (event.key === "F10" && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) askMenu(event);
+      }}
+    >
       {head && <PaneHead size="rail_px" title={project?.name ?? "Project"} />}
       {project?.name != null && <ChangedOnlyNote />}
       {project?.name == null ? (
@@ -293,85 +373,97 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
             selectItem(item, toolId);
           }}
         >
-          {kinds.map(({ kind, title, managed }) => (
-            <TreeItem key={kind} id={kind} textValue={title}>
-              <TreeItemContent>
-                <span className="np-Row np-RowHead">
-                  <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide ${title}`}>
-                    <Icon name="chevron" size={14} />
-                  </Button>
-                  {title}
-                  <span className="np-Count">{itemsOf(kind).length}</span>
-                  {adds(kind)}
-                </span>
-              </TreeItemContent>
-              {itemsOf(kind).map((item) => {
-                const id = `${kind}/${item.name}`;
-                const open = project.current === id;
-                const rows = kind === toolKind ? tools : [];
-                return (
-                  <TreeItem key={id} id={id} textValue={item.name}>
-                    <TreeItemContent>
-                      <span className="np-Row" data-item={id} data-open={open || undefined}>
-                        {rows.length > 0 ? (
-                          <Button
-                            slot="chevron"
-                            className="np-Chevron"
-                            aria-label={`Show or hide the tools of ${item.name}`}
-                          >
-                            <Icon name="chevron" size={14} />
-                          </Button>
-                        ) : (
-                          // A row with nothing under it keeps the chevron's place, so that each level's icons
-                          // stand in one column and the guide line hangs from them.
-                          <span className="np-ChevronSlot" aria-hidden="true" />
-                        )}
-                        <KindIcon kind={kind} />
-                        <span className="np-RowLabel">{item.name}</span>
-                        {open && <span className="sr-only">, open</span>}
-                        {item.changed && (
-                          <span className="np-Mark" title="Values changed from their defaults">
-                            <span aria-hidden="true">◆</span>
-                            <span className="sr-only">, changed</span>
-                          </span>
-                        )}
-                        {item.refused && (
-                          <span className="np-Refused" title="Blocked: see Problems">
-                            <span aria-hidden="true">✕</span>
-                            <span className="sr-only">, blocked</span>
-                          </span>
-                        )}
-                        {managed && <ModelMenu item={id} name={item.name} />}
-                      </span>
-                    </TreeItemContent>
-                    {rows.map((each) => {
-                      const found = toolStates[id]?.[each.id];
-                      return (
-                        <TreeItem
-                          key={toolKey(id, each.id)}
-                          id={toolKey(id, each.id)}
-                          textValue={`${each.title}, ${item.name}${found?.word ? `, ${found.word}` : ""}`}
-                        >
-                          <TreeItemContent>
-                            <span
-                              className="np-Row np-ToolRow"
-                              data-tool-row={toolKey(id, each.id)}
-                              data-state={found?.state}
-                              title={found?.word ? `${each.title}: ${found.word}` : undefined}
+          {kinds.map(({ kind, title, managed }) => {
+            const listed = commands.ofKind(kind);
+            return (
+              <TreeItem key={kind} id={kind} textValue={title}>
+                <TreeItemContent>
+                  <span className="np-Row np-RowHead">
+                    <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide ${title}`}>
+                      <Icon name="chevron" size={14} />
+                    </Button>
+                    {title}
+                    <span className="np-Count">{itemsOf(kind).length}</span>
+                    {adds(kind)}
+                  </span>
+                </TreeItemContent>
+                {itemsOf(kind).map((item) => {
+                  const id = `${kind}/${item.name}`;
+                  const open = project.current === id;
+                  const rows = kind === toolKind ? tools : [];
+                  return (
+                    <TreeItem key={id} id={id} textValue={item.name}>
+                      <TreeItemContent>
+                        <span className="np-Row" data-item={id} data-open={open || undefined}>
+                          {rows.length > 0 ? (
+                            <Button
+                              slot="chevron"
+                              className="np-Chevron"
+                              aria-label={`Show or hide the tools of ${item.name}`}
                             >
-                              <span className="np-ChevronSlot" aria-hidden="true" />
-                              <span className="np-RowLabel">{each.title}</span>
-                              <StateMark found={found} />
+                              <Icon name="chevron" size={14} />
+                            </Button>
+                          ) : (
+                            // A row with nothing under it keeps the chevron's place, so that each level's icons
+                            // stand in one column and the guide line hangs from them.
+                            <span className="np-ChevronSlot" aria-hidden="true" />
+                          )}
+                          <KindIcon kind={kind} />
+                          <span className="np-RowLabel">{item.name}</span>
+                          {open && <span className="sr-only">, open</span>}
+                          {item.changed && (
+                            <span className="np-Mark" title="Values changed from their defaults">
+                              <span aria-hidden="true">◆</span>
+                              <span className="sr-only">, changed</span>
                             </span>
-                          </TreeItemContent>
-                        </TreeItem>
-                      );
-                    })}
-                  </TreeItem>
-                );
-              })}
-            </TreeItem>
-          ))}
+                          )}
+                          {item.refused && (
+                            <span className="np-Refused" title="Blocked: see Problems">
+                              <span aria-hidden="true">✕</span>
+                              <span className="sr-only">, blocked</span>
+                            </span>
+                          )}
+                          {(managed || listed.length > 0) && (
+                            <RowMenu
+                              item={id}
+                              name={item.name}
+                              managed={managed}
+                              listed={listed}
+                              open={menuOf === id}
+                              onOpenChange={(opened) => setMenuOf(opened ? id : null)}
+                            />
+                          )}
+                        </span>
+                      </TreeItemContent>
+                      {rows.map((each) => {
+                        const found = toolStates[id]?.[each.id];
+                        return (
+                          <TreeItem
+                            key={toolKey(id, each.id)}
+                            id={toolKey(id, each.id)}
+                            textValue={`${each.title}, ${item.name}${found?.word ? `, ${found.word}` : ""}`}
+                          >
+                            <TreeItemContent>
+                              <span
+                                className="np-Row np-ToolRow"
+                                data-tool-row={toolKey(id, each.id)}
+                                data-state={found?.state}
+                                title={found?.word ? `${each.title}: ${found.word}` : undefined}
+                              >
+                                <span className="np-ChevronSlot" aria-hidden="true" />
+                                <span className="np-RowLabel">{each.title}</span>
+                                <StateMark found={found} />
+                              </span>
+                            </TreeItemContent>
+                          </TreeItem>
+                        );
+                      })}
+                    </TreeItem>
+                  );
+                })}
+              </TreeItem>
+            );
+          })}
         </Tree>
       )}
     </aside>

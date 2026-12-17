@@ -29,14 +29,12 @@ export default {
       workbench.commands.register({
         id: `gallery:${noun}`,
         label,
-        group: "workspace",
         run: () => workbench.views.open(kind, subject),
       });
     }
     workbench.commands.register({
       id: "gallery:clear",
       label: "Clear the gallery's marks",
-      group: "workspace",
       run: () => workbench.server.write("gallery/clear"),
     });
   },

@@ -1,9 +1,10 @@
 // The bottom panel: the queue, the log, the problems and the changed values, as tabs; folded, its one
 // status line stays, each state with its glyph, its word and its colour (WB-20, WB-42). The queue draws a running
 // entry's progress, clears its ended entries, cancels them all and queues a failed one again; the log is drawn as
-// far as it is seen, searched by typed words and copied as shown (WB-23). While Analysis is shown, its *Probes*,
-// *Quantities* and *Cut values* follow them, each a table its plugin serves (WB-59); a tab saved that the shown suite
-// does not list opens the queue.
+// far as it is seen, searched by typed words and copied as shown (WB-23). The plugins' tabs follow them, each a view
+// mounted in its panel, those of the shown suite or of none (D7): while Analysis is shown, its *Probes*, *Quantities*
+// and *Cut values*, each a table its plugin serves (WB-59). A tab saved that the shown suite does not list opens the
+// queue.
 
 import { type ComponentType, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -27,11 +28,13 @@ import {
   ToggleButtonGroup,
   Virtualizer,
 } from "react-aria-components";
+import { bottombox } from "../platform/bottom";
 import { commands } from "../platform/commands";
 import { type Notice, notices } from "../platform/notices";
 import { suitebox } from "../platform/suites";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
+import type { BottomTab as PluginTab } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { selectItem } from "./commands";
 import { CopyButton, IconButton } from "./Form";
@@ -59,6 +62,7 @@ const ON_RELEASE = { shouldSelectOnPressUp: true } as Record<string, unknown>;
 
 type BottomTab = FrameSizes["bottom_tab"];
 
+/** The frame's own tabs, before the plugins'. */
 const TABS: [BottomTab, string][] = [
   ["queue", "Queue"],
   ["log", "Log"],
@@ -66,20 +70,11 @@ const TABS: [BottomTab, string][] = [
   ["changes", "Changed values"],
 ];
 
-/** The tabs a suite lists after the frame's own while it is shown, each a `views:table` of the read it names. */
-const SUITE_TABS: Record<string, [BottomTab, string, string][]> = {
-  analysis: [
-    ["probes", "Probes", "analysis/probes"],
-    ["quantities", "Quantities", "analysis/quantities"],
-    ["cut-values", "Cut values", "analysis/cuts"],
-  ],
-};
-
-/** The tabs listed while `suite` is shown: the frame's, then the suite's. */
-export const tabsOf = (suite: string): [BottomTab, string][] => [
-  ...TABS,
-  ...(SUITE_TABS[suite] ?? []).map(([id, title]): [BottomTab, string] => [id, title]),
-];
+/** The plugins' tabs listed: the bottom panel draws again as a plugin adds or removes one. */
+function useBottomTabs(): void {
+  const [, tick] = useState(0);
+  useEffect(() => bottombox.on(() => tick((n) => n + 1)), []);
+}
 
 // Each queue state's glyph, word and colour token: an entry a check stops is blocked, one that breaks failed, one
 // dropped or stopped dropped (WB-40).
@@ -641,24 +636,27 @@ const PANELS: Partial<Record<BottomTab, ComponentType>> = {
   changes: Changes,
 };
 
-const TABLE = "views:table";
-
 /**
- * A table a suite serves, drawn by the views' own `views:table` in the tab's panel once that kind is registered; a
- * refused read is said above it, as a view's panel says it.
+ * A plugin's tab's view, mounted in its panel once its kind is registered, as Analysis's tables are by the views'
+ * own `views:table`; a refused read is said above it, as a view's panel says it.
  */
-function ServedTable({ source, title }: { source: string; title: string }) {
+function TabView({ tab }: { tab: PluginTab }) {
   const host = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(() => workspace.hasKind(TABLE));
+  const { kind } = tab.view;
+  const [ready, setReady] = useState(() => workspace.hasKind(kind));
   const [reason, setReason] = useState<string | null>(null);
-  useEffect(() => workspace.onKinds(() => setReady(workspace.hasKind(TABLE))), []);
+  const subject = JSON.stringify(tab.view.subject ?? {});
+  useEffect(() => {
+    setReady(workspace.hasKind(kind));
+    return workspace.onKinds(() => setReady(workspace.hasKind(kind)));
+  }, [kind]);
   useEffect(() => {
     if (!ready || host.current === null) return;
     setReason(null);
-    return workspace.embed(host.current, "bottom", TABLE, { source, title }, setReason);
-  }, [ready, source, title]);
+    return workspace.embed(host.current, "bottom", kind, JSON.parse(subject) as Record<string, string>, setReason);
+  }, [ready, kind, subject]);
   return (
-    <div className="np-View np-PanelView" data-view-kind={TABLE}>
+    <div className="np-View np-PanelView" data-view-kind={kind} data-bottom-tab={tab.id}>
       <p className="np-ViewRefusal" role="alert" hidden={reason === null}>
         {reason}
       </p>
@@ -699,9 +697,10 @@ function QueueSummary({ stage = false }: { stage?: boolean }) {
 }
 
 export function BottomPanel() {
+  useBottomTabs();
   const { frame, problems, suite } = useFrame();
-  const listed = tabsOf(suite);
-  const suiteTabs = SUITE_TABS[suite] ?? [];
+  const pluginTabs = bottombox.of(suite);
+  const listed: [BottomTab, string][] = [...TABS, ...pluginTabs.map((tab): [BottomTab, string] => [tab.id, tab.title])];
   // A tab saved that the shown suite does not list, as Analysis's in another suite, opens the queue; the saved tab
   // stands, so that the suite shown again opens it.
   const selected: BottomTab = listed.some(([id]) => id === frame.bottom_tab) ? frame.bottom_tab : "queue";
@@ -796,9 +795,9 @@ export function BottomPanel() {
               </TabPanel>
             );
           })}
-          {suiteTabs.map(([id, title, source]) => (
-            <TabPanel key={id} id={id} className="np-TabPanel">
-              <ServedTable source={source} title={title} />
+          {pluginTabs.map((tab) => (
+            <TabPanel key={tab.id} id={tab.id} className="np-TabPanel">
+              <TabView tab={tab} />
             </TabPanel>
           ))}
         </Tabs>

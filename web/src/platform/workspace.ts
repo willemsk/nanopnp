@@ -477,6 +477,22 @@ export const workspace = {
     views.get(id)?.refuse(reason);
   },
 
+  /**
+   * Name an open view anew: its tab and its panel's title take `title`, shortened as each tab's is. A view shown
+   * outside the dock has no tab, and keeps its place untitled.
+   */
+  retitle(id: string, title: string): void {
+    if (embedded.has(id)) return;
+    const widget = views.get(id);
+    if (!widget) throw new Error(`there is no open view ${id}`);
+    if (widget.title.caption === title) return;
+    widget.title.caption = title;
+    widget.title.label = title;
+    relabel();
+    // The properties pane names the active view by its title.
+    if (id === active) for (const listener of [...propertyListeners]) listener();
+  },
+
   /** A view's properties changed: whoever shows the active view's reads them again. */
   changed(id: string): void {
     if (!views.has(id)) throw new Error(`there is no open view ${id}`);

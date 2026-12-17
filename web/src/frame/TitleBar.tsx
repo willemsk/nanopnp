@@ -1,5 +1,6 @@
 // The title bar: the product, its menus with their chords, *View*'s ending with the shown suite's other layouts,
-// *Edit*'s naming the steps of the project's history, the project open and the suite shown, the count of values
+// *Edit*'s naming the steps of the project's history, each menu ending with the plugins' commands it lists after a
+// separator (D8), the project open and the suite shown, the count of values
 // changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is added, removed
 // or rebound and as the layout changes, so that its chords and the commands that apply are now's.
 
@@ -8,18 +9,21 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-a
 import { commands } from "../platform/commands";
 import { suitebox } from "../platform/suites";
 import { workspace } from "../platform/workspace";
+import type { Command } from "../workbench-api";
 import { chordOf, layoutCommandsOf } from "./commands";
 import { type HistoryView, setFrame, useFrame } from "./store";
 
-// Each menu's commands in order; `-` a separator.
-const MENUS: [string, string[]][] = [
+// Each menu's commands in order, by the name a plugin's command gives it; `-` a separator.
+const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
   [
     "File",
+    "file",
     ["app:new-project", "app:open-project", "-", "app:import-case", "app:export", "-", "app:settings", "-", "app:quit"],
   ],
-  ["Edit", ["app:undo", "app:redo"]],
+  ["Edit", "edit", ["app:undo", "app:redo"]],
   [
     "View",
+    "view",
     [
       "app:palette",
       "-",
@@ -45,8 +49,8 @@ const MENUS: [string, string[]][] = [
     ],
   ],
   // The suites' commands, in the bar's order, as the listing declares them.
-  ["Go", []],
-  ["Help", ["app:help", "app:glossary", "workspace:show-plugins"]],
+  ["Go", "go", []],
+  ["Help", "help", ["app:help", "app:glossary", "workspace:show-plugins"]],
 ];
 
 // The history's commands, each named in the menu with the step it would undo or redo (WB-107).
@@ -101,21 +105,24 @@ export function TitleBar() {
     <header className="np-TitleBar" data-region="title">
       <span className="np-Brand">nanopnp</span>
       <nav className="np-Menus" aria-label="Menus">
-        {MENUS.map(([title, ids]) => (
-          <CommandMenu
-            key={title}
-            title={title}
-            // The shown suite's other layouts follow *Reset the layout* (WB-113).
-            ids={
-              title === "View"
-                ? [...ids, ...layoutCommandsOf(state.suite)]
-                : title === "Go"
-                  ? suitebox.all().map(({ id }) => `app:suite-${id}`)
-                  : ids
-            }
-            history={state.history}
-          />
-        ))}
+        {MENUS.map(([title, menu, ids]) => {
+          // The shown suite's other layouts follow *Reset the layout* (WB-113).
+          const own =
+            menu === "view"
+              ? [...ids, ...layoutCommandsOf(state.suite)]
+              : menu === "go"
+                ? suitebox.all().map(({ id }) => `app:suite-${id}`)
+                : ids;
+          const added = commands.ofMenu(menu);
+          return (
+            <CommandMenu
+              key={title}
+              title={title}
+              ids={own.length > 0 && added.length > 0 ? [...own, "-", ...added] : [...own, ...added]}
+              history={state.history}
+            />
+          );
+        })}
       </nav>
       <span className="np-Where">
         <span className="np-Project">{state.project?.name ?? "No project"}</span>

@@ -113,7 +113,7 @@ def test_fr32_a_v06_project_file_reads_and_is_written_as_v09_with_its_workspace(
         sizes=[0.6, 0.4],
     )
     upgraded.workspace = Workspace(
-        frame=FrameSizes(rail_px=300, bottom_tab="cut-values"),
+        frame=FrameSizes(rail_px=300, bottom_tab="analysis:cut-values"),
         suite="study",
         dock={"study": dock, "molecular": DockTabs(tabs=["c:x"])},
     )

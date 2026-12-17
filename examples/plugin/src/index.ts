@@ -116,7 +116,6 @@ const plugin: Plugin = {
     workbench.commands.register({
       id: "example:open",
       label: "Open the example summary",
-      group: "app",
       run: () => workbench.views.open(KIND),
     });
     // A shared view's subject names the read that returns its scene; its other keys are the read's
@@ -124,7 +123,6 @@ const plugin: Plugin = {
     workbench.commands.register({
       id: "example:plot",
       label: "Plot the Debye length",
-      group: "app",
       run: () => workbench.views.open("views:plot", { source: "example/debye", valence: "1", title: "Debye length" }),
     });
     // A served tool: a row under each study in the project tree, whose form the Python side's read `form` returns
