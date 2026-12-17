@@ -1,23 +1,17 @@
-# WP8.30 hand-off, implement item 1
+# WP8.30 hand-off, implement item 3
 
-- **Step:** Implement; item 1 is built and ticked. Item 2, the before measure, waits on the PR's first CI run.
-- **Done:** `5589057 chore: CI logs each test job's 30 slowest tests and its time line (WP8.30 item 1)`;
-  `65bc33e docs: tick WP8.30 item 1`.
-- **Measured:** None yet.
-- **Decided:** The package's PR is opened by the main session after the land, from `np-pr-title` and `np-pr.md` in
-  the git common directory (title `feat: WP8.30 — the GUI tests made fast and steady`). The PR's first head is this
-  land's head: its only code change is item 1, so it is D1's "first head". `ci.yml`'s `concurrency` cancels a run in
-  progress on any push to the branch, so from now until item 2's third attempt ends nothing is pushed: the helpers of
-  item 2 hand back `WAIT` with `land: no` and commit no hand-off note between attempts, carrying the run's id in the
-  hand-back body instead; the note and item 2's Outcome are committed once, after the third attempt.
+- **Step:** Implement. Items 2 and 3 are ticked; item 3's compaction checkpoint ends this stretch. Item 4 is next.
+- **Done:** `81218e1 chore: the before measure, median 931 s (WP8.30 item 2)`; `e557d28 docs: tick WP8.30 item 2`;
+  `3550ec9 docs: tick WP8.30 item 3, compaction checkpoint`.
+- **Measured:** Item 2's Outcome in the plan holds every number: CI run 50072258545 on `db800ee`, `tests (tier1)`
+  913, 1224 and 931 s (median 931 s), the Playwright install step 38, 31 and 52 s (median 38 s), and attempt 1's 30
+  slowest tests. `tests/tier1/test_error_base.py`, `test_layering.py` and `test_public_api.py`: 38 passed in 30 s.
+- **Decided:** Pushing is allowed again: item 2's three attempts have ended, so this land may cancel nothing that
+  matters. Item 17 measures five fresh attempts of its own head, so run 50072258545 is not read again.
 - **Open:** None.
-- **Next:** Once the PR's first `CI` run on the landed head has ended, find its id with
-  `gh api "repos/{owner}/{repo}/actions/runs?branch=claude/gifted-babbage-hixegd&per_page=5" --jq '.workflow_runs[] |
-  select(.name=="CI") | "\(.id) \(.head_sha) \(.event) \(.status) \(.conclusion) \(.run_attempt)"'` (a `pull_request`
-  run on the land's SHA), then follow the plan's *Implementation details*, *Items 2 and 17*: read attempt 1 (`gh run
-  view <id> --attempt 1 --log | grep '### tests (tier1)'`, the `uv run playwright install --with-deps chromium` step's
-  seconds from `gh run view <id> --attempt 1 --json jobs`, and the 30 slowest tests from the tier1 job's log), then
-  `gh run rerun <id>` (the whole run, never `--failed`) and hand back `WAIT` with `land: no`, naming the run id and the
-  attempt awaited. After attempt 3, write item 2's Outcome in
-  `docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md` (the three seconds, their median, the Playwright
-  step's median, attempt 1's 30 slowest tests), commit it and its tick, then go on to item 3's checkpoint.
+- **Next:** Start item 4 from the plan's *Implementation details*, *Item 4, the hook*: edit
+  `web/src/platform/server.ts` (a pending counter around `listing`, `read`, `arrays`, `send` and `upload`, read by
+  `server.pending()`) and `web/src/main.tsx` (`saveArmed`, and `pending` in `nanopnp.state()`), cite RUL-8.30-1 with
+  `uv run .claude/scripts/clause.py RUL-8.30-1`, then run `uv run just web` and
+  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_states_charged.py`. The next stretch runs on Opus 5.5
+  at high.
