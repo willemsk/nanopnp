@@ -1,6 +1,6 @@
 # WP8.23 — The plugin interface opened
 
-**Status: planned, not started.** Drafted at `c098ce7` and finished on 17 December 2026 by Opus 5.5 at `xhigh`, the
+**Status: in progress.** Drafted at `c098ce7` and finished on 17 December 2026 by Opus 5.5 at `xhigh`, the
 author's choice. Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 6-1 to 6-3, [WP8.03](wp8.03-the-ground.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.13](wp8.13-todays-workbench-leaves.md).
@@ -253,7 +253,7 @@ and a tool of the five fields; `frame.states.json` gains
 
 ### Work items
 
-- [ ] 1. The library's plugin kinds (D2; item 1's files), §5.3.5's project NOTE and §5.5 amended; done when
+- [x] 1. The library's plugin kinds (D2; item 1's files), §5.3.5's project NOTE and §5.5 amended; done when
   `tests/tier1/test_plugin_items.py` (VER-113 (a) to (e)), `tests/tier1/test_gui_history.py` and
   `tests/tier1/test_project.py` pass. **Executor:** main
 - [ ] 2. The listing, the frame and settings (D1, D2, D6; item 2's files); done when
