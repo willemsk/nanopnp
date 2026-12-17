@@ -339,7 +339,7 @@ would take to show the update test that nothing moves. Measured on the push gate
 and 02: converged residuals of 0 to 3.4 × 10⁻¹³ and 0 to 2.5 × 10⁻¹³, and `3-equilibrium-pnp` accepted at entry at
 1.0 × 10⁻¹³. With the floor at zero the same walks take 71 iterations against 64 and 111 against 110, with no
 forced step, and `current_A` moves by one unit in the last place. The floor therefore decides when a solve stops
-and not where: `tests/tier2/test_ladder.py` runs a ladder twice, the second with the floor at zero, and holds that
+and not where: `tests/tier2/numerics/test_ladder.py` runs a ladder twice, the second with the floor at zero, and holds that
 the second converges with no forced step and that every field is within the relative tolerance's update measure of
 the first's (measured, 10⁻¹⁵ relative). A floor much above the round-off would accept a state the update test
 rejects; one below it is never reached, and the update test alone stops the solve.

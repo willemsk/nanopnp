@@ -10,25 +10,25 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_apbs_maps.py::test_val06_each_dielectric_map_is_staggered_half_a_spacing_along_its_axis
+- by: process:tests/tier1/density/test_apbs_maps.py::test_val06_each_dielectric_map_is_staggered_half_a_spacing_along_its_axis
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_apbs_maps.py::test_val06_the_charge_map_is_in_e_per_cubic_angstrom
+- by: process:tests/tier1/density/test_apbs_maps.py::test_val06_the_charge_map_is_in_e_per_cubic_angstrom
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_pdb2pqr_cli_parser_and_propka_annotations
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_pdb2pqr_cli_parser_and_propka_annotations
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_pqr.py::test_ver57_a_disulfide_patched_cysteine_is_named_by_its_residue
+- by: process:tests/tier1/structure/test_pqr.py::test_ver57_a_disulfide_patched_cysteine_is_named_by_its_residue
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_pqr.py::test_ver57_a_patched_residue_is_named_by_its_variant
+- by: process:tests/tier1/structure/test_pqr.py::test_ver57_a_patched_residue_is_named_by_its_variant
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_pqr.py::test_ver57_pdb2pqr_38_terminal_patches_name_no_residue
+- by: process:tests/tier1/structure/test_pqr.py::test_ver57_pdb2pqr_38_terminal_patches_name_no_residue
   at: '2026-11-08T00:00:00Z'
-- by: process:tests/tier1/test_protonation.py::test_ver57_a_c_terminal_acid_keeps_both_carboxyl_groups
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_c_terminal_acid_keeps_both_carboxyl_groups
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_protonation.py::test_ver57_charges_are_charmm_dat_and_q_net_the_hand_count
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_charges_are_charmm_dat_and_q_net_the_hand_count
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
+- by: process:tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
   at: '2026-10-16T00:00:00Z'
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
@@ -61,7 +61,7 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 | **APBS** | BSD-3 | Poisson–Boltzmann cross-check. Driven by input files; read `.dx` with `gridData`. `apbs-binary` pip wrapper exists |
 | pKAI / pKa-ANI / PypKa, not used | MIT / — / LGPL-3 + proprietary DelPhi (unverified) | ML or PB pKa. Not integrated with PDB2PQR |
 
-**Verified CLI facts [tested: tests/tier1/test_library_behaviour.py::test_pdb2pqr_cli_parser_and_propka_annotations]:** `--ff`, `--ffout`, `--with-ph`, `--titration-state-method`,
+**Verified CLI facts [tested: tests/tier1/charge/test_library_behaviour.py::test_pdb2pqr_cli_parser_and_propka_annotations]:** `--ff`, `--ffout`, `--with-ph`, `--titration-state-method`,
 `--drop-water`, `--keep-chain` all exist; `CHARMM`, `AMBER`, `PARSE` are valid force fields.
 **`--titration-state-method` accepts `propka` ONLY** — `pkaani` is rejected by argparse. ML pKa
 predictors must be run separately and their states applied by hand.
@@ -100,7 +100,7 @@ frame).
   PROPKA takes 1.6 s, so the cost of PROPKA on the assembly is superlinear in its size. A nine-residue
   fragment takes 0.1 s. Plan for about a minute per frame of a ClyA ensemble, 50 minutes for 50 frames.
 - **Q_net.** 2WCD at pH 7.5 gives −60 e, −5 e on every chain, with no residue whose charge
-  differs between chains **[tested: tests/tier1/test_protonation.py::test_ver57_charges_are_charmm_dat_and_q_net_the_hand_count]**. ClyA-AS is −72 e (`knowledge/04-clya-geometry-and-charge/03-fixed-charge-pipeline.md`). OPN-04 lists 27
+  differs between chains **[tested: tests/tier1/charge/test_protonation.py::test_ver57_charges_are_charmm_dat_and_q_net_the_hand_count]**. ClyA-AS is −72 e (`knowledge/04-clya-geometry-and-charge/03-fixed-charge-pipeline.md`). OPN-04 lists 27
   mutations between the 2WCD sequence and ClyA-AS; whether they account for the −1 e per chain is
   not checked.
 - **States that CHARMM cannot hold.** `Biomolecule.apply_pka_values` logs a tuple warning and keeps
@@ -119,7 +119,7 @@ frame).
   up with a `RuntimeError`. `HIS` is titrated. A driver must therefore strip hydrogens and rename
   protonation variants to their parent before calling PDB2PQR.
 - **Output naming.** `--ffout=CHARMM` writes terminal-patch atoms under the residue name `TER`
-  (`N TER A 8`, `OT1 TER A 292`) in 3.7.1, and under `NTER` and `CTER` in 3.8.0 **[tested: tests/tier1/test_pqr.py::test_ver57_pdb2pqr_38_terminal_patches_name_no_residue]**, 3 November 2026. It renames `ILE CD1` to `CD` and the C-terminal `O` and `OXT` to
+  (`N TER A 8`, `OT1 TER A 292`) in 3.7.1, and under `NTER` and `CTER` in 3.8.0 **[tested: tests/tier1/structure/test_pqr.py::test_ver57_pdb2pqr_38_terminal_patches_name_no_residue]**, 3 November 2026. It renames `ILE CD1` to `CD` and the C-terminal `O` and `OXT` to
   `OT1` and `OT2`, and it writes histidines as `HIS` whatever their tautomer. PDB2PQR 2.1.1 had kept
   the real residue name (`GLU HT1`) and `HSE`. Identify a residue by chain, number and insertion code.
 - **Coordinates move by relabelling, and flipped groups move a little.** PDB2PQR renames heavy
@@ -140,17 +140,17 @@ frame).
   and a shorter one from column 18; a four-character atom field then runs into it (`OD2ASPP`). A
   residue patched to a protonation variant is written with its backbone under the parent and its
   side chain under the variant: `ASP 21` of the fragment `GLU 18`–`LEU 26` at pH 2 carries both `ASP`
-  and `ASPP`. A reader that takes columns 18–21 reads `SPP` **[tested: tests/tier1/test_pqr.py::test_ver57_a_patched_residue_is_named_by_its_variant]**, 1 October 2026 (WP27).
+  and `ASPP`. A reader that takes columns 18–21 reads `SPP` **[tested: tests/tier1/structure/test_pqr.py::test_ver57_a_patched_residue_is_named_by_its_variant]**, 1 October 2026 (WP27).
 - **Disulfides, waters, `HETATM` and the C-terminal carboxyl.** Under `--ffout=CHARMM` a
   disulfide-bonded cysteine's `CB` and `SG` are written `1CB` and `1SG` under the patch residue
   `DISU` (`1CBDISU A 285`), its other atoms under `CYS`; under `SWANSON` and `PEOEPB` the whole
   residue is `CYX`. A reader naming residues by their atoms must treat `DISU` as it treats `TER`
-  **[tested: tests/tier1/test_pqr.py::test_ver57_a_disulfide_patched_cysteine_is_named_by_its_residue]**, 1 October 2026, `CYS 285` of 2WCD chain A bonded to a mirrored copy (WP27 review).
+  **[tested: tests/tier1/structure/test_pqr.py::test_ver57_a_disulfide_patched_cysteine_is_named_by_its_residue]**, 1 October 2026, `CYS 285` of 2WCD chain A bonded to a mirrored copy (WP27 review).
   `--drop-water` drops only `HOH` and `WAT` (`aa.WAT.water_residue_names`), and a water kept under
   CHARMM is `TP3M`. `HETATM` with a five-digit serial is written with nothing between them
   (`HETATM12345`, `get_common_string_rep`) **[verified][^wp27-plan]**, read from the 3.7.1 source. PROPKA types
   the C-terminus `COO`, as it does a side-chain carboxyl, and only its label says `C-`: a C-terminal
-  `ASP` or `GLU` carries two `COO` groups (`ASP  21 A`, `C-   21 A`) **[tested: tests/tier1/test_protonation.py::test_ver57_a_c_terminal_acid_keeps_both_carboxyl_groups]**, 1 October 2026.
+  `ASP` or `GLU` carries two `COO` groups (`ASP  21 A`, `C-   21 A`) **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_c_terminal_acid_keeps_both_carboxyl_groups]**, 1 October 2026.
 - **`run_pdb2pqr`'s first return is missing atoms**, not residues: the atoms
   `Biomolecule.apply_force_field` could not parameterise, which the PQR leaves out. An atom
   written with no charge gets `0.0000` (`get_pqr_string`) **[verified][^wp27-plan]**, read from the 3.7.1
@@ -165,13 +165,13 @@ frame).
   `GLU 18`–`LEU 26` at pH 2 gives byte-identical PQRs and equal pKas on 3.12 and on 3.14 with it.
   3.5.1 is the latest release (PyPI, 1 October 2026). `charge/protonation.py`'s
   `restore_propka_annotations` installs it only where the instance lacks the attribute
-  **[tested: tests/tier1/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python]**, 1 October 2026 (WP27).
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python]**, 1 October 2026 (WP27).
 - **The stage's cost.** Protonating the prepared 2WCD dodecamer through the `protonation` stage
   takes 97.4 s and 0.44 GB peak RSS for one cold frame, in a fresh process; with the frame cached
   the stage's own work (reading the PQR, registering it, tabulating the states, checking the radii)
   is 3.4 s. PDB2PQR alone on the crystal-frame dodecamer took 98 s in the same container that
   day, against the 63.7 s above: the difference is the machine, not the stage. On that frame PROPKA puts the `LYS 8` N+ pKa at 7.481–7.499 in every chain, so all twelve
-  N-termini are unapplied at pH 7.5, and it warns `Missing atoms or failed protonation for HIS 292 A`; `Q_net` is −60 e **[tested: tests/tier2/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden]**, 1 October 2026 (WP27, `tests/tier2/test_protonation_2wcd.py`).
+  N-termini are unapplied at pH 7.5, and it warns `Missing atoms or failed protonation for HIS 292 A`; `Q_net` is −60 e **[tested: tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden]**, 1 October 2026 (WP27, `tests/tier2/pipeline/test_protonation_2wcd.py`).
 - **Zero radii.** On chain A, `AMBER` gives 53 charged atoms radius 0, `PARSE` 93, and `TYL06`
   2269. `CHARMM`, `PEOEPB` and `SWANSON` give none. Every force field gives −5 e on chain A, and
   every printed charge has at most four decimals.
@@ -192,10 +192,10 @@ the deck's `temp`.
   arguments.
 - **A molecule is mandatory.** A deck with every input supplied as a map, but no `mol`, stops with
   `PBEparm_check: MOL not set!`. A one-atom, zero-charge PQR placed outside the box satisfies it.
-- **`READ charge` is in e Å⁻³** **[tested: tests/tier1/test_apbs_maps.py::test_val06_the_charge_map_is_in_e_per_cubic_angstrom]**. A unit Gaussian sampled at the nodes is reported as `Charge map
+- **`READ charge` is in e Å⁻³** **[tested: tests/tier1/density/test_apbs_maps.py::test_val06_the_charge_map_is_in_e_per_cubic_angstrom]**. A unit Gaussian sampled at the nodes is reported as `Charge map
   integral = 1.00e+00 e`. With `usemap charge`, `chgm` has no effect on the map.
 - **The three `READ diel` maps are staggered.** The x-map's origin is the grid's plus `h/2` in x,
-  and likewise for y and z. APBS samples each at the edge midpoints **[tested: tests/tier1/test_apbs_maps.py::test_val06_each_dielectric_map_is_staggered_half_a_spacing_along_its_axis]**. An x-map on the node grid
+  and likewise for y and z. APBS samples each at the edge midpoints **[tested: tests/tier1/density/test_apbs_maps.py::test_val06_each_dielectric_map_is_staggered_half_a_spacing_along_its_axis]**. An x-map on the node grid
   aborts with `Vpmg_fillco: Off dielXMap at: (x,y,z) = …` and `VASSERT: ASSERTION FAILURE` at
   `vpmg.c:4191`.
 - **No kappa map at zero ionic strength.** A deck with no `ion` line and no `kappa` map runs.
@@ -287,7 +287,7 @@ cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
   is 1.20 %, 0.18 % and 0.59 % (APBS 0.95 %, 0.17 % and 0.58 %; ours 0.25 %, 0.010 % and 0.013 %),
   and the agreement 0.41 %, 0.10 % and 0.23 %, seven, ten and six times inside the tolerance.
   Zeroing the charge moves the probes by 45 % rms, where 10 `τ_rms` is required, so the charge and
-  not the faces carries the comparison. On the analytic ring (`tests/tier2/test_val06_ring.py`) APBS
+  not the faces carries the comparison. On the analytic ring (`tests/tier2/charge/test_val06_ring.py`) APBS
   and our `P2` are within 0.13 % and 0.010 % of the series in the max norm, and each of the eight
   broken constructions exceeds half the tolerance. The largest difference, 0.080 `kT/e`
   where ours is −17.8, lies at r = 1.80 nm, z = 0.25 nm, beside the constriction.

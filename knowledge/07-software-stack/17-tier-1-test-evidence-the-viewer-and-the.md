@@ -9,12 +9,12 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero
+- by: process:tests/tier1/mesh/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero
   at: '2026-10-14T00:00:00Z'
 ---
 
 ## Tier-1 test evidence: the viewer and the positivity gate
 
 - A webgui scene of the reference mesh was 23 to 39 MB in the field viewer that left at WP8.13, and it was written twice, once as data and once inside the document. The render child therefore kept only one field's pair and re-rendered the next field, about a second, rather than keeping five. Source: `tests/tier1/test_gui_render.py` (`test_ver44_only_one_fields_scene_is_kept`), deleted by the test scope (WP50, §8.2.13 N1).
-- **[tested: tests/tier1/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero]** On Linux, `Set` projects element-wise, so a coordinate field set to zero at a wall comes back as about -3e-16, not 0; the positivity gate therefore evaluates the coefficient function, which samples `x = 0` exactly. **[tested: tests/tier1/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero]** The test's author records the same round-off, of positive sign, on macOS and Windows.
+- **[tested: tests/tier1/mesh/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero]** On Linux, `Set` projects element-wise, so a coordinate field set to zero at a wall comes back as about -3e-16, not 0; the positivity gate therefore evaluates the coefficient function, which samples `x = 0` exactly. **[tested: tests/tier1/mesh/test_gates.py::test_ver08_positivity_gate_rejects_exactly_zero]** The test's author records the same round-off, of positive sign, on macOS and Windows.
 

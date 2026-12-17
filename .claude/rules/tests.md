@@ -6,9 +6,16 @@ paths:
 ## Testing
 
 A test's directory (`tests/tier{1,2,3,4}/`) determines its tier, and a browser test lives in
-`tests/gui/`, the browser suite outside the tiers (§7.1; RUL-8.30-4). Every folder under `tests/`
-is a package: import another test module or helper absolutely (`from tests.gui.gui_server import
-until`), and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never through
+`tests/gui/`, the browser suite outside the tiers (§7.1; RUL-8.30-4). In Tiers 1 and 2 a file sits
+in the folder named after the §5.1 subpackage it tests (RUL-8.30-5), by the first rule that holds: a
+GUI test (`test_gui_*`) goes to `gui/`; the layering, backend, written-architecture and fixed-wait
+guards to `architecture/`; Tier 2's `test_examples_*` to `examples/`; a file whose name, less
+`test_`, is or begins with a subpackage's name and `_` to that subpackage; otherwise the subpackage
+its `nanopnp.<sub>` imports name most (`nanopnp.case` counts as `io`, `from nanopnp import` as
+`api`; `core` and `io` only when nothing else is named; ties by §5.1's order). Each folder holds an
+`__init__.py`, and no two test modules share a name (VER-79). Every folder under `tests/` is a
+package: import another test module or helper absolutely (`from tests.gui.gui_server import until`),
+and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never through
 `Path(__file__).parents[k]`.
 
 | Tier | Content | Runtime | When |
@@ -43,11 +50,11 @@ existing test that breaks one is brought into line when a session changes that t
   attribute, or a polling loop that exits on the condition. It never synchronises with
   `time.sleep` or `wait_for_timeout`. A test about the passing of time controls the clock
   (Playwright's `page.clock`, or an injected time source) instead of waiting it out.
-- **Use the browser tests' waits.** In `tests/gui/` and `tests/tier1/test_gui_*.py`, a Python poll
+- **Use the browser tests' waits.** In `tests/gui/` and `tests/tier1/gui/`, a Python poll
   is `gui_server.until`, whose interval is the one `time.sleep` allowed there. A check that an
   action sent nothing waits for the action's end, then calls `gui_server.quiet(page)`, which waits
   until the page's state hook counts no request in flight (`pending` at 0). Ruff's TID251 refuses
-  `time.sleep` in those files, and `tests/tier1/test_fixed_waits.py` refuses `wait_for_timeout`,
+  `time.sleep` in those files, and `tests/tier1/architecture/test_fixed_waits.py` refuses `wait_for_timeout`,
   `networkidle`, and any `time.sleep` text off a line marked `# noqa: TID251 - <reason>`. Mark
   such a line only for a poll that ends on its condition, and give the reason.
 - **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,

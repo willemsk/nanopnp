@@ -24,13 +24,13 @@ generated:
   by: claude-code/0.8.0-alpha.4
   at: '2026-12-04T00:00:00Z'
 verified:
-- by: process:tests/tier2/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds
+- by: process:tests/tier2/mesh/test_mesh_error.py::test_ver100_a_flow_rate_is_asymptotic_and_its_bar_holds
   at: '2026-12-04T00:00:00Z'
-- by: process:tests/tier2/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none
+- by: process:tests/tier2/mesh/test_mesh_error.py::test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none
   at: '2026-12-04T00:00:00Z'
-- by: process:tests/tier2/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds
+- by: process:tests/tier2/mesh/test_mesh_error.py::test_ver100_c_a_current_converges_at_fourth_order_and_its_bar_holds
   at: '2026-12-04T00:00:00Z'
-- by: process:tests/tier2/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds
+- by: process:tests/tier2/mesh/test_mesh_error.py::test_ver100_d_a_pores_current_reports_its_own_mesh_and_its_bar_holds
   at: '2026-12-04T00:00:00Z'
 ---
 
@@ -116,7 +116,7 @@ The bar is therefore the error of the sizes at the grading the mesh was built wi
 
 [^num32]: `SPECIFICATION.md` NUM-32, NOTE on the estimate (`specification/06-numerics.md`); RUL-7.13-1.
 [^plan]: WP7.13 plan, D3's, D6's and D7's Grounding (`docs/plans/phase-7/wp7.13-the-mesh-error-estimate.md`),
-    and the log of `tests/tier2/test_mesh_error.py`.
+    and the log of `tests/tier2/mesh/test_mesh_error.py`.
 [^ledger]: `tests/data/ledger.json`, VER-100's measurements, linux-x86_64.
 [^trial]: WP7.13 item 8, run again on `55fc923`, linux-x86_64, NGSolve 6.2.2608, one thread: the mesh artefacts'
     `quality` and `sizing.wall_statistics`.

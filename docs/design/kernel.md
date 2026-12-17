@@ -305,7 +305,7 @@ Mark (a) ran at `0867e2d`, whose code matches the head commit (`1b5f5e3` adds on
 | (b) Example 01's walk within 10⁻⁸ | the thirteen walks below | Passed: 8.7 × 10⁻¹⁴ (`eof_m3_s`) | `none` |
 | (c) The other twelve walks, reported | the thirteen walks | Passed: example 02 classical 2.6 × 10⁻¹⁶, ePNP-NS 2.2 × 10⁻¹⁶, example 03 charged 6.3 × 10⁻¹⁶, example 07 4.3 × 10⁻¹⁵, 2WCD charged 2.9 × 10⁻¹², 2WCD shell 1.3 × 10⁻¹²; guards: constant density 3.8 × 10⁻¹⁶, dielectric 1.8 × 10⁻¹⁶, log 2.1 × 10⁻¹⁶, no inertia 1.8 × 10⁻¹⁶ | `none` |
 | | | Guards: reference 2.3 × 10⁻¹⁶ and SUPG 5.3 × 10⁻¹⁶ | `reference`, `supg` |
-| (d) Example 02's ePNP-NS walk without the steric term misses | `NANOPNP_PROTOTYPE_DROP="Steric flux" uv run pytest tests/tier2/test_examples_02_epnpns.py -q` | Missed as expected: `nanopnp run` exits 4 at the route check | `none` |
+| (d) Example 02's ePNP-NS walk without the steric term misses | `NANOPNP_PROTOTYPE_DROP="Steric flux" uv run pytest tests/tier2/examples/test_examples_02_epnpns.py -q` | Missed as expected: `nanopnp run` exits 4 at the route check | `none` |
 | (e) The push gate's selection passes | `.claude/hooks/gate.sh run` | Passed in 474 s on tree `c0171d4` | each test's own |
 
 The ten variants are `epnp-ns` at its default; single-switch variations setting `dielectric_gradient_forces`,

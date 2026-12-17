@@ -18,7 +18,7 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -32,7 +32,7 @@ recorded where it governs; this file keeps the one that rests on arithmetic.
 30.08/11.5, `εr(5.3 M) = 42.67`; with 29.50/11.74, 42.13. The printed 42.12 cap came from the Buchner
 fit, **not** from what was solved. Ruling 2 and `knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md`
 E6 record Gavish as governing; `SPECIFICATION.md` §4.6 erratum 6 carries the arithmetic
-**[verified][^comsol-report][^esi]** **[tested: tests/tier1/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m]**.
+**[verified][^comsol-report][^esi]** **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m]**.
 
 **Settled by the report, recorded elsewhere** **[verified][^comsol-report]**: streamline and
 crosswind stabilisation on (`knowledge/06-numerics-fem/04-stabilisation.md`); no boundary layers,

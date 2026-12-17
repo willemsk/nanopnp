@@ -116,7 +116,7 @@ on every pull request, alongside linting, type checking, and the strict document
 After merging to `main`, CI also runs the test suite on macOS and Windows; nightly and pre-release
 workflows run the full Tier 1 and Tier 2 suites (including `nightly` and `slow` tests) across
 Python 3.12, 3.13, and 3.14. You can always run a specific `nightly` test directly by naming its
-file, for example `uv run pytest tests/tier2/test_charge_2wcd.py`.
+file, for example `uv run pytest tests/tier2/charge/test_charge_2wcd.py`.
 
 Notes on local testing:
 - Tests that exercise the optional Gmsh backend fail rather than skip if system OpenGL/X11
@@ -203,7 +203,10 @@ numerical methods, and verification. When contributing code:
   validated ePNP-NS model must be opt-in and recorded in the run's provenance manifest.
 
 Tests live in `tests/tier{1,2,3,4}/` (the directory sets the tier marker automatically), and the
-browser tests in `tests/gui/` (marked `gui`). Tests import shared helpers absolutely, as in
+browser tests in `tests/gui/` (marked `gui`). Inside Tiers 1 and 2, put a test in the folder named
+after the `nanopnp` subpackage it tests, such as `tests/tier1/mesh/`, with the guards in
+`architecture/` and the worked examples in `tests/tier2/examples/`; give it a name no other test
+file has. Tests import shared helpers absolutely, as in
 `from tests.gui.gui_server import until`. Tests must not access the network or require a COMSOL
 licence.
 

@@ -14,13 +14,13 @@ generated:
   by: claude-code/0.5.0-alpha.13
   at: '2026-10-14T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_electrolyte.py::test_langevin_is_accurate_across_the_series_cutoff
+- by: process:tests/tier1/materials/test_electrolyte.py::test_langevin_is_accurate_across_the_series_cutoff
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_electrolyte.py::test_phy21_switches_and_corrections_cannot_disagree
+- by: process:tests/tier1/materials/test_electrolyte.py::test_phy21_switches_and_corrections_cannot_disagree
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_electrolyte.py::test_phy21_with_switches_changes_the_behaviour_not_only_the_record
+- by: process:tests/tier1/materials/test_electrolyte.py::test_phy21_with_switches_changes_the_behaviour_not_only_the_record
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_ladder.py::test_num18_re_solving_a_converged_rung_costs_one_iteration_and_moves_nothing
+- by: process:tests/tier2/numerics/test_ladder.py::test_num18_re_solving_a_converged_rung_costs_one_iteration_and_moves_nothing
   at: '2026-10-16T00:00:00Z'
 ---
 
@@ -50,7 +50,7 @@ verified:
   produces an object that reports one configuration in its provenance and evaluates another, and the
   run that follows calls itself PNP-NS, converges, and is ePNP-NS. That makes the PHY-21 ablation
   compare a configuration against itself. Rebuild the resolved models whenever the switches change,
-  and refuse a pair that disagrees. **[tested: tests/tier1/test_electrolyte.py::test_phy21_with_switches_changes_the_behaviour_not_only_the_record]** **[tested: tests/tier1/test_electrolyte.py::test_phy21_switches_and_corrections_cannot_disagree]**
+  and refuse a pair that disagrees. **[tested: tests/tier1/materials/test_electrolyte.py::test_phy21_with_switches_changes_the_behaviour_not_only_the_record]** **[tested: tests/tier1/materials/test_electrolyte.py::test_phy21_switches_and_corrections_cannot_disagree]**
 - **The limiting-current benchmark's two lessons** (two errors that cancel, and the screening
   length at a depleted electrode) are under VER-16's benchmark,
   `knowledge/08-validation-benchmarks/02-tier-2-analytic-benchmarks-minutes.md` §2.5.
@@ -59,11 +59,11 @@ verified:
   (`knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md` §7.1.2; how the restore
   is tested, `knowledge/06-numerics-fem/15-tier-1-test-evidence-scaling-the-wall.md`). A warm start
   that re-solves a converged rung, with `d` read off the solution, costs at most one Newton
-  iteration and moves nothing. **[tested: tests/tier2/test_ladder.py::test_num18_re_solving_a_converged_rung_costs_one_iteration_and_moves_nothing]**
+  iteration and moves nothing. **[tested: tests/tier2/numerics/test_ladder.py::test_num18_re_solving_a_converged_rung_costs_one_iteration_and_moves_nothing]**
 - **The Langevin function switches to its `x/3` limit at `x = 3e-4`.** `coth(x) - 1/x` has relative
   error about `3 eps / x^2` and the series `x/3` has `x^2/15`; they cross near `3e-4`, both accurate to
   about 7e-9. A cutoff of 1e-8 is inside the cancellation region: `L(1.1e-8)` evaluates to exactly zero
-  instead of 3.667e-9. **[tested: tests/tier1/test_electrolyte.py::test_langevin_is_accurate_across_the_series_cutoff]** (source: `materials/forms.py`, `_LANGEVIN_SERIES_CUTOFF`)
+  instead of 3.667e-9. **[tested: tests/tier1/materials/test_electrolyte.py::test_langevin_is_accurate_across_the_series_cutoff]** (source: `materials/forms.py`, `_LANGEVIN_SERIES_CUTOFF`)
 
 ---
 

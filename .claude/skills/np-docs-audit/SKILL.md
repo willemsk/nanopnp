@@ -31,6 +31,6 @@ editing any user-facing Markdown file.
    uv run just docs
    uv run .claude/scripts/links.py --anchors
    uv run ruff check . && uv run ruff format --check .
-   uv run pytest tests/tier2/test_examples_readmes.py
+   uv run pytest tests/tier2/examples/test_examples_readmes.py
    uv run pytest -m records
    ```

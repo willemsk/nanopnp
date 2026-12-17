@@ -34,9 +34,9 @@ verified:
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/gui/views/test_gui_views_map.py::test_ver103_q_the_value_under_the_pointer_is_field_at_the_point_sent_after_r_and_z
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value
+- by: process:tests/tier1/gui/test_gui_scenes.py::test_scenes_a_log_bar_draws_its_values_levels_and_ticks_in_log10_of_the_value
   at: '2026-12-14T00:00:00Z'
-- by: process:tests/tier1/test_gui_scenes.py::test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back
+- by: process:tests/tier1/gui/test_gui_scenes.py::test_scenes_a_planes_cells_and_grid_bars_take_the_chosen_colours_and_a_log_falls_back
   at: '2026-12-14T00:00:00Z'
 - by: process:tests/gui/suites/test_gui_meso.py::test_ver107_f_charge_maps_residues_are_the_charges_and_picks_follow_until_unlinked
   at: '2026-12-15T00:00:00Z'

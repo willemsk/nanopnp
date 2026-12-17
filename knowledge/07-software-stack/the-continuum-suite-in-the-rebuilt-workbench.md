@@ -55,9 +55,10 @@ within 10⁻¹² relative.[^plan] [tested: test_ver105_g_a_probe_placed_by_keys_
 A gate's error carries the check that failed and what it measured, `criterion` and `numbers`, and a build's
 `Refusal` keeps both across the build's process. The workbench words each check of stage 5 and 6 from them
 (`gui/web/checks.py`): a plain title, what is wrong with its numbers as the workbench rounds them, what to change and
-a link to that value; the library's message stays folded under *Details* (RUL-8.07-3). A check renamed in the library
-would fall back to the library's message unseen, so a test matches each criterion the gates raise against the
-table.[^plan] [tested: test_continuum_side_each_region_and_mesh_check_is_worded_and_each_wording_is_raised]
+a link to that value; the library's message stays folded under *Details* (RUL-8.07-3). Each check a contour
+dragged onto the axis fails is worded from the table.[^plan] [tested: tests/tier1/gui/test_gui_assess.py::test_ver55_a_failed_measure_carries_each_checks_numbers_and_place]
+A check renamed in the library would fall back to the library's message unseen, and no test yet matches every
+criterion the gates raise against the table (REV-8.30-2).
 
 ### What the browser did
 

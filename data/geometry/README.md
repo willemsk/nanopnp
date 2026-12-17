@@ -36,5 +36,5 @@ carries the same 185 vertices, the sha256 of the table it came from, and the mea
 its `provenance:` block, where a mesh size chosen against them can be checked rather than assumed
 (§5.2.1 NOTE).
 
-Derived data: do not edit it by hand. `tests/tier1/test_mesh_profile.py` re-derives it from the CSV
+Derived data: do not edit it by hand. `tests/tier1/mesh/test_mesh_profile.py` re-derives it from the CSV
 and fails if the two have drifted.

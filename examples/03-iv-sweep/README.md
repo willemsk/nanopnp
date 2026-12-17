@@ -48,7 +48,7 @@ $ python plot_iv.py iv-charged iv-uncharged
 
 ## Automated verification
 
-`tests/tier2/test_examples_03_iv_sweep.py` executes the commands above verbatim and verifies that:
+`tests/tier2/examples/test_examples_03_iv_sweep.py` executes the commands above verbatim and verifies that:
 
 - **the uncharged control rectifies to `1.0`** within the solver's dual-route tolerance (confirming
   that reversing bias on a z-symmetric uncharged pore reverses current cleanly without numerical

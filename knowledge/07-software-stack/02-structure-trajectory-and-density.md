@@ -11,31 +11,31 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_density.py::test_ver49_grid_is_canonical
+- by: process:tests/tier1/density/test_density.py::test_ver49_grid_is_canonical
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_density.py::test_ver49_map_round_trip_and_export
+- by: process:tests/tier1/density/test_density.py::test_ver49_map_round_trip_and_export
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_density.py::test_ver49_nm_written_map_is_refused
+- by: process:tests/tier1/density/test_density.py::test_ver49_nm_written_map_is_refused
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_density.py::test_ver49_slab_thickness_does_not_change_the_map
+- by: process:tests/tier1/density/test_density.py::test_ver49_slab_thickness_does_not_change_the_map
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_blank_and_odd_fields
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_blank_and_odd_fields
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_mdanalysis_density_analysis_is_histogram_only
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_density_analysis_is_histogram_only
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_reduction.py::test_ver50_off_axis_gaussian_closed_forms
+- by: process:tests/tier1/density/test_reduction.py::test_ver50_off_axis_gaussian_closed_forms
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_structure_axis.py::test_ver48_exact_cn_assembly_recovers_its_axis
+- by: process:tests/tier1/structure/test_structure_axis.py::test_ver48_exact_cn_assembly_recovers_its_axis
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_density_2wcd.py::test_ver49_ver50_2wcd_to_stage_three
+- by: process:tests/tier2/density/test_density_2wcd.py::test_ver49_ver50_2wcd_to_stage_three
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_numpy_unicode_array_strips_trailing_nul
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_numpy_unicode_array_strips_trailing_nul
   at: '2026-10-18T00:00:00Z'
 sources:
 - id: wp17-plan
@@ -62,19 +62,19 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 
 | Tool | Licence | Notes |
 |---|---|---|
-| **MDAnalysis** | LGPLv3+ | PDB, DCD/XTC/TRR/NCDF; `analysis.align.AlignTraj`, `rotation_matrix` **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**. mmCIF from 2.11, through gemmi, unused; see below |
-| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
+| **MDAnalysis** | LGPLv3+ | PDB, DCD/XTC/TRR/NCDF; `analysis.align.AlignTraj`, `rotation_matrix` **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**. mmCIF from 2.11, through gemmi, unused; see below |
+| **gemmi** | MPL-2.0 | mmCIF (and PDB) reader; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
 | MDTraj, not used | LGPLv2.1+ | Faster I/O, leaner; no density-on-grid |
 | **GridDataFormats** | LGPL-3.0-or-later | OpenDX/CCP4 I/O; `Density` subclasses `gridData.core.Grid` |
 | mdahole2 (MDAKit), not used | GPL and the HOLE binary's academic licence, from its project pages (unverified) | Pore-radius profile — use to *validate* the contour |
 | PDBFixer / Modeller, not used | MIT / academic (unverified) | Fill missing loops **before** anything else |
 
-**`DensityAnalysis` is histogram-only** (`np.histogramdd`), no kernel option **[tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_density_analysis_is_histogram_only]**. The
+**`DensityAnalysis` is histogram-only** (`np.histogramdd`), no kernel option **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_density_analysis_is_histogram_only]**. The
 paper's per-atom VdW-weighted Gaussian must be written by hand. Do **not** substitute "histogram
 then `gaussian_filter`" — uniform post-smoothing rounds the constriction, whereas VdW-weighted
 smearing preserves the exclusion surface.
 
-**gridData 1.2.0, as it actually behaves [tested: tests/tier1/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal].** Six things a reader of the docs would not
+**gridData 1.2.0, as it actually behaves [tested: tests/tier1/charge/test_library_behaviour.py::test_griddata_exporters_mrc_float32_and_2d_refusal].** Six things a reader of the docs would not
 predict, all found while building the `(r, z)` grid IO:
 
 - **There is no `CCP4` writer.** `file_format="ccp4"` raises `ValueError: File format CCP4 not
@@ -90,12 +90,12 @@ predict, all found while building the `(r, z)` grid IO:
   shape, so the user gets a diagnostic instead of a format-string traceback.
 - **The reference grid's axes are uniform to round-off.** Its COMSOL table is written in metres to
   ten significant figures, and its axes vary by 1e-15 nm about the 0.005 nm spacing, which is why
-  `nanopnp.density.grid` refuses a non-uniform axis at 1e-9 nm. **[tested: tests/tier1/test_density.py::test_ver49_grid_is_canonical]**
+  `nanopnp.density.grid` refuses a non-uniform axis at 1e-9 nm. **[tested: tests/tier1/density/test_density.py::test_ver49_grid_is_canonical]**
 - **The reader is guessed from the extension, and `.map` has none.** `Grid("x.map")` raises
   `ValueError: File format MAP not available, choose one of dict_keys(['CCP4', 'MRC', 'DX', …])`,
   although the writer, told `file_format="MRC"`, wrote that file without complaint. Pass the
   reader's `file_format` explicitly, from the same suffix table as the writer, as `DensityMap.read`
-  does **[tested: tests/tier1/test_density.py::test_ver49_map_round_trip_and_export]**.
+  does **[tested: tests/tier1/density/test_density.py::test_ver49_map_round_trip_and_export]**.
 - **It carries no length unit.** `origin` and `delta` are written as given. CCP4/MRC defines its
   cell in ångströms, and molecular viewers read OpenDX in ångströms too, so a map written in nm
   overlays its structure at a tenth of its size. The 3D density map is therefore exported in Å and
@@ -103,7 +103,7 @@ predict, all found while building the `(r, z)` grid IO:
   2WCD, an overlay oracle that reads the exported MRC header raw and looks up each heavy atom's
   nearest node rejects all three errors a converter can make: read as nm, every atom falls outside
   the box; with the axes fully transposed, 89 % of atoms read below the single-frame bound; with x
-  and y alone swapped, 57 % do **[tested: tests/tier1/test_density.py::test_ver49_nm_written_map_is_refused]**, WP25, 29 September 2026.
+  and y alone swapped, 57 % do **[tested: tests/tier1/density/test_density.py::test_ver49_nm_written_map_is_refused]**, WP25, 29 September 2026.
 
 **GridDataFormats ≥ 1.2, which needs Python ≥ 3.11, has the MRC writer; below 1.2 there is none
 [verified][^wp17-plan]**, so the 3.12 floor leaves the code no writer-availability branch (§8.2.2 B4; §8.2.53 BC22).
@@ -132,14 +132,14 @@ the Cα set:
   axis up to 6° astray, and 0.1 nm sends it up to 24°. The permutation axis stays within 0.02° and
   0.1° respectively.
 
-**MDAnalysis 2.11 reads mmCIF through gemmi; nanopnp does not use it [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts].**
+**MDAnalysis 2.11 reads mmCIF through gemmi; nanopnp does not use it [tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts].**
 In 2.11.0, `mda._PARSERS` and `mda._READERS` map `CIF` and `MMCIF` to `MMCIFParser` and `MMCIFReader`,
 which import gemmi as an optional backend; `PDBX` has no entry, and `MDAnalysis.topology.PDBxParser` does
 not import. 2.10.0 had none of the three entries. IF-04's mmCIF leg reads the file with gemmi itself
 (`structure/read.py`) and builds the Universe from it, so the new readers change nothing it reads (§2.6,
 WP18; WP7.01).
 
-**What the readers do with a blank or odd field [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_and_gemmi_blank_and_odd_fields].** Measured 25 September 2026 on MDAnalysis
+**What the readers do with a blank or odd field [tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_blank_and_odd_fields].** Measured 25 September 2026 on MDAnalysis
 2.10.0 and gemmi 0.7.5, while building stage 1 (WP18):
 
 - A PDB atom whose element columns are blank reads as element `''`. If **every** atom's are blank,
@@ -152,14 +152,14 @@ WP18; WP7.01).
 - `Universe.trajectory.dt` warns "Reader has no dt information, set to 1.0 ps" and returns 1.0 for
   a PDB and for an untimed DCD.
 
-**What each trajectory format gives back [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt].** Coordinates written in float32 ångströms from a
+**What each trajectory format gives back [tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt].** Coordinates written in float32 ångströms from a
 `MemoryReader` universe and read again: DCD and NetCDF store ångströms and return the written bytes
 exactly. TRR stores float32 nanometres, so the ångström-to-nanometre conversion costs up to two
 float32 ulps, 1.1e-6 nm measured at 13 nm. XTC is quantised to 0.001 nm and returns within
 5.02e-4 nm, which is half the quantum plus the same float32 round-off.
 
-**The permutation axis on synthetic assemblies [tested: tests/tier1/test_structure_axis.py::test_ver48_exact_cn_assembly_recovers_its_axis].** Measured with `nanopnp.structure.axis`
-(`tests/tier1/test_structure_axis.py`):
+**The permutation axis on synthetic assemblies [tested: tests/tier1/structure/test_structure_axis.py::test_ver48_exact_cn_assembly_recovers_its_axis].** Measured with `nanopnp.structure.axis`
+(`tests/tier1/structure/test_structure_axis.py`):
 
 - An exact C7, C8 or C12 about an axis tilted 35° and offset by (3, −1.5, 40) nm is recovered to
   about 4e-14° and 4e-14 nm, with the chain letters shuffled.
@@ -177,7 +177,7 @@ float32 ulps, 1.1e-6 nm measured at 13 nm. XTC is quantised to 0.001 nm and retu
   the 1° tolerance. Helical rises and partial turn-overs move the spacing before they move the
   angle.
 
-**MDAnalysis trajectory readers and their time metadata [tested: tests/tier1/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt].** Each writer (DCD, XTC, TRR,
+**MDAnalysis trajectory readers and their time metadata [tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_trajectory_formats_and_dt].** Each writer (DCD, XTC, TRR,
 NCDF) round-trips three frames written from a static `Universe`. NCDF needs no `netCDF4`, because
 the scipy fallback suffices. The times are the trap:
 
@@ -213,7 +213,7 @@ with scratch prototypes while planning WP19. They are not the implementation, an
 - **The Cₙ average is a projection.** In the angular harmonic basis, averaging n rotated
   copies multiplies `c_m` by `[n | m]`. It therefore leaves the azimuthal mean unchanged and needs
   no rotated map. Against the closed form `2E²Σ I_{kn}(β)²` for a C12 ring of Gaussians, the peak
-  variance came out −0.3 to −0.7 % by harmonic projection **[tested: tests/tier1/test_reduction.py::test_ver50_off_axis_gaussian_closed_forms]**, −1.4 to −2.4 % from exactly rotated
+  variance came out −0.3 to −0.7 % by harmonic projection **[tested: tests/tier1/density/test_reduction.py::test_ver50_off_axis_gaussian_closed_forms]**, −1.4 to −2.4 % from exactly rotated
   copies binned, and −3.3 to −6.1 % from `scipy.ndimage.map_coordinates(order=1)` rotation. The
   bilinear route is biased low, and its k = 0, 3, 6 and 9 copies are exact while the other eight are
   smoothed.
@@ -221,9 +221,9 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   `b²/2` (relative to the peak) at r ≥ 1 nm when n | m. When n ∤ m, the Cₙ variance stays below
   7.1e-5 of it.
 
-**Stages 2 and 3 as implemented [tested: tests/tier2/test_density_2wcd.py::test_ver49_ver50_2wcd_to_stage_three].** Measured on 25 September 2026 with
-`nanopnp.density` and `nanopnp.symmetry` (WP19; `tests/tier1/test_density.py`,
-`tests/tier1/test_reduction.py`, `tests/tier2/test_density_2wcd.py`), at h = 0.05 nm and
+**Stages 2 and 3 as implemented [tested: tests/tier2/density/test_density_2wcd.py::test_ver49_ver50_2wcd_to_stage_three].** Measured on 25 September 2026 with
+`nanopnp.density` and `nanopnp.symmetry` (WP19; `tests/tier1/density/test_density.py`,
+`tests/tier1/density/test_reduction.py`, `tests/tier2/density/test_density_2wcd.py`), at h = 0.05 nm and
 σ = 0.93:
 
 - **Deposition.** Atoms are grouped by stencil half-width, each group gathers a separable
@@ -235,7 +235,7 @@ with scratch prototypes while planning WP19. They are not the implementation, an
 - **Fine spacing needs the slab-clipped stencil.** Evaluating a whole stencil in every z-slab it
   reaches did 6.8x the work at h = 0.025 nm, where a slab is a few planes of a stencil tens of
   planes deep. Evaluating only the offsets that land in the slab (one contiguous run, because the
-  stencil's z offsets ascend) leaves the map bit-identical. **[tested: tests/tier1/test_density.py::test_ver49_slab_thickness_does_not_change_the_map]** (`nanopnp.density.union`,
+  stencil's z offsets ascend) leaves the map bit-identical. **[tested: tests/tier1/density/test_density.py::test_ver49_slab_thickness_does_not_change_the_map]** (`nanopnp.density.union`,
   `_accumulate`.)
 - **The truncation error sits inside its bound.** On 200 random atoms against an untruncated
   evaluation, the largest voxel error was 7.8e-6. At every voxel it stayed below the sum of
@@ -257,7 +257,7 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   re-rounding, 2⁻²⁴. MRC stores the values and the voxel size as float32: 0.05 reads back as
   0.05000000074505806. A grid identity check must round the spacing, as `%.7g` does, before
   comparing.
-- **numpy's fixed-width strings drop trailing NULs** **[tested: tests/tier1/test_library_behaviour.py::test_numpy_unicode_array_strips_trailing_nul]**. `np.char.add(a, "\x00")` returns `a`
+- **numpy's fixed-width strings drop trailing NULs** **[tested: tests/tier1/charge/test_library_behaviour.py::test_numpy_unicode_array_strips_trailing_nul]**. `np.char.add(a, "\x00")` returns `a`
   unchanged, because a `<U` array treats trailing NULs as padding. So a `"\x00"` separator between
   residue and atom names silently vanishes, and `ALA`+`CA` reads `ALACA`. Use a printable separator
   that no name contains, such as a tab.

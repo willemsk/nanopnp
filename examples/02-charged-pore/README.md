@@ -47,7 +47,7 @@ differing case fields, each run's deviations, and relative differences for every
 
 ## Automated verification
 
-`tests/tier2/test_examples_02_epnpns.py` (every push) and `tests/tier2/test_examples_02_classical.py`
+`tests/tier2/examples/test_examples_02_epnpns.py` (every push) and `tests/tier2/examples/test_examples_02_classical.py`
 (nightly) execute the commands above verbatim and verify physical and provenance invariants:
 
 - **Cation selectivity:** in both runs, the cation transport number `t+` exceeds `0.5` because the

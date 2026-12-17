@@ -18,55 +18,55 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
-- by: process:tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place
+- by: process:tests/tier1/post/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place
   at: '2026-10-18T00:00:00Z'
-- by: process:tests/tier1/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length
+- by: process:tests/tier1/post/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length
   at: '2026-10-18T00:00:00Z'
-- by: process:tests/tier1/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit
+- by: process:tests/tier1/post/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit
   at: '2026-10-18T00:00:00Z'
-- by: process:tests/tier1/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2
+- by: process:tests/tier1/physics/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_solution_state.py::test_ver34_the_restored_operator_gives_the_same_reaction_flux
+- by: process:tests/tier1/solve/test_solution_state.py::test_ver34_the_restored_operator_gives_the_same_reaction_flux
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured
+- by: process:tests/tier1/mesh/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall
+- by: process:tests/tier1/mesh/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_wall_distance.py::test_ver40_both_wall_forms_return_their_wall_value_for_every_non_positive_sample
+- by: process:tests/tier1/mesh/test_wall_distance.py::test_ver40_both_wall_forms_return_their_wall_value_for_every_non_positive_sample
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall
+- by: process:tests/tier2/post/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band
+- by: process:tests/tier2/numerics/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term
+- by: process:tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias
+- by: process:tests/tier2/numerics/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_current_routes.py::test_ver40_the_admissible_mesh_passes_the_gate_and_both_routes
+- by: process:tests/tier2/numerics/test_current_routes.py::test_ver40_the_admissible_mesh_passes_the_gate_and_both_routes
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_current_routes.py::test_ver40_the_plausible_mesh_passes_num26_and_is_still_refused
+- by: process:tests/tier2/numerics/test_current_routes.py::test_ver40_the_plausible_mesh_passes_num26_and_is_still_refused
   at: '2026-11-09T00:00:00Z'
-- by: process:tests/tier2/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route
+- by: process:tests/tier2/physics/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_force_convergence.py::test_rsk04_the_omitted_korteweg_helmholtz_term_is_measured_not_assumed
+- by: process:tests/tier2/physics/test_force_convergence.py::test_rsk04_the_omitted_korteweg_helmholtz_term_is_measured_not_assumed
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_force_routes.py::test_ver22_both_halves_of_the_force_are_large_and_opposed
+- by: process:tests/tier2/physics/test_force_routes.py::test_ver22_both_halves_of_the_force_are_large_and_opposed
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_force_routes.py::test_ver22_the_domain_and_surface_routes_agree_to_better_than_a_tenth_of_a_piconewton
+- by: process:tests/tier2/physics/test_force_routes.py::test_ver22_the_domain_and_surface_routes_agree_to_better_than_a_tenth_of_a_piconewton
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_force_routes.py::test_ver22_the_korteweg_helmholtz_residual_vanishes_in_the_classical_model
+- by: process:tests/tier2/physics/test_force_routes.py::test_ver22_the_korteweg_helmholtz_residual_vanishes_in_the_classical_model
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier2/test_force_routes.py::test_ver22_the_reaction_route_confirms_the_hydrodynamic_split
+- by: process:tests/tier2/physics/test_force_routes.py::test_ver22_the_reaction_route_confirms_the_hydrodynamic_split
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing
+- by: process:tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing
   at: '2026-10-18T00:00:00Z'
-- by: process:tests/tier1/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis
+- by: process:tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier1/test_measures.py::test_num27_the_restored_factor_is_the_measures
+- by: process:tests/tier1/physics/test_measures.py::test_num27_the_restored_factor_is_the_measures
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier1/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi
+- by: process:tests/tier1/physics/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi
   at: '2026-11-29T00:00:00Z'
-- by: process:tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
+- by: process:tests/tier2/numerics/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall
   at: '2026-11-29T00:00:00Z'
 ---
 
@@ -78,7 +78,7 @@ in cis and 0 in trans, and its NOTE the sign that references the current to the 
 electrode; NUM-25 the variational reaction flux; NUM-26 that both are checked against each other.
 What follows is what building them measured.
 
-**ψ must be built on the fluid domain alone. [tested: tests/tier2/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term]** **[tested: tests/tier1/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing]** The two routes agree because `ψ` differs
+**ψ must be built on the fluid domain alone. [tested: tests/tier2/numerics/test_current_routes.py::test_num26_the_routes_agree_in_reference_only_because_psi_carries_the_term]** **[tested: tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_is_built_on_the_fluid_and_that_is_load_bearing]** The two routes agree because `ψ` differs
 from the reaction flux's boundary indicator by a function vanishing on both electrodes, hence by a legitimate
 test function of the converged residual — an identity that needs `ψ` to be *exactly* 1 and 0 there.
 Interpolated over the whole mesh it is not: the membrane spans the transition band, and an element
@@ -94,7 +94,7 @@ continuous at both ends of the band and the integrand has no jump inside an elem
 The reaction flux rests on Hughes, Engel, Mazzei & Larson, *J. Comput. Phys.* **163**, 467 (2000):
 "the continuous Galerkin method is locally conservative". NUM-27 states the derived quantities.
 
-### 7.1 Measured: the two routes agree, and the band does not matter **[tested: tests/tier2/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias]** **[tested: tests/tier2/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band]** {#71-measured-the-two-routes-agree-and-the-band-does-not-matter}
+### 7.1 Measured: the two routes agree, and the band does not matter **[tested: tests/tier2/numerics/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias]** **[tested: tests/tier2/numerics/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band]** {#71-measured-the-two-routes-agree-and-the-band-does-not-matter}
 
 Charged pore (`a` = 2 nm, `L` = 13 nm, σ_s = −0.05 C/m²), 0.5 M, classical PNP, ±50 mV, reached
 through the continuation ladder.
@@ -113,7 +113,7 @@ cross-section integral of a non-conservative CG flux is exactly an extraction wh
 the direction of the flux, which is how a percent-level flux error becomes a fabricated
 rectification signal.
 
-**Maxwell–Hall, measured. [tested: tests/tier2/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall]** Uncharged pore at 1 M, classical PNP,
+**Maxwell–Hall, measured. [tested: tests/tier2/post/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall]** Uncharged pore at 1 M, classical PNP,
 `G = σ[L/(πa²) + 1/(2a)]⁻¹` with `σ = F Σ z_i² μ_i⁰ c_i` = 12.64 S/m: 0.15 % error at a 50 nm
 reservoir and 0.39 % at 100 nm, with `G` moving 0.23 % between them, so the benchmark measures the
 discretisation and not the truncation of the domain. The transport number comes out 0.3963, the
@@ -124,17 +124,17 @@ alone would not notice both routes being scaled by the same wrong constant.
 **On a 3D mesh the factor is 1 and the indicator steps along `z`.** The restored factor belongs to the
 measure: `Measures.azimuthal_factor` is `2π` under the axisymmetric measure and 1 under `planar3d`, whose
 integral is over the volume already. It refuses `planar`, whose integral is per unit depth (NUM-27's
-NOTE). **[tested: tests/tier1/test_measures.py::test_num27_the_restored_factor_is_the_measures]** On the
+NOTE). **[tested: tests/tier1/physics/test_measures.py::test_num27_the_restored_factor_is_the_measures]** On the
 small pore's 3D mesh (`CylinderPore(2.0, 6.0, 10.0)`, 2,939 tetrahedra) with its velocity set to (0, 0, 1),
 `indicator_eof` under `PLANAR_3D` is `πa²` in the flow-rate scale within 1.3 × 10⁻⁴. A 2D reaction-flux
 current taken under the axisymmetric default on that mesh is refused.
-**[tested: tests/tier1/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi]** The indicator
+**[tested: tests/tier1/physics/test_qoi.py::test_num27_a_3d_flow_rate_and_current_carry_no_two_pi]** The indicator
 steps along the mesh's last coordinate, the axial one. A step along `y` on the 3D mesh fails
 `check_indicator`, and along `z` the fluid's `∫ ∂_z ψ dV` is `πa²` within 1.3 × 10⁻⁴.
-**[tested: tests/tier1/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis]** The two
+**[tested: tests/tier1/mesh/test_indicator.py::test_num24_the_indicator_steps_along_a_3d_meshs_axis]** The two
 together give VER-17's conductance on the pore's 3D mesh, 0.194 % from the closed form on `R/6` and `R/12`:
 a `2π` left in would be a factor of 6.3.
-**[tested: tests/tier2/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
+**[tested: tests/tier2/numerics/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
 
 **Force on an embedded body.** `F = ∮_S (T_M + T_H)·n dS` with `T_M = ε(E⊗E − ½|E|²I)` and
 `T_H = −pI + η(∇u + ∇uᵀ)`, but **evaluate in domain form** for the same superconvergence reason:
@@ -154,7 +154,7 @@ a `2π` left in would be a factor of 6.3.
 being described as volume averages (flagged in `knowledge/04-clya-geometry-and-charge/index.md`). Any regression
 target that is a pore average must state which convention it uses.
 
-### 7.1.1 Measured: with the wall corrections on, route agreement *is* a mesh statement **[tested: tests/tier2/test_current_routes.py::test_ver40_the_admissible_mesh_passes_the_gate_and_both_routes]** {#711-measured-with-the-wall-corrections-on-route-agreement-is-a-mesh-statement}
+### 7.1.1 Measured: with the wall corrections on, route agreement *is* a mesh statement **[tested: tests/tier2/numerics/test_current_routes.py::test_ver40_the_admissible_mesh_passes_the_gate_and_both_routes]** {#711-measured-with-the-wall-corrections-on-route-agreement-is-a-mesh-statement}
 
 §7.1's "3.8 × 10⁻⁶ throughout — set by the Newton residual, not the mesh" was measured on
 **classical PNP**, where every coefficient is constant. It does not carry over to ePNP-NS. The same
@@ -176,7 +176,7 @@ of freedom in total. The reaction flux and the indicator form disagree because t
 coefficient differently — the residual on the constrained `cis` dofs, against `∇ψ` over the fluid.
 
 **The mechanism is sharper than "under-resolved", and it is a sign error the field commits on its
-own [tested: tests/tier1/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall].** The P2 Varadhan distance field *undershoots below zero* at the re-entrant corner of
+own [tested: tests/tier1/mesh/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall].** The P2 Varadhan distance field *undershoots below zero* at the re-entrant corner of
 the pore mouth (`r ≈ 2.0`, `z ≈ ±3.0`), and `FittedCorrection.evaluate` clamps the concentration
 driver but not `d`. A negative `d` puts `1 − exp(−6.2(d + 0.01))` below zero, so the diffusivity and
 mobility factors change sign in that neighbourhood: ions are driven *up* their own gradient there.
@@ -194,12 +194,12 @@ negative values reach the IF-07 export and the correction chain alike. It vanish
 on this toy pore, and WP8's ClyA reference mesh (44 316 triangles) is far finer than that
 everywhere, so production runs are expected clean.
 
-**Closed out under WP11: PHY-02's clamp and NUM-34's gate, and neither alone.** **[tested: tests/tier1/test_wall_distance.py::test_ver40_both_wall_forms_return_their_wall_value_for_every_non_positive_sample]** **[tested: tests/tier1/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured]**
+**Closed out under WP11: PHY-02's clamp and NUM-34's gate, and neither alone.** **[tested: tests/tier1/mesh/test_wall_distance.py::test_ver40_both_wall_forms_return_their_wall_value_for_every_non_positive_sample]** **[tested: tests/tier1/mesh/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured]**
 `FittedCorrection.evaluate` clips `d̄` at zero before either wall form reads it, and
 `solve/stage.py` gates `min d̄ ≥ −1 × 10⁻³ nm` over the fluid once per solve wherever a wall
 correction is active. The arithmetic behind the threshold is in `SPECIFICATION.md` NUM-34.
 
-**The transition is a regime change, not a gradient, and `wall_h` alone decides it. [tested: tests/tier1/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured]**
+**The transition is a regime change, not a gradient, and `wall_h` alone decides it. [tested: tests/tier1/mesh/test_wall_distance.py::test_num34_the_coarse_mesh_is_refused_naming_everything_it_measured]**
 Measured on the same toy pore, sampling the fluid at the P2 nodal set the NUM-17 gates walk:
 
 | `maxh` / `wall_h` (nm) | elements | min `d̄` (nm) | fraction of samples < 0 |
@@ -226,7 +226,7 @@ orders inside NUM-34's threshold — the "few times `10⁻⁴` with a platform-d
 NUM-34's rationale is the unzeroed-projection case, which `physics/distance.py` does not produce.
 
 **The clamp alone would have been worse than nothing, and this is the measurement that says so.
-[tested: tests/tier2/test_current_routes.py::test_ver40_the_plausible_mesh_passes_num26_and_is_still_refused]** With the driver clamped, the toy pore at 0.1 M and +20 mV gives:
+[tested: tests/tier2/numerics/test_current_routes.py::test_ver40_the_plausible_mesh_passes_num26_and_is_still_refused]** With the driver clamped, the toy pore at 0.1 M and +20 mV gives:
 
 | `maxh` / `wall_h` (nm) | min `d̄` (nm) | current (A) | NUM-26 route difference |
 |---|---|---|---|
@@ -242,7 +242,7 @@ inside the tolerance — and their current is 13 to 17 % below the resolved valu
 inversion removed the only signal an unresolved wall had: unclamped, the 124-element row disagreed
 between the routes by 40 % (§7.1.1) and the 257-element row by 9.6 × 10⁻⁵. So the
 clamp turns "loudly wrong" into "quietly wrong" wherever the field is genuinely negative, and
-NUM-34 is what turns it back into "refused". `tests/tier2/test_current_routes.py` asserts exactly
+NUM-34 is what turns it back into "refused". `tests/tier2/numerics/test_current_routes.py` asserts exactly
 this pair of facts about the 0.5 nm mesh.
 
 Two consequences worth keeping:
@@ -253,7 +253,7 @@ Two consequences worth keeping:
 - **A mesh sized for a classical run is not sized for the corrected one.** Any correction-on test
   that asserts a current needs the route agreement asserted with it, or it is measuring the mesh.
 
-### 7.1.2 Measured: a reassembled residual reproduces the live one bit for bit **[tested: tests/tier1/test_solution_state.py::test_ver34_the_restored_operator_gives_the_same_reaction_flux]** {#712-measured-a-reassembled-residual-reproduces-the-live-one-bit-for-bit}
+### 7.1.2 Measured: a reassembled residual reproduces the live one bit for bit **[tested: tests/tier1/solve/test_solution_state.py::test_ver34_the_restored_operator_gives_the_same_reaction_flux]** {#712-measured-a-reassembled-residual-reproduces-the-live-one-bit-for-bit}
 
 The NUM-25 route needs `ModelSolution.residual`, which a state loaded from disk does not have. Built
 by re-running the rung construction against the **stored** wall-distance coefficient vector, the
@@ -280,7 +280,7 @@ that shell was put. **Omit it and each half of the force is a function of the ba
 while the sum is unaffected, because the two body-force terms cancel between the halves. That is
 the RSK-04 failure mode exactly: a total that agrees between routes over a split that is wrong.
 
-**Three routes, and what each is good for.** **[tested: tests/tier2/test_force_routes.py::test_ver22_both_halves_of_the_force_are_large_and_opposed]** **[tested: tests/tier2/test_force_routes.py::test_ver22_the_domain_and_surface_routes_agree_to_better_than_a_tenth_of_a_piconewton]** **[tested: tests/tier2/test_force_routes.py::test_ver22_the_reaction_route_confirms_the_hydrodynamic_split]**
+**Three routes, and what each is good for.** **[tested: tests/tier2/physics/test_force_routes.py::test_ver22_both_halves_of_the_force_are_large_and_opposed]** **[tested: tests/tier2/physics/test_force_routes.py::test_ver22_the_domain_and_surface_routes_agree_to_better_than_a_tenth_of_a_piconewton]** **[tested: tests/tier2/physics/test_force_routes.py::test_ver22_the_reaction_route_confirms_the_hydrodynamic_split]**
 
 | Route | What it is | Independent of `w`? |
 |---|---|---|
@@ -298,26 +298,26 @@ constrained on the body — which is why the `F = qE₀` anchor of VER-20 is not
 Measured on a charged sphere in an applied field at 0.3 M, with `F^em = −15.45 pN` against
 `F^hd = +9.95 pN` (`tests/tier2/`): A against B is 1.3–2.7 × 10⁻² pN and wanders under refinement,
 being surface quadrature on a different support; A against C is 4.6 × 10⁻⁴ → 1.3 × 10⁻⁴ →
-3.4 × 10⁻⁵ pN and falls monotonically, being consistency error in A alone. **[tested: tests/tier2/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route]**
+3.4 × 10⁻⁵ pN and falls monotonically, being consistency error in A alone. **[tested: tests/tier2/physics/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route]**
 
 **The residual `−∫ ½|E|²∇ε·w` is the Korteweg–Helmholtz force PHY-23 omits**, not a discretisation
 error: it is the gap between NUM-28 *as printed* and the force all three routes agree on. It is
 identically zero classically and −4.0 × 10⁻⁴ pN on the reference-shaped ePNP-NS case, i.e. 0.02 %
-of `F^em` there. **[tested: tests/tier2/test_force_convergence.py::test_rsk04_the_omitted_korteweg_helmholtz_term_is_measured_not_assumed]** **[tested: tests/tier2/test_force_routes.py::test_ver22_the_korteweg_helmholtz_residual_vanishes_in_the_classical_model]**
+of `F^em` there. **[tested: tests/tier2/physics/test_force_convergence.py::test_rsk04_the_omitted_korteweg_helmholtz_term_is_measured_not_assumed]** **[tested: tests/tier2/physics/test_force_routes.py::test_ver22_the_korteweg_helmholtz_residual_vanishes_in_the_classical_model]**
 
 **No `1/r` term, and `singular=True` is not needed.** For an axial `w`, `(∇w)_φφ = w_r/r = 0`, so
 the hoop components of both tensors are contracted against zero and `T:∇w = T_rz ∂_r w_z +
 T_zz ∂_z w_z`. The integrals still go through `Measures` for the `r` weight and the order floor.
 `physics/operators.strain`'s documented omission of `ε_θθ = u_r/r` is harmless here for the same
-reason. **[tested: tests/tier1/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2]**
+reason. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_axisymmetric_strain_rate_omits_hoop_component_and_stress_contraction_is_2x2]**
 
 **The `2π` is restored once**, in `post/forces.py`, as `post/qoi.py` restores the axisymmetric measure's
 factor: every solver integral is `∫ f r dr dz`. The constant is one object, `numerics/measures.py:TWO_PI`, which
 `Measures.azimuthal_factor` returns and the forces reach through `post/qoi.py`. The forces restore it under any
-measure and have not been tried in 3D. **[tested: tests/tier1/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
+measure and have not been tried in 3D. **[tested: tests/tier1/post/test_forces.py::test_num27_the_azimuthal_factor_is_defined_in_one_place]**
 The force scale is `ε V_T² = 4.5677 × 10⁻¹³ N` — `p₀ a²` with the `a²`
 cancelling, so it does **not** depend on the reference length. NUM-29's 0.1 pN is 0.219 in those
-units. **[tested: tests/tier1/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length]** **[tested: tests/tier1/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit]**
+units. **[tested: tests/tier1/post/test_forces.py::test_num28_force_scale_is_eps_vt_squared_and_carries_no_length]** **[tested: tests/tier1/post/test_forces.py::test_num29_the_route_tolerance_is_a_fifth_of_a_force_unit]**
 
 ---
 

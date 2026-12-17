@@ -193,7 +193,7 @@ max-args = 8
 "tests/*" = ["D100", "D103", "ANN201", "ANN001", "C901", "PLR0913"]
 "!src/nanopnp/**" = ["D101", "D102", "D103", "D106"]
 # The fixed-wait ban holds in the browser suite and Tier 1's GUI tests alone.
-"!tests/{gui/**/*,tier1/test_gui_*}.py" = ["TID251"]
+"!tests/{gui,tier1/gui}/**/*.py" = ["TID251"]
 # The equations are written in section 4's symbols, Greek letters and the minus sign among them.
 "src/nanopnp/physics/terms.py" = ["RUF001"]
 # A marimo notebook is cells of bare names and a trailing expression, which is what it displays.

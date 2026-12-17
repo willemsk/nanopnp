@@ -11,27 +11,27 @@ generated:
 verified:
 - by: process:arithmetic
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_field_export.py::test_if07_a_discontinuous_quantity_is_written_cell_centred
+- by: process:tests/tier1/post/test_field_export.py::test_if07_a_discontinuous_quantity_is_written_cell_centred
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_field_export.py::test_ver33_a_quadratic_survives_the_export_exactly_on_the_fluid
+- by: process:tests/tier1/post/test_field_export.py::test_ver33_a_quadratic_survives_the_export_exactly_on_the_fluid
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts
+- by: process:tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives
+- by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_mesh_adapter.py::test_if06_the_hash_ignores_a_file_meshio_rewrote
+- by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_the_hash_ignores_a_file_meshio_rewrote
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps
+- by: process:tests/tier1/mesh/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options
+- by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options
   at: '2026-10-16T00:00:00Z'
-- by: process:tests/tier1/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends
+- by: process:tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends
   at: '2026-10-16T00:00:00Z'
 sources:
 - id: wp23-plan
@@ -67,10 +67,10 @@ AUTHOR"*, and **TetGen 1.5** (AGPLv3). Also avoid **pygmsh** (last release 2022-
 pages (unverified).
 
 **Shapely offsetting:** `parallel_offset` is *not* removed and emits *no* DeprecationWarning in
-2.1.2 **[tested: tests/tier1/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts]**, but its docstring marks it legacy in favour of `offset_curve` (different
+2.1.2 **[tested: tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts]**, but its docstring marks it legacy in favour of `offset_curve` (different
 sign/`quad_segs` convention). For a closed contour, `buffer(-d)` is more robust than either.
 
-**`find_contours` orientation in (r, z) [tested: tests/tier1/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts].** On a `[z, r]` array with
+**`find_contours` orientation in (r, z) [tested: tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts].** On a `[z, r]` array with
 `positive_orientation="high"`, a point `(row, col)` maps to `(r, z) = (col·Δr, row·Δz)`, which
 swaps the axes, so the winding flips from the one the docstring describes. A loop around values
 above the level has a **negative** shoelace area in (r, z), clockwise, and a loop around a void
@@ -79,7 +79,7 @@ WP20 D4). A contour that reaches the array's edge comes back open, with its firs
 distinct, and `fully_connected="high"` joins diagonal neighbours above the level. Measured with
 scikit-image 0.26.0 on 26 September 2026.
 
-**Shapely closing and opening [tested: tests/tier1/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts].** `region.buffer(δ, quad_segs=8, join_style="round")
+**Shapely closing and opening [tested: tests/tier1/charge/test_library_behaviour.py::test_shapely_and_skimage_contour_and_offset_facts].** `region.buffer(δ, quad_segs=8, join_style="round")
 .buffer(−δ, …)` is a closing and the reverse order an opening; both keep a straight wall straight,
 fill a slot narrower than 2δ completely, and remove a fin thinner than 2δ with no bump at its root.
 A 90° corner moves by `δ²(1 − π/4)` in area, concave corners gaining and convex ones losing. The
@@ -89,7 +89,7 @@ resamples before it measures a feature size. Measured with Shapely 2.1.2 and aga
 **Keep MSH 4.1 as the archival interchange format** — physical groups survive round-trips there;
 some VTU paths are reported to lose them (unverified).
 
-**Netgen's own `.vol` round-trips boundary and material names [tested: tests/tier1/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure].** `mesh.ngmesh.Save(path)`
+**Netgen's own `.vol` round-trips boundary and material names [tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure].** `mesh.ngmesh.Save(path)`
 followed by `ngsolve.Mesh(path)` returns `GetMaterials()` and `GetBoundaries()` unchanged, so a
 mesh written by one process and solved by another keeps the vocabulary the essential conditions and
 the `definedon` restrictions are written against. Measured on a `mesh_cylinder_pore` mesh at
@@ -99,7 +99,7 @@ is what makes an externally supplied mesh usable at all — a format that droppe
 apply every essential condition to nothing and converge to the wrong problem in silence, so a
 release that reads a mesh from a case file must restrict itself to formats that carry them.
 
-**Netgen's own reader is an MSH 2.2 parser and cannot read the archival format [tested: tests/tier1/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure].**
+**Netgen's own reader is an MSH 2.2 parser and cannot read the archival format [tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_vol_round_trip_and_read_gmsh_msh41_failure].**
 `netgen.read_gmsh.ReadGmsh` handed a 4.1 file dies inside `int()` on the entity-block header, so the
 reader for the format IF-06 mandates cannot be the one netgen ships. `meshio` is therefore not
 optional bookkeeping — it is the only route in. CON-10 keeps `gmsh` itself off the default path for
@@ -116,7 +116,7 @@ an unrelated reason (GPLv2+), and the two constraints agree.
   claims is omitted, and reading the file back raises `KeyError` — after the write reported success.
   Cure: assign each node its lowest-dimensional entity, then repair any group left with none.
 
-**Netgen's mesh tables mix 1-based and 0-based indices [tested: tests/tier1/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps].** Through `ngsolve.Mesh.ngmesh`,
+**Netgen's mesh tables mix 1-based and 0-based indices [tested: tests/tier1/mesh/test_mesh_adapter.py::test_if06_to_ngsolve_then_from_ngsolve_is_the_identity_on_the_tag_maps].** Through `ngsolve.Mesh.ngmesh`,
 `el.vertices[i].nr`, `Element2D.index` (into `GetMaterial`) and `Element1D.index` (into
 `GetBCName(index - 1)`) are 1-based, and `FaceDescriptor.SetBCName` is 0-based. Mixing the two shifts every
 boundary name by one (`wall` becomes the axis) and nothing raises. Names survive an OCC boolean and a
@@ -127,24 +127,24 @@ give each leftover node its lowest-dimensional entity, as gmsh does. Source: `me
 (`from_ngsolve`, `to_ngsolve`, `_node_entities`), `mesh/primitives.py` (`name_edges`).
 
 **`meshio.Mesh.field_data` is keyed by name, so it cannot carry the same name in two dimensions
-[tested: tests/tier1/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives].** The §5.3.1 vocabulary uses `cis`, `trans`, `membrane` and `analyte` as both a domain name
+[tested: tests/tier1/mesh/test_mesh_adapter.py::test_if06_a_name_used_as_a_domain_and_as_a_boundary_survives].** The §5.3.1 vocabulary uses `cis`, `trans`, `membrane` and `analyte` as both a domain name
 and a boundary name, which is exactly the collision. Read `$PhysicalNames` off the file and key it
 `(dimension, tag)` instead.
 
-**A round trip through MSH 4.1 permutes both nodes and cells [tested: tests/tier1/test_mesh_adapter.py::test_if06_the_hash_ignores_a_file_meshio_rewrote]**, because meshio's reader
+**A round trip through MSH 4.1 permutes both nodes and cells [tested: tests/tier1/mesh/test_mesh_adapter.py::test_if06_the_hash_ignores_a_file_meshio_rewrote]**, because meshio's reader
 returns nodes grouped by entity and cell blocks in entity order. A content hash taken over the arrays
 in file order would therefore make a mesh differ from itself. Hash a canonical form: vertices sorted
 by `(r, z)`, connectivity renumbered into that order, elements sorted by group name — invariant under
 everything the round trip does, and changing the moment an edge moves group.
 
 **`meshio.read` on a `.msh` file prints an empty line to standard output unless told the format
-[tested: tests/tier1/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks].** meshio 5.3.5 maps the `.msh` suffix to both `ansys` and `gmsh`, tries `ansys` first, and
+[tested: tests/tier1/charge/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks].** meshio 5.3.5 maps the `.msh` suffix to both `ansys` and `gmsh`, tries `ansys` first, and
 `print`s that reader's `ReadError` — whose text is empty — before falling through to `gmsh`. Found by
 WP16 (23 September 2026) when a CLI test asserted that a refused `nanopnp mesh` wrote nothing to
 stdout; every `nanopnp run` on an MSH case had been writing the same stray line, which a caller
 parsing the IF-02 result stream would read. Pass `file_format="gmsh"`.
 
-**netgen.occ facts, all measured on 6.2.2606 [tested: tests/tier1/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]:**
+**netgen.occ facts, all measured on 6.2.2606 [tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]:**
 
 - **A clockwise wire gives OCC a face of negative area, and a negative face subtracts as an
   addition.** With the delivered ClyA table's own orientation (signed area −26.4939 nm²),
@@ -161,7 +161,7 @@ parsing the IF-02 result stream would read. Pass `file_format="gmsh"`.
   `edge.parameter_interval` with `edge.Value(t)` to get a point that is actually on the edge.
 - **`edge.faces` is empty.** Traversal is downward only, so an edge cannot be named by which faces
   adjoin it; classify by geometry instead.
-  **The other direction works** **[tested: tests/tier1/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]** (WP21, netgen 6.2.2606): a shape hashes and compares
+  **The other direction works** **[tested: tests/tier1/charge/test_library_behaviour.py::test_netgen_occ_orientation_glue_compound_and_edge_facts]** (WP21, netgen 6.2.2606): a shape hashes and compares
   equal to the same topological entity reached another way, so `set(face.edges)` per named face
   after a `Glue` gives each edge's adjacency by membership. A seam shared by two faces is in both
   sets, and `set(shape.edges)` removes the per-face duplicates (383 listed edges become 195 on the
@@ -176,7 +176,7 @@ parsing the IF-02 result stream would read. Pass `file_format="gmsh"`.
 - **The mesh netgen generates is not bit-reproducible across platforms.**
   `mesh_cylinder_pore(CylinderPore(2.0, 13.0, 50.0), ...)` at `maxh = 2.0 nm`, `wall_h = 0.05 nm` meshes to
   **8141 triangles on Linux and macOS and 8147 on Windows** — same version, same options, a drift
-  of 0.07 % (measured on the CI matrix, not asserted: `tests/tier1/test_mesh_quality.py` pins 8141
+  of 0.07 % (measured on the CI matrix, not asserted: `tests/tier1/mesh/test_mesh_quality.py` pins 8141
   within 1 %). The advancing front takes its decisions on floating-point comparisons, and the
   compiler decides those. So an element count, or a minimum element quality read to four decimals,
   is a property of the *build* and not of the geometry: assert a band on either, and keep exact
@@ -217,7 +217,7 @@ Outcomes):
   boundary, on each vertex whose shortest curve is shorter than its curves' smallest target, and on
   the membrane at its unscaled thickness. Its minimum gamma is 0.5840, 0.5241, 0.5655 and 0.5072
   at `size_scale` 1, 2, 4 and 8, and the region passes the same gates on both backends
-  **[tested: tests/tier1/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends]**. `Mesh.MeshSizeExtendFromBoundary` 1 is the tempting shortcut. It
+  **[tested: tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_the_same_region_passes_the_same_gates_on_both_backends]**. `Mesh.MeshSizeExtendFromBoundary` 1 is the tempting shortcut. It
   doubles the element count, to 95,103 at `size_scale` 1, and still gives only 0.3876 at 4.
 - **Frontal-Delaunay (`Mesh.Algorithm` 6) is the algorithm, and one thread makes the mesh
   reproducible.** With the table-only field, algorithm 5 gives 10 % more triangles at a mean gamma
@@ -238,8 +238,8 @@ Outcomes):
   `libGLU.so.1`. After `apt-get install --no-install-recommends libglu1-mesa libxft2 libxinerama1
   libxcursor1`, Gmsh 4.15 imports and meshes on Python 3.11 to 3.14 (WP23 PR, run 36574260470,
   29 September 2026).
-- **Session cleanup and borrowed sessions [tested: tests/tier1/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options].** `gmsh_backend._session` records each undo step (`gmsh.model.remove()`, restoring options, `gmsh.finalize()`) only once the change it reverses has been made, and runs every recorded step in reverse order, so a session it opened is finalised even when an intermediate step or the setup itself fails, and a borrowed session's own model is never removed in place of one that was never added. When an exception is active during cleanup, secondary failures are logged at WARNING and attached to the exception via `add_note()`, preventing the original error from being masked (REV-38). A borrowed session (`gmsh.isInitialized()` true on entry) leaves the caller's logger untouched (no `start` or `stop`), preserving caller messages (REV-36). If `gmsh.initialize()` fails, a `GmshInitialisationError` is raised, translated to `MissingExtraError` naming `gmsh` (REV-37).
-- **The IF-07 export samples a fluid-restricted field through a whole-domain carrier [tested: tests/tier1/test_field_export.py::test_ver33_a_quadratic_survives_the_export_exactly_on_the_fluid].**
+- **Session cleanup and borrowed sessions [tested: tests/tier1/mesh/test_mesh_gmsh.py::test_ver54_an_open_gmsh_session_keeps_its_model_and_its_options].** `gmsh_backend._session` records each undo step (`gmsh.model.remove()`, restoring options, `gmsh.finalize()`) only once the change it reverses has been made, and runs every recorded step in reverse order, so a session it opened is finalised even when an intermediate step or the setup itself fails, and a borrowed session's own model is never removed in place of one that was never added. When an exception is active during cleanup, secondary failures are logged at WARNING and attached to the exception via `add_note()`, preventing the original error from being masked (REV-38). A borrowed session (`gmsh.isInitialized()` true on entry) leaves the caller's logger untouched (no `start` or `stop`), preserving caller messages (REV-36). If `gmsh.initialize()` fails, a `GmshInitialisationError` is raised, translated to `MissingExtraError` naming `gmsh` (REV-37).
+- **The IF-07 export samples a fluid-restricted field through a whole-domain carrier [tested: tests/tier1/post/test_field_export.py::test_ver33_a_quadratic_survives_the_export_exactly_on_the_fluid].**
   Point evaluation of a space built with `definedon=fluid` returns zero at an interface node whose
   point search lands in a membrane element. On the coarse four-material pore that is 16 of the 208
   fluid nodes, with a maximum error of 13.0 against a linear test function. Interpolating into a
@@ -247,9 +247,9 @@ Outcomes):
   node's value depends only on the entities carrying it, each a fluid entity (`post/export.py`
   `sample_at`).
 - **meshio 5.3.5 reads an XDMF `Information` element only in its own `field_data` encoding
-  [tested: tests/tier1/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks].** Children carry `key` and `dim` attributes with integer text; anything else raises
+  [tested: tests/tier1/charge/test_library_behaviour.py::test_meshio_msh_stdout_and_xdmf_information_quirks].** Children carry `key` and `dim` attributes with integer text; anything else raises
   `ParseError`. The IF-07 scale set is therefore written as HDF5 root attributes (`post/export.py`).
-- **Discontinuous export fields are cell-centred [tested: tests/tier1/test_field_export.py::test_if07_a_discontinuous_quantity_is_written_cell_centred].** `material_id` and `eps_r` jump across
+- **Discontinuous export fields are cell-centred [tested: tests/tier1/post/test_field_export.py::test_if07_a_discontinuous_quantity_is_written_cell_centred].** `material_id` and `eps_r` jump across
   a material interface, so a node value there is one side chosen arbitrarily and a viewer draws a
   ramp across every boundary element; a barycentre lies strictly inside its element, so the point
   search is unambiguous.

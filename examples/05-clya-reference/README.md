@@ -61,7 +61,7 @@ LSF, or another scheduler requires changing only a few lines.
 
 ## Automated verification
 
-- `tests/tier2/test_examples_05_clya_reference.py` (nightly/slow) executes the `run` block
+- `tests/tier2/examples/test_examples_05_clya_reference.py` (nightly/slow) executes the `run` block
   verbatim, verifying exit code `0` and dual-route ionic-current agreement.
 - The `plan` block and `render_slurm.py` are meant to be inspected and adapted to your local
   cluster configuration rather than executed by automated tests.

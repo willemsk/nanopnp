@@ -20,7 +20,7 @@ generated:
   by: claude-code/0.8.0-alpha.15
   at: '2026-12-05T00:00:00Z'
 verified:
-- by: process:tests/tier2/test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge
+- by: process:tests/tier2/physics/test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge
   at: '2026-12-05T00:00:00Z'
 ---
 
@@ -83,7 +83,7 @@ passing the packing limit. No default moved, and GU-23 stays "keep".[^plan]
 ### What a test holds
 
 The ladder shipped converges at the tube's four corners at −0.05 C/m², each to a steric last rung that met NUM-16's
-test [tested: tests/tier2/test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge]. Its run
+test [tested: tests/tier2/physics/test_envelope.py::test_fr17_the_four_corners_converge_at_the_hard_wall_charge]. Its run
 under `--slow -n 4` took 127.5 s.
 
 [^num18]: `SPECIFICATION.md` NUM-18, NOTE on the trial of another path (`specification/06-numerics.md`);

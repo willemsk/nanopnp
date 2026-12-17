@@ -23,9 +23,9 @@ generated:
   by: claude-code/0.8.0-alpha.16
   at: '2026-12-05T00:00:00Z'
 verified:
-- by: process:tests/tier1/test_linear_solver.py::test_num21_a_held_factorisation_solves_with_the_new_values
+- by: process:tests/tier1/numerics/test_linear_solver.py::test_num21_a_held_factorisation_solves_with_the_new_values
   at: '2026-12-05T00:00:00Z'
-- by: process:tests/tier1/test_threaded_assembly.py::test_the_threaded_assembly_writes_the_serial_jacobian_and_residual
+- by: process:tests/tier1/mesh/test_threaded_assembly.py::test_the_threaded_assembly_writes_the_serial_jacobian_and_residual
   at: '2026-12-05T00:00:00Z'
 ---
 
