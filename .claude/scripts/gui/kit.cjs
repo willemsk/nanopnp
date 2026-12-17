@@ -34,7 +34,9 @@
 // K1 or K2, `view_area` gives each state's view area's width once its steps are played, the Phase 8
 // plan's criterion 15 at its 1280 x 800 states (WP8.20's D13). A state naming `theme`, light or dark,
 // chooses that theme in its steps, which the browser's scheme does not move: it is shot and measured
-// in that theme alone (WP8.13).
+// in that theme alone (WP8.13). `cut` lists, in each state, theme and density as K2 has them, every
+// box whose value is wider than the box, so cut at its edge (WB-120; REV-8.13-1); with --shots,
+// index.json gives each shot the medium density's list.
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
 // after and before over `V`, its views' ids, and adds C3, the value under the pointer rested at each
@@ -76,7 +78,7 @@ const only = flag("--only") ? new Set(flag("--only").split(",")) : null;
 // The page under measure supplies K3's keys: kit.sh passes its trial's keyboard.json.
 if (phase === "frame" ? !flag("--states") : !url || url.startsWith("--") || !["base", "full", "failcheck"].includes(phase) || (phase === "full" && (!only || only.has("k3")) && !flag("--keys"))) {
   console.error("usage: kit.cjs <url> --phase base|full|failcheck [--keys <keyboard.json>, needed by K3] [--route <route>] [--points <points.json>] [--only k1,...] [--shots <dir>] [--json]");
-  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
+  console.error("       kit.cjs --phase frame --states <resolved states.json> [--state-ids a,b] [--only k1,k2,cut,k3,k11,c3,p1,p3] [--points <points.json> --c3 <out.json>] [--shots <dir>] [--json]");
   process.exit(64);
 }
 const route = flag("--route") ?? "heatmap";
@@ -641,7 +643,35 @@ async function frameSetting(p, id, value) {
   );
 }
 
-// K1 in each state in both themes, and K2 in both themes and both densities: one page a state, its
+// Run inside the page: every box shown with a value whose text is wider than the box, so that its value
+// is cut at the box's edge (WB-120). A box folded away, hidden or empty is not shown with a value. A box
+// is `numeric` where its value is a number or a list of numbers; a name or a path, whose text has no
+// bound, may scroll it as a desktop text field does, and is listed without failing the mark.
+function cutBoxes() {
+  const NUMERIC = /^[\s\d.,;eE+\-\u2212\u00d7^()]+$/;
+  const SKIP = new Set(["checkbox", "radio", "file", "range", "hidden", "color", "button", "submit", "reset", "image"]);
+  const found = [];
+  for (const box of document.querySelectorAll("input")) {
+    if (SKIP.has(box.type) || box.value === "") continue;
+    const rect = box.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0 || getComputedStyle(box).visibility !== "visible") continue;
+    if (box.scrollWidth <= box.clientWidth) continue;
+    found.push({
+      region: box.closest("[data-region]")?.dataset.region ?? null,
+      field: box.closest("[data-field]")?.dataset.field ?? null,
+      table: box.closest("[data-table]")?.dataset.table ?? null,
+      row: box.closest("[data-row]")?.dataset.row ?? null,
+      label: box.getAttribute("aria-label") || box.labels?.[0]?.textContent?.trim() || null,
+      value: box.value,
+      numeric: NUMERIC.test(box.value),
+      width: box.clientWidth,
+      needed: box.scrollWidth,
+    });
+  }
+  return found;
+}
+
+// K1 in each state in both themes, and K2 and `cut` in both themes and both densities: one page a state, its
 // steps played once, light first and dark after it on the same page. The states of one server run in
 // order, since a server's state carries from one to the next; the servers' run side by side.
 // How long a page side by side with others is given to apply a setting or the scheme: not a measure.
@@ -671,16 +701,24 @@ async function frameLooks(browser, spec) {
   };
   // A theme's K1 and K2 of the state.
   const look = async (s, p, theme) => {
-    const record = { audit: null, checks: [] };
+    const record = { audit: null, checks: [], cut: [] };
     if (wants("k1")) record.audit = { theme, state: s.id, violations: await audit(p) };
-    if (wants("k2")) {
-      record.checks.push({ theme, density: "medium", state: s.id, ...(await p.evaluate(checkPage)) });
+    const measure = async (density) => {
+      if (wants("k2")) record.checks.push({ theme, density, state: s.id, ...(await p.evaluate(checkPage)) });
+      if (wants("cut")) record.cut.push({ theme, density, state: s.id, boxes: await p.evaluate(cutBoxes) });
+    };
+    if (wants("k2") || wants("cut")) {
+      await measure("medium");
       await frameSetting(p, "density", "compact");
       await p.waitForFunction(() => document.documentElement.dataset.density === "compact", null, { timeout: SETTLED_MS });
       await p.waitForTimeout(300);
-      record.checks.push({ theme, density: "compact", state: s.id, ...(await p.evaluate(checkPage)) });
+      await measure("compact");
       await frameSetting(p, "density", "medium");
       await p.waitForFunction(() => document.documentElement.dataset.density === "medium", null, { timeout: SETTLED_MS });
+    }
+    // A shot of the state in this theme carries its medium density's list into index.json.
+    if (wants("cut")) {
+      for (const each of taken[states.indexOf(s)]) if (each.scheme === theme) each.cut = record.cut.find((c) => c.density === "medium")?.boxes ?? null;
     }
     return record;
   };
@@ -745,6 +783,7 @@ async function frameLooks(browser, spec) {
   const runs = ["light", "dark"].map((theme) => ({
     audits: found.map((f) => f[theme]?.audit).filter(Boolean),
     checks: found.flatMap((f) => f[theme]?.checks ?? []),
+    cut: found.flatMap((f) => f[theme]?.cut ?? []),
   }));
   for (const theme of ["light", "dark"]) {
     for (const list of taken) shot.push(...list.filter((each) => each.scheme === theme));
@@ -755,6 +794,11 @@ async function frameLooks(browser, spec) {
   if (wants("k2")) {
     const found = (c) => c.contrast.length || c.nontext.length || c.targets.length;
     judged.k2 = { runs: checks.length, failing: checks.filter(found).length, met: checks.length > 0 && !checks.some(found), checks };
+  }
+  if (wants("cut")) {
+    const cut = runs.flatMap((r) => r.cut);
+    const numbers = (c) => c.boxes.filter((b) => b.numeric).length;
+    judged.cut = { runs: cut.length, failing: cut.filter(numbers).length, met: cut.length > 0 && !cut.some(numbers), cut: cut.filter((c) => c.boxes.length) };
   }
   return judged;
 }
@@ -1303,7 +1347,7 @@ async function frameMain() {
     const first = await context(browser);
     Object.assign(result, await machine(browser, await open(first, spec.states[0].url, errors)));
     await first.close();
-    if (wants("k1") || wants("k2")) Object.assign(result, await frameLooks(browser, spec));
+    if (wants("k1") || wants("k2") || wants("cut")) Object.assign(result, await frameLooks(browser, spec));
     if (wants("k3")) result.k3 = { light: await attempt(() => frameK3(browser, spec, "light")), dark: await attempt(() => frameK3(browser, spec, "dark")) };
     if (wants("k11")) result.k11 = await attempt(() => frameK11(browser, spec));
     if (spec.measures) {
@@ -1326,6 +1370,12 @@ async function frameMain() {
   const mark = (m) => (m ? "pass" : "MISS");
   if (result.k1) say("K1 axe-core", `${result.k1.failing} of ${result.k1.runs} runs with a violation: ${mark(result.k1.met)}`);
   if (result.k2) say("K2 checkPage", `${result.k2.failing} of ${result.k2.runs} runs with a finding: ${mark(result.k2.met)}`);
+  if (result.cut) {
+    say("cut boxes", `${result.cut.failing} of ${result.cut.runs} runs with a number box cutting its value: ${mark(result.cut.met)}`);
+    const named = new Map();
+    for (const c of result.cut.cut) for (const b of c.boxes) named.set(`${c.state} ${b.region}/${b.table ?? b.field ?? b.label}`, `${b.numeric ? "number" : "text, scrolled"} ${JSON.stringify(b.value)} ${b.needed} > ${b.width} px (${c.density})`);
+    for (const [where, what] of named) say(`  ${where}`, what);
+  }
   for (const theme of ["light", "dark"]) {
     const r = result.k3?.[theme];
     if (r?.failed) say(`K3 keyboard (${theme})`, `failed: ${r.failed}`);

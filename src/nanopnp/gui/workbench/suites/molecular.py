@@ -109,13 +109,13 @@ CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 BAR_STOPS = 5
 FAR_FILE = "A file over 64 MB is not sent. Put it on the workbench's computer and browse to it."
 PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no structure to set."
-LINKED_HELD = "A linked variant reads this value from its parent: change it there."
+LINKED_HELD = "A linked variant reads this from its parent. Change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
 EMPTY_MOLECULE = "No structure yet: choose its file in Prepare structure."
-UNBUILT_GROUPS = "The protonation is not built yet: build it to see the titratable groups."
-PQR_GROUPS = "This model reads its charges from a PQR file: it has no titratable groups."
-PQR_BUILT = "Nothing to build: this model reads its atoms and charges from a PQR file."
+UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
+PQR_GROUPS = "A PQR file supplies the charges, so there are no titratable groups."
+PQR_BUILT = "Nothing to build: a PQR file supplies the atoms and charges."
 GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "State expects, e", "State")
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
@@ -128,12 +128,9 @@ TERMS = {
 }
 """The glossary's terms each field names."""
 HELPS = {
-    "structure.symmetry.point_group": "The point group of the pore: Cn for n chains in one ring.",
-    "charge.ph": "PROPKA sets each titratable group's state from its pKa at this pH.",
-    "charge.titration": (
-        "The titration sets each group's state: propka by PROPKA at the pH, none by the force "
-        "field's standard state."
-    ),
+    "structure.symmetry.point_group": "Cn for a point group of n chains in one ring.",
+    "charge.ph": "PROPKA compares each group's pKa with it.",
+    "charge.titration": "Without a titration, each group keeps the force field's standard state.",
 }
 """Each field's help, which names the field's glossary term, the host marking it."""
 LOOKS: dict[str, tuple[str, ...]] = {
@@ -832,8 +829,8 @@ class _Form:
                     id="linked",
                     tone="info",
                     lines=[
-                        f"A linked variant of {self.parent}: these values are its parent's. "
-                        "Change them there, or edit this variant's residues in Charge edit."
+                        f"Values of {self.parent}. Change them there, or this variant's "
+                        "residues in Charge edit."
                     ],
                     terms=["variant"],
                 )
@@ -844,8 +841,8 @@ class _Form:
                     id="pqr",
                     tone="info",
                     lines=[
-                        "This model reads its atoms and charges from a PQR file, so it has no "
-                        "structure to prepare, align or protonate."
+                        "A PQR file supplies the atoms and charges: nothing to prepare, align "
+                        "or protonate."
                     ],
                 )
             )
@@ -872,10 +869,7 @@ class _Form:
                 FormNote(
                     id="unbuilt",
                     tone="info",
-                    lines=[
-                        f"Not built: {listed(missing, 'and')}. Build it in its tool; the view "
-                        "shows what is built, else the structure file."
-                    ],
+                    lines=[f"Not built: {listed(missing, 'and')}. Build it in its tool."],
                 )
             )
         if self.usable:
@@ -1156,8 +1150,7 @@ class _Form:
             id="leaflets",
             tone="info",
             lines=[
-                "The registration residues' centre, or every C-alpha's without them, is placed "
-                "on the axis at this height.",
+                "The registration residues' centre, or all C-alphas', sits at this height.",
                 *([model.leaflets(self.text)] if self.usable else []),
             ],
             terms=TERMS["prepare.registration"],
@@ -1380,10 +1373,7 @@ class _Form:
                     FormNote(
                         id="look",
                         tone="info",
-                        lines=[
-                            "The background and the charge colours here are this model's alone, "
-                            "until the workbench closes."
-                        ],
+                        lines=["For this model, until the workbench closes."],
                     )
                 ],
             )

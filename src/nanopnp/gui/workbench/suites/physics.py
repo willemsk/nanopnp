@@ -83,10 +83,7 @@ WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_d
 UNLISTED = "Not listed while the study cannot run"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
-COMPOSER = (
-    "Later: the composer builds a model from registered terms. It comes in a later phase. Until "
-    "then, choose a registered model."
-)
+COMPOSER = "Building a model from terms comes in a later version. Choose a registered model."
 CANNOT_RUN = "The shown study cannot run with the model"
 TERMS = {
     MODEL: ["physics-model"],
@@ -429,8 +426,8 @@ class _Form:
             value=within,
             choices=[Choice(value=study, label=study) for study in studies],
             terms=TERMS[SHOWN_IN],
-            held=None if studies else "No study. The model is shown over the continuum model.",
-            help="The study the model is shown in: its values are read inside it.",
+            held=None if studies else "No study: shown over the continuum model.",
+            help="Its values are read inside the study it is shown in.",
         )
         return FormSection(fields=[shown_in])
 

@@ -2149,7 +2149,8 @@ code {
   column-gap: 6px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  overflow: hidden;
+  /* A table whose boxes need more than the pane's width scrolls sideways rather than cut them (WB-120). */
+  overflow: auto hidden;
 }
 
 .np-FormTable [hidden] {
@@ -2291,22 +2292,47 @@ code {
   font-size: var(--text-xs);
 }
 
+/* A part's box holds a number of seven figures whole, as a form's field beside its label does; a list of values
+   grows with its text up to the row's width, so that no value is cut at the box's edge (WB-120). */
 .np-TablePart .np-Number > .np-Input,
 .np-TablePart .np-Text > .np-Input {
   flex: none;
-  width: 4.5em;
+  width: calc(7ch + 18px);
 }
 
+.np-TablePart .np-Text > .np-Input {
+  field-sizing: content;
+  width: auto;
+  min-width: calc(7ch + 18px);
+  max-width: 100%;
+}
+
+/* A cell's box holds a number of seven figures whole, as a form's field beside its label does (WB-120). */
 .np-TableCell .np-Number > .np-Input,
 .np-TableCell .np-Text > .np-Input {
-  min-width: 2.5em;
+  min-width: calc(7ch + 18px);
 }
 
-/* The first field of a row of several keeps its own width: its box 7em, its choice its value. */
+/* A cell's text, a list of values, grows with its text; the table scrolls sideways where the pane is narrower. */
+.np-TableCell .np-Text > .np-Input {
+  flex: 1 1 auto;
+  field-sizing: content;
+  width: auto;
+}
+
+/* The first field of a row of several keeps its own width: its box 7em, its choice its value; a name grows with its
+   text up to the row's width, so that no value is cut at the box's edge (WB-120). */
 .np-TableStack .np-TableCell .np-Text > .np-Input,
 .np-TableStack .np-TableCell .np-Number > .np-Input {
   flex: none;
   width: 7em;
+}
+
+.np-TableStack .np-TableCell .np-Text > .np-Input {
+  field-sizing: content;
+  width: auto;
+  min-width: 7em;
+  max-width: 100%;
 }
 
 .np-TableLabel {
@@ -2315,6 +2341,11 @@ code {
 
 /* A row's label breaks inside a word only where the word alone is wider than its column. */
 .np-TableStack .np-TableLabel {
+  overflow-wrap: break-word;
+}
+
+/* Beside a column of boxes, the labels' column is never narrower than its longest word. */
+.np-TableBox[data-boxes] .np-TableLabel {
   overflow-wrap: break-word;
 }
 
@@ -2401,6 +2432,11 @@ code {
 .np-Field-compact {
   grid-template-columns: minmax(0, 1fr);
   padding: 0;
+}
+
+/* A cell's field passes its box's width on to the table's column, which never narrows below it. */
+.np-TableCell > .np-Field-compact {
+  grid-template-columns: minmax(min-content, 1fr);
 }
 
 /* A field's label beside its control where the form is wide enough; the words under them take its width. */

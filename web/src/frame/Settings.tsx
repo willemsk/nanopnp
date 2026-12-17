@@ -247,9 +247,8 @@ function refuseClean(text: string | null): void {
 }
 
 const CLEAN_WORDS = {
-  unused: (frees: string) => `Removes the results no run, sweep or this window uses and frees about ${frees}.`,
-  every: (frees: string) =>
-    `Removes every stored result and frees about ${frees}. Results are solved again when needed.`,
+  unused: (frees: string) => `Removes the results nothing uses and frees about ${frees}.`,
+  every: (frees: string) => `Removes every stored result and frees about ${frees}. They are solved again when needed.`,
 } as const;
 
 /**
