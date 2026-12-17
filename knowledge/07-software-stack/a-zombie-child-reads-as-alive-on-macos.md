@@ -23,8 +23,9 @@ cannot tell a zombie from a running process. `background.process_alive` reads th
 counts as alive **[verified]**[^zombie].
 
 Where `/proc` is absent, `process_alive` asks `ps -o stat= -p <pid>` under `LC_ALL=C`: a state that
-starts with `Z` has ended, and so has an empty reply. A child that has exited and is not reaped
-reads as ended within 10 s, before the test reaps it, on macOS, Linux and Windows in CI, and on
+starts with `Z` has ended, and so has an empty reply with no error; a reply of an error alone, as
+from a `ps` that cannot read the system's processes, leaves the process counted as running. A child
+that has exited and is not reaped reads as ended within 10 s, before the test reaps it, on macOS, Linux and Windows in CI, and on
 Linux with the `/proc` read hidden, which takes the `ps` branch
 **[tested: tests/tier1/gui/test_gui_detach.py::test_a_child_ended_and_not_reaped_reads_as_ended]**[^wp830].
 

@@ -377,8 +377,8 @@ their own, each keeping today's resets; D2's item-changing tests use `private`.
 `test_gui_history.py:pored` and the pore servers use `fixture_project`. Run browser files with
 `NANOPNP_REQUIRE_BROWSER=1`; a file over about 4 minutes goes to a `RUN` hand-back.
 
-**Item 10, the zombie.** Without `/proc`, `process_alive` runs `ps -o stat= -p <pid>` (5 s bound): empty output or a
-leading `Z` is ended; an `OSError` or a timeout keeps `True`. The test starts `[sys.executable, "-c", "pass"]`,
+**Item 10, the zombie.** Without `/proc`, `process_alive` runs `ps -o stat= -p <pid>` (5 s bound): empty output with nothing on
+stderr, or a leading `Z`, is ended; an `OSError`, a timeout or an error alone keeps `True` (the code review's fix). The test starts `[sys.executable, "-c", "pass"]`,
 waits `until` `process_alive` is false (10 s), then reaps it with `wait`.
 
 **Item 12.** `pyproject.toml`: `"TID251"` in `select`, the ban's message naming `gui_server.until`, and the negated
