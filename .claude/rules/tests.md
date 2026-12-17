@@ -27,3 +27,40 @@ A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
 - **Debugging order:** Fix Tier 2 failures before investigating a Tier 3 discrepancy.
 - **Offline execution:** Tests must require neither network access nor a COMSOL licence. Tier 3
   tests read archived reference data only.
+
+## Determinism and speed
+
+These rules govern every new or changed test, and above all the GUI, server and process tests. An
+existing test that breaks one is brought into line when a session changes it; the remaining fixed
+waits in the GUI tests are left to a planned package rather than rewritten piecemeal.
+
+- **Wait on a condition, never on the clock.** A test waits with a deadline for the state it needs:
+  a Playwright `expect(...)` assertion, `wait_for_function` on the state hook or a `data-*` ready
+  attribute, or a polling loop that exits on the condition. It never synchronises with
+  `time.sleep` or `wait_for_timeout`. A test about the passing of time controls the clock
+  (Playwright's `page.clock`, or an injected time source) instead of waiting it out.
+- **Assert with auto-waiting checks.** After an action, a browser test asserts through `expect(...)`,
+  which retries until the page settles, rather than reading an attribute once and comparing it. It
+  never uses `networkidle`.
+- **Keep tests independent.** Every browser test opens its own context. A test that shares a server
+  or project with others resets the state it reads, or asserts in a way that cannot see a previous
+  test's result. No test depends on the order of the tests before it.
+- **End every process the test starts.** A test that starts a process waits for it, reaps it, or
+  ends it, and bounds each such wait. A child that the test's own process parents must be reaped,
+  because a zombie reads as alive on macOS (see `knowledge/07-software-stack/`, *A zombie child
+  reads as alive on macOS*). Ending a process tree must work on Windows, where `terminate()` and
+  `kill()` do not reach children.
+- **Respect file-time resolution.** A test that changes a file's time sets it with `os.utime` and
+  moves it by at least 2 s (FAT's step; NTFS keeps 100 ns), never by 1 ns. Code that orders files
+  by time breaks ties by name.
+- **Pin the bytes that are checked.** Any tree that a hash or a format checker reads has its line
+  endings fixed in `.gitattributes` (note 14 of `knowledge/07-software-stack/`).
+- **Stay within a time budget.** A browser test's body finishes in about 10 s once its fixtures are
+  up, and a shared fixture's setup in about 30 s; the pytest-timeout bound of §7.6 is a ceiling for
+  a stalled test, not a budget. A test over budget is split, moved to a `*_side` test without a
+  browser, or marked `slow`.
+- **Test platform behaviour on every platform.** Processes, files, paths and line endings are
+  exercised on Windows, macOS and Linux. Browser rendering is exercised on Linux only.
+- **Fix a flaky test; never hide it.** A test seen to flake is fixed, or deleted if it guards
+  nothing, within its stream's next package. It is never given a blanket `xfail`, a skip, or silent
+  reruns (see *Regression discipline*).
