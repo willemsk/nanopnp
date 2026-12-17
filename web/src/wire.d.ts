@@ -91,3 +91,9 @@ export interface ArraysHead {
 export interface Changed {
   topics: string[];
 }
+
+/** A `stream` event: a message a plugin's Python side sent on one of its channels, `<plugin>:<name>`. */
+export interface Streamed {
+  channel: string;
+  data: unknown;
+}

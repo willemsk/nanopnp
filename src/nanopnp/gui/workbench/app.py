@@ -356,7 +356,8 @@ def install(
         """Call a plugin's read with the query's parameters."""
         parameters: dict[str, object] = dict(request.query_params)
         parameters.pop("token", None)
-        context = Context(opened.project, look=frame.look(opened), host=Host(opened, plugin))
+        host = Host(opened, plugin, events)
+        context = Context(opened.project, look=frame.look(opened), host=host)
         return await run_in_threadpool(_call, "reads", plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
@@ -369,7 +370,8 @@ def install(
             return _refusal("A write's body is one JSON object of its values.", 422)
         if not isinstance(values, dict):
             return _refusal("A write's body is one JSON object of its values.", 422)
-        context = Context(opened.project, look=frame.look(opened), host=Host(opened, plugin))
+        host = Host(opened, plugin, events)
+        context = Context(opened.project, look=frame.look(opened), host=host)
         # Recorded over the history of the project open when the write arrives.
         history = None if (plugin, name) in frame.UNRECORDED else opened.history()
         recording = None if history is None else history.recording(context, values)
@@ -384,11 +386,17 @@ def install(
 
     @app.get("/api/events", response_class=EventSourceResponse)
     async def changes() -> AsyncIterator[ServerSentEvent]:
-        """Send each write's topics as a ``changed`` event, after a comment once listening."""
-        async for topics in events.stream():
-            if not topics:
+        """Send each write's topics as a ``changed`` event and each plugin's ``stream`` message.
+
+        A comment is sent first, once listening.
+        """
+        async for message in events.stream():
+            if message.channel:
+                data = {"channel": message.channel, "data": message.data}
+                yield ServerSentEvent(event="stream", data=data)
+            elif message.topics:
+                yield ServerSentEvent(event="changed", data={"topics": list(message.topics)})
+            else:
                 yield ServerSentEvent(comment="listening")
-                continue
-            yield ServerSentEvent(event="changed", data={"topics": list(topics)})
 
     app.mount("/", StaticFiles(directory=static, html=True), name="host")

@@ -1,7 +1,7 @@
 // The one channel to the server: the plugins' listing, their reads and writes, and the events of the
 // writes. Every address is relative to the page, so the host works wherever the server mounts it.
 
-import type { ArraysHead, Changed, Listing } from "../wire";
+import type { ArraysHead, Changed, Listing, Streamed } from "../wire";
 import type { Arrays, NamedArray, Parameters } from "../workbench-api";
 
 const ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays";
@@ -60,6 +60,7 @@ export function decodeArrays(body: ArrayBuffer): Arrays {
 }
 
 const topics = new Map<string, Set<() => void>>();
+const channels = new Map<string, Set<(data: unknown) => void>>();
 const lostHeard = new Set<(lost: boolean) => void>();
 let events: EventSource | null = null;
 let heard = 0;
@@ -118,6 +119,16 @@ function listen(): void {
     heard += 1;
     for (const topic of changed) run(topic);
   });
+  source.addEventListener("stream", (event) => {
+    const { channel, data } = JSON.parse((event as MessageEvent<string>).data) as Streamed;
+    for (const listener of [...(channels.get(channel) ?? [])]) {
+      try {
+        listener(data);
+      } catch (error) {
+        console.error(`a listener of the stream ${channel} failed`, error);
+      }
+    }
+  });
 }
 
 export const server = {
@@ -165,6 +176,18 @@ export const server = {
     topics.set(topic, listeners);
     listeners.add(listener);
     return () => void topics.get(topic)?.delete(listener);
+  },
+
+  /**
+   * Listen for a plugin's stream messages on `channel`, `<plugin>:<name>`, each its data; returns the function that
+   * stops listening. A message sent while the stream was lost is not sent again.
+   */
+  stream(channel: string, listener: (data: unknown) => void): () => void {
+    listen();
+    const listeners = channels.get(channel) ?? new Set<(data: unknown) => void>();
+    channels.set(channel, listeners);
+    listeners.add(listener);
+    return () => void channels.get(channel)?.delete(listener);
   },
 
   /** Listen for the stream of the writes' events lost, with true, and opened again, with false. */

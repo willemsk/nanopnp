@@ -399,6 +399,12 @@ export interface WorkbenchApi {
      * a write made while it was in flight: where the count moved over the read, it reads again.
      */
     heard(): number;
+    /**
+     * Listen for the messages a plugin's Python side sends on `channel`, `<plugin>:<name>`, as a job's
+     * `send` does, each its JSON data; returns the function that stops listening. A message sent while the
+     * events were lost is not sent again, and a page too slow to read them misses some.
+     */
+    stream(channel: string, listener: (data: unknown) => void): () => void;
   };
   views: {
     register(kind: ViewKind): void;

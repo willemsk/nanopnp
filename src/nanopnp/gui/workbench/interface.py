@@ -5,21 +5,23 @@ from __future__ import annotations
 import json
 import math
 import struct
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.numbers import Style, shown
+from nanopnp.gui.workbench.jobs import Job, queue_job
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pydantic import JsonValue
 
     from nanopnp.api.project import Project
+    from nanopnp.gui.workbench.events import Events
     from nanopnp.gui.workbench.opened import Opened
 
-__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Host", "Look", "Text"]
+__all__ = ["ARRAYS_MEDIA_TYPE", "DTYPES", "Arrays", "Context", "Host", "Job", "Look", "Text"]
 
 ARRAYS_MEDIA_TYPE = "application/vnd.nanopnp.arrays"
 """The media type of a read that returns :class:`Arrays`."""
@@ -68,10 +70,14 @@ class Host:
         What the server holds open: the project, its queue and the settings.
     plugin
         The plugin whose read or write is called.
+    events
+        The server's events, on which a stream message and a job's topics go; None where no
+        page listens.
     """
 
     opened: Opened
     plugin: str
+    events: Events | None = None
 
 
 @dataclass(frozen=True)
@@ -92,7 +98,7 @@ class Context:
         takes the last.
     host
         The workbench's means, which the server hands each call; None outside the workbench,
-        where :meth:`setting` is refused.
+        where :meth:`setting`, :meth:`queue` and :meth:`send` are refused.
     """
 
     project: Project | None = None
@@ -131,6 +137,70 @@ class Context:
                 f"No setting is named {name}, of {host.plugin} or of the workbench."
             )
         return host.opened.settings.value(identifier)
+
+    def queue(
+        self, label: str, work: Callable[[Job], object], *, item: str = "", tool: str = ""
+    ) -> int:
+        """Queue ``work`` as a job in the open project's queue; return its entry's number.
+
+        The job waits for a slot under the setting *Solves at once*, then runs ``work(job)`` in
+        a thread of its own: :class:`Job` says lines, steps and topics, sends the plugin's
+        stream and tells whether the user cancelled it. It is done once ``work`` returns,
+        blocked where it raises a refusal, failed where it raises anything else, and dropped
+        once cancelled. ``item`` and ``tool`` name what the entry's line opens.
+
+        Raises
+        ------
+        InvalidValueError
+            If the context has no host, or no project is open.
+        """
+        host = self._host("queue a job")
+        project = host.opened.project
+        if project is None:
+            raise InvalidValueError(
+                f"No project is open, so {label} cannot be queued. Open or create a project first."
+            )
+        queue = host.opened.queues_for(project.root)
+        events = host.events
+
+        def changed(topic: str) -> None:
+            if events is not None:
+                events.publish((topic,))
+
+        entry = queue_job(
+            queue,
+            label,
+            work,
+            send=lambda channel, data: self._send(host, channel, data),
+            changed=changed,
+            item=item,
+            tool=tool,
+        )
+        queue.pump()
+        return entry.number
+
+    def send(self, channel: str, data: JsonValue) -> None:
+        """Send ``data`` on the plugin's ``channel``, ``<plugin>:<name>``, to every open page.
+
+        A page hears it through ``server.stream(channel, listener)``. The data is JSON of at
+        most 1 MB; a page too slow to read its events misses stream messages, never a change.
+
+        Raises
+        ------
+        InvalidValueError
+            If the context has no host, the channel is not the plugin's, or the data is not
+            JSON or is over 1 MB.
+        """
+        self._send(self._host("send a stream message"), channel, data)
+
+    @staticmethod
+    def _send(host: Host, channel: str, data: JsonValue) -> None:
+        if host.events is None:
+            raise InvalidValueError(
+                "No page listens to this workbench's events, so nothing can be sent on "
+                f"{channel}. Send it from a read or a write of the running workbench."
+            )
+        host.events.send(host.plugin, channel, data)
 
     def _host(self, doing: str) -> Host:
         if self.host is None:

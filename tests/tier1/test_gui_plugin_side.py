@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import http.client
 import json
 import os
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,11 +17,18 @@ import yaml
 from gui_server import CLI, _start, _stop, require_front_end
 from test_gui_workbench import _get, _post
 
+from nanopnp.gui.workbench.events import UNSENT_MOST, Events, Message
+
 PACKAGE = "nanopnp-probe-plugin"
 SOURCE = """
+import threading
+import time
 from pathlib import Path
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.plugins import PluginKind, PluginSetting, PluginSuite, PluginTerm
+
+RELEASE = threading.Event()
 
 
 def note(body):
@@ -31,6 +41,39 @@ def setting(context, name):
     return context.setting(name)
 
 
+def work_of(kind):
+    def work(job):
+        if kind == "refuse":
+            raise InvalidValueError("The probe's count is refused.")
+        if kind == "stream":
+            job.send("probe:count", {"n": 7})
+            return
+        if kind == "wait":
+            job.steps(1, 3)
+            while not job.cancelled:
+                time.sleep(0.02)
+            return
+        job.steps(2, 3)
+        job.say("counting")
+        RELEASE.wait(30)
+        job.steps(3, 3)
+
+    return work
+
+
+def queue(context, kind):
+    RELEASE.clear()
+    return context.queue(f"Probe {kind}", work_of(kind))
+
+
+def release(context):
+    RELEASE.set()
+
+
+def send(context, size):
+    context.send("probe:big", "x" * int(size))
+
+
 def register(registrar):
     registrar.written_for(0)
     registrar.workbench_plugin(
@@ -39,6 +82,7 @@ def register(registrar):
         api=0,
         title="Probe",
         reads={"setting": setting},
+        writes={"queue": queue, "release": release, "send": send},
         suites=[PluginSuite("probe", "Probe", "use", "notes.svg", "probe:note")],
         kinds=[
             PluginKind(
@@ -176,3 +220,97 @@ def test_ver113_j_a_plugins_term_is_listed_by_the_glossary(served: Served) -> No
         "name": "Probe note",
         "meaning": "A note the probe keeps.",
     } in terms
+
+
+def _entry(served: Served, number: int) -> dict[str, object]:
+    queue = served.read("frame", "queue")
+    assert isinstance(queue, dict)
+    found: dict[str, object] = next(each for each in queue["entries"] if each["number"] == number)
+    return found
+
+
+def _until(served: Served, number: int, ended: bool) -> dict[str, object]:
+    # The pump moves an ended job on its next tick, a quarter of a second; a running job is
+    # taken once it has said its steps.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        entry = _entry(served, number)
+        if ended and entry["status"] in ("done", "failed"):
+            return entry
+        if not ended and entry["status"] == "running" and entry["steps"] is not None:
+            return entry
+        time.sleep(0.05)
+    raise AssertionError(f"the job {number} never {'ended' if ended else 'ran'}")
+
+
+def test_ver113_g_a_job_is_listed_with_its_steps_while_it_runs_and_ends_done(
+    served: Served,
+) -> None:
+    number = served.write("probe", "queue", {"kind": "count"})
+    assert isinstance(number, int)
+    running = _until(served, number, ended=False)
+    served.write("probe", "release", {})
+    ended = _until(served, number, ended=True)
+    assert running["steps"] == {"done": 2, "of": 3} and running["progress"] == "counting"
+    assert (ended["status"], ended["cause"], ended["again"]) == ("done", None, False)
+
+
+def test_ver113_g_a_job_cancelled_while_it_runs_ends_dropped_once_its_work_returns(
+    served: Served,
+) -> None:
+    number = served.write("probe", "queue", {"kind": "wait"})
+    assert isinstance(number, int)
+    _until(served, number, ended=False)
+    served.write("frame", "drop", {"entry": number})
+    ended = _until(served, number, ended=True)
+    assert (ended["status"], ended["cause"], ended["again"]) == ("failed", "dropped", False)
+
+
+def test_ver113_g_a_job_that_raises_a_refusal_ends_blocked_and_offers_no_retry(
+    served: Served,
+) -> None:
+    number = served.write("probe", "queue", {"kind": "refuse"})
+    assert isinstance(number, int)
+    ended = _until(served, number, ended=True)
+    assert (ended["status"], ended["cause"], ended["again"]) == ("failed", "refused", False)
+
+
+def test_ver113_h_a_message_a_job_sends_from_its_thread_arrives_as_a_stream_event(
+    served: Served,
+) -> None:
+    events = http.client.HTTPConnection(served.host, served.port, timeout=30)
+    events.request("GET", "/api/events", headers={"Cookie": served.cookie})
+    stream = events.getresponse()
+    assert stream.status == 200 and stream.readline().startswith(b":")
+    served.write("probe", "queue", {"kind": "stream"})
+    named = b""
+    while named != b"event: stream":
+        named = stream.readline().strip()
+    data = stream.readline().strip()
+    events.close()
+    assert json.loads(data.removeprefix(b"data:")) == {"channel": "probe:count", "data": {"n": 7}}
+
+
+def test_ver113_h_a_stream_message_over_1_mb_is_refused(served: Served) -> None:
+    status, body = _post(
+        served.host, served.port, "/api/write/probe/send", {"size": 1_100_000}, served.cookie
+    )
+    assert status == 422 and "1,048,576 bytes" in str(body["refusal"])
+
+
+def test_ver113_h_a_page_with_1000_events_unsent_queues_no_stream_but_a_change() -> None:
+    async def heard() -> list[Message]:
+        events = Events()
+        stream = events.stream()
+        assert await anext(stream) == Message()
+        for n in range(UNSENT_MOST + 1):
+            events.send("probe", "probe:count", n)
+        events.publish(["frame:queue"])
+        found = [await anext(stream) for _ in range(UNSENT_MOST + 1)]
+        events.close()
+        found += [message async for message in stream]
+        return found
+
+    found = asyncio.run(heard())
+    assert [message.data for message in found[:UNSENT_MOST]] == list(range(UNSENT_MOST))
+    assert found[UNSENT_MOST:] == [Message(topics=("frame:queue",))]
