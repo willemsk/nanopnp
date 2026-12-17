@@ -280,7 +280,7 @@ and a tool of the five fields; `frame.states.json` gains
   `test_gui_frame.py` pass. **Executor:** main
   > **Outcome — `FormField` writes `min` and `max` by alias and refuses a value of another shape than its kind's; a
   > colour's box takes hex digits alone, so a text such as `#12` is what its refusal says.**
-- [ ] 10. The example and VER-101 (i) to (m), amended (D10, D11); done when, `ci`, `test_gui_plugins.py` passes.
+- [x] 10. The example and VER-101 (i) to (m), amended (D10, D11); done when, `ci`, `test_gui_plugins.py` passes.
   **Executor:** main
   > **Outcome — (l)'s *Cancel* is the queue's *Stop*, which a running entry offers. The example's label, *Count
   > first to 500*, read as a build's stage: the queue and the log now show a job's label as written (`EntryView.job`,
