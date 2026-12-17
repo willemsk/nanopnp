@@ -15,14 +15,20 @@ from nanopnp.api.case import Case
 from nanopnp.api.project import Problem, Project
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import recent_projects
-from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, plugin_kinds
+from nanopnp.core.plugins import (
+    WORKBENCH_PLUGINS,
+    Handler,
+    WorkbenchPlugin,
+    plugin_kinds,
+    workbench_plugins,
+)
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings, theme
 from nanopnp.gui.web.builds import move_held, refusals
-from nanopnp.gui.web.changes import KINDS, listed_changes, unit_of
+from nanopnp.gui.web.changes import listed_changes, unit_of
 from nanopnp.gui.web.continuum import move_edits
 from nanopnp.gui.web.fields import label_of, plain
-from nanopnp.gui.web.glossary import GLOSSARY
+from nanopnp.gui.web.glossary import GLOSSARY, slug
 from nanopnp.gui.web.molecular import move_drafts
 from nanopnp.gui.web.numbers import Style, shown, size_text
 from nanopnp.gui.web.physics import move_chosen
@@ -33,12 +39,14 @@ from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Context, Look
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites import OWN
 from nanopnp.gui.workbench.suites.served import FILE_TOPICS, refused
 from nanopnp.io.case import said
 from nanopnp.io.defaults import Change
 from nanopnp.io.models import MODEL_KINDS, ModelKind, owner_of
 from nanopnp.io.project import (
     PROJECT_FILENAME,
+    ItemKind,
     Workspace,
     is_plugin_kind,
     split_item,
@@ -103,9 +111,8 @@ project, Quit stops the workbench, and a clean-up removes stored results a run r
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""
 
-NEW_KINDS: tuple[ModelKind, ...] = ("continuum", "physics")
-"""The kinds of model the project tree makes from a name alone: a molecular model needs its
-structure first."""
+LIBRARY_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study")
+"""The library's kinds of item the project tree lists, in its order; a comparison is a result."""
 
 
 class ItemView(BaseModel):
@@ -431,7 +438,7 @@ def _stamps(project: Project) -> Hashable:
     # What the project's problems and changes are worked out from: the project file and every
     # item file, each by its name, time and size; a stat each.
     files = [project.root / PROJECT_FILENAME]
-    files += [project.path(kind, name) for kind, _ in KINDS for name in project.items(kind)]
+    files += [project.path(kind, name) for kind in _listed_kinds() for name in project.items(kind)]
     found: list[tuple[str, int, int] | tuple[str, None, None]] = []
     for file in files:
         try:
@@ -452,6 +459,11 @@ def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
     if name not in project.items(kind):
         raise UnknownNameError(f"The project holds no {kind} model {name}.")
     return kind, name
+
+
+def _listed_kinds() -> tuple[str, ...]:
+    # The library's kinds, then each kind a registered plugin adds.
+    return (*LIBRARY_KINDS, *plugin_kinds())
 
 
 def _plugin_item(project: Project, item: str) -> tuple[str, str] | None:
@@ -552,7 +564,7 @@ class FrameSide:
                 )
                 for name in (current.items(kind) if current is not None else ())
             ]
-            for kind, _ in KINDS
+            for kind in _listed_kinds()
         }
         return ProjectView(
             name=None if current is None else current.name,
@@ -711,10 +723,16 @@ class FrameSide:
         return None if current is None else current.window.workspace.model_dump(mode="json")
 
     def glossary(self, context: Context) -> object:
-        """Return the terms of the glossary."""
-        return [
+        """Return the terms of the glossary: the workbench's, then each plugin's."""
+        own = [
             Term(id=term.id, name=term.name, meaning=term.meaning).model_dump() for term in GLOSSARY
         ]
+        added = [
+            Term(id=f"{plugin.name}:{slug(term.name)}", name=term.name, meaning=term.meaning)
+            for plugin in workbench_plugins()
+            for term in plugin.terms
+        ]
+        return [*own, *(term.model_dump() for term in added)]
 
     def folders(self, context: Context, path: str = "") -> object:
         """Return a folder's folders and files; the home folder's where ``path`` is empty."""
@@ -913,11 +931,13 @@ class FrameSide:
         if is_plugin_kind(kind):
             current.plugin_items.new(kind, name)
             return self._model_changed(context, f"made {_one(kind)} {name}", f"{kind}/{name}")
-        if kind not in NEW_KINDS:
+        made = {k.kind for _, kinds in OWN.values() for k in kinds if k.add == "app:new-model"}
+        model_kind = next((each for each in MODEL_KINDS if each == kind and each in made), None)
+        if model_kind is None:
             raise InvalidValueError(
                 f"The tree makes a continuum or a physics model, not a {kind} model."
             )
-        current.models.new(kind, name)
+        current.models.new(model_kind, name)
         return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}")
 
     def clone_model(

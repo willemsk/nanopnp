@@ -116,7 +116,7 @@ class PluginSetting:
     scope
         ``user``, saved for the user, or ``project``, which a project's value overrides.
     applies
-        When a change takes effect: ``at once`` or ``on reopening``.
+        When a change takes effect: ``at once``, at the ``next run`` or at the ``next start``.
     choices, minimum, maximum
         A choice's values; a number's bounds.
     """
@@ -127,7 +127,7 @@ class PluginSetting:
     kind: Literal["boolean", "number", "text", "choice"]
     default: bool | float | str
     scope: Literal["user", "project"] = "user"
-    applies: Literal["at once", "on reopening"] = "at once"
+    applies: Literal["at once", "next run", "next start"] = "at once"
     choices: tuple[str, ...] | None = None
     minimum: float | None = None
     maximum: float | None = None
@@ -135,7 +135,10 @@ class PluginSetting:
 
 @dataclass(frozen=True)
 class PluginTerm:
-    """A term a plugin adds to the glossary, ``<plugin>:<name>``, and what it means."""
+    """A term a plugin adds to the glossary, in words, and what it means.
+
+    Its id is ``<plugin>:<slug>``, the slug its name in lower case with hyphens.
+    """
 
     name: str
     meaning: str
@@ -256,7 +259,6 @@ class WorkbenchPlugin:
                 )
         for named, what in (
             *((setting.name, "setting") for setting in self.settings),
-            *((term.name, "term") for term in self.terms),
             *((holder.name, "holder") for holder in self.holders),
         ):
             if _NOUN.fullmatch(named) is None:

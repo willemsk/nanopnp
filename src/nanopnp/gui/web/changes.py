@@ -6,19 +6,10 @@ from nanopnp.api.project import Project
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.io.case_paths import SEQUENCE_INDEX
 from nanopnp.io.defaults import Change
-from nanopnp.io.project import ItemKind
+from nanopnp.io.project import ITEM_KINDS
 from nanopnp.io.variables import field_unit
 
-__all__ = ["KINDS", "listed_changes", "unit_of"]
-
-KINDS: tuple[tuple[ItemKind, str], ...] = (
-    ("molecular", "Molecular models"),
-    ("continuum", "Continuum models"),
-    ("physics", "Physics models"),
-    ("study", "Studies"),
-    ("comparison", "Comparisons"),
-)
-"""Each kind of item and its heading, in the order the project tree lists them."""
+__all__ = ["listed_changes", "unit_of"]
 
 
 def listed_changes(
@@ -30,7 +21,7 @@ def listed_changes(
     list holds), is listed with None: its values are not counted.
     """
     listed: list[tuple[str, tuple[Change, ...] | None]] = []
-    for kind, _ in KINDS:
+    for kind in ITEM_KINDS:
         for name in project.items(kind):
             if f"{kind}/{name}" in refused:
                 listed.append((f"{kind}/{name}", None))
