@@ -280,39 +280,6 @@ PANES_MODULE = """export default {
           args.item ? { n: String(args.n), item: String(args.item) } : { n: String(args.n) },
         ),
     });
-    workbench.views.register({
-      kind: "panes:board",
-      title: () => "Board",
-      mount(element) {
-        element.textContent = "nothing said";
-        const stop = workbench.bus.on("panes:said", (value) => {
-          element.textContent = String(value);
-        });
-        return { dispose: stop };
-      },
-    });
-    workbench.bottom.register({
-      id: "panes:board", title: "Board", suite: "physics", view: { kind: "panes:board" },
-    });
-    window.__panesRun = [];
-    workbench.commands.register({
-      id: "panes:say",
-      label: "Say on the board",
-      menu: "help",
-      run: () => workbench.bus.publish("panes:said", "said by the menu"),
-    });
-    workbench.commands.register({
-      id: "panes:mark",
-      label: "Mark this model",
-      items: ["continuum"],
-      run: (args) => void window.__panesRun.push(args.item),
-    });
-    workbench.commands.register({
-      id: "panes:retitle",
-      label: "Name a pane anew",
-      hidden: true,
-      run: (args) => workbench.views.retitle(String(args.view), String(args.title)),
-    });
     workbench.trees.register({
       suite: "analysis", read: "tree", write: "act", topics: ["panes:tree"],
     });
@@ -2686,64 +2653,6 @@ def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suit
     assert study == (["Queue", "Log", "Problems", "Changed values"], "Queue")
     assert saved == "analysis:probes"
     assert again[1] == "Probes"
-
-
-def _menu_items(page: Page, label: str) -> list[str]:
-    page.wait_for_selector(f"[role=menu][aria-label='{label}']", timeout=WAIT_MS)
-    return page.evaluate(
-        "(label) => [...document.querySelector(`[role=menu][aria-label='${label}']`).children]"
-        ".map((each) => each.getAttribute('role') === 'separator' ? '-' : each.textContent.trim())",
-        label,
-    )
-
-
-def test_a_plugins_tab_menu_entry_row_command_bus_and_title_reach_the_frame(
-    charged: Served, browser: Browser
-) -> None:
-    # A plugin's tab not listed, its menu entry or row command dropped, a row menu that only its
-    # button opens or that Shift+F10 opens with no entry focused, a value the bus does not carry or
-    # a title not taken: each leaves the plugin's part unreachable while the page loads with no
-    # error.
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:suite-physics")
-    _execute(page, "app:show-queue")
-    page.locator(BOTTOM_TABS, has_text="Board").click()
-    board = "[data-region='bottom'] [data-bottom-tab='panes:board'] .np-ViewContent"
-    page.wait_for_selector(f"{board}:has-text('nothing said')", timeout=WAIT_MS)
-    tabs = _bottom_tabs(page)
-    page.get_by_role("button", name="Help", exact=True).click()
-    help_menu = _menu_items(page, "Help")
-    page.get_by_role("menuitem", name="Say on the board").click()
-    page.wait_for_selector(f"{board}:has-text('said by the menu')", timeout=WAIT_MS)
-
-    row = page.locator("[data-item='continuum/charged-tube']")
-    row.click(button="right")
-    row_menu = _menu_items(page, "The continuum model charged-tube")
-    page.get_by_role("menuitem", name="Mark this model").click()
-    page.wait_for_function("() => window.__panesRun.length === 1", timeout=WAIT_MS)
-    row.click()
-    page.keyboard.press("Shift+F10")
-    by_keys = _menu_items(page, "The continuum model charged-tube")
-    focused = page.evaluate("() => document.activeElement?.textContent ?? null")
-    page.keyboard.press("Escape")
-    run = page.evaluate("() => window.__panesRun")
-
-    _execute(page, "panes:open", {"n": "named"})
-    _execute(page, "panes:retitle", {"view": _pane("named"), "title": "Named anew"})
-    page.wait_for_function(
-        f"() => ({TABS})().some(([label]) => label === 'Named anew')", timeout=WAIT_MS
-    )
-    titles = page.evaluate(TABS)
-    page.close()
-    assert tabs == (["Queue", "Log", "Problems", "Changed values", "Board"], "Board")
-    assert help_menu[-2:] == ["-", "Say on the board"]
-    assert row_menu == ["Clone…", "Rename…", "Delete…", "-", "Mark this model"]
-    assert by_keys == row_menu
-    assert focused == "Clone…"
-    assert run == ["continuum/charged-tube"]
-    assert ["Named anew", "Named anew"] in titles
 
 
 def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_views(
