@@ -184,7 +184,7 @@ def refusal_of(found: PluginKind, body: Mapping[str, Any]) -> str | None:
     except Exception as error:
         # A plugin's model that fails on a body, as on a key it lacks, cannot take it: the item
         # is refused alone, and the project's other items and problems are still read.
-        logger.exception("The model of the kind %s failed on an item", found.kind)
+        logger.exception("The model of the kind %s failed on an item.", found.kind)
         return f"its plugin's check failed: {type(error).__name__}: {error}"
     return None
 
