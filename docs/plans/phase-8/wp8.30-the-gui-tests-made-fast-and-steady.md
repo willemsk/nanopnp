@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 15 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 17 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -579,7 +579,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > plugin's `base_url` fallback raises pytest 9.2's `PytestRemovedIn10Warning` once per run. Playwright 1.65.2's
   > own headless shell (build 1255) is absent on this host, so `NANOPNP_CHROMIUM` named build 1243's.
 - [x] 16. Compaction checkpoint. **Executor:** main
-- [ ] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
+- [x] 17. `tests/gui/` and its `conftest.py`; `__init__.py` under `tests/`, `REPOSITORY`, `TESTS` and absolute imports; `tests/tier1/conftest.py`, `pyproject.toml`, `tests/tier1/test_fixed_waits.py` and `ci.yml`'s four legs; §7.1, §7's index, §7.6, VER-78, VER-101 to VER-108 and §8.4.4; `.claude/rules/tests.md`, `tests/README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `helper.md`, `gate.sh`'s comments and the moved files' live records (D11, D13; RUL-8.30-4); done when the collection comparison holds, `tests/tier1/test_fixed_waits.py` and the land's push gate pass, and `tests/gui/` passes under `NANOPNP_REQUIRE_BROWSER=1`. **Executor:** main
 
   > **Outcome — the browser suite stands in `tests/gui/`, its 282 tests passing, and the collection is unchanged.**
   > The collection lists 2,929 ids before and after, equal under the move's map, `test_ver102_g_…` now in Tier 1's
