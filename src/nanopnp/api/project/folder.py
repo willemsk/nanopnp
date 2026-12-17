@@ -28,7 +28,7 @@ from nanopnp.io.project import (
     valid_name,
     write_project,
 )
-from nanopnp.io.store import Store
+from nanopnp.io.store import Store, atomic_write_bytes
 
 __all__ = ["ProjectError", "ProjectFolder"]
 
@@ -132,10 +132,13 @@ class ProjectFolder:
         written.append(self.write_item(kind, name, body))
 
     def write_item(self, kind: str, name: str, body: Mapping[str, Any]) -> Path:
-        """Write an item's file and index it; return the file."""
+        """Write an item's file and index it; return the file.
+
+        The file is replaced whole, so that a reader never finds it half written.
+        """
         location = self.path(kind, name)
         location.parent.mkdir(parents=True, exist_ok=True)
-        location.write_text(_text(body), encoding="utf-8")
+        atomic_write_bytes(location, _text(body).encode("utf-8"))
         names = self.file.names(kind)
         if name not in names:
             names.append(name)
