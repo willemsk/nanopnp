@@ -106,6 +106,14 @@ GRID_ARRAYS = """async (model) => {
 }"""
 """Read the density map's scene from the page and return its head and its grid's arrays."""
 
+FOCUS_UNCOVERED = """() => new Promise((done) => requestAnimationFrame(() => {
+  const el = document.activeElement;
+  const box = el.getBoundingClientRect();
+  const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+  done(Boolean(hit && (hit === el || el.contains(hit))));
+}))"""
+"""Say whether the focused control is topmost at its centre, a frame after the last layout."""
+
 
 @pytest.fixture(scope="module")
 def pore_served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
@@ -829,10 +837,14 @@ def test_ver107_h_the_scale_opens_on_the_percentile_a_typed_range_sets_it_and_de
     assert shown.errors == []
 
 
-def _edit(shown: Shown) -> list[tuple[float, float]]:
+def _edit(shown: Shown, *, keys: bool = False) -> list[tuple[float, float]]:
     page = shown.page
     _show(shown, "outline")
-    page.locator(action("outline", "edit")).click()
+    if keys:
+        page.locator(action("outline", "edit")).focus()
+        page.keyboard.press("Enter")
+    else:
+        page.locator(action("outline", "edit")).click()
     page.wait_for_function(
         "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length > 0",
         arg=shown.map,
@@ -1049,7 +1061,12 @@ def test_ver107_k_discard_acts_at_once_ctrl_z_brings_the_edit_back_and_saved_it_
     shown: Shown,
 ) -> None:
     page = shown.page
-    start = _edit(shown)
+    start = _edit(shown, keys=True)
+    # *Edit* pressed gives the focus to the edit's name; the footer that then grows with the edit's
+    # checks must scroll it clear rather than cover it.
+    page.wait_for_function(f"() => ({FOCUSED})() === 'edit.name'", timeout=WRITTEN_WAIT_MS)
+    page.locator(".np-Footer .np-FormNote").wait_for(timeout=WRITTEN_WAIT_MS)
+    assert page.evaluate(FOCUS_UNCOVERED)
     page.locator(action("outline", "discard")).click()
     page.locator(action("outline", "edit")).wait_for(timeout=WRITTEN_WAIT_MS)
     asked = page.get_by_role("alertdialog").count()
