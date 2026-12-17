@@ -637,6 +637,27 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
 - [x] 22. Compaction checkpoint. **Executor:** main
 - [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
+  > **Outcome — five runs in a row pass every leg, and the slowest leg's median is 639 s against 931 s before.** The
+  > PR's run 50172301117 on `9b8870d`, whose tree beyond prose is `9e13f44`'s, the package's last change beyond prose,
+  > ran whole five times, one attempt after another, nothing landed meanwhile and nothing rerun alone. Each attempt
+  > passed every leg: `tests (tier1)` 2,277 passed, `tests (tier2)` 239, `tests (gui-suites)` 113 and `tests
+  > (gui-frame)` 169, the browser suite's 282, besides `lint`, the documentation build and `CI result`. Seconds per
+  > attempt, the `### tests (<leg>)` line over the whole job (its `completedAt` less its `startedAt`):
+  >
+  > | Attempt | `tier1` | `tier2` | `gui-suites` | `gui-frame` |
+  > |---|---|---|---|---|
+  > | 1 | 338 / 375 | 248 / 276 | 803 / 858 | 586 / 642 |
+  > | 2 | 361 / 400 | 280 / 306 | 639 / 693 | 395 / 462 |
+  > | 3 | 259 / 288 | 304 / 328 | 526 / 607 | 397 / 451 |
+  > | 4 | 231 / 277 | 244 / 280 | 636 / 697 | 459 / 527 |
+  > | 5 | 224 / 261 | 204 / 221 | 556 / 630 | 433 / 479 |
+  >
+  > The after medians, over attempts 1 to 3: `tier1` 338 s, `tier2` 280 s, `gui-suites` 639 s and `gui-frame` 397 s;
+  > over all five, 259, 248, 636 and 433 s. The slowest leg, `gui-suites`, takes a median of 639 s, 292 s (31 %) under
+  > item 2's 931 s for the one leg that ran every browser test, and within criterion 21's predicted 10 to 12 min.
+  > Attempt 1's `gui-suites` at 803 s is the spread's top, as runners' speed varied by up to twice at item 14.
+  > RUL-P8.5-3's hold now points to criterion 21 alone.
+
 ### Verification
 
 | Test | Tier | Identifiers | Oracle | Command |
