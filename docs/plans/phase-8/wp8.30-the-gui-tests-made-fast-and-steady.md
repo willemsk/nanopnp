@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: in progress, items 1 to 12 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
+**Status: in progress, items 1 to 13 built; amended in flight on 17 December 2026.** Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -535,7 +535,17 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > `wait_for_timeout` and `time.sleep` in `gui_server.py` fail two of them, and ruff flags `time.sleep` and `from time
   > import sleep` in a `gui_*.py` file and not in another `tests/tier1` file. The cache's key reads Playwright's
   > version from the installed package, which `uv.lock` pins.
-- [ ] 13. Run 50124274109, dispatched on `9f827df` (D7, D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs have passed `tests/tier1/test_gui_detach.py` and the land's push gate's selection, read from the run. **Executor:** main
+- [x] 13. Run 50124274109, dispatched on `9f827df` (D7, D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs have passed `tests/tier1/test_gui_detach.py` and the land's push gate's selection, read from the run. **Executor:** main
+
+  > **Outcome — ubuntu and Windows pass, the zombie's test among them; macOS waits for item 20.** Both legs run
+  > `uv run pytest -rs --durations=30 -n auto --dist loadfile` under `addopts`' `(tier1 or tier2)`, which holds the
+  > push gate's selection and the `ci` tests besides. `tier 1-2 (ubuntu-latest, py3.14)`, job 154576630654: 2,513
+  > passed and 282 skipped in 623.99 s; `tier 1-2 (windows-latest, py3.14)`, job 154576707640: 2,503 passed and 292
+  > skipped in 1,015.66 s. The 282 skips on each are the 17 browser files' tests, "no browser", since `tier12`
+  > installs none; Windows' other ten are `test_val06_ring.py`'s, apbs-binary publishing no wheel for win32. No skip
+  > and no failure names `test_gui_detach.py`, so its eight tests passed on both, `process_alive`'s
+  > `test_a_child_ended_and_not_reaped_reads_as_ended` among them. The macOS leg found no hosted runner on attempts 1
+  > and 2 and was cancelled; item 20 retries it (RUL-8.30-8).
 - [ ] 14. Three whole reruns of run 50124241966; `ci.yml`'s cache kept or removed (RUL-8.30-2; D1, D10); done when the code and review say so, the cache's median and the converted suite's `tests (tier1)` median in the Outcome. **Executor:** main
 - [ ] 15. `pyproject.toml`, `uv.lock`, `.gitignore`, `tests/tier1/conftest.py`, `gui_server.py`, the browser helpers and the 17 browser files onto pytest-playwright's fixtures; the tier1 leg's flags and upload in `ci.yml` (D12; RUL-8.30-6); done when those 17 files pass under `NANOPNP_REQUIRE_BROWSER=1`, the collection comparison holds and a planted failure leaves its trace and screenshot. **Executor:** main
 - [ ] 16. Compaction checkpoint. **Executor:** main
