@@ -610,6 +610,20 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > `ruff check --fix` ran, and the 38 `noqa` comments under `tests/` stand.
 - [x] 19. Compaction checkpoint. **Executor:** main
 - [ ] 20. A dispatched run of the moved tree (D10; RUL-8.30-8); done when its ubuntu and Windows `tier 1-2` legs pass, or those of `full tier 1-2` on Python 3.14, and its macOS leg passes or `docs/project/review/REV-8.30-1.md` holds the check. **Executor:** main
+
+  > **Outcome — the moved tree passes on the three platforms, macOS's runner taking its leg at the first try.**
+  > Run 50167905351, dispatched on `4fbf0cf` with no inputs, held the three `tier 1-2` legs, each `uv run pytest -rs
+  > --durations=30 -n auto --dist loadfile`: `tier 1-2 (ubuntu-latest, py3.14)`, job 154708093709, 2,516 passed and
+  > 282 skipped in 470.79 s; `tier 1-2 (macos-latest, py3.14)`, job 154708093790, 2,516 passed and 282 skipped in
+  > 689.14 s; `tier 1-2 (windows-latest, py3.14)`, job 154708093847, 2,506 passed and 292 skipped in 815.95 s. The 282
+  > skips on each are `tests/gui/`'s, "no browser"; Windows' other ten are `test_val06_ring.py`'s, as at item 13. No
+  > skip and no failure names `tests/tier1/gui/test_gui_detach.py`, so on macOS too
+  > `test_a_child_ended_and_not_reaped_reads_as_ended` passed and the zombie reads as ended (D7). No review item is
+  > owed, and REV-8.30-1 is not written. The PR's run 50167763831 on the same head, the four test legs' first: `tests
+  > (tier1)` 2,277 passed in 200 s, `tests (tier2)` 239 in 353 s, `tests (gui-suites)` 113 in 539 s, and `tests
+  > (gui-frame)` 168 passed and one failed in 527 s. That failure, `test_ver103_b_…`, counted as outside a blob of the
+  > page's own origin, which Molecular's orientation view, open in the solved project's workspace, read while the map
+  > drew; it and `test_ver102_a_…` now name the page's own origin as the suites' tests do (`9e13f44`).
 - [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
 - [ ] 22. Compaction checkpoint. **Executor:** main
 - [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
