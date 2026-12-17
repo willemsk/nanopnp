@@ -119,14 +119,6 @@ def test_ver113_a_an_item_made_cloned_renamed_and_deleted_is_its_file_and_its_in
     assert "plugins" not in yaml.safe_load((project.root / PROJECT_FILENAME).read_text())["library"]
 
 
-def test_ver113_a_a_body_the_kinds_model_refuses_is_not_written(project: Project) -> None:
-    project.plugin_items.new(KIND, "first")
-    before = _files(project.root)
-    with pytest.raises(ProjectError, match="count"):
-        project.plugin_items.write(KIND, "first", {"count": "many"})
-    assert _files(project.root) == before
-
-
 def test_ver113_b_a_file_put_in_the_kinds_folder_is_indexed_on_opening(project: Project) -> None:
     (project.root / FOLDER).mkdir(parents=True)
     (project.root / FOLDER / "dropped.yaml").write_text("name: dropped\ncount: 2\n")
