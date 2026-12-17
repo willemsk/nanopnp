@@ -594,7 +594,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > and dropped it; the line is restored, and item 18 moves the ignore before it runs the fix. Live records rewritten:
   > 25 lines in eight files, none after a `<sha>:`; `wp.md` and `failures.md` also name the new legs. The 24
   > `<sha>:tests/…` paths are untouched.
-- [ ] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
+- [x] 18. Tier 1's and Tier 2's files into their folders, their imports, TID251's ignore, `test_fixed_waits.py`, `test_number_stability_file.py`'s reader, the live records and `tests/data/ledger.json`; VER-79 (d), its three tests in `test_written_architecture.py` and the one knowledge tag they refuse (D13, D14; RUL-8.30-5); done when the collection comparison holds, the live records' commit-pinned paths are unchanged, and `test_number_stability_file.py`, `uv run pytest -m records` and the land's push gate pass. **Executor:** main
 
   > **Outcome — 222 files stand in their subpackages' folders, and VER-79 (d) holds the records to them.** The rule
   > placed Tier 1's 152 test files in 20 folders and Tier 2's 69 and `ver58_sphere.py` in 15, as the Grounding
