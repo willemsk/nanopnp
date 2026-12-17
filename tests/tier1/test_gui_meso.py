@@ -551,9 +551,7 @@ def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_
     for low, high in planes:
         assert low == pytest.approx(-half, rel=WEDGE_RTOL, abs=0.0)
         assert high == pytest.approx(half, rel=WEDGE_RTOL, abs=0.0)
-    assert wedge[0].startswith(
-        "The overlay shows the charge inside this subunit's wedge of the ring."
-    )
+    assert wedge[0].startswith("The overlay shows the charge in this subunit's wedge")
     assert shown.errors == []
 
 

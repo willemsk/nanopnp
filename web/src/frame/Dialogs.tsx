@@ -365,7 +365,7 @@ function NewStudy() {
       }}
     >
       <p className="np-Muted">
-        A <Term id="study" /> pairs one model of each kind; its values are set in Study setup.
+        A <Term id="study" /> pairs one model of each kind.
       </p>
       <div className="np-Pairs">
         <TextField value={name} onChange={setName} className="np-Text np-Beside" autoFocus>
@@ -442,7 +442,7 @@ function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => 
       </Radio>
       <Radio value="link" className="np-Radio">
         <span>Link them where they lie</span>
-        <span className="np-Help">Nothing is copied. A file moved later breaks its link.</span>
+        <span className="np-Help">A file moved later breaks its link.</span>
       </Radio>
     </RadioGroup>
   );
@@ -493,15 +493,14 @@ function Export() {
       act={() => store.write("export", { path, store: withStore })}
     >
       <p className="np-Muted">
-        A copy of the <Term id="project" /> with every input it names, and each run's record and results, to share or
-        archive.
+        A copy of the <Term id="project" /> with its inputs, run records and results.
       </p>
       <Browse label="Export to the new folder" path={path} setPath={setPath} autoFocus />
       <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore}>
         <span className="np-Switch-track" aria-hidden="true" />
         <span>
           Include the store
-          <span className="np-Help">Every stage's artefact comes along, so nothing is computed again.</span>
+          <span className="np-Help">Nothing is computed again.</span>
         </span>
       </Switch>
     </Ask>
@@ -580,8 +579,7 @@ function Confirm() {
       <p id="np-confirm-text">{asking.text}</p>
       {!asking.always && (
         <p className="np-Muted">
-          The setting <em>Ask before resetting or quitting</em>, under Keyboard and editing guards, turns this question
-          off.
+          Turn this question off in Settings, <em>Ask before resetting or quitting</em>.
         </p>
       )}
       <div className="np-DialogActions">

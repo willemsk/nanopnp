@@ -509,10 +509,10 @@ class PhysicsModel(BuiltModel):
         """Return what the shown study makes of the model, in one sentence."""
         study = self.within()
         if study is None:
-            return "The project has no study. The model is shown over its continuum model."
+            return "No study: shown over its continuum model."
         if self.names_this(study):
             return "The study uses this model."
-        return "A preview in place of the study's own model. Nothing in the study changes."
+        return "A preview; the study does not change."
 
     def card(self, problem: Refusal) -> Card:
         """Return the tone, the title and the field of the shown case's refusal.

@@ -118,20 +118,14 @@ LAYER_TITLES = {"lattice": "Lattice map", "deployed": "Deployed on the mesh"}
 MINUS = "\N{MINUS SIGN}"
 NO_VALUE = "No value here."
 VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
-SKETCHER_LATER = (
-    "Later: the pore's (r, z) domain drawn by hand, with lines, arcs and booleans, comes with the "
-    "sketcher in a later phase."
-)
-WEDGE = (
-    "The overlay shows the charge inside this subunit's wedge of the ring. Where the chains "
-    "interlock, the wedge holds what lies in it of a neighbour's charge."
-)
+SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later version."
+WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included."
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 NO_EDIT = "No edit of the outline is held. Press Edit outline first."
 STALE = "The outline changed while it was measured. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
-SHARPNESS_HELP = "Kernel sharpness sets each atom's kernel width from its radius."
-NEAREST_HELP = "Residues lists the five residues nearest the point, each distance in kernel widths."
+SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
+NEAREST_HELP = "The five nearest the point, by distance in kernel widths."
 LAYER_HELP = "The charge on the lattice, or the deployed charge as the solve reads it."
 TERMS = {
     "density": ["kernel-width", "kernel-sharpness"],
@@ -1125,7 +1119,7 @@ class _MesoForm(_Form):
                     id="verdict",
                     tone="ok",
                     verdict=True,
-                    title="Stage 4's checks passed",
+                    title="Outline checks passed",
                     lines=[
                         f"Narrowest radius {self.text(narrowest.get('r_nm'), 'nm')} at z = "
                         f"{self.text(narrowest.get('z_nm'), 'nm')}; "
@@ -1161,7 +1155,7 @@ class _MesoForm(_Form):
                     else busy or (None if outlined else "Build the outline first."),
                 )
             ]
-            lines = ["Edit the outline the model holds: stage 4's, or the one it supplies."]
+            lines = ["Edit the built outline, or the one the model supplies."]
             if measurable:
                 mapped = model.states().get("symmetry") == "built"
                 actions.append(
@@ -1172,14 +1166,13 @@ class _MesoForm(_Form):
                     )
                 )
                 lines.append(
-                    "Where stage 4 blocks the outline, Seed from the map traces a loop from the "
-                    "stored map to edit."
+                    "Where the outline does not build, Seed from the map traces one to edit."
                 )
             notes = [FormNote(id="edit", tone="info", lines=lines), *self.measured(), later]
             return FormSection(title="Edit outline", notes=notes, actions=actions)
         count = len(editor.vertices)
         parent = (
-            "stage 4's outline"
+            "the built outline"
             if editor.parent_name.startswith("contour-")
             else f"the outline {editor.parent_name}"
         )
@@ -1197,8 +1190,8 @@ class _MesoForm(_Form):
                     id="vertex",
                     tone="info",
                     lines=[
-                        "Choose a vertex on the map: click it, or press [ and ]. Drag it or "
-                        "press the arrows to move it; double-click an edge to insert one."
+                        "Click a vertex or press [ and ]. Drag it or press the arrows to move it; "
+                        "double-click an edge to insert one."
                     ],
                 )
             )
@@ -1300,7 +1293,7 @@ class _MesoForm(_Form):
                     id="measure",
                     tone="ok",
                     verdict=True,
-                    lines=["The outline meets every check of stage 4."],
+                    lines=["The outline meets every check."],
                 )
             ]
         lines = []
@@ -1337,7 +1330,7 @@ class _MesoForm(_Form):
         if view is None:
             built = "charge" in self.stored
             line = (
-                "The charge record holds no conservation check: no structure deposits it."
+                "No structure deposits this charge, so it has no conservation check."
                 if built
                 else "No charge is built, so nothing is checked yet."
             )
@@ -1415,7 +1408,7 @@ class _MesoForm(_Form):
         if built and held.layer == "deployed":
             process = meso.render_of(model)
             if model.charge_record() is None:
-                line = "Build the charge map: the deployed charge is read from its record."
+                line = "Build the charge map to see the deployed charge."
                 notes.append(FormNote(id="drawing", tone="info", lines=[line]))
             elif model.elements() is None and process is not None and process.running:
                 line = "Drawing the deployed charge\N{HORIZONTAL ELLIPSIS}"
@@ -1472,8 +1465,8 @@ class _MesoForm(_Form):
                 )
             )
         lines = [
-            f"Smoothed to {self.text(OVERLAY_SMOOTHING_NM, 'nm')}: each charged atom's Gaussian "
-            "widened to at least that width, drawn over the structure at plus and minus a level."
+            f"Each charged atom smoothed to at least {self.text(OVERLAY_SMOOTHING_NM, 'nm')}, "
+            "drawn at plus and minus a level."
         ]
         return FormSection(
             title="Overlay",

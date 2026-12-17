@@ -95,15 +95,9 @@ GROUPS = ("Domains", "Boundaries", "Global")
 """The tables of Mesh's parts, in order; a part of no group is the global size's."""
 SOURCES = {"typed": "typed", "default": "default", "global": "the global size", "auto": "auto"}
 """Where a part's size comes from, in words."""
-REGION_LATER = (
-    "Later: drawing and editing the domains by hand, with CAD tools, comes with the sketcher in "
-    "a later phase."
-)
-MESH_LATER = "Later: refinement regions drawn by hand, and boundary layers, come in a later phase."
-WALL_HINT = (
-    "Blank is auto: a fifth of the Debye length at the salt the mesh is sized for, at most "
-    f"0.05 nm, {TIMES} the size scale."
-)
+REGION_LATER = "Drawing the domains by hand comes in a later version."
+MESH_LATER = "Refinement regions and boundary layers come in a later version."
+WALL_HINT = f"Blank: a fifth of the Debye length, at most 0.05 nm, {TIMES} the size scale."
 IDEALISED_HELD = "An idealised pore sits at z = 0 and is meshed by netgen."
 UNREAD_HELD = "The model supplies its outline, so this value is not read."
 TERMS = {
@@ -592,7 +586,7 @@ class _Form:
             choices=[Choice(value=name, label=name) for name in names],
             terms=TERMS[BUILT_OVER],
             held=held,
-            help="The molecular model the continuum model is built over, outside any study.",
+            help="The molecular model used outside a study.",
         )
         return FormSection(fields=[built_over])
 
@@ -777,7 +771,7 @@ class _Form:
                 *(Choice(value=name, label=DOMAINS[name]) for name in named),
             ],
             held=None if self.usable else UNLOADED,
-            help="The domain whose values the form shows first; pick one on the map too.",
+            help="Or pick one on the map.",
         )
         paths = list(self.tool.fields)
         if self.usable and model.own_outline() == "geometry.pore":
@@ -859,10 +853,7 @@ class _Form:
                 FormNote(
                     id="salt",
                     tone="info",
-                    lines=[
-                        f"Built alone at {salt}: the wall is sized for that salt. A study at "
-                        "another salt builds a mesh of its own."
-                    ],
+                    lines=[f"Built alone at {salt}. A study at another salt builds its own mesh."],
                 )
             )
         notes.append(FormNote(id="later", tone="info", lines=[MESH_LATER]))
@@ -887,7 +878,7 @@ class _Form:
             value=colour,
             choices=[Choice(value=name, label=COLOUR_TITLES[name]) for name in COLOURINGS],
             held=None if self.usable else UNLOADED,
-            help="What the map colours the elements by; SICN and gamma are their qualities.",
+            help="SICN and gamma measure each element's quality.",
         )
         rows = []
         quality = (

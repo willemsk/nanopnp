@@ -180,7 +180,16 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
   const stacked = table.rows.some((row) => row.fields.length > 1);
   const acted = table.rows.some((row) => restOf(row).length > 0);
   // A row of several fields: its label, then its first field at that field's own width, then its actions.
-  const tracks = stacked ? ["minmax(4em, 1fr)", "auto"] : table.columns.map(() => "minmax(0, 1fr)");
+  // A column of boxes never narrows below its widest box's own minimum, a number of seven figures, and the labels'
+  // column beside it below its longest word; the table scrolls sideways where the pane is narrower (WB-120).
+  const boxed = (index: number) =>
+    index > 0 && table.rows.some((row) => ["number", "text"].includes(row.fields[index - 1]?.kind ?? ""));
+  const boxes = !stacked && table.columns.some((_, index) => boxed(index));
+  const tracks = stacked
+    ? ["minmax(4em, 1fr)", "auto"]
+    : table.columns.map((_, index) =>
+        boxed(index) || (boxes && index === 0) ? "minmax(min-content, 1fr)" : "minmax(0, 1fr)",
+      );
   if (tracks.length === 0) tracks.push("minmax(0, 1fr)");
   if (acted) tracks.push("max-content");
   const titled = table.title && table.title.toLowerCase() !== section?.toLowerCase();
@@ -228,7 +237,12 @@ export function FormTableView({ table, section }: { table: Table; section?: stri
           {table.empty ?? "None."}
         </p>
       ) : (
-        <div className="np-TableBox" hidden={!shown} style={{ "--np-tracks": tracks.join(" ") } as CSSProperties}>
+        <div
+          className="np-TableBox"
+          data-boxes={boxes || undefined}
+          hidden={!shown}
+          style={{ "--np-tracks": tracks.join(" ") } as CSSProperties}
+        >
           {!stacked && table.columns.length > 0 && (
             <div className="np-TableHeads" aria-hidden="true">
               {table.columns.map((column) => (

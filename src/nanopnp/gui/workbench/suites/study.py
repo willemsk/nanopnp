@@ -147,16 +147,13 @@ AXIS = "axis:"
 
 NO_RUN = "No run yet. Run study starts one."
 NO_CASE = "The study forms no case"
-NO_SWEEP = "No sweep yet. Add an axis over a value, a variable or a model."
+NO_SWEEP = "No sweep yet. Add an axis."
 OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
 MODE_HINTS: dict[SweepMode, str] = {
     "every": "Each combination of the rows' values is a point.",
-    "stepped": "Point k takes each row's k-th value. A row of one value keeps it at every point.",
+    "stepped": "Point k takes each row's k-th value; a row of one value keeps it.",
 }
-WAVE_NOTE = (
-    "Wave: a point starts from the solution of a point in the wave before it, so it waits for "
-    "that wave. State: the point's run in the queue."
-)
+WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
 """The column of *Runs* each recorded quantity stands in."""
@@ -1125,8 +1122,7 @@ class _Form:
                         label="Show the whole case",
                         kind="toggle",
                         value=self.held.whole,
-                        help="The view Case lists the values the files set; on, it adds each "
-                        "default.",
+                        help="Adds each default to the values the files set.",
                     )
                 ],
                 actions=[self._run_action()],
@@ -1136,7 +1132,7 @@ class _Form:
     def _sweep_lines(self) -> list[str]:
         found = axes(self.model)
         if not found:
-            return ["No sweep. Sweep varies a value, a variable or a model."]
+            return [NO_SWEEP]
         names = axis_paths(self.model)
         return [
             f"{names.get(str(axis.path), axis.name)}: {text_of(axis.values)}"
@@ -1252,7 +1248,7 @@ class _Form:
             default=_scalar(default_of(path)),
             changed="value" if sets(self.model.body(), path) else None,
             resets=sets(self.model.body(), path),
-            help="Continuation reaches the bias asked for rung by rung, each from the one before.",
+            help="Continuation reaches the bias rung by rung.",
             terms=["continuation"],
         )
 
@@ -1306,7 +1302,7 @@ class _Form:
                 kind="choice",
                 value=chosen,
                 choices=[Choice(value=path, label=label) for path, label in offered_paths.items()],
-                help="Choose a value the study sets itself; once set, it is a row of Values.",
+                help="It becomes a row of Values.",
                 held=None if self.case is not None else f"{NO_CASE}. Correct it first.",
             )
         ]
@@ -1359,7 +1355,7 @@ class _Form:
                 label="Name",
                 kind="text",
                 value=boxes.get(NEW_NAME) or None,
-                help="Variable: a name the study defines, which a value or a sweep can use.",
+                help="A variable a value or a sweep can use.",
                 terms=["variable"],
             ),
             FormField(
@@ -1444,7 +1440,7 @@ class _Form:
                             Choice(value=key, label=title) for key, title in SWEEP_MODES.items()
                         ],
                         hint=MODE_HINTS[mode],
-                        help="Sweep: the study run once a point, each point a run of the queue.",
+                        help="The sweep runs the study once a point.",
                         terms=["sweep"],
                         held=None if found is not None else OTHER_FORM,
                     )
@@ -1455,7 +1451,7 @@ class _Form:
                         title="Axes",
                         columns=["Axis", "Values"],
                         rows=rows,
-                        empty="No axis yet. Add one over a value, a variable or a model.",
+                        empty="No axis yet.",
                     )
                 ],
             ),
@@ -1472,8 +1468,7 @@ class _Form:
                             for path, label in names.items()
                             if path not in taken
                         ],
-                        help="The axis starts at the value the study runs with; type its values "
-                        "in its row.",
+                        help="A new axis starts at the study's value; type more in its row.",
                         held=None if found is not None else OTHER_FORM,
                     )
                 ],

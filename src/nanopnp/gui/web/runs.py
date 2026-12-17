@@ -299,9 +299,7 @@ def _silence(band: Band) -> str:
     return "converged on entry" if band.closed else ""
 
 
-SERVED_NOTE = (
-    "This run's solve was served from the store; the steps are those of the solve that made it"
-)
+SERVED_NOTE = "Solve read from the store; these are the steps of the solve that made it"
 """The note a replayed record adds when its run took its solve from the store."""
 
 
@@ -367,10 +365,7 @@ def recorded_convergence(directory: Path, store: Store | None = None) -> Converg
     return model
 
 
-OTHER_SOLVE_NOTE = (
-    "The store's history under this solve's key is not the one this run recorded: its rungs or "
-    "their steps differ from the run's manifest, so these steps are another solve's"
-)
+OTHER_SOLVE_NOTE = "These steps are another solve's; they differ from this run's record"
 """The note a replayed record adds when the stored history differs from the run's manifest."""
 
 

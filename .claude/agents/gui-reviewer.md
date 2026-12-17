@@ -25,6 +25,6 @@ Report each finding with the shot id, the screen region, a severity (`blocking`,
   6. **Plot legends and controls (WB-85):** Include a legend key in each panel for every plot with more than one series; report any interactive plot lacking zoom, pan, and reset-to-full-range controls, and any legend entry that does not hide its series when clicked, as a finding (WP8.21 built them in `views:plot`).
   7. **Section alignment and borders (WB-86):** Align each section's title with the edge of its content, and align titles over boxes with the box border; indenting a group's items one level under its heading with a guide line is permitted and is not a breach.
   8. **Short descriptions (WB-119):** Give each setting, field or control at most one short line of description that says only what its title and its choices do not. Report a line that restates the title or the choices, chains clauses with colons, or adds a second sentence explaining the mechanism, and a note or message longer than its state needs.
-  9. **No cut values (WB-120):** Show every number box's whole value at the chosen significant figures. Report any box whose text runs past its edge in a shot.
+  9. **No cut values (WB-120):** Show every number box's whole value at the chosen significant figures. Report any box whose text runs past its edge, quoting the shot's `cut` list in `index.json` where `kit.cjs` recorded one, and any value you see cut in a shot.
 
 Separate confirmed findings from doubts, and state what you could not check. Never soften a finding to be agreeable.

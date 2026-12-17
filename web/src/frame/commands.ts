@@ -669,7 +669,7 @@ const WORKSPACE: Command[] = [
       store.askFirst({
         asked: args?.asked === true,
         title: "Reset the layout?",
-        text: "Every view of this suite closes, its default views open, and the panes go back to their sizes.",
+        text: "This suite's default views and pane sizes come back; its other views close.",
         action: "Reset the layout",
         run: () => {
           workspace.closeAll();
