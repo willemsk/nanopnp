@@ -35,8 +35,9 @@
 // plan's criterion 15 at its 1280 x 800 states (WP8.20's D13). A state naming `theme`, light or dark,
 // chooses that theme in its steps, which the browser's scheme does not move: it is shot and measured
 // in that theme alone (WP8.13). `cut` lists, in each state, theme and density as K2 has them, every
-// box whose value is wider than the box, so cut at its edge (WB-120; REV-8.13-1); with --shots,
-// index.json gives each shot the medium density's list.
+// box whose value is wider than the box, or which an ancestor clipping sideways hides in part, so cut
+// at an edge (WB-120; REV-8.13-1); a state that did not run fails it. With --shots, index.json gives
+// each shot the medium density's list.
 // `--state-ids` measures some states alone. A states file with `views` and `measures`, the shared
 // views' (gallery/views.states.json), names its key actions' checks itself, a function of the state
 // after and before over `V`, its views' ids, and adds C3, the value under the pointer rested at each
@@ -655,7 +656,16 @@ function cutBoxes() {
     if (SKIP.has(box.type) || box.value === "") continue;
     const rect = box.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0 || getComputedStyle(box).visibility !== "visible") continue;
-    if (box.scrollWidth <= box.clientWidth) continue;
+    // A box fits its value and is shown whole: no ancestor that clips sideways, a table that scrolls among them,
+    // hides any of it.
+    let shown = rect.width;
+    for (let up = box.parentElement; up; up = up.parentElement) {
+      if (getComputedStyle(up).overflowX === "visible") continue;
+      const edge = up.getBoundingClientRect();
+      shown = Math.min(shown, Math.max(0, Math.min(rect.right, edge.right) - Math.max(rect.left, edge.left)));
+    }
+    const clipped = shown < rect.width - 1;
+    if (box.scrollWidth <= box.clientWidth && !clipped) continue;
     found.push({
       region: box.closest("[data-region]")?.dataset.region ?? null,
       field: box.closest("[data-field]")?.dataset.field ?? null,
@@ -664,6 +674,7 @@ function cutBoxes() {
       label: box.getAttribute("aria-label") || box.labels?.[0]?.textContent?.trim() || null,
       value: box.value,
       numeric: NUMERIC.test(box.value),
+      clipped,
       width: box.clientWidth,
       needed: box.scrollWidth,
     });
@@ -742,7 +753,11 @@ async function frameLooks(browser, spec) {
       if (focus && focus.isConnected && focus !== document.body) focus.focus({ preventScroll: true });
       else document.activeElement?.blur();
     });
-  const failed = (s, theme, error) => ({ audit: { theme, state: s.id, failed: String(error.message || error).slice(0, 300), violations: [{ id: "kit-failed" }] }, checks: [] });
+  // A state that did not run fails each mark, `cut` among them, rather than drop out of it.
+  const failed = (s, theme, error) => {
+    const why = String(error.message || error).slice(0, 300);
+    return { audit: { theme, state: s.id, failed: why, violations: [{ id: "kit-failed" }] }, checks: [], cut: [{ theme, density: null, state: s.id, failed: why, boxes: [] }] };
+  };
 
   const work = async () => {
     for (let chain = queue.shift(); chain; chain = queue.shift()) {
@@ -797,8 +812,8 @@ async function frameLooks(browser, spec) {
   }
   if (wants("cut")) {
     const cut = runs.flatMap((r) => r.cut);
-    const numbers = (c) => c.boxes.filter((b) => b.numeric).length;
-    judged.cut = { runs: cut.length, failing: cut.filter(numbers).length, met: cut.length > 0 && !cut.some(numbers), cut: cut.filter((c) => c.boxes.length) };
+    const numbers = (c) => c.failed !== undefined || c.boxes.some((b) => b.numeric);
+    judged.cut = { runs: cut.length, failing: cut.filter(numbers).length, met: cut.length > 0 && !cut.some(numbers), cut: cut.filter((c) => c.boxes.length || c.failed !== undefined) };
   }
   return judged;
 }
@@ -1373,7 +1388,10 @@ async function frameMain() {
   if (result.cut) {
     say("cut boxes", `${result.cut.failing} of ${result.cut.runs} runs with a number box cutting its value: ${mark(result.cut.met)}`);
     const named = new Map();
-    for (const c of result.cut.cut) for (const b of c.boxes) named.set(`${c.state} ${b.region}/${b.table ?? b.field ?? b.label}`, `${b.numeric ? "number" : "text, scrolled"} ${JSON.stringify(b.value)} ${b.needed} > ${b.width} px (${c.density})`);
+    for (const c of result.cut.cut) {
+      if (c.failed !== undefined) named.set(`${c.state} (${c.theme})`, `not measured: ${c.failed}`);
+      for (const b of c.boxes) named.set(`${c.state} ${b.region}/${b.table ?? b.field ?? b.label}`, `${b.numeric ? "number" : "text, scrolled"}${b.clipped ? ", past its pane's edge" : ""} ${JSON.stringify(b.value)} ${b.needed} > ${b.width} px (${c.density})`);
+    }
     for (const [where, what] of named) say(`  ${where}`, what);
   }
   for (const theme of ["light", "dark"]) {
