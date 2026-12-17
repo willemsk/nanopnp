@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
@@ -151,6 +152,12 @@ def test_a_second_command_opens_the_detached_server_and_starts_none(
     assert now["pid"] == record["pid"]
 
 
+def _reap(pid: int) -> None:
+    # The dropped Popen's own clean-up may reap it first.
+    with contextlib.suppress(ChildProcessError):
+        os.waitpid(pid, 0)
+
+
 def _children(pid: int) -> set[int] | None:
     if sys.platform == "win32" or shutil.which("ps") is None:
         return None
@@ -178,6 +185,10 @@ def test_stop_ends_the_detached_server_and_its_runs_children_and_removes_its_rec
         background, "_ENTRY", f"import stub_run; stub_run.start({str(told)!r}); {background._ENTRY}"
     )
     running = background.start(["--state", "empty"], server.READY.match)
+    if sys.platform != "win32":
+        # This worker is the server's parent, where the command line's would have exited: reaped
+        # as it ends, so that it is not left a zombie, which the stop on macOS (no /proc) waits on.
+        threading.Thread(target=_reap, args=(running.pid,), daemon=True).start()
     run = int(told.read_text(encoding="utf-8"))
     try:
         assert background.process_alive(run)

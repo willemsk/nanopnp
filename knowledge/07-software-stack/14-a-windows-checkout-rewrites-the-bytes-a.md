@@ -30,3 +30,21 @@ renderer, so a checkout keeps the committed bytes (LF for the YAML, CRLF for the
 `clya_as_radial_geometry.csv`). A new directory of files identified by their hash needs the same
 line.
 
+The same rewrite refuses a whole tree in a format check that wants LF. Biome's formatter writes LF
+by default, and `just web` runs `biome ci` on `web/` and `examples/plugin/` on each OS of the tier
+1-2 matrix; a checkout with `core.autocrlf=true` failed 91 of its 92 files on `windows-latest`, and
+the same 91 fail in a Linux clone made with `core.autocrlf=true` **[verified]**[^crlf-biome]. A tree a
+format checker reads therefore needs `text=auto eol=lf` in `.gitattributes`, and a verbatim file
+within it (`web/licences/*.txt`) keeps `-text`.
+
+A file's time is not kept to the nanosecond either. NTFS stores it in 100 ns ticks and FAT its write
+time in 2 s steps, so a test that moves `st_mtime_ns` by 1 ns to stand for a rewrite changes no key
+on Windows **[verified]**[^file-times]: `QueuePlaces`, which keys on `run.json`'s `st_mtime_ns`,
+counted nothing again there until its test moved the time by a whole second.
+
+[^crlf-biome]: CI run 49960452393, job `tier 1-2 (windows-latest, py3.14)`, on `main` at 6a546f3,
+    and a local clone with `core.autocrlf=true`, 17 December 2026 (chore PR #893).
+[^file-times]: Microsoft, *File Times*, `learn.microsoft.com/en-us/windows/win32/sysinfo/file-times`,
+    read 17 December 2026; the failure on every Windows leg of `main` from 14 to 17 December 2026
+    (chore PR #893).
+
