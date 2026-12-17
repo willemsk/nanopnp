@@ -1,0 +1,325 @@
+{
+ "title": "Plugins can now add their own parts",
+ "lede": "A plugin written by someone else can now add what the workbench's own parts have: a suite on the bar on the left with its own icon, its own kind of item kept as files in your project, a tab in the bottom panel, entries in an item's menu, and five new kinds of field. The screens show the test plugin Gallery over the charged test tube: its suite holds samples, a sample named first is selected, and its tool shows one field of each new kind with some values changed. One card judges the suite as a whole; nine judge one part each. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, plugins' own parts",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question; each dark screen was measured for contrast and passed.",
+  "members": [
+   "frame-plugin-menu-dark",
+   "frame-plugin-suite-dark",
+   "frame-plugin-tab-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "feel-gallery",
+   "kind": "feel",
+   "shot": "frame-plugin-suite-light",
+   "title": "A plugin's suite as a whole",
+   "question": "With a plugin's suite open and its tool showing, does it look like part of the workbench rather than something added on?",
+   "hint": "Gallery is a test plugin: judge how its parts sit in the frame, not what they mean. The empty area on the right is where its views would open.",
+   "record": "D1, D2, D9, D11; criterion 4; ledger 6-1 to 6-3.",
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "suite-icon",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    0,
+    40,
+    52,
+    320
+   ],
+   "title": "The plugin's suite on the bar",
+   "question": "The plugin's suite takes its own icon, a picture frame, below the six of the workbench: does it read as one of them?",
+   "hint": "The first three plugin suites also take Ctrl+Alt+7 to 9.",
+   "record": "D1; RUL-P8.4-1; WB-22.",
+   "pad": 4,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    36,
+    56,
+    328
+   ],
+   "after": "cards/suite-icon-after.png",
+   "where": "cards/suite-icon-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "tree-kind",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    56,
+    345,
+    184,
+    92
+   ],
+   "title": "The plugin's own kind in the project tree",
+   "question": "Samples, the plugin's own kind, sits in the tree after Studies with a count and a + to make one, like your models: is that where you would look for it?",
+   "hint": "Each sample is a file in the project folder, like a model, as you chose.",
+   "record": "D1, D2; RUL-8.23-1.",
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    44,
+    333,
+    208,
+    116
+   ],
+   "after": "cards/tree-kind-after.png",
+   "where": "cards/tree-kind-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "field-slider",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    250,
+    68,
+    220,
+    52
+   ],
+   "title": "A slider",
+   "question": "A slider shows its value beside the track, the changed mark, a reset and its default below: is it easy to read and set?",
+   "hint": "The thumb and track now take the pointer over a 24 pixel height.",
+   "record": "D9; the walk's slider fix (item 12).",
+   "pad": 2,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    248,
+    66,
+    224,
+    56
+   ],
+   "after": "cards/field-slider-after.png",
+   "where": "cards/field-slider-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "field-range",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    250,
+    124,
+    220,
+    34
+   ],
+   "title": "A range",
+   "question": "A range has two thumbs on one track and writes its ends as 2 to 8: is that clear?",
+   "record": "D9.",
+   "pad": 2,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    248,
+    122,
+    224,
+    38
+   ],
+   "after": "cards/field-range-after.png",
+   "where": "cards/field-range-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "field-multi",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    250,
+    160,
+    220,
+    84
+   ],
+   "title": "A multiple choice",
+   "question": "A multiple choice is a column of checkboxes, its label in line with the middle one: is that how you would pick several tags?",
+   "record": "D9.",
+   "pad": 6,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    154,
+    232,
+    96
+   ],
+   "after": "cards/field-multi-after.png",
+   "where": "cards/field-multi-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "field-code",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    250,
+    248,
+    220,
+    140
+   ],
+   "title": "A box for code or settings text",
+   "question": "The plain fixed-width box you chose shows three lines of YAML; in this narrow pane a long line runs past its edge and scrolls sideways. Is the box wide enough, or should it take the pane's whole width under its label?",
+   "hint": "Tab leaves the box rather than typing a tab. Its default here is empty, which the line under it says.",
+   "record": "D9; RUL-8.23-3; WB-82.",
+   "pad": 6,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    242,
+    232,
+    152
+   ],
+   "after": "cards/field-code-after.png",
+   "where": "cards/field-code-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "field-colour",
+   "kind": "detail",
+   "shot": "frame-plugin-suite-light",
+   "region": [
+    250,
+    392,
+    220,
+    34
+   ],
+   "title": "A colour",
+   "question": "A colour shows a swatch beside its hex code, as Settings draws a theme's colours: is that what you would expect?",
+   "hint": "The box writes the code in capitals; the plugin receives it in lower case.",
+   "record": "D9; WB-28.",
+   "pad": 6,
+   "file": "shots/frame-plugin-suite-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    244,
+    386,
+    232,
+    46
+   ],
+   "after": "cards/field-colour-after.png",
+   "where": "cards/field-colour-where.png",
+   "members": [
+    "frame-plugin-suite-light"
+   ]
+  },
+  {
+   "id": "bottom-tab",
+   "kind": "detail",
+   "shot": "frame-plugin-tab-light",
+   "region": [
+    52,
+    618,
+    700,
+    110
+   ],
+   "title": "The plugin's tab in the bottom panel",
+   "question": "The plugin's tab, Samples, follows the panel's four own tabs: does it belong there?",
+   "hint": "A later package adds a console the same way.",
+   "record": "D7.",
+   "file": "shots/frame-plugin-tab-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    606,
+    724,
+    134
+   ],
+   "after": "cards/bottom-tab-after.png",
+   "where": "cards/bottom-tab-where.png",
+   "members": [
+    "frame-plugin-tab-light"
+   ]
+  },
+  {
+   "id": "row-menu",
+   "kind": "detail",
+   "shot": "frame-plugin-menu-light",
+   "region": [
+    0,
+    375,
+    280,
+    170
+   ],
+   "title": "An item's menu with the plugin's command",
+   "question": "A sample's menu lists Clone, Rename and Delete, then after a line the plugin's own command: is that order right? It opens over the suite bar where the tree is narrow; is that acceptable?",
+   "hint": "A right-click on the row, or the Shift+F10 key, opens it too.",
+   "record": "D8; ledger 6-3.",
+   "file": "shots/frame-plugin-menu-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    363,
+    292,
+    194
+   ],
+   "after": "cards/row-menu-after.png",
+   "where": "cards/row-menu-where.png",
+   "members": [
+    "frame-plugin-menu-light"
+   ]
+  }
+ ],
+ "total": 6
+}
