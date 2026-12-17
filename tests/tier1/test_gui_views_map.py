@@ -10,7 +10,8 @@ from urllib.parse import urlsplit
 
 import numpy as np
 import pytest
-from gui_views import execute, measure, opened, read, served
+from gui_server import quiet
+from gui_views import execute, measure, opened, read, served, shared, stands
 from PIL import Image
 
 from nanopnp.api.results import RunData
@@ -19,7 +20,7 @@ from nanopnp.gui.workbench.scenes import display_of, field
 from nanopnp.post.fields import field_at, field_values, subdivided
 
 if TYPE_CHECKING:
-    from gui_server import Served
+    from gui_server import Served, Servers
     from playwright.sync_api import Browser, Page
 
     from nanopnp.post.fields import SolutionFields
@@ -33,8 +34,8 @@ NEAR = 12
 
 
 @pytest.fixture(scope="module")
-def run_fields(browser: Browser, served: Served) -> SolutionFields:
-    page, _, _ = opened(browser, served)
+def run_fields(browser: Browser, servers: Servers) -> SolutionFields:
+    page, _, _ = opened(browser, shared(servers))
     try:
         # The server writes the run's fields once a map reads them.
         _opened_map(page)
@@ -68,9 +69,9 @@ def _opened_map(page: Page, command: str = "gallery:map", view: str = POTENTIAL)
     return _view(page, view)
 
 
-def _start_on(browser: Browser, served: Served, suite: str | None) -> Any:  # noqa: ANN401
-    # Save the project's workspace showing ``suite`` without laying out a page, and return the
-    # workspace it held.
+def _start_on(browser: Browser, served: Served, suite: str) -> None:
+    # Save the project's workspace showing ``suite`` without laying out a page; the next test's
+    # reset puts the project's file back.
     context = browser.new_context()
     try:
         context.request.get(served.url)
@@ -84,7 +85,6 @@ def _start_on(browser: Browser, served: Served, suite: str | None) -> Any:  # no
         assert answer.ok, answer.text()
     finally:
         context.close()
-    return held
 
 
 def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_styles(
@@ -92,7 +92,7 @@ def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_
 ) -> None:
     # Molecular, the first suite, opens its molecule at the start; Study opens its Case table, whose
     # chunk, with the two it shares (sentence, source), is all it may ask before the map opens.
-    held = _start_on(browser, served, "study")
+    _start_on(browser, served, "study")
     page, errors, asked = opened(browser, served)
     try:
         own = {
@@ -112,7 +112,6 @@ def test_ver103_a_before_a_view_opens_the_page_asks_only_the_plugins_module_and_
         assert errors == []
     finally:
         page.close()
-        _start_on(browser, served, None if held is None else held.get("suite"))
 
 
 def test_ver103_b_a_field_map_draws_the_scenes_layers_on_one_webgl_canvas_with_every_triangle(
@@ -732,6 +731,19 @@ BAR_ENDS = """([id, ends]) => {
 }"""
 
 
+# What the style moves, read without a change: the column's classes and the boxes of it and its
+# bar's ends.
+BAR_BOXES = """([id]) => {
+  const column = document.querySelector(`[data-view-id='${CSS.escape(id)}'] .np-map-column`);
+  const box = (element) => {
+    const { left, right, top, bottom } = element.getBoundingClientRect();
+    return [left, right, top, bottom];
+  };
+  return [column.className, box(column), ...['high', 'low'].map((which) =>
+    box(column.querySelector(`.np-map-bar-${which}`)))];
+}"""
+
+
 def _ends_whole(found: dict[str, Any]) -> None:
     column, high, low = found["column"], found["ends"]["high"], found["ends"]["low"]
     for end in (high, low):
@@ -756,7 +768,7 @@ def test_ver103_p_a_bars_long_ends_wrap_whole_within_its_column_under_the_text_s
     try:
         view = _opened_map(page)
         page.add_style_tag(content=TEXT_SPACING)
-        page.wait_for_timeout(300)
+        stands(page, BAR_BOXES, [view])
         found = page.evaluate(BAR_ENDS, [view, LONG_ENDS])
         assert not found["below"]
         _ends_whole(found)
@@ -790,7 +802,7 @@ def test_ver103_p_a_bars_long_ends_wrap_whole_within_its_row_under_a_narrow_map(
             timeout=DRAWN_WAIT_MS,
         )
         page.add_style_tag(content=TEXT_SPACING)
-        page.wait_for_timeout(300)
+        stands(page, BAR_BOXES, [view])
         found = page.evaluate(BAR_ENDS, [view, LONG_ENDS])
         assert found["below"]
         _ends_whole(found)
@@ -855,7 +867,7 @@ def test_ver103_q_a_map_that_names_no_values_read_says_r_and_z_alone(
         before = len(asked)
         _hover_at(page, x, y)
         _wait_probe(page, view, "/^r = \\S+ nm, z = \\S+ nm$/.test(probe.readout)")
-        page.wait_for_timeout(300)
+        quiet(page)
         found = _probe(page, view)
         assert found["hovered"] is None
         assert re.fullmatch(r"r = \S+ nm, z = \S+ nm", found["readout"]), found["readout"]
@@ -1024,8 +1036,10 @@ def test_ver103_s_clear_marks_writes_the_marks_clear(browser: Browser, served: S
         view = _opened_map(page)
         _wait_probe(page, view, "probe.cuts.length > 0")
         sent = _writes(page)
-        page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='clear']").click()
-        page.wait_for_timeout(500)
+        clear = page.locator(f"[data-view-id='{view}'] .np-views-strip button[data-tool='clear']")
+        with page.expect_response(lambda answer: "/api/write/gallery/clear" in answer.url):
+            clear.click()
+        quiet(page)
         assert sent == ["gallery/clear"]
         assert errors == []
     finally:
@@ -1079,7 +1093,7 @@ def test_ver103_s_a_middle_drag_pans_over_a_vertex_and_in_the_probes_mode_writin
         end = (start[0] + 30, start[1] - 20)
         _middle_drag(page, start, end)
         _panned(probe, _probe(page, field_map), start, end)
-        page.wait_for_timeout(500)
+        quiet(page)
         assert read(page, "gallery/marks", {"quantity": "potential"})["probes"] == []
         assert sent == []
         assert errors == []

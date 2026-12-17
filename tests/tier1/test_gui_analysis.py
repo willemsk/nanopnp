@@ -30,8 +30,8 @@ from gui_analysis import (
     view_of,
     write,
 )
-from gui_server import quiet, reset, until
-from gui_views import execute, measure, probe, read
+from gui_server import reset, until
+from gui_views import execute, measure, probe, read, stands
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
@@ -125,22 +125,6 @@ def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
         yield Shown(page, errors, asked)
     finally:
         page.close()
-
-
-def _stands(page: Page, measure: str, arg: object) -> None:
-    # What a change of layout moves: the page's reads answered, then `measure` the same over two
-    # animation frames.
-    quiet(page)
-    page.wait_for_function(
-        f"""async (arg) => {{
-          const measure = {measure};
-          const before = JSON.stringify(measure(arg));
-          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-          return before !== undefined && JSON.stringify(measure(arg)) === before;
-        }}""",
-        arg=arg,
-        timeout=WRITTEN_WAIT_MS,
-    )
 
 
 MAP_BOX = (
@@ -556,7 +540,7 @@ def test_ver112_k_a_probe_placed_on_the_map_and_moved_moves_its_row_each_value_t
     view = view_of(page, POTENTIAL, "views:map")
     execute(page, "app:show-queue")
     _tab(page, "Probes")
-    _stands(page, MAP_BOX, view)
+    stands(page, MAP_BOX, view, WRITTEN_WAIT_MS)
     page.locator(f"[data-view-id='{view}'] .np-map").focus()
     page.keyboard.press("p")
     page.keyboard.press("Shift+ArrowRight")
@@ -740,7 +724,7 @@ def test_ver112_l_a_point_clicked_against_the_bias_shows_its_run_and_follow_newe
     run = picks[series[joined]["id"]][0]
     newest = shown.written_run()
     revision = state(page)["revs"][potential]
-    _stands(page, GRAPH_POINTS, plot)
+    stands(page, GRAPH_POINTS, plot, WRITTEN_WAIT_MS)
     x, y = _graph_points(page, plot)[joined][0]
     page.mouse.click(x, y)
     until(lambda: shown.written_run() == run, "the point's run shown")
