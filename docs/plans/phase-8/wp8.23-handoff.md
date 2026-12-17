@@ -1,19 +1,38 @@
-# WP8.23 hand-off, plan
+# WP8.23 hand-off, implement
 
-- **Step:** plan, reviewed (`np-plan/review.md`, *The review*, steps 3 to 5, under `/np-carry`). The main session's
-  fresh-context review at `25c8487` reported five important findings; all are fixed, and the plan waits for the
-  author's merge.
-- **Done:** `6920e7e` docs: WP8.23 implementation plan, review fixes, which writes the report
-  `docs/code_reviews/wp8.23.md`, amends the plan (D12, new, for a plugin's held values; Lanes now D13), VER-113 (c),
-  (d) and (i), and Appendix A's VER-113 entry, and updates this stream's `current.md`.
-- **Measured:** the plan holds 3,657 words (cap 3,850), counted by section with headings; 1,650 sit outside Grounding
-  and Implementation details (cap 1,650); Implementation details hold 1,014 (cap 1,100); the In brief 275 (cap 275).
-  `current.md` holds 458 words (cap 500).
-- **Decided:** no ruling changed. WP8.08's audit note (`docs/design/audit/wp8.08-criteria.md:94`) stays, as a dated
-  record of its head; `docs/plans/phase-8/what-todays-workbench-does.md`'s 64 MB stays, as an inventory of the old
-  workbench. PR #891's body was updated with `gh api` to match the tree; its *Fresh-context review* box is left
-  unticked for the main session.
-- **Open:** none for the author.
-- **Next:** the main session lands `6920e7e` and this note, ticks PR #891's *Fresh-context review* box (head `25c8487`,
-  five findings fixed in `6920e7e`), and puts the plan's merge to the author; once merged, `/np-implement wp 8.23`
-  starts at item 1 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`.
+- **Step:** implement, items 1 to 3 done (item 3 the compaction checkpoint); item 4, the page's registry, is next.
+  No PR for the package is open yet: the branch restarted from `origin/main` after the plan's PR #891 merged at
+  `aa27dbc`, so this hand-back's land takes `--lease 0221f1d25fe65ba7b350cd7c8f6a6259f58455d5`.
+- **Done:**
+  - `3929656` feat: a plugin's kind of item, files of the project (WP8.23 item 1)
+  - `af8b979` docs: tick WP8.23 item 1
+  - `aa335a4` feat: the listing's suites and kinds, a plugin's settings and terms (WP8.23 item 2)
+  - `3dc4ccd` docs: tick WP8.23 item 2
+  - `e630125` docs: tick WP8.23 item 3
+- **Measured:** `tests/tier1/test_plugin_items.py` 12 tests in 0.5 s; `tests/tier1/test_gui_plugin_side.py` 6 tests in
+  2.4 s (one server on `charged-tube`).
+- **Decided:**
+  - `io/project.py` keeps `split_reference` for the library's kinds alone and adds `split_item`, which also takes
+    `<plugin>:<noun>/<name>`; `is_own_kind` (a `TypeGuard`), `is_plugin_kind`, `item_folder` and `PLUGIN_KIND` join it.
+    `Library.plugins` is not written while no kind holds an item, so a project with none keeps its file byte for byte.
+  - `PluginKind.model` is a callable that returns the body or raises (`NoteFile.model_validate` serves), because
+    `core` imports no pydantic; `PluginTerm.name` is in words and its id `<plugin>:<slug>`; `PluginSetting.applies`
+    takes Settings' values (`at once`, `next run`, `next start`) and `scope="project"` declares a setting of scope
+    `both`.
+  - A user's value `<a>.<b>` that no declared setting names is kept unchecked and saved back, whether or not plugin
+    `<a>` is installed.
+  - The listing's JSON: `plugins[].title`; `suites[]` of `{id, plugin, title, group: "build" | "use", icon, kind}` and
+    `kinds[]` of `{kind, plugin, title, one, more, icon, suite, add, managed}`, both in the bar's order (the own from
+    `suites/__init__.py:OWN`, then the installed by package and name). The own kinds' `one` is `molecular model`,
+    `continuum model`, `physics model`, `study`; today's bar counts say `model`/`models`, so item 4 keeps the bar's
+    words (strip the kind from `one`, or keep a small own map) so that nothing seen moves. Each own icon is its id.
+  - The frame's `project` read lists `molecular`, `continuum`, `physics`, `study` and each registered plugin kind;
+    `comparison` left it (the page never read it).
+  - `wire.d.ts`, `workbench-api.d.ts` and the example's copy are not yet changed: item 4 does them with the page.
+- **Open:** none.
+- **Next:** start item 4 of `docs/plans/phase-8/wp8.23-the-plugin-interface-opened.md`: run `uv run just web` (the
+  worktree's `static/` is not committed), then add `web/src/platform/suites.ts` reading `server.listing()`'s
+  `suites` and `kinds`, and move `web/src/frame/commands.ts:SUITES` and `SUITE_KINDS`, `ActivityBar.tsx:BRANCHES`,
+  `Rail.tsx:KINDS`, `MODEL_WORDS` and `ADDS`, `BottomPanel.tsx:KIND_NAMES` and `icons.tsx:SUITE_ICONS` onto it;
+  done when `NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/tier1/test_gui_frame.py tests/tier1/test_gui_plugins.py
+  -n 4 --dist load` passes.
