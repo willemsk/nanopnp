@@ -271,7 +271,7 @@ and a tool of the five fields; `frame.states.json` gains
   and (h) pass. **Executor:** main
 - [x] 6. Uploads (D5), ADR-004's two NOTEs amended; done when VER-113 (i) and, `ci`, `tests/tier1/test_gui_molecular.py`
   pass. **Executor:** main
-- [ ] 7. Compaction checkpoint. **Executor:** main
+- [x] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. Tabs, menus, the bus, titles (D7, D8), ADR-004's *Plugins* amended; done when the land's push gate and,
   `ci`, `test_gui_frame.py` and `tests/tier1/test_gui_analysis.py` pass. **Executor:** main
 - [ ] 9. The five fields (D9), ADR-004's *Plugins* amended; done when the land's push gate and, `ci`,
