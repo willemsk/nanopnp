@@ -61,7 +61,7 @@ from nanopnp.sweep.plan import build_plan
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 LOOK = Look(figures=int(str(SETTINGS["significant_figures"].default)))
 BIAS = "boundary_conditions.bias_V"
@@ -83,8 +83,7 @@ def solved(servers: Servers) -> Served:
     return found
 
 
-def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -153,8 +152,8 @@ class Shown:
 
 
 @contextlib.contextmanager
-def _shown(browser: Browser, url: str, *, restore: bool = False) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, url)
+def _shown(page: Page, url: str, *, restore: bool = False) -> Iterator[Shown]:
+    page, errors, asked = _open(page, url)
     found = Shown(page, errors, asked)
     texts = (
         {path: path.read_bytes() if path.is_file() else None for path in (found.file, found.sweep)}
@@ -169,23 +168,22 @@ def _shown(browser: Browser, url: str, *, restore: bool = False) -> Iterator[Sho
                 path.unlink(missing_ok=True)
             else:
                 path.write_bytes(text)
-        page.close()
 
 
 @pytest.fixture
-def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
-    with _shown(browser, solved.url) as found:
+def shown(solved: Served, page: Page) -> Iterator[Shown]:
+    with _shown(page, solved.url) as found:
         yield found
 
 
 @pytest.fixture
-def alone(servers: Servers, browser: Browser) -> Iterator[Shown]:
+def alone(servers: Servers, page: Page) -> Iterator[Shown]:
     # A run adds to the project's runs and store, and one serves each test after it (`_ran`), so
     # these tests keep a server of the file's own, to which no `reset` is sent: each puts back the
     # study's files it changed.
     found = served(servers, "solved", own="study")
     reset_study(found)
-    with _shown(browser, found.url, restore=True) as each:
+    with _shown(page, found.url, restore=True) as each:
         yield each
 
 

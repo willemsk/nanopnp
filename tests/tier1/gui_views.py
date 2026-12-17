@@ -20,7 +20,7 @@ from PIL import Image
 from nanopnp.gui.web.states import SOLVED
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
 READY_WAIT_MS = 90_000
@@ -46,9 +46,8 @@ def served(servers: Servers) -> Served:
     return shared(servers)
 
 
-def opened(browser: Browser, served: Served) -> tuple[Page, list[str], list[str]]:
+def opened(page: Page, served: Served) -> tuple[Page, list[str], list[str]]:
     """Open the page; return it, its console errors and page errors, and the addresses it asked."""
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     errors: list[str] = []
     asked: list[str] = []
     page.on(

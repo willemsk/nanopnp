@@ -20,7 +20,7 @@ from gui_frame import (
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 
 @pytest.fixture
@@ -60,16 +60,15 @@ def _frame_set(page: Page, test: str) -> None:
 
 
 def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     bar = page.evaluate(REGION_WIDTH, "suites")
     rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
     views = page.evaluate(VIEWS_WIDTH)
     buttons = page.evaluate(SUITE_BUTTONS)
     drawers = page.locator("[data-drawer]").count()
-    page.close()
     assert bar == 52
     assert (rail, properties) == (188, 230)
     assert views >= 760
@@ -78,9 +77,9 @@ def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
 
 
 def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     before = page.evaluate(VIEWS_WIDTH)
     page.keyboard.press("Control+Shift+F")
@@ -91,7 +90,6 @@ def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
     page.keyboard.press("Control+Shift+F")
     _frame_set(page, "!f.focus")
     after = page.evaluate(VIEWS_WIDTH)
-    page.close()
     assert focused >= 1200
     assert hidden == [True, True]
     assert bottom == "true"
@@ -99,9 +97,9 @@ def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
 
 
 def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_counts(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     items: dict[str, list[Any]] = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.items"
@@ -115,7 +113,6 @@ def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_count
     widened = page.evaluate(VIEWS_WIDTH)
     execute(page, "app:toggle-rail")
     _frame_set(page, "!f.rail_folded")
-    page.close()
     titles = ["Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]
 
     def counted(kind: str, one: str, more: str) -> str:
@@ -138,9 +135,9 @@ def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_count
 
 
 def test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     # The form's own sections and tables keep their titles; the pane's heads are its h2 and the
     # item's and tool's heads it held before.
@@ -152,7 +149,6 @@ def test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head(
     execute(page, "app:toggle-properties")
     _frame_set(page, "!f.properties_folded")
     unfolded = page.locator("[data-region='properties']").is_visible()
-    page.close()
     assert len(head) == 1
     assert others == 0
     assert "charged-tube" in head[0]
@@ -180,9 +176,9 @@ IN_PANE = (
 
 
 def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in_view(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     _verdict(page, "ok", "ok")
     in_form = page.locator(
@@ -208,7 +204,6 @@ def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in
         " p.scrollTop = p.scrollHeight; }"
     )
     at_end = page.evaluate(IN_PANE, f"{FOOTER} [data-action='build']")
-    page.close()
     assert moved == 0
     assert primary == "true"
     assert tone == "ok"
@@ -221,9 +216,9 @@ def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in
 
 
 def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     _verdict(page, "refused", "error")
     note = page.locator(f"{FOOTER} [data-note='checks']")
@@ -233,7 +228,6 @@ def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
     )
     note.locator("[data-action='see']").click()
     page.wait_for_function(FOCUSED.replace("?? null", "=== 'panes.count'"), timeout=10_000)
-    page.close()
     assert tone == "error"
     assert actions == ["see", "dismiss-checks"]
 
@@ -247,9 +241,9 @@ BOX = (
 
 
 def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 900, "height": 800})
+    page.set_viewport_size({"width": 900, "height": 800})
     _at_defaults(page, tight.url, "attached")
     views = page.evaluate(BOX, "[data-region=views]")
     shut = [page.locator(f"[data-region={name}]").is_visible() for name in ("rail", "properties")]
@@ -275,7 +269,6 @@ def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
     page.keyboard.press("Escape")
     page.wait_for_selector(DRAWER, state="detached", timeout=10_000)
     back = page.evaluate("() => document.activeElement?.hasAttribute('data-drawer') ?? false")
-    page.close()
     assert views["width"] == 900 - 52
     assert shut == [False, False]
     assert held == [1, 1]
@@ -288,8 +281,8 @@ def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views
     assert back
 
 
-def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 700, "height": 800})
+def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, page: Page) -> None:
+    page.set_viewport_size({"width": 700, "height": 800})
     _at_defaults(page, tight.url)
     boxes = {
         name: page.evaluate(BOX, f"[data-region={name}]")
@@ -297,7 +290,6 @@ def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, browser:
     }
     drawers = page.locator("[data-drawer]").count()
     wide = page.evaluate("() => document.documentElement.scrollWidth")
-    page.close()
     assert boxes["suites"]["width"] == 700
     assert boxes["rail"]["top"] >= boxes["suites"]["bottom"]
     assert boxes["properties"]["top"] >= boxes["rail"]["bottom"]
@@ -340,9 +332,9 @@ def _areas(page: Page) -> list[tuple[tuple[str, ...], float, float, float, float
 
 
 def test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     for n in ("1", "2", "3"):
         execute(page, "panes:open", {"n": n})
@@ -352,16 +344,15 @@ def test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next(
         f"() => !window.__nanopnp.state().groups.some((g) => g.views.includes('{pane('3')}'))"
     )
     after = state(page)
-    page.close()
     assert len(after["groups"]) == 1
     assert after["activeView"] == after["groups"][0]["active"]
     assert after["activeView"] in (pane("1"), pane("2"))
 
 
 def test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     for n in ("1", "2"):
         execute(page, "panes:open", {"n": n})
@@ -376,16 +367,15 @@ def test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round(
     page.keyboard.press("Control+Alt+G")
     page.wait_for_function("(view) => window.__nanopnp.state().activeView !== view", arg=moved)
     back = state(page)["activeView"]
-    page.close()
     other = next(g for g in start["groups"] if start["activeView"] not in g["views"])
     assert moved == other["active"]
     assert back == start["activeView"]
 
 
 def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_others(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     for n in ("1", "2"):
         execute(page, "panes:open", {"n": n})
@@ -406,7 +396,6 @@ def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_other
         ".views.length === 1"
     )
     closed = _group_of(page, pane("1"))
-    page.close()
     assert _group_of_state(split, pane("2"))["views"] == [pane("2")]
     assert maximised["groups"] == [{"views": [pane("2")], "active": pane("2")}]
     assert maximised["boxes"][0]["width"] >= views - 2 * 8
@@ -417,9 +406,9 @@ def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_other
 
 
 def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_its_own_after(
-    tight: Served, browser: Browser
+    tight: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport=WIDE)
+    page.set_viewport_size(WIDE)
     _at_defaults(page, tight.url)
     new_model(page, "physics", "second")
     for n in ("a", "b"):
@@ -437,7 +426,6 @@ def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_it
         ".some((e) => e.textContent === 'Pane a, charged-tube')"
     )
     two = dict(page.evaluate(TABS))
-    page.close()
     # Study's own view of the study stands beside the panes: every view shown is of one item.
     assert one == {
         "Case": "Case, charged-tube",

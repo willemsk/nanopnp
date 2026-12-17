@@ -24,8 +24,10 @@ from gui_physics import select_tool, show_physics
 from gui_server import quiet, until
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import BrowserContext, Page
 
 
 @pytest.fixture
@@ -103,9 +105,8 @@ def _edit_menu(page: Page) -> dict[str, tuple[str, bool]]:
 
 
 def test_ver102_t_ctrl_z_outside_a_box_undoes_a_typed_value_and_ctrl_shift_z_redoes_it(
-    undoing: Served, browser: Browser
+    undoing: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     item, file = _physics(page, undoing.url)
     edited = _type_temperature(page, item, file, "301.25")
     page.keyboard.press("Control+z")
@@ -113,16 +114,14 @@ def test_ver102_t_ctrl_z_outside_a_box_undoes_a_typed_value_and_ctrl_shift_z_red
     page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
     page.keyboard.press("Control+Shift+z")
     redone = _becomes(file, edited.after)
-    page.close()
     assert edited.after != edited.before
     assert undone == edited.before
     assert redone == edited.after
 
 
 def test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone(
-    undoing: Served, browser: Browser
+    undoing: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     item, file = _physics(page, undoing.url)
     menus = page.evaluate(
         "() => [...document.querySelectorAll('.np-MenuButton')].map((e) => e.textContent)"
@@ -134,7 +133,6 @@ def test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_n
     undone = _becomes(file, edited.before)
     page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
     after_undo = _edit_menu(page)
-    page.close()
     assert menus[:2] == ["File", "Edit"]
     assert after_edit["app:undo"] == (f"Undo: {edited.label}", False)
     assert after_edit["app:redo"] == ("Redo", True)
@@ -143,9 +141,8 @@ def test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_n
 
 
 def test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step(
-    undoing: Served, browser: Browser
+    undoing: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.add_init_script(KEYS_HEARD)
     item, file = _physics(page, undoing.url)
     edited = _type_temperature(page, item, file, "303.25")
@@ -160,16 +157,14 @@ def test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step(
     quiet(page)
     heard = page.evaluate("() => window.__keys")
     box.press("Escape")
-    page.close()
     assert heard == [False]
     assert "api/write/frame/undo" not in writes
     assert file.read_bytes() == edited.after
 
 
 def test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field(
-    undoing: Served, browser: Browser
+    undoing: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     item, file = _physics(page, undoing.url)
     edited = _type_temperature(page, item, file, "304.25")
     execute(page, "app:suite-continuum")
@@ -181,17 +176,16 @@ def test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_it
     notice.get_by_role("button", name="Show", exact=True).click()
     page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
     shown = state(page)
-    page.close()
     assert stayed == "continuum"
     assert shown["suite"] == "physics"
     assert shown["selection"] == item
 
 
 def test_ver102_t_a_second_page_of_the_project_undoes_the_step_the_first_made(
-    undoing: Served, browser: Browser
+    undoing: Served, new_context: Callable[..., BrowserContext]
 ) -> None:
-    first = browser.new_page(viewport={"width": 1440, "height": 900})
-    second = browser.new_page(viewport={"width": 1440, "height": 900})
+    # Two contexts, as two windows of the browser: neither shares the other's storage.
+    first, second = new_context().new_page(), new_context().new_page()
     item, file = _physics(first, undoing.url)
     second.goto(undoing.url)
     ready(second)
@@ -200,15 +194,10 @@ def test_ver102_t_a_second_page_of_the_project_undoes_the_step_the_first_made(
     second.keyboard.press("Control+z")
     undone = _becomes(file, edited.before)
     first.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
-    first.close()
-    second.close()
     assert undone == edited.before
 
 
-def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(undoing: Served, page: Page) -> None:
     page.goto(undoing.url)
     ready(page)
     execute(page, "app:palette")
@@ -218,14 +207,12 @@ def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(
         "[s.querySelector('.np-PaletteHead').textContent, [...s.querySelectorAll('[role=option]')]"
         ".map((o) => o.dataset.key)]))"
     )
-    page.close()
     assert sections.get("Edit") == ["app:redo", "app:undo"]
 
 
 def test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back(
-    undoing: Served, browser: Browser
+    undoing: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     item, file = _physics(page, undoing.url)
     edited = _type_temperature(page, item, file, "306.25")
     page.locator(physics_field("electrolyte", TEMPERATURE)).get_by_role(
@@ -239,14 +226,12 @@ def test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back(
     page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
     page.keyboard.press("Control+z")
     undone = _becomes(file, edited.after)
-    page.close()
     assert "temperature_K" not in reset.get("electrolyte", {})
     assert asked == 0
     assert undone == edited.after
 
 
-def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, page: Page) -> None:
     item, file = _physics(page, undoing.url)
     edited = _type_temperature(page, item, file, "307.25")
     execute(page, "app:show-changes")
@@ -254,6 +239,5 @@ def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, browser
     _changes(file, edited.after)
     reset = yaml.safe_load(file.read_text(encoding="utf-8"))
     asked = page.get_by_role("alertdialog").count()
-    page.close()
     assert "temperature_K" not in reset.get("electrolyte", {})
     assert asked == 0

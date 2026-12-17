@@ -17,7 +17,7 @@ from nanopnp.plot.data import axial_cutline
 
 if TYPE_CHECKING:
     from gui_server import Served
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
     from nanopnp.post.fields import SolutionFields
 
@@ -127,53 +127,50 @@ def _holds(shown: np.ndarray, expected: np.ndarray) -> bool:
 
 
 def test_ver103_d_while_a_cut_is_dragged_the_plot_that_follows_it_draws_again_before_release(
-    browser: Browser, served: Served
+    page: Page, served: Served
 ) -> None:
-    page, errors, _ = opened(browser, served)
-    try:
-        execute(page, "gallery:clear")
-        # The plot, then the map moved to an area of its own beside it: both shown at once.
-        execute(page, "gallery:cut")
-        _drawn(page, PLOT)
-        # The gallery's first read wrote the run's fields file.
-        fields = RunData.open(Path(read(page, "gallery/run"))).fields()
-        assert fields is not None
-        execute(page, "gallery:map")
-        _drawn(page, MAP)
-        execute(page, "workspace:split-right")
-        groups = page.evaluate("() => window.__nanopnp.state().groups")
-        assert {group["active"] for group in groups} >= {MAP, PLOT}, groups
+    page, errors, _ = opened(page, served)
+    execute(page, "gallery:clear")
+    # The plot, then the map moved to an area of its own beside it: both shown at once.
+    execute(page, "gallery:cut")
+    _drawn(page, PLOT)
+    # The gallery's first read wrote the run's fields file.
+    fields = RunData.open(Path(read(page, "gallery/run"))).fields()
+    assert fields is not None
+    execute(page, "gallery:map")
+    _drawn(page, MAP)
+    execute(page, "workspace:split-right")
+    groups = page.evaluate("() => window.__nanopnp.state().groups")
+    assert {group["active"] for group in groups} >= {MAP, PLOT}, groups
 
-        typed = page.locator("[data-region='properties'] [data-field='cut:c1'] input")
-        typed.fill(str(START_NM))
-        typed.press("Enter")
-        _wait_probe(page, MAP, "probe.cuts[0].at_nm === argument", START_NM)
-        _drew(page, _cutline(fields, START_NM), "the plot did not draw the typed cut")
+    typed = page.locator("[data-region='properties'] [data-field='cut:c1'] input")
+    typed.fill(str(START_NM))
+    typed.press("Enter")
+    _wait_probe(page, MAP, "probe.cuts[0].at_nm === argument", START_NM)
+    _drew(page, _cutline(fields, START_NM), "the plot did not draw the typed cut")
 
-        probe = _probe(page, MAP)
-        start, end = _pixel(probe, START_NM, Z_NM), _pixel(probe, END_NM, Z_NM)
-        draws = _probe(page, PLOT)["draws"]
-        page.mouse.move(*start)
-        page.mouse.down()
-        page.mouse.move(*end, steps=10)
-        # The pointer is still down: the line stands at the dragged place, and nothing is written.
-        line = page.locator(f"[data-view-id='{MAP}'] [data-cut='c1'] line.np-map-mark")
-        box = page.locator(f"[data-view-id='{MAP}'] .np-map-plot").bounding_box()
-        assert box is not None
-        dragged = round(_r(probe, float(line.get_attribute("x1") or "nan") + box["x"]), 2)
-        assert dragged == pytest.approx(END_NM, abs=0.01)
-        assert dragged != START_NM
-        expected = _cutline(fields, dragged)
-        _drew(page, expected, "the plot did not follow the dragged cut")
-        assert _probe(page, PLOT)["draws"] > draws
-        (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
-        assert stored["at_nm"] == START_NM
-        page.mouse.up()
+    probe = _probe(page, MAP)
+    start, end = _pixel(probe, START_NM, Z_NM), _pixel(probe, END_NM, Z_NM)
+    draws = _probe(page, PLOT)["draws"]
+    page.mouse.move(*start)
+    page.mouse.down()
+    page.mouse.move(*end, steps=10)
+    # The pointer is still down: the line stands at the dragged place, and nothing is written.
+    line = page.locator(f"[data-view-id='{MAP}'] [data-cut='c1'] line.np-map-mark")
+    box = page.locator(f"[data-view-id='{MAP}'] .np-map-plot").bounding_box()
+    assert box is not None
+    dragged = round(_r(probe, float(line.get_attribute("x1") or "nan") + box["x"]), 2)
+    assert dragged == pytest.approx(END_NM, abs=0.01)
+    assert dragged != START_NM
+    expected = _cutline(fields, dragged)
+    _drew(page, expected, "the plot did not follow the dragged cut")
+    assert _probe(page, PLOT)["draws"] > draws
+    (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
+    assert stored["at_nm"] == START_NM
+    page.mouse.up()
 
-        _wait_probe(page, MAP, "probe.cuts[0].at_nm !== argument", START_NM)
-        (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
-        assert stored["at_nm"] == _probe(page, MAP)["cuts"][0]["at_nm"]
-        _drew(page, _cutline(fields, stored["at_nm"]), "the plot did not draw the written cut")
-        assert errors == []
-    finally:
-        page.close()
+    _wait_probe(page, MAP, "probe.cuts[0].at_nm !== argument", START_NM)
+    (stored,) = read(page, "gallery/marks", {"quantity": "potential"})["cuts"]
+    assert stored["at_nm"] == _probe(page, MAP)["cuts"][0]["at_nm"]
+    _drew(page, _cutline(fields, stored["at_nm"]), "the plot did not draw the written cut")
+    assert errors == []

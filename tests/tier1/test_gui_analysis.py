@@ -44,7 +44,7 @@ from nanopnp.post.fields import field_values
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Locator, Page
+    from playwright.sync_api import Locator, Page
 
     from nanopnp.post.fields import SolutionFields
 
@@ -109,8 +109,7 @@ class Shown:
 
 
 @pytest.fixture
-def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def shown(solved: Served, page: Page) -> Iterator[Shown]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -121,10 +120,7 @@ def shown(solved: Served, browser: Browser) -> Iterator[Shown]:
         "() => ['true', 'failed'].includes(document.body.dataset.ready)", timeout=90_000
     )
     assert page.evaluate("() => document.body.dataset.ready") == "true"
-    try:
-        yield Shown(page, errors, asked)
-    finally:
-        page.close()
+    yield Shown(page, errors, asked)
 
 
 MAP_BOX = (

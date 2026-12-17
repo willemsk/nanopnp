@@ -38,7 +38,7 @@ from nanopnp.plot.data import mesh_of
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 TOOLS = {
     "equations": ("views:equations", "equations", "Equations"),
@@ -92,8 +92,7 @@ class Shown:
         return PhysicsModel(Project.open(self.root), self.name)
 
 
-def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -108,26 +107,23 @@ def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
 
 
 @contextlib.contextmanager
-def _shown(browser: Browser, url: str) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, url)
-    try:
-        yield Shown(page, errors, asked)
-    finally:
-        page.close()
+def _shown(page: Page, url: str) -> Iterator[Shown]:
+    page, errors, asked = _open(page, url)
+    yield Shown(page, errors, asked)
 
 
 @pytest.fixture
-def shown(charged: Served, browser: Browser) -> Iterator[Shown]:
-    with _shown(browser, charged.url) as found:
+def shown(charged: Served, page: Page) -> Iterator[Shown]:
+    with _shown(page, charged.url) as found:
         yield found
 
 
 @pytest.mark.parametrize("state_name", ["charged-tube", "uncharged", "refused"])
 def test_ver104_a_each_state_shows_each_tools_form_and_view_with_no_error_or_outside_request(
-    state_name: str, servers: Servers, browser: Browser
+    state_name: str, servers: Servers, page: Page
 ) -> None:
     found = _reset(served(servers, state_name))
-    page, errors, asked = _open(browser, found.url)
+    page, errors, asked = _open(page, found.url)
     try:
         shown = Shown(page, errors, asked)
         drawn_views: dict[str, int] = {}
@@ -494,10 +490,10 @@ def test_ver104_i_a_value_exposed_stands_under_its_leaf_and_is_listed_under_its_
 
 
 def test_ver104_h_another_study_shown_in_changes_the_note_and_each_open_view_reads_again(
-    servers: Servers, browser: Browser
+    servers: Servers, page: Page
 ) -> None:
     # The study it adds changes the project's items, so the test keeps a server of its own.
-    with servers.private("charged-tube") as own, _shown(browser, own.url) as shown:
+    with servers.private("charged-tube") as own, _shown(page, own.url) as shown:
         page = shown.page
         project = Project.open(shown.root)
         project.models.new("physics", "other")

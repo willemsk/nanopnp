@@ -10,7 +10,7 @@ from gui_states import SUITES, walk
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser
+    from playwright.sync_api import Page
 
 
 @pytest.fixture(scope="module")
@@ -20,9 +20,9 @@ def uncharged(servers: Servers) -> Served:
 
 @pytest.mark.parametrize("suite", SUITES)
 def test_ver78_each_tool_row_of_the_uncharged_state_draws_its_form_and_views(
-    uncharged: Served, browser: Browser, suite: str
+    uncharged: Served, page: Page, suite: str
 ) -> None:
-    walked = walk(browser, uncharged, suite)
+    walked = walk(page, uncharged, suite)
     assert walked.failed == []
     assert walked.errors == []
     assert walked.outside == []

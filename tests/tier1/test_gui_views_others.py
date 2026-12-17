@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import io
 import math
-from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
@@ -34,7 +33,7 @@ from nanopnp.plot.data import axial_cutline
 
 if TYPE_CHECKING:
     from gui_server import Served
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 __all__ = ["served"]
 
@@ -99,14 +98,12 @@ def _graph(page: Page, view: str) -> dict[str, Any]:
     return found
 
 
+# The plugin's page, opened on the shared views: each test here takes it by the plugin's name.
 @pytest.fixture
-def page(browser: Browser, served: Served) -> Iterator[Page]:
-    found, errors, _asked = opened(browser, served)
-    try:
-        assert errors == []
-        yield found
-    finally:
-        found.close()
+def page(page: Page, served: Served) -> Page:
+    found, errors, _asked = opened(page, served)
+    assert errors == []
+    return found
 
 
 def test_ver103_f_the_plot_along_the_cut_holds_the_librarys_cutline(page: Page) -> None:

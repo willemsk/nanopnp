@@ -16,7 +16,7 @@ from gui_views import READY, READY_WAIT_MS, execute
 
 if TYPE_CHECKING:
     from gui_server import Served
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 SUITES = ("molecular", "meso", "continuum", "physics", "study", "analysis")
 """Each suite, shown by its command ``app:suite-<suite>``."""
@@ -81,11 +81,10 @@ def _choose(page: Page, row: str, walked: Walked) -> str | None:
     return None
 
 
-def walk(browser: Browser, served: Served, suite: str) -> Walked:
+def walk(page: Page, served: Served, suite: str) -> Walked:
     """Reset ``served``, show ``suite`` in a new page, choose each tool row; return what failed."""
     reset(served)
     walked = Walked()
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.on(
         "console",
         lambda message: (
@@ -100,32 +99,29 @@ def walk(browser: Browser, served: Served, suite: str) -> Walked:
             None if request.url.startswith(allowed) else walked.outside.append(request.url)
         ),
     )
-    try:
-        page.goto(served.url)
-        page.wait_for_function(READY, timeout=READY_WAIT_MS)
-        if page.evaluate("() => document.body.dataset.ready") != "true":
-            walked.failed.append(
-                f"the page did not ready: {page.evaluate('() => window.__nanopnp.error')}"
-            )
-            return walked
-        execute(page, f"app:suite-{suite}")
-        page.wait_for_function(
-            "(suite) => window.__nanopnp.state().suite === suite", arg=suite, timeout=STEP_WAIT_MS
+    page.goto(served.url)
+    page.wait_for_function(READY, timeout=READY_WAIT_MS)
+    if page.evaluate("() => document.body.dataset.ready") != "true":
+        walked.failed.append(
+            f"the page did not ready: {page.evaluate('() => window.__nanopnp.error')}"
         )
-        if suite == "analysis":
-            if page.evaluate("() => window.__nanopnp.state().project") is not None:
-                try:
-                    page.wait_for_selector(
-                        "[data-region='rail'] [data-suite-tree='analysis']", timeout=STEP_WAIT_MS
-                    )
-                except Exception as error:
-                    walked.failed.append(f"analysis: no tree of results ({type(error).__name__})")
-            return walked
-        walked.rows = page.evaluate(TOOL_ROWS)
-        for row in walked.rows:
-            failed = _choose(page, row, walked)
-            if failed is not None:
-                walked.failed.append(failed)
-    finally:
-        page.close()
+        return walked
+    execute(page, f"app:suite-{suite}")
+    page.wait_for_function(
+        "(suite) => window.__nanopnp.state().suite === suite", arg=suite, timeout=STEP_WAIT_MS
+    )
+    if suite == "analysis":
+        if page.evaluate("() => window.__nanopnp.state().project") is not None:
+            try:
+                page.wait_for_selector(
+                    "[data-region='rail'] [data-suite-tree='analysis']", timeout=STEP_WAIT_MS
+                )
+            except Exception as error:
+                walked.failed.append(f"analysis: no tree of results ({type(error).__name__})")
+        return walked
+    walked.rows = page.evaluate(TOOL_ROWS)
+    for row in walked.rows:
+        failed = _choose(page, row, walked)
+        if failed is not None:
+            walked.failed.append(failed)
     return walked

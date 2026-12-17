@@ -50,7 +50,7 @@ from nanopnp.plot.data import CLIP_PERCENTILE
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page
+    from playwright.sync_api import Page
 
 ISOLEVEL = "geometry.contour.isolevel"
 SHARPNESS = "geometry.density.sharpness"
@@ -172,8 +172,7 @@ class Shown:
         ]
 
 
-def _open(browser: Browser, url: str) -> tuple[Page, list[str], list[str]]:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def _open(page: Page, url: str) -> tuple[Page, list[str], list[str]]:
     errors: list[str] = []
     asked: list[str] = []
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -242,14 +241,13 @@ def _restore(served: Served, root: Path, text: str) -> None:
 
 
 @pytest.fixture
-def shown(pore_served: Served, browser: Browser) -> Iterator[Shown]:
-    page, errors, asked = _open(browser, pore_served.url)
+def shown(pore_served: Served, page: Page) -> Iterator[Shown]:
+    page, errors, asked = _open(page, pore_served.url)
     found = Shown(page, errors, asked)
     text = found.file().read_text(encoding="utf-8")
     try:
         yield found
     finally:
-        page.close()
         _restore(pore_served, found.root, text)
 
 
@@ -347,10 +345,10 @@ def _hundredths(value: float) -> float:
 
 @pytest.mark.parametrize("state_name", ["pore_served", "charged_tube"])
 def test_ver107_a_each_state_shows_each_tools_form_and_three_views_with_no_error_or_outside_request(
-    state_name: str, request: pytest.FixtureRequest, browser: Browser
+    state_name: str, request: pytest.FixtureRequest, page: Page
 ) -> None:
     found: Served = request.getfixturevalue(state_name)
-    page, errors, asked = _open(browser, found.url)
+    page, errors, asked = _open(page, found.url)
     try:
         item = show_meso(page)
         item = f"continuum/{PORE}" if state_name == "pore_served" else item
@@ -1181,43 +1179,40 @@ def test_ver107_m_a_typed_density_value_unbuilds_the_rows_and_build_charge_map_b
 
 
 def test_ver107_n_a_supplied_outlines_rows_show_no_state_held_and_edit_opens_its_loop(
-    charged_tube: Served, browser: Browser
+    charged_tube: Served, page: Page
 ) -> None:
-    page, errors, _ = _open(browser, charged_tube.url)
-    try:
-        item = show_meso(page)
-        root = Path(read(page, "frame/project")["root"])
-        name = item.removeprefix("continuum/")
-        titles = {}
-        held: dict[str, list[object]] = {}
-        for tool in ("density", "outline"):
-            row_state(page, item, tool, "none")
-            titles[tool] = page.locator(row(item, tool)).get_attribute("title")
-            pane = read(page, "meso/pane", {"item": item, "tool": f"meso:{tool}"})
-            held[tool] = [
-                each["held"]
-                for section in pane["sections"]
-                for each in section["fields"]
-                if not each["id"].startswith(("look.", "point.")) and each["id"] != "built-over"
-            ]
-        row_state(page, item, "charge", "built")
-        select_tool(page, item, "outline")
-        _, mapped, _ = view_ids(item)
-        drawn(page, mapped)
-        page.locator(action("outline", "edit")).click()
-        page.wait_for_function(
-            "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length > 0",
-            arg=mapped,
-            timeout=WRITTEN_WAIT_MS,
-        )
-        loop = [(float(r), float(z)) for r, z in probe(page, mapped)["vertices"]]
-        write(
-            page,
-            "set",
-            {"root": str(root), "item": item, "tool": "meso:outline", "action": "discard"},
-        )
-    finally:
-        page.close()
+    page, errors, _ = _open(page, charged_tube.url)
+    item = show_meso(page)
+    root = Path(read(page, "frame/project")["root"])
+    name = item.removeprefix("continuum/")
+    titles = {}
+    held: dict[str, list[object]] = {}
+    for tool in ("density", "outline"):
+        row_state(page, item, tool, "none")
+        titles[tool] = page.locator(row(item, tool)).get_attribute("title")
+        pane = read(page, "meso/pane", {"item": item, "tool": f"meso:{tool}"})
+        held[tool] = [
+            each["held"]
+            for section in pane["sections"]
+            for each in section["fields"]
+            if not each["id"].startswith(("look.", "point.")) and each["id"] != "built-over"
+        ]
+    row_state(page, item, "charge", "built")
+    select_tool(page, item, "outline")
+    _, mapped, _ = view_ids(item)
+    drawn(page, mapped)
+    page.locator(action("outline", "edit")).click()
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length > 0",
+        arg=mapped,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    loop = [(float(r), float(z)) for r, z in probe(page, mapped)["vertices"]]
+    write(
+        page,
+        "set",
+        {"root": str(root), "item": item, "tool": "meso:outline", "action": "discard"},
+    )
     model = MesoModel(Project.open(root), name)
     with model.keyed_once():
         outline = model.outline()

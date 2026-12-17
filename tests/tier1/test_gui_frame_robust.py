@@ -31,7 +31,7 @@ from gui_server import quiet
 
 if TYPE_CHECKING:
     from gui_server import Served, Servers
-    from playwright.sync_api import Browser, Page, Route
+    from playwright.sync_api import Page, Route
 
 __all__ = ["charged"]
 
@@ -50,9 +50,8 @@ COUNT = f"{field('panes.count')} input"
 
 
 def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     cut: dict[str, int] = {"on": 1, "asked": 0}
 
     def events(route: Route) -> None:
@@ -93,7 +92,6 @@ def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_ag
     )
     page.wait_for_function(f"(text) => !({NOTICE_SAYS})(text)", arg=LOST, timeout=WAIT_MS)
     again = set(reads[before:])
-    page.close()
     assert written
     assert while_cut != "7", "the stream was not cut"
     assert said
@@ -103,9 +101,8 @@ def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_ag
 
 
 def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_once_a_suite(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, robust.url)
     quiet(page)
     reads: list[str] = []
@@ -119,7 +116,6 @@ def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_onc
         timeout=WAIT_MS,
     )
     quiet(page)
-    page.close()
     sets = [n for n, read in enumerate(reads) if read == "api/write/panes/set"]
     after = reads[sets[0] :] if sets else []
     states = [read for read in after if read.startswith("api/read/") and read.endswith("/states")]
@@ -130,16 +126,14 @@ def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_onc
 
 
 def test_ver102_r_continuum_and_physics_models_hold_a_plus_and_molecular_models_none(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     ready(page)
     heads = page.evaluate(
         "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
         "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
     )
-    page.close()
     assert heads == [None, "New continuum model", "New physics model", "New study"]
 
 
@@ -156,9 +150,8 @@ def _model_menu(page: Page, item: str, entry: str) -> None:
 
 
 def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follows(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(robust.url)
     ready(page)
     kept = pane("kept", "continuum/charged-tube")
@@ -181,7 +174,6 @@ def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follo
     page.wait_for_selector("[data-item='continuum/charged-tube']", state="detached")
     views = [view for group in state(page)["groups"] for view in group["views"]]
     root = project_root(page)
-    page.close()
     study = yaml.safe_load((root / "studies" / "charged-tube.yaml").read_text(encoding="utf-8"))
     assert filled == "charged-tube-copy"
     assert cloned == 1
@@ -190,9 +182,8 @@ def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follo
 
 
 def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(robust.url)
     ready(page)
     _model_menu(page, "physics/charged-tube", "Delete…")
@@ -200,7 +191,6 @@ def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
     page.wait_for_function(NOTICE_SAYS, arg=refusal, timeout=WAIT_MS)
     asked = page.get_by_role("alertdialog").count()
     root = project_root(page)
-    page.close()
     assert asked == 0
     assert (root / "models" / "physics" / "charged-tube.yaml").is_file()
 
@@ -212,9 +202,8 @@ SETTING = (
 
 
 def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_questions_off(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(robust.url)
     ready(page)
     new_model(page, "physics", "spare")
@@ -232,7 +221,6 @@ def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_qu
         root = project_root(page)
     finally:
         page.evaluate(SETTING, None)
-        page.close()
     assert off
     assert title == "Delete the physics model spare?"
     assert focused == "Cancel"
@@ -256,9 +244,8 @@ def _shows(page: Page, box: str, text: str) -> None:
 
 
 def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, robust.url)
     before = len(writes(page, 0))
     page.locator(COUNT).fill("1e-6")
@@ -269,13 +256,11 @@ def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
     _shows(page, SALT, "0.1")
     counts = _field_writes(page, "panes.count", before)
     salts = _field_writes(page, "panes.salt", before)
-    page.close()
     assert counts == ["1e-6"]
     assert salts == ["100 mM"]
 
 
-def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, page: Page) -> None:
     served_form(page, robust.url)
     page.locator(COUNT).fill("6")
     page.locator(COUNT).press("Enter")
@@ -287,15 +272,13 @@ def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, browser:
     page.wait_for_selector(f"{SERVED} [data-note='counted']", state="detached", timeout=WAIT_MS)
     shown = page.locator(COUNT).input_value()
     sent = _field_writes(page, "panes.count", before)
-    page.close()
     assert sent == [None]
     assert shown == ""
 
 
 def test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_it(
-    robust: Served, browser: Browser
+    robust: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     served_form(page, robust.url)
     before = len(writes(page, 0))
     page.locator(COUNT).fill("8")
@@ -308,18 +291,15 @@ def test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_it(
     page.locator(COUNT).press("Tab")
     quiet(page)
     sent = _field_writes(page, "panes.count", before)
-    page.close()
     assert sent == ["8"]
     assert restored == "8"
 
 
-def test_ver102_r_a_fields_label_focuses_its_box(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_r_a_fields_label_focuses_its_box(robust: Served, page: Page) -> None:
     served_form(page, robust.url)
     page.locator(f"{field('panes.count')} .np-Label").click()
     focused = page.evaluate(FOCUSED)
     tag = page.evaluate("() => document.activeElement?.tagName ?? null")
-    page.close()
     assert focused == "panes.count"
     assert tag == "INPUT"
 
@@ -328,9 +308,8 @@ PALETTE_KEYS = "() => [...document.querySelectorAll('[role=option]')].map((e) =>
 
 
 def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a_keyword(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
     ready(page)
     execute(page, "app:palette")
@@ -341,14 +320,12 @@ def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a
     page.keyboard.press("Enter")
     page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
     searched = page.get_by_role("searchbox", name="Search the settings").input_value()
-    page.close()
     assert not {"app:show-field", "app:show-tool", "app:ask"} & set(listed)
     assert "app:settings" in listed
     assert searched == "Store size cap (GB)"
 
 
-def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
+def test_ver102_r_a_dialog_submits_on_enter(robust: Served, page: Page) -> None:
     page.goto(robust.url)
     ready(page)
     page.get_by_role("button", name="New continuum model", exact=True).click()
@@ -357,7 +334,6 @@ def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) ->
     _selected(page, "continuum/entered")
     open_dialogs = page.evaluate(OPEN_DIALOG)
     root = project_root(page)
-    page.close()
     assert open_dialogs == 0
     assert (root / "models" / "continuum" / "entered.yaml").is_file()
 
@@ -375,9 +351,8 @@ CLIPBOARD = (
 
 
 def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
-    charged: Served, browser: Browser
+    charged: Served, page: Page
 ) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.add_init_script(CLIPBOARD)
     page.goto(charged.url)
     ready(page)
@@ -390,7 +365,6 @@ def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
     page.get_by_role("button", name="Copy the lines shown").click()
     page.wait_for_function("() => window.__copied.length === 1", timeout=WAIT_MS)
     copied = page.evaluate("() => window.__copied[0]").split("\n")
-    page.close()
     assert found
     assert all("queued" in row.lower() for row in found)
     assert copied == found
