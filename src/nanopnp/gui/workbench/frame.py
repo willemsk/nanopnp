@@ -993,6 +993,7 @@ class FrameSide:
             _idle(self.opened.bench.queue, item, "rename")
             current.plugin_items.rename(*plugin_item, name)
             self._forget_again(item)
+            self._move_plugin_held(current.root, *plugin_item, name)
             renamed = f"{plugin_item[0]}/{name}"
             return self._model_changed(context, f"renamed {item} to {name}", renamed)
         kind, old = _model_item(current, item)
@@ -1016,6 +1017,7 @@ class FrameSide:
                 return None
             current.plugin_items.delete(*plugin_item)
             self._forget_again(item)
+            self._move_plugin_held(current.root, *plugin_item, None)
             self._model_changed(context, f"deleted {item}", None)
             return None
         kind, name = _model_item(current, item)
@@ -1041,6 +1043,21 @@ class FrameSide:
             for entry in self.opened.bench.queue.entries:
                 if entry.item == f"{kind}/{name}":
                     entry.again = None
+
+    def _move_plugin_held(self, root: Path, kind: str, name: str, new: str | None) -> None:
+        # What a plugin's holders hold of the item goes with its file, as a model's draft does:
+        # each value keyed by its name, or by ``<name>:<more>``, moves to the new name, or goes.
+        for holder in list(self.opened.holders.values()):
+            if holder.kind != kind:
+                continue
+            held = holder.held(root)
+            keys = [key for key in held if key == name or key.startswith(f"{name}:")]
+            if not keys:
+                continue
+            moved: dict[str, object | None] = dict.fromkeys(keys)
+            if new is not None:
+                moved.update({f"{new}{key[len(name) :]}": held[key] for key in keys})
+            holder.hold(root, moved)
 
     def _forget_again(self, item: str) -> None:
         # A failed job's Retry would act on the old name.

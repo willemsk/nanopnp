@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import copy
+import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body, _text
 from nanopnp.api.project.window import without_views
@@ -15,6 +18,8 @@ from nanopnp.io.project import is_plugin_kind, item_reference
 from nanopnp.io.store import atomic_write_bytes
 
 __all__ = ["ProjectPluginItems", "refusal_of"]
+
+logger = logging.getLogger(__name__)
 
 
 class ProjectPluginItems:
@@ -138,7 +143,7 @@ class ProjectPluginItems:
             raise ProjectError(f"{location} is indexed, but the file does not exist.")
         try:
             return _body(location)
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, yaml.YAMLError) as error:
             raise ProjectError(f"{location} is not readable: {error}") from None
 
     def write(self, kind: str, name: str, body: Mapping[str, Any]) -> Path:
@@ -176,6 +181,11 @@ def refusal_of(found: PluginKind, body: Mapping[str, Any]) -> str | None:
         found.model(body)
     except (NanopnpError, ValueError, TypeError) as error:
         return str(error)
+    except Exception as error:
+        # A plugin's model that fails on a body, as on a key it lacks, cannot take it: the item
+        # is refused alone, and the project's other items and problems are still read.
+        logger.exception("The model of the kind %s failed on an item", found.kind)
+        return f"its plugin's check failed: {type(error).__name__}: {error}"
     return None
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -19,7 +19,13 @@ from starlette.datastructures import FormData, UploadFile
 from starlette.exceptions import HTTPException
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError
-from nanopnp.core.plugins import WORKBENCH_PLUGINS, Handler, WorkbenchPlugin, workbench_plugins
+from nanopnp.core.plugins import (
+    WORKBENCH_PLUGINS,
+    Handler,
+    PluginHolder,
+    WorkbenchPlugin,
+    workbench_plugins,
+)
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
@@ -191,13 +197,37 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
 
 
 def hold_plugins(opened: Opened) -> None:
-    """Hand each registered plugin's holders to ``opened``, each as ``<plugin>:<holder>``."""
+    """Hand each registered plugin's holders to ``opened``, each as ``<plugin>:<holder>``.
+
+    A holder that raises is logged and passed over, so that every write and undo still runs.
+    """
     for plugin in workbench_plugins():
         for holder in plugin.holders:
-            opened.hold(
-                f"{plugin.name}:{holder.name}",
-                Holder(holder.title, holder.kind, holder.held, holder.hold),
-            )
+            name = f"{plugin.name}:{holder.name}"
+            opened.hold(name, Holder(holder.title, holder.kind, *_guarded(name, holder)))
+
+
+def _guarded(
+    name: str, holder: PluginHolder
+) -> tuple[
+    Callable[[Path], dict[str, object]], Callable[[Path, Mapping[str, object | None]], None]
+]:
+    # The history reads every holder around every write, Molecular's and Continuum's too: a
+    # plugin's holder that fails holds nothing then, rather than failing the write.
+    def held(root: Path) -> dict[str, object]:
+        try:
+            return dict(holder.held(root))
+        except Exception:
+            logger.exception("The holder %s failed to say what it holds", name)
+            return {}
+
+    def hold(root: Path, values: Mapping[str, object | None]) -> None:
+        try:
+            holder.hold(root, values)
+        except Exception:
+            logger.exception("The holder %s failed to set what it holds", name)
+
+    return held, hold
 
 
 def _missing(plugin: WorkbenchPlugin) -> str | None:
