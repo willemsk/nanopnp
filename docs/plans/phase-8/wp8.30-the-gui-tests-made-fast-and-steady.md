@@ -635,7 +635,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > RUL-8.30-6 in their clauses and files, RUL-8.30-8 spent; RUL-P8.5-3 stays open until item 23. Criterion 21's
   > Outcome points to item 23 for the steady runs.
 - [x] 22. Compaction checkpoint. **Executor:** main
-- [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
+- [x] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
   > **Outcome — five runs in a row pass every leg, and the slowest leg's median is 639 s against 931 s before.** The
   > PR's run 50172301117 on `9b8870d`, whose tree beyond prose is `9e13f44`'s, the package's last change beyond prose,
