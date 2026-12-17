@@ -1,33 +1,53 @@
-"""VER-102: the rebuilt workbench's frame loads, and keeps a state per tab and the workspace."""
+"""VER-102: the rebuilt workbench's frame loads, and keeps a state per tab and the workspace.
+
+The frame's layout at each width is ``test_gui_frame_layout.py``'s, its robustness
+``test_gui_frame_robust.py``'s and its undo ``test_gui_frame_undo.py``'s.
+"""
 
 from __future__ import annotations
 
 import base64
 import json
-import os
 import time
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
-from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
-from urllib.parse import quote, unquote, urlsplit
+from typing import TYPE_CHECKING, Any
+from urllib.parse import unquote
 
 import pytest
 import yaml
-from gui_physics import field as physics_field
-from gui_physics import root as physics_root
-from gui_physics import select_tool, show_physics
+from gui_frame import (
+    FOCUSED,
+    OPEN_DIALOG,
+    PANES_SITE,
+    READY_WAIT_MS,
+    SERVED,
+    STUDY,
+    charged,
+    execute,
+    field,
+    frames,
+    project_root,
+    ready,
+    served_form,
+    shared,
+    shown_rows,
+    state,
+    writes,
+)
 from gui_server import (
     CLI,
     STOP_WITHIN_S,
     Served,
+    Servers,
     _start,
     _status,
-    _stop,
+    quiet,
     require_front_end,
-    served_at,
+    until,
 )
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import expect
 
 from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.settings import SETTINGS_FILENAME
@@ -35,381 +55,94 @@ from nanopnp.gui.web.states import STATES
 from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, Page, Route
+    from playwright.sync_api import Browser, BrowserContext, Page
 
-READY_WAIT_MS = 90_000
-READY = "() => document.body.dataset.ready === 'true' || document.body.dataset.ready === 'failed'"
+__all__ = ["charged"]
+
 IDLE_S = 10
 VIEWS_DRAWN = (
     "() => [...document.querySelectorAll('[data-view-id]')]"
     ".every((node) => (window.__nanopnp.state().revs[node.dataset.viewId] ?? 0) >= 1)"
 )
-SAVED_WAIT_S = 2.0
-
-PANES_PACKAGE = "nanopnp-fixture-panes"
-PANES_SOURCE = r"""
-import base64
-from pathlib import Path
-
-from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.workbench.forms import (
-    Action, Choice, FormField, FormNote, FormSection, FormTable, ServedForm, TableRow,
-)
-from nanopnp.io.variables import typed_number
-
-VALUES = {}
-WRITES = []
-SHOWN = []
 
 
-def form(context, item, tool):
-    if tool == "panes:node":
-        shown = FormField(id="panes.node", label="Node", kind="text", value=item or "none")
-        return ServedForm(sections=[FormSection(fields=[shown])]).model_dump(mode="json")
-    if tool == "panes:other":
-        label = FormField(id="panes.label", label="Label", kind="text", value="a")
-        return ServedForm(sections=[FormSection(fields=[label])]).model_dump(mode="json")
-    if tool == "panes:file":
-        chosen = FormField(
-            id="panes.file", label="Structure", kind="file", value=VALUES.get("panes.file"),
-            accepts=[".pdb"], folder=str(context.project.root),
-        )
-        made = Action(id="make", label="Make")
-        dropped = Action(id="discard", label="Discard…", confirm="The values set are lost.")
-        moved = Action(id="show", label="Show")
-        section = FormSection(fields=[chosen], actions=[made, dropped, moved])
-        return ServedForm(sections=[section]).model_dump(mode="json")
-    count = VALUES.get("panes.count")
-    fields = [
-        FormField(
-            id="panes.count", label="Count", kind="number", value=count, unit="nm",
-            hint=r"Empty: as $\lambda_D$.", resets=True,
-            changed=None if count is None else "value",
-        ),
-        FormField(
-            id="panes.salt", label="Salt", kind="number", value=VALUES.get("panes.salt"), unit="M",
-        ),
-        FormField(
-            id="panes.held", label="Held", kind="toggle", value=True, held="The model holds it.",
-        ),
-        FormField(
-            id="panes.mode", label="Mode", kind="choice", value="a",
-            choices=[
-                Choice(value="a", label="A"), Choice(value="b", label="B", held="B needs flow."),
-            ],
-        ),
-        FormField(
-            id="panes.aside", label="Aside", kind="text", value="x", aside="Not applied here.",
-        ),
-        FormField(id="panes.blocks", label="Blocks", kind="number", value=1, refusal="It blocks.",
-                  tone="blocks"),
-        FormField(id="panes.preview", label="Preview", kind="number", value=2, refusal="It warns.",
-                  tone="preview"),
-    ]
-    note = FormNote(
-        id="status", tone="warning", title="Changed", lines=["The value warns."],
-        actions=[Action(id="undo", label="Undo"), Action(id="dismiss", label="Dismiss")],
-    )
-    rows = [
-        TableRow(id="one", label="One", lines=["first"], pressed=True,
-                 actions=[Action(id="pick:one", label="Pick")]),
-        TableRow(id="two", label="Two", pressed=False,
-                 actions=[Action(id="pick:two", label="Pick")]),
-    ]
-    table = FormTable(id="rows", title="Rows", columns=["Row"], rows=rows)
-    parts = [
-        TableRow(id=name, label=name.title(), group=group, fields=[
-            FormField(id=f"panes.parts.{name}", label=f"{name.title()} size", kind="number",
-                      value=1, unit="nm"),
-        ])
-        for name, group in (("alpha", "Domains"), ("beta", "Domains"), ("gamma", "Boundaries"))
-    ]
-    grouped = FormTable(id="parts", title="Parts", columns=["Part", "Size"], rows=parts)
-    actions = [
-        Action(id="build", label="Build", primary=True),
-        Action(id="cancel", label="Cancel", held="Nothing is building."),
-    ]
-    notes = [note]
-    if VALUES.get("verdict") == "ok":
-        notes.append(FormNote(id="checks", tone="ok", verdict=True, title="Checks passed",
-                              lines=["First line.", "Second line.", "Third line."]))
-    elif VALUES.get("verdict") == "refused":
-        notes.append(FormNote(
-            id="checks", tone="error", verdict=True, title="Refused",
-            lines=["A check refused the value."], detail=["The library's own words."],
-            actions=[Action(id="see", label="Show the count", field="panes.count"),
-                     Action(id="dismiss-checks", label="Dismiss")],
-        ))
-    if count is not None:
-        notes.append(FormNote(id="counted", tone="info", title="Counted",
-                              lines=[f"The count is {count} nm.", "A second line."]))
-    section = FormSection(
-        title="Values", notes=notes, fields=fields, tables=[table, grouped], actions=actions
-    )
-    return ServedForm(sections=[section]).model_dump(mode="json")
+def _written(page: Page, act: Callable[[], object]) -> None:
+    # Once the page is quiet, `act` sends a write; wait for its answer and for every request after.
+    quiet(page)
+    with page.expect_response(lambda answer: "/api/write/" in answer.url):
+        act()
+    quiet(page)
 
 
-def states(context, item=""):
-    if not item:
-        return {f"study/{name}": states(context, f"study/{name}")
-                for name in context.project.items("study")}
-    state = VALUES.get("state", "empty")
-    return {
-        "panes:served": {"state": state, "word": f"word {state}"},
-        "panes:other": {"state": "none", "word": "nothing built"},
-    }
+def _settled(page: Page) -> None:
+    # What a key or a command set is drawn, the reads it started are answered and drawn too.
+    frames(page)
+    quiet(page)
+    frames(page)
 
 
-def set_state(context, value):
-    VALUES["state"] = value
-    context.changed("panes:form")
-
-
-def set_verdict(context, value):
-    VALUES["verdict"] = value
-    context.changed("panes:form")
-
-
-def set_value(
-    context, root, item, tool, field=None, value=None, reset=False, action=None, file=None
-):
-    # A file sent is an upload, closed once the write returns: its bytes are kept as base64.
-    sent = None if file is None else {
-        "name": file.name, "data": base64.b64encode(file.open().read()).decode("ascii")
-    }
-    WRITES.append({"root": root, "item": item, "tool": tool, "field": field, "value": value,
-                   "reset": reset, "action": action, "file": sent})
-    if action == "make":
-        return {"select": f"molecular/{context.project.items('molecular')[0]}"}
-    if action == "show":
-        return {"select": f"physics/{context.project.items('physics')[0]}",
-                "tool": "physics:conditions"}
-    if field == "panes.file":
-        VALUES[field] = value if file is None else file.name
-    elif field == "panes.salt" and value is None:
-        VALUES.pop(field, None)
-    elif field == "panes.salt":
-        VALUES[field] = float(typed_number(str(value), "electrolyte.concentration_M"))
-    elif field == "panes.count" and (reset or value is None):
-        VALUES.pop(field, None)
-    elif field == "panes.count":
-        number = typed_number(str(value))
-        if number is None or number < 0:
-            raise InvalidValueError("A count is not negative.")
-        VALUES[field] = int(number) if number.denominator == 1 else float(number)
-    context.changed("panes:form")
-
-
-def tree(context):
-    nodes = [
-        {"id": "panes/things:one", "label": "One", "icon": "run", "tool": "panes:node",
-         "mark": "warning", "word": "two deviations",
-         "actions": [{"id": "drop", "label": "Delete", "confirm": "One is lost."}],
-         "nodes": [{"id": "panes/things:inner", "label": "Inner", "tool": "panes:node"}]},
-    ]
-    if VALUES.get("added"):
-        nodes.append(
-            {"id": "panes/things:two", "label": "Two", "icon": "map", "tool": "panes:node"}
-        )
-    if VALUES.get("dropped"):
-        nodes = nodes[1:]
-    return {
-        "branches": [{"id": "things", "title": "Things", "nodes": nodes,
-                      "add": {"id": "add", "label": "Add a thing"}}],
-        "empty": None,
-    }
-
-
-def tree_act(context, root, node, action):
-    WRITES.append({"root": root, "node": node, "action": action})
-    if action == "add":
-        VALUES["added"] = True
-        context.changed("panes:tree")
-        return {"select": "panes/things:two"}
-    if action == "drop":
-        VALUES["dropped"] = True
-        context.changed("panes:tree")
-    return None
-
-
-def writes(context):
-    return WRITES
-
-
-def shown(context, root, item, tool):
-    SHOWN.append({"root": root, "item": item, "tool": tool})
-
-
-def shown_list(context):
-    return SHOWN
-
-
-def register(registrar):
-    registrar.written_for(0)
-    registrar.workbench_plugin(
-        "panes", Path(__file__).parent / "panes_front", api=0,
-        reads={
-            "form": form, "writes": writes, "states": states, "shown": shown_list, "tree": tree,
-        },
-        writes={
-            "set": set_value, "state": set_state, "shown": shown, "verdict": set_verdict,
-            "act": tree_act,
-        },
-    )
-"""
-PANES_MODULE = """export default {
-  name: "panes",
-  api: 0,
-  activate(workbench) {
-    workbench.views.register({
-      kind: "panes:pane",
-      title: (context) =>
-        context.subject.item
-          ? `Pane ${context.subject.n}, ${context.subject.item.split("/")[1]}`
-          : `Pane ${context.subject.n}`,
-      mount(element, context) {
-        element.textContent = `pane ${context.subject.n}`;
-        return { dispose: () => element.replaceChildren() };
-      },
-    });
-    workbench.commands.register({
-      id: "panes:open",
-      label: "Open a pane",
-      run: (args) =>
-        workbench.views.open(
-          "panes:pane",
-          args.item ? { n: String(args.n), item: String(args.item) } : { n: String(args.n) },
-        ),
-    });
-    workbench.trees.register({
-      suite: "analysis", read: "tree", write: "act", topics: ["panes:tree"],
-    });
-    workbench.tools.register({
-      id: "panes:node",
-      suite: "analysis",
-      title: "Node",
-      topics: ["panes:tree"],
-      served: { read: "form", write: "set" },
-      views: (item) => [{ kind: "panes:pane", subject: { n: `node ${item}`, item: String(item) } }],
-    });
-    for (const [noun, title, paths] of [
-      ["served", "Served", ["panes.count", "panes.held", "panes.mode", "panes.parts"]],
-      ["other", "Other", ["panes.label"]],
-      ["file", "File", ["panes.file"]],
-    ]) {
-      workbench.tools.register({
-        id: `panes:${noun}`,
-        suite: "study",
-        title,
-        paths,
-        topics: ["panes:form"],
-        served:
-          noun === "file"
-            ? { read: "form", write: "set", states: "states", shown: "shown" }
-            : { read: "form", write: "set", states: "states" },
-        views: (item) =>
-          noun === "file"
-            ? [
-                { kind: "panes:pane", subject: { n: `file ${item}` } },
-                { kind: "panes:pane", subject: { n: `beside ${item}` }, beside: "right" },
-                { kind: "panes:pane", subject: { n: `under ${item}` }, beside: "down" },
-              ]
-            : [{ kind: "panes:pane", subject: { n: `${noun} ${item}` } }],
-      });
-    }
-  },
-};
-"""
-
-
-@pytest.fixture(scope="module")
-def site(
-    tmp_path_factory: pytest.TempPathFactory, extension_distribution: Callable[..., Path]
-) -> Path:
-    require_front_end()
-    folder = tmp_path_factory.mktemp("site")
-    extension_distribution(folder, package=PANES_PACKAGE, version="1.0", source=PANES_SOURCE)
-    front = folder / "panes_front"
-    front.mkdir()
-    (front / "index.js").write_text(PANES_MODULE, encoding="utf-8")
-    return folder
-
-
-@contextmanager
-def _serve(site: Path, state: str, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setenv("PYTHONPATH", os.pathsep.join(paths))
-        config = tmp_path_factory.mktemp(f"config-{state}")
-        process, found = _start("--state", state, entry=CLI, config=config)
-    try:
-        yield served_at(found.group(1), config)
-    finally:
-        _stop(process)
-
-
-@pytest.fixture(scope="module")
-def charged(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        yield served
-
-
-def _ready(page: Page) -> None:
-    page.wait_for_function(READY, timeout=READY_WAIT_MS)
-    error = page.evaluate("() => window.__nanopnp.error")
-    assert page.evaluate("() => document.body.dataset.ready") == "true", error
-
-
-def _state(page: Page) -> dict[str, Any]:
-    found: dict[str, Any] = page.evaluate("() => window.__nanopnp.state()")
-    return found
-
-
-def _execute(page: Page, command: str, args: dict[str, Any] | None = None) -> None:
-    page.evaluate("([id, args]) => window.__nanopnp.execute(id, args)", [command, args or {}])
-
-
-@pytest.mark.parametrize("state", STATES)
+@pytest.mark.parametrize("name", STATES)
 def test_ver102_a_each_state_loads_the_frame_with_no_error_and_no_request_outside(
-    state: str, site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    name: str, servers: Servers, browser: Browser
 ) -> None:
     errors: list[str] = []
     requests: list[str] = []
-    with _serve(site, state, tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.on("pageerror", lambda error: errors.append(str(error)))
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        page.on("request", lambda request: requests.append(request.url))
-        page.goto(served.url)
-        _ready(page)
-        regions = page.evaluate(
-            "() => [...document.querySelectorAll('[data-region]')].map((e) => e.dataset.region)"
-        )
-        page.close()
-        assert errors == []
-        assert {"title", "suites", "views", "properties", "bottom"} <= set(regions)
-        assert [url for url in requests if not url.startswith(f"{served.origin}/")] == []
+    served = shared(servers, name)
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("request", lambda request: requests.append(request.url))
+    page.goto(served.url)
+    ready(page)
+    regions = page.evaluate(
+        "() => [...document.querySelectorAll('[data-region]')].map((e) => e.dataset.region)"
+    )
+    page.close()
+    assert errors == []
+    assert {"title", "suites", "views", "properties", "bottom"} <= set(regions)
+    assert [url for url in requests if not url.startswith(f"{served.origin}/")] == []
+
+
+def _pause(context: BrowserContext, pages: tuple[Page, ...]) -> None:
+    # Each page's clock runs on its own until paused, a second after the latest page's time; where
+    # a page has run past that time before the pause, it is asked again.
+    def paused() -> bool:
+        at = max(page.evaluate("() => Date.now()") for page in pages) / 1000 + 1
+        try:
+            context.clock.pause_at(at)
+        except PlaywrightError as error:
+            if "to the past" not in error.message:
+                raise
+            return False
+        return True
+
+    until(paused, "the pages' clocks pausing")
 
 
 def test_ver102_b_two_tabs_keep_their_selections_over_a_reload_and_idle_send_nothing(
     charged: Served, browser: Browser
 ) -> None:
     context = browser.new_context(viewport={"width": 1440, "height": 900})
+    # The page's clock runs as the wall's until the idle window, which runs it on at once.
+    context.clock.install()
     first, second = context.new_page(), context.new_page()
     for page, item in ((first, "study/charged-tube"), (second, "molecular/charged-tube")):
         page.goto(charged.url)
-        _ready(page)
+        ready(page)
         page.locator(f".np-Row[data-item='{item}']").click()
         page.wait_for_function(f"() => window.__nanopnp.state().selection === '{item}'")
     for page in (first, second):
         page.reload()
-        _ready(page)
-    selections = (_state(first)["selection"], _state(second)["selection"])
+        ready(page)
+    selections = (state(first)["selection"], state(second)["selection"])
     page = first
     page.wait_for_function(VIEWS_DRAWN, timeout=READY_WAIT_MS)
+    quiet(page)
     sent: list[str] = []
     page.on("request", lambda request: sent.append(request.url))
-    page.wait_for_timeout(IDLE_S * 1000)
+    _pause(context, (first, second))
+    context.clock.run_for(IDLE_S * 1000)
+    quiet(page)
     context.close()
     assert selections == ("study/charged-tube", "molecular/charged-tube")
     assert sent == []
@@ -420,28 +153,29 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
+    ready(page)
     for n in (1, 2, 3, 4):
-        _execute(page, "panes:open", {"n": n})
-    _execute(page, "workspace:split-right")
-    _execute(page, "panes:open", {"n": 2})
-    _execute(page, "workspace:split-down")
-    _execute(page, "panes:open", {"n": 1})
-    _execute(page, "workspace:move-to-next")
+        execute(page, "panes:open", {"n": n})
+    execute(page, "workspace:split-right")
+    execute(page, "panes:open", {"n": 2})
+    execute(page, "workspace:split-down")
+    execute(page, "panes:open", {"n": 1})
+    execute(page, "workspace:move-to-next")
     separator = page.locator("#workspace > .lm-DockPanel-handle[role='separator']:visible").first
     separator.focus()
-    separator.press("ArrowRight")
-    separator.press("ArrowRight")
-    time.sleep(SAVED_WAIT_S)
-    before = _state(page)
-    root = page.evaluate(
-        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
-    )
+
+    def moved() -> None:
+        separator.press("ArrowRight")
+        separator.press("ArrowRight")
+
+    _written(page, moved)
+    before = state(page)
+    root = project_root(page)
     page.reload()
-    _ready(page)
-    after = _state(page)
+    ready(page)
+    after = state(page)
     page.close()
-    saved = yaml.safe_load((Path(root) / PROJECT_FILENAME).read_text(encoding="utf-8"))
+    saved = yaml.safe_load((root / PROJECT_FILENAME).read_text(encoding="utf-8"))
 
     def areas(state: dict[str, Any]) -> list[tuple[tuple[str, ...], float, float, float, float]]:
         return sorted(
@@ -458,16 +192,17 @@ def test_ver102_c_splits_a_moved_tab_and_a_moved_separator_come_back_and_stand_i
 
 
 def test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "refused", tmp_path_factory) as served:
+    # The boot's refusal is read: a shared server's reset opens the project again, which drops it.
+    with servers.private("refused", PANES_SITE) as served:
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(served.url)
-        _ready(page)
+        ready(page)
         listed = page.evaluate(
             "async () => (await (await fetch('api/read/frame/problems')).json()).value"
         )
-        _execute(page, "app:show-problems")
+        execute(page, "app:show-problems")
         page.wait_for_selector("[data-problems]", timeout=5000)
         shown = page.locator("[data-problems] > li").count()
         page.close()
@@ -476,7 +211,7 @@ def test_ver102_d_the_refused_state_lists_its_refusal_among_the_problems(
 
 
 def _open_settings_section(page: Page, title: str) -> None:
-    _execute(page, "app:settings")
+    execute(page, "app:settings")
     page.get_by_role("button", name=title, exact=True).click()
 
 
@@ -486,23 +221,22 @@ def _theme(page: Page) -> str | None:
 
 
 def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_written(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "empty", tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.goto(served.url)
-        _ready(page)
-        _open_settings_section(page, "Appearance and accessibility")
-        page.locator("[data-field='theme'] button").first.click()
-        page.get_by_role("option", name="Dark", exact=True).click()
-        page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
-        chosen = _theme(page)
-        time.sleep(SAVED_WAIT_S)
-        page.reload()
-        _ready(page)
-        kept = _theme(page)
-        page.close()
-        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    served = shared(servers, "empty")
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(served.url)
+    ready(page)
+    _open_settings_section(page, "Appearance and accessibility")
+    page.locator("[data-field='theme'] button").first.click()
+    _written(page, page.get_by_role("option", name="Dark", exact=True).click)
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
+    chosen = _theme(page)
+    page.reload()
+    ready(page)
+    kept = _theme(page)
+    page.close()
+    written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert chosen == "dark"
     assert kept == "dark"
     assert written["theme"] == "dark"
@@ -512,31 +246,30 @@ ACCENT = "() => getComputedStyle(document.documentElement).getPropertyValue('--a
 
 
 def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_reload(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "empty", tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.goto(served.url)
-        _ready(page)
-        _open_settings_section(page, "Appearance and accessibility")
-        page.locator("[data-field='theme'] button").first.click()
-        page.get_by_role("option", name="Light", exact=True).click()
-        page.get_by_role("button", name="Colours", exact=True).click()
-        page.get_by_role("button", name="Duplicate this theme", exact=True).click()
-        page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
-        before = page.evaluate(ACCENT)
-        box = page.get_by_role("textbox", name="Accent", exact=True)
-        box.fill("#123456")
-        box.press("Enter")
-        page.wait_for_function(f"() => ({ACCENT})() === '#123456'")
-        time.sleep(SAVED_WAIT_S)
-        page.reload()
-        _ready(page)
-        page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
-        kept = page.evaluate(ACCENT)
-        based = _theme(page)
-        page.close()
-        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    served = shared(servers, "empty")
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(served.url)
+    ready(page)
+    _open_settings_section(page, "Appearance and accessibility")
+    page.locator("[data-field='theme'] button").first.click()
+    page.get_by_role("option", name="Light", exact=True).click()
+    page.get_by_role("button", name="Colours", exact=True).click()
+    page.get_by_role("button", name="Duplicate this theme", exact=True).click()
+    page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
+    before = page.evaluate(ACCENT)
+    box = page.get_by_role("textbox", name="Accent", exact=True)
+    box.fill("#123456")
+    _written(page, lambda: box.press("Enter"))
+    page.wait_for_function(f"() => ({ACCENT})() === '#123456'")
+    page.reload()
+    ready(page)
+    page.wait_for_function("() => document.documentElement.dataset.userTheme === 'light-copy'")
+    kept = page.evaluate(ACCENT)
+    based = _theme(page)
+    page.close()
+    written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert before != "#123456"
     assert kept == "#123456"
     assert based == "light"
@@ -555,9 +288,10 @@ def _clean(page: Page, button: str) -> int:
 
 
 def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_once(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
+    # The store is emptied, which a shared server's reset does not put back.
+    with servers.private("charged-tube", PANES_SITE) as served:
         (served.config / SETTINGS_FILENAME).write_text("confirm: false\n", encoding="utf-8")
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         writes: list[str] = []
@@ -570,7 +304,7 @@ def test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_write_
             ),
         )
         page.goto(served.url)
-        _ready(page)
+        ready(page)
         _open_settings_section(page, "Runs and storage")
         page.wait_for_function(f"() => ({STORE_LINE})() !== null")
         before = page.evaluate(STORE_LINE)
@@ -596,8 +330,8 @@ LISTED_SETTINGS = (
 def test_ver102_w_about_says_the_licence(charged: Served, browser: Browser) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:help")
+    ready(page)
+    execute(page, "app:help")
     page.get_by_role("button", name="About", exact=True).click()
     said = page.get_by_text("Open source under the BSD 3-Clause licence.", exact=True).count()
     page.close()
@@ -605,23 +339,23 @@ def test_ver102_w_about_says_the_licence(charged: Served, browser: Browser) -> N
 
 
 def test_ver102_w_modified_only_lists_the_setting_set_away_from_its_default_alone(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "empty", tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.goto(served.url)
-        _ready(page)
-        _open_settings_section(page, "Appearance and accessibility")
-        page.locator("[data-field='density'] button").first.click()
-        page.get_by_role("option", name="Compact", exact=True).click()
-        page.wait_for_function(
-            "() => document.querySelector('[data-field=density] [data-changed]') !== null"
-        )
-        every = page.evaluate(LISTED_SETTINGS)
-        page.get_by_role("button", name="Modified only", exact=True).click()
-        modified = page.evaluate(LISTED_SETTINGS)
-        keys_shown = page.get_by_role("heading", name="Keyboard shortcuts").count()
-        page.close()
+    served = shared(servers, "empty")
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(served.url)
+    ready(page)
+    _open_settings_section(page, "Appearance and accessibility")
+    page.locator("[data-field='density'] button").first.click()
+    page.get_by_role("option", name="Compact", exact=True).click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-field=density] [data-changed]') !== null"
+    )
+    every = page.evaluate(LISTED_SETTINGS)
+    page.get_by_role("button", name="Modified only", exact=True).click()
+    modified = page.evaluate(LISTED_SETTINGS)
+    keys_shown = page.get_by_role("heading", name="Keyboard shortcuts").count()
+    page.close()
     assert len(every) > 1
     assert modified == ["density"]
     assert keys_shown == 0
@@ -633,8 +367,8 @@ def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugin
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.route("**/plugins/meso/index.js", lambda route: route.abort())
     page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:suite-meso")
+    ready(page)
+    execute(page, "app:suite-meso")
     banner = page.locator("[data-no-tools]")
     banner.wait_for()
     said = banner.inner_text()
@@ -648,38 +382,34 @@ def test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugin
     assert any("meso" in text for text in listed)
 
 
-OPEN_DIALOG = "() => document.querySelectorAll('[role=dialog]').length"
-
-
 def _opens(page: Page, chord: str) -> int:
     page.locator("body").click(position={"x": 1, "y": 1})
     page.keyboard.press(chord)
-    page.wait_for_timeout(400)
+    _settled(page)
     count: int = page.evaluate(OPEN_DIALOG)
     page.keyboard.press("Escape")
-    page.wait_for_timeout(200)
+    expect(page.locator("[role=dialog]")).to_have_count(0)
     return count
 
 
 def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound_run_nothing(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "empty", tmp_path_factory) as served:
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
-        page.goto(served.url)
-        _ready(page)
-        _open_settings_section(page, "Keyboard and editing guards")
-        page.get_by_role("button", name="Change the keys of Help", exact=True).click()
-        page.keyboard.press("Control+Alt+Y")
-        page.get_by_role("button", name="Unbind Command palette", exact=True).click()
-        time.sleep(SAVED_WAIT_S)
-        page.reload()
-        _ready(page)
-        rebound = _opens(page, "Control+Alt+Y")
-        old = _opens(page, "F1")
-        unbound = _opens(page, "Control+K")
-        page.close()
-        written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    served = shared(servers, "empty")
+    page = browser.new_page(viewport={"width": 1440, "height": 900})
+    page.goto(served.url)
+    ready(page)
+    _open_settings_section(page, "Keyboard and editing guards")
+    page.get_by_role("button", name="Change the keys of Help", exact=True).click()
+    _written(page, lambda: page.keyboard.press("Control+Alt+Y"))
+    _written(page, page.get_by_role("button", name="Unbind Command palette", exact=True).click)
+    page.reload()
+    ready(page)
+    rebound = _opens(page, "Control+Alt+Y")
+    old = _opens(page, "F1")
+    unbound = _opens(page, "Control+K")
+    page.close()
+    written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
     assert written["keys"] == {"app:help": "Accel Alt Y", "app:palette": ""}
     assert rebound == 1
     assert old == 0
@@ -723,33 +453,33 @@ MARKED_SCREENS = (
 
 
 def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
     listed = {term.id for term in GLOSSARY}
     found: dict[tuple[str, str | None], list[str]] = {}
     pressed: dict[str, str | None] = {}
     opened: dict[str, str | None] = {}
-    for state in ("empty", "charged-tube"):
-        with _serve(site, state, tmp_path_factory) as served:
-            page = browser.new_page(viewport={"width": 1440, "height": 900})
-            page.goto(served.url)
-            _ready(page)
-            for shown, command in MARKED_SCREENS:
-                if shown != state:
-                    continue
-                if command is not None:
-                    page.keyboard.press("Escape")
-                    _execute(page, command)
-                    page.wait_for_timeout(300)
-                found[(state, command)] = page.evaluate(TERMS)
-            page.keyboard.press("Escape")
-            page.wait_for_timeout(300)
-            marker = page.locator("[data-term]:visible").first
-            pressed[state] = marker.get_attribute("data-term")
-            marker.click()
-            page.wait_for_selector("[data-glossary].np-At", timeout=5000)
-            opened[state] = page.locator("[data-glossary].np-At").get_attribute("data-glossary")
-            page.close()
+    for name in ("empty", "charged-tube"):
+        served = shared(servers, name)
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.goto(served.url)
+        ready(page)
+        for shown, command in MARKED_SCREENS:
+            if shown != name:
+                continue
+            if command is not None:
+                page.keyboard.press("Escape")
+                execute(page, command)
+                _settled(page)
+            found[(name, command)] = page.evaluate(TERMS)
+        page.keyboard.press("Escape")
+        _settled(page)
+        marker = page.locator("[data-term]:visible").first
+        pressed[name] = marker.get_attribute("data-term")
+        marker.click()
+        page.wait_for_selector("[data-glossary].np-At", timeout=5000)
+        opened[name] = page.locator("[data-glossary].np-At").get_attribute("data-glossary")
+        page.close()
     assert {term for terms in found.values() for term in terms} <= listed
     assert [screen for screen, terms in found.items() if not terms] == []
     assert opened == pressed
@@ -757,8 +487,6 @@ def test_ver102_h_each_glossary_marker_names_a_listed_term_and_opens_its_entry(
 
 
 STALE = "This tab shows another project; reload it."
-OPENED_WAIT_S = 10.0
-SETTLE_S = 1.0
 NOTICES = "() => [...document.querySelectorAll('.np-Notice')].map((e) => e.textContent ?? '')"
 
 
@@ -767,21 +495,24 @@ def _listed(changes: list[dict[str, Any]], item: str, change: dict[str, Any]) ->
 
 
 def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_the_second_untouched(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, tmp_path_factory: pytest.TempPathFactory, browser: Browser
 ) -> None:
     errors: list[str] = []
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
+    # The server opens another project, which a shared server's reset would only open back.
+    with servers.private("charged-tube", PANES_SITE) as served:
         context = browser.new_context(viewport={"width": 1440, "height": 900})
         api = context.request
         first, stale = context.new_page(), context.new_page()
-        # The stale tab hears no event, so it does not reload when the first tab opens the copy.
-        stale.route("**/api/events*", lambda route: None)
+        # Neither tab hears an event, so neither reloads, nor saves its workspace into the copy,
+        # when the first opens the copy.
+        for page in (first, stale):
+            page.route("**/api/events*", lambda route: None)
         stale.on("pageerror", lambda error: errors.append(str(error)))
         stale.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         stale.goto(served.url)
-        _ready(stale)
+        ready(stale)
         first.goto(served.url)
-        _ready(first)
+        ready(first)
         read = f"{served.origin}/api/read/frame"
         write = f"{served.origin}/api/write/frame"
         root = api.get(f"{read}/project").json()["value"]["root"]
@@ -792,28 +523,24 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
         )
         copy = tmp_path_factory.mktemp("copy") / "b"
         exported = api.post(f"{write}/export", data={"path": str(copy), "root": root})
-        # The first tab opens the copy. It is closed once the server holds the copy, not waited on
-        # as it reloads on the event that says so: Chromium 1243 at times ends the page with a
-        # SIGSEGV as a page reloads itself.
+        # Each tab's own saves of the first project end before the first tab opens the copy.
+        quiet(stale)
+        quiet(first)
+        # The first tab opens the copy and is closed once the server has answered, so that each
+        # write of the open has ended before the copy's file is read.
         first.evaluate(
-            "(path) => void fetch('api/write/frame/open-project', {method: 'POST', "
-            "headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path})})",
+            "async (path) => { await fetch('api/write/frame/open-project', {method: 'POST', "
+            "headers: {'Content-Type': 'application/json'}, body: JSON.stringify({path})}); }",
             str(copy),
         )
-        deadline = time.monotonic() + OPENED_WAIT_S
-        while api.get(f"{read}/project").json()["value"]["root"] != str(copy):
-            assert time.monotonic() < deadline, "the first tab's open-project did not act"
-            time.sleep(0.1)
         first.close()
-        # A write the first tab sent as it closed lands before the copy's file is read.
-        time.sleep(SETTLE_S)
         held = api.get(f"{read}/project").json()["value"]["root"]
         before = (copy / PROJECT_FILENAME).read_bytes()
-        _execute(stale, "app:show-changes")
+        execute(stale, "app:show-changes")
         stale.locator(f"[data-path='{change['path']}'] button", has_text="Reset").first.click()
         stale.wait_for_selector(f".np-Notice:has-text('{STALE}')", timeout=5000)
         shown = stale.evaluate(NOTICES)
-        listed = _state(stale)["notices"]
+        listed = state(stale)["notices"]
         kept = [notice["text"] for notice in listed]
         commands = [(notice.get("link") or {}).get("command") for notice in listed]
         link = stale.locator(".np-Notice .np-Link").first.text_content()
@@ -841,35 +568,18 @@ def test_ver102_i_a_reset_from_a_tab_that_still_shows_the_first_project_leaves_t
     assert [error for error in errors if "status of 422" not in error] == []
 
 
-SERVED = "[data-tool='panes:served']"
-STUDY = "study/charged-tube"
-WRITTEN_WAIT_S = 10.0
-
-
-def _served(page: Page, url: str) -> None:
-    page.goto(url)
-    _ready(page)
-    # Study's own tools stand before the fixture's under the study: its row is chosen by its tool.
-    _execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
-    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", timeout=10_000)
-
-
-def _field(path: str) -> str:
-    return f"{SERVED} [data-field='{path}']"
-
-
 def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser: Browser) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
-    unset = page.locator(f"{_field('panes.count')} input").input_value()
-    hint = page.locator(f"{_field('panes.count')} [data-hint]").text_content()
-    page.wait_for_selector(f"{_field('panes.count')} [data-hint] math", timeout=10_000)
-    mathml = page.locator(f"{_field('panes.count')} [data-hint] math").count()
-    held = page.locator(f"{_field('panes.held')} [data-held]").text_content()
-    held_disabled = page.locator(f"{_field('panes.held')} input").is_disabled()
-    aside = page.locator(f"{_field('panes.aside')} [data-aside]").text_content()
-    blocks = page.locator(f"{_field('panes.blocks')} .np-Refusal").get_attribute("data-tone")
-    preview = page.locator(f"{_field('panes.preview')} .np-Refusal")
+    served_form(page, charged.url)
+    unset = page.locator(f"{field('panes.count')} input").input_value()
+    hint = page.locator(f"{field('panes.count')} [data-hint]").text_content()
+    page.wait_for_selector(f"{field('panes.count')} [data-hint] math", timeout=10_000)
+    mathml = page.locator(f"{field('panes.count')} [data-hint] math").count()
+    held = page.locator(f"{field('panes.held')} [data-held]").text_content()
+    held_disabled = page.locator(f"{field('panes.held')} input").is_disabled()
+    aside = page.locator(f"{field('panes.aside')} [data-aside]").text_content()
+    blocks = page.locator(f"{field('panes.blocks')} .np-Refusal").get_attribute("data-tone")
+    preview = page.locator(f"{field('panes.preview')} .np-Refusal")
     preview_tone, preview_text = preview.get_attribute("data-tone"), preview.text_content()
     rows = page.locator(f"{SERVED} [data-table='rows'] [data-row]").count()
     pressed = page.locator(f"{SERVED} [data-table='rows'] [aria-pressed='true']")
@@ -877,7 +587,7 @@ def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser
     actions = page.locator(f"{SERVED} [data-note='status'] [data-action]").evaluate_all(
         "(each) => each.map((e) => e.dataset.action)"
     )
-    page.locator(f"{_field('panes.mode')} button").first.click()
+    page.locator(f"{field('panes.mode')} button").first.click()
     option = page.locator("[role='option'][data-key='b']")
     option_disabled = option.get_attribute("aria-disabled")
     option_text = option.text_content()
@@ -904,41 +614,30 @@ def test_ver102_j_a_served_form_draws_each_of_its_parts(charged: Served, browser
     assert "B needs flow." in option_text
 
 
-def _writes(page: Page, count: int) -> list[dict[str, Any]]:
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while True:
-        found: list[dict[str, Any]] = page.evaluate(
-            "async () => (await (await fetch('api/read/panes/writes')).json()).value"
-        )
-        if len(found) >= count or time.monotonic() > deadline:
-            return found
-        time.sleep(0.1)
-
-
 def test_ver102_j_a_served_forms_value_reset_and_action_reach_its_write_naming_the_project(
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
+    served_form(page, charged.url)
     root = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
     )
-    before = len(_writes(page, 0))
-    count = page.locator(f"{_field('panes.count')} input")
+    before = len(writes(page, 0))
+    count = page.locator(f"{field('panes.count')} input")
     count.fill("3")
     count.press("Enter")
-    reset = page.locator(f"{_field('panes.count')} button", has_text="Reset")
+    reset = page.locator(f"{field('panes.count')} button", has_text="Reset")
     reset.wait_for(timeout=10_000)
     reset.click()
-    _writes(page, before + 2)
+    writes(page, before + 2)
     page.locator(f"{SERVED} [data-note='status'] [data-action='undo']").click()
-    _writes(page, before + 3)
+    writes(page, before + 3)
     count.fill("-5")
     count.press("Enter")
-    refusal = page.locator(f"{_field('panes.count')} .np-Refusal")
+    refusal = page.locator(f"{field('panes.count')} .np-Refusal")
     refusal.wait_for(timeout=10_000)
     refused = refusal.text_content()
-    written = _writes(page, before + 4)[before:]
+    written = writes(page, before + 4)[before:]
     page.close()
     sent = [{k: v for k, v in each.items() if v not in (None, False)} for each in written]
     common = {"root": root, "item": STUDY, "tool": "panes:served"}
@@ -976,7 +675,7 @@ def test_ver102_s_a_forms_table_draws_one_header_over_each_groups_rows(
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
+    served_form(page, charged.url)
     groups = _groups(page)
     page.close()
     assert groups == [
@@ -989,7 +688,7 @@ def test_ver102_s_a_groups_header_pressed_folds_its_rows_and_shows_them_again(
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
+    served_form(page, charged.url)
     _fold(page, "Domains", "false")
     folded = _groups(page)
     _fold(page, "Domains", "true")
@@ -1004,9 +703,9 @@ def test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it(
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
+    served_form(page, charged.url)
     _fold(page, "Boundaries", "false")
-    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.parts.gamma"})
+    execute(page, "app:show-field", {"item": STUDY, "path": "panes.parts.gamma"})
     page.wait_for_function(f"() => ({FOCUSED})() === 'panes.parts.gamma'", timeout=10_000)
     groups = _groups(page)
     page.close()
@@ -1018,7 +717,6 @@ def test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it(
     }
 
 
-FOCUSED = "() => document.activeElement?.closest('[data-field]')?.dataset.field ?? null"
 SELECTED_ROWS = (
     "() => [...document.querySelectorAll('[role=row][aria-selected=true] [data-tool-row]')]"
     ".map((e) => e.dataset.toolRow)"
@@ -1030,10 +728,10 @@ def test_ver102_k_show_field_selects_the_row_of_the_tool_that_holds_the_path_and
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.label"})
+    ready(page)
+    execute(page, "app:show-field", {"item": STUDY, "path": "panes.label"})
     page.wait_for_function(f"() => ({FOCUSED})() === 'panes.label'", timeout=10_000)
-    suite = _state(page)["suite"]
+    suite = state(page)["suite"]
     selected = page.evaluate(SELECTED_ROWS)
     shown = page.locator("[data-region='properties'] [data-tool]").evaluate_all(
         "(each) => each.map((e) => e.dataset.tool)"
@@ -1056,20 +754,20 @@ def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
+    ready(page)
     # The study's tools stand under its row once Study's suite shows.
-    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
+    execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
     page.wait_for_selector(SERVED_ROW, timeout=10_000)
     shown = {}
-    for state in ("empty", "building", "built", "blocked"):
+    for held in ("empty", "building", "built", "blocked"):
         page.evaluate(
             "async (state) => await fetch('api/write/panes/state', {method: 'POST', headers: "
             "{'content-type': 'application/json'}, body: JSON.stringify({value: state})})",
-            state,
+            held,
         )
-        page.wait_for_selector(f"{SERVED_ROW}[data-state='{state}']", timeout=10_000)
+        page.wait_for_selector(f"{SERVED_ROW}[data-state='{held}']", timeout=10_000)
         row = page.locator(SERVED_ROW)
-        shown[state] = (
+        shown[held] = (
             row.locator(".np-ToolState").text_content(),
             row.get_attribute("title"),
             row.locator(".sr-only").all_text_contents(),
@@ -1077,12 +775,12 @@ def test_ver102_l_a_tool_row_shows_its_states_glyph_and_word_and_a_bar_while_it_
         )
     other = page.locator(f"[data-tool-row='{STUDY}#panes:other'] .np-ToolState").text_content()
     page.close()
-    for state in ("empty", "building", "built", "blocked"):
-        glyph, title, said, bars = shown[state]
-        assert glyph == GLYPHS[state], state
-        assert title == f"Served: word {state}", state
-        assert f", word {state}" in said, state
-        assert bars == (1 if state == "building" else 0), state
+    for held in ("empty", "building", "built", "blocked"):
+        glyph, title, said, bars = shown[held]
+        assert glyph == GLYPHS[held], held
+        assert title == f"Served: word {held}", held
+        assert f", word {held}" in said, held
+        assert bars == (1 if held == "building" else 0), held
     assert other == GLYPHS["none"]
 
 
@@ -1090,7 +788,7 @@ def test_ver102_l_a_held_action_is_disabled_with_its_reason_and_a_primary_one_is
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
+    served_form(page, charged.url)
     build = page.locator(f"{SERVED} [data-action='build']")
     cancel = page.locator(f"{SERVED} [data-action='cancel']")
     primary = build.get_attribute("data-primary")
@@ -1120,8 +818,8 @@ FILE_FIELD = f"{FILE_TOOL} [data-field='panes.file']"
 
 def _file_tool(page: Page, url: str) -> str:
     page.goto(url)
-    _ready(page)
-    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.file"})
+    ready(page)
+    execute(page, "app:show-field", {"item": STUDY, "path": "panes.file"})
     page.wait_for_selector(FILE_FIELD, timeout=10_000)
     root: str = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
@@ -1136,7 +834,7 @@ def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_pat
     root = Path(_file_tool(page, charged.url)).resolve()
     (root / "a.pdb").write_text("ATOM\n", encoding="utf-8")
     (root / "b.txt").write_text("text\n", encoding="utf-8")
-    before = len(_writes(page, 0))
+    before = len(writes(page, 0))
     page.locator(f"{FILE_FIELD} [data-browse]").click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_role("button", name="a.pdb").wait_for(timeout=10_000)
@@ -1147,7 +845,7 @@ def test_ver102_m_a_file_field_lists_its_suffixes_files_alone_and_writes_the_pat
         f"() => document.querySelector(\"{FILE_FIELD} [data-file-name]\")?.textContent === 'a.pdb'",
         timeout=10_000,
     )
-    written = _writes(page, before + 1)[before:]
+    written = writes(page, before + 1)[before:]
     page.close()
     assert any("a.pdb" in each for each in listed)
     assert not any("b.txt" in each for each in listed)
@@ -1160,12 +858,12 @@ def test_ver102_m_a_file_from_this_computer_reaches_the_write_with_its_bytes(
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
-    before = len(_writes(page, 0))
+    before = len(writes(page, 0))
     data = b"ATOM      1  N   GLU A  57\n\x00\xff"
     page.locator(f"{FILE_FIELD} [data-file-input]").set_input_files(
         files=[{"name": "c.pdb", "mimeType": "chemical/x-pdb", "buffer": data}]
     )
-    written = _writes(page, before + 1)[before:]
+    written = writes(page, before + 1)[before:]
     page.close()
     assert written[-1]["field"] == "panes.file"
     assert written[-1]["file"]["name"] == "c.pdb"
@@ -1179,9 +877,18 @@ def test_ver102_m_a_writes_select_selects_its_item(charged: Served, browser: Bro
     page.wait_for_function(
         "() => window.__nanopnp.state().selection?.startsWith('molecular/')", timeout=10_000
     )
-    selection = _state(page)["selection"]
+    selection = state(page)["selection"]
     page.close()
     assert selection == "molecular/charged-tube"
+
+
+# Whether the areas' boxes stand the same over two animation frames.
+BOXES_STAND = (
+    "async () => { const boxes = () => JSON.stringify(window.__nanopnp.state().boxes);"
+    " const first = boxes();"
+    " await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));"
+    " return boxes() === first; }"
+)
 
 
 def _three_areas(served: Served, browser: Browser, width: int = 1440) -> list[dict[str, Any]]:
@@ -1192,8 +899,8 @@ def _three_areas(served: Served, browser: Browser, width: int = 1440) -> list[di
         "decodeURIComponent(v).includes('under')))",
         timeout=10_000,
     )
-    page.wait_for_timeout(300)
-    boxes: list[dict[str, Any]] = _state(page)["boxes"]
+    until(lambda: page.evaluate(BOXES_STAND), "the areas standing still")
+    boxes: list[dict[str, Any]] = state(page)["boxes"]
     page.close()
     return [{**box, "views": [unquote(view) for view in box["views"]]} for box in boxes]
 
@@ -1205,26 +912,23 @@ def _box(boxes: list[dict[str, Any]], name: str) -> dict[str, Any]:
 
 
 def test_ver102_m_a_view_named_beside_opens_in_a_second_area(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    charged: Served, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        boxes = _three_areas(served, browser)
+    boxes = _three_areas(charged, browser)
     assert _box(boxes, "beside") != _box(boxes, "file")
 
 
 def test_ver102_n_a_tools_three_views_beside_open_in_an_area_each(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    charged: Served, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        boxes = _three_areas(served, browser)
+    boxes = _three_areas(charged, browser)
     assert len(boxes) == 3
 
 
 def test_ver102_n_the_view_beside_right_stands_over_the_full_height(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    charged: Served, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        boxes = _three_areas(served, browser)
+    boxes = _three_areas(charged, browser)
     first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
     assert right["left"] > first["left"]
     assert right["top"] == pytest.approx(first["top"], abs=2)
@@ -1232,25 +936,13 @@ def test_ver102_n_the_view_beside_right_stands_over_the_full_height(
 
 
 def test_ver102_n_the_view_beside_down_stands_under_the_first(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    charged: Served, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        boxes = _three_areas(served, browser)
+    boxes = _three_areas(charged, browser)
     first, right, under = (_box(boxes, name) for name in ("file", "beside", "under"))
     assert under["left"] == pytest.approx(first["left"], abs=2)
     assert under["top"] > first["top"]
     assert under["left"] + under["width"] <= right["left"] + 2
-
-
-def _shown(page: Page, count: int) -> list[dict[str, Any]]:
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while True:
-        found: list[dict[str, Any]] = page.evaluate(
-            "async () => (await (await fetch('api/read/panes/shown')).json()).value"
-        )
-        if len(found) >= count or time.monotonic() > deadline:
-            return found
-        time.sleep(0.1)
 
 
 def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
@@ -1258,18 +950,18 @@ def test_ver102_n_a_tools_shown_write_hears_its_row_selected(
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
+    ready(page)
     # The study's tools stand under its row once Study's suite shows, whatever suite the page
     # opened on.
-    _execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
+    execute(page, "app:show-field", {"item": STUDY, "path": "panes.count"})
     page.wait_for_selector(SERVED_ROW, timeout=10_000)
-    before = len(_shown(page, 0))
+    before = len(shown_rows(page, 0))
     page.locator(f"[data-tool-row='{STUDY}#panes:file']").click()
     page.wait_for_selector(FILE_FIELD, timeout=10_000)
     root: str = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
     )
-    found = _shown(page, before + 1)[before:]
+    found = shown_rows(page, before + 1)[before:]
     page.close()
     assert {"root": root, "item": STUDY, "tool": "panes:file"} in found
 
@@ -1287,10 +979,10 @@ def test_ver102_n_an_action_that_names_confirm_writes_nothing_where_cancelled(
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
-    before = len(_writes(page, 0))
+    before = len(writes(page, 0))
     _discard(page, "Cancel")
-    page.wait_for_timeout(500)
-    written = _writes(page, 0)[before:]
+    quiet(page)
+    written = writes(page, 0)[before:]
     page.close()
     assert all(each["action"] != "discard" for each in written)
 
@@ -1300,9 +992,9 @@ def test_ver102_n_an_action_that_names_confirm_writes_once_confirmed(
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     _file_tool(page, charged.url)
-    before = len(_writes(page, 0))
+    before = len(writes(page, 0))
     _discard(page, "Discard")
-    written = _writes(page, before + 1)[before:]
+    written = writes(page, before + 1)[before:]
     page.close()
     assert [each["action"] for each in written] == ["discard"]
 
@@ -1314,10 +1006,10 @@ def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_
     charged: Served, browser: Browser
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, charged.url)
-    page.wait_for_timeout(500)
+    served_form(page, charged.url)
+    _settled(page)
     first = page.locator(SAID).text_content()
-    count = page.locator(f"{_field('panes.count')} input")
+    count = page.locator(f"{field('panes.count')} input")
     # Each value is typed once the form read after the one before stands, which redraws the box.
     for value in ("7", "8"):
         count.fill(value)
@@ -1341,10 +1033,9 @@ def test_ver102_o_a_note_a_write_adds_is_said_by_the_panes_status_and_the_first_
 
 
 def test_ver102_o_in_a_narrow_view_area_a_tools_views_beside_open_as_tabs_of_one_area(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    charged: Served, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        boxes = _three_areas(served, browser, width=600)
+    boxes = _three_areas(charged, browser, width=600)
     assert len(boxes) == 1
     assert _box(boxes, "file") == _box(boxes, "beside") == _box(boxes, "under")
 
@@ -1358,7 +1049,7 @@ def test_ver102_p_a_writes_tool_shows_its_suite_and_selects_its_row(
     page.wait_for_function(
         "() => window.__nanopnp.state().tool === 'physics:conditions'", timeout=10_000
     )
-    found = _state(page)
+    found = state(page)
     row = page.locator("[data-tool-row='physics/charged-tube#physics:conditions']")
     row.wait_for(timeout=10_000)
     selected = row.locator("xpath=ancestor::*[@role='row'][1]").get_attribute("aria-selected")
@@ -1383,7 +1074,7 @@ def _asked(page: Page, answer: str) -> bool:
 def test_ver102_p_ask_resolves_true_once_confirmed(charged: Served, browser: Browser) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
+    ready(page)
     said = _asked(page, "Stop run")
     page.close()
     assert said is True
@@ -1392,7 +1083,7 @@ def test_ver102_p_ask_resolves_true_once_confirmed(charged: Served, browser: Bro
 def test_ver102_p_ask_resolves_false_where_cancelled(charged: Served, browser: Browser) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     page.goto(charged.url)
-    _ready(page)
+    ready(page)
     said = _asked(page, "Cancel")
     page.close()
     assert said is False
@@ -1403,11 +1094,11 @@ NEW_STUDY = "[role='dialog']"
 
 def _new_study_dialog(page: Page, url: str, by: str) -> None:
     page.goto(url)
-    _ready(page)
+    ready(page)
     if by == "plus":
         page.get_by_role("button", name="New study", exact=True).click()
     else:
-        _execute(page, "app:new-study")
+        execute(page, "app:new-study")
     page.locator(NEW_STUDY).get_by_role("heading", name="New study").wait_for(timeout=10_000)
 
 
@@ -1417,7 +1108,7 @@ def test_ver102_p_the_plus_and_the_command_open_new_study(
 ) -> None:
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     _new_study_dialog(page, charged.url, by)
-    dialog = _state(page)["dialog"]
+    dialog = state(page)["dialog"]
     page.close()
     assert dialog == "new-study"
 
@@ -1463,9 +1154,10 @@ def test_ver102_p_create_study_is_held_until_a_name_is_typed(
 
 
 def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selects_it(
-    site: Path, tmp_path_factory: pytest.TempPathFactory, browser: Browser
+    servers: Servers, browser: Browser
 ) -> None:
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
+    # A study is made, which a shared server's reset would leave among the project's items.
+    with servers.private("charged-tube", PANES_SITE) as served:
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         _new_study_dialog(page, served.url, "plus")
         page.locator(NEW_STUDY).get_by_role("textbox", name="Name").fill("second")
@@ -1485,1073 +1177,13 @@ def test_ver102_p_create_study_makes_its_file_over_the_models_and_the_tree_selec
     }
 
 
-@pytest.fixture(scope="module")
-def tight(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    # The frame's folds and the fixture's verdict are written to this server alone.
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        yield served
-
-
-WIDE = {"width": 1280, "height": 800}
-SUITE_BUTTONS = (
-    "() => [...document.querySelectorAll('[data-region=suites] [data-suite]')].map((e) => "
-    "({suite: e.dataset.suite, name: e.getAttribute('aria-label'), "
-    "keys: e.getAttribute('aria-keyshortcuts')}))"
-)
-VIEWS_WIDTH = "() => document.querySelector('[data-region=views]').getBoundingClientRect().width"
-REGION_WIDTH = (
-    "(name) => document.querySelector(`[data-region=${name}]`)?.getBoundingClientRect().width ?? 0"
-)
-FOOTER = "[data-region='properties'] .np-Footer"
-
-
-def _at_defaults(page: Page, url: str, state: Literal["attached", "visible"] = "visible") -> None:
-    # In the drawer's widths the properties are drawn hidden until the drawer opens.
-    page.goto(url)
-    _ready(page)
-    _execute(page, "workspace:reset-layout", {"asked": True})
-    _execute(page, "app:show-tool", {"item": STUDY, "tool": "panes:served"})
-    page.wait_for_selector(f"{SERVED} [data-field='panes.count']", state=state, timeout=10_000)
-
-
-def _frame_set(page: Page, test: str) -> None:
-    page.wait_for_function(
-        f"() => {{ const f = window.__nanopnp.state().workspace.frame; return {test}; }}"
-    )
-
-
-def test_ver102_q_at_1280_the_suite_bar_is_52_px_and_the_views_keep_760_px(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    bar = page.evaluate(REGION_WIDTH, "suites")
-    rail, properties = (page.evaluate(REGION_WIDTH, name) for name in ("rail", "properties"))
-    views = page.evaluate(VIEWS_WIDTH)
-    buttons = page.evaluate(SUITE_BUTTONS)
-    drawers = page.locator("[data-drawer]").count()
-    page.close()
-    assert bar == 52
-    assert (rail, properties) == (188, 230)
-    assert views >= 760
-    assert drawers == 0
-    assert [each["keys"] for each in buttons] == [f"Control+Alt+{n}" for n in range(1, 7)]
-
-
-def test_ver102_q_focus_gives_the_views_1200_px_and_a_second_press_undoes_it(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    before = page.evaluate(VIEWS_WIDTH)
-    page.keyboard.press("Control+Shift+F")
-    _frame_set(page, "f.focus")
-    focused = page.evaluate(VIEWS_WIDTH)
-    hidden = [page.locator(f"[data-region={name}]").is_hidden() for name in ("rail", "properties")]
-    bottom = page.locator("[data-region=bottom]").get_attribute("data-folded")
-    page.keyboard.press("Control+Shift+F")
-    _frame_set(page, "!f.focus")
-    after = page.evaluate(VIEWS_WIDTH)
-    page.close()
-    assert focused >= 1200
-    assert hidden == [True, True]
-    assert bottom == "true"
-    assert after == before
-
-
-def test_ver102_q_the_tree_folded_leaves_no_strip_and_four_suites_name_its_counts(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    items: dict[str, list[Any]] = page.evaluate(
-        "async () => (await (await fetch('api/read/frame/project')).json()).value.items"
-    )
-    unfolded = page.evaluate(SUITE_BUTTONS)
-    views = page.evaluate(VIEWS_WIDTH)
-    _execute(page, "app:toggle-rail")
-    _frame_set(page, "f.rail_folded")
-    folded = page.evaluate(SUITE_BUTTONS)
-    rail = page.evaluate(REGION_WIDTH, "rail")
-    widened = page.evaluate(VIEWS_WIDTH)
-    _execute(page, "app:toggle-rail")
-    _frame_set(page, "!f.rail_folded")
-    page.close()
-    titles = ["Molecular", "Meso", "Continuum", "Physics", "Study", "Analysis"]
-
-    def counted(kind: str, one: str, more: str) -> str:
-        n = len(items.get(kind, []))
-        changed = ", changed" if any(each["changed"] for each in items.get(kind, [])) else ""
-        blocked = ", blocked" if any(each["refused"] for each in items.get(kind, [])) else ""
-        return f", {n} {one if n == 1 else more}{changed}{blocked}"
-
-    assert [each["name"] for each in unfolded] == titles
-    assert rail == 0
-    assert widened == views + 188 + 4
-    assert [each["name"] for each in folded] == [
-        f"Molecular{counted('molecular', 'model', 'models')}",
-        "Meso",
-        f"Continuum{counted('continuum', 'model', 'models')}",
-        f"Physics{counted('physics', 'model', 'models')}",
-        f"Study{counted('study', 'study', 'studies')}",
-        "Analysis",
-    ]
-
-
-def test_ver102_q_the_properties_fold_and_unfold_and_hold_one_head(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    # The form's own sections and tables keep their titles; the pane's heads are its h2 and the
-    # item's and tool's heads it held before.
-    head = page.locator("[data-region='properties'] h2").all_inner_texts()
-    others = page.locator("[data-region='properties'] :is(h1, .np-ItemHead, .np-ToolHead)").count()
-    _execute(page, "app:toggle-properties")
-    _frame_set(page, "f.properties_folded")
-    folded = page.locator("[data-region='properties']").is_hidden()
-    _execute(page, "app:toggle-properties")
-    _frame_set(page, "!f.properties_folded")
-    unfolded = page.locator("[data-region='properties']").is_visible()
-    page.close()
-    assert len(head) == 1
-    assert others == 0
-    assert "charged-tube" in head[0]
-    assert "Served" in head[0]
-    assert folded
-    assert unfolded
-
-
-def _verdict(page: Page, value: str, tone: str) -> None:
-    # The module's server keeps the last test's verdict, so its note may already be drawn: wait for
-    # this verdict's tone rather than for any checks note.
-    page.evaluate(
-        "async (value) => await fetch('api/write/panes/verdict', {method: 'POST', headers: "
-        "{'content-type': 'application/json'}, body: JSON.stringify({value})})",
-        value,
-    )
-    page.wait_for_selector(f"{FOOTER} [data-note='checks'][data-tone='{tone}']", timeout=10_000)
-
-
-IN_PANE = (
-    "(selector) => { const pane = document.querySelector('[data-region=properties]')"
-    ".getBoundingClientRect();"
-    " const box = document.querySelector(selector).getBoundingClientRect();"
-    " return box.top >= pane.top && box.bottom <= pane.bottom + 0.5; }"
-)
-
-
-def test_ver102_q_the_primary_action_and_a_passed_verdict_stand_in_the_footer_in_view(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    _verdict(page, "ok", "ok")
-    in_form = page.locator(
-        f"{SERVED}.np-Tool [data-action='build'], {SERVED}.np-Tool [data-note='checks']"
-    )
-    moved = in_form.count()
-    primary = page.locator(f"{FOOTER} [data-action='build']").get_attribute("data-primary")
-    tone = page.locator(f"{FOOTER} [data-note='checks']").get_attribute("data-tone")
-    shown = page.locator(f"{FOOTER} [data-note='checks'] > .np-FormNoteBody > .np-FormNoteLine")
-    lines = shown.all_inner_texts()
-    folded = page.locator(f"{FOOTER} [data-note='checks'] details").text_content() or ""
-    last = page.evaluate(
-        "() => { const pane = document.querySelector('[data-region=properties]');"
-        " return pane.lastElementChild.classList.contains('np-Footer'); }"
-    )
-    overflows = page.evaluate(
-        "() => { const p = document.querySelector('[data-region=properties]');"
-        " return p.scrollHeight > p.clientHeight; }"
-    )
-    at_top = page.evaluate(IN_PANE, f"{FOOTER} [data-action='build']")
-    page.evaluate(
-        "() => { const p = document.querySelector('[data-region=properties]');"
-        " p.scrollTop = p.scrollHeight; }"
-    )
-    at_end = page.evaluate(IN_PANE, f"{FOOTER} [data-action='build']")
-    page.close()
-    assert moved == 0
-    assert primary == "true"
-    assert tone == "ok"
-    assert lines == ["First line.", "Second line."]
-    assert "Third line." in folded
-    assert last
-    assert overflows
-    assert at_top
-    assert at_end
-
-
-def test_ver102_q_a_refused_verdict_in_the_footer_keeps_its_actions(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    _verdict(page, "refused", "error")
-    note = page.locator(f"{FOOTER} [data-note='checks']")
-    tone = note.get_attribute("data-tone")
-    actions = note.locator("[data-action]").evaluate_all(
-        "(each) => each.map((e) => e.dataset.action)"
-    )
-    note.locator("[data-action='see']").click()
-    page.wait_for_function(FOCUSED.replace("?? null", "=== 'panes.count'"), timeout=10_000)
-    page.close()
-    assert tone == "error"
-    assert actions == ["see", "dismiss-checks"]
-
-
-DRAWER = "[role=dialog][aria-label='Project and properties']"
-IN_DRAWER = f"() => document.activeElement?.closest(`{DRAWER}`) !== null"
-BOX = (
-    "(selector) => { const b = document.querySelector(selector).getBoundingClientRect();"
-    " return {left: b.left, right: b.right, top: b.top, bottom: b.bottom, width: b.width}; }"
-)
-
-
-def test_ver102_q_at_900_the_drawer_holds_the_tree_and_properties_over_the_views(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 900, "height": 800})
-    _at_defaults(page, tight.url, "attached")
-    views = page.evaluate(BOX, "[data-region=views]")
-    shut = [page.locator(f"[data-region={name}]").is_visible() for name in ("rail", "properties")]
-    page.locator("[data-drawer]").click()
-    page.wait_for_selector(DRAWER, timeout=10_000)
-    # Measured once the drawer has slid in: a box read under its moving transform is off by a
-    # float's last bits.
-    page.wait_for_selector(".np-Drawer:not([data-entering])", timeout=10_000)
-    held = [
-        page.locator(f"{DRAWER} [data-region={name}]").count() for name in ("rail", "properties")
-    ]
-    drawer = page.evaluate(BOX, DRAWER)
-    tree, form = (
-        page.evaluate(BOX, f"{DRAWER} [data-region={name}]") for name in ("rail", "properties")
-    )
-    kept = []
-    for _ in range(12):
-        page.keyboard.press("Tab")
-        kept.append(page.evaluate(IN_DRAWER))
-    # The tree would keep Escape to clear its selection; from its selected row Escape still
-    # closes the drawer.
-    page.locator(f"{DRAWER} [role=row][aria-selected=true]").first.focus()
-    page.keyboard.press("Escape")
-    page.wait_for_selector(DRAWER, state="detached", timeout=10_000)
-    back = page.evaluate("() => document.activeElement?.hasAttribute('data-drawer') ?? false")
-    page.close()
-    assert views["width"] == 900 - 52
-    assert shut == [False, False]
-    assert held == [1, 1]
-    assert drawer["left"] < views["right"]
-    assert drawer["right"] > views["left"]
-    # Compared in Chromium's layout unit, 1/64 px: a box's float edges differ below it.
-    assert round(tree["right"] * 64) <= round(form["left"] * 64)
-    assert (tree["width"], form["width"]) == (188, 230)
-    assert all(kept)
-    assert back
-
-
-def test_ver102_q_at_700_the_frame_stacks_with_no_drawer(tight: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 700, "height": 800})
-    _at_defaults(page, tight.url)
-    boxes = {
-        name: page.evaluate(BOX, f"[data-region={name}]")
-        for name in ("suites", "rail", "properties", "views")
-    }
-    drawers = page.locator("[data-drawer]").count()
-    wide = page.evaluate("() => document.documentElement.scrollWidth")
-    page.close()
-    assert boxes["suites"]["width"] == 700
-    assert boxes["rail"]["top"] >= boxes["suites"]["bottom"]
-    assert boxes["properties"]["top"] >= boxes["rail"]["bottom"]
-    assert boxes["views"]["top"] >= boxes["properties"]["bottom"]
-    assert boxes["views"]["width"] == 700
-    assert drawers == 0
-    assert wide <= 700
-
-
-GROUPS_ARE = "(n) => window.__nanopnp.state().groups.length === n"
-TABS = (
-    "() => [...document.querySelectorAll('#workspace .lm-TabBar-tab')].map((t) => "
-    "[t.querySelector('.lm-TabBar-tabLabel').textContent, t.title])"
-)
-
-
-def _pane(n: str, item: str | None = None) -> str:
-    subject = {"n": n, **({"item": item} if item else {})}
-    pairs = "&".join(f"{key}={quote(value, safe='')}" for key, value in sorted(subject.items()))
-    return f"panes:pane?{pairs}"
-
-
-def _group_of_state(state: dict[str, Any], view: str) -> dict[str, Any]:
-    found: dict[str, Any] = next(g for g in state["groups"] if view in g["views"])
-    return found
-
-
-def _group_of(page: Page, view: str) -> dict[str, Any]:
-    return _group_of_state(_state(page), view)
-
-
-def _area_menu(page: Page, view_title: str, entry: str) -> None:
-    bar = page.locator(
-        ".lm-DockPanel-tabBar", has=page.locator(f".lm-TabBar-tab[title='{view_title}']")
-    )
-    bar.locator(".np-TabMenu").click()
-    page.locator(f"[data-area-menu] [role=menuitem]:has-text('{entry}')").click()
-    page.wait_for_selector("[data-area-menu]", state="detached", timeout=10_000)
-
-
-def _areas(page: Page) -> list[tuple[tuple[str, ...], float, float, float, float]]:
-    return sorted(
-        (tuple(b["views"]), b["left"], b["top"], b["width"], b["height"])
-        for b in _state(page)["boxes"]
-    )
-
-
-def _new_model(page: Page, kind: str, name: str) -> None:
-    made = page.evaluate(
-        "async ([kind, name]) => { const project = await (await fetch('api/read/frame/project'))"
-        ".json(); return (await fetch('api/write/frame/new-model', {method: 'POST', headers: "
-        "{'content-type': 'application/json'}, body: JSON.stringify({kind, name, root: "
-        "project.value.root})})).ok; }",
-        [kind, name],
-    )
-    assert made, f"the {kind} model {name} was not made"
-
-
-def test_ver102_q_close_view_closes_the_active_view_and_its_area_shows_the_next(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    for n in ("1", "2", "3"):
-        _execute(page, "panes:open", {"n": n})
-    page.wait_for_function(f"() => window.__nanopnp.state().activeView === '{_pane('3')}'")
-    page.keyboard.press("Control+Alt+W")
-    page.wait_for_function(
-        f"() => !window.__nanopnp.state().groups.some((g) => g.views.includes('{_pane('3')}'))"
-    )
-    after = _state(page)
-    page.close()
-    assert len(after["groups"]) == 1
-    assert after["activeView"] == after["groups"][0]["active"]
-    assert after["activeView"] in (_pane("1"), _pane("2"))
-
-
-def test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    for n in ("1", "2"):
-        _execute(page, "panes:open", {"n": n})
-    _execute(page, "workspace:split-right")
-    page.wait_for_function(GROUPS_ARE, arg=2)
-    start = _state(page)
-    page.keyboard.press("Control+Alt+G")
-    page.wait_for_function(
-        "(view) => window.__nanopnp.state().activeView !== view", arg=start["activeView"]
-    )
-    moved = _state(page)["activeView"]
-    page.keyboard.press("Control+Alt+G")
-    page.wait_for_function("(view) => window.__nanopnp.state().activeView !== view", arg=moved)
-    back = _state(page)["activeView"]
-    page.close()
-    other = next(g for g in start["groups"] if start["activeView"] not in g["views"])
-    assert moved == other["active"]
-    assert back == start["activeView"]
-
-
-def test_ver102_q_a_tab_bars_menu_splits_maximises_restores_and_closes_the_others(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    for n in ("1", "2"):
-        _execute(page, "panes:open", {"n": n})
-    _area_menu(page, "Pane 2", "Split to the right")
-    page.wait_for_function(GROUPS_ARE, arg=2)
-    split = _state(page)
-    before = _areas(page)
-    _area_menu(page, "Pane 2", "Maximise the area")
-    page.wait_for_function(GROUPS_ARE, arg=1)
-    maximised = _state(page)
-    views = page.evaluate(VIEWS_WIDTH)
-    _area_menu(page, "Pane 2", "Restore the areas")
-    page.wait_for_function(GROUPS_ARE, arg=2)
-    restored = _areas(page)
-    _area_menu(page, "Pane 1", "Close the other views")
-    page.wait_for_function(
-        f"() => window.__nanopnp.state().groups.find((g) => g.views.includes('{_pane('1')}'))"
-        ".views.length === 1"
-    )
-    closed = _group_of(page, _pane("1"))
-    page.close()
-    assert _group_of_state(split, _pane("2"))["views"] == [_pane("2")]
-    assert maximised["groups"] == [{"views": [_pane("2")], "active": _pane("2")}]
-    assert maximised["boxes"][0]["width"] >= views - 2 * 8
-    # The arrangement saved meanwhile is the whole one.
-    assert "split" in maximised["shownDock"]
-    assert restored == before
-    assert closed == {"views": [_pane("1")], "active": _pane("1")}
-
-
-def test_ver102_q_a_tab_names_no_item_while_one_items_views_are_open_and_each_its_own_after(
-    tight: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport=WIDE)
-    _at_defaults(page, tight.url)
-    _new_model(page, "physics", "second")
-    for n in ("a", "b"):
-        _execute(page, "panes:open", {"n": n, "item": STUDY})
-    page.wait_for_function(
-        "() => document.querySelector(\".lm-TabBar-tab[title='Pane b, charged-tube']\")"
-    )
-    one = dict(page.evaluate(TABS))
-    _execute(page, "panes:open", {"n": "c", "item": "physics/second"})
-    page.wait_for_function(
-        "() => document.querySelector(\".lm-TabBar-tab[title='Pane c, second']\")"
-    )
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('.lm-TabBar-tabLabel')]"
-        ".some((e) => e.textContent === 'Pane a, charged-tube')"
-    )
-    two = dict(page.evaluate(TABS))
-    page.close()
-    # Study's own view of the study stands beside the panes: every view shown is of one item.
-    assert one == {
-        "Case": "Case, charged-tube",
-        "Pane served study/charged-tube": "Pane served study/charged-tube",
-        "Pane a": "Pane a, charged-tube",
-        "Pane b": "Pane b, charged-tube",
-    }
-    assert two == {
-        "Case, charged-tube": "Case, charged-tube",
-        "Pane served study/charged-tube": "Pane served study/charged-tube",
-        "Pane a, charged-tube": "Pane a, charged-tube",
-        "Pane b, charged-tube": "Pane b, charged-tube",
-        "Pane c, second": "Pane c, second",
-    }
-
-
-@pytest.fixture(scope="module")
-def robust(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    # The fixture's values and the project's models are written to this server alone; no two of its
-    # tests write one model.
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        yield served
-
-
-LOST = "The connection to the workbench's server is lost."
-NOTICE_SAYS = (
-    "(text) => [...document.querySelectorAll('.np-Notice')]"
-    ".some((e) => e.textContent.includes(text))"
-)
-COUNT = f"{_field('panes.count')} input"
-WAIT_MS = 10_000
-
-
-def _api(url: str) -> str:
-    path = urlsplit(url).path
-    return path[path.index("/api/") + 1 :] if "/api/" in path else ""
-
-
-def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_again(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    cut: dict[str, int] = {"on": 1, "asked": 0}
-
-    def events(route: Route) -> None:
-        # The first stream opens and ends at once; the browser asks again, refused while cut.
-        cut["asked"] += 1
-        if cut["asked"] == 1:
-            route.fulfill(
-                status=200,
-                headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache"},
-                body="retry: 200\n: listening\n\n",
-            )
-        elif cut["on"]:
-            route.abort()
-        else:
-            route.continue_()
-
-    page.route("**/api/events*", events)
-    reads: list[str] = []
-    page.on("request", lambda request: reads.append(_api(request.url)))
-    _served(page, robust.url)
-    page.wait_for_function(NOTICE_SAYS, arg=LOST, timeout=WAIT_MS)
-    root = page.evaluate(
-        "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
-    )
-    written = page.evaluate(
-        "async (root) => (await fetch('api/write/panes/set', {method: 'POST', headers: "
-        "{'content-type': 'application/json'}, body: JSON.stringify({root, item: "
-        "'study/charged-tube', tool: 'panes:served', field: 'panes.count', value: 7})})).ok",
-        root,
-    )
-    time.sleep(SETTLE_S)
-    while_cut = page.locator(COUNT).input_value()
-    said = page.evaluate(NOTICE_SAYS, LOST)
-    before = len(reads)
-    cut["on"] = 0
-    page.wait_for_function(
-        f"() => document.querySelector(`{COUNT}`)?.value === '7'", timeout=WAIT_MS
-    )
-    page.wait_for_function(f"(text) => !({NOTICE_SAYS})(text)", arg=LOST, timeout=WAIT_MS)
-    again = set(reads[before:])
-    page.close()
-    assert written
-    assert while_cut != "7", "the stream was not cut"
-    assert said
-    frame = {f"api/read/frame/{name}" for name in ("project", "problems", "changes", "queue")}
-    assert frame <= {read.split("?")[0] for read in again}
-    assert "api/read/panes/form" in again
-
-
-def test_ver102_r_a_served_write_reads_its_form_once_and_the_tree_its_states_once_a_suite(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, robust.url)
-    time.sleep(SETTLE_S)
-    reads: list[str] = []
-    page.on("request", lambda request: reads.append(_api(request.url)))
-    count = page.locator(COUNT)
-    count.fill("4")
-    count.press("Enter")
-    page.wait_for_function(
-        f"() => document.querySelector(`{SERVED} [data-note='counted']`)"
-        "?.textContent.includes('The count is 4 nm.')",
-        timeout=WAIT_MS,
-    )
-    time.sleep(SETTLE_S)
-    page.close()
-    writes = [n for n, read in enumerate(reads) if read == "api/write/panes/set"]
-    after = reads[writes[0] :] if writes else []
-    states = [read for read in after if read.startswith("api/read/") and read.endswith("/states")]
-    assert len(writes) == 1
-    assert after.count("api/read/panes/form") == 1
-    assert "api/read/panes/states" in states
-    assert sorted(states) == sorted(set(states)), states
-
-
-def test_ver102_r_continuum_and_physics_models_hold_a_plus_and_molecular_models_none(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(charged.url)
-    _ready(page)
-    heads = page.evaluate(
-        "() => [...document.querySelectorAll('[data-region=rail] .np-RowHead')].map((head) => "
-        "head.querySelector('.np-HeadAdd')?.getAttribute('aria-label') ?? null)"
-    )
-    page.close()
-    assert heads == [None, "New continuum model", "New physics model", "New study"]
-
-
-def _root(page: Page) -> Path:
-    return Path(
-        page.evaluate(
-            "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
-        )
-    )
-
-
-def _selected(page: Page, item: str) -> None:
-    page.wait_for_function(
-        "(item) => window.__nanopnp.state().selection === item", arg=item, timeout=WAIT_MS
-    )
-
-
-def _model_menu(page: Page, item: str, entry: str) -> None:
-    page.locator(f"[data-item='{item}']").hover()
-    page.locator(f"[data-model-menu='{item}']").click()
-    page.get_by_role("menuitem", name=entry, exact=True).click()
-
-
-def test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_follows(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(robust.url)
-    _ready(page)
-    kept = _pane("kept", "continuum/charged-tube")
-    _execute(page, "panes:open", {"n": "kept", "item": "continuum/charged-tube"})
-    page.wait_for_function(
-        "(id) => window.__nanopnp.state().groups.some((g) => g.views.includes(id))", arg=kept
-    )
-    _model_menu(page, "physics/charged-tube", "Clone…")
-    dialog = page.locator("[role=dialog]")
-    filled = dialog.get_by_role("textbox", name="Name").input_value()
-    dialog.get_by_role("textbox", name="Name").fill("cloned")
-    dialog.get_by_role("button", name="Clone", exact=True).click()
-    _selected(page, "physics/cloned")
-    page.wait_for_selector("[data-item='physics/cloned']", timeout=WAIT_MS)
-    cloned = page.locator("[data-item='physics/cloned']").count()
-    _model_menu(page, "continuum/charged-tube", "Rename…")
-    dialog.get_by_role("textbox", name="Name").fill("renamed")
-    dialog.get_by_role("button", name="Rename", exact=True).click()
-    _selected(page, "continuum/renamed")
-    page.wait_for_selector("[data-item='continuum/charged-tube']", state="detached")
-    views = [view for group in _state(page)["groups"] for view in group["views"]]
-    root = _root(page)
-    page.close()
-    study = yaml.safe_load((root / "studies" / "charged-tube.yaml").read_text(encoding="utf-8"))
-    assert filled == "charged-tube-copy"
-    assert cloned == 1
-    assert Path(study["models"]["continuum"]).stem == "renamed"
-    assert kept not in views
-
-
-def test_ver102_r_deleting_a_model_in_use_is_refused_naming_its_study(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(robust.url)
-    _ready(page)
-    _model_menu(page, "physics/charged-tube", "Delete…")
-    refusal = "charged-tube is used by the study charged-tube."
-    page.wait_for_function(NOTICE_SAYS, arg=refusal, timeout=WAIT_MS)
-    asked = page.get_by_role("alertdialog").count()
-    root = _root(page)
-    page.close()
-    assert asked == 0
-    assert (root / "models" / "physics" / "charged-tube.yaml").is_file()
-
-
-SETTING = (
-    "async (value) => (await fetch('api/write/frame/setting', {method: 'POST', headers: "
-    "{'content-type': 'application/json'}, body: JSON.stringify({id: 'confirm', value})})).ok"
-)
-
-
-def test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_questions_off(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(robust.url)
-    _ready(page)
-    _new_model(page, "physics", "spare")
-    off = page.evaluate(SETTING, False)
-    try:
-        page.reload()
-        _ready(page)
-        _model_menu(page, "physics/spare", "Delete…")
-        dialog = page.get_by_role("alertdialog")
-        dialog.wait_for(timeout=WAIT_MS)
-        title = dialog.get_by_role("heading").inner_text()
-        focused = page.evaluate("() => document.activeElement?.textContent ?? null")
-        dialog.get_by_role("button", name="Delete", exact=True).click()
-        page.wait_for_selector("[data-item='physics/spare']", state="detached", timeout=WAIT_MS)
-        root = _root(page)
-    finally:
-        page.evaluate(SETTING, None)
-        page.close()
-    assert off
-    assert title == "Delete the physics model spare?"
-    assert focused == "Cancel"
-    assert not (root / "models" / "physics" / "spare.yaml").exists()
-
-
-SALT = f"{_field('panes.salt')} input"
-
-
-def _field_writes(page: Page, field: str, after: int) -> list[Any]:
-    # The values the fixture's write received for one field, after the first `after` writes.
-    return [each["value"] for each in _writes(page, after)[after:] if each["field"] == field]
-
-
-def _shows(page: Page, box: str, text: str) -> None:
-    page.wait_for_function(
-        "([box, text]) => document.querySelector(box)?.value === text",
-        arg=[box, text],
-        timeout=WAIT_MS,
-    )
-
-
-def test_ver102_r_numbers_typed_with_a_power_or_a_unit_reach_the_write_as_typed(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, robust.url)
-    before = len(_writes(page, 0))
-    page.locator(COUNT).fill("1e-6")
-    page.locator(COUNT).press("Enter")
-    _shows(page, COUNT, "0.000001")
-    page.locator(SALT).fill("100 mM")
-    page.locator(SALT).press("Enter")
-    _shows(page, SALT, "0.1")
-    counts = _field_writes(page, "panes.count", before)
-    salts = _field_writes(page, "panes.salt", before)
-    page.close()
-    assert counts == ["1e-6"]
-    assert salts == ["100 mM"]
-
-
-def test_ver102_r_an_optional_number_emptied_is_removed(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, robust.url)
-    page.locator(COUNT).fill("6")
-    page.locator(COUNT).press("Enter")
-    _shows(page, COUNT, "6")
-    before = len(_writes(page, 0))
-    page.locator(COUNT).fill("")
-    page.locator(COUNT).press("Enter")
-    # The note the count adds goes once the form is read again with no count.
-    page.wait_for_selector(f"{SERVED} [data-note='counted']", state="detached", timeout=WAIT_MS)
-    shown = page.locator(COUNT).input_value()
-    sent = _field_writes(page, "panes.count", before)
-    page.close()
-    assert sent == [None]
-    assert shown == ""
-
-
-def test_ver102_r_enter_then_leaving_the_box_writes_once_and_escape_restores_it(
-    robust: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, robust.url)
-    before = len(_writes(page, 0))
-    page.locator(COUNT).fill("8")
-    page.locator(COUNT).press("Enter")
-    page.locator(COUNT).press("Tab")
-    _shows(page, COUNT, "8")
-    page.locator(COUNT).fill("9")
-    page.locator(COUNT).press("Escape")
-    restored = page.locator(COUNT).input_value()
-    page.locator(COUNT).press("Tab")
-    time.sleep(SETTLE_S)
-    sent = _field_writes(page, "panes.count", before)
-    page.close()
-    assert sent == ["8"]
-    assert restored == "8"
-
-
-def test_ver102_r_a_fields_label_focuses_its_box(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    _served(page, robust.url)
-    page.locator(f"{_field('panes.count')} .np-Label").click()
-    focused = page.evaluate(FOCUSED)
-    tag = page.evaluate("() => document.activeElement?.tagName ?? null")
-    page.close()
-    assert focused == "panes.count"
-    assert tag == "INPUT"
-
-
-PALETTE_KEYS = "() => [...document.querySelectorAll('[role=option]')].map((e) => e.dataset.key)"
-
-
-def test_ver102_r_the_palette_lists_no_internal_command_and_finds_a_setting_by_a_keyword(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:palette")
-    page.wait_for_selector("[role=option]", timeout=WAIT_MS)
-    listed = page.evaluate(PALETTE_KEYS)
-    page.keyboard.type("cache")
-    page.wait_for_selector("[role=option][data-key='setting:store_cap_gb']", timeout=WAIT_MS)
-    page.keyboard.press("Enter")
-    page.wait_for_selector("[data-field='store_cap_gb']", timeout=WAIT_MS)
-    searched = page.get_by_role("searchbox", name="Search the settings").input_value()
-    page.close()
-    assert not {"app:show-field", "app:show-tool", "app:ask"} & set(listed)
-    assert "app:settings" in listed
-    assert searched == "Store size cap (GB)"
-
-
-def test_ver102_r_a_dialog_submits_on_enter(robust: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(robust.url)
-    _ready(page)
-    page.get_by_role("button", name="New continuum model", exact=True).click()
-    page.locator("[role=dialog]").get_by_role("textbox", name="Name").fill("entered")
-    page.keyboard.press("Enter")
-    _selected(page, "continuum/entered")
-    open_dialogs = page.evaluate(OPEN_DIALOG)
-    root = _root(page)
-    page.close()
-    assert open_dialogs == 0
-    assert (root / "models" / "continuum" / "entered.yaml").is_file()
-
-
-LOG_ROWS = (
-    "() => [...document.querySelectorAll('[data-region=bottom] .np-LogLine')]"
-    ".map((e) => e.textContent.trim())"
-)
-# The page's clipboard, kept in the page: a copy writes its text there to be read back.
-CLIPBOARD = (
-    "window.__copied = [];"
-    "Object.defineProperty(navigator, 'clipboard', {configurable: true, value: "
-    "{writeText: async (text) => { window.__copied.push(text); }}});"
-)
-
-
-def test_ver102_r_the_log_finds_a_typed_word_and_copies_the_lines_shown(
-    charged: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.add_init_script(CLIPBOARD)
-    page.goto(charged.url)
-    _ready(page)
-    _execute(page, "app:show-log")
-    page.wait_for_selector("[data-region=bottom] .np-LogLine", timeout=WAIT_MS)
-    every = page.evaluate(LOG_ROWS)
-    page.get_by_role("searchbox", name="Find in the log").fill("queued")
-    page.wait_for_function(f"(n) => ({LOG_ROWS})().length < n", arg=len(every), timeout=WAIT_MS)
-    found = page.evaluate(LOG_ROWS)
-    page.get_by_role("button", name="Copy the lines shown").click()
-    page.wait_for_function("() => window.__copied.length === 1", timeout=WAIT_MS)
-    copied = page.evaluate("() => window.__copied[0]").split("\n")
-    page.close()
-    assert found
-    assert all("queued" in row.lower() for row in found)
-    assert copied == found
-
-
-@pytest.fixture(scope="module")
-def undoing(site: Path, tmp_path_factory: pytest.TempPathFactory) -> Iterator[Served]:
-    # Physics' model is edited and its history walked on this server alone; each test types a
-    # temperature of its own, so that no test's value is the one the file holds already.
-    with _serve(site, "charged-tube", tmp_path_factory) as served:
-        yield served
-
-
-TEMPERATURE = "electrolyte.temperature_K"
-TEMPERATURE_BOX = f"{physics_field('electrolyte', TEMPERATURE)} input"
-UNDO_NAMES = "(label) => window.__nanopnp.state().history.undo === label"
-REDO_NAMES = "(label) => window.__nanopnp.state().history.redo === label"
-# Each Ctrl+Z and Ctrl+Shift+Z the page hears, and whether a handler took it from the browser.
-KEYS_HEARD = (
-    "window.__keys = [];"
-    "window.addEventListener('keydown', (e) => { if (e.ctrlKey && e.code === 'KeyZ') "
-    "window.__keys.push(e.defaultPrevented); });"
-)
-
-
-@dataclass(frozen=True)
-class Edited:
-    item: str
-    file: Path
-    before: bytes
-    after: bytes
-    label: str
-
-
-def _physics(page: Page, url: str) -> tuple[str, Path]:
-    page.goto(url)
-    _ready(page)
-    item = show_physics(page)
-    select_tool(page, item, "electrolyte")
-    return item, physics_root(page) / "models" / "physics" / f"{item.partition('/')[2]}.yaml"
-
-
-def _becomes(file: Path, expected: bytes) -> bytes:
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while file.read_bytes() != expected and time.monotonic() < deadline:
-        time.sleep(0.1)
-    return file.read_bytes()
-
-
-def _type_temperature(page: Page, item: str, file: Path, value: str) -> Edited:
-    # Typed and entered in its box, then the box left, so that the next chord reaches the frame.
-    before = file.read_bytes()
-    box = page.locator(TEMPERATURE_BOX)
-    box.fill(value)
-    box.press("Enter")
-    label = f"Temperature of physics model {item.partition('/')[2]}"
-    # The label is every temperature step's, so a test after another waits for the file too.
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while file.read_bytes() == before and time.monotonic() < deadline:
-        time.sleep(0.1)
-    page.wait_for_function(UNDO_NAMES, arg=label, timeout=WAIT_MS)
-    page.evaluate("() => document.activeElement?.blur()")
-    return Edited(item, file, before, file.read_bytes(), label)
-
-
-def _edit_menu(page: Page) -> dict[str, tuple[str, bool]]:
-    page.get_by_role("button", name="Edit", exact=True).click()
-    page.wait_for_selector("[role=menu][aria-label=Edit]", timeout=WAIT_MS)
-    found: dict[str, tuple[str, bool]] = {
-        key: (text, disabled)
-        for key, text, disabled in page.evaluate(
-            "() => [...document.querySelectorAll('[role=menu][aria-label=Edit] [role=menuitem]')]"
-            ".map((e) => [e.dataset.key, e.querySelector('span').textContent, "
-            "e.getAttribute('aria-disabled') === 'true'])"
-        )
-    }
-    page.keyboard.press("Escape")
-    return found
-
-
-def test_ver102_t_ctrl_z_outside_a_box_undoes_a_typed_value_and_ctrl_shift_z_redoes_it(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(page, undoing.url)
-    edited = _type_temperature(page, item, file, "301.25")
-    page.keyboard.press("Control+z")
-    undone = _becomes(file, edited.before)
-    page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
-    page.keyboard.press("Control+Shift+z")
-    redone = _becomes(file, edited.after)
-    page.close()
-    assert edited.after != edited.before
-    assert undone == edited.before
-    assert redone == edited.after
-
-
-def test_ver102_t_the_edit_menu_after_file_names_the_step_and_holds_redo_where_none_is_undone(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(page, undoing.url)
-    menus = page.evaluate(
-        "() => [...document.querySelectorAll('.np-MenuButton')].map((e) => e.textContent)"
-    )
-    edited = _type_temperature(page, item, file, "302.25")
-    after_edit = _edit_menu(page)
-    page.get_by_role("button", name="Edit", exact=True).click()
-    page.locator("[role=menuitem][data-key='app:undo']").click()
-    undone = _becomes(file, edited.before)
-    page.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
-    after_undo = _edit_menu(page)
-    page.close()
-    assert menus[:2] == ["File", "Edit"]
-    assert after_edit["app:undo"] == (f"Undo: {edited.label}", False)
-    assert after_edit["app:redo"] == ("Redo", True)
-    assert undone == edited.before
-    assert after_undo["app:redo"] == (f"Redo: {edited.label}", False)
-
-
-def test_ver102_t_ctrl_z_in_a_text_box_is_left_to_the_box_and_undoes_no_step(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.add_init_script(KEYS_HEARD)
-    item, file = _physics(page, undoing.url)
-    edited = _type_temperature(page, item, file, "303.25")
-    writes: list[str] = []
-    page.on("request", lambda request: writes.append(_api(request.url)))
-    box = page.locator(TEMPERATURE_BOX)
-    box.click()
-    box.press("End")
-    page.keyboard.type("5")
-    page.keyboard.press("Control+z")
-    time.sleep(SETTLE_S)
-    heard = page.evaluate("() => window.__keys")
-    box.press("Escape")
-    page.close()
-    assert heard == [False]
-    assert "api/write/frame/undo" not in writes
-    assert file.read_bytes() == edited.after
-
-
-def test_ver102_t_a_notice_says_what_was_undone_moving_nothing_and_show_opens_its_field(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(page, undoing.url)
-    edited = _type_temperature(page, item, file, "304.25")
-    _execute(page, "app:suite-continuum")
-    page.wait_for_function("() => window.__nanopnp.state().suite === 'continuum'")
-    page.keyboard.press("Control+z")
-    notice = page.locator(".np-Notice", has_text=f"Undone: {edited.label}")
-    notice.wait_for(timeout=WAIT_MS)
-    stayed = _state(page)["suite"]
-    notice.get_by_role("button", name="Show", exact=True).click()
-    page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
-    shown = _state(page)
-    page.close()
-    assert stayed == "continuum"
-    assert shown["suite"] == "physics"
-    assert shown["selection"] == item
-
-
-def test_ver102_t_a_second_page_of_the_project_undoes_the_step_the_first_made(
-    undoing: Served, browser: Browser
-) -> None:
-    first = browser.new_page(viewport={"width": 1440, "height": 900})
-    second = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(first, undoing.url)
-    second.goto(undoing.url)
-    _ready(second)
-    edited = _type_temperature(first, item, file, "305.25")
-    second.wait_for_function(UNDO_NAMES, arg=edited.label, timeout=WAIT_MS)
-    second.keyboard.press("Control+z")
-    undone = _becomes(file, edited.before)
-    first.wait_for_function(REDO_NAMES, arg=edited.label, timeout=WAIT_MS)
-    first.close()
-    second.close()
-    assert undone == edited.before
-
-
-def test_ver102_t_the_palette_lists_undo_and_redo_under_edit(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    page.goto(undoing.url)
-    _ready(page)
-    _execute(page, "app:palette")
-    page.wait_for_selector("[role=option]", timeout=WAIT_MS)
-    sections = page.evaluate(
-        "() => Object.fromEntries([...document.querySelectorAll('.np-PaletteSection')].map((s) => "
-        "[s.querySelector('.np-PaletteHead').textContent, [...s.querySelectorAll('[role=option]')]"
-        ".map((o) => o.dataset.key)]))"
-    )
-    page.close()
-    assert sections.get("Edit") == ["app:redo", "app:undo"]
-
-
-def test_ver102_u_a_forms_reset_writes_at_once_and_ctrl_z_puts_the_value_back(
-    undoing: Served, browser: Browser
-) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(page, undoing.url)
-    edited = _type_temperature(page, item, file, "306.25")
-    page.locator(physics_field("electrolyte", TEMPERATURE)).get_by_role(
-        "button", name="Reset Temperature", exact=True
-    ).click()
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while file.read_bytes() == edited.after and time.monotonic() < deadline:
-        time.sleep(0.1)
-    reset = yaml.safe_load(file.read_text(encoding="utf-8"))
-    asked = page.get_by_role("alertdialog").count()
-    # The reset's button hides itself and leaves the focus in the field's box, where Ctrl+Z still
-    # takes back the reset: nothing was typed there.
-    page.wait_for_function(f"() => ({FOCUSED})() === '{TEMPERATURE}'", timeout=WAIT_MS)
-    page.keyboard.press("Control+z")
-    undone = _becomes(file, edited.after)
-    page.close()
-    assert "temperature_K" not in reset.get("electrolyte", {})
-    assert asked == 0
-    assert undone == edited.after
-
-
-def test_ver102_u_a_changed_values_reset_writes_at_once(undoing: Served, browser: Browser) -> None:
-    page = browser.new_page(viewport={"width": 1440, "height": 900})
-    item, file = _physics(page, undoing.url)
-    edited = _type_temperature(page, item, file, "307.25")
-    _execute(page, "app:show-changes")
-    page.locator(f"[data-path='{TEMPERATURE}'] button", has_text="Reset").first.click()
-    deadline = time.monotonic() + WRITTEN_WAIT_S
-    while file.read_bytes() == edited.after and time.monotonic() < deadline:
-        time.sleep(0.1)
-    reset = yaml.safe_load(file.read_text(encoding="utf-8"))
-    asked = page.get_by_role("alertdialog").count()
-    page.close()
-    assert "temperature_K" not in reset.get("electrolyte", {})
-    assert asked == 0
-
-
 NODE_ROW = "[data-region='rail'] [data-node='{}']"
 
 
 def _analysis_tree(page: Page, url: str) -> None:
     page.goto(url)
-    _ready(page)
-    _execute(page, "app:suite-analysis")
+    ready(page)
+    execute(page, "app:suite-analysis")
     page.wait_for_selector(NODE_ROW.format("panes/things:one"), timeout=10_000)
 
 
@@ -2581,7 +1213,7 @@ def test_ver102_v_a_served_tree_stands_for_the_items_and_a_node_shows_its_tools_
         "[data-view-id*='node%20panes%2Fthings%3Aone'], [data-view-id*='node panes/things:one']",
         timeout=10_000,
     )
-    selected = _state(page)["selection"]
+    selected = state(page)["selection"]
     # The keys reach the node under it: down, then Enter selects.
     one.focus()
     page.keyboard.press("ArrowDown")
@@ -2613,19 +1245,19 @@ def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suit
     # suite does not list would leave the panel with no tab shown.
     page = browser.new_page(viewport={"width": 1440, "height": 900})
     _analysis_tree(page, charged.url)
-    _execute(page, "app:show-queue")
+    execute(page, "app:show-queue")
     page.locator(BOTTOM_TABS, has_text="Probes").click()
     page.wait_for_selector(
         "[data-region='bottom'] .np-PanelView .np-ViewContent :is(table, p)", timeout=10_000
     )
     analysis = _bottom_tabs(page)
-    _execute(page, "app:suite-study")
+    execute(page, "app:suite-study")
     page.wait_for_function(
         f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4', timeout=10_000
     )
     study = _bottom_tabs(page)
-    saved = _state(page)["workspace"]["frame"]["bottom_tab"]
-    _execute(page, "app:suite-analysis")
+    saved = state(page)["workspace"]["frame"]["bottom_tab"]
+    execute(page, "app:suite-analysis")
     page.wait_for_function(
         f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=10_000
     )
@@ -2648,12 +1280,12 @@ def test_ver102_v_a_heads_add_selects_its_answer_and_a_node_deleted_closes_its_v
     root: str = page.evaluate(
         "async () => (await (await fetch('api/read/frame/project')).json()).value.root"
     )
-    before = len(_writes(page, 0))
+    before = len(writes(page, 0))
     page.locator("[data-branch='panes/things'] button[aria-label='Add a thing']").click()
     page.wait_for_function(
         "() => window.__nanopnp.state().selection === 'panes/things:two'", timeout=10_000
     )
-    added = _writes(page, before + 1)[before:]
+    added = writes(page, before + 1)[before:]
     page.locator(NODE_ROW.format("panes/things:one")).click()
     _node_field(page, "panes/things:one")
     opened = page.locator("[data-view-id*='things']").count()
