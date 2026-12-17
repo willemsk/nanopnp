@@ -1,44 +1,35 @@
 # WP8.23 hand-off, implement
 
-- **Step:** implement; item 12, the measures, is built and its `RUN` handed back; the measures' record and K4's walk
-  remain, then the tick. No PR is open for the package yet.
+- **Step:** implement; items 12 and 13 are built and ticked. Item 14, the digest, remains, then the finish. No PR is
+  open for the package yet. The author asked for the branch to be rebased onto `main` (WP8.30's amendment and the new
+  test rules) after item 13, so this hand-back lands with `--onto-main` before item 14.
 - **Done:**
-  - `976e2a6` feat: the gallery's suite, kind, tab and fields, and three states measured (WP8.23 item 12)
-  - this note, in `docs: WP8.23 hand-off, item 12's RUN`
-- **Measured** (before the `RUN`, on `976e2a6`'s tree, in this container):
-  - K1 and K2 over `plugin-suite`, `plugin-tab` and `plugin-menu` (`--state-ids`): K1 0 of 6 runs failing, K2 0 of
-    12, K11 met, no page error.
-  - K3 over `frame.states.json`'s keys: 28 of 28 key actions good in each theme, the six regions reached both ways
-    (23 Tab and 25 Shift+Tab presses), every focus ringed and topmost.
-  - Before the fix below, K3 found 26 of 28 in each theme: `row-menu` (the menu itself focused, no ring) and
-    `level-up` (the measure's own gap).
-  - `test_gui_frame.py` and the three `test_gui_views_*.py` files: 158 passed in 180 s (`-n 4 --dist load`).
-  - The three fast static files: 38 passed in 32 s.
+  - `e1e1327` fix: a focused field scrolled clear of a footer that grows under it (WP8.23 item 12), holding the test
+    and the changelog's line only; `23bef8e` holds its code (`Properties.tsx`), which the gate's refusal left unstaged
+  - `66fa279` fix: a slider's track and thumbs take the pointer over 24 px (WP8.23 item 12)
+  - `532fb11` fix: the changed values scroll sideways in their own box at 320 px (WP8.23 item 12)
+  - `818c2de` fix: Cancel passes its focus to the upload's button, not the page (WP8.23 item 12)
+  - `8cdbd9d` docs: the measures and the criteria's walk recorded (WP8.23 item 12); `71aaed9` its tick
+  - `206d34b` docs: the plugin interface's records (WP8.23 item 13); `19e0e3d` its tick
+  - this note, in `docs: WP8.23 hand-off, items 12 and 13`
+- **Measured** (in this container, after the fixes):
+  - Meso's K3: 22 of 22 key actions in each theme (the `RUN` found 21, `edit` covered by the footer).
+  - The frame's K3: 28 of 28 in each theme, the six regions reached in 23 Tab and 25 Shift+Tab presses.
+  - K1 and K2 over `changes`, `changes-table`, `stack-700` and the three plugin states: 0 of 12 and 0 of 24 runs failing.
+  - Browser tests: `test_gui_meso.py` with `test_gui_frame.py`, 99 passed in 143 s; `test_gui_frame.py` with
+    `test_gui_plugins.py`, 97 passed in 95 s; `test_gui_frame.py` with VER-106 (i), 84 passed in 99 s (`-n 4 --dist
+    load`, `NANOPNP_REQUIRE_BROWSER=1`, `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`).
+  - The three fast static files: 38 passed in 26 s; `-m records`: 3 passed; `uv run just docs` exit 0.
 - **Decided:**
-  - The gallery (`.claude/scripts/gui/gallery/gallery.py`, `index.js`, `gallery.svg`): suite `gallery` (Use, its
-    own icon), kind `gallery:sample` (*Samples*, checked by `sample_checked`), tool `gallery:sample` holding
-    `gallery.level` (slider), `.window` (range), `.tags` (multi), `.text` (code, 4 lines) and `.colour`, served by
-    the reads `sample-form` and `samples` and the write `sample-set`; the bottom tab and view `gallery:samples`; the
-    command `gallery:open-samples`, in the View menu and a sample's row menu.
-  - `frame.states.json`: the server `plugin` (charged-tube) holds the three new states; the macro `sample` makes
-    `first` (a write refused where it exists) and sets its level to 7. The keys' steps make `keyed` and reset its
-    level and tags before each theme's run; eight actions follow the last `toggle-rail`: `suite-gallery`
-    (Ctrl+Alt+7), `sample-tool`, `level-up`, `tag-pore`, `row-menu` (Shift+F10), `row-menu-run`, `bottom-tab`
-    and `suite-back` again. `kit.cjs` gains their checks and `frameSnap().menu`.
-  - Fault fixed (K3, 2.4.7 and 2.1.1 nearest): a row menu opened by Shift+F10 focused the menu, not an entry, so no
-    ring showed; `Rail.tsx` now passes `autoFocus: "first"` when the key opened it. `test_gui_frame.py`'s plugin
-    test asserts the focus is on *Clone…* and failed without the fix. The changelog says it.
-  - The measure's gap: `kit.cjs:focusOf` read a slider's hidden input as covered; it now reads the ring on the
-    thumb that React Aria marks `data-focus-visible`, as it reads a checkbox's on its label.
-  - Looks for the walk and the digest: in Gallery, as in every suite, the tree lists every kind, and a molecular
-    model selected there shows Molecular's tool; the colour's box writes `#2A78D6` in capitals.
-  - In this container, `kit.cjs` needs `npm ci` in `.claude/scripts/gui` and `NODE_PATH=$(npm root -g)`.
+  - K4 met: 39 pass, 16 not applicable, none fails (`docs/design/audit/wp8.23-criteria.md`, `wp8.23.json`).
+  - `current.md` is written at the finish on `main`'s text, not in item 13 (the plan's item 13 Outcome).
+  - The walk's scripts are not kept; they lived in the scratchpad.
+  - Looks for the digest: in Gallery the tree lists every kind and a molecular model selected there shows
+    Molecular's tool; the colour's box writes `#2A78D6` in capitals; the range's and slider's rows are now 32 px tall.
 - **Open:** none.
 - **Next:**
-  1. Read the `RUN`'s log, whose path the prompt gives, and the JSON files in `/home/user/nanopnp/.git/wp8.23/run/`
-     (`frame`, `physics`, `continuum`, `molecular`, `meso`, `study`), the shots in `run/frame-shots/`.
-  2. Fix any miss, or put it to the author (RUL-P7.1-8), measuring the fix again with `--state-ids`.
-  3. Walk WCAG 2.2's 55 criteria over what WP8.23 changes into `docs/design/audit/wp8.23-criteria.md`, on
-     `docs/design/audit/wp8.22-criteria.md`'s pattern, and write `docs/design/audit/wp8.23.json` on
-     `wp8.22.json`'s, its `faults_fixed` naming `976e2a6`'s fix.
-  4. Tick item 12 in its own commit and hand back `DONE` with `land: yes`.
+  1. After the land's `--onto-main` rebase, run `uv sync --all-extras --frozen` and `uv run just web`, and read
+     `main`'s new test rules (`.claude/rules/tests.md`) before touching a test.
+  2. Item 14: follow `/np-gui publish` steps 1 to 6 and 9 for the gallery's suite, kind, tab, row menu and the five
+     fields (states `plugin-suite`, `plugin-tab`, `plugin-menu` of `.claude/scripts/gui/frame.states.json`), commit,
+     and hand back `PUBLISH` (`handbacks.md`).
