@@ -624,7 +624,7 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > (gui-frame)` 168 passed and one failed in 527 s. That failure, `test_ver103_b_…`, counted as outside a blob of the
   > page's own origin, which Molecular's orientation view, open in the solved project's workspace, read while the map
   > drew; it and `test_ver102_a_…` now name the page's own origin as the suites' tests do (`9e13f44`).
-- [ ] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
+- [x] 21. `changelog.d/wp8.30.md`; notes in `knowledge/07-software-stack/` on the zombie, the suite's time, pytest-playwright's fit and propka's `tests` package, with a `knowledge/log.d/` entry; the holds of RUL-P8.5-2 to RUL-P8.5-4, RUL-8.30-1, RUL-8.30-2, RUL-8.30-4 to RUL-8.30-6 and RUL-8.30-8; criterion 21's Outcome; done when the land's push gate passes. **Executor:** main
 
   > **Outcome — the records name what the package built.** `changelog.d/wp8.30.md` holds the zombie's fix and four
   > bullets for contributors. In `knowledge/07-software-stack/`: *A zombie child reads as alive on macOS* gains the
