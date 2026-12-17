@@ -1397,13 +1397,17 @@ code {
   margin: 6px 12px 2px;
 }
 
-/* The list's rows share their columns across the items, so the values and defaults line up. */
+/* The list's rows share their columns across the items, so the values and defaults line up. Narrower than its
+   columns, as at 320 px, the list scrolls sideways in its own box, a table's two dimensions, and the page does not
+   (1.4.10); placed, it holds its buttons' hidden words too. */
 .np-ChangeList {
+  position: relative;
   display: grid;
   grid-template-columns: 16px repeat(3, max-content) 1fr;
   column-gap: 16px;
   align-items: baseline;
   padding: 0 12px;
+  overflow-x: auto;
 }
 
 .np-ChangeList > section,
