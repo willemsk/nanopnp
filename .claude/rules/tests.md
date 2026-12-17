@@ -32,7 +32,7 @@ A test's directory (`tests/tier{1,2,3,4}/`) determines its tier (§7.1).
 
 These rules govern every new or changed test, and above all the GUI, server and process tests. An
 existing test that breaks one is brought into line when a session changes that test; the fixed
-waits in GUI tests that no session changes are left to a package of their own rather than rewritten
+waits in GUI tests that no session changes are left to WP8.30 (RUL-P8.5-2) rather than rewritten
 piecemeal.
 
 - **Wait on a condition, never on the clock.** A test waits with a deadline for the state it needs:
