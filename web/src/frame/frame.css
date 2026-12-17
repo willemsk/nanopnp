@@ -2313,11 +2313,13 @@ code {
   min-width: calc(7ch + 18px);
 }
 
-/* A cell's text, a list of values, grows with its text; the table scrolls sideways where the pane is narrower. */
+/* A cell's text, a list of values, grows with its text up to twenty figures; the table scrolls sideways where the pane
+   is narrower, and a longer text scrolls inside its box. */
 .np-TableCell .np-Text > .np-Input {
   flex: 1 1 auto;
   field-sizing: content;
   width: auto;
+  max-width: calc(20ch + 18px);
 }
 
 /* The first field of a row of several keeps its own width: its box 7em, its choice its value; a name grows with its
@@ -2434,8 +2436,9 @@ code {
   padding: 0;
 }
 
-/* A cell's field passes its box's width on to the table's column, which never narrows below it. */
-.np-TableCell > .np-Field-compact {
+/* A cell's number or text field passes its box's width on to the table's column, which never narrows below it; a
+   choice keeps its value cut short with an ellipsis. */
+.np-TableBox[data-boxes] .np-TableCell > .np-Field-compact:has(.np-Number, .np-Text) {
   grid-template-columns: minmax(min-content, 1fr);
 }
 

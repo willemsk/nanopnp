@@ -83,7 +83,7 @@ WALL_DISTANCE = ("numerics.wall_distance.sources", "numerics.wall_distance.max_d
 UNLISTED = "Not listed while the study cannot run"
 STRAY = "Not a field of this model"
 NOT_APPLIED = "Not applied in this release."
-COMPOSER = "Building a model from terms comes in a later version. Choose a registered model."
+COMPOSER = "Building a model from terms comes in a later phase. Choose a registered model."
 CANNOT_RUN = "The shown study cannot run with the model"
 TERMS = {
     MODEL: ["physics-model"],

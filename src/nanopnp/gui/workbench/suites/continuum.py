@@ -95,8 +95,8 @@ GROUPS = ("Domains", "Boundaries", "Global")
 """The tables of Mesh's parts, in order; a part of no group is the global size's."""
 SOURCES = {"typed": "typed", "default": "default", "global": "the global size", "auto": "auto"}
 """Where a part's size comes from, in words."""
-REGION_LATER = "Drawing the domains by hand comes in a later version."
-MESH_LATER = "Refinement regions and boundary layers come in a later version."
+REGION_LATER = "Drawing the domains by hand comes in a later phase."
+MESH_LATER = "Refinement regions and boundary layers come in a later phase."
 WALL_HINT = f"Blank: a fifth of the Debye length, at most 0.05 nm, {TIMES} the size scale."
 IDEALISED_HELD = "An idealised pore sits at z = 0 and is meshed by netgen."
 UNREAD_HELD = "The model supplies its outline, so this value is not read."
