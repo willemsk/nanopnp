@@ -1,42 +1,29 @@
-# WP8.30 hand-off, plan draft of the reorganisation
+# WP8.30 hand-off, plan of the reorganisation
 
-- **Step:** Plan, an in-flight amendment after item 12 (items 13 to 17 unticked). The draft is written: D9 to D14
-  and their grounding in the plan, and corrections to `docs/plans/sessions/test-reorganisation.md`. The ruling
-  round is open: three questions handed back.
-- **Done:** `6740ffc docs: WP8.30 plan draft, the tests reorganised`.
-- **Measured:** PR run 50124241966 on `9f827df`: `tests (tier1)` 1,359 s on 2 workers (item 2's median 931 s, also
-  2 workers), `tests (tier2)` 341 s. 282 browser tests in 17 files; 109
-  live records; 524 knowledge `[tested: …]` references in 67 notes, all resolving.
+- **Step:** Plan, the in-flight amendment finished: D9 to D14 ruled, items 13 to 23 written, the Phase 8 plan
+  amended. Items 1 to 12 built; item 13 onward unticked. Next is the plan's fresh-context review (RUL-p855-1).
+- **Done:** `e64c64c docs: WP8.30 implementation plan, the tests reorganised`. PR #899's body updated through the
+  API (its In brief is the plan's; the review's box is unticked).
+- **Measured:** The plan holds 7,049 words outside its Outcomes (2,268 grounding, 1,939 details), the caps waived by
+  RUL-8.30-3. `uv run just docs`, `links.py`, `decisions.py --check` and `pytest -m records` (3 passed) pass.
 - **Decided:**
-  - Settled by the author's choice of 17 December, to be recorded as rulings (RUL-8.30-3 onward, "Ruled 17 December
-    2026 (the discussion recorded in `docs/plans/sessions/test-reorganisation.md`); recorded at WP8.30's build"): the
-    browser suite outside the tiers in CI legs of its own, the push gate running none (D11); subsystem folders for
-    Tiers 1 and 2 (D13); pytest-playwright under the server pool (D12).
-  - Decided by the draft, not to be asked: D10's order (item 14 before the move, the five steady runs after it,
-    on the final head); two browser legs; packages over `importlib` mode; no `.git-blame-ignore-revs`; the guard
-    over knowledge tags and specification paths alone (five live records cite missing files on purpose).
-  - Item 14 does not depend on the answers: the main session may run its three whole reruns of run 50124241966
-    now, starting after the land's own PR run ends and landing nothing until they end (`ci.yml:concurrency`
-    cancels a rerun on a push).
-  - The platforms question, if not "keep", is a chore (`/np-chore`), not WP8.30.
-- **Open:**
-  1. "You asked for the tests' reorganisation to go inside the package that makes the workbench's tests fast and
-     steady (WP8.30). … How should the reorganisation go in?" (One package, over its limit; two packages.)
-  2. "Separately from this package, you asked whether Windows and macOS testing should pause until the version-1
-     package devoted to compatibility. … What should happen to Windows and macOS testing? The change would be a
-     separate small chore, not part of this package." (Nightly only, close kept; pause both until version 1; keep
-     today's setup.)
-  3. "This package fixes how the workbench tells a finished process from a running one on macOS, … What should this
-     package do?" (Move on, retry at the end; drop the macOS check; wait for macOS.)
-- **Next:** The completion helper, on the answers, first adds RUL-8.30-3 onward to
-  `specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md` and its `.holds.yaml` (`rulings.md`), with
-  RUL-7.08-4's wording for a waiver if answer 1 keeps one package. On one package: write items in this order,
-  keeping 13 and 14's numbers: 13 as answer 3 says, 14 as planned, 15 D12, 16 checkpoint, 17 D11 with the packages
-  of D13, 18 D13's folders and D14, 19 checkpoint, 20 a dispatched run of the moved tree, 21 the records (old 15),
-  22 checkpoint, 23 the steady runs (old 17), each test leg's median and the slowest against 931 s. Then the
-  Implementation details, Verification, Out of scope (a split of a browser leg, `-n logical`) and the In brief;
-  the Phase 8 plan's status, WP8.30 entry, criterion 21 and its verification row, with the old text quoted in
-  `docs/plans/phase-8/phase-8-record.md`; `docs/plans/phase-8/current.md`; the self-check; then hand back `DONE`
-  for the plan's review (RUL-p855-1). Lanes (the author's answer: where they pay) are judged on the new items. On two
-  packages: follow `np-plan/amend.md` to add WP8.31 after WP8.30, and D9 to D14 move to its plan. For answer 2,
-  hand the main session a chore's prompt in the `DONE` body.
+  - The author's answers: one package over its limit (RUL-8.30-3); Windows and macOS nightly only, the close kept,
+    by a chore (RUL-8.30-7); the macOS check retried at item 20 and owed if no runner takes it (RUL-8.30-8). The
+    discussion's three changes are transcribed as RUL-8.30-4 to RUL-8.30-6.
+  - Three module fixtures open pages from `browser` (`test_gui_plugins.py`'s `loaded` and `noted`,
+    `test_gui_views_map.py:run_fields`), not two as the draft said; they keep `browser.new_page`.
+  - The guard of D14 is VER-79 (d), three `records` tests added to `test_written_architecture.py`, no new file.
+  - Item 17's interim TID251 ignore is `"!tests/{gui/**/*,tier1/test_gui_*}.py"` (probed with ruff 0.17.6).
+  - Item 14 is independent of the move: its three reruns of run 50124241966 may already be under way, with nothing
+    landed while they run.
+  - The chore of RUL-8.30-7, for the main session to start apart from WP8.30: `/np-chore Windows and macOS are tested
+    nightly, not on each push to main (RUL-8.30-7): in .github/workflows/ci.yml the platforms job runs on mode
+    nightly alone, so a push to main runs the per-push selection on ubuntu; the nightly and full-matrix jobs and
+    np-ship/phase.md's close stand (AY4, AZ8, RUL-P7.1-5). Amend SPECIFICATION.md §7.6's table (a push to main:
+    ubuntu) and CON-13's traceability row (VER-43 nightly and before a release), and set RUL-8.30-7's holds line
+    to those clauses.` Its `ci.yml` hunks sit apart from WP8.30's `tests` job.
+- **Open:** None.
+- **Next:** The main session runs the plan's fresh-context review on the landed head (`np-plan/review.md`;
+  RUL-p855-1), with the plan at `docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md` and its ruling
+  record `specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md`; a review fixer applies any findings
+  and ticks nothing; then `/np-implement wp 8.30` resumes at item 13 (`/np-carry`), on Opus 5.5 at high.
