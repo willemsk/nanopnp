@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.13 and WP8.20 to WP8.23. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.13, WP8.20 to WP8.23 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -199,26 +199,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### The workbench's tests made fast and steady (17 December)
 
-- **WP8.30 — The GUI tests made fast and steady** (CON-13; VER-78; VER-79; §7.1; §7.6; RUL-P8.5-1 to RUL-P8.5-4;
-  RUL-8.30-1 to RUL-8.30-6, RUL-8.30-8). After WP8.23
-  merges, so that its new tests are converted with the rest. Measured first: the pull request's Tier 1 shard, which
-  runs the browser tests, by its `tests (tier1)` time in the step summary, the median of three runs, with `--durations=30` added to every CI test job. Then one Chromium per test worker with
-  a fresh context per test, and one `nanopnp gui` server per state per worker, each test resetting the state it reads;
-  every `time.sleep`, `wait_for_timeout` and read-then-assert in the GUI tests replaced by a wait on a condition or an
-  `expect(...)` assertion, the idle test on Playwright's fake clock; `--dist worksteal` and `test_gui_frame.py` split;
-  solved fixture projects shared across files under a lock, and the Playwright browser download cached in CI, kept
-  only where its step's median falls by 5 s or more (RUL-8.30-2); the page's test hook counting its requests in
-  flight (RUL-8.30-1);
-  `process_alive` reading a macOS zombie as ended (`knowledge/07-software-stack/`, *A zombie child reads as alive
-  on macOS*), checked before the merge on ubuntu and Windows, and on macOS where a runner takes it, else owed to the
-  next nightly macOS leg (RUL-8.30-8). Ruff's TID251 and a guard test then refuse a fixed wait in the GUI tests, and
-  *Determinism and speed* in `.claude/rules/tests.md` names them. Then, folded in at its build, its plan over its
-  limits (RUL-8.30-3): pytest-playwright gives the browser layer under the project's server pool and keeps a failing
-  test's trace and screenshot (RUL-8.30-6); the browser tests become a suite of their own, `tests/gui/`, outside the
-  tiers, run by two CI legs and never by the push gate (RUL-8.30-4); and Tiers 1 and 2 gain folders that mirror the
-  library's subpackages, the live records rewritten and held to the tree by VER-79 (RUL-8.30-5). Measured last, on
-  the final layout: each test leg's median, the slowest recorded against the first. No screen changes, so no digest.
-  Criterion 21.
+- **WP8.30 — The GUI tests made fast and steady.** Delivered 17 December 2026, [the plan](wp8.30-the-gui-tests-made-fast-and-steady.md). Live: the browser tests are `tests/gui/` (`frame/`, `states/`, `suites/`, `views/`), marked `gui` by their folder, outside the tiers, run by the PR's legs `tests (gui-suites)` and `tests (gui-frame)` and never by the push gate (RUL-8.30-4), so a later package's browser test goes there and runs locally under `NANOPNP_REQUIRE_BROWSER=1`; its page comes from pytest-playwright's fixtures over one server per state per worker, which a test resets on entry and never closes outside the plugin (RUL-8.30-6); a browser or server test waits on a condition (`gui_server.until`, `expect(...)`, the page's `state().pending`, RUL-8.30-1), never the clock, which ruff's TID251 and `test_fixed_waits.py` refuse (RUL-P8.5-4); Tiers 1 and 2 sit in folders named after the library's subpackages, every folder a package imported absolutely, no two test modules of one name, and VER-79 (d) holds each test path the records name to the tree (RUL-8.30-5); CI caches Playwright's browser download keyed on the locked version, kept at item 14 (RUL-8.30-2); the plan's caps were waived for it alone (RUL-8.30-3). RUL-8.30-7's chore and REV-8.30-2, owned by Continuum's next change, are open.
 
 ### Each suite's second pass, Phase 5's residuals, and the composer
 
@@ -414,12 +395,16 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     test leg's median after, the slowest set against the first. Predicted: both pass; 14 to 17 min before, 10 to 12
     min after. A run that fails is a flake to fix in the package, never a rerun.
 
-    > **Outcome (WP8.30) — no fixed wait stands in the GUI tests; the steady runs are read on the final head.** Ruff's
+    > **Outcome (WP8.30) — no fixed wait stands in the GUI tests, and five runs in a row pass.** Ruff's
     > TID251 bans `time.sleep` in `tests/gui/` and `tests/tier1/gui/` at any depth, and `test_fixed_waits.py`
     > refuses `wait_for_timeout`, `networkidle` and a `time.sleep` off a `noqa: TID251` line over the 55 files it
     > reads; a planted wait fails both. The `tests (tier1)` median was 931 s before and 1,083 s converted, on two
-    > workers and runners whose speed varied by up to twice. The five steady runs and each test leg's median after
-    > are recorded in [the plan](wp8.30-the-gui-tests-made-fast-and-steady.md), item 23.
+    > workers and runners whose speed varied by up to twice. The PR's run 50172301117 on `9b8870d`, its tree beyond
+    > prose the package's last, passed every leg on five whole attempts with no rerun of a failing test. The medians
+    > after, over attempts 1 to 3: `tests (tier1)` 338 s, `tests (tier2)` 280 s, and the browser legs `tests
+    > (gui-suites)` 639 s and `tests (gui-frame)` 397 s, side by side; the slowest, 639 s, is 31 % under the first's
+    > 931 s and within the predicted 10 to 12 min. Each attempt's seconds are in
+    > [the plan](wp8.30-the-gui-tests-made-fast-and-steady.md), item 23. Both pass.
 
 ## End-of-phase report
 
