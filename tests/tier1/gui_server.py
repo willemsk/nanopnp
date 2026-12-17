@@ -77,8 +77,7 @@ def until(test: Callable[[], object], what: str, timeout_s: float = 30.0) -> Non
     while not test():
         if time.monotonic() > deadline:
             pytest.fail(f"{what} did not happen within {timeout_s} s")
-        # The poll's interval, in a loop that ends on its condition or its deadline.
-        time.sleep(POLL_S)
+        time.sleep(POLL_S)  # noqa: TID251 - the poll's interval, in a loop that ends on its condition or its deadline
 
 
 def quiet(page: Page) -> None:

@@ -52,7 +52,8 @@ env:
   # Fail if uv.lock no longer matches pyproject.toml. UV_LOCKED asserts that;
   # UV_FROZEN would only skip re-locking and install the stale lock as it stands.
   UV_LOCKED: "1"
-  # pytest runs as `-n auto --dist loadfile` with one BLAS thread per worker.
+  # pytest runs as `-n auto --dist loadfile` (`worksteal` on a pull request's
+  # Tier 1 shard) with one BLAS thread per worker.
   # Serially the BLAS threads buy no wall time on this suite; under xdist they
   # oversubscribe the cores: 6m10s serial, 7m20s unpinned, 3m19s pinned on
   # four cores (knowledge/07-software-stack/index.md). The push gate does the same.
@@ -253,7 +254,25 @@ jobs:
       - if: env.CODE == 'true'
         run: uv sync --all-extras
       # VER-78 drives the workbench in Chromium; the tier1 leg fails where none launches.
-      - if: env.CODE == 'true' && matrix.shard == 'tier1'
+      # The browser is cached by Playwright's locked version, its system packages
+      # installed on every run; the cache stays only while it saves 5 s or more on
+      # the step's median (RUL-8.30-2).
+      - id: playwright
+        if: env.CODE == 'true' && matrix.shard == 'tier1'
+        shell: bash
+        run: |
+          version=$(uv run --no-sync python -c \
+            'from importlib.metadata import version; print(version("playwright"))')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - id: browser
+        if: env.CODE == 'true' && matrix.shard == 'tier1'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: env.CODE == 'true' && matrix.shard == 'tier1' && steps.browser.outputs.cache-hit == 'true'
+        run: uv run playwright install-deps chromium
+      - if: env.CODE == 'true' && matrix.shard == 'tier1' && steps.browser.outputs.cache-hit != 'true'
         run: uv run playwright install --with-deps chromium
       # The workbench's front end, which the browser tests load (ADR-004's packaging NOTE).
       - uses: actions/setup-node@v7.2.0
@@ -271,10 +290,14 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
           NANOPNP_REQUIRE_BROWSER: ${{ matrix.shard == 'tier1' && '1' || '0' }}
+          DIST: ${{ matrix.shard == 'tier1' && 'worksteal' || 'loadfile' }}
         run: |
           start=$SECONDS
           status=0
-          uv run pytest -rs --durations=30 -n auto --dist loadfile \
+          # Tier 1 is spread by worksteal: its slow files are browser files,
+          # which loadfile holds each on one worker. Tier 2 keeps loadfile, since
+          # each worker that stole a test would set its module's fixtures up again.
+          uv run pytest -rs --durations=30 -n auto --dist "$DIST" \
             -m "$SHARD and not slow" || status=$?
           # Through tee, so the line stands in the job's log as well: no API
           # reads a step summary, and WP8.30's measures read the log.

@@ -158,7 +158,8 @@ src = ["src", "tests"]
 extend-exclude = ["docs/design/generators"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901", "PLR0913"]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "NPY", "RUF", "D", "ANN", "C901", "PLR0913",
+          "TID251"]
 ignore = [
     "D203",   # incompatible with D211
     "D213",   # incompatible with D212
@@ -183,9 +184,15 @@ max-complexity = 15
 [tool.ruff.lint.pylint]
 max-args = 8
 
+# Criterion 21 (RUL-P8.5-4): the browser tests wait on conditions, never for a set time.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "A fixed wait; wait on a condition with `gui_server.until` instead"
+
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D100", "D103", "ANN201", "ANN001", "C901", "PLR0913"]
 "!src/nanopnp/**" = ["D101", "D102", "D103", "D106"]
+# The fixed-wait ban holds in the browser tests and their helpers alone.
+"!tests/tier1/{test_gui_*,gui_*}.py" = ["TID251"]
 # The equations are written in section 4's symbols, Greek letters and the minus sign among them.
 "src/nanopnp/physics/terms.py" = ["RUF001"]
 # A marimo notebook is cells of bare names and a trailing expression, which is what it displays.
