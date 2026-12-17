@@ -1,9 +1,9 @@
-RUL-8.30-1: 'open: WP8.30''s item 4'
-RUL-8.30-2: 'the Phase 8 plan''s WP8.30 entry; open: WP8.30''s items 12 and 14'
+RUL-8.30-1: '`.claude/rules/tests.md`, *Determinism and speed* (`gui_server.quiet`)'
+RUL-8.30-2: 'the Phase 8 plan''s WP8.30 entry; `ci.yml`''s browser cache, kept at WP8.30''s item 14'
 RUL-8.30-3: 'the Phase 8 plan''s WP8.30 entry and criterion 21'
-RUL-8.30-4: 'open: WP8.30''s item 17'
-RUL-8.30-5: 'open: WP8.30''s item 18'
-RUL-8.30-6: 'open: WP8.30''s item 15'
+RUL-8.30-4: '§7.1; §7''s index; §7.6; VER-78; VER-101 to VER-108; §8.4.4; `.claude/rules/tests.md`'
+RUL-8.30-5: 'VER-79 (d); `.claude/rules/tests.md`'
+RUL-8.30-6: '`pyproject.toml`''s `dev` group; `tests/gui/conftest.py`'
 RUL-8.30-7: 'open: a chore (§7.6; CON-13''s traceability row)'
-RUL-8.30-8: 'open: WP8.30''s items 13 and 20'
+RUL-8.30-8: spent
 RUL-8.30-9: spent

@@ -414,6 +414,13 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     test leg's median after, the slowest set against the first. Predicted: both pass; 14 to 17 min before, 10 to 12
     min after. A run that fails is a flake to fix in the package, never a rerun.
 
+    > **Outcome (WP8.30) — no fixed wait stands in the GUI tests; the steady runs are read on the final head.** Ruff's
+    > TID251 bans `time.sleep` in `tests/gui/` and `tests/tier1/gui/` at any depth, and `test_fixed_waits.py`
+    > refuses `wait_for_timeout`, `networkidle` and a `time.sleep` off a `noqa: TID251` line over the 55 files it
+    > reads; a planted wait fails both. The `tests (tier1)` median was 931 s before and 1,083 s converted, on two
+    > workers and runners whose speed varied by up to twice. The five steady runs and each test leg's median after
+    > are recorded in [the plan](wp8.30-the-gui-tests-made-fast-and-steady.md), item 23.
+
 ## End-of-phase report
 
 The close fills it, each number run again on its own tree by the kept scripts:

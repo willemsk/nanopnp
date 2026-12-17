@@ -1,7 +1,7 @@
 ---
 type: Measurement
 title: Where the per-push suite's time goes
-description: What the commit hook and the push gate cost on the 4-core cloud host before and after the gates' selections were ruled, which tests carry the time, and what a browser test spends on a fresh browser context.
+description: What the commit hook and the push gate cost on the 4-core cloud host before and after the gates' selections were ruled, which tests carry the time, what a browser test spends on a fresh browser context, and what CI's browser tests took before and after WP8.30's conversion.
 tags:
 - software
 - testing
@@ -10,6 +10,9 @@ sources:
 - id: pr822
   resource: specification/history/pr822-the-gates-selections.md
   title: The gates' selections, the chore of pull request 822
+- id: wp830
+  resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
+  title: WP8.30 plan, D10 and the Outcomes of items 2, 7 and 14
 generated:
   by: claude-code
   at: '2026-12-11T00:00:00Z'
@@ -53,6 +56,28 @@ request instead of a first page load, the screens took 74 s against 88 s; with o
 the state's screens, 55 s. A Mol* screen still spends about 2.5 s drawing its molecule in SwiftShader
 **[verified][^pr822]**.
 
+### The browser tests on CI's runners
+
+A pull request's `tests (tier1)` leg ran the browser tests beside the rest of Tier 1 until WP8.30 moved
+them to legs of their own. On the ubuntu runner `-n auto` gives two workers, since pytest-xdist counts
+physical cores through psutil **[verified][^wp830]**.
+
+- **Before WP8.30**, a fresh browser context, a server per file and fixed waits: three whole attempts of
+  one run took 913, 1,224 and 931 s, a median of 931 s. Of the 30 slowest tests, 24 were browser tests
+  and nine of them Molecular's. Attempt 2 ran the same seven slowest tests at 1.4 to 1.7 times attempt 1's
+  seconds, so the runner, not the code, moved the time **[verified][^wp830]**.
+- **Converted**, one Chromium and one server per state per worker and waits on conditions, the files where
+  they stood: three runs of one code took 1,406, 1,083 and 922 s, a median of 1,083 s, 152 s over the
+  931 s. Their slowest tests ran 1.2 to 2.0 times the first measure's, the tests that touch no browser
+  among them (`test_models.py`'s set-up 70.37 s against 56.48 s), so three runs on shared runners do
+  not resolve a change of that size **[verified][^wp830]**.
+- **On four local workers** the conversion's gain shows: the frame's tests, split into four files, took 66
+  s against 123 s for the one file before **[verified][^wp830]**.
+- **The browser's download**, `playwright install --with-deps chromium`, took 38 s at its median. Cached
+  under `~/.cache/ms-playwright` and keyed on Playwright's version, a hit took 19, 21 and 179 s with the
+  system packages, which install on every run: the third fetched 22.7 MB from the runner's mirror at
+  139 kB/s, as a miss also does **[verified][^wp830]**.
+
 [^pr822]: Measured by the chore of pull request 822 in this container
     ([its record](../../specification/history/pr822-the-gates-selections.md)): pytest's
     `--durations=0` over the commit hook's and the push gate's selections, before and after, and a
@@ -60,3 +85,7 @@ the state's screens, 55 s. A Mol* screen still spends about 2.5 s drawing its mo
 
 [^ci]: The `tests (tier1)` and `tests (tier2)` jobs of CI runs 48530301513 and 48658196229 on 10 December 2026,
     from the GitHub API's job start and end times.
+
+[^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md),
+    D10 and the Outcomes of items 2, 7 and 14: CI run 50072258545's three attempts, runs 50140001051,
+    50147150031 and 50151799294, `tests (tier1)` from the step summary and pytest's `--durations=30`.
