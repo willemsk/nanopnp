@@ -270,7 +270,7 @@ item 2's Playwright step median; otherwise its steps are removed.
 - [x] 3. Compaction checkpoint. **Executor:** main
 - [x] 4. `web/src/platform/server.ts`, `web/src/main.tsx`: `state().pending` (RUL-8.30-1; D4); done when `uv run just web` builds and `tests/tier1/test_gui_states_charged.py` passes. **Executor:** main
 - [x] 5. `tests/tier1/conftest.py`, `gui_server.py`, every other `gui_*.py` helper onto them, and the test files' imports, `_launch` and `asyncio.run` (D2 to D4); done when `uv run pytest tests/tier1 --collect-only -q` passes and the three `tests/tier1/test_gui_states_*.py` pass in one run with `test_gui_plugins.py`, `test_gui_frame_side.py` and `test_gui_plugin_side.py`. **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. `test_gui_frame.py` split into it, `test_gui_frame_layout.py`, `test_gui_frame_robust.py` and `test_gui_frame_undo.py` over `gui_frame.py`, converted (D2, D4, D6); done when the four pass. **Executor:** main
 - [ ] 8. `test_gui_analysis.py`, `test_gui_continuum.py`, `test_gui_meso.py`, `test_gui_molecular.py`, `test_gui_physics.py`, `test_gui_study.py`, `test_gui_history.py` (D2 to D4); done when those seven pass. **Executor:** main
 - [ ] 9. `test_gui_views_map.py`, `test_gui_views_others.py`, `test_gui_views_linked.py` (D2, D4); done when the three pass. **Executor:** main
