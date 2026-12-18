@@ -41,9 +41,11 @@ the project's results file and its shown run's fields apart from the server, the
 map and the line as ``check`` does, along the line group's cut; each probe's row with its probe's
 place and ``field_at``'s value of the potential and of each ion there, in their display units,
 within 10⁻¹² of each quantity's largest nodal magnitude and as the workbench's text; each cut's
-row with the lowest and highest of ``axial_cutline``'s or ``radial_cutline``'s samples and their
-places; and each quantity's row with the shown run's record by ``plot.data.qoi_rows``, in the
-results file's order. It prints one JSON object and exits 0 once compared, met or not.
+row with the lowest and highest of ``axial_cutline``'s, ``radial_cutline``'s or, for a cut
+between two points, ``segment_cutline``'s samples and their places, and a cut along r its average
+over the section by ``post.sections.section_values`` (WP8.24); and each quantity's row with the
+shown run's record by ``plot.data.qoi_rows``, in the results file's order. It prints one JSON
+object and exits 0 once compared, met or not.
 """
 
 from __future__ import annotations
@@ -281,7 +283,8 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     from nanopnp.api.project import Project
     from nanopnp.gui.workbench.scenes import display_of
     from nanopnp.io.runs import held_record
-    from nanopnp.plot.data import axial_cutline, qoi_rows, radial_cutline
+    from nanopnp.plot.data import axial_cutline, qoi_rows, radial_cutline, segment_cutline
+    from nanopnp.post.sections import section_values
 
     project = Project.open(page["root"])
     results = project.results.read()
@@ -374,7 +377,9 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
     cut_scales: list[list[float]] = []
     for each in results.cuts:
         for key, factor, scale in zip(keys, factors, largest, strict=True):
-            if each.axis == "r":
+            if each.axis == "points" and each.ends_nm is not None:
+                along, _, _, values = segment_cutline(fields, key, each.ends_nm)
+            elif each.axis == "r":
                 along, values = axial_cutline(fields, key, r_nm=each.at_nm)
             else:
                 along, values = radial_cutline(fields, key, z_nm=each.at_nm)
@@ -389,19 +394,25 @@ def analysis(page: dict[str, Any]) -> dict[str, object]:
                 ]
             else:
                 row = [math.nan] * 5
+            # A cut along r at a fixed z is a section: its row gives the field's average over it.
+            average = math.nan
+            if each.axis == "z" and each.at_nm is not None:
+                found_average = section_values(fields, key, np.array([each.at_nm])).average[0]
+                average = float(found_average) * factor
+            row.append(average)
             reach = max(1.0, float(np.max(np.abs(along))))
             cut_numbers.append(row)
-            cut_scales.append([math.nan, scale, reach, scale, reach])
+            cut_scales.append([math.nan, scale, reach, scale, reach, scale])
             cut_texts.append([look.text(None if math.isnan(v) else v, "") for v in row[1:]])
     shown_cuts = tables["cut-values"]["rows"]
     found["cut_values"] = _table_check(
-        [list(row[1:5]) for row in shown_cuts],
+        [list(row[1:6]) for row in shown_cuts],
         cut_texts,
         tables["cut-values"]["values"],
         cut_numbers,
         cut_scales,
     )
-    found["cut_values"]["units_equal"] = [row[5] for row in shown_cuts] == [  # type: ignore[index]
+    found["cut_values"]["units_equal"] = [row[6] for row in shown_cuts] == [  # type: ignore[index]
         display_of(key)[0] for _ in results.cuts for key in keys
     ]
     found["cuts"] = [{"id": c.id, "axis": c.axis, "at_nm": c.at_nm} for c in results.cuts]

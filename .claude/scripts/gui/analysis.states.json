@@ -1,5 +1,5 @@
 {
-  "about": "Analysis's states, keys and measures for WP8.12 (items 5 and 12), over a solved project of its own on each server (solved.py: the charged tube's study solved once with its record and swept over two biases, and the comparison tube-bias, as the state solved), which outlives its server for exact.py analysis. kit.cjs --phase frame measures K1 and K2 in each state, K3 its keys' actions, K11 the dock, C3 Analysis's probes, cut and three tables and P3 the revolution (render_workbench.py --kit <out> --states <this file> --json --shots <out>/shots --points <points> --c3 <c3>; exact.py analysis <c3>), and frames.cjs C1 and C2 on the potential's map, opened by its row (render_workbench.py --frames <out> --states <this file> --marks c1,c2 --json). Analysis opens in layout B (WB-113), which lays out no view of its own: a node of the tree opens its views, and @show resets the layout once Analysis is shown. The states: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe placed on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles, last, since it narrows the tree and folds the properties until a reset. The states that write stand last but tiles, each write skipped where a first run made it. K3's actions: Analysis shown by the palette; the current against the bias, the axial line and the potential's map opened from the tree by its keys, from the row typed to by its name; a probe placed on the map by keys, undone and redone; the Probes and Cut values tabs; the shown run turned in 3D from its node's menu and the revolution turned by an arrow key; the layout tiles and the reset by the palette, each asked and answered by keys; and the potential's map opened again, so that the walk of Tab meets a view. The measures stand on the same server after K3, so C3 reads the probes K3 placed among its own. The map reads its marks after it is drawn: the map opened holds once they are read (they list the axial line's cut), since P pressed before says \"This map takes no probe.\", and a probe placed holds once the map says \"Probe placed at\" with more probes than before (WP8.13 item 13).",
+  "about": "Analysis's states, keys and measures for WP8.12 (items 5 and 12), over a solved project of its own on each server (solved.py: the charged tube's study solved once with its record and swept over two biases, and the comparison tube-bias, as the state solved), which outlives its server for exact.py analysis. kit.cjs --phase frame measures K1 and K2 in each state, K3 its keys' actions, K11 the dock, C3 Analysis's probes, cut and three tables and P3 the revolution (render_workbench.py --kit <out> --states <this file> --json --shots <out>/shots --points <points> --c3 <c3>; exact.py analysis <c3>), and frames.cjs C1 and C2 on the potential's map, opened by its row (render_workbench.py --frames <out> --states <this file> --marks c1,c2 --json). Analysis opens in layout B (WB-113), which lays out no view of its own: a node of the tree opens its views, and @show resets the layout once Analysis is shown. The states: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe placed on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles, last, since it narrows the tree and folds the properties until a reset. The states that write stand last but tiles, each write skipped where a first run made it. K3's actions: Analysis shown by the palette; the current against the bias, the axial line and the potential's map opened from the tree by its keys, from the row typed to by its name; a probe placed on the map by keys, undone and redone; the Probes and Cut values tabs; the shown run turned in 3D from its node's menu and the revolution turned by an arrow key; the layout tiles and the reset by the palette, each asked and answered by keys; and the potential's map opened again, so that the walk of Tab meets a view. The measures stand on the same server after K3, so C3 reads the probes K3 placed among its own. The map reads its marks after it is drawn: the map opened holds once they are read (they list the axial line's cut), since P pressed before says \"This map takes no probe.\", and a probe placed holds once the map says \"Probe placed at\" with more probes than before (WP8.13 item 13). WP8.24's states (item 14) stand after the probe's form, each write skipped where a first run made it: the flow's map with its streamlines; the comparison drawn as a relative difference; the comparison's form with the tables of how the two runs and their numbers differ; a cut c1 made between two points, drawn on the potential's map with its two grips and its form; the shown run's plot over the sections with the current through them; the current against the bias with a measured file, ~/measured.csv in the servers' home (render_workbench.py), its error bars and the residuals' note; and the axial line's Export section, its figure's format focused. The cut c1 between two points is in the Cut values table the measures read after them, which exact.py analysis compares by segment_cutline.",
   "boards": false,
   "servers": {
     "solved": {
@@ -205,6 +205,197 @@
         "[data-region=\"rail\"] [data-node=\"analysis/marks:probe/p1\"]",
         {
           "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "streamlines",
+      "server": "solved",
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/set",
+          "values": {
+            "root": "@root",
+            "item": "analysis/groups:map/u_z",
+            "tool": "analysis:group",
+            "field": "layers.streamlines",
+            "value": "u_m_s"
+          }
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:map/u_z\"]",
+        {
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:map') && id.includes('group=u_z') && (q.frames ?? 0) > 0)"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "relative",
+      "server": "solved",
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/set",
+          "values": {
+            "root": "@root",
+            "item": "analysis/groups:map/tube-bias",
+            "tool": "analysis:group",
+            "field": "view",
+            "value": "relative"
+          }
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:map/tube-bias\"]",
+        {
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:map') && id.includes('group=tube-bias') && (q.frames ?? 0) > 0)"
+        },
+        {
+          "wait": 2000
+        }
+      ]
+    },
+    {
+      "id": "differences",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "[data-region=\"rail\"] [data-node=\"analysis/data:tube-bias\"]",
+        {
+          "until": "document.querySelector('[data-region=\"properties\"] [data-table=\"numbers\"]') !== null"
+        },
+        {
+          "until": "(document.querySelector('[data-region=\"properties\"] [data-table=\"numbers\"]').scrollIntoView({block: 'center'}), true)"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "two-point-cut",
+      "server": "solved",
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/cut",
+          "values": {
+            "root": "@root",
+            "axis": "z",
+            "at_nm": 0.0
+          },
+          "unless": "[data-region=\"rail\"] [data-node=\"analysis/marks:cut/c1\"]"
+        },
+        {
+          "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/marks:cut/c1\"]') !== null"
+        },
+        {
+          "write": "analysis/set",
+          "values": {
+            "root": "@root",
+            "item": "analysis/marks:cut/c1",
+            "tool": "analysis:marks",
+            "field": "axis",
+            "value": "points"
+          }
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:map/potential\"]",
+        {
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:map') && id.includes('group=potential') && (q.vertices ?? []).length === 2)"
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/marks:cut/c1\"]",
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "section",
+      "server": "solved",
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/act",
+          "values": {
+            "root": "@root",
+            "node": "analysis/data:shown",
+            "action": "section"
+          },
+          "unless": "[data-region=\"rail\"] [data-node=\"analysis/groups:section/shown-section1\"]"
+        },
+        {
+          "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/groups:section/shown-section1\"]') !== null"
+        },
+        {
+          "write": "analysis/set",
+          "values": {
+            "root": "@root",
+            "item": "analysis/groups:section/shown-section1",
+            "tool": "analysis:group",
+            "field": "current",
+            "value": true
+          }
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:section/shown-section1\"]",
+        {
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:plot') && id.includes('group=shown-section1') && (q.series ?? 0) > 1)"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "measured",
+      "server": "solved",
+      "steps": [
+        "@show",
+        {
+          "write": "analysis/set",
+          "values": {
+            "root": "@root",
+            "item": "analysis/groups:global/current-bias",
+            "tool": "analysis:group",
+            "field": "measured.error_column",
+            "value": "err"
+          }
+        },
+        {
+          "write": "analysis/dataset",
+          "values": {
+            "root": "@root",
+            "group": "current-bias",
+            "path": "~/measured.csv"
+          },
+          "unless": "[data-region=\"rail\"] [data-node=\"analysis/data:measured\"]"
+        },
+        {
+          "until": "document.querySelector('[data-region=\"rail\"] [data-node=\"analysis/data:measured\"]') !== null"
+        },
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:global/current-bias\"]",
+        {
+          "until": "Object.entries(window.__nanopnp.state().probes).some(([id, q]) => id.startsWith('views:plot') && id.includes('group=current-bias') && (q.series ?? 0) > 1)"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "export",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:line/axial\"]",
+        {
+          "wait": 2000
+        },
+        {
+          "focus": "[data-region=\"properties\"] [data-field=\"export.figure\"] select"
+        },
+        {
+          "wait": 1000
         }
       ]
     },

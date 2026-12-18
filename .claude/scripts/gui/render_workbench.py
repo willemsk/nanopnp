@@ -18,7 +18,9 @@ name), the author's two sizes:
 
 Each shot first runs ``workspace:reset-layout``, so that no shot finds the views another left. The
 servers' home is ``<out>/home``, with two project folders, which the configuration lists as recent,
-and a case file, so that the dialogs and the start list something.
+and a case file, so that the dialogs and the start list something, and ``measured.csv``, a measured
+current against the bias in mV and pA with its error, which Analysis's state ``measured`` adds to
+its plot as ``~/measured.csv``.
 
 The ``boards`` plugin (``boards/index.js``) is installed as a fixture distribution into
 ``<out>/site`` with two pictures cropped from the trial's map renders, beside the gallery
@@ -163,6 +165,8 @@ KIT = HERE / "kit.cjs"
 
 HOME_PROJECTS = ("pore-a", "pore-b")
 TRIAL_CASE = HERE / "trial.case.yaml"
+MEASURED = "bias,current,err\n-50,-1650,80\n-25,-830,50\n0,4,30\n25,870,50\n50,1760,90\n"
+"""A measured current against the bias in the servers' home, near the charged tube's solved one."""
 
 
 def install_boards(site: Path, boards: bool = True) -> None:
@@ -204,13 +208,14 @@ def install_gallery(site: Path) -> None:
 
 
 def make_home(out: Path) -> Path:
-    """Write the servers' home: two project folders under ``Projects`` and a case file."""
+    """Write the servers' home: two project folders, a case file and a measured file."""
     home = out / "home"
     if home.exists():
         shutil.rmtree(home)
     for name in HOME_PROJECTS:
         (home / "Projects" / name).mkdir(parents=True)
     shutil.copy(TRIAL_CASE, home / "charged-tube.case.yaml")
+    (home / "measured.csv").write_text(MEASURED, encoding="utf-8")
     return home
 
 

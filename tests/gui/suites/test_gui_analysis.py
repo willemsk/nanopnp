@@ -571,23 +571,29 @@ def _tab(page: Page, name: str) -> None:
     )
 
 
+def _settled(page: Page, count: int, chosen: str) -> tuple[list[str], str]:
+    # The tabs are read once the panel holds ``count`` and has chosen ``chosen``: the choice
+    # follows the tabs' list by a render, and the panel's content may be the last tab's.
+    page.wait_for_function(
+        """([tabs, count, chosen]) => document.querySelectorAll(tabs).length === count
+        && document.querySelector(`${tabs}[aria-selected='true']`)?.innerText.trim() === chosen""",
+        arg=[BOTTOM_TABS, count, chosen],
+        timeout=FORM_WAIT_MS,
+    )
+    return _bottom_tabs(page)
+
+
 def test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite_opens_queue(
     shown: Shown,
 ) -> None:
     page = shown.page
     execute(page, "app:show-queue")
     _tab(page, "Cut values")
-    analysis = _bottom_tabs(page)
+    analysis = _settled(page, 7, "Cut values")
     execute(page, "app:suite-study")
-    page.wait_for_function(
-        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4', timeout=FORM_WAIT_MS
-    )
-    study = _bottom_tabs(page)
+    study = _settled(page, 4, "Queue")
     execute(page, "app:suite-analysis")
-    page.wait_for_function(
-        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=FORM_WAIT_MS
-    )
-    again = _bottom_tabs(page)
+    again = _settled(page, 7, "Cut values")
     assert analysis == (
         ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
         "Cut values",
