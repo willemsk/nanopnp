@@ -17,6 +17,14 @@ capture rates, dwell-time histograms, and power spectral densities (`N3`).
 
 ### BD-1 — Analyte overdamped Smoluchowski BD on ePNP-NS fields (MVP)
 
+**Scope (author, 18 December 2026), "Trends, after Phase 11":** BD-1 stays the first multiscale tool, planned
+after Phase 11's forces are validated (`VAL-12` to `VAL-14`). It promises relative results: rankings,
+trends with voltage and pH, capture against escape. An absolute dwell time is reported with a band
+from the barrier's error, not as a prediction: the time depends exponentially on the barrier, so 1
+$k_BT$ of error changes it 2.7-fold, and the barrier is a small difference of two forces of about
+10 pN. Absolute claims follow only if Phase 11's validation shows barriers within about 1 $k_BT$ on
+PlyAB.
+
 - **Required physics inputs (addressing Phase 11 gaps):**
   1. **Static axial force $F(z) = F^{\text{em}}(z) + F^{\text{hd}}(z)$ and blocked-pore current $I(z)$**
      from Phase 11 (`FR-21`/`FR-22`; their validation, `VAL-12` to `VAL-14`, is gated on PlyAB SI
@@ -34,9 +42,12 @@ capture rates, dwell-time histograms, and power spectral densities (`N3`).
      $D(z) = k_B T / \gamma(z)$.
 - **Integrator and non-equilibrium caveats:**
   - Use a **standalone NumPy/Numba overdamped Smoluchowski integrator**[^ermak1978] (not OpenMM, whose
-    `BrownianIntegrator` assumes scalar constant friction). *Review, 18 December 2026:* Numba is a
-    JIT, and `CON-07` allows no JIT toolchain on the end-user path; the kernel is NumPy alone unless
-    the author rules an exception for an optional extra. Include the **Itô spurious-drift term
+    `BrownianIntegrator` assumes scalar constant friction). *Chosen (author, 18 December 2026), "Numba as
+    optional speed-up", against the review's recommendation of NumPy alone:* the NumPy kernel is the
+    reference, and BD-1 uses Numba where the user has installed it. Numba is a JIT, and `CON-07`
+    allows no JIT toolchain on the end-user path, so `/np-plan project` records the exception in
+    `CON-07`'s NOTE: an optional accelerator with a pure-NumPy fallback. A test holds the two paths to
+    the same trajectories from one seed. Include the **Itô spurious-drift term
     $+D'(z)\,\mathrm{d}t$**[^lau2007] (valid strictly for overdamped Smoluchowski equations, *not* inertial
     Langevin) and verify Boltzmann equilibrium recovery on conservative test potentials.
   - Under 2D/3D EOF vortices,[^huang2020] $F^{\text{em}} + F^{\text{hd}}$ is non-conservative, so trajectories
