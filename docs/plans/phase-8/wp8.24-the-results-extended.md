@@ -302,7 +302,7 @@ under the head's `name`.
   to D5, D8, D9, D12), WB-56 amended; done when the same two files and `tests/gui/views/` pass. **Executor:** main
 - [x] 12. *Export* in each group's form and the page's save (D10, D11); done when the same two files pass.
   **Executor:** main
-- [ ] 13. Compaction checkpoint. **Executor:** main
+- [x] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The measures: the new screens' states in `.claude/scripts/gui/analysis.states.json`, drawn by
   `render_workbench.py --kit`, and the time of a map's streamlines on `solved`; a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.24.json` holds them and the land's push gate passes.
