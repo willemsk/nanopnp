@@ -581,3 +581,26 @@ Criterion 21 read:
 WP8.30's verification row read:
 
 > | WP8.30 | 1 | The guard test, reading `tests/tier1/test_gui_*.py` and `tests/tier1/gui_*.py` from the source tree, refuses a fixed wait; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
+
+---
+## Amended 18 December 2026 (RUL-8.24-1 to RUL-8.24-3)
+
+At WP8.24's plan the author ruled the package one, the current through a section offered between the membrane's
+faces alone, and a saved figure drawn by the plotting library
+([the record](../../../specification/history/wp8.24-the-results-extended.md)). WP8.24's entry read:
+
+> - **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
+>   its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
+>   cut between two points; averages and integrals over a cross-section, the current through it by the indicator form
+>   with its band at the section (NUM-24), never a cross-section integral of the CG flux (FR-23); sets of
+>   runs overlaid on a cut or a sweep's plot; the relative difference beside the absolute and the mirrored; a strip of
+>   the quantities' differences; experimental datasets in `results.yaml`, a CSV's columns mapped with their units and
+>   error bars, and their residuals. Then their screens, and the export: a figure as SVG, PDF or PNG at 300 or 600 dpi,
+>   on white at a journal's 85 or 175 mm, with the manifest's hashes; the data as CSV, NPZ or VTU. Each new key of
+>   `results.yaml` has its default (RUL-8.11-1's rule for the file).
+
+Criterion 18's second mark read:
+
+> the current through every
+>     cross-section, by the indicator form with its band there (NUM-24), equal to the run's within the tolerance of the
+>     library's conservation check (WP8.24);
