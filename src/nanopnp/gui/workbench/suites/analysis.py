@@ -25,8 +25,8 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
+from nanopnp.core.quantities import ion_label, unit_of
 from nanopnp.core.quantities import shown as display_unit
-from nanopnp.core.quantities import unit_of
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     UNKNOWN_DEVIATIONS,
@@ -2855,7 +2855,7 @@ def _differs(found: QuantityDifference) -> TableRow:
     # first's size. A species' current reads in a current's unit.
     key, _, species = found.key.partition(".")
     shown = "current_A" if key == "currents_A" else key
-    label = f"{species} current" if species else recorded_name(key)
+    label = f"{ion_label(species)} current" if species else recorded_name(key)
     first, second = (_valued(shown, value) for value in (found.first, found.second))
     number, unit = _in_unit(shown, found.difference, signed=True)
     share = (

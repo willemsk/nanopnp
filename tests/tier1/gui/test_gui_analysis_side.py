@@ -1189,6 +1189,9 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
     assert found and [row["id"] for row in table["rows"]] == [each.key for each in found]
     current = next(row for row in table["rows"] if row["id"] == "current_A")
     assert current["label"] == "current" and " nA" in current["lines"][0]
+    # An ion's current is named with its charge raised, as every other table names the ion.
+    species = {row["id"]: row["label"] for row in table["rows"] if row["id"].startswith("currents")}
+    assert species == {"currents_A.Cl-": "Cl⁻ current", "currents_A.Na+": "Na⁺ current"}
 
 
 # -- VER-114 (k): the section plot, a set, a measured file and its residuals -----------------
