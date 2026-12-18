@@ -294,7 +294,7 @@ under the head's `name`.
 - [x] 10. The maps: streamlines, the relative view, the two-point cut and the differences' table (D1, D2, D6,
   D7); done when `tests/tier1/gui/test_gui_analysis_side.py`, with VER-114 (k), and the browser's
   `tests/gui/suites/test_gui_analysis.py` pass. **Executor:** main
-- [ ] 11. The plots: the section group, sets, datasets with their upload and error bars, the residuals' note (D3
+- [x] 11. The plots: the section group, sets, datasets with their upload and error bars, the residuals' note (D3
   to D5, D8, D9, D12), WB-56 amended; done when the same two files and `tests/gui/views/` pass. **Executor:** main
 - [ ] 12. *Export* in each group's form and the page's save (D10, D11); done when the same two files pass.
   **Executor:** main
