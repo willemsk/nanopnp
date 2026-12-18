@@ -46,6 +46,30 @@ finite-element spaces, cutline flux integrals converge slowly and depend sensiti
 cut is placed (see the
 [flux trap note](../_generated/model/knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md)).
 
+### The current through a section {#the-current-through-a-section}
+
+To see the current pass through the pore section by section, `nanopnp` moves the domain-indicator
+route's band to each section rather than summing the sampled current density across it. Each
+section's current then equals the run's reported current to within the nonlinear solver's
+tolerance, total and ion by ion. This works only where a section separates the two electrodes,
+strictly between the membrane's two faces; a section at or beyond a face is refused, naming the
+faces' positions, and no current is offered through a section of a reservoir.
+
+```python
+from nanopnp.api.results import RunData
+
+run = RunData.open("run")
+found = run.section_currents()  # nine sections evenly between the faces
+print(found.span_nm, found.z_nm, found.total_A)
+print(found.departure(run.record.quantities))  # largest gap over the largest ion current
+```
+
+Pass your own heights as `section_currents([z1_nm, z2_nm])`, and `store=` if the run used a
+non-default store. A workbench project offers the same through
+`Project.results.section_currents(run_folder)`, and Analysis draws it in a section plot
+([The workbench](workbench.md#analysis)). The solved state is restored from the store, so a run
+whose solve has been cleaned from the store has no section currents until it is solved again.
+
 ## Unequal reservoirs
 
 When `electrolyte.trans_concentration_M` is set ([Case files](case-files.md#unequal-reservoirs)),
@@ -155,3 +179,55 @@ For a run directory, `solve` is plotted by default; for a case file, specify the
 stage except `case` and `report`); for a sweep directory, omit the stage name to plot the collected
 dataset. In Python, the same plots are available directly as methods on `RunResult` and
 `SweepResult` ([Plotting figures](python.md#draw-its-figures)).
+
+### A project's plot groups
+
+A workbench project's plot groups, kept in its `results.yaml`, are saved as figures sized for a
+journal and as data files, from the command line, from Python, or from *Export* in Analysis:
+
+```console
+$ nanopnp project figure my-project potential-map --out potential.pdf --width-mm 85
+$ nanopnp project data my-project potential-map --out potential.vtu
+```
+
+- **Figures:** the suffix of `--out` chooses PDF, SVG, or PNG. Each figure is drawn by Matplotlib on
+  white, 85 mm (one journal column) or 175 mm (a full page) wide, a PNG at 300 or 600 dpi, and the
+  width and resolution default to those saved with the group. The file's metadata (`Description` in
+  a PNG or SVG, `Subject` in a PDF) names the `nanopnp` version and, for each run drawn, its folder
+  and its manifest, case and mesh hashes, so the figure leads back to the runs that made it.
+- **Data:** a line, point, section or global plot is written as CSV (a `#` line naming the runs,
+  then a header and one row per sample) or as NPZ (the same columns and a `header` array of JSON); a
+  map is written as NPZ, or as VTU on its run's own nodes and cells for ParaView. Values are in SI
+  under their stored keys, and positions in nm.
+
+From Python, call `project.results.export_figure(group, path, width_mm=None, dpi=None)` and
+`project.results.export_data(group, path)`; each returns the path written.
+
+### Measured data
+
+A measured current–voltage file can be laid over a sweep in a project's plot against the bias.
+`Project.results.add_dataset` reads a CSV (comma, semicolon, or tab delimited; lines starting with
+`#` are skipped) by its column headers, converts each column into SI units, and copies the file into
+the project's `inputs/` folder:
+
+```python
+from nanopnp import Project
+from nanopnp.io.results import Column, ErrorColumn
+
+project = Project.open("my-project")
+entry = project.results.add_dataset(
+    "measured.csv",
+    x=Column(column="bias", key="bias_V", unit="mV"),
+    y=Column(column="current", key="current_A", unit="pA"),
+    error=ErrorColumn(column="sd", unit="pA"),
+)
+measured = project.results.dataset(entry)  # x, y and error in SI
+```
+
+A missing column, a cell that is not a number, and a unit of the wrong kind are each rejected,
+naming the column, and a rejected file leaves nothing in the project. The bias must follow the
+run's [sign convention](#sign-convention). Once a global plot group lists the entry under its
+`data`, `project.results.residuals(group)` gives, for each measured file and each line of a sweep,
+the simulation less the measurement at each measured bias (read on straight lines between the
+solved points), with its RMSE, MAE, largest residual and, where the file has error bars, χ². A
+measured point outside the solved biases is counted as left out rather than extrapolated.

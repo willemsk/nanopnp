@@ -1,25 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17 and 18 December; WP8.01 to WP8.13,
-WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 planned and its plan reviewed, awaiting the merge.**
+WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 building, items 1 to 15 built, its digest next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next step extends Analysis with what the audit found missing: streamlines on a map, a cut
-between any two points, averages and totals over the pore's cross-section with the current through sections of the
-pore, several runs laid over one another, a relative difference with a table of how two runs' numbers differ, a
-measured current–voltage file laid over a sweep with its error bars and residuals, and any plot saved as a figure
-sized for a journal or as a data file. Its plan is written and your three answers are in it: one package, the
-current through a section between the membrane's faces alone, and figures drawn by the plotting library.
+**What changes.** Analysis is being extended with what the audit found missing, and all of it is now built:
+streamlines on a map, a cut between any two points, averages and totals over the pore's cross-section with the
+current through sections between the membrane's faces, sets of runs laid over one another, a relative difference
+with a table of how two runs' numbers differ, a measured current–voltage file laid over a sweep with its error bars
+and residuals, and any plot saved as a figure sized for a journal or as a data file. The guides describe each.
 
-**Cost.** About 3 sessions, 10 to 18 agent hours and about 6 more times you act. Nothing new is installed.
+**Cost.** The screens' digest, the build's review and the package's merge remain: about 2 sessions and 3 times you
+act, the digest's marks among them.
 
-**What could go wrong.** Streamlines may be slow on a fine mesh. A saved figure resembles the screen without
-matching it exactly. The package is large, and its plan is longer than a plan is allowed, as you ruled.
+**What could go wrong.** The digest could ask for changes to the new screens; three new tree icons and two looks are
+put to you there. A map's streamlines take about a second the first time on the test project.
 
-**Your call.** Merge the plan's pull request, or name the decision to change; its review's six findings are fixed.
+**Your call.** None until the digest is published; then mark its screens.
 
 ## Position
 
@@ -39,11 +39,9 @@ matching it exactly. The package is large, and its plan is longer than a plan is
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.24, WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the
   project re-plans after the close (RUL-P8.4-13).
-- **WP8.24, planned:** [the results extended](wp8.24-the-results-extended.md), with
-  [RUL-8.24-1 to RUL-8.24-3](../../../specification/history/wp8.24-the-results-extended.md) and VER-114; sixteen
-  items, serial. It builds on [WP8.11](wp8.11-the-results-file.md), [WP8.12](wp8.12-the-tree-of-results.md),
-  [WP8.21](wp8.21-the-shared-views-second-pass.md) and [WP8.23](wp8.23-the-plugin-interface-opened.md), all
-  merged; no dependency is in another stream. [Its plan's review](../../code_reviews/wp8.24.md) found six
-  problems, each fixed.
-- **Next:** the merge of the plan's pull request; then `/np-carry wp 8.24` builds it from `main`.
-- **Waiting on the author:** the merge of WP8.24's plan.
+- **WP8.24, building:** [the results extended](wp8.24-the-results-extended.md), with
+  [RUL-8.24-1 to RUL-8.24-3](../../../specification/history/wp8.24-the-results-extended.md) and VER-114; items 1 to
+  15 of sixteen built, serial; the ledger's 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14 fixed. Open: REV-8.24-1 (its
+  build or review).
+- **Next:** `/np-implement wp 8.24` at item 16, the digest (`/np-carry`); then its review.
+- **Waiting on the author:** nothing until the digest is published.
