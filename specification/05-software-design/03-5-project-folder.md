@@ -80,7 +80,7 @@ refusal to open; an export copies the file unchanged, its listed runs with it. I
 is solved on, and is NaN where either fluid lacks a cell's centre. From that package, the project's **results**
 are one file, `results.yaml` (`nanopnp/results/v0.9`, the release that ships it: §8.2.7 G6; §8.2.47 AW1; §8.2.49 AY1; §8.2.53 BC7) beside the project file, holding no physics: the tree
 of results' data (a run, which may follow its study's or the project's newest, a sweep's runs, two runs compared, a
-revolution about the axis), definitions (constants with their units, and variables from the library's
+revolution about the axis, a set of runs overlaid, a measured file), definitions (constants with their units, and variables from the library's
 list or as expressions parsed as a study's variables are, which read a run's fields, its record's numbers and its
 study's variables by name: §3.1's NOTE on a definition over a solved run), probes and cuts, the quantities shown in their
 order, and plot groups, each naming its data. A comparison file is read once into its data, and the
@@ -88,18 +88,27 @@ order, and plot groups, each naming its data. A comparison file is read once int
 is opened, and one that appears after that move is read in at the next read of the results (RUL-8.11-1); a variable is evaluated by the library at each sampled point (QR-13; WB-54,
 WB-58, WB-60, WB-61). The file's branches are `data` (each entry an `id`, its `kind` and a `label`: `run`, a
 `study` and its `run` folder, or none to follow the newest of the study's runs that reached their quantities, by its record's time (`ProjectRuns.newest_first`, a walk stopped before its solve passed over, as the Study screen's runs are), or with no `study` the newest such run of the project's studies (WB-115);
-`sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id),
+`sweep`, its folder; `comparison`, two run folders, first then second; `revolution`, `of` a run entry's id; `set`,
+`runs`, two or more distinct run folders; `dataset`, a `file` in the project and its columns by header, `x` and `y`
+each a `column`, a record `key` (`bias_V`, `current_A` or `conductance_S`) and a `unit`, and `error`, a `column` and a
+`unit`, or none: WP8.24),
 `definitions` (`shown`, the library's names listed, and `own`, the user's constants and expressions by name, each a
-value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z`, `at_nm`), `quantities`
+value or an expression with its unit), `probes` (`r_nm`, `z_nm`), `cuts` (`axis` `r` or `z` with `at_nm`, or
+`points` with `ends_nm`, two distinct `(r_nm, z_nm)` ends at r ≥ 0, sampled from the first), `quantities`
 (record keys in the order shown), `plot_groups` and `defaults_written`, false until the defaults below are written.
 A plot group is a `map` (its `data`, `quantity`, `view`, `colour_map`, `range`, `mesh`, `layers`, each of `surface`,
-`contours` and `outline` on and `arrows` a vector's key or none, `scale`, `linear`, `log` or `symlog`, and, read where it draws a revolution, `materials`, by a material's name in the mesh its `opacity` from 0 to 1 and a `colour` `#rrggbb` or none, drawn where the field does not map the material and grey where none, each material not named opaque, and `boundary`, the fluid's boundary swept about the axis, the same two keys with the opacity 0.7: WB-118), a `line`
+`contours` and `outline` on and `arrows` and `streamlines` a vector's key or none, `relative_floor`, a positive
+floor in SI or none, `scale`, `linear`, `log` or `symlog`, and, read where it draws a revolution, `materials`, by a material's name in the mesh its `opacity` from 0 to 1 and a `colour` `#rrggbb` or none, drawn where the field does not map the material and grey where none, each material not named opaque, and `boundary`, the fluid's boundary swept about the axis, the same two keys with the opacity 0.7: WB-118), a `line`
 (its `data`, a `cut` and its `quantities`), a `point` (a sweep entry's points as its `data`, a `quantity` and the
-`probes` read) or a `global` (sweep and run entries as its `data`, and record keys as its `quantities`); each key
+`probes` read), a `global` (run, sweep, set and dataset entries as its `data`, record keys as its `quantities`, and
+`residuals`, on) or a `section` (its `data`, `quantities`, `measure`, `average` or `integral`, and `current`, off);
+every group holds `export`: `figure` `pdf`, `svg` or `png`, `width_mm` 85 or 175, `dpi` 300 or 600, and `data`
+`csv`, `npz` or `vtu` (a map's alone), or none, CSV for a plot and NPZ for a map (WP8.24). Each key
 added since the file's first release has a default, and a file holding none of them reads as it did. A group
-naming an entry, a cut or a probe the file lacks, a `point` group over no sweep and a `global` one over an entry
-that is neither a run nor a sweep are refused (WP8.12). An id matches the item names' pattern and is used once in its list; a folder is relative to the
-project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side` or `difference`) and on no
+naming an entry, a cut or a probe the file lacks, a `point` group over no sweep, a `global` one over an entry
+that is neither a run, a sweep, a set nor a dataset, a map over a set, any group but a global one over a dataset and a
+section group over a revolution are refused (WP8.12; WP8.24); a line group over a revolution reads its run's cut. An id matches the item names' pattern and is used once in its list; a folder is relative to the
+project; a view is set on a group that draws two runs compared (`mirrored`, `side_by_side`, `difference` or `relative`) and on no
 other. A comparison read in becomes an entry and a map group of its file's stem, its view kept, `maps` as
 `side_by_side` and `mesh` as `mirrored` with the mesh drawn; a stem already held, equal, adds nothing, and one held
 by another takes `<stem>-2`, then `-3`. The id `shown` is the shown run's: a comparison file `shown.yaml` is read in
@@ -111,8 +120,9 @@ nothing, so a file built whole cannot drop a comparison; a file its reader refus
 raises, naming the file, and the project still opens. `set_definition` checks a definition's name, unit and grammar
 with no run before writing it, and refuses `r`, `z` and `F`, which every run takes. `runs_of` gives an entry's run folders; `problems` lists, apart from
 `Project.problems`, each entry whose run holds no record this version reads, each sweep entry whose folder holds no
-sweep and each run entry naming a study the project does not index, and none for a run entry following a study not
-yet run, which reads no run until it is run. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
+sweep, each run entry naming a study the project does not index, a set once for each of its runs with no record and a
+dataset whose file the project lacks, and none for a run entry following a study not
+yet run, which reads no run until it is run; a set gives its runs in order and a dataset none. `definitions(run)` and `values(entry, name, r_nm, z_nm)` evaluate the file's definitions over a run (§3.1's NOTE
 on a definition over a solved run). `fields(run)` gives a run's fields, writing its fields file where it is not written from the
 project's store and else from the store its record names, so a moved project reads its own; `definitions` and
 `values` read through it. `scale_of(entry, quantity)` gives the lowest and highest nodal value over an entry's runs

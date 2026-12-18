@@ -20,11 +20,16 @@ from nanopnp.io.variables import Variable
 
 __all__ = [
     "BOUNDARY_OPACITY",
+    "DATASET_KEYS",
     "RESULTS_FILENAME",
     "RESULTS_SCHEMA",
+    "Column",
     "ComparisonNode",
     "Cut",
     "DataNode",
+    "DatasetNode",
+    "ErrorColumn",
+    "ExportLook",
     "FileDefinitions",
     "GlobalGroup",
     "LineGroup",
@@ -40,6 +45,8 @@ __all__ = [
     "ResultsFormatError",
     "RevolutionNode",
     "RunNode",
+    "SectionGroup",
+    "SetNode",
     "SweepNode",
     "read_results",
     "write_results",
@@ -109,9 +116,73 @@ class RevolutionNode(_Strict):
     of: _Id
 
 
+class SetNode(_Strict):
+    """Two or more runs drawn over one another, each a folder relative to the project."""
+
+    id: _Id
+    kind: Literal["set"] = "set"
+    label: str | None = None
+    runs: list[str]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> SetNode:
+        if len(self.runs) < 2:
+            raise ValueError(
+                f"A set holds two or more runs. The set {self.id} holds {len(self.runs)}."
+            )
+        twice = [run for run, count in Counter(self.runs).items() if count > 1]
+        if twice:
+            raise ValueError(
+                f"A set holds each run once. The set {self.id} holds {' and '.join(twice)} twice."
+            )
+        return self
+
+
+DATASET_KEYS = ("bias_V", "current_A", "conductance_S")
+"""The record keys a measured file's columns may stand for."""
+
+
+class Column(_Strict):
+    """A measured file's column: its header, the record key it stands for and its unit."""
+
+    column: str
+    key: Literal["bias_V", "current_A", "conductance_S"]
+    unit: str
+
+
+class ErrorColumn(_Strict):
+    """A measured file's column of error bars on its ``y``, and their unit."""
+
+    column: str
+    unit: str
+
+
+class DatasetNode(_Strict):
+    """A measured file in the project's inputs, its columns mapped by their headers.
+
+    Parameters
+    ----------
+    file
+        The file's path, relative to the project.
+    error
+        The column of error bars on ``y``; None draws none.
+    """
+
+    id: _Id
+    kind: Literal["dataset"] = "dataset"
+    label: str | None = None
+    file: str
+    x: Column
+    y: Column
+    error: ErrorColumn | None = None
+
+
 DataNode = Annotated[
-    RunNode | SweepNode | ComparisonNode | RevolutionNode, Field(discriminator="kind")
+    RunNode | SweepNode | ComparisonNode | RevolutionNode | SetNode | DatasetNode,
+    Field(discriminator="kind"),
 ]
+
+_Node = RunNode | SweepNode | ComparisonNode | RevolutionNode | SetNode | DatasetNode
 
 
 class FileDefinitions(_Strict):
@@ -143,16 +214,46 @@ class Probe(_Strict):
     z_nm: FiniteFloat
 
 
+_Point = tuple[FiniteFloat, FiniteFloat]
+
+
 class Cut(_Strict):
-    """A line of the (r, z) plane: ``axis`` = ``at_nm``."""
+    """A line of the (r, z) plane: ``axis`` = ``at_nm``, or between two points.
+
+    Parameters
+    ----------
+    axis
+        ``r`` or ``z`` for the line where that coordinate is ``at_nm``; ``points`` for the
+        segment between ``ends_nm``.
+    ends_nm
+        The segment's two ends, each ``(r_nm, z_nm)``; sampled from the first.
+    """
 
     id: _Id
     label: str | None = None
-    axis: Literal["r", "z"]
-    at_nm: FiniteFloat
+    axis: Literal["r", "z", "points"]
+    at_nm: FiniteFloat | None = None
+    ends_nm: tuple[_Point, _Point] | None = None
+
+    @model_validator(mode="after")
+    def _placed(self) -> Cut:
+        if self.axis != "points":
+            if self.at_nm is None or self.ends_nm is not None:
+                raise ValueError(
+                    f"A cut along {self.axis} is placed by at_nm alone. Set at_nm and no ends."
+                )
+            return self
+        if self.ends_nm is None or self.at_nm is not None:
+            raise ValueError("A cut between two points is placed by ends_nm alone. Set two ends.")
+        first, second = self.ends_nm
+        if first == second:
+            raise ValueError(f"A cut's two ends differ. Both are at r, z = {first[0]}, {first[1]}.")
+        if min(first[0], second[0]) < 0.0:
+            raise ValueError("A cut's ends lie at r ≥ 0.")
+        return self
 
 
-MapView = Literal["mirrored", "side_by_side", "difference"]
+MapView = Literal["mirrored", "side_by_side", "difference", "relative"]
 
 MapScaleKind = Literal["linear", "log", "symlog"]
 
@@ -164,12 +265,15 @@ class MapLayers(_Strict):
     ----------
     arrows
         A vector field's key, such as ``u_m_s``, drawn as arrows; None draws none.
+    streamlines
+        A vector field's key whose streamlines are drawn; None draws none.
     """
 
     surface: bool = True
     contours: bool = True
     outline: bool = True
     arrows: str | None = None
+    streamlines: str | None = None
 
 
 BOUNDARY_OPACITY = 0.7
@@ -205,6 +309,27 @@ class MaterialLook(_Strict):
 _COLOUR = re.compile(r"#[0-9a-fA-F]{6}")
 
 
+class ExportLook(_Strict):
+    """How a group is saved as a figure and as data.
+
+    Parameters
+    ----------
+    figure
+        The figure's format.
+    width_mm
+        The figure's width: a journal's single or double column.
+    dpi
+        A PNG's resolution.
+    data
+        The data's format; None takes CSV for a plot and NPZ for a map.
+    """
+
+    figure: Literal["pdf", "svg", "png"] = "pdf"
+    width_mm: Literal[85, 175] = 85
+    dpi: Literal[300, 600] = 300
+    data: Literal["csv", "npz", "vtu"] | None = None
+
+
 class MapGroup(_Strict):
     """A map of one quantity over a data entry, and how it is drawn.
 
@@ -213,7 +338,8 @@ class MapGroup(_Strict):
     data
         The id of the data entry drawn.
     view
-        How two runs compared are drawn; None for any other entry.
+        How two runs compared are drawn; None for any other entry. ``relative`` is their
+        difference over the first's magnitude.
     colour_map
         A colour map's name; None takes the default.
     range
@@ -229,6 +355,11 @@ class MapGroup(_Strict):
         and grey where the field does not map it.
     boundary
         How a revolution draws the fluid's boundary swept about the axis.
+    relative_floor
+        The magnitude, in SI, under which a relative difference divides by it instead of the
+        first run's value; None takes a thousandth of the largest.
+    export
+        How the map is saved.
     """
 
     id: _Id
@@ -244,12 +375,19 @@ class MapGroup(_Strict):
     scale: MapScaleKind = "linear"
     materials: dict[str, MaterialLook] = Field(default_factory=dict)
     boundary: MaterialLook = Field(default_factory=lambda: MaterialLook(opacity=BOUNDARY_OPACITY))
+    relative_floor: FiniteFloat | None = None
+    export: ExportLook = Field(default_factory=ExportLook)
 
     @model_validator(mode="after")
     def _ordered(self) -> MapGroup:
         if self.range is not None and not self.range[0] < self.range[1]:
             low, high = self.range
             raise ValueError(f"A range runs from low to high: low < high. It is {low} to {high}.")
+        if self.relative_floor is not None and not self.relative_floor > 0.0:
+            floor = self.relative_floor
+            raise ValueError(f"A relative floor is positive: floor > 0. It is {floor}.")
+        if self.export.data == "csv":
+            raise ValueError("A map's data is saved as npz or vtu. Choose one.")
         return self
 
 
@@ -268,6 +406,12 @@ class LineGroup(_Strict):
     data: _Id
     cut: _Id
     quantities: list[str] = Field(default_factory=lambda: ["potential"])
+    export: ExportLook = Field(default_factory=ExportLook)
+
+    @model_validator(mode="after")
+    def _plotted(self) -> LineGroup:
+        _plot_data(self.export)
+        return self
 
 
 class PointGroup(_Strict):
@@ -285,17 +429,25 @@ class PointGroup(_Strict):
     data: _Id
     quantity: str = "potential"
     probes: list[_Id] = Field(default_factory=list)
+    export: ExportLook = Field(default_factory=ExportLook)
+
+    @model_validator(mode="after")
+    def _plotted(self) -> PointGroup:
+        _plot_data(self.export)
+        return self
 
 
 class GlobalGroup(_Strict):
-    """Recorded quantities over sweep and run entries, against the swept value.
+    """Recorded quantities over sweep, run and set entries, against the swept value.
 
     Parameters
     ----------
     data
-        The ids of the sweep and run entries drawn.
+        The ids of the sweep, run, set and dataset entries drawn.
     quantities
         The record keys drawn.
+    residuals
+        Whether each dataset's residuals against the sweeps drawn are stated under the plot.
     """
 
     id: _Id
@@ -303,9 +455,51 @@ class GlobalGroup(_Strict):
     label: str | None = None
     data: list[_Id] = Field(default_factory=list)
     quantities: list[str] = Field(default_factory=lambda: ["current_A"])
+    residuals: bool = True
+    export: ExportLook = Field(default_factory=ExportLook)
+
+    @model_validator(mode="after")
+    def _plotted(self) -> GlobalGroup:
+        _plot_data(self.export)
+        return self
 
 
-PlotGroup = Annotated[MapGroup | LineGroup | PointGroup | GlobalGroup, Field(discriminator="kind")]
+class SectionGroup(_Strict):
+    """Each quantity's average or integral over the pore's cross-sections, against z.
+
+    Parameters
+    ----------
+    measure
+        ``average`` over the section's area, or ``integral`` over it.
+    current
+        Whether the current through sections between the membrane's faces is drawn.
+    """
+
+    id: _Id
+    kind: Literal["section"] = "section"
+    label: str | None = None
+    data: _Id
+    quantities: list[str] = Field(default_factory=lambda: ["potential"])
+    measure: Literal["average", "integral"] = "average"
+    current: bool = False
+    export: ExportLook = Field(default_factory=ExportLook)
+
+    @model_validator(mode="after")
+    def _plotted(self) -> SectionGroup:
+        _plot_data(self.export)
+        return self
+
+
+def _plot_data(export: ExportLook) -> None:
+    if export.data == "vtu":
+        raise ValueError("A plot's data is saved as csv or npz. Only a map's is saved as vtu.")
+
+
+PlotGroup = Annotated[
+    MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup, Field(discriminator="kind")
+]
+
+_Group = MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup
 
 
 class ResultsFile(_Strict):
@@ -348,21 +542,34 @@ class ResultsFile(_Strict):
 
 
 def _check_group(
-    group: MapGroup | LineGroup | PointGroup | GlobalGroup,
-    nodes: Mapping[str, RunNode | SweepNode | ComparisonNode | RevolutionNode],
-    probes: set[str],
-    cuts: set[str],
+    group: _Group, nodes: Mapping[str, _Node], probes: set[str], cuts: set[str]
 ) -> None:
     if isinstance(group, GlobalGroup):
         for entry in group.data:
-            if not isinstance(nodes.get(entry), RunNode | SweepNode):
+            if not isinstance(nodes.get(entry), RunNode | SweepNode | SetNode | DatasetNode):
                 raise ValueError(
-                    f"The plot group {group.id} draws {entry}, which is no run or sweep entry."
+                    f"The plot group {group.id} draws {entry}, which is no run, sweep, set or "
+                    "dataset entry."
                 )
         return
     drawn = nodes.get(group.data)
     if drawn is None:
         raise ValueError(f"The plot group {group.id} draws {group.data}, which is no entry.")
+    if isinstance(drawn, DatasetNode):
+        raise ValueError(
+            f"The plot group {group.id} draws the measured file {group.data}. Only a global "
+            "group draws one."
+        )
+    if isinstance(group, SectionGroup) and isinstance(drawn, RevolutionNode):
+        raise ValueError(
+            f"The plot group {group.id} reads sections of {group.data}, a revolution. Draw its "
+            "run entry instead."
+        )
+    if isinstance(group, MapGroup) and isinstance(drawn, SetNode):
+        raise ValueError(
+            f"The plot group {group.id} maps the set {group.data}. A map draws one run, a sweep "
+            "or two runs compared."
+        )
     if isinstance(group, LineGroup) and group.cut not in cuts:
         raise ValueError(f"The plot group {group.id} reads {group.cut}, which is no cut.")
     if isinstance(group, PointGroup):
@@ -383,7 +590,7 @@ def _check_group(
     if compared and group.view is None:
         raise ValueError(
             f"The plot group {group.id} draws two runs compared. Set its view: "
-            "mirrored, side_by_side or difference."
+            "mirrored, side_by_side, difference or relative."
         )
     if not compared and group.view is not None:
         raise ValueError(f"The plot group {group.id} draws no comparison. Its view must be null.")
@@ -395,13 +602,17 @@ def _unique(branch: str, ids: Iterable[str]) -> None:
         raise ValueError(f"An id is used once in {branch}. {' and '.join(twice)} is used twice.")
 
 
-def _paths(node: RunNode | SweepNode | ComparisonNode | RevolutionNode) -> tuple[str, ...]:
+def _paths(node: _Node) -> tuple[str, ...]:
     if isinstance(node, RunNode):
         return () if node.run is None else (node.run,)
     if isinstance(node, SweepNode):
         return (node.sweep,)
     if isinstance(node, ComparisonNode):
         return node.runs
+    if isinstance(node, SetNode):
+        return tuple(node.runs)
+    if isinstance(node, DatasetNode):
+        return (node.file,)
     return ()
 
 

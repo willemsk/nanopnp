@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
@@ -22,8 +23,12 @@ from nanopnp.io.manifest import Manifest
 from nanopnp.io.project import read_project
 from nanopnp.io.results import (
     RESULTS_FILENAME,
+    Column,
     ComparisonNode,
     Cut,
+    DatasetNode,
+    ErrorColumn,
+    ExportLook,
     FileDefinitions,
     GlobalGroup,
     LineGroup,
@@ -32,8 +37,11 @@ from nanopnp.io.results import (
     PointGroup,
     Probe,
     ResultsFile,
+    ResultsFormatError,
     RevolutionNode,
     RunNode,
+    SectionGroup,
+    SetNode,
     SweepNode,
     read_results,
     write_results,
@@ -659,3 +667,165 @@ def test_ver112_b_the_defaults_write_the_shown_run_once_shown_is_renamed(
     assert copy.results.defaults()
     shown = next(node for node in copy.results.read().data if node.id == "shown")
     assert shown == RunNode(id="shown")
+
+
+def _extended_kinds(study: str, first: str, second: str) -> ResultsFile:
+    held = _with_groups(study, first, second)
+    return held.model_copy(
+        update={
+            "data": [
+                *held.data,
+                SetNode(id="overlaid", runs=[first, second]),
+                DatasetNode(
+                    id="measured",
+                    file="inputs/iv.csv",
+                    x=Column(column="V (mV)", key="bias_V", unit="mV"),
+                    y=Column(column="I", key="current_A", unit="pA"),
+                    error=ErrorColumn(column="dI", unit="pA"),
+                ),
+            ],
+            "cuts": [*held.cuts, Cut(id="slant", axis="points", ends_nm=((0.0, -3.0), (1.5, 3.0)))],
+            "plot_groups": [
+                *held.plot_groups,
+                MapGroup(
+                    id="flow-lines",
+                    data="tube-bias",
+                    quantity="u_z",
+                    view="relative",
+                    relative_floor=1e-6,
+                    layers=MapLayers(streamlines="u_m_s"),
+                    export=ExportLook(figure="png", width_mm=175, dpi=600, data="vtu"),
+                ),
+                LineGroup(id="slanted", data="overlaid", cut="slant"),
+                SectionGroup(
+                    id="sections",
+                    data="overlaid",
+                    quantities=["potential", "c_K+_mol_m3"],
+                    measure="integral",
+                    current=True,
+                    export=ExportLook(figure="svg", data="npz"),
+                ),
+                GlobalGroup(
+                    id="measured-iv", data=["points", "overlaid", "measured"], residuals=False
+                ),
+            ],
+        }
+    )
+
+
+def test_ver114_h_each_new_key_reads_back_as_written_and_writes_the_same_bytes(
+    tmp_path: Path,
+) -> None:
+    # A key dropped or defaulted at the write would draw another plot than the one saved.
+    written = ResultsFile.model_validate(
+        _extended_kinds("s", "runs/s/aaaa", "runs/s/bbbb").model_dump(by_alias=True)
+    )
+    target = write_results(tmp_path, written)
+    first = target.read_bytes()
+    found = read_results(tmp_path)
+    assert found == written
+    assert [node.kind for node in found.data][-2:] == ["set", "dataset"]
+    assert [group.kind for group in found.plot_groups][-4:] == ["map", "line", "section", "global"]
+    write_results(tmp_path, found)
+    assert target.read_bytes() == first
+
+
+def test_ver114_h_a_file_written_before_the_new_keys_reads_as_it_did(tmp_path: Path) -> None:
+    # A tightened check would refuse a project's results written by the release before, and a
+    # line group over a revolution is one such file.
+    (tmp_path / RESULTS_FILENAME).write_text(
+        "schema: nanopnp/results/v0.9\n"
+        "data:\n- {id: shown, kind: run, study: s}\n- {id: turned, kind: revolution, of: shown}\n"
+        "cuts:\n- {id: c1, axis: z, at_nm: 1.5}\n"
+        "plot_groups:\n"
+        "- {id: m, kind: map, data: shown, quantity: potential,"
+        " layers: {surface: true, contours: true, outline: true, arrows: u_m_s}}\n"
+        "- {id: l, kind: line, data: turned, cut: c1}\n"
+        "- {id: g, kind: global, data: [shown]}\n",
+        encoding="utf-8",
+    )
+    held = read_results(tmp_path)
+    assert held is not None
+    assert held.cuts == [Cut(id="c1", axis="z", at_nm=1.5)]
+    assert held.cuts[0].ends_nm is None
+    mapped, lined, plotted = held.plot_groups
+    assert isinstance(mapped, MapGroup) and isinstance(lined, LineGroup)
+    assert isinstance(plotted, GlobalGroup)
+    assert mapped.layers == MapLayers(arrows="u_m_s") and mapped.layers.streamlines is None
+    assert mapped.relative_floor is None
+    assert lined.data == "turned"
+    assert plotted.residuals
+    assert all(group.export == ExportLook() for group in held.plot_groups)
+
+
+@pytest.mark.parametrize(
+    "group",
+    [
+        "{id: g, kind: map, data: overlaid}",
+        "{id: g, kind: map, data: measured}",
+        "{id: g, kind: line, data: measured, cut: c1}",
+        "{id: g, kind: section, data: turned}",
+        "{id: g, kind: section, data: measured}",
+        "{id: g, kind: line, data: shown, cut: c1, export: {data: vtu}}",
+    ],
+)
+def test_ver114_h_a_group_the_new_kinds_cannot_draw_is_refused(group: str, tmp_path: Path) -> None:
+    # A map over a set or a line over a measured file would draw one run of many, or nothing.
+    (tmp_path / RESULTS_FILENAME).write_text(
+        "schema: nanopnp/results/v0.9\n"
+        "data:\n- {id: shown, kind: run, study: s}\n- {id: turned, kind: revolution, of: shown}\n"
+        "- {id: overlaid, kind: set, runs: [runs/s/a, runs/s/b]}\n"
+        "- {id: measured, kind: dataset, file: inputs/iv.csv,"
+        " x: {column: V, key: bias_V, unit: V}, y: {column: I, key: current_A, unit: A}}\n"
+        "cuts:\n- {id: c1, axis: r, at_nm: 0.0}\n"
+        f"plot_groups:\n- {group}\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ResultsFormatError):
+        read_results(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "cut",
+    [
+        {"axis": "points", "ends_nm": ((0.0, 1.0), (0.0, 1.0))},
+        {"axis": "points", "ends_nm": ((-0.5, 1.0), (1.0, 1.0))},
+        {"axis": "points", "at_nm": 0.0, "ends_nm": ((0.0, 0.0), (1.0, 1.0))},
+        {"axis": "r"},
+        {"axis": "z", "at_nm": 0.0, "ends_nm": ((0.0, 0.0), (1.0, 1.0))},
+    ],
+)
+def test_ver114_h_a_cut_placed_twice_or_off_the_half_plane_is_refused(
+    cut: dict[str, object],
+) -> None:
+    # A cut with both a position and two ends would be drawn by one and sampled by the other.
+    with pytest.raises(ValidationError):
+        Cut.model_validate({"id": "c", **cut})
+
+
+def test_ver114_h_a_sets_run_with_no_record_and_a_dataset_with_no_file_are_each_a_problem(
+    solved: _Solved, tmp_path: Path
+) -> None:
+    copy = Project.open(Project.open(solved.root).export(tmp_path / "copy"))
+    first, second = (solved.relative(run) for run in (solved.first, solved.second))
+    copy.results.write(
+        ResultsFile(
+            data=[
+                RunNode(id="shown", study=solved.study),
+                SetNode(id="overlaid", runs=[first, second]),
+                SetNode(id="half-lost", runs=[first, "runs/lost"]),
+                DatasetNode(
+                    id="measured",
+                    file="inputs/absent.csv",
+                    x=Column(column="V", key="bias_V", unit="V"),
+                    y=Column(column="I", key="current_A", unit="A"),
+                ),
+            ]
+        )
+    )
+    assert copy.results.runs_of("overlaid") == (copy.root / first, copy.root / second)
+    assert copy.results.runs_of("measured") == ()
+    problems = copy.results.problems()
+    assert [problem.where for problem in problems] == ["half-lost", "measured"]
+    assert "runs/lost" in problems[0].message
+    assert "inputs/absent.csv" in problems[1].message
