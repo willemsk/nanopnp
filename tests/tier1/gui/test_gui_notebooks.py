@@ -72,9 +72,13 @@ def test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_i
         assert parts.hostname == "127.0.0.1" and parts.port is not None
         port = parts.port
         token = dict(pair.split("=") for pair in parts.query.split("&"))["access_token"]
-        processes = [p for p in psutil.process_iter(["cmdline"]) if str(port) in p.cmdline()]
+        # The command lines as read once: another worker's zombie or a process not ours to
+        # read answers None there, where calling cmdline() on it would raise.
+        processes = [
+            p for p in psutil.process_iter(["cmdline"]) if str(port) in (p.info["cmdline"] or [])
+        ]
         assert len(processes) == 1
-        assert not any(token in part for part in processes[0].cmdline())
+        assert not any(token in part for part in processes[0].info["cmdline"])
 
         health = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
         health.request("GET", "/health")
