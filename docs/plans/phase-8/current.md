@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17 and 18 December; WP8.01 to WP8.13,
-WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 built, its review next.**
+WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 built and reviewed, its pull request (#904) awaiting its checks and the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -13,13 +13,13 @@ current through sections between the membrane's faces, sets of runs laid over on
 with a table of how two runs' numbers differ, a measured current–voltage file laid over a sweep with its error bars
 and residuals, and any plot saved as a figure sized for a journal or as a data file. The guides describe each.
 
-**Cost.** The build's review and the package's merge remain: about 1 session and 1 time you act.
+**Cost.** The review is done; the checks and the merge remain: about 1 time you act.
 
-**What could go wrong.** The review could find faults to fix before the merge. You kept all ten screens of the
+**What could go wrong.** The checks could fail on a browser test, which goes back to the builder. The review fixed four faults in the saved figures, the map's colour range, the gallery and the measured file. You kept all ten screens of the
 digest; plainer table titles and a fuller Export wait for later packages. A map's streamlines take about a second
 the first time on the test project.
 
-**Your call.** None until the review is done; then merge the package's pull request.
+**Your call.** None until the checks are green; then merge the package's pull request.
 
 ## Position
 
@@ -42,7 +42,7 @@ the first time on the test project.
 - **WP8.24, built:** [the results extended](wp8.24-the-results-extended.md), with
   [RUL-8.24-1 to RUL-8.24-3](../../../specification/history/wp8.24-the-results-extended.md) and VER-114; all sixteen
   items built, serial; the ledger's 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14 fixed; round 3's ten cards kept
-  ([the record](../../design/reviews/2026-12-18-analysis.md)). Open: REV-8.24-1 (its review), REV-8.24-2 (a
+  ([the record](../../design/reviews/2026-12-18-analysis.md)). Reviewed ([the report](../../code_reviews/wp8.24-2.md), four findings fixed). Open: REV-8.24-1 (a browser-suite problem, cause not found), REV-8.24-2 (a
   language polishing package) and REV-8.24-3 (Export's expansion), the last two the author's.
-- **Next:** `/np-ship wp 8.24` (`/np-carry`): the build's review, then CI and the merge.
-- **Waiting on the author:** nothing until the review is done.
+- **Next:** CI on PR #904, then its merge; then `/np-plan wp 8.25`.
+- **Waiting on the author:** the merge of WP8.24, once its checks are green.
