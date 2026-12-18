@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.13, WP8.20 to WP8.23 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.13, WP8.20 to WP8.24 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -182,17 +182,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 ### The platform and the results extended (from the audit)
 
 - **WP8.23 — The plugin interface opened.** Delivered 17 December 2026, [the plan](wp8.23-the-plugin-interface-opened.md). Live: `Registrar.workbench_plugin`'s `title`, `suites`, `kinds`, `settings=`, `terms=` and `holders=`, the suite bar, *Go* and the tree's branches drawn from the listing alone, so a later suite declares itself there; a plugin's items are files `plugins/<plugin>/<noun>/<name>.yaml` indexed in `library.plugins`, undone, exported and moved, and kept unshown when no plugin names their kind (RUL-8.23-1); `Context.queue` and `Context.send` with the page's `server.stream`, and `bottom.register`, for WP8.25's console; a file sent as a multipart part, `interface.Upload`, of any size (RUL-8.23-2), for WP8.14's trajectory; `Command.menu`, `Command.items`, `bus`, `views.retitle` and the fields `slider`, `range`, `multi`, `code` (a plain fixed-width box, RUL-8.23-3) and `colour`, all plugin interface version 0; `Command.group` removed; `frame.states.json`'s `plugin-suite`, `plugin-tab` and `plugin-menu` over the gallery plugin, the measures' contract for these parts.
-- **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
-  its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
-  cut between two points; averages and integrals over a cross-section, the current through one between the
-  membrane's faces by the indicator form with its band at the section (NUM-24; RUL-8.24-2), never a cross-section
-  integral of the CG flux (FR-23); sets of
-  runs overlaid on a cut or a sweep's plot; the relative difference beside the absolute and the mirrored; a strip of
-  the quantities' differences; experimental datasets in `results.yaml`, a CSV's columns mapped with their units and
-  error bars, and their residuals. Then their screens, and the export: a figure as SVG, PDF or PNG at 300 or 600 dpi,
-  on white at a journal's 85 or 175 mm, with the manifest's hashes, drawn by the plotting library on the server
-  (RUL-8.24-3); the data as CSV, NPZ or VTU. Each new key of `results.yaml` has its default (RUL-8.11-1's rule for
-  the file). One package, its plan over its word caps (RUL-8.24-1); [the plan](wp8.24-the-results-extended.md).
+- **WP8.24 — The results extended.** Delivered 18 December 2026, [the plan](wp8.24-the-results-extended.md). Live: `results.yaml`'s new keys under `nanopnp/results/v0.9`, each with its default (a cut's `axis: points` with `ends_nm`, a map's `layers.streamlines`, `relative` and `relative_floor`, the `set` and `dataset` data entries, the `section` group, `residuals` and each group's `export`), so a later key follows the same rule; the current through a section between the membrane's faces alone, by the indicator form, and never in a reservoir until the author rules (RUL-8.24-2); a figure drawn by Matplotlib on the server through `Project.results.export_figure`, and the data through `export_data`, shared by the form and `nanopnp project figure` and `data` (RUL-8.24-3), for WP8.25's *Copy Python*; `post.streamlines.trace`, `post.sections`, `post.datasets` and `api.results.quantity_differences` as the library's reads; `pore_window` in `plot.data`; a plot series' `errors` and `joined`, plugin interface version 0. REV-8.24-1 is the build review's; REV-8.24-2, a language polishing package, and REV-8.24-3, Export's expansion, are the author's.
 - **WP8.25 — Python beside the workbench** (WB-10, WB-108; ADR-004's NOTE; CON-09; RUL-P8.4-1). *Copy Python*, a
   `nanopnp.api` script that reproduces the shown view; *Open in Marimo*, a reactive notebook in the project's
   `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that

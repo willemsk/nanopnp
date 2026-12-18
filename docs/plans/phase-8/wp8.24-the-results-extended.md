@@ -1,10 +1,21 @@
 # WP8.24 — The results extended
 
-**Status: in progress.** Drafted at `4f70131` and finished on 18 December 2026 by Fable 5.2 at high, the
+**Status: delivered, 18 December 2026.** Drafted at `4f70131` and finished on 18 December 2026 by Fable 5.2 at high, the
 author's choice; its review's fixes ([wp8.24](../../code_reviews/wp8.24.md)) by Opus 5.5 at high. Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14, [WP8.11](wp8.11-the-results-file.md),
 [WP8.12](wp8.12-the-tree-of-results.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
+
+**Delivered.** Analysis gains what the audit found missing (ledger 5-3, 5-6, 5-8, 5-9, 5-11, 5-13, 5-14; FR-28,
+FR-32, FR-44; WB-56): streamlines by RK4 in arc length (D1), a cut between two points (D2), a `section` plot group
+of averages and integrals with the current through nine sections between the membrane's faces, each species' within 8.7 × 10⁻⁸
+of the run's, relative to the largest, on `walked` (D3, D4; NUM-24's NOTE; RUL-8.24-2), sets of runs (D5), the relative
+difference and a table of the quantities' differences (D6, D7), measured data with error bars and residuals (D8, D9),
+and a figure drawn by Matplotlib or a data file from any plot group, in the form and as `nanopnp project figure` and
+`data` (D10, D11; RUL-8.24-3). Each new key of `results.yaml` has its default (D12); VER-114 (a) to (k) is new
+(criterion 18). [The measures](../../design/audit/wp8.24.json) meet K1, K2 and the cut mark; round 3's ten cards are
+kept ([the record](../../design/reviews/2026-12-18-analysis.md)). Open: REV-8.24-1 (the build's review), REV-8.24-2
+and REV-8.24-3 (the author's, from the digest's notes).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.24 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
