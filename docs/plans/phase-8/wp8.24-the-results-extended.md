@@ -270,7 +270,7 @@ under the head's `name`.
 - [x] 6. The relative difference and the quantities' differences, `post/fields.py` and `api/results.py` (D6, D7);
   done when `tests/tier1/physics/test_analysis.py` passes with VER-114 (e) and
   `tests/tier1/api/test_project_results.py` with the differences' test. **Executor:** main
-- [ ] 7. Datasets and residuals, `post/datasets.py` and `api/project/results.py` (D8, D9); done when
+- [x] 7. Datasets and residuals, `post/datasets.py` and `api/project/results.py` (D8, D9); done when
   `tests/tier1/post/test_datasets.py`, new, passes with VER-114 (f) and (g). **Executor:** main
 - [ ] 8. The export, `plot/data.py`, `gui/web/analysis.py`, `plot/groups.py`, `api/project/exports.py`,
   `api/project/results.py` and `cli/workbench.py`
