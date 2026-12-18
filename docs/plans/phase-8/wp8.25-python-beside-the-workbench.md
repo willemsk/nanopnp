@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1, 2, 4, 5, 7, 8, 10 and 11 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; items 1, 2, 4, 5, 7, 8, 10, 11 and 12 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -303,7 +303,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   `docs/guide/notebooks.md`, `docs/guide/workbench.md`, `docs/guide/plugins.md`, the install pages' `console` extra,
   `current.md`; done when the code and review say so. **Executor:** main
 - [x] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
-- [ ] 12. The digest's changes (WB-124; [the record](../../design/reviews/2026-12-18-python.md)): the console's
+- [x] 12. The digest's changes (WB-124; [the record](../../design/reviews/2026-12-18-python.md)): the console's
   sources coloured by Python's syntax, above the box and in it, and each source with its output one block whose output
   folds; *Copy Python* and *Open in Marimo* icons alone in the plot's toolbar, their words kept in the
   form with the same icons, as the author answered the card `copy-python` (WB-122); done when,
