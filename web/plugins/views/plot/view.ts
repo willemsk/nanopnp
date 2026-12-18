@@ -247,7 +247,7 @@ function figure(
     keyed[each.panel].add(key);
     return {
       type: "scatter",
-      mode: each.marks ? "lines+markers" : "lines",
+      mode: each.joined === false ? "markers" : each.marks ? "lines+markers" : "lines",
       name: each.label,
       legend: `legend${suffix(each.panel)}`,
       legendgroup: `${each.panel}\u0000${key}`,
@@ -267,6 +267,19 @@ function figure(
         dash: each.dash.length ? each.dash.map((step) => `${step}px`).join(",") : "solid",
       },
       marker: { color: each.colour },
+      // A measured point's error bar, above and below it, in the series' colour; a sample with none has none.
+      ...(each.errors
+        ? {
+            error_y: {
+              type: "data",
+              array: each.errors.map((value) => value ?? Number.NaN),
+              visible: true,
+              color: each.colour,
+              thickness: 1,
+              width: 3,
+            },
+          }
+        : {}),
       connectgaps: false,
       hoverinfo: "none",
       // A series its key hid stays hidden, its entry still in the key.

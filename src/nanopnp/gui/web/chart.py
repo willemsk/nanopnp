@@ -86,6 +86,10 @@ class Series:
     steps
         Whether the series is drawn flat from each x to the next, as a histogram's counts: its
         last x closes the last interval, and its y there is None.
+    errors
+        An error bar's half-length per sample, drawn above and below it; None draws none.
+    joined
+        Whether the samples are joined by a line; a series not joined is drawn as markers alone.
     """
 
     id: str
@@ -97,12 +101,19 @@ class Series:
     marks: bool = False
     panel: int = 0
     steps: bool = False
+    errors: tuple[float | None, ...] | None = None
+    joined: bool = True
 
     def __post_init__(self) -> None:
         if len(self.x) != len(self.y):
             raise InvalidValueError(
                 f"series {self.id!r} has {len(self.x)} x values and {len(self.y)} y values; a "
                 "series takes one y per x"
+            )
+        if self.errors is not None and len(self.errors) != len(self.x):
+            raise InvalidValueError(
+                f"The series {self.id} has {len(self.x)} x values and {len(self.errors)} error "
+                "bars. A series takes one error bar per x."
             )
 
     def json(self) -> dict[str, Any]:
@@ -119,6 +130,13 @@ class Series:
             "marks": self.marks,
             "panel": self.panel,
             "steps": self.steps,
+            "errors": None
+            if self.errors is None
+            else [
+                value if value is not None and math.isfinite(value) else None
+                for value in self.errors
+            ],
+            "joined": self.joined,
         }
 
 

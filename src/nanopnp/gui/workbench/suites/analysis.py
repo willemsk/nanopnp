@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import tempfile
 import threading
 import weakref
 from collections import Counter
@@ -15,7 +16,12 @@ from pydantic import BaseModel, ValidationError
 
 from nanopnp.api.project.results import SHOWN
 from nanopnp.api.results import QuantityDifference, RunData, differences, quantity_differences
-from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
+from nanopnp.core.errors import (
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
 from nanopnp.core.quantities import shown as display_unit
@@ -24,6 +30,7 @@ from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     UNKNOWN_DEVIATIONS,
     AnalysisModel,
+    GlobalDataset,
     GlobalRun,
     GlobalSweep,
     cut_chart,
@@ -34,6 +41,8 @@ from nanopnp.gui.web.analysis import (
     probe_quantities,
     quantities_of,
     recorded_name,
+    section_chart,
+    section_current_chart,
     stacked,
 )
 from nanopnp.gui.web.plane import DOMAINS
@@ -50,15 +59,18 @@ from nanopnp.gui.workbench.forms import (
     TableRow,
     ToolEntry,
 )
-from nanopnp.gui.workbench.interface import Arrays
+from nanopnp.gui.workbench.interface import Arrays, Upload
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.case import said
 from nanopnp.io.results import (
     BOUNDARY_OPACITY,
+    DATASET_KEYS,
+    Column,
     ComparisonNode,
     Cut,
     DataNode,
     DatasetNode,
+    ErrorColumn,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -85,6 +97,7 @@ from nanopnp.plot.data import (
     qoi_rows,
 )
 from nanopnp.post.fields import FIELD_ALIASES, field_values, quantity_name
+from nanopnp.post.sections import section_values
 from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
@@ -92,7 +105,9 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.api.project import Project
+    from nanopnp.api.project.results import DatasetResiduals
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.web.chart import Chart
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.post.fields import SolutionFields
@@ -176,6 +191,20 @@ ARROW_HEAD = 0.25
 _HEAD_ANGLE = math.radians(30.0)
 PERCENT = 100.0
 """A share in percent."""
+MEASURED_SUFFIXES = (".csv", ".tsv", ".txt")
+"""The suffixes a measured file's browser lists."""
+MEASURED: dict[str, str] = {
+    "x_column": "bias",
+    "x_unit": "mV",
+    "y_column": "current",
+    "y_key": "current_A",
+    "y_unit": "pA",
+    "error_column": "",
+    "error_unit": "pA",
+}
+"""A measured file's columns as a global group's form maps them until they are typed."""
+MEASURES = {"average": "Average", "integral": "Integral"}
+"""What a section plot reads over each section, by the value its group holds."""
 _KEPT_STREAMLINES = 8
 _STREAMLINES: list[
     tuple[weakref.ReferenceType[SolutionFields], str, tuple[float, ...], tuple[np.ndarray, ...]]
@@ -265,6 +294,9 @@ class AnalysisSide:
         # The point of its sweep each map group draws, by project folder and group: what the
         # scrubber moves, which no file holds and no step takes back.
         self.scrubbed: dict[tuple[str, str], int] = {}
+        # A measured file's columns as each global group's form maps them, by project folder and
+        # group: what the next file sent is read by, which no file holds until it is added.
+        self.columns: dict[tuple[str, str], dict[str, str]] = {}
 
     # -- the project and its results ---------------------------------------------------------
 
@@ -543,8 +575,8 @@ class AnalysisSide:
                     _node("data", f"study/{study}", f"Study {study}", "data", tool=None, nodes=held)
                 )
         # Run entries of a sweep's point, of a lost run or following the project's newest, then
-        # the comparisons, then the revolutions.
-        order = {"run": 0, "sweep": 1, "comparison": 2, "revolution": 3}
+        # the comparisons, the sets, the revolutions and the measured files.
+        order = {"run": 0, "sweep": 1, "comparison": 2, "set": 3, "revolution": 4, "dataset": 5}
         rest = sorted(
             (node for node in entries if node.id not in placed), key=lambda n: order[n.kind]
         )
@@ -564,8 +596,10 @@ class AnalysisSide:
             actions=[
                 Action(id="show", label="Show this run"),
                 Action(id="compare", label="Compare with the shown run"),
+                Action(id="overlay", label="Overlay with the shown run"),
                 Action(id="map", label="Plot a map"),
                 Action(id="line", label="Plot along the axis"),
+                Action(id="section", label="Plot over the sections"),
                 Action(id="revolve", label="Turn it in 3D"),
             ],
         )
@@ -585,9 +619,11 @@ class AnalysisSide:
             else:
                 actions.append(Action(id="show", label="Show this run"))
                 actions.append(Action(id="compare", label="Compare with the shown run"))
+                actions.append(Action(id="overlay", label="Overlay with the shown run"))
             actions += [
                 Action(id="map", label="Plot a map"),
                 Action(id="line", label="Plot along the axis"),
+                Action(id="section", label="Plot over the sections"),
                 Action(id="revolve", label="Turn it in 3D"),
             ]
             try:
@@ -607,6 +643,13 @@ class AnalysisSide:
             ]
         elif isinstance(node, ComparisonNode):
             actions.append(Action(id="map", label="Plot a map"))
+            actions.append(Action(id="section", label="Plot over the sections"))
+        elif isinstance(node, SetNode):
+            actions.append(Action(id="line", label="Plot along the axis"))
+            actions.append(Action(id="section", label="Plot over the sections"))
+            actions.append(Action(id="global", label="Plot the current against the bias"))
+        elif isinstance(node, DatasetNode):
+            actions.append(Action(id="global", label="Plot the measured points"))
         if node.id != SHOWN:
             actions.append(_delete(label))
         return _node(
@@ -859,9 +902,10 @@ class AnalysisSide:
     def choosers(self, project: Project, results: ResultsFile, group: PlotGroup) -> list[Any]:
         """Return the choices a group's views draw in their strips.
 
-        Each map, line and point group chooses its data entry, listed as *Data* lists it: a map
-        or a line the shown run, each study's runs and sweeps, the comparisons and revolutions;
-        a point group the sweeps; a ``global`` group checks each of its sweeps and runs. A map
+        Each map, line, section and point group chooses its data entry, listed as *Data* lists
+        it: a map or a line the shown run, each study's runs and sweeps, the comparisons, sets
+        and revolutions; a section group no revolution; a point group the sweeps; a ``global``
+        group checks each of its sweeps, runs, sets and measured files. A map
         over a sweep chooses the point the scrubber holds, and one over two runs compared how it
         draws them.
         """
@@ -876,7 +920,7 @@ class AnalysisSide:
                     [
                         (f"data:{node.id}", self.entry_label(project, node))
                         for node in results.data
-                        if isinstance(node, RunNode | SweepNode)
+                        if isinstance(node, RunNode | SweepNode | SetNode | DatasetNode)
                     ],
                     write=f"{NAME}/set",
                     context={
@@ -891,6 +935,10 @@ class AnalysisSide:
         kinds = {"sweep"} if isinstance(group, PointGroup) else {"run", "comparison", "revolution"}
         if isinstance(group, MapGroup):
             kinds.add("sweep")
+        elif isinstance(group, LineGroup):
+            kinds.add("set")
+        elif isinstance(group, SectionGroup):
+            kinds = {"run", "sweep", "comparison", "set"}
         listed: list[tuple[str, str]] = []
 
         def walk(nodes: Sequence[dict[str, Any]]) -> None:
@@ -1015,6 +1063,8 @@ class AnalysisSide:
         results = self.results(project)
         sweeps: list[GlobalSweep] = []
         runs: list[GlobalRun] = []
+        measured: list[GlobalDataset] = []
+        lost: list[str] = []
         with refused(project):
             for entry in found.data:
                 node = _entry(results, entry)
@@ -1038,7 +1088,25 @@ class AnalysisSide:
                             ),
                         )
                     )
-                elif isinstance(node, RunNode):
+                elif isinstance(node, DatasetNode):
+                    try:
+                        read = project.results.dataset(entry)
+                    except MissingFileError:
+                        lost.append(
+                            f"The measured file {node.file} is not in the project. Add it again."
+                        )
+                        continue
+                    measured.append(
+                        GlobalDataset(
+                            self.entry_label(project, node),
+                            read.x_key,
+                            read.y_key,
+                            tuple(float(x) for x in read.x),
+                            tuple(float(y) for y in read.y),
+                            None if read.error is None else tuple(float(e) for e in read.error),
+                        )
+                    )
+                elif isinstance(node, RunNode | SetNode):
                     for run in project.results.runs_of(entry):
                         record = held_record(run)
                         if record is not None:
@@ -1049,8 +1117,19 @@ class AnalysisSide:
                                     _relative(project, run),
                                 )
                             )
+            residuals = project.results.residuals(found.id) if found.residuals else ()
             drawn = [
-                global_chart(tuple(sweeps), tuple(runs), quantity, label=found.label)
+                global_chart(
+                    tuple(sweeps),
+                    tuple(runs),
+                    quantity,
+                    label=found.label,
+                    datasets=tuple(measured),
+                    notes=(
+                        *lost,
+                        *self._residual_notes(context, project, results, residuals, quantity),
+                    ),
+                )
                 for quantity in found.quantities or ["current_A"]
             ]
             chart = stacked(tuple(each for each, _ in drawn), label=found.label)
@@ -1073,6 +1152,84 @@ class AnalysisSide:
         )
         scene["choosers"] = self.choosers(project, results, found)
         return scene
+
+    def _residual_notes(
+        self,
+        context: Context,
+        project: Project,
+        results: ResultsFile,
+        residuals: Sequence[DatasetResiduals],
+        quantity: str,
+    ) -> list[str]:
+        # Each measured file's residuals against each line of a sweep the plot draws, simulated
+        # less measured, in the quantity's display unit: what they are read from, and their sums.
+        unit, factor = scenes.display_of(quantity)
+        look = context.look
+        notes = []
+        for found in residuals:
+            node = _entry(results, found.dataset)
+            if not isinstance(node, DatasetNode) or node.y.key != quantity:
+                continue
+            line = self.entry_label(project, _entry(results, found.sweep))
+            if found.line:
+                line = f"{line}, {found.line}"
+            head = f"{self.entry_label(project, node)} against {line}"
+            held = found.residuals
+            if not held.count:
+                notes.append(f"{head}: no measured point lies between the line's ends.")
+                continue
+            chi = "" if held.chi_square is None else f", χ² {look.text(held.chi_square, '')}"
+            notes.append(
+                f"{head}, simulated less measured: RMSE {look.text(held.rmse * factor, unit)}, "
+                f"MAE {look.text(held.mae * factor, unit)}, largest "
+                f"{look.text(held.largest * factor, unit)}{chi}; {held.count} "
+                f"point{'' if held.count == 1 else 's'} read, {held.left_out} beyond the line's "
+                "ends."
+            )
+        return notes
+
+    def section(self, context: Context, group: str, **_view: str) -> object:
+        """Return a section group's plot: each quantity over the sections against z, per run.
+
+        Each quantity's average or integral over the sections ``z = z₀`` is a panel; with
+        ``current``, a last panel draws the current through nine sections between the membrane's
+        faces, each by the indicator form, and says how far each is from the run's.
+        """
+        project = self.project(context)
+        found = self._group(project, group, SectionGroup)
+        with refused(project):
+            results = self.results(project)
+            runs = project.results.runs_of(found.data)
+            if not runs:
+                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+            names = _names(runs[0])
+            pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
+            charts = [
+                section_chart(pairs, quantity, found.measure, names=names)
+                for quantity in found.quantities or ["potential"]
+            ]
+            if found.current:
+                charts.append(self._section_currents(project, runs))
+            chart = stacked(tuple(charts), label=found.label)
+            choosers = self.choosers(project, results, found)
+        scene = scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        scene["choosers"] = choosers
+        return scene
+
+    def _section_currents(self, project: Project, runs: Sequence[Path]) -> Chart:
+        held = []
+        notes = []
+        for run in runs:
+            label = self.label_of(project, run)
+            try:
+                currents = project.results.section_currents(run)
+            except NanopnpError as error:
+                notes.append(f"{label}: no current through its sections. {error}")
+                continue
+            record = held_record(run)
+            departure = None if record is None else currents.departure(record.quantities)
+            held.append((label, currents, departure))
+        return section_current_chart(tuple(held), notes=tuple(notes))
 
     def marks(self, context: Context, group: str = "", **_view: str) -> object:
         """Return a map's marks: the file's probes, each with the map's value there, and cuts.
@@ -1137,7 +1294,7 @@ class AnalysisSide:
         read = fields.locate(r, z).read(quantity)
         return [_number(float(value) * factor) for value in np.asarray(read)]
 
-    def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup](
+    def _group[G: MapGroup | LineGroup | PointGroup | GlobalGroup | SectionGroup](
         self, project: Project, group: str, kind: type[G]
     ) -> G:
         found = next((each for each in self.results(project).plot_groups if each.id == group), None)
@@ -1222,11 +1379,22 @@ class AnalysisSide:
         """Return the lowest and highest of the shown run's fields along each cut, as a table.
 
         The fields are the potential and each ion's concentration, in their display units, each
-        row's place the z or the r along the cut; a cut's rows stand under its name.
+        row's place the z or the r along the cut; a cut's rows stand under its name. A cut along
+        r at a fixed z is a section, and its row gives the field's average over it.
         """
+        import numpy as np
+
         project = self.project(context)
         results = self.results(project)
-        columns = ("Quantity", "Lowest", "Lowest at (nm)", "Highest", "Highest at (nm)", "Unit")
+        columns = (
+            "Quantity",
+            "Lowest",
+            "Lowest at (nm)",
+            "Highest",
+            "Highest at (nm)",
+            "Section average",
+            "Unit",
+        )
         runs = self._shown_runs(project)
         if not runs:
             return scenes.table("Cut values", columns, [], notes=[NO_RUN], topics=SCENE_TOPICS)
@@ -1240,19 +1408,24 @@ class AnalysisSide:
             for key in probe_quantities(fields):
                 unit, factor = scenes.display_of(key)
                 low, high = cut_extremes(fields, key, cut.axis, cut.at_nm, cut.ends_nm)
+                average = None
+                if cut.axis == "z" and cut.at_nm is not None:
+                    found = section_values(fields, key, np.array([cut.at_nm])).average[0]
+                    average = _number(float(found) * factor)
                 numbers = [
                     None,
                     None if low is None else low[1] * factor,
                     None if low is None else low[0],
                     None if high is None else high[1] * factor,
                     None if high is None else high[0],
+                    average,
                     None,
                 ]
                 values.append(numbers)
                 rows.append(
                     [
                         field_title(key, names),
-                        *(look.text(number, "") for number in numbers[1:5]),
+                        *(look.text(number, "") for number in numbers[1:6]),
                         unit,
                     ]
                 )
@@ -1287,6 +1460,7 @@ class AnalysisSide:
             "point": self.point,
             "line": self.line,
             "global": self.global_,
+            "section": self.section,
             "marks": self.marks,
             "quantities": self.quantities,
             "probes": self.probes,
@@ -1306,6 +1480,7 @@ class AnalysisSide:
             "picked": self.picked,
             "scrub": self.scrub,
             "choose": self.choose,
+            "dataset": self.dataset,
         }
 
     # -- the writes --------------------------------------------------------------------------
@@ -1422,8 +1597,11 @@ class AnalysisSide:
                 run=node.run,
                 follow=node.run is None,
             )
+        if action.startswith("member:"):
+            return self._member(context, project, results, key, action.partition(":")[2])
         made_by: dict[str, Callable[[], object]] = {
             "compare": lambda: self._compare(context, project, results, key),
+            "overlay": lambda: self._compare(context, project, results, key, overlay=True),
             "runs": lambda: self._runs_of(project, results, key),
             "revolve": lambda: self._revolve(context, project, results, key),
         }
@@ -1445,7 +1623,7 @@ class AnalysisSide:
                 said=f"{_kind_word(gone)} {key} deleted",
             )
             return True
-        if action in ("map", "line", "global"):
+        if action in ("map", "line", "global", "section"):
             made, entry = self._entry_of(project, results, key)
             groups = list(made.plot_groups)
             held = [group.id for group in groups]
@@ -1460,8 +1638,16 @@ class AnalysisSide:
                 if not any(cut.id == "axis" for cut in cuts):
                     cuts.append(Cut(id="axis", axis="r", at_nm=0.0))
                 group = LineGroup(id=_free(f"{entry[:50]}-line", held), data=entry, cut="axis")
+            elif action == "section":
+                group = SectionGroup(id=_free(f"{entry[:50]}-section", held), data=entry)
             else:
-                group = GlobalGroup(id=_free(f"{entry[:50]}-iv", held), data=[entry])
+                drawn = _entry(made, entry)
+                quantities: list[str] = (
+                    [drawn.y.key] if isinstance(drawn, DatasetNode) else ["current_A"]
+                )
+                group = GlobalGroup(
+                    id=_free(f"{entry[:50]}-iv", held), data=[entry], quantities=quantities
+                )
             self._write(
                 context,
                 project,
@@ -1532,8 +1718,16 @@ class AnalysisSide:
         return {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
 
     def _compare(
-        self, context: Context, project: Project, results: ResultsFile, key: str
+        self,
+        context: Context,
+        project: Project,
+        results: ResultsFile,
+        key: str,
+        *,
+        overlay: bool = False,
     ) -> object:
+        # Two runs compared, the shown run first; or, with ``overlay``, a set of the two drawn
+        # over one another.
         shown = project.results.runs_of(SHOWN) if any(n.id == SHOWN for n in results.data) else ()
         if not shown:
             raise InvalidValueError("No run is shown yet. Show a run first.")
@@ -1547,6 +1741,18 @@ class AnalysisSide:
             other = read[0]
         if other.resolve() == shown[0].resolve():
             raise InvalidValueError("This is the shown run. Compare it with another run.")
+        if overlay:
+            overlaid = SetNode(
+                id=_free("set-", [node.id for node in results.data]),
+                runs=[_relative(project, shown[0]), _relative(project, other)],
+            )
+            self._write(
+                context,
+                project,
+                _validated(results, data=[*results.data, overlaid]),
+                said=f"Set {overlaid.id} added",
+            )
+            return _selected("data", overlaid.id)
         made = ComparisonNode(
             id=_free("comparison-", [node.id for node in results.data]),
             runs=(_relative(project, shown[0]), _relative(project, other)),
@@ -1558,6 +1764,30 @@ class AnalysisSide:
             said=f"Comparison {made.id} added",
         )
         return _selected("data", made.id)
+
+    def _member(
+        self, context: Context, project: Project, results: ResultsFile, key: str, folder: str
+    ) -> object:
+        # A run checked into a set, or out of it; a set keeps two runs at least.
+        node = _entry(results, key)
+        if not isinstance(node, SetNode):
+            raise InvalidValueError(f"{self.entry_label(project, node)} is no set of runs.")
+        if folder in node.runs:
+            if len(node.runs) <= 2:
+                raise InvalidValueError(
+                    "A set holds two runs at least. Check another run before this one goes."
+                )
+            runs = [run for run in node.runs if run != folder]
+        else:
+            if held_record(project.root / folder) is None:
+                raise InvalidValueError(f"{folder} holds no run record.")
+            runs = [*node.runs, folder]
+        data = [
+            node.model_copy(update={"runs": runs}) if node.id == key else node
+            for node in results.data
+        ]
+        self._write(context, project, _validated(results, data=data), said=f"Set {key} changed")
+        return True
 
     def _act_definition(
         self, context: Context, project: Project, results: ResultsFile, key: str, action: str
@@ -1636,7 +1866,7 @@ class AnalysisSide:
         )
         return True
 
-    def set(
+    def set(  # noqa: PLR0913 - a form's write names one of these
         self,
         context: Context,
         root: str,
@@ -1646,11 +1876,25 @@ class AnalysisSide:
         value: object = None,
         reset: bool = False,
         action: str | None = None,
+        file: object = None,
     ) -> object:
-        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of the node ``item``."""
+        """Set ``field``, reset it, or run ``action``, in ``tool``'s form of the node ``item``.
+
+        A global group's ``measured.file`` takes a measured file: ``file``, the
+        :class:`~nanopnp.gui.workbench.interface.Upload` a multipart write hands over, or a path
+        on the workbench's computer as ``value``; its other ``measured.`` fields map the file's
+        columns, held for the group until a file is added.
+        """
         project = project_of(context, root)
         noun = _noun(tool)
         branch, key = _parts(item)
+        if noun == "group" and field is not None and field.startswith("measured."):
+            ident = key.partition("/")[2]
+            if field == "measured.file":
+                return self.dataset(
+                    context, root, ident, file=file, path=None if file is not None else value
+                )
+            return self._map_column(project, ident, field.removeprefix("measured."), value, reset)
         if action is not None and noun != "quantities" and noun != "group":
             return self.act(context, root, item, action)
         if field is None and action is None:
@@ -1676,6 +1920,93 @@ class AnalysisSide:
             self._write(context, project, made, said=said)
         else:
             context.changed(TOPIC)
+        return True
+
+    def _map_column(
+        self, project: Project, group: str, part: str, value: object, reset: bool
+    ) -> object:
+        # A measured file's column as a global group's form maps it: no file changes and no step
+        # is recorded until a file is added.
+        self._group(project, group, GlobalGroup)
+        if part not in MEASURED:
+            raise InvalidValueError(f"A measured file has no column setting {part}.")
+        text = MEASURED[part] if reset or value is None else str(value).strip()
+        if part == "y_key" and text not in DATASET_KEYS[1:]:
+            raise InvalidValueError(
+                f"A measured file's y is a current or a conductance, not {text or 'nothing'}."
+            )
+        if not text and part not in ("error_column",):
+            raise InvalidValueError("A column and its unit are each named. Type one.")
+        held = self.columns.setdefault((str(project.root), group), dict(MEASURED))
+        held[part] = text
+        return True
+
+    def measured(self, project: Project, group: str) -> dict[str, str]:
+        """Return how a global group's form maps a measured file's columns, else the defaults."""
+        return dict(self.columns.get((str(project.root), group), MEASURED))
+
+    def dataset(
+        self,
+        context: Context,
+        root: str,
+        group: str,
+        file: object = None,
+        path: object = None,
+        **_context: object,
+    ) -> object:
+        """Add a measured file to the global group ``group``, read by the columns its form maps.
+
+        ``file`` is the :class:`~nanopnp.gui.workbench.interface.Upload` sent from this computer;
+        ``path`` a file on the workbench's. The file is copied into the project's inputs, an
+        entry reads it, and the group draws it, in one step; a file refused leaves no copy.
+        """
+        project = project_of(context, root)
+        found = self._group(project, group, GlobalGroup)
+        held = self.measured(project, group)
+        try:
+            x = Column(column=held["x_column"], key="bias_V", unit=held["x_unit"])
+            y = Column(
+                column=held["y_column"],
+                key=held["y_key"],  # type: ignore[arg-type]
+                unit=held["y_unit"],
+            )
+            error = (
+                ErrorColumn(column=held["error_column"], unit=held["error_unit"])
+                if held["error_column"]
+                else None
+            )
+        except ValidationError as refusal:
+            raise InvalidValueError(said(refusal.errors()[0])) from None
+        context.named(f"Measured file added to plot group {group}")
+        with refused(project):
+            if isinstance(file, Upload):
+                with tempfile.TemporaryDirectory(prefix="nanopnp-upload-") as folder:
+                    saved = file.save(Path(folder) / file.name)
+                    entry = project.results.add_dataset(saved, x=x, y=y, error=error)
+            elif file is not None:
+                raise InvalidValueError(
+                    "A file from this computer is sent as a part of the write, not as a value."
+                )
+            elif isinstance(path, str) and path.strip():
+                entry = project.results.add_dataset(Path(path), x=x, y=y, error=error)
+            else:
+                raise InvalidValueError("Choose a measured file, or send one from this computer.")
+            results = self.results(project)
+        quantities = list(found.quantities)
+        if y.key not in quantities:
+            quantities.append(y.key)
+        groups = [
+            each.model_copy(update={"data": [*each.data, entry], "quantities": quantities})
+            if each.id == group and isinstance(each, GlobalGroup)
+            else each
+            for each in results.plot_groups
+        ]
+        self._write(
+            context,
+            project,
+            _validated(results, plot_groups=groups),
+            said=f"Measured file added to plot group {group}",
+        )
         return True
 
     def probe(
@@ -1977,17 +2308,13 @@ class AnalysisSide:
                 )
             ]
         if isinstance(node, SetNode):
+            listed = {_relative(project, run.folder): run.label for run in self.runs(project)}
+            for member in node.runs:
+                listed.setdefault(member, member)
             return [
                 FormSection(
                     fields=[label],
-                    tables=[
-                        _facts(
-                            [
-                                (f"Run {index}", self.label_of(project, project.root / run))
-                                for index, run in enumerate(node.runs, start=1)
-                            ]
-                        )
-                    ],
+                    tables=[_checks("member", "Runs drawn", list(listed), node.runs, listed)],
                 )
             ]
         if isinstance(node, DatasetNode):
@@ -2129,7 +2456,13 @@ class AnalysisSide:
             ),
         ]
         tables: list[FormTable] = []
-        if isinstance(group, MapGroup | LineGroup | PointGroup):
+        if isinstance(group, SectionGroup):
+            entries = [
+                each
+                for each, node in zip(entries, results.data, strict=True)
+                if not isinstance(node, DatasetNode | RevolutionNode)
+            ]
+        if isinstance(group, MapGroup | LineGroup | PointGroup | SectionGroup):
             fields.append(
                 FormField(
                     id="data",
@@ -2249,18 +2582,53 @@ class AnalysisSide:
                 )
             )
             tables.append(_checks("probe", "Probes", [p.id for p in results.probes], group.probes))
+        elif isinstance(group, SectionGroup):
+            fields += [
+                FormField(
+                    id="measure",
+                    label="Over each section",
+                    kind="choice",
+                    value=group.measure,
+                    choices=[Choice(value=v, label=w) for v, w in MEASURES.items()],
+                ),
+                FormField(
+                    id="current",
+                    label="Current",
+                    kind="toggle",
+                    value=group.current,
+                    hint="Through sections between the membrane's faces alone, where a section "
+                    "parts the two electrodes.",
+                ),
+            ]
+            tables.append(_checks("quantities", "Quantities", offered, group.quantities))
         else:
+            drawn = (RunNode, SweepNode, SetNode, DatasetNode)
             tables.append(
                 _checks(
                     "data",
                     "Data",
-                    [n.id for n in results.data if isinstance(n, RunNode | SweepNode)],
+                    [n.id for n in results.data if isinstance(n, drawn)],
                     group.data,
                     {n.id: self.entry_label(project, n) for n in results.data},
                 )
             )
             recorded = ["current_A", "conductance_S", "transport_number", "bias_V"]
             tables.append(_checks("quantities", "Quantities", recorded, group.quantities))
+            fields.append(
+                FormField(
+                    id="residuals",
+                    label="Residuals",
+                    kind="toggle",
+                    value=group.residuals,
+                    hint="Under the plot: each measured file against each line of a sweep.",
+                )
+            )
+            return [
+                FormSection(fields=fields, tables=tables),
+                FormSection(
+                    title="Measured data", fields=_measured_fields(self.measured(project, group.id))
+                ),
+            ]
         return [FormSection(fields=fields, tables=tables)]
 
     def _materials(self, project: Project, group: MapGroup) -> list[FormField]:
@@ -2494,6 +2862,45 @@ def _floor_field(group: MapGroup) -> list[FormField]:
             resets=held is not None,
             changed="value" if held is not None else None,
         )
+    ]
+
+
+def _measured_fields(held: dict[str, str]) -> list[FormField]:
+    # A measured file's columns, named by their headers, and the file itself, read by them.
+    def text(ident: str, label: str, hint: str | None = None) -> FormField:
+        return FormField(
+            id=f"measured.{ident}",
+            label=label,
+            kind="text",
+            value=held[ident],
+            hint=hint,
+            resets=held[ident] != MEASURED[ident],
+            changed="value" if held[ident] != MEASURED[ident] else None,
+        )
+
+    return [
+        text("x_column", "Bias column", "Its header. The bias is the trans side's less the cis."),
+        text("x_unit", "Bias unit"),
+        text("y_column", "Measured column", "Its header."),
+        FormField(
+            id="measured.y_key",
+            label="It holds",
+            kind="choice",
+            value=held["y_key"],
+            choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
+        ),
+        text("y_unit", "Measured unit"),
+        text("error_column", "Error column", "Its header; no error bars where empty."),
+        text("error_unit", "Error unit"),
+        FormField(
+            id="measured.file",
+            label="Measured file",
+            kind="file",
+            value=None,
+            accepts=list(MEASURED_SUFFIXES),
+            hint="A table with a header row, read by the columns above and copied into the "
+            "project's inputs.",
+        ),
     ]
 
 
@@ -3022,8 +3429,8 @@ def _set_group(
         field is not None and field.startswith(("materials.", "boundary.")) and "boundary" in dumped
     ):
         _set_look(dumped, field, value)
-    elif field == "relative_floor" and "relative_floor" in dumped:
-        dumped["relative_floor"] = _floor_of(value, dumped["quantity"])
+    elif field in ("relative_floor", "measure", "current", "residuals") and field in dumped:
+        _set_plotted(dumped, field, value)
     elif field == "view" and "view" in dumped:
         if value not in TWO_RUNS:
             raise InvalidValueError(
@@ -3048,6 +3455,22 @@ def _set_group(
     except ValidationError as error:
         raise InvalidValueError(said(error.errors()[0])) from None
     return _validated(results, plot_groups=groups)
+
+
+def _set_plotted(dumped: dict[str, Any], field: str, value: object) -> None:
+    # A relative difference's floor, a section plot's measure and current, and a global plot's
+    # residuals; None resets each.
+    if field == "relative_floor":
+        dumped[field] = _floor_of(value, dumped["quantity"])
+        return
+    if field != "measure":
+        dumped[field] = bool(value) if value is not None else field == "residuals"
+        return
+    if value is not None and value not in MEASURES:
+        raise InvalidValueError(
+            f"A section plot reads an average or an integral, not {_said(value)}."
+        )
+    dumped["measure"] = value or "average"
 
 
 # -- a map's layers --------------------------------------------------------------------------

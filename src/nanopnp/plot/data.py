@@ -39,6 +39,7 @@ from nanopnp.post.fields import (
     FIELD_ALIASES,
     Window,
     field_at,
+    field_unit,
     field_values,
     fluid_box_nm,
     subdivided,
@@ -143,6 +144,7 @@ __all__ = [
     "revolved",
     "sampled",
     "section_heights_nm",
+    "section_words",
     "segment_cutline",
     "structure_atoms",
     "subdivided",
@@ -1926,6 +1928,24 @@ def cut_samples(
 
 SECTION_SAMPLES = 200
 """How many sections a section plot reads, evenly over a field's axial extent."""
+
+
+_SAMPLED_SUM_UNITS = ("A/m²", "m/s")
+# A current density's and a velocity's integral over a section is a sum of the sampled field,
+# not the current or the flow (NUM-23; RUL-7.05-5).
+
+
+def section_words(quantity: str, measure: str) -> str:
+    """Return what a section plot's axis says after its quantity's name, as ``, average over it``.
+
+    An average is over the section's area; an integral of a current density or a velocity is a
+    sum of the sampled field over the section, which is not the run's current or flow.
+    """
+    if measure == "average":
+        return ", average over the section"
+    if field_unit(quantity) in _SAMPLED_SUM_UNITS:
+        return ", sum of the sampled field over the section"
+    return ", integral over the section"
 
 
 def section_heights_nm(

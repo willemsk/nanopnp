@@ -301,6 +301,10 @@ export interface PlotScene {
     panel: number;
     /** Drawn flat from each x to the next: its last x closes the last interval, its y there null. */
     steps?: boolean;
+    /** An error bar's half-length per sample, drawn above and below it; null or absent draws none. */
+    errors?: (number | null)[] | null;
+    /** Whether the samples are joined by a line; false draws markers alone. Absent is true. */
+    joined?: boolean;
   }[];
   bands: {
     id: string;

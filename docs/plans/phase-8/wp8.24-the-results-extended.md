@@ -258,6 +258,14 @@ under the head's `name`.
 > and an end dragged past the axis stops on it. A relative view's form adds *Floor*, typed in the quantity's display
 > unit, empty for the default; its map notes the floor used. A comparison's form tables `quantity_differences` as
 > *How their numbers differ*. A map keeps the last eight streamline traces by its fields, vector and window.
+> **Outcome — the plots (item 11).** A run's node offers *Overlay with the shown run*, which makes a set of the
+> two, and *Plot over the sections*; a set's form checks its runs in and out, two at least, as `member:<folder>`
+> actions. A measured file is sent from a global group's form, section *Measured data*, whose columns are held by
+> the server per group until a file is added (`AnalysisSide.columns`, no step), the bias's key fixed at `bias_V`;
+> the `dataset` write adds the entry and checks it into the group in one step. A section integral's axis says
+> *integral over the section*, and a current density's or a velocity's *sum of the sampled field over the
+> section* (`plot/data.py:section_words`, which the export now shares). *Cut values* gains *Section average*,
+> filled for a cut along r at a fixed z.
 
 ### Work items
 

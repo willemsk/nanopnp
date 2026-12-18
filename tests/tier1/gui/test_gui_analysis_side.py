@@ -51,12 +51,14 @@ from nanopnp.io.runs import held_record
 from nanopnp.plot.data import (
     ARROWS_ACROSS,
     axial_cuts,
+    cut_samples,
     difference_grid,
     field_arrows,
     field_streamlines,
     map_scale,
     pore_window,
     qoi_rows,
+    section_heights_nm,
 )
 from nanopnp.post.fields import (
     FIELDS_FILENAME,
@@ -65,6 +67,7 @@ from nanopnp.post.fields import (
     field_values,
     quantity_name,
 )
+from nanopnp.post.sections import section_values
 from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import read_members
 
@@ -940,6 +943,20 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         lambda b: b.side.show(b.context(), b.root, run=b.points()[1]),
         lambda b: _act(b, "analysis/data:shown", "follow"),
     ),
+    "set made": (None, lambda b: _act(b, f"analysis/data:run/{b.points()[0]}", "overlay")),
+    "set's run checked": (
+        lambda b: b.side.act(b.context(), b.root, f"analysis/data:run/{b.points()[0]}", "overlay"),
+        lambda b: _act(b, "analysis/data:set-1", f"member:{b.points()[1]}"),
+    ),
+    "section group made": (None, lambda b: _act(b, "analysis/data:shown", "section")),
+    "measured file added": (
+        lambda b: _measured(b),
+        lambda b: (
+            lambda c: b.side.dataset(
+                c, b.root, "current-bias", path=str(b.project.root.parent / "measured.csv")
+            )
+        ),
+    ),
 }
 
 
@@ -984,6 +1001,10 @@ STEPS: dict[str, Callable[[Bench], str]] = {
         f"Shown run: {b.side.label_of(b.project, b.project.root / b.points()[1])}"
     ),
     "follow newest": lambda b: "Shown run follows the newest",
+    "set made": lambda b: "Set set-1 added",
+    "set's run checked": lambda b: "Set set-1 changed",
+    "section group made": lambda b: "Plot group shown-section1 added",
+    "measured file added": lambda b: "Measured file added to plot group current-bias",
 }
 
 
@@ -1160,3 +1181,157 @@ def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numb
     assert found and [row["id"] for row in table["rows"]] == [each.key for each in found]
     current = next(row for row in table["rows"] if row["id"] == "current_A")
     assert current["label"] == "current" and " nA" in current["lines"][0]
+
+
+# -- VER-114 (k): the section plot, a set, a measured file and its residuals -----------------
+
+
+def _section_group(bench: Bench, entry: str = "shown", **values: object) -> str:
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:{entry}", "section")
+    assert isinstance(answer, dict)
+    for field, value in values.items():
+        bench.side.set(
+            bench.context(),
+            bench.root,
+            answer["select"],
+            "analysis:group",
+            field=field,
+            value=value,
+        )
+    return str(answer["select"]).rpartition("/")[2]
+
+
+@pytest.mark.parametrize("measure", ["average", "integral"])
+def test_ver114_k_a_section_plots_series_are_the_librarys_section_values(
+    bench: Bench, measure: str
+) -> None:
+    # Sections read at other heights, an average left in SI, or an integral and an average
+    # swapped each draw numbers the library and the export do not hold.
+    group = _section_group(bench, measure=measure)
+    plot = bench.side.section(bench.context(), group)
+    assert isinstance(plot, dict)
+    [series] = plot["series"]
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    found = section_values(fields, "potential", section_heights_nm(fields, "potential"))
+    factor = scenes.display_of("potential")[1] if measure == "average" else 1.0
+    expected = (found.average if measure == "average" else found.integral) * factor
+    assert np.array_equal(np.asarray(series["x"]), found.z_nm)
+    y = np.asarray([np.nan if v is None else v for v in series["y"]], dtype=np.float64)
+    assert np.isfinite(y).any()
+    assert np.allclose(y, expected, rtol=1e-12, atol=0.0, equal_nan=True)
+    words = "average over the section" if measure == "average" else "integral over the section"
+    assert words in plot["panels"][0]["y"]["label"]
+
+
+def test_ver114_k_a_section_plots_current_is_the_librarys_between_the_faces_alone(
+    bench: Bench,
+) -> None:
+    # The current drawn from a cross-section sum of the sampled density, or at sections beyond
+    # a face, would miss the run's current with no word of it.
+    group = _section_group(bench, current=True)
+    plot = bench.side.section(bench.context(), group)
+    assert isinstance(plot, dict)
+    current = next(s for s in plot["series"] if s["id"].endswith("current-0"))
+    currents = bench.project.results.section_currents(bench.shown_run())
+    factor = scenes.display_of("current_A")[1]
+    assert current["joined"] is False
+    assert np.array_equal(np.asarray(current["x"]), currents.z_nm)
+    assert np.allclose(
+        np.asarray(current["y"]), np.asarray(currents.total_A) * factor, rtol=1e-12, atol=0.0
+    )
+    low, high = currents.span_nm
+    assert all(low < z < high for z in current["x"])
+    assert any("between the membrane's faces" in note for note in plot["notes"])
+    record = held_record(bench.shown_run())
+    assert record is not None
+    departure = currents.departure(record.quantities)
+    assert departure is not None and departure < 1e-6
+    assert any(f"{departure:.1e}" in note for note in plot["notes"])
+
+
+def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(
+    bench: Bench,
+) -> None:
+    # A set read as one run, or its runs' cuts swapped, overlays curves that are not theirs.
+    point = bench.points()[0]
+    answer = bench.side.act(bench.context(), bench.root, f"analysis/data:run/{point}", "overlay")
+    assert isinstance(answer, dict)
+    entry = str(answer["select"]).rpartition(":")[2]
+    runs = bench.project.results.runs_of(entry)
+    assert [r.resolve() for r in runs] == [
+        bench.shown_run().resolve(),
+        (bench.project.root / point).resolve(),
+    ]
+    made = bench.side.act(bench.context(), bench.root, f"analysis/data:{entry}", "line")
+    assert isinstance(made, dict)
+    plot = bench.side.line(bench.context(), str(made["select"]).rpartition("/")[2])
+    assert isinstance(plot, dict)
+    assert len(plot["series"]) == len(runs) == 2
+    cut = next(c for c in bench.results().cuts if c.id == "axis")
+    along, values = cut_samples(
+        [bench.side.fields(bench.project, run) for run in runs], "potential", cut
+    )
+    factor = scenes.display_of("potential")[1]
+    for series, held in zip(plot["series"], values, strict=True):
+        assert np.array_equal(np.asarray(series["x"]), along)
+        y = np.asarray([np.nan if v is None else v for v in series["y"]], dtype=np.float64)
+        assert np.allclose(y, held * factor, rtol=1e-12, atol=0.0, equal_nan=True)
+
+
+MEASURED_CSV = "bias,current,err\n-60,-40,2\n-50,-30,3\n0,1,1\n50,35,2\n"
+
+
+def _measured(bench: Bench) -> tuple[Path, str]:
+    path = bench.project.root.parent / "measured.csv"
+    path.write_text(MEASURED_CSV, encoding="utf-8")
+    group = next(g for g in bench.results().plot_groups if isinstance(g, GlobalGroup))
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        f"analysis/groups:global/{group.id}",
+        "analysis:group",
+        field="measured.error_column",
+        value="err",
+    )
+    return path, group.id
+
+
+def test_ver114_k_a_measured_files_markers_are_its_values_in_display_units_with_error_bars(
+    bench: Bench,
+) -> None:
+    # A file read in its own units, or its error bars left in pA beside values in nA, draws
+    # markers at the wrong height, or bars of the wrong length.
+    path, group = _measured(bench)
+    bench.side.dataset(bench.context(), bench.root, group, path=str(path))
+    held = next(g for g in bench.results().plot_groups if g.id == group)
+    assert isinstance(held, GlobalGroup)
+    measured = bench.project.results.dataset(held.data[-1])
+    plot = bench.side.global_(bench.context(), group)
+    assert isinstance(plot, dict)
+    [series] = [s for s in plot["series"] if s["id"].startswith("dataset-")]
+    factor = scenes.display_of("current_A")[1]
+    assert series["joined"] is False
+    assert np.allclose(series["x"], measured.x * 1e3, rtol=1e-12, atol=0.0)
+    assert np.allclose(series["y"], measured.y * factor, rtol=1e-12, atol=0.0)
+    assert measured.error is not None
+    assert np.allclose(series["errors"], measured.error * factor, rtol=1e-12, atol=0.0)
+    assert math.isclose(series["y"][1], -30e-12 * factor, rel_tol=1e-12)
+
+
+def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench) -> None:
+    # A note computed on the screen's own sampling, or left in SI under a unit of nA, states
+    # residuals the library does not hold.
+    path, group = _measured(bench)
+    bench.side.dataset(bench.context(), bench.root, group, path=str(path))
+    plot = bench.side.global_(bench.context(), group)
+    assert isinstance(plot, dict)
+    [found] = bench.project.results.residuals(group)
+    held = found.residuals
+    assert held.count == 3 and held.left_out == 1 and held.chi_square is not None
+    look = bench.context().look
+    unit, factor = scenes.display_of("current_A")
+    [note] = [n for n in plot["notes"] if "RMSE" in n]
+    for value in (held.rmse, held.mae, held.largest):
+        assert look.text(value * factor, unit) in note
+    assert f"χ² {look.text(held.chi_square, '')}" in note
+    assert "3 points read, 1 beyond the line's ends" in note

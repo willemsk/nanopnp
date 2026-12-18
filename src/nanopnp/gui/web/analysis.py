@@ -31,6 +31,8 @@ from nanopnp.plot.data import (
     map_scale,
     qoi_rows,
     radial_cutline,
+    section_heights_nm,
+    section_words,
     segment_cutline,
     sweep_curves,
     sweep_lines,
@@ -47,17 +49,20 @@ from nanopnp.post.fields import (
     joint_range,
     quantity_name,
 )
+from nanopnp.post.sections import section_values
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
     from nanopnp.post.fields import SolutionFields
+    from nanopnp.post.sections import SectionCurrents
 
 __all__ = [
     "MAP_CELLS",
     "AnalysisModel",
     "FieldMap",
+    "GlobalDataset",
     "GlobalRun",
     "GlobalSweep",
     "Positive",
@@ -79,6 +84,8 @@ __all__ = [
     "quantities_of",
     "recorded_name",
     "scene_field",
+    "section_chart",
+    "section_current_chart",
     "stacked",
 ]
 
@@ -698,6 +705,101 @@ def cut_chart(
     )
 
 
+def section_chart(
+    runs: tuple[tuple[str, SolutionFields], ...],
+    quantity: str,
+    measure: Literal["average", "integral"],
+    *,
+    names: Mapping[str, str] | None = None,
+) -> Chart:
+    """Return a quantity's average or integral over the sections ``z = z₀``, a series per run.
+
+    Each run is read at :data:`~nanopnp.plot.data.SECTION_SAMPLES` heights over its field's
+    axial extent (:func:`~nanopnp.post.sections.section_values`); a section the field does not
+    cover is a gap. An average is in the quantity's display unit, as a map shows it; an integral
+    in SI, its unit times m².
+    """
+    unit = field_unit(quantity)
+    factor = 1.0
+    held = catalogue_quantity(quantity).unit
+    if measure == "average" and held is not None:
+        unit, factor = display_unit(held)
+    elif measure == "integral":
+        unit = f"{unit} m²" if unit else "m²"
+    series = []
+    for index, (label, fields) in enumerate(runs):
+        found = section_values(fields, quantity, section_heights_nm(fields, quantity))
+        values = found.average if measure == "average" else found.integral
+        series.append(
+            Series(
+                f"section-{index}",
+                label,
+                tuple(float(z) for z in found.z_nm),
+                tuple(float(v) * factor if math.isfinite(v) else None for v in values),
+                SERIES[index % len(SERIES)],
+                () if index == 0 else (5.0, 3.0),
+            )
+        )
+    name = field_title(quantity, names) + section_words(quantity, measure)
+    panel = Panel(Axis("z (nm)"), Axis(f"{name} ({unit})" if unit else name))
+    return Chart((panel,), tuple(series), label=f"{name[:1].upper()}{name[1:]} against z")
+
+
+def section_current_chart(
+    runs: tuple[tuple[str, SectionCurrents, float | None], ...],
+    *,
+    notes: tuple[str, ...] = (),
+) -> Chart:
+    """Return the current through sections between the membrane's faces, a marker per section.
+
+    Each of ``runs`` is its label, its section currents and their largest departure from its
+    recorded currents, over its largest species current. The current is in its display unit,
+    the total through each section; the note says where the sections lie, why none lies beyond
+    a face, and each run's departure. ``notes`` are said after.
+    """
+    unit, factor = _shown_unit("current_A")
+    series = []
+    spans: list[str] = []
+    said: list[str] = []
+    for index, (label, currents, departure) in enumerate(runs):
+        series.append(
+            Series(
+                f"current-{index}",
+                label,
+                tuple(float(z) for z in currents.z_nm),
+                tuple(float(total) * factor for total in currents.total_A),
+                SERIES[index % len(SERIES)],
+                marks=True,
+                joined=False,
+            )
+        )
+        low, high = currents.span_nm
+        span = f"z = {low:.4g} to {high:.4g} nm".replace("-", "\u2212")
+        if span not in spans:
+            spans.append(span)
+        if currents.equilibrium:
+            said.append(f"{label}: at zero bias between equal reservoirs, every current is noise.")
+        elif departure is not None:
+            said.append(
+                f"{label}: each section's current is the run's within {departure:.1e} of its "
+                "largest species current."
+            )
+    if spans:
+        said.insert(
+            0,
+            f"The current is read through sections between the membrane's faces, "
+            f"{' and '.join(spans)}: a section at or beyond a face does not part the two "
+            "electrodes, so it has no current here.",
+        )
+    panel = Panel(Axis("z (nm)"), Axis(f"current through the section ({unit})"))
+    return Chart(
+        (panel,),
+        tuple(series),
+        notes=(*said, *notes),
+        label="Current through the sections against z",
+    )
+
+
 @dataclass(frozen=True)
 class GlobalSweep:
     """A sweep a ``global`` plot draws: its label, its points' dataset rows, and their keys.
@@ -720,6 +822,26 @@ class GlobalRun:
     label: str
     quantities: Mapping[str, Any]
     key: str | None = None
+
+
+@dataclass(frozen=True)
+class GlobalDataset:
+    """A measured file a ``global`` plot draws as markers: its label and its points in SI.
+
+    Parameters
+    ----------
+    x_key, y_key
+        The record keys its ``x`` and ``y`` stand for.
+    error
+        The error bar on each ``y``, in its unit; None where the file gives none.
+    """
+
+    label: str
+    x_key: str
+    y_key: str
+    x: tuple[float, ...]
+    y: tuple[float, ...]
+    error: tuple[float, ...] | None = None
 
 
 def recorded_name(key: str) -> str:
@@ -759,6 +881,8 @@ def global_chart(
     quantity: str,
     *,
     label: str | None = None,
+    datasets: tuple[GlobalDataset, ...] = (),
+    notes: tuple[str, ...] = (),
 ) -> tuple[Chart, dict[str, list[str | None]]]:
     """Return recorded quantities against the swept value, and each series' keys to pick.
 
@@ -767,8 +891,11 @@ def global_chart(
     (:func:`~nanopnp.plot.data.cis_referenced_bias_V`), so that a point and a run of one physical
     bias share their place. Each run is a marker of its own at its recorded ``bias_V``, joined to
     none. The first sweep drawn sets the axis: a sweep over another axis, and a run where that
-    axis is not the bias, is left out and said in a note. Values are in each quantity's display
-    unit, as the quantities' table shows them.
+    axis is not the bias, is left out and said in a note. Each of ``datasets`` whose ``y`` is
+    ``quantity`` is drawn as markers, not joined, with its error bars, where its ``x`` is the
+    bias the axis holds; one over another axis is left out and said. ``notes`` are said after
+    the chart's own. Values are in each quantity's display unit, as the quantities' table shows
+    them.
     """
     series: list[Series] = []
     unit, factor = _shown_unit(quantity)
@@ -829,17 +956,39 @@ def global_chart(
         )
         picks[ident] = [run.key]
         colour += 1
+    for number, measured in enumerate(datasets):
+        if measured.y_key != quantity:
+            continue
+        if measured.x_key != "bias_V" or axis != _BIAS:
+            left.append(measured.label)
+            continue
+        ident = f"dataset-{number}"
+        series.append(
+            Series(
+                ident,
+                measured.label,
+                tuple(x * _axis_words(_BIAS)[1] for x in measured.x),
+                tuple(y * factor for y in measured.y),
+                SERIES[colour % len(SERIES)],
+                marks=True,
+                errors=None
+                if measured.error is None
+                else tuple(error * factor for error in measured.error),
+                joined=False,
+            )
+        )
+        colour += 1
     name = recorded_name(quantity)
     across = _axis_words(axis)[0]
     panel = Panel(Axis(across), Axis(f"{name} ({unit})" if unit else name))
-    notes = () if series else ("No point or run records this quantity yet.",)
+    said: tuple[str, ...] = () if series else ("No point or run records this quantity yet.",)
     if left:
-        notes = (*notes, f"Not drawn against {across.partition(' (')[0]}: {', '.join(left)}.")
+        said = (*said, f"Not drawn against {across.partition(' (')[0]}: {', '.join(left)}.")
     return (
         Chart(
             (panel,),
             tuple(series),
-            notes=notes,
+            notes=(*said, *notes),
             label=label or f"{name.capitalize()} against {across.partition(' (')[0]}",
         ),
         picks,

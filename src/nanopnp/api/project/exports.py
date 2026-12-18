@@ -39,6 +39,7 @@ from nanopnp.plot.data import (
     fluid_outline_nm,
     pore_window,
     section_heights_nm,
+    section_words,
     sweep_curves,
     sweep_lines,
 )
@@ -232,11 +233,11 @@ def _section(owner: ProjectResults, group: SectionGroup, root: Path) -> _Plot:
                 )
             shown = values * factor if group.measure == "average" else values
             series.append(PlotSeries(run.name, found.z_nm, shown))
-        name = quantity_name(quantity)
+        name = quantity_name(quantity) + section_words(quantity, group.measure)
         label = (
-            _axis_label(f"{name}, average over the section", unit)
+            _axis_label(name, unit)
             if group.measure == "average"
-            else _axis_label(f"{name}, sum over the section", f"{field_unit(quantity)} m²")
+            else _axis_label(name, f"{field_unit(quantity)} m²")
         )
         panels.append(PlotPanel("z (nm)", label, tuple(series)))
     if group.current:
