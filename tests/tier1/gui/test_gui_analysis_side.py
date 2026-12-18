@@ -21,6 +21,7 @@ from nanopnp.gui.web.analysis import (
     field_title,
     probe_quantities,
 )
+from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.states import boot
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.history import Step
@@ -1253,7 +1254,7 @@ def test_ver114_k_a_section_plots_current_is_the_librarys_between_the_faces_alon
     assert record is not None
     departure = currents.departure(record.quantities)
     assert departure is not None and departure < 1e-6
-    assert any(f"{departure:.1e}" in note for note in plot["notes"])
+    assert any(science(departure, 2) in note for note in plot["notes"])
 
 
 def test_ver114_k_a_sets_line_plot_draws_a_series_per_run_each_the_librarys_cut(

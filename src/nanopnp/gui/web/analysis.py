@@ -19,6 +19,7 @@ from nanopnp.core.quantities import shown as display_unit
 from nanopnp.core.quantities import unit_of
 from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
+from nanopnp.gui.web.numbers import MINUS, science
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.results import Cut
@@ -695,13 +696,14 @@ def cut_chart(
             Axis(f"{name} ({unit})" if unit else name),
         )
         label = f"{name} from (r, z) = ({r0:.3g}, {z0:.3g}) to ({r1:.3g}, {z1:.3g}) nm"
+        label = label.replace("-", MINUS)
         return Chart((panel,), tuple(series), label=label)
     other = "z" if cut.axis == "r" else "r"
     panel = Panel(Axis(f"{other} (nm)"), Axis(f"{name} ({unit})" if unit else name))
     return Chart(
         (panel,),
         tuple(series),
-        label=f"{name} along {other} at {cut.axis} = {cut.at_nm or 0.0:.3g} nm",
+        label=f"{name} along {other} at {cut.axis} = {cut.at_nm or 0.0:.3g} nm".replace("-", MINUS),
     )
 
 
@@ -774,15 +776,15 @@ def section_current_chart(
             )
         )
         low, high = currents.span_nm
-        span = f"z = {low:.4g} to {high:.4g} nm".replace("-", "\u2212")
+        span = f"z = {low:.4g} to {high:.4g} nm".replace("-", MINUS)
         if span not in spans:
             spans.append(span)
         if currents.equilibrium:
             said.append(f"{label}: at zero bias between equal reservoirs, every current is noise.")
         elif departure is not None:
             said.append(
-                f"{label}: each section's current is the run's within {departure:.1e} of its "
-                "largest species current."
+                f"{label}: each section's current is the run's within {science(departure, 2)} "
+                "of its largest species current."
             )
     if spans:
         said.insert(
