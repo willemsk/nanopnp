@@ -277,7 +277,7 @@ under the head's `name`.
   (D10, D11), FR-28's and FR-44's text and rows amended; done when `tests/tier1/api/test_project_exports.py`, new,
   passes with VER-114 (i) and (j), and `tests/tier1/cli/test_cli.py` with a smoke test of each command.
   **Executor:** main
-- [ ] 9. Compaction checkpoint. **Executor:** main
+- [x] 9. Compaction checkpoint. **Executor:** main
 - [ ] 10. The maps: streamlines, the relative view, the two-point cut and the differences' table (D1, D2, D6,
   D7); done when `tests/tier1/gui/test_gui_analysis_side.py`, with VER-114 (k), and the browser's
   `tests/gui/suites/test_gui_analysis.py` pass. **Executor:** main
