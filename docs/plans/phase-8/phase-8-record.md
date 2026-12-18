@@ -604,3 +604,18 @@ Criterion 18's second mark read:
 > the current through every
 >     cross-section, by the indicator form with its band there (NUM-24), equal to the run's within the tolerance of the
 >     library's conservation check (WP8.24);
+
+## Amended 18 December 2026 (RUL-8.25-1 to RUL-8.25-3)
+
+At WP8.25's plan the author ruled the script of *Copy Python* short and named by its plot, the two actions offered by
+Analysis's plots alone, and the console IPython's prompt where it is installed
+([the record](../../../specification/history/wp8.25-python-beside-the-workbench.md)). WP8.25's entry read:
+
+> - **WP8.25 — Python beside the workbench** (WB-10, WB-108; ADR-004's NOTE; CON-09; RUL-P8.4-1). *Copy Python*, a
+>   `nanopnp.api` script that reproduces the shown view; *Open in Marimo*, a reactive notebook in the project's
+>   `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that
+>   publishes a changed file's topics; a console docked in the bottom panel through WP8.23's tabs. The console's and a
+>   notebook's code run in processes of their own and change a project only through `nanopnp.api`. Criterion 20.
+
+Decision 11's row read "Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24" for the console's process, its limits
+and Marimo's pin, and the tests' row for WP8.25 named criterion 20 with no `VER-`.

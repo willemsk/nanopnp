@@ -11,7 +11,8 @@ WP8.20 to WP8.29 added, WP8.12 and WP8.14 to WP8.18 amended, the phase plan's ca
 things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 December 2026 to add WP8.30, the workbench's tests made fast and steady, after WP8.23
 (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
 page's count of requests (RUL-8.30-1, RUL-8.30-2), and at WP8.30's build for the tests' reorganisation folded into it
-(RUL-8.30-3 to RUL-8.30-6) and its macOS check (RUL-8.30-8). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+(RUL-8.30-3 to RUL-8.30-6) and its macOS check (RUL-8.30-8). Amended on 18 December 2026 at WP8.25's plan for its script, its
+views and its console (RUL-8.25-1 to RUL-8.25-3). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -183,11 +184,16 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 - **WP8.23 — The plugin interface opened.** Delivered 17 December 2026, [the plan](wp8.23-the-plugin-interface-opened.md). Live: `Registrar.workbench_plugin`'s `title`, `suites`, `kinds`, `settings=`, `terms=` and `holders=`, the suite bar, *Go* and the tree's branches drawn from the listing alone, so a later suite declares itself there; a plugin's items are files `plugins/<plugin>/<noun>/<name>.yaml` indexed in `library.plugins`, undone, exported and moved, and kept unshown when no plugin names their kind (RUL-8.23-1); `Context.queue` and `Context.send` with the page's `server.stream`, and `bottom.register`, for WP8.25's console; a file sent as a multipart part, `interface.Upload`, of any size (RUL-8.23-2), for WP8.14's trajectory; `Command.menu`, `Command.items`, `bus`, `views.retitle` and the fields `slider`, `range`, `multi`, `code` (a plain fixed-width box, RUL-8.23-3) and `colour`, all plugin interface version 0; `Command.group` removed; `frame.states.json`'s `plugin-suite`, `plugin-tab` and `plugin-menu` over the gallery plugin, the measures' contract for these parts.
 - **WP8.24 — The results extended.** Delivered 18 December 2026, [the plan](wp8.24-the-results-extended.md). Live: `results.yaml`'s new keys under `nanopnp/results/v0.9`, each with its default (a cut's `axis: points` with `ends_nm`, a map's `layers.streamlines`, `relative` and `relative_floor`, the `set` and `dataset` data entries, the `section` group, `residuals` and each group's `export`), so a later key follows the same rule; the current through a section between the membrane's faces alone, by the indicator form, and never in a reservoir until the author rules (RUL-8.24-2); a figure drawn by Matplotlib on the server through `Project.results.export_figure`, and the data through `export_data`, shared by the form and `nanopnp project figure` and `data` (RUL-8.24-3), for WP8.25's *Copy Python*; `post.streamlines.trace`, `post.sections`, `post.datasets` and `api.results.quantity_differences` as the library's reads; `pore_window` in `plot.data`; a plot series' `errors` and `joined`, plugin interface version 0. REV-8.24-1 is the build review's; REV-8.24-2, a language polishing package, and REV-8.24-3, Export's expansion, are the author's.
-- **WP8.25 — Python beside the workbench** (WB-10, WB-108; ADR-004's NOTE; CON-09; RUL-P8.4-1). *Copy Python*, a
-  `nanopnp.api` script that reproduces the shown view; *Open in Marimo*, a reactive notebook in the project's
-  `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that
-  publishes a changed file's topics; a console docked in the bottom panel through WP8.23's tabs. The console's and a
-  notebook's code run in processes of their own and change a project only through `nanopnp.api`. Criterion 20.
+- **WP8.25 — Python beside the workbench** (WB-10, WB-108, WB-121 to WB-123; ADR-004's NOTE; CON-09; RUL-P8.4-1;
+  RUL-8.25-1 to RUL-8.25-3). Planned 18 December 2026, [the plan](wp8.25-python-beside-the-workbench.md). *Copy
+  Python* on each plot group of Analysis and on no other view (RUL-8.25-2): a short `nanopnp` script that opens the
+  project and asks the library for the group's numbers and its figure by the group's id (RUL-8.25-1); *Open in
+  Marimo*, a reactive notebook of the same calls in the project's `notebooks/`, which finds its project from its own
+  place and names its study and run, opened in a browser tab of its own, Marimo an optional extra, vetted and
+  pinned; a watcher that reads the files' stamps each second and publishes a changed file's topics; a console in a
+  tab of the bottom panel through WP8.23's tabs, IPython's prompt where the new optional extra `console` is
+  installed and a plain prompt otherwise, text alone (RUL-8.25-3). The console's and a notebook's code run in
+  processes of their own and change a project only through `nanopnp.api`. Criterion 20, by VER-115.
 
 ### The workbench's tests made fast and steady (17 December)
 
@@ -270,7 +276,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
 | 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch, the corrections and when the project re-plans | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-13) |
 | 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | **Settled by the author, 15 December 2026, at WP8.12's design round**: layout B opens, tiles one command away, a run chosen in each view's strip (WB-113, WB-114; RUL-8.12-4, RUL-8.12-5), and *Data* as decision 4 |
-| 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24 |
+| 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24. The console's and Marimo's **settled at [WP8.25's plan](wp8.25-python-beside-the-workbench.md), 18 December 2026**: IPython's prompt where it is installed, by the author (RUL-8.25-3), one process per project folder with the plan's D6 for its limits, and the pin kept at `marimo>=0.26.0` |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
 | 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | **Settled by [WP8.30's plan](wp8.30-the-gui-tests-made-fast-and-steady.md), 17 December 2026**: a reset at each test's entry, built once per run under a lock by name, `gui_server.until` alone (its D2 to D4) |
 
@@ -302,7 +308,7 @@ uv run just docs
 | WP8.22 | 1 | An undone edit restores the files (criterion 17) |
 | WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
-| WP8.25 | 1 | A change from the console or a notebook reaches the workbench (criterion 20) |
+| WP8.25 | 1 | VER-115: a change from the console or a notebook reaches the workbench (criterion 20) |
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |
 
 The table is the tests in scope (N1), with a thin smoke test of each entry point; a package claims a new
