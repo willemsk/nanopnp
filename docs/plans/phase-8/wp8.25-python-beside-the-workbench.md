@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1 and 2 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; items 1, 2 and 4 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -262,7 +262,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   `tests/tier1/gui/test_gui_follow.py` and the land's push gate pass, and the browser suite, `tests/gui/`, by a
   `RUN`. **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. The two actions and the notebook's server (D1 to D3; item 4's files), ADR-004's desktop-wrapper NOTE
+- [x] 4. The two actions and the notebook's server (D1 to D3; item 4's files), ADR-004's desktop-wrapper NOTE
   amended; done when `tests/tier1/gui/test_gui_notebooks.py` and, `ci`, `tests/gui/suites/test_gui_analysis.py`
   pass. **Executor:** main
 - [ ] 5. The console's process and the extra (D5, D6; item 5's files), §2.6's NOTE, ADR-004's *Built in Phase 8*
