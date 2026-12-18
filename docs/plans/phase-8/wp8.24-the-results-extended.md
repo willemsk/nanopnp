@@ -253,6 +253,11 @@ percentile. A section plot samples 200 sections over the field's axial extent an
 choices and *Save the figure* and *Save the data*, each an `Action.command` of `analysis:save` with the group and
 kind; the command in `web/plugins/analysis/index.ts` reads `export` by `server.arrays` and saves its `file` array
 under the head's `name`.
+> **Outcome — the maps (item 10).** A cut along r or z becomes one between two points by its form's *Line*, its ends
+> at the shown run's close-up (5 nm out with no run); a two-point cut's form types each end and has no *Line* choice,
+> and an end dragged past the axis stops on it. A relative view's form adds *Floor*, typed in the quantity's display
+> unit, empty for the default; its map notes the floor used. A comparison's form tables `quantity_differences` as
+> *How their numbers differ*. A map keeps the last eight streamline traces by its fields, vector and window.
 
 ### Work items
 

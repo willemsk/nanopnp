@@ -123,6 +123,14 @@ CONTOUR_LEVELS = 12
 """How many contour lines a field's map draws, at the middles of as many equal bands of its bar."""
 
 LINEAR_ONLY = "No value is above zero: the colours are linear."
+
+PERCENT = 100.0
+"""A fraction in percent."""
+
+RELATIVE_PERCENTILE = 99.0
+"""The percentile of a relative difference's sizes its diverging bar spans, untyped."""
+
+RELATIVE_NONE = "The first run's field is zero everywhere here: no relative difference is drawn."
 """The note of a map whose bar was asked for a log scale and holds no value above zero."""
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
@@ -1033,6 +1041,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     marks: str = "",
     topics: Sequence[str] = (),
     names: Mapping[str, str] | None = None,
+    relative: bool = False,
+    floor: float | None = None,
 ) -> Arrays:
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
@@ -1040,6 +1050,10 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` cells over the close-up of
     both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
     over them, and the first run's fluid is outlined.
+
+    Where ``relative``, the values are the difference over the first's magnitude, never under
+    ``floor`` (SI; None takes the library's share of the largest), in percent, on a diverging
+    bar over the 99th percentile of their sizes unless a range is typed.
     """
     import numpy as np
 
@@ -1047,13 +1061,31 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     box, sampled = difference_grid(first, second, cells)
     found = field_difference(first, second, quantity, window_nm=box, cells=sampled)
     unit, factor = display_of(quantity)
-    shown = np.asarray(found.difference, dtype=np.float64) * factor
-    finite = shown[np.isfinite(shown)]
-    nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
     chosen = (colours or {}).get("field", BarColours())
-    scale = map_scale(shown, nodal, typed=chosen.typed, kind=chosen.kind, width=chosen.width)
+    notes: list[str] = []
+    if relative:
+        fraction, used = found.relative(floor)
+        shown = np.asarray(fraction, dtype=np.float64) * PERCENT
+        finite = shown[np.isfinite(shown)]
+        reach = float(np.percentile(np.abs(finite), RELATIVE_PERCENTILE)) if finite.size else 0.0
+        typed = chosen.typed or ((-reach, reach) if reach > 0.0 else None)
+        nodal = (-reach, reach)
+        name = f"{field_title(quantity, names)}, second less first over first"
+        floor_text = look.text(used * factor, unit)
+        unit = "%"
+        notes.append(
+            RELATIVE_NONE
+            if not finite.size
+            else f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
+        )
+    else:
+        shown = np.asarray(found.difference, dtype=np.float64) * factor
+        finite = shown[np.isfinite(shown)]
+        nodal = (float(finite.min()), float(finite.max())) if finite.size else (0.0, 0.0)
+        typed = chosen.typed
+        name = f"{field_title(quantity, names)}, second less first"
+    scale = map_scale(shown, nodal, typed=typed, kind=chosen.kind, width=chosen.width)
     light = map_palette(scale.signed, chosen.palette, look.positive)
-    name = f"{field_title(quantity, names)}, second less first"
     arrays: dict[str, Any] = {
         "field.r": np.asarray(_edges_of(found.r_nm), dtype=np.float32),
         "field.z": np.asarray(_edges_of(found.z_nm), dtype=np.float32),
@@ -1092,7 +1124,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         bars={"field": bar},
         marks=marks or None,
         topics=list(topics),
-        notes=_fell_back(colours or {}, {"field": bar}),
+        notes=[*notes, *_fell_back(colours or {}, {"field": bar})],
     )
     return Arrays(head=head.model_dump(mode="json"), arrays=arrays)
 

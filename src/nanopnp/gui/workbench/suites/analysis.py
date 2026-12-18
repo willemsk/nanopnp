@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import threading
+import weakref
 from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -13,7 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 from pydantic import BaseModel, ValidationError
 
 from nanopnp.api.project.results import SHOWN
-from nanopnp.api.results import RunData, differences
+from nanopnp.api.results import QuantityDifference, RunData, differences, quantity_differences
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.quantities import FIELDS as QUANTITY_ROWS
@@ -75,8 +76,16 @@ from nanopnp.io.results import (
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
-from nanopnp.plot.data import ARROWS_ACROSS, cell_materials, field_arrows, pore_window, qoi_rows
+from nanopnp.plot.data import (
+    ARROWS_ACROSS,
+    cell_materials,
+    field_arrows,
+    field_streamlines,
+    pore_window,
+    qoi_rows,
+)
 from nanopnp.post.fields import FIELD_ALIASES, field_values, quantity_name
+from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -135,6 +144,16 @@ BRANCHES: dict[str, tuple[str, str]] = {
 NO_RUN = "No run yet. Run a study, and its results are listed here."
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
+TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
+END_FIELDS: dict[str, tuple[int, int]] = {
+    "end1_r_nm": (0, 0),
+    "end1_z_nm": (0, 1),
+    "end2_r_nm": (1, 0),
+    "end2_z_nm": (1, 1),
+}
+"""A two-point cut's form's fields, each an end's index and its axis, 0 for r and 1 for z."""
+CUT_REACH_NM = 5.0
+"""How far a cut turned into one between two points reaches where no run is shown."""
 SIDE_BY_SIDE = (
     "Side by side: select the group in the tree to open the second run's map beside this one."
 )
@@ -149,11 +168,19 @@ TWO_RUNS: dict[str, str] = {
     "mirrored": "Mirrored",
     "side_by_side": "Side by side",
     "difference": "Difference",
+    "relative": "Relative difference",
 }
-"""The three ways a map draws two runs compared, by the value its group holds."""
+"""The four ways a map draws two runs compared, by the value its group holds."""
 ARROW_HEAD = 0.25
 """An arrow's head: two strokes a quarter of its length, each turned 30° from its shaft."""
 _HEAD_ANGLE = math.radians(30.0)
+PERCENT = 100.0
+"""A share in percent."""
+_KEPT_STREAMLINES = 8
+_STREAMLINES: list[
+    tuple[weakref.ReferenceType[SolutionFields], str, tuple[float, ...], tuple[np.ndarray, ...]]
+] = []
+_STREAMLINES_LOCK = threading.Lock()
 
 
 def node_id(branch: str, key: str) -> str:
@@ -625,7 +652,7 @@ class AnalysisSide:
         with refused(project):
             node = _entry(self.results(project), found.data)
             if isinstance(node, ComparisonNode):
-                if found.view == "difference":
+                if found.view in ("difference", "relative"):
                     return self.difference(context, group, **view)
                 return self.pair(context, group, **view)
             if isinstance(node, RevolutionNode):
@@ -650,8 +677,9 @@ class AnalysisSide:
             )
             if isinstance(node, SweepNode):
                 drawn = _titled(drawn, self.label_of(project, run))
-            choosers = self.choosers(project, self.results(project), found)
-        return _chosen(_layered(drawn, ((fields, 1.0),), found), choosers)
+            results = self.results(project)
+            choosers = self.choosers(project, results, found)
+        return _chosen(_layered(drawn, ((fields, 1.0),), found, results.cuts), choosers)
 
     def pair(self, context: Context, group: str, side: str = "", **view: str) -> Arrays:
         """Return a comparison's two runs on one bar: mirrored, or one ``side`` of the two.
@@ -664,7 +692,8 @@ class AnalysisSide:
         if side not in ("", "first", "second"):
             raise InvalidValueError(f"A side is first or second, not {side}.")
         with refused(project):
-            node = _entry(self.results(project), found.data)
+            results = self.results(project)
+            node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
                 raise InvalidValueError(f"The group {group} draws no two runs compared.")
             runs = project.results.runs_of(found.data)
@@ -688,10 +717,12 @@ class AnalysisSide:
                     others=(other,),
                 )
                 run = runs[0] if side == "first" else runs[1]
-                drawn = _layered(_titled(drawn, self.label_of(project, run)), ((one, 1.0),), found)
+                drawn = _layered(
+                    _titled(drawn, self.label_of(project, run)), ((one, 1.0),), found, results.cuts
+                )
                 if alone:
                     drawn = _noted(drawn, SIDE_BY_SIDE)
-                return _chosen(drawn, self.choosers(project, self.results(project), found))
+                return _chosen(drawn, self.choosers(project, results, found))
             drawn = scenes.mirrored(
                 first,
                 second,
@@ -702,15 +733,22 @@ class AnalysisSide:
                 topics=MAP_TOPICS,
                 names=names,
             )
-            choosers = self.choosers(project, self.results(project), found)
-        return _chosen(_layered(drawn, ((first, -1.0), (second, 1.0)), found), choosers)
+            choosers = self.choosers(project, results, found)
+        return _chosen(
+            _layered(drawn, ((first, -1.0), (second, 1.0)), found, results.cuts), choosers
+        )
 
     def difference(self, context: Context, group: str, **view: str) -> Arrays:
-        """Return a comparison's second run less its first, with the fluid's outline."""
+        """Return a comparison's second run less its first, with the fluid's outline.
+
+        A group whose view is ``relative`` draws the difference over the first's magnitude, in
+        percent, divided by its floor where the first is smaller.
+        """
         project = self.project(context)
         found = self._group(project, group, MapGroup)
         with refused(project):
-            node = _entry(self.results(project), found.data)
+            results = self.results(project)
+            node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
                 raise InvalidValueError(f"The group {group} draws no two runs compared.")
             runs = project.results.runs_of(found.data)
@@ -725,9 +763,11 @@ class AnalysisSide:
                 marks=f"{NAME}/marks",
                 topics=MAP_TOPICS,
                 names=_names(runs[0]),
+                relative=found.view == "relative",
+                floor=found.relative_floor,
             )
-            choosers = self.choosers(project, self.results(project), found)
-        return _chosen(_layered(drawn, (), found), choosers)
+            choosers = self.choosers(project, results, found)
+        return _chosen(_layered(drawn, (), found, results.cuts), choosers)
 
     def revolved(self, context: Context, group: str, **view: str) -> Arrays:
         """Return a map group over a revolution: its quantity revolved about the axis.
@@ -1035,7 +1075,11 @@ class AnalysisSide:
         return scene
 
     def marks(self, context: Context, group: str = "", **_view: str) -> object:
-        """Return a map's marks: the file's probes, each with the map's value there, and cuts."""
+        """Return a map's marks: the file's probes, each with the map's value there, and cuts.
+
+        A cut along r or z is a mark the map moves; the file's last cut between two points has
+        its ends as the map's two grips, its line the scene's layer ``cut/<id>``.
+        """
         project = self.project(context)
         results = self.results(project)
         values: list[float | None] = [None] * len(results.probes)
@@ -1063,13 +1107,23 @@ class AnalysisSide:
         cuts = [
             {"id": cut.id, "axis": cut.axis, "at_nm": cut.at_nm, "text": _cut_label(cut)}
             for cut in results.cuts
+            if cut.axis != "points"
         ]
+        writes = {"probe": f"{NAME}/probe", "cut": f"{NAME}/cut"}
+        held = {"root": str(project.root), "group": group}
+        ends = next((cut for cut in reversed(results.cuts) if cut.ends_nm is not None), None)
+        if ends is not None and ends.ends_nm is not None:
+            writes["vertex"] = f"{NAME}/ends"
+            held["cut"] = ends.id
         return scenes.marks(
             probes=probes,
             cuts=cuts,
-            writes={"probe": f"{NAME}/probe", "cut": f"{NAME}/cut"},
+            vertices=None if ends is None or ends.ends_nm is None else list(ends.ends_nm),
+            closed=False,
+            outline=None if ends is None else f"cut/{ends.id}",
+            writes=writes,
             topics=list(SCENE_TOPICS),
-            context={"root": str(project.root), "group": group},
+            context=held,
         )
 
     @staticmethod
@@ -1246,6 +1300,7 @@ class AnalysisSide:
             "act": self.act,
             "probe": self.probe,
             "cut": self.cut,
+            "ends": self.ends,
             "edit": self.edit,
             "show": self.show,
             "picked": self.picked,
@@ -1670,6 +1725,8 @@ class AnalysisSide:
         at = _finite(at_nm, "A cut's position")
         results = self.results(project)
         cuts = list(results.cuts)
+        if any(c.id == id and c.axis == "points" for c in cuts):
+            raise InvalidValueError(f"The cut {id} {TWO_ENDS}")
         if id is None:
             made = _free("c", [c.id for c in cuts])
             cuts.append(Cut(id=made, axis=axis, at_nm=at))  # type: ignore[arg-type]
@@ -1680,6 +1737,40 @@ class AnalysisSide:
                 raise InvalidValueError(f"The results hold no cut {id}.")
             cuts[index] = cuts[index].model_copy(update={"axis": axis, "at_nm": at})
             said = f"Cut {id} moved"
+        self._write(context, project, _validated(results, cuts=cuts), said=said)
+        return True
+
+    def ends(
+        self,
+        context: Context,
+        root: str,
+        index: object,
+        r_nm: object,
+        z_nm: object,
+        cut: str = "",
+        **_context: object,
+    ) -> object:
+        """Move an end of the two-point cut ``cut``, as the map's grip is dragged to ``(r, z)``.
+
+        An end dragged across the axis stops on it.
+        """
+        project = project_of(context, root)
+        r, z = (_finite(value, f"An end's {axis}") for value, axis in ((r_nm, "r"), (z_nm, "z")))
+        if isinstance(index, bool) or index not in (0, 1):
+            raise InvalidValueError(
+                f"A cut between two points has ends 1 and 2, not {_said(index)}."
+            )
+        end = 0 if index == 0 else 1
+        results = self.results(project)
+        cuts = list(results.cuts)
+        at = next((k for k, c in enumerate(cuts) if c.id == cut), None)
+        held = None if at is None else cuts[at].ends_nm
+        if at is None or held is None:
+            raise InvalidValueError(f"The results hold no cut {cut} between two points.")
+        moved = list(held)
+        moved[end] = (max(r, 0.0), z)
+        cuts[at] = _cut_checked({**cuts[at].model_dump(), "ends_nm": moved})
+        said = f"Cut {cut}'s end {end + 1} moved"
         self._write(context, project, _validated(results, cuts=cuts), said=said)
         return True
 
@@ -1836,10 +1927,12 @@ class AnalysisSide:
             return self._run_sections(context, project, runs[0], heading, label, node)
         if isinstance(node, ComparisonNode):
             first, second = (project.root / each for each in node.runs)
+            one, two = RunData.open(first), RunData.open(second)
             rows = [
                 TableRow(id=path, label=path, lines=[f"{_said(a)} and {_said(b)}"])
-                for path, a, b in differences(RunData.open(first), RunData.open(second))
+                for path, a, b in differences(one, two)
             ]
+            numbers = [_differs(each) for each in quantity_differences(one, two)]
             return [
                 FormSection(
                     fields=[label],
@@ -1855,6 +1948,12 @@ class AnalysisSide:
                             title="How they differ",
                             rows=rows,
                             empty="The two cases are equal.",
+                        ),
+                        FormTable(
+                            id="numbers",
+                            title="How their numbers differ",
+                            rows=numbers,
+                            empty="The two runs record no number in common.",
                         ),
                     ],
                 )
@@ -2090,6 +2189,7 @@ class AnalysisSide:
                     if _draws(results, group) in TWO_RUNS
                     else []
                 ),
+                *_floor_field(group),
                 *self._scrubber(project, results, group),
                 FormField(
                     id="scale",
@@ -2110,18 +2210,21 @@ class AnalysisSide:
                     for layer in LAYERS
                 ),
                 FormField(id="mesh", label="Mesh", kind="toggle", value=group.mesh),
-                FormField(
-                    id="layers.arrows",
-                    label="Arrows",
-                    kind="choice",
-                    value=group.layers.arrows or "",
-                    choices=[
-                        Choice(value="", label="None"),
-                        *(
-                            Choice(value=v, label=_vector_name(v))
-                            for v in self._vectors(project, group)
-                        ),
-                    ],
+                *(
+                    FormField(
+                        id=f"layers.{layer}",
+                        label=title,
+                        kind="choice",
+                        value=getattr(group.layers, layer) or "",
+                        choices=[
+                            Choice(value="", label="None"),
+                            *(
+                                Choice(value=v, label=_vector_name(v))
+                                for v in self._vectors(project, group)
+                            ),
+                        ],
+                    )
+                    for layer, title in (("arrows", "Arrows"), ("streamlines", "Streamlines"))
                 ),
             ]
         elif isinstance(group, LineGroup):
@@ -2337,14 +2440,73 @@ def _opacity(value: object) -> float:
     return number
 
 
+def _differs(found: QuantityDifference) -> TableRow:
+    # One number of two runs compared: both values, second less first, and its share of the
+    # first's size. A species' current reads in a current's unit.
+    key, _, species = found.key.partition(".")
+    shown = "current_A" if key == "currents_A" else key
+    label = f"{species} current" if species else recorded_name(key)
+    first, second = (_valued(shown, value) for value in (found.first, found.second))
+    number, unit = _in_unit(shown, found.difference, signed=True)
+    share = (
+        "the first is zero"
+        if found.share is None
+        else f"{found.share * PERCENT:+.3g} %".replace("-", "\u2212")
+    )
+    return TableRow(
+        id=found.key,
+        label=label,
+        lines=[f"{first} and {second}: {f'{number} {unit}'.strip()}, {share}"],
+    )
+
+
+def _floor_of(value: object, quantity: str) -> float | None:
+    # A relative difference's floor typed in the quantity's display unit, held in SI; empty
+    # takes the default.
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        number = math.nan
+    if not (math.isfinite(number) and number > 0.0):
+        raise InvalidValueError(
+            f"A relative difference's floor is a number above zero: floor > 0. It is {value}."
+        )
+    return number / scenes.display_of(quantity)[1]
+
+
+def _floor_field(group: MapGroup) -> list[FormField]:
+    # A relative difference's floor, in the quantity's display unit; empty takes the default.
+    if group.view != "relative":
+        return []
+    unit, factor = scenes.display_of(group.quantity)
+    held = group.relative_floor
+    return [
+        FormField(
+            id="relative_floor",
+            label="Floor",
+            kind="number",
+            value=None if held is None else held * factor,
+            unit=unit or None,
+            hint="Where |first| is under it, the difference is divided by it. "
+            "A thousandth of the largest |first| where empty.",
+            resets=held is not None,
+            changed="value" if held is not None else None,
+        )
+    ]
+
+
 def _draws(results: ResultsFile, group: PlotGroup) -> str:
     # How a group is drawn, which picks the views its node opens: a map over two runs compared
-    # by its view, over a revolution in 3D; any other group by its kind.
+    # by its view, a relative difference as a difference, over a revolution in 3D; any other
+    # group by its kind.
     if not isinstance(group, MapGroup):
         return group.kind
     node = next((each for each in results.data if each.id == group.data), None)
     if isinstance(node, ComparisonNode):
-        return group.view or "mirrored"
+        view = group.view or "mirrored"
+        return "difference" if view == "relative" else view
     return "revolved" if isinstance(node, RevolutionNode) else "map"
 
 
@@ -2495,7 +2657,8 @@ def _along(cut: Cut) -> str:
 def _ends_words(cut: Cut) -> str:
     # A two-point cut's ends in words: (r, z) = (0, -3) to (1, 3) nm.
     first, second = cut.ends_nm or ((0.0, 0.0), (0.0, 0.0))
-    return f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g}) nm"
+    said = f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g}) nm"
+    return said.replace("-", "\u2212")
 
 
 def _points(project: Project, study: str, sweep: Path) -> list[_Run]:
@@ -2757,17 +2920,53 @@ def _set_mark(
     if kind == "cut":
         cuts = list(results.cuts)
         at = next((k for k, c in enumerate(cuts) if c.id == ident), None)
-        if at is None or field not in ("label", "axis", "at_nm"):
+        if at is None or field not in ("label", "axis", "at_nm", *END_FIELDS):
             raise InvalidValueError(f"The cut {ident} has no value {field}.")
+        cut = cuts[at]
         if field == "label":
             update: dict[str, object] = {"label": _label(value)}
+        elif cut.ends_nm is not None:
+            if field not in END_FIELDS:
+                raise InvalidValueError(f"The cut {ident} {TWO_ENDS}")
+            end, axis = END_FIELDS[field]
+            ends = [list(each) for each in cut.ends_nm]
+            ends[end][axis] = _finite(value, f"An end's {'rz'[axis]}")
+            update = {"ends_nm": [tuple(each) for each in ends]}
+        elif field == "axis" and value == "points":
+            update = {"axis": "points", "at_nm": None, "ends_nm": _ends_across(project, cut)}
         elif field == "axis":
             update = {"axis": value}
-        else:
+        elif field == "at_nm":
             update = {"at_nm": _finite(value, "A cut's position")}
-        cuts[at] = Cut.model_validate({**cuts[at].model_dump(), **update})
+        else:
+            raise InvalidValueError(f"The cut {ident} runs along r or z: it has no ends.")
+        cuts[at] = _cut_checked({**cut.model_dump(), **update})
         return _validated(results, cuts=cuts)
     raise InvalidValueError(f"Analysis's tree has no mark {key}.")
+
+
+def _cut_checked(dumped: dict[str, Any]) -> Cut:
+    # A cut as the file reads it; a refusal says the first thing it refuses in plain words.
+    try:
+        return Cut.model_validate(dumped)
+    except ValidationError as error:
+        raise InvalidValueError(said(error.errors()[0])) from None
+
+
+def _ends_across(project: Project, cut: Cut) -> list[tuple[float, float]]:
+    # A cut along r or z turned into one between two points keeps its line, its ends at the
+    # shown run's close-up of the pore, or 5 nm out where no run is shown.
+    reach_r = reach_z = CUT_REACH_NM
+    try:
+        runs = project.results.runs_of(SHOWN)
+        if runs:
+            _, reach_r, _, reach_z = pore_window(AnalysisSide.fields(project, runs[0]))
+    except NanopnpError:
+        pass
+    at = cut.at_nm or 0.0
+    if cut.axis == "r":
+        return [(at, -reach_z), (at, reach_z)]
+    return [(0.0, at), (reach_r, at)]
 
 
 def _set_quantities(
@@ -2813,8 +3012,8 @@ def _set_group(
         dumped["label"] = _label(value)
     elif field is not None and field.startswith("layers."):
         part = field.removeprefix("layers.")
-        if part == "arrows":
-            dumped["layers"]["arrows"] = str(value) if value else None
+        if part in ("arrows", "streamlines"):
+            dumped["layers"][part] = str(value) if value else None
         elif part in LAYERS:
             dumped["layers"][part] = bool(value) if value is not None else True
         else:
@@ -2823,6 +3022,8 @@ def _set_group(
         field is not None and field.startswith(("materials.", "boundary.")) and "boundary" in dumped
     ):
         _set_look(dumped, field, value)
+    elif field == "relative_floor" and "relative_floor" in dumped:
+        dumped["relative_floor"] = _floor_of(value, dumped["quantity"])
     elif field == "view" and "view" in dumped:
         if value not in TWO_RUNS:
             raise InvalidValueError(
@@ -2872,10 +3073,14 @@ def _titled(drawn: Arrays, run: str) -> Arrays:
 
 
 def _layered(
-    drawn: Arrays, sides: Sequence[tuple[SolutionFields, float]], group: MapGroup
+    drawn: Arrays,
+    sides: Sequence[tuple[SolutionFields, float]],
+    group: MapGroup,
+    cuts: Sequence[Cut] = (),
 ) -> Arrays:
     # The group's layers over a drawn map; each of ``sides``, a run's fields and the sign of r it
-    # is drawn at, carries its arrows, the longest over all of them one cell long.
+    # is drawn at, carries its arrows, the longest over all of them one cell long, and its
+    # streamlines. Each cut between two points is a line of its own, ``cut/<id>``.
     head = dict(drawn.head)
     arrays = dict(drawn.arrays)
     layers = [dict(layer) for layer in cast("list[dict[str, Any]]", head["layers"])]
@@ -2911,8 +3116,101 @@ def _layered(
                     role="outline",
                 ).model_dump(mode="json")
             )
+    if group.layers.streamlines and sides:
+        import numpy as np
+
+        low, high, z_low, z_high = (float(end) for end in cast("list[float]", head["window_nm"]))
+        window = (max(low, 0.0), max(abs(low), high), z_low, z_high)
+        parts = [
+            streamline_segments(_streamlines(fields, group.layers.streamlines, window), window)
+            * np.asarray([sign, 1.0], dtype=np.float32)
+            for fields, sign in sides
+        ]
+        segments = np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
+        if segments.size:
+            arrays["streamlines.points"] = segments
+            layers.append(
+                scenes.LinesLayer(
+                    id="streamlines",
+                    title=f"Streamlines of {_vector_name(group.layers.streamlines)}",
+                    points="streamlines.points",
+                    segments=True,
+                    role="outline",
+                ).model_dump(mode="json")
+            )
+    for cut in cuts:
+        if cut.ends_nm is None:
+            continue
+        import numpy as np
+
+        arrays[f"cut/{cut.id}.points"] = np.asarray(cut.ends_nm, dtype=np.float32)
+        layers.append(
+            scenes.LinesLayer(
+                id=f"cut/{cut.id}", title=_cut_label(cut), points=f"cut/{cut.id}.points", role="cut"
+            ).model_dump(mode="json")
+        )
     head["layers"] = layers
     return Arrays(head=head, arrays=arrays)
+
+
+def _streamlines(
+    fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
+) -> tuple[np.ndarray, ...]:
+    # A run's streamlines over a window, traced once and kept while its fields are: a map reads
+    # again on every write of the results, and a trace takes most of a second.
+    with _STREAMLINES_LOCK:
+        _STREAMLINES[:] = [entry for entry in _STREAMLINES if entry[0]() is not None]
+        for held, named, window, lines in _STREAMLINES:
+            if held() is fields and named == vector and window == window_nm:
+                return lines
+    lines = field_streamlines(fields, vector, window_nm).lines
+    with _STREAMLINES_LOCK:
+        _STREAMLINES.append((weakref.ref(fields), vector, tuple(window_nm), lines))
+        del _STREAMLINES[:-_KEPT_STREAMLINES]
+    return lines
+
+
+def streamline_segments(
+    lines: Sequence[np.ndarray], window_nm: tuple[float, float, float, float]
+) -> np.ndarray:
+    """Return streamlines as segments' ends, ``[2n, 2]`` in nm, each with a head at its middle.
+
+    Each line's successive vertices are a segment each; at its middle vertex stand two strokes,
+    each a quarter of a seed cell long and turned 30° from the line, pointing along it.
+    """
+    import numpy as np
+
+    cell = min(window_nm[1] - window_nm[0], window_nm[3] - window_nm[2]) / STREAMLINES_ACROSS
+    parts: list[np.ndarray] = []
+    for line in lines:
+        points = np.asarray(line, dtype=np.float64)
+        if len(points) < 2:
+            continue
+        parts.append(np.stack([points[:-1], points[1:]], axis=1).reshape(-1, 2))
+        middle = len(points) // 2
+        along = points[min(middle + 1, len(points) - 1)] - points[max(middle - 1, 0)]
+        size = float(np.hypot(*along))
+        if size > 0.0:
+            tip = points[middle]
+            heads = _heads(tip[None, :], along[None, :] / size, np.array([ARROW_HEAD * cell]))
+            parts.append(np.stack([tip, heads[0][0], tip, heads[1][0]]))
+    if not parts:
+        return np.zeros((0, 2), dtype=np.float32)
+    return np.ascontiguousarray(np.concatenate(parts), dtype=np.float32)
+
+
+def _heads(tip: np.ndarray, along: np.ndarray, length: np.ndarray) -> list[np.ndarray]:
+    # An arrow's head at each tip: two strokes ``length`` long, each turned 30° back from the
+    # unit direction ``along``.
+    import numpy as np
+
+    d_r, d_z = along[:, 0], along[:, 1]
+    heads = []
+    for turn in (_HEAD_ANGLE, -_HEAD_ANGLE):
+        back_r = -(d_r * math.cos(turn) - d_z * math.sin(turn))
+        back_z = -(d_r * math.sin(turn) + d_z * math.cos(turn))
+        heads.append(tip + length[:, None] * np.stack([back_r, back_z], axis=1))
+    return heads
 
 
 def _arrow_top(
@@ -2953,11 +3251,7 @@ def arrow_segments(
     r, z = found.r_nm[keep], found.z_nm[keep]
     tail = np.stack([r - 0.5 * length * d_r, z - 0.5 * length * d_z], axis=1)
     tip = np.stack([r + 0.5 * length * d_r, z + 0.5 * length * d_z], axis=1)
-    heads = []
-    for turn in (_HEAD_ANGLE, -_HEAD_ANGLE):
-        back_r = -(d_r * math.cos(turn) - d_z * math.sin(turn))
-        back_z = -(d_r * math.sin(turn) + d_z * math.cos(turn))
-        heads.append(tip + ARROW_HEAD * length[:, None] * np.stack([back_r, back_z], axis=1))
+    heads = _heads(tip, np.stack([d_r, d_z], axis=1), ARROW_HEAD * length)
     ends = np.stack([tail, tip, tip, heads[0], tip, heads[1]], axis=1).reshape(-1, 2)
     return np.ascontiguousarray(ends, dtype=np.float32)
 
@@ -3009,10 +3303,34 @@ def _marks_form(
     cut = next((each for each in results.cuts if each.id == ident), None)
     if kind != "cut" or cut is None:
         raise InvalidValueError(f"The results hold no mark {key}.")
+    label = FormField(id="label", label="Label", kind="text", value=cut.label or "")
+    if cut.ends_nm is not None:
+        ends = [
+            FormField(
+                id=field,
+                label=f"{('First', 'Second')[end]} end, {'rz'[axis]}",
+                kind="number",
+                value=cut.ends_nm[end][axis],
+                unit="nm",
+            )
+            for field, (end, axis) in END_FIELDS.items()
+        ]
+        held = "A cut between two points keeps its kind. Add a cut on a map for one along r or z."
+        return [
+            FormSection(
+                fields=[label, _shown("axis", "Line", "Between two points", held), *ends],
+                notes=[
+                    _info(
+                        "ends",
+                        ["On a map, drag either end of the last cut between two points."],
+                    )
+                ],
+            )
+        ]
     return [
         FormSection(
             fields=[
-                FormField(id="label", label="Label", kind="text", value=cut.label or ""),
+                label,
                 FormField(
                     id="axis",
                     label="Line",
@@ -3021,6 +3339,7 @@ def _marks_form(
                     choices=[
                         Choice(value="r", label="Along z, at a fixed r"),
                         Choice(value="z", label="Along r, at a fixed z"),
+                        Choice(value="points", label="Between two points"),
                     ],
                 ),
                 FormField(id="at_nm", label="At", kind="number", value=cut.at_nm, unit="nm"),
