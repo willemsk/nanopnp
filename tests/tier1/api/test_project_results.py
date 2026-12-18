@@ -460,6 +460,8 @@ def test_ver112_b_the_shown_run_follows_the_newest_run_whichever_study_solved_it
 ) -> None:
     # A shown run tied to the first study's name would stay on that study once another is solved.
     copy = Project.open(Project.open(solved.root).export(tmp_path / "copy", store=True))
+    # The shared project's results may hold another test's file, whose entry shown names a study.
+    (copy.root / RESULTS_FILENAME).unlink(missing_ok=True)
     assert copy.results.defaults()
     shown = next(node for node in copy.results.read().data if node.id == "shown")
     assert shown == RunNode(id="shown")
