@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17 and 18 December; WP8.01 to WP8.13,
-WP8.20 to WP8.24 and WP8.30 delivered and merged; WP8.25 planned, its plan awaiting its review and the merge.**
+WP8.20 to WP8.24 and WP8.30 delivered and merged; WP8.25 planned and its plan reviewed, awaiting the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -46,6 +46,6 @@ before you are asked to merge.
   WB-121 to WB-123; eleven items, serial, none built. It depends on nothing unmerged and builds on
   [WP8.22](wp8.22-undo-and-redo.md)'s history, [WP8.23](wp8.23-the-plugin-interface-opened.md)'s tabs and stream and
   [WP8.24](wp8.24-the-results-extended.md)'s exports.
-- **Next:** the fresh-context review of the plan (RUL-p855-1), then its pull request's merge; then
-  `/np-implement wp 8.25`.
-- **Waiting on the author:** the merge of WP8.25's plan, once it is reviewed.
+- **Next:** the merge of the plan's pull request, its review's six findings fixed
+  ([the report](../../code_reviews/wp8.25.md)); then `/np-implement wp 8.25`.
+- **Waiting on the author:** the merge of WP8.25's plan.
