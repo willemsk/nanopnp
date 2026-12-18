@@ -4,6 +4,6 @@ RUL-8.30-3: 'the Phase 8 plan''s WP8.30 entry and criterion 21'
 RUL-8.30-4: '§7.1; §7''s index; §7.6; VER-78; VER-101 to VER-108; §8.4.4; `.claude/rules/tests.md`'
 RUL-8.30-5: 'VER-79 (d); `.claude/rules/tests.md`'
 RUL-8.30-6: '`pyproject.toml`''s `dev` group; `tests/gui/conftest.py`'
-RUL-8.30-7: '§7.6; CON-13''s traceability row; RSK-13'
+RUL-8.30-7: '§7.6; CON-13''s traceability row; RSK-13; `ci.yml`''s `platforms` job'
 RUL-8.30-8: spent
 RUL-8.30-9: spent

@@ -113,10 +113,11 @@ benchmarks (marked `ci`) and the browser tests in `tests/gui/` run automatically
 on every pull request, alongside linting, type checking, and the strict documentation build
 (`CI result` is the required status check).
 
-After merging to `main`, CI also runs the test suite on macOS and Windows; nightly and pre-release
-workflows run the full Tier 1 and Tier 2 suites (including `nightly` and `slow` tests) across
-Python 3.12, 3.13, and 3.14. You can always run a specific `nightly` test directly by naming its
-file, for example `uv run pytest tests/tier2/charge/test_charge_2wcd.py`.
+After merging to `main`, CI runs the per-push selection again on Linux. The nightly run adds macOS
+and Windows, and the nightly and pre-release workflows run the full Tier 1 and Tier 2 suites
+(including `nightly` and `slow` tests) across Python 3.12, 3.13, and 3.14. You can always run a
+specific `nightly` test directly by naming its file, for example
+`uv run pytest tests/tier2/charge/test_charge_2wcd.py`.
 
 Notes on local testing:
 - Tests that exercise the optional Gmsh backend fail rather than skip if system OpenGL/X11
