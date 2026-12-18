@@ -1,287 +1,375 @@
-# First-principles electrolyte models — from MSA to confined double-layer transport
+# Electrolyte models beyond v1 — consistent thermodynamics, pH, and multi-species transport
 
-See [00-overview.md](00-overview.md) for settled decisions, v1 prerequisites, and pre-implementation
+See [00-overview.md](00-overview.md) for the decision log, v1 prerequisites, and pre-implementation
 spikes.
 
-Today's validated ePNP-NS model (`data/corrections/willems2020_nacl.yaml`)[^willems2020] achieves high accuracy on
-NaCl via empirical bulk-concentration fits driven by a single local unweighted mean concentration
-$\langle c \rangle$ (`CON-05`) and empirical wall-distance decays $f^w(d)$ at fixed temperature
-(298.15 K). That empirical structure has four well-known boundaries:
+**Status:** revised 18 December 2026 after a physics and feasibility review of the first draft (pull
+request #910). The author confirmed the priorities under *What the author needs first* during that
+review. Every item marked *proposed* is the review's recommendation and awaits the author's ruling
+at `/np-plan project` (`RUL-P8.4-13`). A number marked *review estimate* was computed in the review
+from recalled handbook values or an order-of-magnitude argument; re-derive it from the published
+tables before any clause cites it.
 
-1. **Non-electroneutral electrical double layers (`CON-05`):** Inside an EDL, counterion
-   concentrations exceed co-ion concentrations by orders of magnitude and local electric fields
-   reach $10^8\text{–}10^9\text{ V/m}$, where bulk electroneutral fits have unknown accuracy.
-2. **Multivalent and asymmetric electrolytes ($\text{CaCl}_2$, $\text{MgCl}_2$, $\text{LaCl}_3$):**
-   Strong ion–ion electrostatic correlations cause overscreening and charge inversion beyond
-   mean-field PNP.[^bsk2011]
-3. **Mixed electrolytes and buffers:** Single-salt $\langle c \rangle$ polynomials cannot represent
-   cross-species friction or selective ion pairing in mixtures (e.g. KCl + $\text{CaCl}_2$ + Tris).
-4. **Temperature, salt, and wall-chemistry transferability:** Empirical tables require re-fitting
-   for every salt, temperature, and pore surface, and combining independent empirical fits for
-   $\varepsilon_r$, $\eta$, $D_i$, and $\mu_i$ does not guarantee thermodynamic consistency.
+## Where v1 stands
 
----
+Today's validated ePNP-NS model (`data/corrections/willems2020_nacl.yaml`)[^willems2020] is accurate
+on NaCl with ClyA-AS. Five of its properties bound what it can do next:
 
-## Guiding principle: variational free-energy consistency
+1. **Whole-charge protonation (`PHY-16` step 3).** Each titratable group takes the whole charge of
+   the state PROPKA gives it at the case's `ph`, so a group flips at its pKa. A ring of one residue
+   in a $C_{12}$ pore then changes by 12 e at once, and a pH series near a pKa cannot be modelled.
+   Fractional protonation is `FR-43` (Phase 9, v0.10).
+2. **One driver inside non-neutral double layers (`CON-05`).** Every coefficient follows the local
+   mean concentration $\langle c \rangle$, and the specification names this as the origin of the
+   residual discrepancy below 0.05 M. At 50 mM the Debye length is about 1.4 nm against a ClyA-AS
+   constriction radius of about 1.65 nm, so most of the lumen is double layer.
+3. **Mismatched $D_i$ and $\mu_i$ (`PHY-14`, `VER-05`).** $D_i$ is fitted to self-diffusion data and
+   $\mu_i$ to conductivity data, so $D_i/\mu_i$ rises to 1.2–1.7 $V_T$ between 0.15 M and 3 M. That
+   mismatch is what lets v1 reproduce both the bulk conductivity and, approximately, the salt
+   diffusion coefficient. It has three costs. A zero-flux double layer is not Boltzmann-distributed:
+   the counter-ion enrichment follows $\exp(-z_i \phi\,\mu_i/D_i)$, so at $\phi = -2V_T$ and a ratio
+   of 1.5 a cation enriches 3.8-fold where 7.4-fold is expected. No exact state of rest exists at
+   zero bias, and no test asserts $\mathbf{u} = \mathbf{0}$ there. The validated default carries no
+   dielectric body force (`PHY-08`); `PHY-23`'s switch adds the linear pair.
+4. **One salt, one temperature, no buffer.** A correction file holds one electrolyte at one
+   temperature, and the case checks refuse another temperature. The buffer of the experiments (10 mM
+   MOPS or 15 mM Tris at pH 7.5,
+   `knowledge/03-nanopore-biology/05-single-channel-electrophysiology.md`,
+   `knowledge/05-analyte-and-forces/08-validation-targets.md`) is not modelled. *Review estimate:*
+   10 mM MOPS at pH 7.5 (pKa about 7.2) adds about 6.7 mM of MOPS⁻ and of Na⁺, about 12 % of all
+   ions at 50 mM NaCl.
+5. **Mean-field electrostatics.** Ion–ion correlations and ion binding to the pore's residues, which
+   matter for multivalent counter-ions, are absent.
 
-Over a century of electrolyte theory (Debye–Hückel,[^dh1923] Onsager–Fuoss,[^onsager1926][^onsagerfuoss1932] Booth,[^booth1951] Blum's MSA,[^blum1975][^blumhoye1977] BMCSL,[^boublik1970][^mansoori1971]
-Bazant–Storey–Kornyshev,[^bsk2011] and modern Stochastic DFT[^avni2022] / cDFT[^rosenfeld1989][^roth2010]) shows that **no single closed-form
-analytical equation** is simultaneously exact across dilute bulk, 4 M brine, $10^9\text{ V/m}$ EDLs,
-and multivalent overscreening. Rather than bolting disparate empirical corrections together, `nanopnp`'s
-first-principles v2 electrolyte is built around **a single Legendre-transformed free-energy
-(electric-enthalpy) density**[^landau1984][^benyaakov2011][^frydel2011][^hatlo2012] $\tilde{f}_{\text{tot}}(\{c_j\}, \mathbf{E}, T) = f_{\text{Helmholtz}}(\{c_j\}, \mathbf{D}, T) - \mathbf{E}\cdot\mathbf{D}$:
+## What the author needs first
 
-$$\tilde{f}_{\text{tot}}(\{c_j\}, \mathbf{E}, T) = f_{\text{id}}(\{c_j\}, T) + f_{\text{HS}}^{\text{BMCSL}}(\{c_j\}, T) + f_{\text{el}}^{\text{MSA}}(\{c_j\}, T) - \int_0^{|\mathbf{E}|} \varepsilon_0\,\varepsilon_r(\{c_j\}, E', T)\,E'\,dE'$$
+Confirmed by the author on 18 December 2026:
 
-From this single generating functional, every equilibrium coupling across Poisson, Nernst–Planck,
-and Navier–Stokes follows automatically by differentiation (with $\mathbf{E} = -\nabla\phi$; note
-that `PHY-09` uses the opposite-sign FEM convention $\mathbf{D}_{\text{PHY-09}} = \varepsilon_0 \varepsilon_r \nabla\phi = -\mathbf{D}_{\text{phys}}$,
-so surface-charge jump signs must remain aligned with `PHY-09`):
+- **Low salt**, 50 to 150 mM.
+- **Unequal reservoirs**, which experiments use to measure reversal potentials. `FR-48` already
+  gives each reservoir its own concentration of one salt, with the Ag/AgCl electrodes' term
+  (`PHY-09`'s NOTE on unequal reservoirs; `VER-95`).
+- **pH as a first-class condition.** The author holds several datasets of peptide and protein
+  sensing at different pH values, on PlyAB and on FraC (constriction about 1.6 nm), with markedly
+  different trapping behaviour.
+- **CaCl₂ currents** matter experimentally (fluorescence-based current measurement by calcium
+  imaging), yet salts of unequal valence are hard, and they must not make the first phase
+  intractable.
+- **Phase A stays tractable** as a starting point.
 
-- **Poisson (`PHY-03`):** Electric displacement
-  $\mathbf{D}_{\text{phys}} = -\partial \tilde{f}_{\text{tot}} / \partial \mathbf{E} = \varepsilon_0\,\varepsilon_r(\{c_j\}, |\mathbf{E}|, T)\,\mathbf{E}$.
-- **Nernst–Planck (`PHY-05`, `PHY-23`):** Electrochemical potential
-  $\tilde{\mu}_i = \partial \tilde{f}_{\text{tot}} / \partial c_i + z_i F \phi$, which automatically
-  generates the BMCSL steric gradient, the MSA electrostatic activity gradient (preserving Maxwell
-  reciprocity $\partial\mu_i/\partial c_j = \partial\mu_j/\partial c_i$ even when
-  $\sum_k z_k c_k \neq 0$ inside an EDL), and the exact field-dependent dielectric-decrement
-  potential:[^benyaakov2011][^frydel2011][^hatlo2012]
-  $$\mu_i^{\text{diel}} = -\int_0^{|\mathbf{E}|} \varepsilon_0 \frac{\partial \varepsilon_r(\{c_j\}, E', T)}{\partial c_i}\,E'\,dE'$$
-  *(Critical distinction from v1: when $\varepsilon_r$ depends on $|\mathbf{E}|$ via Booth saturation,
-  the linear-dielectric expression $-\frac{1}{2}\varepsilon_0 (\partial\varepsilon_r/\partial c_i)|\mathbf{E}|^2$
-  breaks free-energy consistency. Evaluating the exact Legendre integral in closed form keeps
-  Poisson, NP, and NS conjugate.)*
-- **Navier–Stokes body force (`PHY-08`, `NUM-28`):** The exact conjugate dielectric body-force
-  density (consistent with the Korteweg–Helmholtz electrohydrodynamic stress tensor)[^landau1984] integrates **only the $\{c_j\}$-partial gradient** inside the Legendre integral — never
-  the $(\partial\varepsilon_r/\partial|\mathbf{E}|)\nabla|\mathbf{E}|$ term that naive reuse of
-  linear `flow.dielectric_force` would pick up:
-  $$\mathbf{f}_{\text{diel}} = -\int_0^{|\mathbf{E}|} \varepsilon_0 \left(\sum_i \frac{\partial\varepsilon_r(\{c_j\}, E', T)}{\partial c_i}\,\nabla c_i\right) E'\,dE' = +\sum_i \mu_i^{\text{diel}}\,\nabla c_i$$
-  Together with the ionic Coulomb force $\rho_{\text{ion}}\mathbf{E}$, this satisfies the
-  Gibbs–Duhem identity: on a **sharp fluid–solid boundary** ($\chi = 0$ in $\Omega_w$, no explicit
-  spatial wall-$d$ dependence in $\varepsilon_r$) at zero applied bias and uniform reservoir chemical
-  potentials ($\nabla \tilde{\mu}_i = \mathbf{0}$ everywhere), **hydrostatic equilibrium
-  ($\mathbf{u} = \mathbf{0}$, zero spurious osmotic or dielectric vortices) holds as an exact
-  mathematical identity**, provided the transport law vanishes identically whenever
-  $\nabla\tilde{\mu}_i = \mathbf{0}$. *(Note: under `PHY-20`, diffuse `SolidBlend` $\chi > 0$
-  penetrating $\Omega_w$ adds non-curl-free $\nabla|\mathbf{E}|^2 \times \nabla\chi$ terms that
-  break exact $\mathbf{u} = \mathbf{0}$ locally in the blend band.)*
+## Guiding principle: consistent thermodynamics, kept apart from the choice of closures
 
-**Ablation discipline:** Strict free-energy consistency is the default and cannot be silently broken.
-Dropping a conjugate term (e.g. disabling $\mathbf{f}_{\text{diel}}$ while keeping Booth
-$\varepsilon_r(\{c_j\}, |\mathbf{E}|)$ for diagnostic ablation) requires an explicit non-default
-override that marks the run's manifest and agentic `trust` envelope as thermodynamically inconsistent.
+The first draft bundled three changes that are separable, and only the first is free of risk:
 
----
+| Change | Effect on accuracy |
+|---|---|
+| A variational structure: Poisson, the chemical potentials and the body force all derive from one free-energy density | None lost; it removes the three costs of boundary 3 |
+| A strictly diagonal transport law, one mobility per ion with the Einstein relation exact | Loses the salt diffusion coefficient (see *Step 3*) |
+| Theory closures (BMCSL, local MSA, Booth, viscoelectric) in place of fitted bulk and wall laws | Uncontrolled; see *Research closures* |
 
-## Phased architecture — four physical pillars mapped to `nanopnp`'s kernel
+Consistency is not accuracy, and it does not need first-principles closures: measured bulk data can
+feed a consistent structure. Phase A below therefore keeps the structure and feeds it with data.
 
-Reviewing the four physical pillars (excess chemical potential, field-driven solvent/EDL laws,
-finite-concentration transport, and multivalent strong coupling) against `nanopnp`'s weak-form kernel
-(`src/nanopnp/physics/{kernel,coefficients,steric,nernst_planck,flow,coupled,stabilisation}.py`,
-`NUM-02`, `NUM-16`, `NUM-22`, `QR-13`, `CON-07`) separates the roadmap into three engineering phases.
+### The structure
 
-### Phase A (Primary target — Spike 5): General 1:1 salts, mixtures, temperature, and field-driven EDLs
+Take one Legendre-transformed free-energy (electric-enthalpy) density, with
+$\mathbf{E} = -\nabla\phi$:[^landau1984]
 
-Phase A replaces salt-specific bulk polynomials and purely geometric $f^w_\eta(d)$ wall decays for
-arbitrary **1:1 aqueous electrolytes, binary/multi-component mixtures, and temperatures**, while
-staying compatible with `nanopnp`'s existing diagonal per-species `KernelTerm` slots.
+$$\tilde{f}(\{c_j\}, \mathbf{E}, T) = f_{\text{id}}(\{c_j\}, T) + f_{\text{ex}}(\{c_j\}, T) - \int_0^{|\mathbf{E}|} \varepsilon_0\,\varepsilon_r(\{c_j\}, E', T)\,E'\,dE'$$
 
-1. **BMCSL multi-species hard-sphere sterics (Pillar 1a):** Generalises Borukhov's `PHY-05` lattice
-   gas[^bikerman1942][^borukhov1997] to unequal hydrated ion diameters $a_i$ and mixtures.[^boublik1970][^mansoori1971] Pure steric `"bmcsl"` registers cleanly
-   in `STERIC_MODELS` (`src/nanopnp/physics/steric.py`) because `StericForm` already receives all
-   species' values and gradients via `ConcentrationVariables`. *(Composite free-energy models do
-   **not** go in `STERIC_MODELS`; they belong on a dedicated `PhysicsModel`/`KernelTerm` abstraction
-   so `coupled_model.py` does not mislabel them as `PHY-05` steric flux or omit conjugate NS forces.)*
-2. **MSA electrostatic excess chemical potential $\mu_i^{\text{MSA}}$ (Pillar 1b):** Captures
-   finite-size ionic-atmosphere screening up to ~1–2 M.[^blum1975][^blumhoye1977]
-   - *Non-electroneutral reciprocity requirement:* Blum's (1975)[^blum1975] bulk-neutral algebraic $\mu_i^{\text{MSA}}$
-     expressions lose Maxwell reciprocity ($\partial\mu_i/\partial c_j \neq \partial\mu_j/\partial c_i$)
-     when $\sum_k z_k c_k \neq 0$ inside an EDL. Phase A therefore defines $\mu_i^{\text{MSA}} \equiv \partial f_{\text{el}}^{\text{MSA}} / \partial c_i$
-     strictly from one scalar free-energy density $f_{\text{el}}^{\text{MSA}}$.
-   - *FEM implementation (`CON-07` & `SplitGmres`-safe):* Restricted (equal-size) MSA has an exact
-     closed-form $\Gamma_{\text{res}}(I)$. For unrestricted (unequal-size) MSA, `SplitGmres._kind`
-     (`src/nanopnp/numerics/iterative.py`) accepts only leading `ngs.H1` scalar spaces (an `L2`
-     auxiliary DOF crashes `SplitGmres`, while an algebraic `H1` DOF pollutes `potential_vertices`
-     direct solves). Spike 5 therefore benchmarks **3–4 unrolled symbolic Halley/Newton steps in
-     `NGSolveOps`** starting from $\Gamma_{\text{res}}(I)$ — converging $\Gamma(\{c_j\})$ pointwise
-     to machine precision with **zero extra FEM DOFs**, full `SplitGmres` compatibility, and exact
-     symbolic `AssembleLinearization` Jacobians — against outer-Picard updates.
-3. **Coupled Gavish–Promislow concentration decrement + Booth dielectric saturation $\varepsilon_r(\{c_j\}, |\mathbf{E}|, T)$ (Pillar 2a):**
-   Pairs temperature-dependent pure-water $\varepsilon_{r,0}(T)$ with per-ion Gavish–Promislow
-   dipolar-microfield decrement parameters ($\alpha_i$)[^gavish2016] and Booth high-field water-dipole alignment
-   ($\varepsilon_r$ halves near $|\mathbf{E}| \approx 0.5\text{ V/nm}$),[^booth1951] coupled through the exact
-   Legendre integral above so bulk decrement and EDL field saturation flow from one physical
-   ion-parameter table (`nanopnp/corrections/v0.6+`).
-4. **Jones–Dole–Falkenhagen + viscoelectric viscosity $\eta(\{c_j\}, |\mathbf{E}|, T) = \eta_{\text{bulk}}(\{c_j\}, T)\,(1 + f|\mathbf{E}|^2)$ (Pillar 2b):**
-   Combines temperature-dependent pure-water $\eta_0(T)$ and lightweight per-ion
-   Jones–Dole–Falkenhagen mixture viscosity ($\eta_{\text{bulk}}/\eta_0 = 1 + A\sqrt{I} + \sum_i B_i(T) c_i + D_{\text{mix}} I^2$,[^jonesdole1929][^falkenhagen1929][^jenkins1995]
-   with Vand/Krieger–Dougherty crowding check at high $c$)[^vand1948][^krieger1959] with the viscoelectric field surge
-   (Lyklema & Overbeek 1961;[^lyklema1961] directly measured in water via surface force balance by Jin et al.,
-   *PNAS* 2022[^jin2022]). Unlike v1's purely geometric $f^w_\eta(d)$, the viscoelectric surge automatically
-   vanishes at uncharged surfaces and strengthens at highly charged constrictions.
-5. **Strict variational single-mobility transport $\mathbf{J}_i = -(c_i \mu_i^{\text{eff}}/F)\,\nabla\tilde{\mu}_i$ (Pillar 3a):**
-   Fits today's per-species `FLUX` slots in `src/nanopnp/physics/coupled.py` while strictly enforcing
-   Onsager-diagonal consistency[^onsager1931] ($D_i^{\text{eff}} \equiv \mu_i^{\text{eff}} V_T$ multiplying the
-   entire electrochemical-potential gradient $\nabla\tilde{\mu}_i$, with $\mu_i^{\text{eff}}$ scaled
-   by local viscosity/MSA mobility factors[^bernard1992a][^bernard1992b][^dufreche2005]). Chemical diffusion still departs from electrical
-   mobility through the exact thermodynamic factor $(1 + \partial\ln\gamma_i/\partial\ln c_i)$ from
-   BMCSL + MSA with zero double-counting, and exact $\Delta V = 0$ hydrostatic equilibrium
-   ($\mathbf{u} = \mathbf{0}$, Rung 1.2) holds identically. Genuine hydrodynamic cation–anion
-   cross-friction ($D_i^{\text{self}}/\mu_i \neq V_T$, `VER-05`) is reserved strictly for Phase B's
-   Onsager matrix $\mathbf{J}_i = -\sum_j L_{ij}\nabla\tilde{\mu}_j$, which preserves exact
-   $\mathbf{u} = \mathbf{0}$.
+- **Poisson (`PHY-03`):**
+  $\mathbf{D}_{\text{phys}} = -\partial\tilde{f}/\partial\mathbf{E} = \varepsilon_0\varepsilon_r\mathbf{E}$.
+  `PHY-09` writes $\mathbf{D} = \varepsilon_0\varepsilon_r\nabla\phi$, the opposite sign, so the
+  surface-charge jump keeps `PHY-09`'s signs.
+- **Nernst–Planck (`PHY-05`, `PHY-23`):**
+  $\tilde{\mu}_i = \partial\tilde{f}/\partial c_i + z_i F\phi$, whose dielectric part is
+  $$\mu_i^{\text{diel}} = -\int_0^{|\mathbf{E}|} \varepsilon_0 \frac{\partial\varepsilon_r(\{c_j\}, E', T)}{\partial c_i}\,E'\,dE'$$
+  For a permittivity that does not depend on the field this is `PHY-23`'s
+  $-\tfrac{1}{2}\varepsilon_0(\partial\varepsilon_r/\partial c_i)|\mathbf{E}|^2$, the form the
+  modified Poisson–Boltzmann literature gives.[^benyaakov2011][^frydel2011][^hatlo2012] The integral
+  form for a field-dependent permittivity follows from the thermodynamic potential alone and is
+  this note's own step; those three papers do not state it.
+- **Navier–Stokes (`PHY-08`, `NUM-28`):** with $p$ the mechanical pressure, the body force is
+  $\rho_{\text{ion}}\mathbf{E} + \mathbf{f}_{\text{diel}}$ with
+  $\mathbf{f}_{\text{diel}} = +\sum_i \mu_i^{\text{diel}}\nabla c_i$: only the concentrations'
+  gradients enter under the integral, never $(\partial\varepsilon_r/\partial|\mathbf{E}|)\nabla|\mathbf{E}|$.
+- **Rest at equilibrium:** where $\nabla\tilde{\mu}_i = \mathbf{0}$ for every ion, the body force
+  equals $\nabla\big(\Pi_{\text{loc}} + \sum_i c_i\mu_i^{\text{diel}}\big)$, with
+  $\Pi_{\text{loc}} = \sum_i c_i\,\partial(f_{\text{id}} + f_{\text{ex}})/\partial c_i - (f_{\text{id}} + f_{\text{ex}})$,
+  so the pressure balances it and $\mathbf{u} = \mathbf{0}$, provided every flux vanishes with
+  $\nabla\tilde{\mu}_j$.
 
-#### Code hooks and v1 blockers to clear for Phase A
+Four statements of the first draft are corrected here:
 
-| Component | Current v1 state | Phase A extension / blocker to clear |
+- **The blend band.** The first draft said that `PHY-20`'s solid blend breaks the state of rest
+  locally. The review's derivation finds no such term: the identity above uses the total gradient of
+  $\mu_i^{\text{diel}}$, so it holds for a permittivity that also depends on position, as long as
+  Nernst–Planck and Navier–Stokes read the same $\mu_i^{\text{diel}}$. The spike checks it
+  numerically.
+- **No osmotic offset under the mechanical pressure.** Both reservoirs are at ambient pressure, and
+  `PHY-09`'s NOTE on unequal reservoirs already models no pressure difference. An offset
+  $\Delta\Pi_{\text{osm}}$ belongs only to a formulation that solves for the reduced pressure
+  $p - \Pi_{\text{loc}} - \sum_i c_i\mu_i^{\text{diel}}$ with the force written as
+  $-\sum_i c_i\nabla\tilde{\mu}_i$. The two formulations must never be mixed: for 1 M against
+  0.15 M the offset is tens of atmospheres. The test is that an uncharged pore between unequal
+  reservoirs carries no net flow.
+- **Rest holds to the discretisation's order, not to solver tolerance.** `NUM-01`'s Taylor–Hood pair
+  is not pressure-robust: a body force that is nearly a gradient leaves a velocity error that scales
+  with the pressure and falls with the mesh.[^john2017] The reduced-pressure form above is exactly
+  balanced when the discrete $\tilde{\mu}_i$ are constant, and is the remedy to weigh if the
+  residual flow matters.[^fuhrmann2015]
+- **A bulk free energy does not fix the double layer.** Bulk data define $f_{\text{ex}}$ on
+  electroneutral compositions only. Adding any function of the charge density
+  $\sum_i z_i c_i$ that vanishes at zero leaves the bulk unchanged and shifts every $\mu_i$ inside a
+  double layer by $z_i$ times its derivative. Each extension away from neutrality is therefore a
+  modelling hypothesis, tested at Rung 3, not a derivation. The density-functional literature avoids
+  the purely local form for this reason: the RFD functional takes an electroneutral reference
+  fluid,[^gillespie2002] and the functionalised MSA uses weighted densities.[^rothgillespie2016]
+  Thermodynamically consistent generalised Nernst–Planck models also carry a solvent species and a
+  pressure term in each $\mu_i$,[^dreyer2013] which this structure leaves out.
+
+**Ablation discipline:** the conjugate pair is the default of a model built on this structure.
+Dropping one member needs an explicit non-default override that marks the run's manifest (`FR-25`)
+as thermodynamically inconsistent.
+
+## Phase A (proposed): a consistent, data-fed model
+
+Phase A keeps v1's fitted bulk laws, its Borukhov sterics (`PHY-05`, both ions at 0.5 nm) and its
+wall functions (`PHY-10`), places them in the structure above, and adds what the author's priorities
+need. Step 0 belongs to v1; steps 1 to 3 are post-v1 and each is useful alone.
+
+### Step 0 — Fractional protonation (`FR-43`, v1 Phase 9)
+
+A pH series needs each titratable group's charge averaged over its states at the pH. `PHY-16`
+step 3's NOTE already defines that average for display; `FR-43` makes the solve read it.
+
+- **Route (author, 18 December 2026):** the author will supply the customised PDB2PQR, and prefers
+  either an implementation of the project's own, or a contribution to PDB2PQR upstream, or both,
+  with the project's own removed once upstream lands.
+- **Recommendation (proposed):** build the project's own first, and treat upstream as optional. Step
+  2 needs each group's fraction as a function of the local pH inside the solve, which no tool that
+  runs before the solve can supply. The customised PDB2PQR then serves as a reference for a
+  cross-check.
+- **One protonation run for a whole pH sweep (proposed):** run PDB2PQR once at a reference pH and
+  apply each group's fractional charge as `FR-38` applies a charge change, spread over PROPKA's
+  charge-centre atoms. A charge change moves no atom, so every pH shares one density, contour and
+  mesh. The price is that the titratable hydrogens keep the reference state's positions.
+- **A ruling to amend:** §8.2.51 BA9 starts `FR-43` from the customised PDB2PQR and moves the
+  package to after v1.0 if it has not arrived by `/np-plan phase 9`. An implementation of the
+  project's own removes that condition, which is the author's to rule at that round.
+- **The analyte titrates too.** Trapping changes with pH partly because the peptide or protein
+  changes charge. Phase 11's analyte bodies (`FR-21`, `FR-22`) need the same treatment.
+
+### Step 1 — A multi-species electrolyte with each reservoir's own composition
+
+Reversal potentials, buffers and calcium imaging (a different salt on each side) all need the same
+generalisation.
+
+- **Species:** any number of ions and neutral species, among them buffer pairs. `Electrolyte` is
+  written for several species; the correction file and the case's reservoirs are not.
+- **Reservoirs:** each reservoir's composition by species, electroneutral by a case check.
+- **Activities at the boundaries:** the reservoirs' boundary values and the electrodes' term read
+  activities. `PHY-09`'s NOTE records that concentrations standing for activities leave the
+  electrodes' term off by a few millivolts at molar salt.
+- **Keep the chloride rule.** `pipeline/reservoirs.py` refuses unequal reservoirs without `Cl-`
+  because Ag/AgCl electrodes read chloride. That rule is physics and stays. A salt-bridge option,
+  which removes the electrodes' term, serves experiments that use agar bridges.
+- **Correction schema `nanopnp/corrections/v0.6`:** several salts (KCl, LiCl, CsCl, CaCl₂) and
+  temperatures in v1's fitted forms. This alone gives new salts without a new model.
+- **Open:** the driver for a salt of unequal valence. The physics rules define $\langle c \rangle$
+  as the unweighted mean, which equals the ionic strength only for a 1:1 salt.
+
+### Step 2 — Titratable charge regulated by the local pH
+
+The local pH differs from the bulk's by one unit for each 59 mV of local potential, so a lumen at
+−30 to −60 mV sits 0.5 to 1 unit below the bulk. The effect is largest where the pH is near a pKa,
+which is the acidic experiments' case.[^ninham1971]
+
+- **Transport the buffer, not the proton.** Add the buffer pair, acid HB and base B, as ordinary
+  species of step 1, and read the local pH from their activities:
+  $\text{pH}_{\text{loc}} = \text{p}K_{\text{buf}} + \log_{10}(a_{\text{B}}/a_{\text{HB}})$. At
+  equilibrium this reproduces the proton's Boltzmann shift exactly. Under bias it follows the
+  buffer's transport, which carries nearly all of the proton flux. *Review estimate* of the free
+  proton's share, $D_{\text{H}}c_{\text{H}}/(D_{\text{buf}}c_{\text{buf}})$: about $4\times10^{-5}$
+  at pH 7.5 with 10 mM buffer, 0.03 at pH 4 with 50 mM, and 0.13 at pH 4 with 10 mM. No H⁺ or OH⁻
+  unknown and no reaction term enters. A polyprotic buffer contributes one species for each state.
+- **The fixed charge becomes a function of the local pH:**
+  $\rho_{\text{f}}(\mathbf{x}) = \rho_{\text{fix}}(\mathbf{x}) + \sum_k n_k(\mathbf{x})\,q_k(\text{pH}_{\text{loc}}(\mathbf{x}))$,
+  with $n_k$ the deposited site density of group class $k$ and $q_k$ the average of step 0. Poisson
+  gains a local, monotone nonlinear source.
+- **Only groups near the pH are regulated.** ClyA-AS holds 1,092 titratable groups
+  (`knowledge/07-software-stack/the-molecular-suite-in-the-rebuilt-workbench.md`). Groups whose pKa
+  lies several units from the pH stay fixed, and the rest are binned by pKa.
+- **Do not count the coupling twice.** PROPKA's pKa already contains the charge–charge coupling
+  between groups,[^olsson2011] and so does the solved potential. Regulation must start from a pKa
+  without that term.
+- **The ring sees itself.** In 2D each group sees its own azimuthally smeared charge, so the pKa
+  shift of a ring is approximate (`CON-04`).
+- **Uncertainty bands.** PROPKA's error is about one pKa unit,[^olsson2011] which at pH = pKa moves
+  a group between about 10 % and 90 % charged. `FR-47`'s adjoint gives the sensitivity of a quantity
+  to every atomic charge in one solve, so a band from the pKa uncertainty costs one more solve.
+
+### Step 3 — Consistent transport for the main salt
+
+A binary electrolyte has three independent transport coefficients: the conductivity $\kappa$, a
+transference number $t_+$ and the salt diffusion coefficient $D_{\text{salt}}$.[^miller1966][^newman2004] A diagonal law with
+the Einstein relation exact has two. *Review estimate* for NaCl at 25 °C: with the mobilities set
+from $\kappa$ and $t_+$, a diagonal law gives $D_{\text{salt}}$ about 16 % low at 0.1 M and 29 % low
+at 1 M; set from self-diffusion instead, it gives $\kappa$ about 20 % high at 1 M. MSA transport
+theory agrees that conductance, self-diffusion and mutual diffusion carry different
+corrections.[^bernard1992a][^bernard1992b][^dufreche2005] A symmetric-salt conductance is little
+affected. Whatever a concentration gradient along the pore drives is affected: concentration
+polarisation (which scales roughly as $1/D_{\text{salt}}$), rectification, the curvature of a
+low-salt current–voltage curve, and the salt flux between unequal reservoirs.
+
+- **Law:** the Onsager form $\mathbf{J}_i = -\sum_j L_{ij}\nabla\tilde{\mu}_j$ with a symmetric
+  $L$,[^onsager1931] written as Stefan–Maxwell friction between cation, anion and solvent, with
+  fluxes relative to the solvent:
+  $c_i\nabla\tilde{\mu}_i = \sum_{j \neq i} K_{ij}(\mathbf{v}_j - \mathbf{v}_i)$,
+  $K_{ij} = RT\,c_i c_j/(c_T \mathcal{D}_{ij})$.[^newman2004]
+- **Data:** the three pair diffusivities $\mathcal{D}_{+0}$, $\mathcal{D}_{-0}$ and
+  $\mathcal{D}_{+-}$ come from measured $\kappa$, $t_+$ and $D_{\text{salt}}$, and the thermodynamic
+  factor from the measured mean activity coefficient, so that Borukhov's term plus a fitted
+  remainder reproduces it. No theory closure is needed for one salt.
+- **Inside a double layer** the cation–anion friction scales with $c_+c_-$ and switches off where
+  co-ions are depleted. That is a physical answer to `CON-05`, and it is the hypothesis of
+  boundary 4 of the structure: Rung 3 tests it.
+- **A dilute species** (a buffer ion) puts no friction back on the main salt, but its own flux
+  carries the main ions' drag. Its pair diffusivities with the main ions are unmeasured for most
+  buffers and start from its limiting mobility.
+- **Cost:** the off-diagonal term breaks `coupled_slots`' per-species `FLUX` and the per-species
+  `streamline` and `crosswind` stabilisation. The review did not study that code closely; Spike 5
+  measures the cost.
+- **`VER-05` stays v1's.** The new model is a registered model beside `epnp-ns`, not a change to
+  the validated default.
+
+### Code hooks and v1 blockers to clear for Phase A
+
+| Component | Current v1 state | Phase A change |
 |---|---|---|
-| `src/nanopnp/physics/steric.py` & `numerics/gates.py` | `STERIC_MODELS` holds `"borukhov"` (`PHY-05`); `PackingFractionGate` (`PHY-06`) checks cubic $\Phi = \sum N_A a_j^3 c_j < 1$; `pipeline/checks.py` enforces scalar `a_ion_nm`. | Register pure steric `"bmcsl"` via `Registrar.steric_model`; generalise `PackingFractionGate` to spherical $\eta_3 = \frac{\pi}{6}\Phi < 1$ and per-species hydrated diameters. |
-| `src/nanopnp/physics/coefficients.py` + callers | `NondimensionalCoefficients` passes only scalar `driver_M` ($\langle c \rangle$) and `wall_distance_nm` to `Electrolyte.*`; has no `potential` / $|\nabla\phi|$ input. | Extend `NondimensionalCoefficients` (keeping `driver_M` intact for v1) to expose `{c_j}`, ionic strength $I$, and regularised $|\nabla\phi|$; update callers (`coupled_model.py`, `post/forces.py`, `post/export.py`, `validation/mms.py` `_SympyOps`) and keep an $|\mathbf{E}| = 0$ pre-solve fallback for `mesh/sizing.py`. |
-| `src/nanopnp/physics/{nernst_planck,flow,coupled_model}.py` | `coefficients.permittivity_sensitivity` uses `.Diff(c~_i)` (blocked on `log_variables=True`, `NUM-02`); `nernst_planck.state_gradient` omits $|\nabla\phi|$; `excess_potential_gradient` & `flow.dielectric_force` hardcode linear $\frac{1}{2}\varepsilon|\mathbf{E}|^2$. | Introduce a variational `FreeEnergyModel` on `PhysicsModel`/`KernelTerm` (`Registrar.model`/`Registrar.variant`) supplying $\mathbf{D}$, $\nabla\mu_i^{\text{ex}}$ (via `hesse(phi)`), and conjugate $\mathbf{f}_{\text{diel}} = +\sum_i \mu_i^{\text{diel}}\nabla c_i$ (carrying `SolidBlend` $(1-\chi)$), differentiating analytically w.r.t. concentrations so both primitive and `log_variables=True` (`NUM-02`) work. |
-| `src/nanopnp/pipeline/{checks,case,reservoirs}.py`, `solve/state.py` & `physics/registry.py` | `checks.py` refuses `temperature_K` differing from the parameter file; `reservoirs.py` requires `"Cl-"` for `trans_concentration_M`; `solve/state.py` uses ideal concentrations (not activities $a_{\text{Cl}}$); `PHY-09` zero-traction BCs omit unequal-reservoir $\Delta\Pi_{\text{osm}}$; `registry.py` locks `LADDER_TARGETS = ("epnp-ns", "pnp-ns")` (`NUM-18`). | Unlock $T$-dependent per-ion tables (`nanopnp/corrections/v0.6+` under `data/corrections/`); allow continuation ladders on registered extension models; upgrade unequal-reservoir BCs to thermodynamically consistent ionic activities ($a_i = c_i \gamma_i$, removing the $\text{Cl}^-$-only lock) plus exact bulk osmotic pressure offset $\Delta\Pi_{\text{osm}}$. |
-| `src/nanopnp/physics/{coupled,stabilisation,backend}.py` | `FLUX` slots use `extra_order=0`; decrement drift in `stabilisation.py` previously enlarged compiled assembly ~100×. | Profile quadrature `extra_order` and compiled assembly cost for Booth/BMCSL/MSA inside Spike 5 before locking defaults. |
+| `src/nanopnp/charge/` (`protonation.py`, `edits.py`, `deposit.py`) | Whole charges at the case's `ph`; `FR-38` spreads a charge change over PROPKA's charge-centre atoms; the deposited charge is one field | Fractional charges (`FR-43`); a site-density field for each regulated class; a Poisson source that reads the local pH |
+| `src/nanopnp/materials/corrections.py` (`nanopnp/corrections/v0.5`) | `CorrectionDocument` holds one `electrolyte` and one `temperature_K`, with `extra="forbid"` | `v0.6`: several salts and temperatures; each salt's $\kappa$, $t_+$, $D_{\text{salt}}$ and activity data or the coefficients fitted to them; buffer species with their pKa |
+| `src/nanopnp/io/case.py`, `src/nanopnp/pipeline/{checks,reservoirs}.py` | `species`, `concentration_M` and one `trans_concentration_M`; `Cl-` required beside it (`PHY-09`); a `temperature_K` other than the file's refused | Each reservoir's composition by species (`nanopnp/case/v0.9+`); the chloride rule kept; the electrodes' term on chloride activity; a salt-bridge option |
+| `src/nanopnp/physics/coefficients.py` | `NondimensionalCoefficients` passes `driver_M` and `wall_distance_nm` to `Electrolyte.*` | Also expose $\{c_j\}$ and the ionic strength, keeping `driver_M` for v1; its consumers are `coupled_model.py`, `flow.py`, `nernst_planck.py`, `kernel.py`, `interface.py`, `post/forces.py` and `validation/mms.py` |
+| `src/nanopnp/physics/{nernst_planck,flow}.py` | `excess_potential_gradient` and `dielectric_force` hold `PHY-23`'s linear pair, refused beside `log_variables` (`NUM-02`) | A `FreeEnergyModel` on the registered model that supplies each $\mu_i^{\text{ex}}$ and its conjugate force, differentiated analytically so that both variable sets work |
+| `src/nanopnp/physics/{coupled,kernel,stabilisation}.py` | Per-species `FLUX` slots (`extra_order=0`) and per-species `streamline` and `crosswind` slots | A coupled two-ion flux slot with its stabilisation (Spike 5) |
+| `src/nanopnp/numerics/iterative.py` | `SplitGmres` takes leading scalar `H1` fields, a `VectorH1`, an `H1` pressure and a `NumberSpace`, and refuses any other layout (`NUM-22`) | Further species are leading scalar `H1` fields, which the layout should accept; Spike 5 measures the cost of each |
+| `src/nanopnp/physics/{interface,registry}.py` | `LADDER_TARGETS = ("epnp-ns", "pnp-ns")` (`NUM-18`) | Continuation ladders on a registered model |
 
-### Phase B (Conditional kernel redesign): Stefan–Maxwell / Onsager $L_{ij}$ cross-diffusion
+## Later phases
 
-Triggered once Phase A is benchmarked if concentrated regimes ($> 2\text{ M}$), genuine hydrodynamic
-non-Einstein $D_i^{\text{self}}/\mu_i \neq V_T$ (`VER-05`), or mixed-salt cross-ion drag exceed
-Phase A's accuracy target.
+- **Phase B — mixtures at comparable concentrations.** A full Onsager matrix for several abundant
+  salts, from MD-2 Mode A's Green–Kubo coefficients[^green1954][^kubo1957][^fong2020] where
+  measurements are missing.
+- **Phase C — low pH and weak buffers.** Where the proton's share of step 2 is no longer small,
+  transport the total buffer and the proton balance, and recover H⁺, OH⁻ and the buffer's states
+  algebraically. This avoids stiff reaction kinetics and never adds H⁺ and OH⁻ as two more ions with
+  rate terms.
+- **Phase C — CaCl₂ beyond mean field.** Steps 1 and 3 give CaCl₂ its bulk behaviour. *Review
+  estimate:* Ca²⁺ against a wall at 0.1 C/m² has an electrostatic coupling parameter of about 15,
+  where mean-field theory starts to fail. Two candidates follow. Ca²⁺ binding to carboxylates may
+  reuse step 2's regulation with a second ligand (an idea of the review, not checked against the
+  literature). The Bazant–Storey–Kornyshev fourth-order Poisson equation[^bsk2011] was derived for
+  solvent-free ionic liquids and extended to electrolytes with a Maxwell-stress condition at the
+  charged interface.[^desouza2020] Against Monte Carlo in cylindrical pores it beat Poisson–Boltzmann
+  with a Stern layer for 2:1 and 3:1 salts only with its correlation length fitted at each state
+  point, and it failed in several regimes; for 1:1 salts at moderate surface charge both fitted
+  equally well.[^nekoubin2026]
+- **Offline cDFT.** Nonlocal functionals[^gillespie2002][^rothgillespie2016][^rosenfeld1989][^roth2010]
+  stay outside the solver, as references beside MD-2 Mode B.
 
-- **Physics:** Replaces diagonal per-species mobilities with the symmetric positive-definite Onsager
-  flux matrix $\mathbf{J}_i = -\sum_j L_{ij}(\{c_k\}, |\mathbf{E}|, T)\,\nabla\tilde{\mu}_j$ (equivalent to concentrated-solution Stefan–Maxwell transport).[^onsager1931][^newman2004] Because
-  $\mathbf{J}_i = \mathbf{0}$ still holds identically whenever $\nabla\tilde{\mu}_j = \mathbf{0}$,
-  Phase B captures true non-Einstein cross-friction **without breaking exact zero-bias hydrostatic
-  equilibrium ($\mathbf{u} = \mathbf{0}$)**, bridging smoothly from analytical MSA friction[^bernard1992a][^bernard1992b][^dufreche2005] below
-  ~2 M to **MD-2 Mode A Green–Kubo Onsager matrices**[^green1954][^kubo1957] at high concentration.
-- **Architectural cost:** Breaks `coupled_slots`'s per-species diagonal `FLUX` (`src/nanopnp/physics/coupled.py`)
-  and per-species scalar drift stabilisation (`streamline`/`crosswind` in `src/nanopnp/physics/stabilisation.py`),
-  requiring a coupled multi-species flux-matrix slot and a coupled transport stabilisation scheme.
+## Research closures: optional terms, admitted on evidence (proposed)
 
-### Phase C (Later research plugin & offline calibration): Multivalent overscreening and hydration layering
+Each closure below enters only as an optional term of a `FreeEnergyModel`, and only once Rung 3
+shows that it improves agreement. None replaces a fitted law of v1 by default.
 
-Deferred until Phase A is validated on 1:1 and mixed electrolytes.
+- **BMCSL hard spheres.**[^boublik1970][^mansoori1971] At equal size BMCSL repels far more strongly
+  than Borukhov's lattice gas.[^borukhov1997] *Review estimate:* hydrated diameters of 0.66 to
+  0.72 nm give packing fractions of 0.54 to 0.71 at 3 M, beyond hard-sphere freezing, so its
+  diameters would be fitted, not hydrated. A gate on $\eta_3 < 1$ is too lax for it.
+- **Local MSA.**[^blum1975][^blumhoye1977] MSA reproduces measured activity coefficients with ion
+  sizes fitted for each salt.[^simonin1996] A pointwise MSA inside a double layer is an unvalidated
+  local-density approximation (see the structure's fourth correction). The first draft's statement
+  that Blum's expressions lose Maxwell reciprocity away from neutrality has no source.
+- **Booth saturation.**[^booth1951] Its Legendre integral has a closed form. The field at which
+  $\varepsilon_r$ halves lies between 0.3 and 1.7 V/nm with the convention chosen, which a model
+  must state. A saturating permittivity also raises each ion's Born energy: *review estimate*, 1.7
+  to 5 $k_BT$ for a 0.2 nm ion as $\varepsilon_r$ falls from 78 to 40 or 20. Booth without that term
+  is half a model.
+- **Gavish–Promislow decrement.**[^gavish2016] The published model is fitted for each salt at zero
+  field. Additive parameters for each ion and a coupling to Booth are constructions of the first
+  draft. The measured static decrement also holds a kinetic part,[^hubbard1977] so reading all of it
+  as an equilibrium permittivity overstates the equilibrium effect.
+- **Viscoelectric viscosity $\eta(1 + f|\mathbf{E}|^2)$.**[^lyklema1961] The direct measurement gave
+  $f = (9.9 \pm 2.8)\times10^{-16}$ m²/V² at mean fields up to about $4\times10^6$ V/m, and its
+  authors warn that the quadratic form may fail at higher fields.[^jin2022] At $10^8$ to $10^9$ V/m
+  it predicts a 10- to 1,000-fold viscosity, against at most about 2.6-fold in v1. It does not
+  replace `PHY-10`'s wall functions, which are fitted to molecular dynamics at protein surfaces and
+  carry no dependence on field or charge
+  (`knowledge/01-physics-epnpns/04-rationale-worth-preserving.md`).
 
-- **Bazant–Storey–Kornyshev (BSK) fourth-order Poisson
-  ($\varepsilon(1 - \ell_c^2 \nabla^2)\nabla^2 \phi = -\rho$):**[^bsk2011] Cylindrical-nanopore Monte Carlo
-  benchmarks (`arXiv:2609.10103`, Sept 2026)[^nekoubin2026] confirm that standard PB–Stern already tracks MC well
-  for 1:1 salts at realistic nanopore $\sigma$; BSK pays off specifically for **2:1 and 3:1
-  multivalent salts** ($\text{CaCl}_2$, $\text{MgCl}_2$, $\text{LaCl}_3$) where overscreening and
-  charge inversion occur, provided it uses de Souza & Bazant's outer-Helmholtz-plane Maxwell-stress
-  BC[^desouza2020] and a calibrated correlation length $\ell_c$. Ships as an optional mixed-FEM research model
-  plugin (doubles potential DOFs, modifies `NUM-28` Maxwell stress, and requires $\Gamma_{p+m}$
-  transmission BCs).
-- **Offline cDFT / Fundamental Measure Theory (FMT):**[^rosenfeld1989][^roth2010] Purely local-density models (BMCSL, local MSA)
-  cannot reproduce discrete hydration/ion layering within $< 0.6\text{ nm}$ of a pore wall, while
-  nonlocal weighted-density convolutions violate sparse local FEM assembly (`QR-13`). cDFT/FMT is
-  therefore used **offline alongside MD-2 Mode B confined/charged-wall MD** to quantify the exact
-  residual $< 0.6\text{ nm}$ wall discrepancy and calibrate optional short-range wall potentials if
-  needed.
+## Verification and validation ladder
 
----
+No model of this note moves from experimental plugin to recommended model before it clears each
+rung.
 
-## Five-rung verification and validation (V&V) graduation ladder
+### Rung 1 — Analytic limits and manufactured solutions
 
-No first-principles closure graduates from **experimental plugin** to **recommended `nanopnp` model**
-until it clears all five rungs below (extending `nanopnp`'s existing Tier 1–4 verification discipline):
+1. **Dilute reduction:** as $c \to 0$ the solve reduces to Gouy–Chapman double
+   layers,[^gouy1910][^chapman1913] slit electro-osmosis and Rice–Whitehead conductance,[^rice1965]
+   and the fitted transport coefficients approach the Onsager–Fuoss limiting
+   law.[^onsagerfuoss1932]
+2. **Rest at zero bias:** on a strongly charged pore with equal reservoirs, $\|\mathbf{J}_i\|$ and
+   $\|\mathbf{u}\|$ fall with the mesh at the discretisation's order. The same run on v1 measures
+   the residual flow that boundary 3 predicts.
+3. **No flow without a wall charge:** an uncharged pore between unequal reservoirs carries no net
+   flow.
+4. **Junction potential:** the reversal potential of an uncharged pore matches Planck's junction and
+   the electrodes' term, as `VER-95` checks for v1.
+5. **Regulation in one dimension:** a regulated planar wall matches the charge-regulation solution
+   of Poisson–Boltzmann.[^ninham1971]
+6. **Manufactured solutions:**[^roache2002] `VER-98`'s marks, rates above 2.8 for $\tilde\phi$ and
+   $\tilde{\mathbf{u}}$ and above 1.8 for each $\tilde{c}_i$ and for $\tilde{p}$, on the new terms.
 
-### Rung 1 — Exact analytical, variational, and MMS limiting benchmarks
-1. **Dilute & ideal reduction:** As $c_0 \to 0$, $a_i \to 0$, and $f \to 0$, the coupled solve reduces
-   identically to Gouy–Chapman 1D EDL profiles,[^gouy1910][^chapman1913] classical slit EOF, and Rice–Whitehead /
-   Smoluchowski cylindrical-pore conductance.[^rice1965]
-2. **Zero-bias hydrostatic equilibrium (Gibbs–Duhem variational check):** On a sharp-boundary
-   ($\chi = 0$ in $\Omega_w$) strongly charged nanopore at $\Delta V = 0$ with symmetric reservoirs,
-   verify $\|\mathbf{J}_i\| \to 0$ and $\|\mathbf{u}\| \to 0$ to solver tolerance despite steep
-   $\nabla c_i$, $\nabla\varepsilon_r$, and $|\mathbf{E}|$ gradients. Any non-zero parasitic vortex
-   immediately flags a broken free-energy conjugate term.
-3. **1D exact / semi-analytical nonlinear ODE checks:**
-   - Equal-size steric limit matches Bikerman/Borukhov analytical PB;[^bikerman1942][^borukhov1997] unequal-size 1D planar EDL
-     matches high-precision ODE integration of BMCSL–MSA–PB.
-   - 1D Booth–Langevin–Poisson planar double-layer differential capacitance $C(\phi_0)$ matches the
-     exact closed-form first integral.[^booth1951]
-   - Bulk conductivity reproduces the exact Debye–Hückel–Onsager limiting slope
-     $\Lambda(c) = \Lambda_0 - S\sqrt{c}$ as $c \to 0$.[^dh1923][^onsager1926]
-4. **Tier 2 Method of Manufactured Solutions (MMS):**[^roache2002] Match `nanopnp`'s Tier 2 MMS discipline
-   (`VER-18`, `VER-98`): $O(h^3)$ convergence for $\phi$ and $\mathbf{u}$, and `VER-98`-style
-   $O(h^2)$ convergence for $c_i$ and $p$ when $\nabla\mu_i^{\text{diel}}$ uses piecewise-constant
-   `hesse(phi)` under $P_2$ elements (deferring mixed $\mathbf{E}$-recovery unless Spike 5 uncovers
-   mesh-sensitivity or Newton issues under strong Booth saturation).
+### Rung 2 — Bulk properties
 
-### Rung 2 — Bulk experimental thermophysical benchmarks (no pore geometry)
-- Benchmark bulk conductivity $\kappa(c, T)$, cation transference number $t_+(c, T)$, mean activity
-  coefficient $\gamma_\pm(c, T)$, shear viscosity $\eta(c, T)$, and static permittivity
-  $\varepsilon_r(c, T)$ across **NaCl, KCl, LiCl, and CsCl** (plus at least one binary mixture such
-  as NaCl + KCl) over $c \in [10^{-3}, 3]\text{ M}$ and $T \in [278, 330]\text{ K}$.
-- Publish an explicit **quantitative accuracy envelope** (e.g. $< 5\%$ error ceiling in $(c, T)$)
-  documenting exactly where Phase A holds and where $> 2\text{ M}$ ion pairing justifies Phase B.
+- **Round trip:** for each fitted salt and temperature the model returns the $\kappa$, $t_+$,
+  $D_{\text{salt}}$ and activity data it was fitted to, over the file's range.
+- **Predictions:** the conductivity of a mixture (NaCl with KCl) and of a salt with its buffer,
+  which the fits did not see, with a stated error envelope.
 
-### Rung 3 — Confined & high-field EDL physics vs. MD-2 Mode B (and offline cDFT/FMT)
-- Planar charged slits and cylindrical nanopores ($R \in [1, 5]\text{ nm}$,
-  $\sigma \in [-0.02, -0.3]\text{ C/m}^2$, $c \in [0.05, 2]\text{ M}$): compare radial ion density
-  $c_i(r)$, potential $\phi(r)$, EOF velocity $u_z(r)$, and pore conductance $G(\sigma, c)$ against
-  **MD-2 Mode B** trajectories (and offline cDFT/FMT).
-- Explicitly answer the core scientific question: **how much of v1's empirical geometric wall decay
-  $f^w(d)$ is explained physically by viscoelectric $\eta(|\mathbf{E}|)$ + Booth
-  $\varepsilon_r(|\mathbf{E}|)$ + BMCSL/MSA, and how much residual $< 0.6\text{ nm}$ hydration-layer
-  correction remains?**
+### Rung 3 — Confined double layers against MD-2 Mode B
 
-### Rung 4 — Experimental nanopore $I$–$V$, rectification, selectivity, and temperature benchmarks
-- **ClyA-AS (`VAL-07`–`VAL-10`, Phase 12 baselines):** Match or improve on v1 across $0.05\text{–}3\text{ M}$
-  NaCl and $\pm 150\text{ mV}$, plus ion selectivity (reversal potentials) and **non-NaCl salts**
-  (KCl, LiCl) where v1 has no empirical fit.
-- **Solid-state nanopores & conical nanocapillaries** ($\text{SiN}_x$, quartz): wide-concentration
-  conductance ($10^{-3}\text{–}2\text{ M}$, crossing the surface-charge-governed plateau into the
-  bulk-governed linear regime) and asymmetric ionic current rectification across $\pm 1\text{ V}$.
-- **Secondary biological pores** ($\alpha$-hemolysin, MspA, or FraC) across multiple salts and
-  temperatures without pore-specific parameter refitting, confirming true physical transferability.
+- Charged slits and cylindrical pores ($R$ from 1 to 5 nm): ion densities, potential, electro-osmotic
+  velocity and conductance against molecular dynamics.
+- This rung tests the extension away from electroneutrality: the cation–anion friction inside a
+  double layer (step 3), and each research closure before it is admitted.
 
-### Rung 5 — Numerics, performance, and provenance promotion gate
-- No continuation regressions across the high-$\sigma$ / high-$c$ verification matrix (`NUM-16`
-  Newton convergence and `NUM-22` block preconditioning validated in Spike 5).
-- Bounded runtime and compiled-assembly overhead relative to v1 ePNP-NS, and full provenance
-  recording of all ion parameters, free-energy terms, and consistency flags in the run manifest.
+### Rung 4 — Experiments
 
----
+- **ClyA-AS:** match or improve on v1 across 0.05 to 3 M NaCl (`VAL-07`), over ±200 mV (`VAL-08`),
+  and on $t_{\text{Na}^+}$ (`VAL-09`).
+- **pH series on PlyAB:** a large pore, inside the size range that validation has measured, and
+  already Phase 11's analyte reference (`OPN-03`). Trends across pH are differential tests, more
+  robust than absolute dwell times.
+- **pH series on FraC, open pore:** a constriction of about 1.6 nm is below ClyA-AS's 3.3 nm, so
+  these runs class as extrapolated (`FR-49`). They measure where the model's size range ends,
+  which is what `FR-49` needs. Blockade levels with a peptide in the constriction stay outside the
+  continuum model, as do short-range chemistry and unfolding at low pH.
+- **The author supplies** each pore's structure and data by `/np-plan phase 12` (§8.2.53 BC19).
+
+### Rung 5 — Numerics and provenance
+
+- No continuation regression across the high-charge, high-concentration matrix (`NUM-16`, `NUM-22`).
+- Bounded runtime and compiled-assembly cost against v1, and every ion parameter, free-energy term
+  and consistency flag in the manifest (`FR-25`).
 
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
-*Nanoscale* **12**, 16775–16795 (2020), `https://doi.org/10.1039/D0NR03114C`.
-[^dh1923]: P. Debye and E. Hückel, *Zur Theorie der Elektrolyte. I. Gefrierpunktserniedrigung und
-verwandte Erscheinungen*, *Phys. Z.* **24**, 185–206 (1923); *II. Das Grenzgesetz für die elektrische
-Leitfähigkeit*, *Phys. Z.* **24**, 305–325 (1923).
-[^onsager1926]: L. Onsager, *Zur Theorie der Elektrolyte. I*, *Phys. Z.* **27**, 388–392 (1926);
-*Zur Theorie der Elektrolyte. II*, *Phys. Z.* **28**, 277–298 (1927).
-[^onsagerfuoss1932]: L. Onsager and R. M. Fuoss, *Irreversible Processes in Electrolytes. Diffusion,
-Conductance and Viscous Flow in Arbitrary Mixtures of Strong Electrolytes*, *J. Phys. Chem.*
-**36**(11), 2689–2778 (1932), `https://doi.org/10.1021/j150341a001`.
-[^bikerman1942]: J. J. Bikerman, *XXXIX. Structure and capacity of electrical double layer*,
-*Philos. Mag.* **33**(220), 384–397 (1942), `https://doi.org/10.1080/14786444208520813`.
-[^borukhov1997]: I. Borukhov, D. Andelman, and H. Orland, *Steric Effects in Electrolytes: A Modified
-Poisson-Boltzmann Equation*, *Phys. Rev. Lett.* **79**(3), 435–438 (1997),
-`https://doi.org/10.1103/PhysRevLett.79.435`.
-[^boublik1970]: T. Boublík, *Hard-Sphere Equation of State*, *J. Chem. Phys.* **53**(1), 471–472
-(1970), `https://doi.org/10.1063/1.1673824`.
-[^mansoori1971]: G. A. Mansoori, N. F. Carnahan, K. E. Starling, and T. W. Leland, *Equilibrium
-Thermodynamic Properties of the Mixture of Hard Spheres*, *J. Chem. Phys.* **54**(4), 1523–1525
-(1971), `https://doi.org/10.1063/1.1675048`.
-[^blum1975]: L. Blum, *Mean spherical model for asymmetric electrolytes: I. Method of solution*,
-*Mol. Phys.* **30**(5), 1529 (1975), `https://doi.org/10.1080/00268977500103051`.
-[^blumhoye1977]: L. Blum and J. S. Høye, *Mean spherical model for asymmetric electrolytes. 2.
-Thermodynamic properties and the pair correlation function*, *J. Phys. Chem.* **81**(13), 1311–1316
-(1977), `https://doi.org/10.1021/j100528a019`.
-[^bernard1992a]: O. Bernard, W. Kunz, P. Turq, and L. Blum, *Self-diffusion in electrolyte solutions
-using the mean spherical approximation*, *J. Phys. Chem.* **96**(1), 398–403 (1992),
-`https://doi.org/10.1021/j100180a074`.
-[^bernard1992b]: O. Bernard, W. Kunz, P. Turq, and L. Blum, *Conductance in electrolyte solutions
-using the mean spherical approximation*, *J. Phys. Chem.* **96**(9), 3833–3840 (1992),
-`https://doi.org/10.1021/j100188a049`.
-[^dufreche2005]: J.-F. Dufrêche, O. Bernard, S. Durand-Vidal, and P. Turq, *Analytical Theories of
-Transport in Concentrated Electrolyte Solutions from the MSA*, *J. Phys. Chem. B* **109**(20),
-9873–9884 (2005), `https://doi.org/10.1021/jp050387y`.
-[^booth1951]: F. Booth, *The Dielectric Constant of Water and the Saturation Effect*, *J. Chem. Phys.*
-**19**(4), 391–394 (1951), `https://doi.org/10.1063/1.1748233`.
-[^gavish2016]: N. Gavish and K. Promislow, *Dependence of the dielectric constant of electrolyte
-solutions on ionic concentration: A microfield approach*, *Phys. Rev. E* **94**(1), 012611 (2016),
-`https://doi.org/10.1103/PhysRevE.94.012611`.
+*Nanoscale* **12**(32), 16775–16795 (2020), `https://doi.org/10.1039/D0NR03114C`.
+[^landau1984]: L. D. Landau, E. M. Lifshitz, and L. P. Pitaevskii, *Electrodynamics of Continuous
+Media*, 2nd ed., Course of Theoretical Physics Vol. 8 (Pergamon / Butterworth-Heinemann, 1984),
+ISBN 978-0-7506-2634-7.
 [^benyaakov2011]: D. Ben-Yaakov, D. Andelman, and R. Podgornik, *Dielectric decrement as a source of
 ion-specific effects*, *J. Chem. Phys.* **134**(7), 074705 (2011),
 `https://doi.org/10.1063/1.3549915`.
@@ -291,36 +379,54 @@ effects on the structure of a double layer*, *J. Chem. Phys.* **134**(23), 23470
 [^hatlo2012]: M. M. Hatlo, R. van Roij, and L. Lue, *The electric double layer at high surface
 potentials: The influence of excess ion polarizability*, *EPL* **97**(2), 28010 (2012),
 `https://doi.org/10.1209/0295-5075/97/28010`.
-[^landau1984]: L. D. Landau, E. M. Lifshitz, and L. P. Pitaevskii, *Electrodynamics of Continuous
-Media*, 2nd ed., Course of Theoretical Physics Vol. 8 (Pergamon / Butterworth-Heinemann, 1984),
-ISBN 978-0-7506-2634-7.
-[^jonesdole1929]: G. Jones and M. Dole, *The Viscosity of Aqueous Solutions of Strong Electrolytes
-with Special Reference to Barium Chloride*, *J. Am. Chem. Soc.* **51**(10), 2950–2964 (1929),
-`https://doi.org/10.1021/ja01385a012`.
-[^falkenhagen1929]: H. Falkenhagen and M. Dole, *Phys. Z.* **30**, 611–622 (1929).
-[^jenkins1995]: H. D. B. Jenkins and Y. Marcus, *Viscosity B-Coefficients of Ions in Solution*,
-*Chem. Rev.* **95**(8), 2695–2724 (1995), `https://doi.org/10.1021/cr00040a004`.
-[^vand1948]: V. Vand, *Viscosity of Solutions and Suspensions. I. Theory*, *J. Phys. Colloid Chem.*
-**52**(2), 277–299 (1948), `https://doi.org/10.1021/j150458a001`.
-[^krieger1959]: I. M. Krieger and T. J. Dougherty, *A Mechanism for Non-Newtonian Flow in Suspensions
-of Rigid Spheres*, *Trans. Soc. Rheol.* **3**(1), 137–152 (1959),
-`https://doi.org/10.1122/1.548848`.
-[^lyklema1961]: J. Lyklema and J. Th. G. Overbeek, *On the interpretation of electrokinetic
-potentials*, *J. Colloid Sci.* **16**(5), 501–512 (1961).
-[^jin2022]: D. Jin, Y. Hwang, L. Chai, N. Kampf, and J. Klein, *Direct measurement of the
-viscoelectric effect in water*, *Proc. Natl. Acad. Sci. U.S.A.* **119**(1), e2113690119 (2022),
-`https://doi.org/10.1073/pnas.2113690119`.
+[^john2017]: V. John, A. Linke, C. Merdon, M. Neilan, and L. G. Rebholz, *On the Divergence
+Constraint in Mixed Finite Element Methods for Incompressible Flows*, *SIAM Rev.* **59**(3), 492–544
+(2017), `https://doi.org/10.1137/15M1047696`.
+[^fuhrmann2015]: J. Fuhrmann, *Comparison and numerical treatment of generalised Nernst–Planck
+models*, *Comput. Phys. Commun.* **196**, 166–178 (2015),
+`https://doi.org/10.1016/j.cpc.2015.06.004`.
+[^gillespie2002]: D. Gillespie, W. Nonner, and R. S. Eisenberg, *Coupling Poisson–Nernst–Planck and
+density functional theory to calculate ion flux*, *J. Phys.: Condens. Matter* **14**(46),
+12129–12145 (2002), `https://doi.org/10.1088/0953-8984/14/46/317`.
+[^rothgillespie2016]: R. Roth and D. Gillespie, *Shells of charge: a density functional theory for
+charged hard spheres*, *J. Phys.: Condens. Matter* **28**(24), 244006 (2016),
+`https://doi.org/10.1088/0953-8984/28/24/244006`.
+[^dreyer2013]: W. Dreyer, C. Guhlke, and R. Müller, *Overcoming the shortcomings of the
+Nernst–Planck model*, *Phys. Chem. Chem. Phys.* **15**(19), 7075 (2013),
+`https://doi.org/10.1039/c3cp44390f`.
+[^ninham1971]: B. W. Ninham and V. A. Parsegian, *Electrostatic potential between surfaces bearing
+ionizable groups in ionic equilibrium with physiologic saline solution*, *J. Theor. Biol.*
+**31**(3), 405–428 (1971), `https://doi.org/10.1016/0022-5193(71)90019-1`.
+[^olsson2011]: M. H. M. Olsson, C. R. Søndergaard, M. Rostkowski, and J. H. Jensen, *PROPKA3:
+Consistent Treatment of Internal and Surface Residues in Empirical pKa Predictions*, *J. Chem. Theory
+Comput.* **7**(2), 525–537 (2011), `https://doi.org/10.1021/ct100578z`.
+[^miller1966]: D. G. Miller, *Application of Irreversible Thermodynamics to Electrolyte Solutions.
+I. Determination of Ionic Transport Coefficients l_ij for Isothermal Vector Transport Processes in
+Binary Electrolyte Systems*, *J. Phys. Chem.* **70**(8), 2639–2659 (1966),
+`https://doi.org/10.1021/j100880a033`.
+[^newman2004]: J. Newman and K. E. Thomas-Alyea, *Electrochemical Systems*, 3rd ed.
+(Wiley-Interscience, 2004), ISBN 978-0-471-47756-3.
+[^bernard1992a]: O. Bernard, W. Kunz, P. Turq, and L. Blum, *Self-diffusion in electrolyte solutions
+using the mean spherical approximation*, *J. Phys. Chem.* **96**(1), 398–403 (1992),
+`https://doi.org/10.1021/j100180a074`.
+[^bernard1992b]: O. Bernard, W. Kunz, P. Turq, and L. Blum, *Conductance in electrolyte solutions
+using the mean spherical approximation*, *J. Phys. Chem.* **96**(9), 3833–3840 (1992),
+`https://doi.org/10.1021/j100188a049`.
+[^dufreche2005]: J.-F. Dufrêche, O. Bernard, S. Durand-Vidal, and P. Turq, *Analytical Theories of
+Transport in Concentrated Electrolyte Solutions from the MSA*, *J. Phys. Chem. B* **109**(20),
+9873–9884 (2005), `https://doi.org/10.1021/jp050387y`.
 [^onsager1931]: L. Onsager, *Reciprocal Relations in Irreversible Processes. I.*, *Phys. Rev.*
 **37**(4), 405–426 (1931), `https://doi.org/10.1103/PhysRev.37.405`; *II.*, *Phys. Rev.*
 **38**(12), 2265–2279 (1931), `https://doi.org/10.1103/PhysRev.38.2265`.
-[^newman2004]: J. Newman and K. E. Thomas-Alyea, *Electrochemical Systems*, 3rd ed.
-(Wiley-Interscience, 2004), ISBN 978-0-471-47756-3.
 [^green1954]: M. S. Green, *Markoff Random Processes and the Statistical Mechanics of Time-Dependent
 Phenomena. II. Irreversible Processes in Fluids*, *J. Chem. Phys.* **22**(3), 398–413 (1954),
 `https://doi.org/10.1063/1.1740082`.
 [^kubo1957]: R. Kubo, *Statistical-Mechanical Theory of Irreversible Processes. I. General Theory and
 Simple Applications to Magnetic and Conduction Problems*, *J. Phys. Soc. Jpn.* **12**(6), 570–586
 (1957), `https://doi.org/10.1143/JPSJ.12.570`.
+[^fong2020]: K. D. Fong, H. K. Bergstrom, B. D. McCloskey, and K. K. Mandadapu, *Transport phenomena
+in electrolyte solutions: Nonequilibrium thermodynamics and statistical mechanics*, *AIChE J.*
+**66**(12), e17091 (2020), `https://doi.org/10.1002/aic.17091`.
 [^bsk2011]: M. Z. Bazant, B. D. Storey, and A. A. Kornyshev, *Double Layer in Ionic Liquids:
 Overscreening versus Crowding*, *Phys. Rev. Lett.* **106**(4), 046102 (2011),
 `https://doi.org/10.1103/PhysRevLett.106.046102` (Erratum: *Phys. Rev. Lett.* **109**, 149903, 2012,
@@ -336,14 +442,44 @@ and density-functional theory of freezing*, *Phys. Rev. Lett.* **63**(9), 980–
 `https://doi.org/10.1103/PhysRevLett.63.980`.
 [^roth2010]: R. Roth, *Fundamental measure theory for hard-sphere mixtures: a review*, *J. Phys.:
 Condens. Matter* **22**(6), 063102 (2010), `https://doi.org/10.1088/0953-8984/22/6/063102`.
-[^avni2022]: Y. Avni, R. M. Adar, D. Andelman, and H. Orland, *Conductivity of Concentrated
-Electrolytes*, *Phys. Rev. Lett.* **128**(9), 098002 (2022),
-`https://doi.org/10.1103/PhysRevLett.128.098002`.
+[^boublik1970]: T. Boublík, *Hard-Sphere Equation of State*, *J. Chem. Phys.* **53**(1), 471–472
+(1970), `https://doi.org/10.1063/1.1673824`.
+[^mansoori1971]: G. A. Mansoori, N. F. Carnahan, K. E. Starling, and T. W. Leland, *Equilibrium
+Thermodynamic Properties of the Mixture of Hard Spheres*, *J. Chem. Phys.* **54**(4), 1523–1525
+(1971), `https://doi.org/10.1063/1.1675048`.
+[^borukhov1997]: I. Borukhov, D. Andelman, and H. Orland, *Steric Effects in Electrolytes: A Modified
+Poisson-Boltzmann Equation*, *Phys. Rev. Lett.* **79**(3), 435–438 (1997),
+`https://doi.org/10.1103/PhysRevLett.79.435`.
+[^blum1975]: L. Blum, *Mean spherical model for asymmetric electrolytes: I. Method of solution*,
+*Mol. Phys.* **30**(5), 1529–1535 (1975), `https://doi.org/10.1080/00268977500103051`.
+[^blumhoye1977]: L. Blum and J. S. Høye, *Mean spherical model for asymmetric electrolytes. 2.
+Thermodynamic properties and the pair correlation function*, *J. Phys. Chem.* **81**(13), 1311–1316
+(1977), `https://doi.org/10.1021/j100528a019`.
+[^simonin1996]: J.-P. Simonin, L. Blum, and P. Turq, *Real Ionic Solutions in the Mean Spherical
+Approximation. 1. Simple Salts in the Primitive Model*, *J. Phys. Chem.* **100**(18), 7704–7709
+(1996), `https://doi.org/10.1021/jp953567o`.
+[^booth1951]: F. Booth, *The Dielectric Constant of Water and the Saturation Effect*, *J. Chem. Phys.*
+**19**(4), 391–394 (1951), `https://doi.org/10.1063/1.1748233`.
+[^gavish2016]: N. Gavish and K. Promislow, *Dependence of the dielectric constant of electrolyte
+solutions on ionic concentration: A microfield approach*, *Phys. Rev. E* **94**(1), 012611 (2016),
+`https://doi.org/10.1103/PhysRevE.94.012611`.
+[^hubbard1977]: J. Hubbard and L. Onsager, *Dielectric dispersion and dielectric friction in
+electrolyte solutions. I.*, *J. Chem. Phys.* **67**(11), 4850–4857 (1977),
+`https://doi.org/10.1063/1.434664`.
+[^lyklema1961]: J. Lyklema and J. Th. G. Overbeek, *On the interpretation of electrokinetic
+potentials*, *J. Colloid Sci.* **16**(5), 501–512 (1961),
+`https://doi.org/10.1016/0095-8522(61)90029-0`.
+[^jin2022]: D. Jin, Y. Hwang, L. Chai, N. Kampf, and J. Klein, *Direct measurement of the
+viscoelectric effect in water*, *Proc. Natl. Acad. Sci. U.S.A.* **119**(1), e2113690119 (2022),
+`https://doi.org/10.1073/pnas.2113690119`.
 [^gouy1910]: M. Gouy, *Sur la constitution de la charge électrique à la surface d'un électrolyte*,
 *J. Phys. Theor. Appl.* **9**(1), 457–468 (1910), `https://doi.org/10.1051/jphystap:019100090045700`.
 [^chapman1913]: D. L. Chapman, *LI. A contribution to the theory of electrocapillarity*, *Philos.
 Mag.* **25**(148), 475–481 (1913), `https://doi.org/10.1080/14786440408634187`.
 [^rice1965]: C. L. Rice and R. Whitehead, *Electrokinetic Flow in a Narrow Cylindrical Capillary*,
 *J. Phys. Chem.* **69**(11), 4017–4024 (1965), `https://doi.org/10.1021/j100895a062`.
+[^onsagerfuoss1932]: L. Onsager and R. M. Fuoss, *Irreversible Processes in Electrolytes. Diffusion,
+Conductance and Viscous Flow in Arbitrary Mixtures of Strong Electrolytes*, *J. Phys. Chem.*
+**36**(11), 2689–2778 (1932), `https://doi.org/10.1021/j150341a001`.
 [^roache2002]: P. J. Roache, *Code Verification by the Method of Manufactured Solutions*, *J. Fluids
 Eng.* **124**(1), 4–10 (2002), `https://doi.org/10.1115/1.1436090`.
