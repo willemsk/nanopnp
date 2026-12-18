@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16 and 17 December; WP8.01 to WP8.13 and
-WP8.20 to WP8.23 delivered and merged; WP8.30 delivered and reviewed, its pull request awaiting its five steady runs and the merge.**
+WP8.20 to WP8.23 delivered and merged; WP8.30 delivered and reviewed, its five steady runs passed on the new head, its pull request awaiting the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -11,14 +11,14 @@ Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only 
 sometimes failed by chance, now run as a suite of their own in two checks side by side, the slower taking about
 11 minutes. Each test waits for what it needs, never a fixed time, and a failing one leaves a trace and a screenshot.
 The other tests sit in folders named after the library's parts. The pull request's checks passed five times in a row
-on the final code. Nothing on screen changes.
+on the final, reviewed code. Nothing on screen changes.
 
-**Cost.** The review is done; the five steady runs restart on its fixes, and the merge remains: one touch.
+**Cost.** The review is done and five runs passed on the new head; the merge remains: one touch.
 
-**What could go wrong.** The review's fixes changed code, so the five runs in a row start again, about an hour of
-checks; a failure among them goes back to the builder.
+**What could go wrong.** Little: the five runs passed on the head that merges, and prose committed since leaves them
+standing.
 
-**Your call.** None until the five runs have passed; then merge the package.
+**Your call.** Merge the package.
 
 ## Position
 
@@ -41,7 +41,7 @@ checks; a failure among them goes back to the builder.
   (criterion 21).
 - **WP8.30, delivered:** [the GUI tests made fast and steady](wp8.30-the-gui-tests-made-fast-and-steady.md), with
   [RUL-8.30-1 to RUL-8.30-9](../../../specification/history/wp8.30-the-gui-tests-made-fast-and-steady.md); all 23
-  items built; its pull request, #899, passed five consecutive runs of its head before the review, which restart on the review's fixes (criterion 21; item 23).
+  items built; its pull request, #899, passed five consecutive runs again on the new head after the review's fixes, run 50188825576 on `6e5230d`, the slowest leg's median 662 s (criterion 21; item 23).
   Open: REV-8.30-2 (Continuum's next change). Windows and macOS move to the nightly run by a chore (RUL-8.30-7).
-- **Next:** the five steady runs of WP8.30's new head (item 23), then its merge; then the chore of RUL-8.30-7, and WP8.24.
-- **Waiting on the author:** the merge of WP8.30, after the five runs ([its review](../../code_reviews/wp8.30-3.md), four findings fixed).
+- **Next:** the merge of WP8.30; then the chore of RUL-8.30-7, and WP8.24.
+- **Waiting on the author:** the merge of WP8.30 ([its review](../../code_reviews/wp8.30-3.md), four findings fixed).

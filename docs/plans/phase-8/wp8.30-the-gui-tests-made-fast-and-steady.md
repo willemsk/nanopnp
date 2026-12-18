@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: delivered, 17 December 2026; its five steady runs restarted by the review on 18 December.** Amended in flight on 17 December 2026. Drafted at `23a9a1d` and finished
+**Status: delivered, 17 December 2026.** Amended in flight on 17 December 2026. Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -645,35 +645,34 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > RUL-8.30-6 in their clauses and files, RUL-8.30-8 spent; RUL-P8.5-3 stays open until item 23. Criterion 21's
   > Outcome points to item 23 for the steady runs.
 - [x] 22. Compaction checkpoint. **Executor:** main
-- [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
+- [x] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
-  > **Outcome, restarted by the review.** The review's fixes (`3fff443`, `91e33cd`) change code beyond prose: the
-  > `ps` read in `process_alive`, the study tests' run waits and the VER-79 (d) tests' reach. By D10 the five steady runs
-  > start again, whole and one after another with nothing landed meanwhile, on the head that carries the review's
-  > records commit and the code beyond prose it holds; the run before them, on `530e7b8`, is not counted. The
-  > medians below are the first set, from `9b8870d`, and are replaced by the new set when those five runs have
-  > passed; this item stays unticked until then.
-  >
-  > **First set: five runs in a row pass every leg, and the slowest leg's median is 639 s against 931 s before.** The
-  > PR's run 50172301117 on `9b8870d`, whose tree beyond prose is `9e13f44`'s, the package's last change beyond prose,
-  > ran whole five times, one attempt after another, nothing landed meanwhile and nothing rerun alone. Each attempt
-  > passed every leg: `tests (tier1)` 2,277 passed, `tests (tier2)` 239, `tests (gui-suites)` 113 and `tests
-  > (gui-frame)` 169, the browser suite's 282, besides `lint`, the documentation build and `CI result`. Seconds per
-  > attempt, the `### tests (<leg>)` line over the whole job (its `completedAt` less its `startedAt`):
+  > **Outcome — five runs in a row pass every leg on the reviewed head, and the slowest leg's median is 662 s against
+  > 931 s before.** The review's fixes (`3fff443`, `91e33cd`) changed code beyond prose, so by D10 the five runs
+  > started again. The PR's run 50188825576 on `6e5230d`, which carries the review's records commit and whose tree
+  > beyond prose is `91e33cd`'s, the package's last change beyond prose, ran whole five times, one attempt after
+  > another. Nothing was rerun alone, and nothing was pushed to the branch between attempt 1's start and attempt 5's
+  > end. Each attempt passed every leg: `tests (tier1)` 2,277 passed, `tests (tier2)` 239, `tests (gui-suites)` 113
+  > and `tests (gui-frame)` 169, the browser suite's 282, besides `lint`, the documentation build and `CI result`.
+  > Seconds per attempt, the `### tests (<leg>)` line over the whole job (its `completedAt` less its `startedAt`):
   >
   > | Attempt | `tier1` | `tier2` | `gui-suites` | `gui-frame` |
   > |---|---|---|---|---|
-  > | 1 | 338 / 375 | 248 / 276 | 803 / 858 | 586 / 642 |
-  > | 2 | 361 / 400 | 280 / 306 | 639 / 693 | 395 / 462 |
-  > | 3 | 259 / 288 | 304 / 328 | 526 / 607 | 397 / 451 |
-  > | 4 | 231 / 277 | 244 / 280 | 636 / 697 | 459 / 527 |
-  > | 5 | 224 / 261 | 204 / 221 | 556 / 630 | 433 / 479 |
+  > | 1 | 267 / 299 | 228 / 249 | 662 / 722 | 478 / 536 |
+  > | 2 | 230 / 283 | 329 / 352 | 467 / 515 | 457 / 524 |
+  > | 3 | 223 / 262 | 332 / 354 | 774 / 839 | 599 / 661 |
+  > | 4 | 226 / 284 | 349 / 367 | 518 / 559 | 586 / 639 |
+  > | 5 | 215 / 242 | 280 / 303 | 672 / 723 | 403 / 491 |
   >
-  > The after medians, over attempts 1 to 3: `tier1` 338 s, `tier2` 280 s, `gui-suites` 639 s and `gui-frame` 397 s;
-  > over all five, 259, 248, 636 and 433 s. The slowest leg, `gui-suites`, takes a median of 639 s, 292 s (31 %) under
+  > The after medians, over attempts 1 to 3: `tier1` 230 s, `tier2` 329 s, `gui-suites` 662 s and `gui-frame` 478 s;
+  > over all five, 226, 329, 662 and 478 s. The slowest leg, `gui-suites`, takes a median of 662 s, 269 s (29 %) under
   > item 2's 931 s for the one leg that ran every browser test, and within criterion 21's predicted 10 to 12 min.
-  > Attempt 1's `gui-suites` at 803 s is the spread's top, as runners' speed varied by up to twice at item 14.
-  > RUL-P8.5-3's hold now points to criterion 21 alone.
+  > Attempt 3's `gui-suites` at 774 s is the spread's top. RUL-P8.5-3's hold points to criterion 21 alone.
+  >
+  > **First set, superseded by the review's fixes.** Run 50172301117 on `9b8870d`, whose tree beyond prose was
+  > `9e13f44`'s, passed every leg on five whole attempts; its medians over attempts 1 to 3 were `tier1` 338 s,
+  > `tier2` 280 s, `gui-suites` 639 s and `gui-frame` 397 s (`89aead1` holds its table). The run on `530e7b8`, before
+  > the review's records commit, is not counted.
 
 ### Verification
 
