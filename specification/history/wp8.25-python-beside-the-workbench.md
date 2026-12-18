@@ -1,0 +1,30 @@
+---
+type: Ruling Record
+title: "8.2 8.25: Python beside the workbench, agreed 18 December 2026"
+description: "Records the author's rulings at WP8.25's plan: the script of Copy Python is short and names its plot; Analysis's plots alone offer Copy Python and Open in Marimo; and the console runs IPython's prompt where IPython is installed."
+---
+
+#### 8.2 8.25: Python beside the workbench, agreed 18 December 2026
+
+Rulings by the author on 18 December 2026, at `/np-plan wp 8.25`, carried by `/np-carry`. The author chose Fable 5.2
+at high effort for the plan (§8.2.56 BF9) and serial lanes (RUL-p722-1). The plan's decisions were drafted and
+grounded on the code at `64035d7` by the plan's helper, which handed back three questions, each with its options,
+their consequences and a preview; the main session put them to the author and returned the answers unchanged.
+The author took two recommendations and chose IPython's prompt against the third, and the helper that drafted the
+plan finished it.
+
+Not asked again, as already ruled: that a script of the shown view, notebooks opened in Marimo and a console docked
+in the bottom panel are Phase 8's, each running in a process of its own and changing a project only through
+`nanopnp.api` (RUL-P8.4-1); that Marimo is an optional extra vetted under CON-09 (RUL-P8.4-12); that a change from
+the console or a notebook is not recorded in the history, whose undo refuses over a file changed outside (WP8.22's
+plan); and that a box for code is plain and fixed-width (RUL-8.23-3). Decided by the plan and told to the author in
+the round's brief: a notebook opens in a new browser tab, since the page reaches its own server alone (ADR-004's
+NOTE on the desktop wrapper); the workbench follows a changed file by reading the files' stamps each second, without
+`watchfiles`; an exported project carries its notebooks; and the console needs no setting to enable it, since the
+server takes requests from its own page alone.
+
+| # | Decision | Consequence | Clause changed, and when |
+|---|---|---|---|
+| RUL-8.25-1 | *Added 18 December 2026, at WP8.25's plan.* **The script of *Copy Python* is short and names its plot.** The design says that a view offers a script that reproduces it (WB-108), and not how much the script spells out. Asked "What should the script that Copy Python puts on your clipboard contain? Today a plot in Analysis can be saved as a figure or as a data file, but nothing gives you Python for it. The design says that a view offers a script that reproduces it, and not how much the script spells out (Copy Python, D1; WB-108).", and offered a short script that asks the library by the plot's name (*the recommendation*: it calls the same code the workbench draws from, so one small generator is exact for every kind of plot) and a script that spells out every setting, the author chose "Short, by the plot's name (Recommended)" | `ProjectResults.script` returns a script of about ten lines that opens the project by its folder, reads the plot group's numbers by `ProjectResults.data` and saves its figure by `export_figure`, each by the group's id. The script follows the group as the results file holds it when the script runs: a group changed later gives the changed plot, and a group deleted stops the script with a message naming it. A notebook holds the same calls. A script that writes out each setting is not built | WB-121 and VER-115 (a), in this commit; ADR-004's *Built in Phase 8*, with WP8.25's item 4 |
+| RUL-8.25-2 | *Added 18 December 2026, at WP8.25's plan.* **Analysis's plots alone offer *Copy Python* and *Open in Marimo*.** WB-108 says that "a view" offers them, without saying which, and the audit listed the script under Analysis. Asked "Which views should offer Copy Python and Open in Marimo? Today none does. The design says that 'a view' offers them without saying which, and the audit listed the script under Analysis (D2; WB-108).", and offered Analysis's plots (*the recommendation*: a plot is the one kind of view the library can reproduce in one call today, and the audit asked for the script there), the plots and each run, and every view of every suite, the author chose "Analysis's plots (Recommended)" | Each plot group of Analysis offers both under *Export* in its form, and as commands for the plot in front. The structure, outline, mesh, charge and convergence views and a run's node offer neither; the library's calls reach them from the console or a notebook | WB-122, in this commit; ADR-004's *Built in Phase 8*, with WP8.25's item 4 |
+| RUL-8.25-3 | *Added 18 December 2026, at WP8.25's plan.* **The console runs IPython's prompt where IPython is installed, and a plain prompt otherwise.** The phase plan left the console's process and its limits to WP8.25's plan (its decision 11). Asked "What should the Python console in the bottom panel be? There is none today, and the phase plan left its process and its limits to this plan. In every option it runs in a process of its own with your open project ready as `project`, so faulty code cannot stop the workbench, and the workbench shows what your code changes within about a second (D5; WB-108).", and offered a plain text prompt (*the recommendation*: the smallest console that meets the ask, with no new dependency, notebooks covering figures), a text prompt that also shows figures, and IPython's prompt where it is installed, the author chose "IPython's prompt, where it is installed" (*against the recommendation*) | IPython joins as a new optional extra, `console`, at `ipython>=9.19.1` (BSD-3-Clause), vetted under CON-09 with the fifteen packages it brings; the install pages, the licence summary and the self-test name it. The console's process runs IPython's shell with its colours off and its history in memory, so its tracebacks, its `name?` help and its magic commands arrive as text; where IPython does not import, the same tab runs a plain prompt. The console draws no figure. The package's estimate rises by about one session and 4 to 6 agent hours | WB-123 and VER-115 (g), in this commit; §2.6's NOTE on the extras and ADR-004's *Built in Phase 8*, with WP8.25's item 5 |

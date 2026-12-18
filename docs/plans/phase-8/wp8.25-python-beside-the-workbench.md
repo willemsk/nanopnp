@@ -1,105 +1,111 @@
 # WP8.25 — Python beside the workbench
 
-**Status: draft, 18 December 2026; three decisions wait for the author.** Drafted at `64035d7` by Fable 5.2 at
-high, the author's choice. Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's
-ledger](audit-ledger.md)'s lines 5-15, 6-6 and 6-7, [WP8.22](wp8.22-undo-and-redo.md),
-[WP8.23](wp8.23-the-plugin-interface-opened.md) and [WP8.24](wp8.24-the-results-extended.md).
+**Status: planned, not started.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high, the
+author's choice. Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines
+5-15, 6-6 and 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
+[WP8.24](wp8.24-the-results-extended.md).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.25 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
 
+## In brief
+
+**What changes.** Each plot in Analysis gains Copy Python, which puts a short script on your clipboard: it opens your project and asks the library for that plot's numbers and
+figure by the plot's name, as you chose. Open in Marimo saves a notebook of the same steps in your project's
+notebooks folder and opens it in a new browser tab. A Console tab joins the bottom panel: Python typed there runs
+in a process of its own with your project ready, through IPython where it is installed, as you chose, and a plain
+prompt otherwise. And the workbench notices within about a second when a script, a notebook or the console changes
+a project's files, and shows the change.
+
+**Cost.** About 3 sessions, 12 to 20 agent hours and 3 more touches: this plan's merge, the digest of the new
+screens and the package's merge. IPython becomes a new optional install; Marimo stays optional.
+
+**What could go wrong.** Code you run can change or delete a project's files, as in a terminal; undo does not cover
+it, and refuses, with a message, to undo an edit of a file your code changed since. A plot changed after you
+copied its script gives a different figure. A release of IPython could break the console; the plain prompt remains.
+Two programs writing one file at once are not ordered. Interrupt cannot stop a long solve inside the
+solver; Restart can. Marimo's page is its own, outside the workbench's checks.
+
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
+merge; the three open choices are ruled.
+
 ## Execution brief
 
-**Scope.** The entry's four parts: *Copy Python*, *Open in Marimo*, a watcher of the project's files and a console
-in the bottom panel; the ledger's 5-15, 6-6 and 6-7; criterion 20. **Depends on** nothing unmerged. **Pointers:**
+**Scope.** The entry's four parts, the ledger's 5-15, 6-6 and 6-7, and criterion 20. **Depends on** nothing
+unmerged. **Pointers:**
 ADR-004's NOTE on the front end rebuilt (*Built in Phase 8*) and on the desktop wrapper; §5.3.5's project NOTE;
-FR-28, FR-32; QR-13, QR-16; CON-07, CON-09; WB-10, WB-108; RUL-P8.4-1, RUL-P8.4-12, RUL-8.23-3, RUL-8.24-3;
-§8.2.53 BC11; the phase's decision 11.
+§2.6; FR-28, FR-32; QR-13, QR-16; CON-07, CON-09; WB-10, WB-108; RUL-P8.4-1, RUL-P8.4-12, RUL-8.23-3, RUL-8.24-3;
+BC11; the phase's decision 11. **Amended with the plan:** VER-115, new, and Appendix A; WB-121 to WB-123; [the
+ruling record](../../../specification/history/wp8.25-python-beside-the-workbench.md) (RUL-8.25-1 to RUL-8.25-3).
 
 ### Decisions
 
-D1, D2 and D5 are the author's, drafted here as their recommended options and put to the author before the plan is
-finished (*Open questions*).
-
 | Decision | Choice | Why/source |
 |---|---|---|
-| D1. *Copy Python* | **The author's.** Drafted: `ProjectResults.script(group, point=)` returns a script that opens the project by its folder, reads the plot group's numbers by `ProjectResults.data`, new, and saves its figure by `export_figure`; the group's form offers *Copy Python* under *Export*, and `analysis:copy-python` copies the active plot's | WB-108; BC11; to be ruled |
-| D2. Which views | **The author's.** Drafted: Analysis's plot groups alone offer *Copy Python* and *Open in Marimo* | WB-108 says "a view"; the ledger's 5-15 is Analysis's; to be ruled |
+| D1. *Copy Python* | `ProjectResults.script(group, point=)` returns a script that opens the project by its folder, reads the plot group's numbers by `ProjectResults.data`, new, and saves its figure by `export_figure`. The group's form offers *Copy Python* under *Export*; `analysis:copy-python` copies the active plot's | BC11; ruled by the author (RUL-8.25-1) |
+| D2. Which views | Analysis's plot groups alone offer *Copy Python* and *Open in Marimo* | Ruled by the author (RUL-8.25-2) |
 | D3. *Open in Marimo* | `ProjectResults.notebook(group, point=)` returns a Marimo notebook of D1's calls in cells: it finds its project from its own place, names the study and the run, reads the run's fields and returns the figure, `ProjectResults.figure`, new. The write `analysis/notebook` saves it as `notebooks/<group>.py`, never over a file there, and starts one `marimo edit` server per project folder: loopback, a token of its own, no browser, no update check, ended with the workbench. The page opens its address in a new browser tab. Without Marimo, a refusal names the `notebook` extra, whose pin stays `marimo>=0.26.0`. `Project.export` carries `notebooks/*.py` | WB-108; RUL-P8.4-12; ADR-004's NOTE holds the page to its own server; decided by the plan |
 | D4. The watcher | `follow.Follow` reads the stamps of the project file, the results file, each item, sweep and input file, and each run's and sweep's folder: before each served write, with each move of the queue, and each second. A change no served call made sets the server's project to the files (`Project.reload`, a changed model's refusal forgotten, a removed one's builds too, as an undo does) and publishes its topics. What a served write or read wrote itself is taken silently, so no event repeats. The history records none of it, and its undo's refusal stands. `watchfiles` is not used | WB-108; WP8.22's D4; decided by the plan |
-| D5. The console | **The author's.** Drafted: the plugin `console`, a tab of the bottom panel in every suite: a plain fixed-width box for Python, its output above as text, *Interrupt*, *Restart*, and the lines sent recalled by the arrow keys. One process per project folder, spawned at the first line sent, its working folder the project's, `project` bound to `nanopnp.Project.open` of it; a last expression's value is printed | WB-108; RUL-8.23-3; to be ruled |
-| D6. The console's limits | One console per project; a source sent of at most 64 kB; the last 5,000 lines kept, sent on the stream `console:output` in messages of at most 64 kB; *Interrupt* raises `KeyboardInterrupt` at Python's next step; *Restart* and the server's stop end the process and its children within 5 s; the console's writes are not recorded in the history | The phase's decision 11; D4; decided by the plan |
-| D7. Verification | VER-115, new, Tier 1 with no browser: the script and the notebook, each run in a process of its own, give `export_data`'s numbers; a change from another process, and one from the console, reaches the pages' reads (criterion 20); no event repeats; the undo refuses; no process outlives the server. The browser suite draws the console and *Copy Python*; the measures' states and the digest follow | Criterion 20; decided by the plan |
+| D5. The console | The plugin `console`, a tab of the bottom panel in every suite: a plain fixed-width box for Python, its output above as text, *Interrupt*, *Restart*, and the sources sent recalled by the arrow keys. One process per project folder, spawned at the first source sent, its working folder the project's, `project` bound to `nanopnp.Project.open` of it. It runs IPython's shell where IPython imports, its colours off and its history in memory, and otherwise a plain prompt that prints a last expression's value; the tab names which. IPython is the new extra `console`, `ipython>=9.19.1`, vetted with what it brings | RUL-8.23-3; CON-09; ruled by the author (RUL-8.25-3) |
+| D6. The console's limits | One console per project; a source of at most 64 kB, refused while one runs; text alone, no figure; the last 5,000 lines kept, sent on the stream `console:output` in messages of at most 64 kB; *Interrupt* raises `KeyboardInterrupt` at Python's next step; *Restart* and the server's stop end the process and its children within 5 s; the console's writes are not recorded in the history | The phase's decision 11; D4; decided by the plan |
+| D7. Verification | VER-115, new, Tier 1 with no browser: the script and the notebook, each run in a process of its own; a change from another process, and one from the console, reaching the frame's reads (criterion 20); no event repeated; each prompt; no process outliving its end. The browser suite draws the console and the two actions; the measures and the digest follow | Criterion 20; decided by the plan |
 | D8. Lanes | Serial, by the author | Ruled by the author (RUL-p722-1) |
 
 ### Grounding
 
-Each fact was read at `64035d7`.
+Each fact was read at `64035d7`; D5's on IPython were run on 18 December 2026.
 
 **D1, D2 (the script).**
 
 - `api/project/exports.py:_sampled(owner, group, point)` returns every kind of plot group (`MapGroup`, `LineGroup`,
   `SectionGroup`, `PointGroup`, `GlobalGroup`) as a `_Map`, whose `arrays` are the NPZ's, or a `_Plot`, whose
-  `table.arrays()` are the CSV's columns; `export_data` writes them and `export_figure` draws them. `data(owner,
-  group, *, point=0)`, new beside them, returns that mapping of arrays, and `ProjectResults.data` calls it as
-  `export_data` is called.
-- `export_figure` builds a Matplotlib figure by `map_figure` or `plot_figure` and saves it by `save_figure` with
-  `fingerprint`'s line. `figure(owner, group, *, width_mm=None, point=0)`, new, returns the figure unsaved;
-  `export_figure` calls it.
+  `table.arrays()` are the CSV's columns; each carries `runs`. `export_data` writes them and `export_figure` draws
+  them by `map_figure` or `plot_figure` and saves by `save_figure` with `fingerprint`'s line.
 - `core/public.py:PUBLIC` exports `Project` and `ProjectResults`, so a script imports `from nanopnp import Project`.
-  The new methods are public: `changelog.d/wp8.25.md` names them.
 - `suites/analysis.py:_export_section` gives each plot group's form its *Export* section, whose `Action`s run the
-  page's command `analysis:save` with `{group, kind}`; `AnalysisSide.export` finds the sweep's point by
-  `point_of`. *Copy Python* and *Open in Marimo* are two more actions there, running `analysis:copy-python` and
-  `analysis:open-notebook` with `{group}`; the read `analysis/python` answers `{script, name}` with that point.
-- `web/plugins/analysis/index.ts` registers `analysis:save`, hidden; a view of a group carries `subject.group`
-  (`views()`), so a command given no group reads `workbench.views.active()`. The plugins copy by
-  `navigator.clipboard.writeText` (`web/plugins/views/chrome.ts`), and `workbench.notify` says it is done.
+  page's command `analysis:save` with `{group, kind}`; `AnalysisSide.export` finds a sweep's point by `point_of`.
+- `web/plugins/analysis/index.ts` registers `analysis:save`, hidden; a group's view carries `subject.group`
+  (`views()`), which `workbench.views.active()` gives. The plugins copy by `navigator.clipboard.writeText`
+  (`web/plugins/views/chrome.ts`).
 - The model suites draw their views from the view-models of `gui/web/` (`suites/molecular.py`'s imports); the
   library's `plot.figure(artefact)` draws a stage's artefact as another picture. Only a plot group has one library
   call that gives what its view shows.
 
 **D3 (the notebook).**
 
-- `pyproject.toml`'s `notebook` extra is `marimo>=0.26.0` with `plot`; `uv.lock` holds 0.26.0, Apache-2.0, needing
-  Python 3.11 or later. `notebooks/*/notebook.py` are Marimo apps that end in `app.run()`, run headless by
-  `tests/tier2/validation/test_notebooks.py` (`nightly`) through `validation.examples.run_tagged`.
+- `pyproject.toml`'s `notebook` extra is `marimo>=0.26.0` with `plot`; `uv.lock` holds 0.26.0, Apache-2.0.
+  `notebooks/*/notebook.py` are Marimo apps that end in `app.run()` and run headless as `python <file>`.
 - Run here on 0.26.0: `python -m marimo -q edit <folder> --headless --host 127.0.0.1 --port <p> --token-password
   <t> --skip-update-check --no-sandbox` serves every notebook of the folder; `GET /health` answers
-  `{"status":"healthy"}` within 3 s on this host; `/?file=<name>.py&access_token=<t>` redirects to the notebook's page, and
-  without the token to the login; a file not there answers 404.
-- `ProjectResults.runs_of(entry)` gives a group's run folders. A run's study is the one whose `ProjectRuns.of`
-  or whose `ProjectRuns.sweeps`' members list its folder, as `AnalysisSide.runs` reads them for the tree.
+  `{"status":"healthy"}` within 3 s on this host; `/?file=<name>.py&access_token=<t>` redirects to the notebook's
+  page, and without the token to the login; a file not there answers 404.
+- A run's study is the one whose `ProjectRuns.of` or whose `ProjectRuns.sweeps`' members list its folder, as
+  `AnalysisSide.runs` reads them.
 - `io/project.py` names `inputs/`, `runs/`, `sweeps/`, `store/` and `plugins/`; no `notebooks/`.
-  `transfer.py:_write_export` copies the project file, the results file, the planned items and inputs, and the
-  runs: `notebooks/*.py` are copied there as they are, and §5.3.5's project NOTE names the folder.
-- `gui/web/server.py:build_app`'s `lifespan` stops the queues and `_stop_children()` at the server's end: the
-  notebook servers and the consoles are ended there. `_serve_dev` picks a free port by binding port 0.
-- The page reaches its server by relative addresses alone (ADR-004's NOTE): Marimo's page is opened as another
-  tab, by its loopback address, and the NOTE is amended to say so.
+  `transfer.py:_write_export` copies the project file, the results file, the planned items and inputs, and the runs.
+- `gui/web/server.py:build_app`'s `lifespan` stops the queues and `_stop_children()` at the server's end;
+  `_serve_dev` picks a free port by binding port 0.
+- The page reaches its server by relative addresses alone (ADR-004's NOTE): Marimo's page is another program's.
 
 **D4 (the watcher).**
 
-- `frame.py:_stamps` already stats the project file and each item for `FrameSide._once`; `history.py:
-  History.tracked` lists the results file, each item, each plugin's item and each sweep file. `Follow` stamps
-  those, `inputs/*`, and the folders `runs/*/*` and `sweeps/*/` by name and time.
+- `frame.py:_stamps` stats the project file and each item for `FrameSide._once`; `history.py:History.tracked` lists
+  the results file, each item, each plugin's item and each sweep file.
 - `opened.py:pump` ticks each `PUMP_S`, 0.25 s, publishes `QUEUE_TOPICS` when `queue.moved` changed, and runs
-  `run_due` in a thread. The poll joins it: with the queue's topics in one event when the queue moved, else each
-  `FOLLOW_S`, 1 s.
-- `app.py:install`'s `_write` builds the `Context` and the `Recording`; `read` calls `_call` alone. The catch-up
-  runs before the recording; the stamps are taken again, silently, once the handler returns. A read's own write is
-  the results file's alone (`ProjectResults.read`'s `_forget`, `_reserve_shown`, `_move_comparisons`, and
-  `defaults`), so a read takes that one file's stamp before and after.
+  `run_due` in a thread.
+- `app.py:install`'s `_write` builds the `Context` and the `Recording`; `read` calls `_call` alone. A read's own
+  write is the results file's alone (`ProjectResults.read`'s `_move_comparisons` and `_reserve_shown`, `_forget`,
+  `defaults`).
 - `Project` keeps the project file in `ProjectFolder.file`; `Project.reload()` reads it again. No lock is held
-  between processes on a project's files: two writes at the same moment are not ordered.
+  between processes on a project's files.
 - `History._forget` shows what an undo forgets of a file set back: `builds.move_held(root, kind, name, None)` and
   each queue entry's `again` for a removed model, `builds.dismiss_held` for a changed one. A holder's unsaved
   values stay. `History._check` refuses an undo whose file changed outside and empties the history.
-- The topics: the project file gives `frame:project`, `frame:changes`, `frame:problems` and `frame:settings`, with
-  `Opened.reload_settings`; a model's or a study's file its suite's `TOPIC` (`molecular:model`, `continuum:model`,
-  `physics:model`, `study:study`) and `served.FILE_TOPICS`; a sweep file `study:study`; the results file
-  `analysis:results`; a run's or a sweep's folder `study:run` and `analysis:results`; an input or a plugin's item
-  `FILE_TOPICS`, an input `molecular:model` too.
+- The topics: the project file gives `frame:project`, `frame:changes`, `frame:problems` and `frame:settings`; a
+  model's or a study's file its suite's `TOPIC` (`molecular:model`, `continuum:model`, `physics:model`,
+  `study:study`) and `served.FILE_TOPICS`; a sweep file `study:study`; the results file `analysis:results`; a run's
+  or a sweep's folder `study:run` and `analysis:results`; an input or a plugin's item `FILE_TOPICS`, an input
+  `molecular:model` too.
 - `tests/gui/gui_server.py:reset` puts the project's files back on disk, then posts `frame/open-project`: the
   catch-up before that write takes them, before the test's page opens.
 - `watchfiles` 1.3.0 comes only through `uvicorn[standard]`; `watch()` on a path not there raises
@@ -107,37 +113,168 @@ Each fact was read at `64035d7`.
 
 **D5, D6 (the console).**
 
+- IPython is not in `uv.lock`. 9.19.1 is BSD-3-Clause and needs Python 3.11 or later; it brings fifteen packages
+  (`prompt_toolkit`, `jedi`, `parso`, `pexpect`, `ptyprocess`, `stack_data`, `asttokens`, `executing`, `pure_eval`,
+  `traitlets`, `matplotlib-inline`, `pygments`, `psutil`, `ipython-pygments-lexers`, `wcwidth`), each under a BSD,
+  MIT, ISC or Apache-2.0 licence.
+- Run here on Python 3.14 with no terminal: `InteractiveShell.instance(config=c, colors="nocolor")`, `c` a
+  `traitlets.config.Config` with `HistoryManager.hist_file = ":memory:"`; `run_cell(source, store_history=True)`
+  writes `Out[1]: 2`, a traceback, `%timeit`'s line and `len?`'s help to `sys.stdout` with no escape code, and
+  answers an `ExecutionResult`; `_thread.interrupt_main()` during a loop ends the cell with `KeyboardInterrupt`
+  printed, and the shell runs the next.
 - `workbench.bottom.register({id, title, suite?, view})` lists a view kind as a tab after the frame's four, in
-  every suite where it names none (`web/src/platform/bottom.ts`). The frame's `app:show-queue` and its three
-  siblings set `bottom_tab`; no command shows a plugin's tab: `app:show-bottom`, new, takes `{tab}`.
-- `app.py:register_own` registers each folder of `static/plugins` with a `plugin.json`, with its Python side from
+  every suite where it names none (`web/src/platform/bottom.ts`). `web/src/frame/commands.ts`'s `app:show-queue` and
+  its three siblings set `bottom_tab`; no command shows a plugin's tab.
+- `app.py:register_own` registers each folder of `static/plugins` with a `plugin.json`, its Python side from
   `suites/__init__.py:SIDES`; a plugin with no entry in `OWN` adds no suite. `web/build.mjs` builds each folder of
   `web/plugins/`.
-- `events.py:Events.send(plugin, channel, data)` sends from any thread through the bound loop, refuses data over
-  `STREAM_MOST_BYTES`, 1 MB, and drops stream messages for a page with 1,000 unsent; `Context.send` needs a host,
-  so the console's reader thread sends through the `Events` that `install` holds.
+- `events.py:Events.send(plugin, channel, data)` sends from any thread, refuses data over 1 MB and drops stream
+  messages for a page with 1,000 unsent; `Context.send` needs a host, which a reader thread has none of.
 - `gui/solver.py:SolverProcess` spawns by `multiprocessing.get_context("spawn")`, as ADR-004 asks, with
-  `daemon=True`. `api/sweep.py` starts processes of its own, which a daemonic process may not: the console's is
-  not daemonic, and ends when its connection closes.
-- A library that prints from C++, as NGSolve does, writes to descriptor 1: the console's process redirects
-  descriptors 1 and 2 into a pipe it forwards.
+  `daemon=True`. `api/sweep.py` starts processes of its own, which a daemonic process may not.
+- A library that prints from C++, as NGSolve does, writes to descriptor 1, past `sys.stdout`.
 - `gui/web/server.py:Guard` refuses a request without a loopback `Host` and the launch token or its `HttpOnly`,
-  `SameSite=Strict` cookie: another site's page cannot send the console a line.
-- `frame.py:UNRECORDED` lists the writes the history does not record by `(plugin, name)`: the console's and
-  `analysis/notebook` join it.
+  `SameSite=Strict` cookie: another site's page cannot send the console a source.
+- `frame.py:UNRECORDED` lists the writes the history does not record, by `(plugin, name)`.
+- `gui/web/selftest.py:exercise_payloads` exercises each extra's library once, Gmsh's where it is installed.
 
 **D7 (the tests).**
 
-- `tests/tier1/gui/test_gui_history.py` builds an `Opened` over `states.boot("charged-tube", …)` with no server;
-  `tests/tier1/gui/test_gui_plugin_side.py` reads an `Events`' messages alone; `tests/gui/gui_server.py:
-  fixture_project(…, SOLVED)` gives a solved project with its results, and `until` polls a condition.
-- `.claude/scripts/gui/frame.states.json` and `analysis.states.json` hold the measures' states; the newest
-  requirement is VER-114.
+- `tests/tier1/gui/test_gui_history.py`'s `Bench` builds an `Opened` over `states.boot("charged-tube", …)` with no
+  server; `test_gui_workbench.py`'s `_get` and `_post` call a server that `gui_server._start` started and read
+  `/api/events`; `gui_server.fixture_project(…, SOLVED)` gives a solved project, and `until` polls a condition.
+- `tests/tier1/architecture/test_written_architecture.py` fails where the specification names a test file the tree
+  lacks: VER-115's row names none until its item writes it.
+
+### Implementation details
+
+**Item 1.** In `exports.py`, `_group` becomes `group_of`; `data(owner, group, *, point=0)` returns a copy of
+`_sampled`'s arrays; `_drawn(owner, group, width_mm, point)` returns the figure and `fingerprint`'s line,
+`figure(...)` its figure, and `export_figure` saves it. `ProjectResults.data`, `.figure`, `.script` and `.notebook`
+call them as `export_data` is called. `api/project/scripts.py`, new, holds `script` and `notebook`; each refuses an
+unknown group as `group_of` does. The script, `<label>` the group's `label` or its id and `<suffix>` its
+`export.figure`:
+
+```python
+"""<label>: the plot group <id> of the project <name>, by nanopnp <version>."""
+
+from pathlib import Path
+
+from nanopnp import Project
+
+PROJECT = Path(<repr of the folder>)
+GROUP = <repr of the id>
+POINT = <point>
+
+project = Project.open(PROJECT)
+data = project.results.data(GROUP, point=POINT)
+for name, values in data.items():
+    print(name, values.shape)
+print(project.results.export_figure(GROUP, Path(f"{GROUP}.<suffix>"), point=POINT))
+```
+
+The notebook is `import marimo`, `app = marimo.App(width="medium")`, four `@app.cell` functions and the
+`app.run()` guard. The first cell imports `Path` and `Project`, sets `GROUP`, `POINT`, `STUDY` and `RUN`, and opens
+`Project.open(Path(__file__).resolve().parent.parent)`; the second reads `fields = project.results.fields(RUN) if
+RUN else None`; the third `data`; the fourth ends in `project.results.figure(GROUP, point=POINT)`. `RUN` is the
+first of the sampled group's `runs`, relative to the project, and `""` where it has none; `STUDY` its study.
+`_write_export` copies `notebooks/*.py`; `io/project.py` gains `NOTEBOOKS_FOLDER`.
+
+**Item 2.** `gui/workbench/follow.py`: `FOLLOW_S = 1.0`; `Follow` keeps, by project folder, each path's
+`(st_mtime_ns, st_size)`: the project file, the results file, `History.tracked`'s globs, `inputs/*`, and the folders
+`runs/*/*` and `sweeps/*/` by name and time. `catch_up(opened)` returns the topics of what differs, in the
+grounding's table, and first reloads the project, with `Opened.reload_settings`, where the project file changed (a
+file `Project.reload` refuses is logged, and the topics still go), and forgets as `History._forget` does; it writes
+no file. A folder first seen is taken silently. `settle(root)` takes the stamps silently. `reading(root)` is a
+context that takes the results file's stamp where it changed between entry and exit. `Follow.lock` is held by a
+write from its catch-up to its settle; the poll skips a tick while it is held or a read is in flight, and a write's
+catch-up leaves the results file to a read in flight. `Opened` gains `events`, `follow`, `consoles` and
+`notebooks`; `app.install` sets `events`. `_write` publishes the catch-up's topics before the recording and settles
+the open project after the handler; `read` wraps `_call` in `reading`. `pump` publishes the catch-up's topics with
+`QUEUE_TOPICS` when the queue moved, else polls each `FOLLOW_S`, in a thread.
+
+**Item 4.** `AnalysisSide.python(context, group)` answers `{script, name}` with `export`'s point;
+`AnalysisSide.notebook(context, root, group)` writes the file where none is there and answers `{address, file}`.
+`gui/workbench/notebooks.py:Notebooks.address(root, name)` refuses where `importlib.util.find_spec("marimo")` is
+None; else it starts the grounding's command once per folder, in a session of its own, on a port found by binding
+port 0, with a `secrets.token_urlsafe(16)` token and all three standard streams closed; waits at most 30 s for
+`/health`, read with no proxy; starts an ended server again; and answers
+`http://127.0.0.1:<port>/?file=<name>&access_token=<token>`. `_export_section` gains the actions `copy-python` and
+`open-notebook`, which run `analysis:copy-python` and `analysis:open-notebook` with `{group}`; given none, each
+takes the active view's. The first reads, copies and notifies; the second opens a blank tab at the click, writes,
+sets the tab's address and clears its `opener`, closes it on a refusal, and where the browser blocks the tab says so
+in a notice. `("analysis", "notebook")` joins `UNRECORDED`.
+
+**Item 5.** `gui/workbench/console_worker.py:main(root, connection)` changes to the folder, calls `os.setsid()` on
+POSIX, redirects descriptors 1 and 2 into a pipe that a thread decodes as UTF-8, strips of escape sequences and
+sends as `("out", text)`; a second thread reads the connection: `("run", source)` goes to a queue,
+`("interrupt",)` calls `_thread.interrupt_main()`, and a closed connection ends the process by `os._exit(0)`. The
+main thread sends `("ready", "ipython" | "python")`, then runs each source and sends `("done",)`. The namespace is
+`project` and `nanopnp`. With IPython, the grounding's shell with `user_ns`; without, `ast.parse`, the body by
+`exec`, a last `ast.Expr` by `eval` and its `repr` printed unless None, an exception by `traceback.print_exc()`.
+`console.py:Console` spawns it, not daemonic, over a duplex `Pipe`; keeps a `deque` of 5,000 lines `{n, kind,
+text}`, kinds `in`, `out` and `note`; sends each batch as `{root, lines, state}` on `console:output` through
+`opened.events`; `end()` closes the connection, signals the child's group (`os.killpg`, `SIGTERM`; on Windows
+`taskkill /PID <pid> /T /F`), joins for 5 s, then kills. `suites/console.py:ConsoleSide` has the read `lines(after)`
+and the writes `run`, `interrupt` and `restart`, each taking `root` as the frame's writes do; the three join
+`UNRECORDED` and `SIDES`. `lifespan` stops the consoles and the notebook servers. `pyproject.toml` gains `console =
+["ipython>=9.19.1"]` and `uv lock`; `selftest._exercise_console` runs `1 + 1` in the worker's shell where IPython
+imports. Tests set `IPYTHONDIR` to a temporary folder.
+
+**Item 7.** `web/plugins/console/`: `plugin.json` (`api` 0, `console.css`) and `index.ts`, which registers the view
+kind `console:prompt` (a `role="log"` list, a labelled `textarea` where Enter sends and Shift+Enter breaks the line,
+the arrows at its first and last line recalling the last 100 sources kept in `workbench.state`, *Interrupt*,
+*Restart* asked through `app:ask`, and the state with the prompt's name), the tab `console:console`, *Console*, and
+`console:show`. `web/src/frame/commands.ts` gains `app:show-bottom`, hidden, taking `{tab}`.
+
+### Work items
+
+- [ ] 1. The library (D1, D3; item 1's files), §5.3.5's project NOTE amended; done when
+  `tests/tier1/api/test_project_scripts.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
+- [ ] 2. The watcher (D4; item 2's files), ADR-004's *Built in Phase 8* amended; done when
+  `tests/tier1/gui/test_gui_follow.py` and the land's push gate pass, and the browser suite, `tests/gui/`, by a
+  `RUN`. **Executor:** main
+- [ ] 3. Compaction checkpoint. **Executor:** main
+- [ ] 4. The two actions and the notebook's server (D1 to D3; item 4's files), ADR-004's desktop-wrapper NOTE
+  amended; done when `tests/tier1/gui/test_gui_notebooks.py` and, `ci`, `tests/gui/suites/test_gui_analysis.py`
+  pass. **Executor:** main
+- [ ] 5. The console's process and the extra (D5, D6; item 5's files), §2.6's NOTE, ADR-004's *Built in Phase 8*
+  and `knowledge/07-software-stack/06-licence-summary.md` amended; done when
+  `tests/tier1/gui/test_gui_console.py`, `tests/tier1/gui/test_gui_selftest.py` and the land's push gate pass.
+  **Executor:** main
+- [ ] 6. Compaction checkpoint. **Executor:** main
+- [ ] 7. The console's tab (D5; item 7's files), `workbench-api.d.ts`'s `BottomTab` naming `app:show-bottom`; done
+  when, `ci`, `tests/gui/frame/test_gui_console.py` passes. **Executor:** main
+- [ ] 8. The measures: the states `console` and `console-output` in `frame.states.json` and `copy-python` in
+  `analysis.states.json`; a `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when
+  `docs/design/audit/wp8.25.json` holds them and the land's push gate passes. **Executor:** main
+- [ ] 9. Compaction checkpoint. **Executor:** main
+- [ ] 10. Records: the ledger's 5-15, 6-6 and 6-7, `changelog.d/wp8.25.md`, `docs/guide/python.md`,
+  `docs/guide/notebooks.md`, `docs/guide/workbench.md`, `docs/guide/plugins.md`, the install pages' `console` extra,
+  `current.md`; done when the code and review say so. **Executor:** main
+- [ ] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+
+### Verification
+
+| Test file | Tier | Identifiers | Oracle | Tolerance |
+|---|---|---|---|---|
+| `tests/tier1/api/test_project_scripts.py` | 1 | VER-115 (a), (b) | A copy of `fixture_project(…, SOLVED)`, its defaults written; each group's `data` against `export_data`'s NPZ; the script by `python -c` and the notebook by `python <file>`, each in a process of its own, the notebook again after the folder is moved | Exact; exit 0 |
+| `tests/tier1/gui/test_gui_follow.py` | 1 | VER-115 (c) to (e) | `test_gui_history.py`'s `Bench` on a copy; another process writes through `nanopnp.Project`, and rewrites or adds a path of each kind D4 lists; `Follow` called as `_write`, `read` and `pump` call it; `FrameSide`'s reads | Exact: topics, reads |
+| `tests/tier1/gui/test_gui_console.py` | 1 | VER-115 (f) to (j); criterion 20 | `Console` over an `Events` alone, once with IPython and once with its import blocked; (j) on `_start("--state", "charged-tube")` with `_post` and `/api/events`; each wait bounded by `until` | Exact; 5 s to end |
+| `tests/tier1/gui/test_gui_notebooks.py` | 1 | VER-115 (k) | `Notebooks.address` on a temporary folder; `/health` and the file's page by `http.client`; a notebook there kept by the write; `_start("--project", …)` on a copy of `SOLVED`, its server gone after the stop | Exact: bytes |
+| `tests/gui/frame/test_gui_console.py` | `gui` | VER-115 (l) | `charged-tube`, a server of its own: the tab in each suite, a source sent and its output, *Interrupt*, *Restart*, by keyboard alone | Exact |
+| `tests/gui/suites/test_gui_analysis.py` | `gui` | VER-115 (m) | `solved`: *Copy Python* fills the clipboard with the read's script; *Open in Marimo* opens a page at the notebook's address | Exact |
+
+Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`.
+
+### Out of scope
+
+- A script that spells out every setting, scripts on the other suites' views, and figures, completion and coloured
+  code in the console: the author, when asked for (RUL-8.25-1 to RUL-8.25-3).
+- A lock between processes on a project's files, a notebook docked in the workbench and a command that prints the
+  script: the project re-plan (RUL-P8.4-13).
+- A change from the console recorded in the history: not built (WP8.22's D4).
 
 ### Open questions
 
-Three, put to the author with this draft; each blocks the plan's finish:
-
-1. What the script of *Copy Python* holds (D1).
-2. Which views offer *Copy Python* and *Open in Marimo* (D2).
-3. What the console is (D5).
+None: the three choices are ruled (RUL-8.25-1 to RUL-8.25-3).
