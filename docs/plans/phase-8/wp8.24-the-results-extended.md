@@ -317,7 +317,7 @@ under the head's `name`.
 - [x] 15. Records: the ledger's 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14, `changelog.d/wp8.24.md`,
   `docs/guide/workbench.md`, `docs/guide/outputs.md`, a note on the section's band in `knowledge/06-numerics-fem/`,
   `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 16. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 16. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
 
