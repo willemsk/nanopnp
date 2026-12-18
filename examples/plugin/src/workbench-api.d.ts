@@ -334,7 +334,8 @@ export interface TreeLayout {
 /**
  * A tab of the bottom panel, listed after the frame's own four while its suite is shown, or in every suite where it
  * names none. Its panel shows a view of a registered kind, mounted while the tab is shown, as a table of Analysis's
- * is; a tab saved that the shown suite does not list opens the queue.
+ * is; a tab saved that the shown suite does not list opens the queue. The host's hidden command `app:show-bottom`,
+ * given `{tab}`, its id, opens the panel on it, as the console's `console:show` does.
  */
 export interface BottomTab {
   /** `<plugin>:<noun>`, for example `example:counts`; the frame saves the tab shown by it. */

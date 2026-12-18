@@ -1142,20 +1142,29 @@ def test_ver112_k_analysis_lists_its_tables_in_the_bottom_panel_and_another_suit
     analysis = _bottom_tabs(page)
     execute(page, "app:suite-study")
     page.wait_for_function(
-        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4', timeout=10_000
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 5', timeout=10_000
     )
     study = _bottom_tabs(page)
     saved = state(page)["workspace"]["frame"]["bottom_tab"]
     execute(page, "app:suite-analysis")
     page.wait_for_function(
-        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 7', timeout=10_000
+        f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 8', timeout=10_000
     )
     again = _bottom_tabs(page)
     assert analysis == (
-        ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
+        [
+            "Queue",
+            "Log",
+            "Problems",
+            "Changed values",
+            "Probes",
+            "Quantities",
+            "Cut values",
+            "Console",
+        ],
         "Probes",
     )
-    assert study == (["Queue", "Log", "Problems", "Changed values"], "Queue")
+    assert study == (["Queue", "Log", "Problems", "Changed values", "Console"], "Queue")
     assert saved == "analysis:probes"
     assert again[1] == "Probes"
 

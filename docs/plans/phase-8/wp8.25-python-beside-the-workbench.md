@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1, 2, 4 and 5 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; items 1, 2, 4, 5 and 7 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -265,6 +265,14 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 *Restart* asked through `app:ask`, and the state with the prompt's name), the tab `console:console`, *Console*, and
 `console:show`. `web/src/frame/commands.ts` gains `app:show-bottom`, hidden, taking `{tab}`.
 
+> **Outcome — the box empties as it sends, and the tab follows the plugins' tabs.** Enter empties the box at once and
+> a refused source goes back into it, before what was typed since, so that text typed while the write is in flight
+> never joins the source. The view reads `lines` at its mount and on `frame:project`, and reads again where a stream
+> message's first line skips a number. `console:show` focuses the box once the palette that ran it has closed and the
+> first read has named the project. *Console* stands after Analysis's three tables, so VER-112 (k)'s and VER-101's
+> lists of the bottom panel's tabs name it. The browser test is `test_gui_frame_console.py`, as VER-79 refuses two
+> test modules of one name and Tier 1 holds `test_gui_console.py`.
+
 ### Work items
 
 - [x] 1. The library (D1, D3; item 1's files), §5.3.5's project NOTE amended; done when
@@ -282,7 +290,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   **Executor:** main
 - [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The console's tab (D5; item 7's files), `workbench-api.d.ts`'s `BottomTab` naming `app:show-bottom`; done
-  when, `ci`, `tests/gui/frame/test_gui_console.py` passes. **Executor:** main
+  when, `ci`, `tests/gui/frame/test_gui_frame_console.py` passes. **Executor:** main
 - [ ] 8. The measures: the states `console` and `console-output` in `frame.states.json` and `copy-python` in
   `analysis.states.json`; a `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.25.json` holds them and the land's push gate passes. **Executor:** main
@@ -300,7 +308,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 | `tests/tier1/gui/test_gui_follow.py` | 1 | VER-115 (c) to (e) | `test_gui_history.py`'s `Bench` on a copy, (d)'s reads on a copy of `SOLVED` given a comparison file, less a run's `fields.npz`; another process writes through `nanopnp.Project`, also between `_write`'s catch-up and settle, and rewrites or adds a path of each kind D4 lists; `Follow` called as `_write`, `read` and `pump` call it; `FrameSide`'s reads | Exact: topics, reads |
 | `tests/tier1/gui/test_gui_console.py` | 1 | VER-115 (f) to (j); criterion 20 | `Console` over an `Events` alone, once with IPython and once with `prompt="python"`; (j) on `_start("--state", "charged-tube")` with `_post` and `/api/events` | Exact; 5 s to end |
 | `tests/tier1/gui/test_gui_notebooks.py` | 1 | VER-115 (k) | `Notebooks.address` on a temporary folder; `/health` and the file's page by `http.client`; a notebook there kept by the write; `_start("--project", …)` on a copy of `SOLVED`, its server gone after the stop | Exact: bytes |
-| `tests/gui/frame/test_gui_console.py` | `gui` | VER-115 (l) | `charged-tube`, a server of its own: the tab in each suite, a source sent and its output, *Interrupt*, *Restart*, by keyboard alone | Exact |
+| `tests/gui/frame/test_gui_frame_console.py` | `gui` | VER-115 (l) | `charged-tube`, a server of its own: the tab in each suite, a source sent and its output, *Interrupt*, *Restart*, by keyboard alone | Exact |
 | `tests/gui/suites/test_gui_analysis.py` | `gui` | VER-115 (m) | `solved`: *Copy Python* fills the clipboard with the read's script; *Open in Marimo* opens a page at the notebook's address | Exact |
 
 Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`.
