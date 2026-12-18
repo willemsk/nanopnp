@@ -71,6 +71,26 @@ function hideTip(now = false): void {
   else hiding = window.setTimeout(hide, HIDE_MS);
 }
 
+/**
+ * Give `button` the page's tooltip, `said`: after a rest of the pointer on it or at once on the keyboard's focus, and
+ * hidden by Escape while it shows. The button's accessible name is its own.
+ */
+export function tipped(button: HTMLElement, said: string): void {
+  button.addEventListener("pointerenter", () => showTip(button, said, SHOW_MS));
+  button.addEventListener("pointerleave", () => hideTip());
+  button.addEventListener("focus", () => {
+    if (button.matches(":focus-visible")) showTip(button, said, 0);
+  });
+  button.addEventListener("blur", () => hideTip(true));
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && tip !== null && !tip.hidden && tipOf === button) {
+      hideTip(true);
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  });
+}
+
 // A key as the tooltip writes it, and as `aria-keyshortcuts` names it.
 const KEY_NAMES: Record<string, string> = {
   "←": "ArrowLeft",
@@ -82,8 +102,13 @@ const KEY_NAMES: Record<string, string> = {
 
 /** An icon's SVG, drawn in the text's colour and hidden from assistive technology. */
 function iconOf(name: IconName): SVGElement {
+  return svgOf(ICONS[name]);
+}
+
+/** Lucide's SVG source as an element 16 px square, drawn in the text's colour and hidden from assistive technology. */
+export function svgOf(lucide: string): SVGElement {
   // Lucide's source is laid out on lines: the spaces between its tags would join the text of a cell that holds one.
-  const source = ICONS[name].replace(/>\s+</g, "><").trim();
+  const source = lucide.replace(/>\s+</g, "><").trim();
   const parsed = new DOMParser().parseFromString(source, "image/svg+xml").documentElement;
   const svg = document.importNode(parsed, true) as unknown as SVGElement;
   svg.setAttribute("width", "16");
@@ -139,12 +164,7 @@ export function strip(title: string, tools: StripTool[]): Strip {
     button.disabled = off.has(tool.id);
     button.tabIndex = index === 0 ? 0 : -1;
     button.addEventListener("click", () => tool.run(button));
-    button.addEventListener("pointerenter", () => showTip(button, said, SHOW_MS));
-    button.addEventListener("pointerleave", () => hideTip());
-    button.addEventListener("focus", () => {
-      if (button.matches(":focus-visible")) showTip(button, said, 0);
-    });
-    button.addEventListener("blur", () => hideTip(true));
+    tipped(button, said);
     element.append(button);
     return button;
   });

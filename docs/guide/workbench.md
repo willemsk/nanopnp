@@ -387,10 +387,11 @@ box as text, and the console keeps its last 5,000 lines.
   console's status names which prompt runs.
 - **Its own process:** your code runs in a separate process, one for each project, started by the
   first source you send. Code that fails, hangs, or exits cannot stop the workbench.
-- **Interrupt and Restart:** *Interrupt* raises `KeyboardInterrupt` at Python's next step, which ends
-  a loop but not a long solve inside the solver's compiled code. *Restart* asks first, then ends the
-  process and everything it started, forgetting every name you set; the next source starts a fresh
-  one. Stopping the workbench server ends the console too.
+- **Interrupt and Restart:** the two icons at the right end of the box. *Interrupt*, the square, or
+  `Escape` in the box, raises `KeyboardInterrupt` at Python's next step, which ends a loop but not a
+  long solve inside the solver's compiled code. *Restart*, the circular arrows, asks first, then ends
+  the process and everything it started, forgetting every name you set; the next source starts a
+  fresh one. Stopping the workbench server ends the console too.
 - **Limits:** one source runs at a time, and a source is at most 64 kB; save a longer one as a file and
   run it with `exec(open(path).read())`. The console shows text only, not figures; save a figure to a
   file, or use *Open in Marimo*.

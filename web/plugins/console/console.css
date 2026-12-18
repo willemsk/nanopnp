@@ -1,5 +1,5 @@
-/* The console's tab (WB-123): its lines as text above, scrolled; the box for Python, Interrupt and Restart below,
-   and which prompt runs under them. */
+/* The console's tab (WB-123, WB-124): its lines as text above, scrolled; the box for Python below, with Interrupt and
+   Restart set in it as icons, and which prompt runs under it. */
 
 .np-console {
   display: flex;
@@ -41,10 +41,14 @@
   font-size: var(--text-sm, 13px);
 }
 
+/* The box and its two buttons are one field, edged as a box is: the buttons are icons set at the box's right end, on
+   its last line (WB-124). */
 .np-console-bar {
   display: flex;
   align-items: flex-end;
-  gap: var(--gap, 6px);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
 }
 
 .np-console-box {
@@ -56,34 +60,50 @@
   font-size: var(--text-sm, 13px);
   line-height: 1.45;
   color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
+  background: transparent;
+  border: none;
+  outline: none;
 }
 
 .np-console-box:disabled {
   color: var(--muted);
 }
 
-.np-console-button {
+.np-console-buttons {
+  display: flex;
   flex: none;
-  min-height: calc(var(--row) - 2px);
-  padding: 0 10px;
-  font: inherit;
-  font-size: var(--text-sm, 13px);
-  color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--control-edge);
+  gap: 2px;
+  padding: 0 2px;
+}
+
+.np-console-button {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: none;
   border-radius: var(--radius);
 }
 
-.np-console-button:hover {
+/* Interrupt's square is filled, the stop of a player. */
+.np-console-button[data-action="interrupt"] rect {
+  fill: currentColor;
+}
+
+.np-console-button:enabled:hover {
+  color: var(--ink);
   background: var(--bg);
 }
 
+.np-console-button[data-action="interrupt"]:enabled {
+  color: var(--ink);
+}
+
 .np-console-button:disabled {
-  color: var(--muted);
-  background: var(--panel);
+  opacity: 0.45;
 }
 
 .np-console-foot {
@@ -96,9 +116,13 @@
   color: var(--muted);
 }
 
-/* Last, so that no rule above draws over the ring. */
+/* Last, so that no rule above draws over the ring. The box's ring is drawn around the field that holds its buttons. */
+.np-console-bar:has(.np-console-box:focus-visible) {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: var(--focus-offset, 2px);
+}
+
 .np-console-log:focus-visible,
-.np-console-box:focus-visible,
 .np-console-button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: var(--focus-offset, 2px);

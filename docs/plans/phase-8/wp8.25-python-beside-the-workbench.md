@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1, 2, 4, 5, 7, 8 and 10 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; items 1, 2, 4, 5, 7, 8, 10 and 11 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -273,6 +273,10 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 > lists of the bottom panel's tabs name it. The browser test is `test_gui_frame_console.py`, as VER-79 refuses two
 > test modules of one name and Tier 1 holds `test_gui_console.py`.
 
+> **Outcome — the digest's round 1 sets *Interrupt* and *Restart* in the box.** At the author's mark (WB-124), the
+> two are icons inside the box's edge, drawn by `views/chrome.ts`'s `svgOf` with its tooltip by `tipped`, both
+> exported for the purpose; `Escape` in the box interrupts a source that runs.
+
 ### Work items
 
 - [x] 1. The library (D1, D3; item 1's files), §5.3.5's project NOTE amended; done when
@@ -298,7 +302,14 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 - [x] 10. Records: the ledger's 5-15, 6-6 and 6-7, `changelog.d/wp8.25.md`, `docs/guide/python.md`,
   `docs/guide/notebooks.md`, `docs/guide/workbench.md`, `docs/guide/plugins.md`, the install pages' `console` extra,
   `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [ ] 12. The digest's changes (WB-124; [the record](../../design/reviews/2026-12-18-python.md)): the console's
+  sources coloured by Python's syntax, above the box and in it, and each source with its output one block whose output
+  folds; *Copy Python* and *Open in Marimo* drawn as the author answers the card `copy-python`'s question; done when,
+  `ci`, `tests/gui/frame/test_gui_frame_console.py` and `tests/gui/suites/test_gui_analysis.py` pass and the
+  states `console`, `console-output` and `copy-python` meet their measures. **Executor:** main
+- [ ] 13. The digest's round 2 (`/np-gui publish`), the changed cards alone; done when its marks are collected.
+  **Executor:** main
 
 ### Verification
 
@@ -315,8 +326,9 @@ Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`.
 
 ### Out of scope
 
-- A script that spells out every setting, scripts on the other suites' views, and figures, completion and coloured
-  code in the console: the author, when asked for (RUL-8.25-1 to RUL-8.25-3).
+- A script that spells out every setting, scripts on the other suites' views, and figures and completion in the
+  console: the author, when asked for (RUL-8.25-1 to RUL-8.25-3). Coloured code in the console, asked for at the
+  digest, is item 12's (WB-124).
 - A lock between processes on a project's files, a notebook docked in the workbench and a command that prints the
   script: the project re-plan (RUL-P8.4-13).
 - A change from the console recorded in the history: not built (WP8.22's D4).
