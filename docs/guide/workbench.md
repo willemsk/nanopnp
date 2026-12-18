@@ -34,7 +34,8 @@ $ nanopnp gui --selftest
 
 This runs a quick check of every compiled component—NGSolve/Netgen meshing, the built workbench,
 MDAnalysis and gemmi structure reading, scikit-image and Shapely contouring, PDB2PQR/PROPKA
-protonation, and Gmsh if installed—and reports pass or fail for each.
+protonation, Gmsh if installed, and IPython for the [Python console](#python-beside-the-workbench)
+if installed—and reports pass or fail for each.
 
 *(Note: an installation that solves cases carries GPL-2+ obligations because the NGSolve wheel
 bundles SuiteSparse UMFPACK. Run `nanopnp --env` to see the licence notice and the path to
@@ -107,7 +108,7 @@ command palette (`Ctrl+K`). Below it sit five coordinated regions:
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
   tree.
 - **Bottom panel (`Ctrl+J`):** run queue, live log, problems list, and modified values, followed by
-  any tabs that a suite or a plugin adds.
+  any tabs that a suite or a plugin adds and, last, the [Python console](#python-beside-the-workbench).
 
 Open Settings with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and Help with
 `F1` (including a searchable glossary). On viewports narrower than 960 px, regions stack vertically
@@ -165,8 +166,9 @@ Keep these limits in mind:
 - The history holds the last 1,000 edits of each project and lasts until the workbench server
   stops. All browser tabs open on the project share it.
 - Undo never overwrites a file changed outside the workbench (for example, by a text editor, a
-  script, or `nanopnp project` on the command line). If a file the edit touched has changed since,
-  the undo is refused with a message naming the file, and the history is cleared.
+  script, the [console](#python-beside-the-workbench), or `nanopnp project` on the command line). If
+  a file the edit touched has changed since, the undo is refused with a message naming the file, and
+  the history is cleared. A change made outside is never an edit the history can undo.
 - Undo restores project files only: it never cancels a build or run or deletes stored results, and a
   structure file copied into the project during an import stays there after the import is undone.
   An undo that would remove a model while it is still building is refused until the build finishes
@@ -307,6 +309,8 @@ in 3D*) to add more.
   NPZ or as VTU on the run's own mesh. The saved figure resembles the view without matching it
   exactly; a view's own *Save PNG* and *Save SVG* save what the browser drew. The same files come
   from `nanopnp project figure` and `nanopnp project data` ([Figures](outputs.md#figures)).
+- **Python:** *Export* also offers *Copy Python* and *Open in Marimo*, described in
+  [Python beside the workbench](#python-beside-the-workbench).
 - **Sweeps:** a map over a sweep keeps one colour scale while you step through the points with the
   scrubber in the view's strip. A plot against the bias joins only the points of one sweep, one line
   per value of its other axes; a study's single runs are shown as unjoined markers. Click a point,
@@ -327,3 +331,80 @@ and the notice after an undo name each step by what it did to which node, such a
 or *Shown run follows the newest*.
 
 ![A map plot group in the Analysis suite: the tree of results and the group's layers and colour settings beside a map of the potential in r and z, with its contours, the fluid's outline and a colour bar](img/workbench-analysis.png)
+
+## Python beside the workbench
+
+Every result the workbench shows comes from the `nanopnp` library, so you can carry on in Python from
+where a view leaves off. The workbench offers three ways to do so, and it follows the project's files
+while you work in any of them.
+
+### Copy Python and Open in Marimo
+
+Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
+actions; with a plot in front, the command palette runs them too (*Copy Python of the plot in front*
+and *Open the plot in front in Marimo*).
+
+- **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
+  plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the
+  figure into the folder you run it from with `project.results.export_figure`. The script names the
+  plot group by its id and does not spell out its settings, so it reads the group as `results.yaml`
+  holds it when the script runs: a plot you change after copying gives a different figure, and one
+  you delete stops the script with a message naming it. For a map
+  over a sweep, the script reads the point the scrubber shows.
+- **Open in Marimo** saves a [marimo](https://marimo.io) notebook of the same steps as
+  `notebooks/<group>.py` in your project and opens it in a new browser tab. Its cells open the project
+  from the notebook's own place, name the study and the first run the plot draws, read that run's
+  fields and the plot's numbers, and end in the plot's figure (`project.results.figure(group)`). A
+  notebook already saved under that name is opened as it is and never written over, so your own edits
+  stay. The notebook still opens if you move the project folder, and exporting the project copies the
+  `notebooks/` folder.
+
+*Open in Marimo* needs the `notebook` extra; without it, the action is greyed out and names the extra
+to install. The workbench starts one marimo server for each project, the first time you open a
+notebook, and stops it when the workbench stops. The server listens only on the loopback interface
+and asks for a token of its own, which the address in the new tab carries. If the browser blocks the
+new tab, a notice says so; the notebook is saved all the same. Marimo's page is marimo's own, outside
+the workbench.
+
+### The console
+
+The **Console** tab, the last tab of the bottom panel in every suite (or *Show the Python console* in
+the command palette), runs Python beside the workbench with your open project ready as `project` and
+the package as `nanopnp`:
+
+```python
+project.items("study")
+project.results.data("potential")
+```
+
+Type in the box and press `Enter` to run what you typed; `Shift+Enter` starts a new line, and `Up` or
+`Down` on the box's first or last line recalls the last 100 sources you sent. Output appears above the
+box as text, and the console keeps its last 5,000 lines.
+
+- **IPython or plain Python:** with the `console` extra installed, the console runs
+  [IPython](https://ipython.org)'s prompt, with its `Out[n]` results, magics such as `%timeit`, and
+  `?` help. Without it, a plain prompt runs your code and prints the value of a last expression. The
+  console's status names which prompt runs.
+- **Its own process:** your code runs in a separate process, one for each project, started by the
+  first source you send. Code that fails, hangs, or exits cannot stop the workbench.
+- **Interrupt and Restart:** *Interrupt* raises `KeyboardInterrupt` at Python's next step, which ends
+  a loop but not a long solve inside the solver's compiled code. *Restart* asks first, then ends the
+  process and everything it started, forgetting every name you set; the next source starts a fresh
+  one. Stopping the workbench server ends the console too.
+- **Limits:** one source runs at a time, and a source is at most 64 kB; save a longer one as a file and
+  run it with `exec(open(path).read())`. The console shows text only, not figures; save a figure to a
+  file, or use *Open in Marimo*.
+
+### Changes from outside
+
+The workbench reads the open project's files about once a second. When a script, a notebook, the
+console, a text editor, or `nanopnp project` changes the project file, a model, study, or sweep file,
+the results file, an input, or a run, the workbench shows the change within about a second: the tree,
+the forms, the queue's runs, and Analysis read the files again. Values a tool holds before you save
+them stay as they are, but a build waiting for a model that was changed or removed is dropped, as
+after an undo.
+
+Code you run can change or delete a project's files, as it could from a terminal, and undo does not
+cover it: an undo of an edit to a file your code has changed since is refused with a message, and the
+history is cleared. The workbench and another program writing the same file at the same moment are
+not ordered, so the later write wins.

@@ -283,6 +283,12 @@ models under Physics, studies under Study, and a plugin's items under its own su
   the *Edit* menu and the undo's notice show instead. Files under `inputs/`, stored results and runs are not
   tracked, so an undo leaves them in place, and neither are values your plugin holds in memory. A
   project's writes run one at a time, so a slow write holds back the next one.
+- The workbench also follows the project's files while it has the project open: when another
+  program, such as a script, a notebook, or the Python console, changes a file, the workbench names
+  that file's topics within about a second, as if a write had changed it. A change to one of your
+  plugin's item files names the frame's topics `frame:project`, `frame:changes`, and
+  `frame:problems`, not your plugin's own, so listen to `frame:project` as well where your views
+  read your items. A change from outside is never an undoable step.
 - The `states` read is called once per plugin with no `item`, and must then return every item's
   states keyed by item (`{"study/iv": {"<plugin>:<noun>": state}}`); called with `item`, it returns
   that item's states alone.
@@ -313,7 +319,10 @@ the row, or `Shift+F10`; run there, it receives `{item}`, the row's `<kind>/<nam
 A tab of the bottom panel shows one of your views:
 `workbench.bottom.register({id: "example:counts", title: "Counts", suite: "example", view: {kind:
 "example:counts"}})` lists the tab after the panel's own four while its `suite` is shown, or in
-every suite where it names none, and mounts the view while the tab is shown. Within the page,
+every suite where it names none, and mounts the view while the tab is shown; the workbench's Python
+console stays last. Run the hidden command `app:show-bottom` (`{tab}`, the tab's id) to open the
+panel on your tab, as the console's *Show the Python console* does; it refuses a tab the shown suite
+does not list. Within the page,
 `workbench.bus.publish(topic, value)` tells every listener of `topic`, one of your plugin's own
 topics written `<plugin>:<name>`, a value; any plugin can listen with `workbench.bus.on(topic,
 listener)`. The bus keeps no value, so a listener added later hears only what is published after it.
