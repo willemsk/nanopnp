@@ -3863,7 +3863,7 @@ def _marks_form(
         held = "A cut between two points keeps its kind. Add a cut on a map for one along r or z."
         return [
             FormSection(
-                fields=[label, _shown("axis", "Line", "Between two points", held), *ends],
+                fields=[label, _shown("axis", "Line", "Two points", held), *ends],
                 notes=[
                     _info(
                         "ends",

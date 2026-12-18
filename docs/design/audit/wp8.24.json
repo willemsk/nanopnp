@@ -1,0 +1,44 @@
+{
+  "about": "WP8.24's new screens measured against the Phase 8 plan's criterion 4 (item 14) over .claude/scripts/gui/analysis.states.json, on 18 December 2026, at 1440 x 900 (one state at 2560 x 1440) in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, on 5c7740b with this item's changes, on a solved project of its own (solved.py). Seven states were added before the tiles: streamlines, the flow's map with its streamlines; relative, the comparison drawn as a relative difference; differences, the comparison's form with how the two runs and their numbers differ; two-point-cut, a cut c1 made between two points, on the potential's map with its grips and its form; section, the shown run's plot over the sections with the current through them; measured, the current against the bias with ~/measured.csv (the servers' home, render_workbench.py) added with its error column, its error bars and the residuals' note; export, the axial line's Export section with the figure's format focused. K1 axe-core in each state in both themes, K2 shoot.cjs's checkPage in each state, both themes, both densities, and the cut mark: render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json --only k1,k2,cut --json --shots <out>/shots, first over the new states a few at a time (--state-ids), then over all 19 in 194 s. K3, K11, C3 and P3 were not run again: the item adds no key action, dock or probe, and the states that write stand after every state the measures read. The streamlines' time is field_streamlines on solved's shown run's u_m_s over the u_z map's window, as the map traces them on its first read, five calls in one process with nothing else running.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 38,
+      "failing": 0,
+      "states": 19
+    },
+    "K2": {
+      "met": true,
+      "runs": 76,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 76,
+      "failing": 0,
+      "listed": 0,
+      "before_fix": "two-point-cut listed the cut's Line box, 'Between two points' in 86 px of 126 needed (78 of 117 compact), shown as 'Between two'; not a failure, the value being words."
+    }
+  },
+  "streamlines": {
+    "run": "solved's shown run, the charged tube at +50 mV (4,188 triangles, as WP8.12 counted)",
+    "vector": "u_m_s",
+    "window_nm": [0.0, 12.5, -13.0, 13.0],
+    "lines": 30,
+    "vertices": 1191,
+    "seconds": [0.682, 0.705, 0.95, 1.002, 0.984],
+    "median_s": 0.95,
+    "note": "Traced once per run, vector and window and kept (gui/workbench/suites/analysis.py:_streamlines), so a map read again on a write of the results reads it from memory."
+  },
+  "faults_fixed": [
+    "cut: a cut between two points showed its held Line as 'Between two points' in a box too narrow for it; the box reads 'Two points' (gui/workbench/suites/analysis.py), listed in no run after.",
+    "Look: the tree drew no icon for a set of runs, a measured file or a section plot group, its row's label standing left of its siblings'; web/src/frame/icons.tsx gives them Lucide's gallery-vertical-end, file-spreadsheet and disc, put to the author in the digest.",
+    "exact.py analysis read Cut values' unit from its sixth column, which item 3 made the section's average, and sampled a cut between two points as one along r; it reads the unit from the last column, compares each average by post.sections.section_values and samples a cut between two points by segment_cutline (checked against the workbench's read of four cuts, two along z at a fixed r, one along r at a fixed z and one between two points: 60 values compared, the largest difference 0)."
+  ],
+  "looks": [
+    "The section plot's current is the run's within 8.7e-9 of the largest species current, so Plotly's axis spans 1.711507550 to 1.711507555 nA and its ticks carry ten figures: the agreement reads as scatter. For the digest: keep it, or draw the axis about the run's current at a span the departure cannot fill.",
+    "Streamlines and arrows are traced over the pore's close-up (r up to 12.5 nm), and the map frames r to about 22 nm, so the lines stop at r = 12.5 nm on the map. For the digest: keep the close-up, or trace over the whole frame.",
+    "The relative difference of +50 mV and -50 mV is -200 % nearly everywhere, which is right: the map is one colour. Shown as it is."
+  ],
+  "page_errors": 0
+}
