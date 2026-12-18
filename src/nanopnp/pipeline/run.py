@@ -6,9 +6,10 @@ import json
 import logging
 import shutil
 import tempfile
+import threading
 import time
-from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
@@ -78,13 +79,18 @@ from nanopnp.io.runs import (
     write_record,
 )
 from nanopnp.io.store import Store, StoreError
-from nanopnp.physics.registry import case_model, terms_in_force
+from nanopnp.mesh.ingest import deployed_mesh
+from nanopnp.numerics.measures import AXISYMMETRIC
+from nanopnp.physics.registry import case_model, declaration, terms_in_force
 from nanopnp.pipeline.case import loads_case, resolve
 from nanopnp.pipeline.checks import check_document
 from nanopnp.pipeline.extension import INSTALLED_STAGES, FunctionStage
 from nanopnp.pipeline.extension import walked as with_installed
-from nanopnp.post.export import SolutionFields, export_solution, solution_fields
+from nanopnp.post.export import SolutionFields, export_solution, restored, solution_fields
 from nanopnp.post.fields import FIELDS_FILENAME, write_solution_fields
+from nanopnp.post.qoi import cis_referenced_bias
+from nanopnp.post.sections import SECTION_CURRENTS, SectionCurrents, section_currents
+from nanopnp.post.stage import membrane_band
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from matplotlib.axes import Axes
@@ -125,6 +131,10 @@ WALK_RECORDED: tuple[Registry[Any], ...] = (INSTALLED_STAGES,)
 logger = logging.getLogger(__name__)
 
 _RUN_KEY_SCHEMA = "nanopnp/run-key/v0.5"
+
+_SECTIONS: dict[tuple[str, tuple[float, ...]], SectionCurrents] = {}
+_SECTIONS_LOCK = threading.Lock()
+_KEPT_SECTIONS = 8
 
 FORECAST_SCHEMA = "nanopnp/forecast/v0.6"
 
@@ -381,6 +391,69 @@ class RunResult:
             resolved=self.resolved, upstream=offered("solve", self.artefacts, own=False)
         )
         return solution_fields(inputs, solution)
+
+    def section_currents(self, z_nm: Sequence[float] | None = None) -> SectionCurrents:
+        """Return the current through sections between the membrane's faces, by the indicator form.
+
+        The state is restored as :attr:`fields` restores it; the last answers are kept by the
+        solve's hash and the sections.
+
+        Parameters
+        ----------
+        z_nm
+            The sections' heights, each strictly between the faces; None takes nine evenly
+            inside them.
+
+        Raises
+        ------
+        UnknownNameError
+            The run did not reach stage 10, ``solve``, or holds no resolved case.
+        InvalidValueError
+            A section at or beyond a face, or a model that solves no transport.
+        """
+        import numpy as np
+
+        solution = self.artefacts.get("solve")
+        if solution is None:
+            held = ", ".join(self.artefacts) or "none"
+            raise UnknownNameError(
+                "The section currents are read from stage 10, 'solve'. This run did not reach "
+                f"that stage. It holds {held}."
+            )
+        resolved = self.resolved
+        if resolved is None:
+            raise UnknownNameError(
+                "The section currents are read with the resolved case. This run has none."
+            )
+        if not declaration(resolved.model).transport:
+            raise InvalidValueError(
+                f"The model {resolved.model} solves no transport, so no current passes a section.",
+                rule=("NUM-24",),
+            )
+        inputs = StageInputs(
+            resolved=resolved, upstream=offered("solve", self.artefacts, own=False)
+        )
+        data = deployed_mesh(resolved, inputs.upstream.get("mesh")).data
+        if z_nm is None:
+            lower, upper = membrane_band(data, fraction=1.0)
+            heights = tuple(float(z) for z in np.linspace(lower, upper, SECTION_CURRENTS + 2)[1:-1])
+        else:
+            heights = tuple(float(z) for z in z_nm)
+        key = (solution.hash, heights)
+        with _SECTIONS_LOCK:
+            kept = _SECTIONS.get(key)
+        if kept is not None:
+            return kept
+        state, _ = restored(inputs, solution)
+        order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
+        found = section_currents(state, AXISYMMETRIC.at_order(order), data, heights, order=order)
+        bias_V = cis_referenced_bias(resolved.bias_V, resolved.ground)
+        found = replace(found, equilibrium=bias_V == 0.0 and resolved.reservoir_ratio is None)
+        with _SECTIONS_LOCK:
+            _SECTIONS[key] = found
+            while len(_SECTIONS) > _KEPT_SECTIONS:
+                del _SECTIONS[next(iter(_SECTIONS))]
+        return found
 
     @property
     def field_norms(self) -> dict[str, Canonicalisable]:

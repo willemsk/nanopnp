@@ -2,18 +2,37 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.post.fields import field_at, field_values
+from nanopnp.post.indicator import axial_indicator
+from nanopnp.post.qoi import indicator_currents
+from nanopnp.post.stage import membrane_band
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
 
+    from nanopnp.mesh.adapter import MeshData
+    from nanopnp.numerics.measures import Measures
+    from nanopnp.physics.interface import ModelSolution
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["SectionValues", "section_values"]
+__all__ = [
+    "SECTION_CURRENTS",
+    "SectionCurrents",
+    "SectionValues",
+    "section_currents",
+    "section_values",
+]
+
+SECTION_CURRENTS = 9
+"""How many sections, evenly inside the membrane's span, a run's section currents read."""
+
+_BAND_SHARE = 0.1
+"""A section's band is at most this share of the span wide on each side of it."""
 
 _NM = 1e-9
 
@@ -102,3 +121,103 @@ def _stretches(starts: np.ndarray, ends: np.ndarray, height: float) -> np.ndarra
     span = float(found[-1] - found[0])
     merged = found[np.concatenate([[True], np.diff(found) > 1e-12 * max(span, 1.0)])]
     return np.column_stack([merged[:-1], merged[1:]])
+
+
+@dataclass(frozen=True)
+class SectionCurrents:
+    """The current through sections between the membrane's faces, by the indicator form.
+
+    Parameters
+    ----------
+    z_nm
+        Each section's height.
+    span_nm
+        The membrane's two faces, ``(lower, upper)``.
+    currents_A
+        Each species' current through each section, by its name.
+    total_A
+        The total through each section.
+    equilibrium
+        Whether the run is at zero bias between equal reservoirs, where every current is round-off.
+    """
+
+    z_nm: np.ndarray
+    span_nm: tuple[float, float]
+    currents_A: dict[str, np.ndarray]
+    total_A: np.ndarray
+    equilibrium: bool = False
+
+    def departure(self, recorded: Mapping[str, object]) -> float | None:
+        """Return the largest difference from a run's recorded currents, over its largest species'.
+
+        Each section's species currents and its total are compared with ``currents_A`` and
+        ``current_A`` of the record's quantities; None at equilibrium, or where the record holds
+        no species current.
+        """
+        import numpy as np
+
+        species = recorded.get("currents_A")
+        total = recorded.get("current_A")
+        if (
+            self.equilibrium
+            or not isinstance(species, Mapping)
+            or not isinstance(total, int | float)
+        ):
+            return None
+        largest = max((abs(float(value)) for value in species.values()), default=0.0)
+        if largest == 0.0:
+            return None
+        gaps = [np.abs(self.total_A - total)]
+        gaps += [
+            np.abs(self.currents_A[name] - float(value))
+            for name, value in species.items()
+            if name in self.currents_A
+        ]
+        return float(np.max(np.concatenate(gaps))) / largest
+
+
+def section_currents(
+    solution: ModelSolution,
+    measures: Measures,
+    data: MeshData,
+    z_nm: Sequence[float] | np.ndarray,
+    *,
+    order: int,
+) -> SectionCurrents:
+    """Return the current through each section z = z₀ between the membrane's faces.
+
+    Each section's current is the indicator form's with the indicator's band at the section,
+    each side the lesser of a tenth of the membrane's span and the distance to the nearer face:
+    only there does a section separate the two electrodes.
+
+    Raises
+    ------
+    InvalidValueError
+        A section at or beyond a face of the membrane.
+    SelectionError
+        The mesh carries no membrane.
+    """
+    import numpy as np
+
+    lower, upper = membrane_band(data, fraction=1.0)
+    heights = np.atleast_1d(np.asarray(z_nm, dtype=np.float64))
+    outside = [float(z) for z in heights if not lower < z < upper]
+    if outside:
+        raise InvalidValueError(
+            f"A current through a section is read between the membrane's faces, {lower:.4g} nm < "
+            f"z < {upper:.4g} nm. The section at z = {outside[0]:.4g} nm is not: there it does not "
+            "separate the two electrodes.",
+            rule=("NUM-24", "NUM-26"),
+        )
+    mesh = solution.space.mesh
+    found: dict[str, list[float]] = {}
+    for height in heights:
+        half = min(_BAND_SHARE * (upper - lower), height - lower, upper - height)
+        indicator = axial_indicator(
+            mesh, lower_nm=float(height - half), upper_nm=float(height + half), order=order
+        )
+        for name, value in indicator_currents(solution, measures, indicator).items():
+            found.setdefault(name, []).append(value)
+    currents = {name: np.asarray(values) for name, values in found.items()}
+    total = np.sum(list(currents.values()), axis=0) if currents else np.zeros(len(heights))
+    return SectionCurrents(heights, (lower, upper), currents, np.asarray(total, dtype=np.float64))

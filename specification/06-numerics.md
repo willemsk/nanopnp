@@ -548,6 +548,17 @@ difference the term makes SHALL be reported per species as the stabilisation's c
 current, which is NUM-11's "SUPG biases the current quantity of interest" turned into a number from a
 single run rather than from a difference of two.
 
+NOTE (NUM-24, a section's band; RUL-8.24-2): the current through a section `z = z₀` is this form with the
+indicator's band at the section, each side of `z₀` the lesser of a tenth of the membrane's span and the distance to
+the nearer face (`post.sections.section_currents`; `RunResult`, `RunData` and `Project.results.section_currents`).
+Any two bands' `ψ` differ by a function that vanishes on both electrodes, a test function of the converged residual,
+so each section's current is the run's to what Newton left: within §5.3.1's nonlinear tolerance, measured at
+8.7 × 10⁻⁸ of the largest species current on the test pore (VER-114 (d)). That holds only where the band separates
+the electrodes, strictly between the membrane's faces; a section at or beyond a face is refused, naming the span,
+since both geometries name a reservoir's whole outer boundary `cis` or `trans` and a band there puts `∇ψ` on that
+boundary (9.8% off, unchecked). No current is offered through a reservoir's section, and none by a cross-section sum
+of the sampled density (NUM-23).
+
 **NUM-25.** The variational reaction flux SHALL also be implemented: the assembled residual
 evaluated against a test function equal to 1 on a Dirichlet electrode (Hughes, Engel, Mazzei &
 Larson, *J. Comput. Phys.* **163**, 467, 2000).

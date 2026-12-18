@@ -10,6 +10,7 @@ import pytest
 from nanopnp import Case, Session
 from nanopnp.api.results import RunData
 from nanopnp.core.constants import FARADAY
+from nanopnp.core.errors import InvalidValueError
 from nanopnp.io.store import Store
 from nanopnp.io.variables import Variable
 from nanopnp.post.definitions import for_fields
@@ -126,3 +127,38 @@ def test_ver92_the_sampled_current_density_sums_to_each_species_current(
             description = definitions.description(name)
             assert description is not None
             assert "wall" in description
+
+
+def test_ver114_d_the_current_through_each_section_between_the_faces_is_the_runs_current(
+    walked: tuple[RunData, SolutionFields | None],
+) -> None:
+    # Two bands' psi differ by a test function of the converged residual, so each section's
+    # current is the recorded one to what Newton left; the cross-section sum of the sampled
+    # density (VER-92 (g)) is 1.6e-4 off and would fail.
+    data, _ = walked
+    found = data.section_currents()
+    recorded = data.record.quantities
+    species = recorded["currents_A"]
+    largest = max(abs(value) for value in species.values())
+    lower, upper = found.span_nm
+    assert len(found.z_nm) == 9
+    assert np.all((found.z_nm > lower) & (found.z_nm < upper))
+    assert set(found.currents_A) == set(species)
+    for name, value in species.items():
+        assert np.max(np.abs(found.currents_A[name] - value)) < 1e-6 * largest
+    assert np.max(np.abs(found.total_A - recorded["current_A"])) < 1e-6 * largest
+    departure = found.departure(recorded)
+    assert departure is not None and departure < 1e-6
+
+
+def test_ver114_d_a_section_at_a_face_or_beyond_it_is_refused_naming_the_span(
+    walked: tuple[RunData, SolutionFields | None],
+) -> None:
+    # Unchecked, a band beyond a face reads 9.8% off: the indicator no longer separates the
+    # electrodes.
+    data, _ = walked
+    lower, upper = data.section_currents().span_nm
+    for z_nm in (upper, upper + 0.5):
+        with pytest.raises(InvalidValueError, match="between the membrane's faces") as refused:
+            data.section_currents([z_nm])
+        assert f"{lower:.4g}" in refused.value.message
