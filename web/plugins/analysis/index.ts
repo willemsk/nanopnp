@@ -10,6 +10,10 @@
 //
 // The command `analysis:show-run`, which a queue line's *Result* and Study's *Show result* run, shows Analysis with a
 // run's folder as the shown run (WB-61).
+//
+// A plot group as Python (WB-121, WB-122): `analysis:copy-python` puts the group's script on the clipboard and
+// `analysis:open-notebook` opens its notebook in Marimo, in a tab of its own. Each takes the group its form's action
+// names, or else the plot in front's.
 
 import type { Plugin, ViewRef, WorkbenchApi } from "../../src/workbench-api";
 
@@ -193,6 +197,78 @@ async function saveGroup(workbench: WorkbenchApi, group: string, kind: string): 
   saveFile(file.values, typeof found.head.name === "string" ? found.head.name : group);
 }
 
+/** The words said where the browser refuses the page the clipboard, as the views' copy says them. */
+const NOT_COPIED = "The browser did not let the page copy. Select the text and copy it.";
+
+/** A plot group's script as the read `python` answers it, and the name its row has. */
+interface Python {
+  script: string;
+  name: string;
+}
+
+/** The group a command names, else the group of the view in front where it is a plot of Analysis. */
+function groupOf(workbench: WorkbenchApi, args: Record<string, unknown> | undefined): string {
+  if (typeof args?.group === "string" && args.group !== "") return args.group;
+  const view = workbench.views.active();
+  const group = view?.subject.source?.startsWith(`${NAME}/`) ? view.subject.group : undefined;
+  if (group === undefined || group === "") throw new Error("Bring a plot of Analysis to the front first.");
+  return group;
+}
+
+/**
+ * Copy a plot group's script: the clipboard is asked for at the click, with the read's text to come, so that a browser
+ * that allows a copy only during the click allows this one; where it refuses that, the text is copied once read.
+ */
+async function copyPython(workbench: WorkbenchApi, group: string): Promise<void> {
+  const read = workbench.server.read<Python>("python", { group });
+  let asked: Promise<void>;
+  try {
+    const text = read.then((found) => new Blob([found.script], { type: "text/plain" }));
+    asked = navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+  } catch (error) {
+    asked = Promise.reject(error instanceof Error ? error : new Error(String(error)));
+  }
+  // A refused read is said as itself, not as a copy refused.
+  asked.catch(() => undefined);
+  const found = await read;
+  try {
+    await asked;
+  } catch {
+    // A page served without a secure context has no clipboard: the throw is caught as a refusal.
+    try {
+      await navigator.clipboard.writeText(found.script);
+    } catch {
+      throw new Error(NOT_COPIED);
+    }
+  }
+  workbench.notify(`Copied the plot's Python: ${found.name}.`);
+}
+
+/**
+ * Open a plot group's notebook in Marimo: a blank tab opened at the click, as a browser allows a tab only then, the
+ * notebook written and its server started, then the tab sent to its address with no way back to this page. A refusal
+ * closes the tab; a tab the browser blocked is said in a notice, the notebook written all the same.
+ */
+async function openNotebook(workbench: WorkbenchApi, group: string): Promise<void> {
+  const tab = window.open("about:blank", "_blank");
+  let found: { address: string; file: string };
+  try {
+    const project = await workbench.server.read<{ root: string | null }>("frame/project");
+    if (!project.root) throw new Error("No project is open. Open or create one first.");
+    found = await workbench.server.write<{ address: string; file: string }>("notebook", { root: project.root, group });
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+  if (tab === null || tab.closed) {
+    workbench.notify(`The browser blocked the notebook's tab. ${found.file} is saved; allow this page's pop-ups.`);
+    return;
+  }
+  // Marimo's page is another program's: it is given no handle on this one.
+  tab.opener = null;
+  tab.location.href = found.address;
+}
+
 const plugin: Plugin = {
   name: NAME,
   api: 0,
@@ -206,6 +282,16 @@ const plugin: Plugin = {
         if (group === "") throw new Error("analysis:save takes a plot group");
         return saveGroup(workbench, group, args?.kind === "data" ? "data" : "figure");
       },
+    });
+    workbench.commands.register({
+      id: `${NAME}:copy-python`,
+      label: "Copy Python of the plot in front",
+      run: (args) => copyPython(workbench, groupOf(workbench, args)),
+    });
+    workbench.commands.register({
+      id: `${NAME}:open-notebook`,
+      label: "Open the plot in front in Marimo",
+      run: (args) => openNotebook(workbench, groupOf(workbench, args)),
     });
     workbench.commands.register({
       id: `${NAME}:show-run`,

@@ -18,6 +18,7 @@ from nanopnp.gui.web.states import Workbench, cap_store
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
+from nanopnp.gui.workbench.notebooks import Notebooks
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Opened", "pump"]
 
@@ -56,6 +57,8 @@ class Opened:
         """The server's events, which the server sets once it is installed; None without one."""
         self.follow = Follow()
         """The stamps of the open project's files, which find a change another process made."""
+        self.notebooks = Notebooks()
+        """The notebook servers *Open in Marimo* started, one per project, which the server ends."""
 
     @property
     def project(self) -> Project | None:

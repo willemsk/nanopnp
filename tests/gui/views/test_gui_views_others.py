@@ -19,7 +19,7 @@ from nanopnp.api.results import RunData
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.scenes import BOUNDARY, display_of, revolved
 from nanopnp.plot.data import axial_cutline
-from tests.gui.gui_server import quiet
+from tests.gui.gui_server import quiet, until
 from tests.gui.gui_views import (
     click_residue,
     drawn_points,
@@ -813,8 +813,10 @@ def _copied(page: Page, view: str, tool: str) -> str:
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     page.evaluate("() => navigator.clipboard.writeText('')")
     page.locator(f"{_panel(view)} .np-views-strip button[data-tool='{tool}']").click()
-    page.wait_for_function("async () => (await navigator.clipboard.readText()) !== ''")
-    text: str = page.evaluate("() => navigator.clipboard.readText()")
+    # A function waited for that returns a promise is met at once: the clipboard is polled.
+    clipboard = "() => navigator.clipboard.readText()"
+    until(lambda: page.evaluate(clipboard) != "", "the text on the clipboard")
+    text: str = page.evaluate(clipboard)
     return text
 
 

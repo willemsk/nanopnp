@@ -191,6 +191,7 @@ def build_app(token: str, bench: Workbench) -> Guard:
         for queue in opened.every_queue():
             queue.stop()
         _stop_children()
+        opened.notebooks.stop()
 
     app = FastAPI(title="nanopnp workbench", lifespan=lifespan)
 
