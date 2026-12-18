@@ -1,0 +1,156 @@
+{
+ "title": "Python beside the workbench",
+ "lede": "Each plot in Analysis gains Copy Python, which puts a short script for it on your clipboard, and Open in Marimo, which saves a notebook of the same steps and opens it in a new browser tab. A Console tab joins the bottom panel, where Python runs in a process of its own with your project ready as project, through IPython where it is installed. Each card shows the built screen. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, Python beside the workbench",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "*-dark",
+   "frame-queue-light",
+   "frame-run-light"
+  ],
+  "why": "Dark is not this round's question: each dark screen passed its contrast checks when the screens were measured. The Queue and the run's form were drawn beside the new screens as a check that nothing else moved, and are unchanged but for the Console tab, shown on the console's cards.",
+  "members": [
+   "frame-console-dark",
+   "frame-console-output-dark",
+   "frame-copy-python-dark",
+   "frame-queue-dark",
+   "frame-queue-light",
+   "frame-run-dark",
+   "frame-run-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "console",
+   "kind": "detail",
+   "shot": "frame-console-light",
+   "region": [
+    52,
+    620,
+    1388,
+    280
+   ],
+   "title": "The Console tab before its first use",
+   "question": "Is it clear where to type Python, what Interrupt and Restart do, and that Python starts only when you send the first source?",
+   "hint": "The tab stands last in the bottom panel, in every suite. The box's coloured edge is the keyboard focus.",
+   "record": "D5, D6; WB-123; RUL-8.25-3; the audit's 6-6.",
+   "file": "shots/frame-console-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    608,
+    1400,
+    292
+   ],
+   "after": "cards/console-after.png",
+   "where": "cards/console-where.png",
+   "members": [
+    "frame-console-light"
+   ]
+  },
+  {
+   "id": "console-output",
+   "kind": "detail",
+   "shot": "frame-console-output-light",
+   "region": [
+    52,
+    620,
+    1388,
+    280
+   ],
+   "title": "Sources sent and their output",
+   "question": "Do the sources you sent, marked by >>> and ... in colour, stand apart well enough from what they printed?",
+   "hint": "The first source printed a line naming the open project; the second divided by zero. The line under the box names the prompt that runs, here IPython.",
+   "record": "D5; WB-123; RUL-8.25-3; criterion 20.",
+   "file": "shots/frame-console-output-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    40,
+    608,
+    1400,
+    292
+   ],
+   "after": "cards/console-output-after.png",
+   "where": "cards/console-output-where.png",
+   "members": [
+    "frame-console-output-light"
+   ]
+  },
+  {
+   "id": "console-error",
+   "kind": "detail",
+   "shot": "frame-console-output-light",
+   "region": [
+    52,
+    730,
+    700,
+    100
+   ],
+   "pad": 6,
+   "title": "An error in the console",
+   "question": "Is an error's report, as IPython prints it, easy enough to read here?",
+   "hint": "The text is IPython's own, without its colours: it spreads the heading across the rule's width and names the line as Cell In[2], line 1. Say if you would rather see it rewritten.",
+   "record": "D5; WB-123; RUL-8.25-3; the looks from the measures.",
+   "file": "shots/frame-console-output-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    46,
+    724,
+    712,
+    112
+   ],
+   "after": "cards/console-error-after.png",
+   "where": "cards/console-error-where.png",
+   "members": [
+    "frame-console-output-light"
+   ]
+  },
+  {
+   "id": "copy-python",
+   "kind": "detail",
+   "shot": "frame-copy-python-light",
+   "region": [
+    244,
+    440,
+    234,
+    390
+   ],
+   "title": "Copy Python and Open in Marimo",
+   "question": "Are Copy Python and Open in Marimo clear and well placed under Export, after the two saves?",
+   "hint": "Copy Python puts on the clipboard about ten lines that open this project and draw this plot by its name. Open in Marimo saves a notebook in the project's notebooks folder and opens it in a new tab; that page is Marimo's own, so it is not shown here. Copy Python has the keyboard focus.",
+   "record": "D1, D2, D3; WB-121, WB-122; RUL-8.25-1, RUL-8.25-2; the audit's 5-15.",
+   "file": "shots/frame-copy-python-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    232,
+    428,
+    258,
+    414
+   ],
+   "after": "cards/copy-python-after.png",
+   "where": "cards/copy-python-where.png",
+   "members": [
+    "frame-copy-python-light"
+   ]
+  }
+ ],
+ "total": 10
+}
