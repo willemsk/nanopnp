@@ -15,8 +15,8 @@ RUL-8.25-3). The [plan](../docs/plans/phase-8/wp8.25-python-beside-the-workbench
 - **Added**: in `nanopnp gui`, the *Console* tab, last in the bottom panel in every suite, and *Show the Python
   console*: Python run in a process of its own per project, started by the first source sent, with the open project
   as `project` and the package as `nanopnp`; IPython's prompt where it is installed and a plain prompt otherwise,
-  its status naming which; *Interrupt*, *Restart* (asked first), and the last 100 sources recalled by the arrow
-  keys. A source is at most 64 kB and one runs at a time; the console keeps its last 5,000 lines, as text alone;
+  its status naming which; *Interrupt* (or `Escape`) and *Restart* (asked first), set in the box as icons; and the
+  last 100 sources recalled by the arrow keys. A source is at most 64 kB and one runs at a time; the console keeps its last 5,000 lines, as text alone;
   *Restart* and the server's stop end the process and what it started within 5 s.
 - **Added**: the workbench follows the open project's files: a change that another program, the console or a
   notebook makes to the project file, a model, study or sweep file, the results file, an input or a run is shown

@@ -1,4 +1,4 @@
-"""VER-115 (l): the console's tab in each suite; a source sent, interrupted and restarted."""
+"""VER-115 (l): the console's tab in every suite; a source run, interrupted two ways, restarted."""
 
 from __future__ import annotations
 
@@ -89,6 +89,15 @@ def test_ver115_l_by_keys_alone_a_source_runs_a_loop_is_interrupted_and_a_restar
     page.keyboard.press("Enter")
     _out(page, "KeyboardInterrupt")
     # The source's end follows its last line, and holds *Interrupt* again.
+    expect(page.locator(STATE)).to_have_text("IPython, ready", timeout=WAIT_MS)
+    expect(interrupt).to_be_disabled()
+    expect(box).to_be_focused()
+
+    # Escape in the box interrupts as *Interrupt* does, and names the key in its tooltip's keys.
+    expect(interrupt).to_have_attribute("aria-keyshortcuts", "Escape")
+    _send(page, "while True: pass")
+    expect(interrupt).to_be_enabled()
+    page.keyboard.press("Escape")
     expect(page.locator(STATE)).to_have_text("IPython, ready", timeout=WAIT_MS)
     expect(interrupt).to_be_disabled()
     expect(box).to_be_focused()

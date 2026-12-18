@@ -1,8 +1,11 @@
 // The workbench's own plugin `console`: the Python console of the bottom panel, in every suite (WB-123). Its Python
 // side, the reads and writes of `suites/console.py`, serves the console's process, one per project folder; here its
-// tab draws the lines the process wrote, a box for Python, *Interrupt*, *Restart* and which prompt runs.
+// tab draws the lines the process wrote, a box for Python with *Interrupt* and *Restart* set in it as icons, and which
+// prompt runs.
 
+import { RefreshCw, Square } from "lucide-static";
 import type { Plugin, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
+import { svgOf, tipped } from "../views/chrome";
 
 const NAME = "console";
 const KIND = `${NAME}:prompt`;
@@ -53,22 +56,26 @@ function stateWords(state: State | null): { said: string; hint: string } {
   return { said: `${prompt}, ${state.running ? "running" : "ready"}`, hint };
 }
 
-function button(label: string, action: string): HTMLButtonElement {
+/** An icon alone as a button set in the box: named by `label`, its tooltip `label` and its keys, where it has any. */
+function button(label: string, action: string, icon: string, keys?: string): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
   element.className = "np-console-button";
-  element.textContent = label;
+  element.setAttribute("aria-label", label);
+  if (keys !== undefined) element.setAttribute("aria-keyshortcuts", keys);
   element.dataset.action = action;
+  element.append(svgOf(icon));
+  tipped(element, keys === undefined ? label : `${label} (${keys})`);
   return element;
 }
 
-/** The console's tab: its lines, its box, its two buttons and its state. */
+/** The console's tab: its lines, its box with its two buttons set in it, and its state. */
 class ConsoleView {
   private readonly root = document.createElement("div");
   private readonly log = document.createElement("div");
   private readonly box = document.createElement("textarea");
-  private readonly interrupt = button("Interrupt", "interrupt");
-  private readonly restart = button("Restart", "restart");
+  private readonly interrupt = button("Interrupt", "interrupt", Square, "Escape");
+  private readonly restart = button("Restart", "restart", RefreshCw);
   private readonly status = document.createElement("span");
   private readonly hint = document.createElement("span");
   private readonly refusal = document.createElement("p");
@@ -106,9 +113,13 @@ class ConsoleView {
     this.status.className = "np-console-state";
     this.status.setAttribute("role", "status");
     this.hint.className = "np-console-hint";
+    // The box and its two buttons are one field, edged as a box is, as a chat's prompt holds its stop button.
     const bar = document.createElement("div");
     bar.className = "np-console-bar";
-    bar.append(this.box, this.interrupt, this.restart);
+    const buttons = document.createElement("div");
+    buttons.className = "np-console-buttons";
+    buttons.append(this.interrupt, this.restart);
+    bar.append(this.box, buttons);
     const foot = document.createElement("div");
     foot.className = "np-console-foot";
     foot.append(this.status, this.hint);
@@ -236,6 +247,11 @@ class ConsoleView {
     if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
       event.preventDefault();
       void this.send();
+    } else if (event.key === "Escape" && (this.state?.running ?? false)) {
+      // Escape interrupts a source that runs, as *Interrupt* does; otherwise it is the frame's.
+      event.preventDefault();
+      event.stopPropagation();
+      void this.interrupted();
     } else if (event.key === "ArrowUp" && caret && !value.slice(0, selectionStart).includes("\n")) {
       if (this.recall(-1)) event.preventDefault();
     } else if (event.key === "ArrowDown" && caret && !value.slice(selectionEnd).includes("\n")) {
@@ -344,8 +360,8 @@ const plugin: Plugin = {
     workbench.views.register({
       kind: KIND,
       keys:
-        "Enter runs the source, Shift+Enter starts a new line, and Up or Down on the first or last line recalls the " +
-        "sources sent",
+        "Enter runs the source, Shift+Enter starts a new line, Up or Down on the first or last line recalls the " +
+        "sources sent, and Escape interrupts the source that runs",
       title: () => "Console",
       mount(element): ViewHandle {
         const view = new ConsoleView(element, workbench);
