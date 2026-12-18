@@ -2,6 +2,7 @@
 // dock's moves. Each is in the palette, and a chord the user may rebind in the settings.
 
 import { useSyncExternalStore } from "react";
+import { bottombox } from "../platform/bottom";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { state } from "../platform/state";
@@ -551,6 +552,20 @@ const APP: Command[] = [
       run: () => frame({ bottom_folded: false, bottom_tab: tab }),
     }),
   ),
+  {
+    id: "app:show-bottom",
+    label: "Show a tab of the bottom panel",
+    hidden: true,
+    run: (args) => {
+      // A plugin's tab is shown by its id, as `console:show` shows the console's: one the shown suite lists.
+      const tab = typeof args?.tab === "string" ? args.tab : "";
+      const own = ["queue", "log", "problems", "changes"].includes(tab);
+      if (!own && !bottombox.of(store.get().suite).some((listed) => listed.id === tab)) {
+        throw new Error(`app:show-bottom takes a tab the bottom panel lists in this suite, not "${tab}"`);
+      }
+      frame({ bottom_folded: false, bottom_tab: tab });
+    },
+  },
   {
     id: "app:changed-only",
     label: "Show only the changed values in the tree and the form",

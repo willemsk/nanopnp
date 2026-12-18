@@ -591,16 +591,25 @@ def test_ver112_k_the_tables_are_bottom_tabs_in_analysis_alone_and_another_suite
     page = shown.page
     execute(page, "app:show-queue")
     _tab(page, "Cut values")
-    analysis = _settled(page, 7, "Cut values")
+    analysis = _settled(page, 8, "Cut values")
     execute(page, "app:suite-study")
-    study = _settled(page, 4, "Queue")
+    study = _settled(page, 5, "Queue")
     execute(page, "app:suite-analysis")
-    again = _settled(page, 7, "Cut values")
+    again = _settled(page, 8, "Cut values")
     assert analysis == (
-        ["Queue", "Log", "Problems", "Changed values", "Probes", "Quantities", "Cut values"],
+        [
+            "Queue",
+            "Log",
+            "Problems",
+            "Changed values",
+            "Probes",
+            "Quantities",
+            "Cut values",
+            "Console",
+        ],
         "Cut values",
     )
-    assert study == (["Queue", "Log", "Problems", "Changed values"], "Queue")
+    assert study == (["Queue", "Log", "Problems", "Changed values", "Console"], "Queue")
     assert again[1] == "Cut values"
 
 

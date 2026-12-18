@@ -1,0 +1,105 @@
+/* The console's tab (WB-123): its lines as text above, scrolled; the box for Python, Interrupt and Restart below,
+   and which prompt runs under them. */
+
+.np-console {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap, 6px);
+  height: 100%;
+  min-height: 0;
+  color: var(--ink);
+}
+
+.np-console-log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  font-family: var(--font-num);
+  font-size: var(--text-sm, 13px);
+  line-height: 1.45;
+  outline: none;
+}
+
+.np-console-line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.np-console-line[data-kind="in"] {
+  color: var(--accent);
+}
+
+.np-console-line[data-kind="note"] {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.np-console-refusal {
+  margin: 0;
+  color: var(--err);
+  font-size: var(--text-sm, 13px);
+}
+
+.np-console-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap, 6px);
+}
+
+.np-console-box {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  padding: 4px 8px;
+  font-family: var(--font-num);
+  font-size: var(--text-sm, 13px);
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+}
+
+.np-console-box:disabled {
+  color: var(--muted);
+}
+
+.np-console-button {
+  flex: none;
+  min-height: calc(var(--row) - 2px);
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--text-sm, 13px);
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
+}
+
+.np-console-button:hover {
+  background: var(--bg);
+}
+
+.np-console-button:disabled {
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.np-console-foot {
+  display: flex;
+  gap: var(--gap, 6px);
+  font-size: var(--text-xs, 12px);
+}
+
+.np-console-hint {
+  color: var(--muted);
+}
+
+/* Last, so that no rule above draws over the ring. */
+.np-console-log:focus-visible,
+.np-console-box:focus-visible,
+.np-console-button:focus-visible {
+  outline: var(--focus-width, 2px) solid var(--focus);
+  outline-offset: var(--focus-offset, 2px);
+}

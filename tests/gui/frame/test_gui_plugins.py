@@ -422,7 +422,7 @@ def noted(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Noted:
         tabs = {"example": _tabs(page)}
         _execute(page, "app:suite-study")
         page.wait_for_function(
-            f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 4',
+            f'() => document.querySelectorAll("{BOTTOM_TABS}").length === 5',
             timeout=READY_WAIT_MS,
         )
         tabs["study"] = _tabs(page)
@@ -491,7 +491,14 @@ def test_ver101_j_the_branchs_plus_makes_a_note_whose_file_is_in_the_plugins_fol
 def test_ver101_k_the_examples_tab_is_listed_in_its_suite_and_shows_the_counts_its_job_sends(
     noted: Noted,
 ) -> None:
-    assert noted.tabs["example"] == ["Queue", "Log", "Problems", "Changed values", "Counts"]
+    assert noted.tabs["example"] == [
+        "Queue",
+        "Log",
+        "Problems",
+        "Changed values",
+        "Console",
+        "Counts",
+    ]
     assert "Counts" not in noted.tabs["study"]
     assert int(noted.counted["count"]) >= 2
     assert noted.counted["of"] == str(COUNT_TO)
