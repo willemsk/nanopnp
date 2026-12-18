@@ -14,7 +14,7 @@ difference and a table of the quantities' differences (D6, D7), measured data wi
 and a figure drawn by Matplotlib or a data file from any plot group, in the form and as `nanopnp project figure` and
 `data` (D10, D11; RUL-8.24-3). Each new key of `results.yaml` has its default (D12); VER-114 (a) to (k) is new
 (criterion 18). [The measures](../../design/audit/wp8.24.json) meet K1, K2 and the cut mark; round 3's ten cards are
-kept ([the record](../../design/reviews/2026-12-18-analysis.md)). Open: REV-8.24-1 (the build's review), REV-8.24-2
+kept ([the record](../../design/reviews/2026-12-18-analysis.md)). The review ([the report](../../code_reviews/wp8.24-2.md)) fixed four findings: a section group's export failing on one run with no current, a relative map's range read differently on screen and in the figure, the gallery's outline import, and quoted CSV headers. Open: REV-8.24-1 (its diagnosis refuted, cause not found), REV-8.24-2
 and REV-8.24-3 (the author's, from the digest's notes).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.24 entry. `SPECIFICATION.md` governs;
