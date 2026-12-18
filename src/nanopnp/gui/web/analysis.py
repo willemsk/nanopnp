@@ -26,15 +26,14 @@ from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
     MAP_PERCENTILE,
     axial_cutline,
-    cis_referenced_bias_V,
     colour_scale,
     cut_samples,
-    fields_lumen_nm,
     map_scale,
     qoi_rows,
     radial_cutline,
     segment_cutline,
     sweep_curves,
+    sweep_lines,
 )
 from nanopnp.post.definitions import symbol
 from nanopnp.post.fields import (
@@ -45,7 +44,6 @@ from nanopnp.post.fields import (
     field_grid,
     field_unit,
     field_values,
-    fluid_box_nm,
     joint_range,
     quantity_name,
 )
@@ -77,7 +75,6 @@ __all__ = [
     "mirrored_map",
     "pair_maps",
     "point_chart",
-    "pore_window",
     "probe_quantities",
     "quantities_of",
     "recorded_name",
@@ -354,28 +351,6 @@ def quantities_of(fields: SolutionFields) -> tuple[str, ...]:
 def scene_field(quantity: str) -> str:
     """Return the attribute a 3D scene draws for a quantity: a component's vector whole."""
     return FIELD_ALIASES.get(quantity, (quantity, None))[0]
-
-
-def pore_window(*fields: SolutionFields) -> Window:
-    """Return the close-up of the pore that holds each run's: ``(0, r, -z, z)`` in nm."""
-    windows = [fields_lumen_nm(one) for one in fields]
-    r_nm = max(r for r, _ in windows)
-    z_nm = max(z for _, z in windows)
-    return (0.0, r_nm, -z_nm, z_nm)
-
-
-def difference_grid(
-    first: SolutionFields, second: SolutionFields, cells: int
-) -> tuple[Window, int]:
-    """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
-
-    A map on one side of the axis is framed from r = 0 in a plot wider than the close-up, so the
-    box runs on in r to where both fluids end, at the close-up's spacing.
-    """
-    window = pore_window(first, second)
-    reach = (window[0], max(window[1], fluid_box_nm(first, second)[1]), window[2], window[3])
-    widened = (reach[1] - reach[0]) / (window[1] - window[0])
-    return reach, math.ceil(cells * widened)
 
 
 Positive = Literal["blue", "red"]
@@ -810,26 +785,23 @@ def global_chart(
         elif curves.axis != axis:
             left.append(sweep.label)
             continue
-        x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
         y = curves.quantities[quantity]
         keyed = dict(zip((int(row["index"]) for row in sweep.rows), sweep.keys, strict=False))
-        for group in dict.fromkeys(curves.group):
-            kept = [
-                k
-                for k in range(len(curves.x))
-                if curves.group[k] == group
-                and bool(curves.ok[k])
-                and math.isfinite(float(x[k]))
-                and math.isfinite(float(y[k]))
+        for line in sweep_lines(curves, ok_only=True):
+            pairs = [
+                (int(k), float(at))
+                for k, at in zip(line.points, line.x, strict=True)
+                if math.isfinite(float(y[k]))
             ]
-            if not kept:
+            if not pairs:
                 continue
+            kept = [k for k, _ in pairs]
             ident = f"sweep-{number}-{len(series)}"
             series.append(
                 Series(
                     ident,
-                    f"{sweep.label}, {group}" if group else sweep.label,
-                    tuple(float(x[k]) * _axis_words(curves.axis)[1] for k in kept),
+                    f"{sweep.label}, {line.group}" if line.group else sweep.label,
+                    tuple(at * _axis_words(curves.axis)[1] for _, at in pairs),
                     tuple(float(y[k]) * factor for k in kept),
                     SERIES[colour % len(SERIES)],
                     marks=True,
@@ -925,24 +897,17 @@ def point_chart(
     series: list[Series] = []
     axis = _BIAS if curves is None else curves.axis
     if curves is not None:
-        x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
         across = _axis_words(curves.axis)[1]
+        lines = sweep_lines(curves, ok_only=False)
         for probe, values in probes:
             by_index = dict(zip((int(row["index"]) for row in rows), values, strict=True))
-            for group in dict.fromkeys(curves.group):
-                kept = [
-                    k
-                    for k in range(len(curves.x))
-                    if curves.group[k] == group and math.isfinite(float(x[k]))
-                ]
-                if not kept:
-                    continue
-                read = [by_index.get(curves.index[k], math.nan) for k in kept]
+            for line in lines:
+                read = [by_index.get(curves.index[k], math.nan) for k in line.points]
                 series.append(
                     Series(
                         f"probe-{len(series)}",
-                        f"{probe}, {group}" if group else probe,
-                        tuple(float(x[k]) * across for k in kept),
+                        f"{probe}, {line.group}" if line.group else probe,
+                        tuple(float(x) * across for x in line.x),
                         tuple(float(v) if math.isfinite(v) else None for v in read),
                         SERIES[len(series) % len(SERIES)],
                         marks=True,

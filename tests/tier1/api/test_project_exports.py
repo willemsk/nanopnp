@@ -1,0 +1,276 @@
+"""A plot group's saved numbers are what the library samples, and its figure is sized and signed."""
+
+from __future__ import annotations
+
+import csv
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from nanopnp.api.project import Project
+from nanopnp.api.results import RunData
+from nanopnp.core.hashing import canonical
+from nanopnp.io.results import (
+    Column,
+    ComparisonNode,
+    Cut,
+    GlobalGroup,
+    LineGroup,
+    MapGroup,
+    MapLayers,
+    PointGroup,
+    Probe,
+    ResultsFile,
+    RunNode,
+    SectionGroup,
+    SetNode,
+    SweepNode,
+)
+from nanopnp.plot.data import cut_samples, section_heights_nm
+from nanopnp.post.sections import section_values
+from nanopnp.sweep.collect import DATASET_FILENAME, read_members
+from nanopnp.sweep.run import MEMBERS_DIRNAME, MemberResult
+from tests.tier1.api.test_project_results import _Solved, solved
+
+__all__ = ["solved"]
+
+QUANTITIES = ["potential", "c_Na+_mol_m3"]
+
+
+@pytest.fixture(scope="module")
+def grouped(solved: _Solved) -> Project:
+    # The solved project with a sweep over its two runs, whose members carry their quantities as
+    # a sweep writes them, a measured file, and a group of each kind.
+    project = Project.open(solved.root)
+    runs = [solved.relative(solved.first), solved.relative(solved.second)]
+    sweep = project.root / "sweeps" / "bias"
+    rows = []
+    for index, run in enumerate(runs):
+        member = MemberResult(
+            index=index,
+            point_id=f"p{index}",
+            assignments={"boundary_conditions.bias_V": [0.0, -0.02][index]},
+            wave=0,
+            status="ok",
+            quantities=RunData.open(project.root / run).record.quantities,
+            directory=str(project.root / run),
+        )
+        member.write(sweep / MEMBERS_DIRNAME)
+        rows.append(member.row())
+    (sweep / DATASET_FILENAME).write_bytes(canonical({"schema": "test", "rows": rows}) + b"\n")
+    project.results.write(
+        ResultsFile(
+            data=[
+                RunNode(id="one", run=runs[0]),
+                SetNode(id="both", runs=runs),
+                SweepNode(id="bias", sweep="sweeps/bias"),
+                ComparisonNode(id="pair", runs=(runs[0], runs[1])),
+            ],
+            probes=[Probe(id="p1", r_nm=0.0, z_nm=0.0), Probe(id="p2", r_nm=1.0, z_nm=-1.0)],
+            cuts=[Cut(id="c1", axis="r", at_nm=0.5)],
+            plot_groups=[
+                LineGroup(id="line", data="both", cut="c1", quantities=QUANTITIES),
+                SectionGroup(id="section", data="one", quantities=QUANTITIES, current=True),
+                PointGroup(id="point", data="bias", quantity="potential", probes=["p1", "p2"]),
+                MapGroup(id="map", data="one", quantity="potential"),
+                MapGroup(
+                    id="flow",
+                    data="one",
+                    quantity="u_z",
+                    layers=MapLayers(arrows="u_m_s", streamlines="u_m_s"),
+                ),
+                *(
+                    MapGroup(id=f"pair-{view}", data="pair", quantity="potential", view=view)
+                    for view in ("mirrored", "side_by_side", "difference", "relative")
+                ),
+            ],
+        )
+    )
+    measured = solved.root.parent / "iv.csv"
+    measured.write_text("V,I\n-0.01,1e-10\n", encoding="utf-8")
+    project.results.add_dataset(
+        measured,
+        x=Column(column="V", key="bias_V", unit="V"),
+        y=Column(column="I", key="current_A", unit="A"),
+        id="iv",
+    )
+    held = project.results.read()
+    project.results.write(
+        held.model_copy(
+            update={
+                "plot_groups": [
+                    *held.plot_groups,
+                    GlobalGroup(id="global", data=["bias", "one", "iv"], quantities=["current_A"]),
+                ]
+            }
+        )
+    )
+    return project
+
+
+def _csv(path: Path) -> tuple[str, dict[str, list[str]]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        first = handle.readline()
+        rows = list(csv.reader(handle))
+    header, body = rows[0], rows[1:]
+    return first, {name: [row[k] for row in body] for k, name in enumerate(header)}
+
+
+def _npz(path: Path) -> tuple[dict[str, object], dict[str, np.ndarray]]:
+    with np.load(path) as held:
+        arrays = {name: held[name] for name in held.files}
+    return json.loads(str(arrays.pop("header"))), arrays
+
+
+def _floats(values: list[str] | np.ndarray) -> np.ndarray:
+    return np.asarray([float(value) for value in values], dtype=np.float64)
+
+
+def _both(project: Project, group: str, tmp_path: Path) -> list[dict[str, np.ndarray]]:
+    # The CSV's columns and the NPZ's arrays, each as arrays: the two formats hold one table.
+    _, columns = _csv(project.results.export_data(group, tmp_path / f"{group}.csv"))
+    _, arrays = _npz(project.results.export_data(group, tmp_path / f"{group}.npz"))
+    assert list(columns) == list(arrays)
+    return [
+        {name: np.asarray(values) for name, values in columns.items()},
+        {name: np.asarray(values) for name, values in arrays.items()},
+    ]
+
+
+def _column(table: dict[str, np.ndarray], name: str, where: np.ndarray) -> np.ndarray:
+    return _floats(table[name][where])
+
+
+def test_ver114_i_a_line_groups_csv_and_npz_hold_the_cut_the_library_samples(
+    grouped: Project, tmp_path: Path, solved: _Solved
+) -> None:
+    # A saved cut read off the screen's display units, or one run's series under the other's
+    # name, differs from the library's samples in SI.
+    runs = [solved.first, solved.second]
+    fields = [grouped.results.fields(run) for run in runs]
+    cut = Cut(id="c1", axis="r", at_nm=0.5)
+    for table in _both(grouped, "line", tmp_path):
+        for quantity in QUANTITIES:
+            along, values = cut_samples(fields, quantity, cut)
+            for run, held in zip(runs, values, strict=True):
+                rows = (table["run"] == solved.relative(run)) & (table["quantity"] == quantity)
+                np.testing.assert_array_equal(_column(table, "along_nm", rows), along)
+                np.testing.assert_array_equal(_column(table, "value", rows), held)
+
+
+def test_ver114_i_a_section_groups_csv_and_npz_hold_the_libraries_section_averages(
+    grouped: Project, tmp_path: Path, solved: _Solved
+) -> None:
+    fields = grouped.results.fields(solved.first)
+    for table in _both(grouped, "section", tmp_path):
+        for quantity in QUANTITIES:
+            found = section_values(fields, quantity, section_heights_nm(fields, quantity))
+            rows = table["quantity"] == quantity
+            np.testing.assert_array_equal(_column(table, "z_nm", rows), found.z_nm)
+            np.testing.assert_array_equal(_column(table, "value", rows), found.average)
+
+
+def test_ver114_i_a_point_groups_csv_and_npz_hold_each_probe_read_at_each_point(
+    grouped: Project, tmp_path: Path, solved: _Solved
+) -> None:
+    # Each probe's value at each point, at the bias the point recorded: a probe's values paired
+    # with another point's run, or the assigned bias, miss.
+    r, z = np.array([0.0, 1.0]), np.array([0.0, -1.0])
+    for table in _both(grouped, "point", tmp_path):
+        for run in (solved.first, solved.second):
+            read = grouped.results.fields(run).locate(r, z).read("potential")
+            bias = RunData.open(run).record.quantities["bias_V"]
+            for k, probe in enumerate(("p1", "p2")):
+                rows = (table["run"] == solved.relative(run)) & (table["probe"] == probe)
+                np.testing.assert_array_equal(_column(table, "value", rows), [read[k]])
+                np.testing.assert_array_equal(_column(table, "bias_V", rows), [bias])
+
+
+def test_ver114_i_a_global_groups_csv_and_npz_hold_the_records_and_the_measured_points(
+    grouped: Project, tmp_path: Path, solved: _Solved
+) -> None:
+    members = {m.directory: m for m in read_members(grouped.root / "sweeps" / "bias")}
+    for table in _both(grouped, "global", tmp_path):
+        for run in (solved.first, solved.second):
+            recorded = RunData.open(run).record.quantities
+            rows = (table["source"] == "bias") & (table["run"] == solved.relative(run))
+            assert str(run) in members
+            np.testing.assert_array_equal(_column(table, "value", rows), [recorded["current_A"]])
+            np.testing.assert_array_equal(_column(table, "bias_V", rows), [recorded["bias_V"]])
+        rows = table["source"] == "iv"
+        np.testing.assert_array_equal(_column(table, "bias_V", rows), [-0.01])
+        np.testing.assert_array_equal(_column(table, "value", rows), [1e-10])
+
+
+def test_ver114_i_a_maps_vtu_reads_back_its_runs_nodes_cells_and_values(
+    grouped: Project, tmp_path: Path, solved: _Solved
+) -> None:
+    import meshio
+
+    from nanopnp.post.fields import field_values
+
+    points, cells, values = field_values(grouped.results.fields(solved.first), "potential")
+    path = grouped.results.export_data("map", tmp_path / "map.vtu")
+    found = meshio.read(path)
+    np.testing.assert_array_equal(found.points[:, :2], points / 1e-9)
+    np.testing.assert_array_equal(found.points[:, 2], 0.0)
+    [block] = found.cells
+    np.testing.assert_array_equal(block.data, cells)
+    np.testing.assert_array_equal(found.point_data["values"], values)
+    header, arrays = _npz(grouped.results.export_data("map", tmp_path / "map.npz"))
+    np.testing.assert_array_equal(arrays["values"], values)
+    assert header["units"] == "SI"
+
+
+def _png_width(path: Path) -> int:
+    head = path.read_bytes()[:24]
+    assert head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR"
+    return int(struct.unpack(">I", head[16:20])[0])
+
+
+@pytest.mark.parametrize(("width_mm", "dpi"), [(85, 300), (85, 600), (175, 300), (175, 600)])
+def test_ver114_j_a_pngs_pixels_are_its_width_in_inches_at_its_dpi(
+    grouped: Project, tmp_path: Path, width_mm: int, dpi: int
+) -> None:
+    # A figure saved with a tight box, or sized in another unit, misses a journal's column.
+    path = grouped.results.export_figure("line", tmp_path / "line.png", width_mm=width_mm, dpi=dpi)
+    assert _png_width(path) == round(width_mm / 25.4 * dpi)
+
+
+@pytest.mark.parametrize("suffix", [".png", ".svg", ".pdf"])
+def test_ver114_j_each_format_names_every_drawn_runs_manifest_hash(
+    grouped: Project, tmp_path: Path, solved: _Solved, suffix: str
+) -> None:
+    # A figure that cannot be traced to its runs is no result (FR-25).
+    path = grouped.results.export_figure("line", tmp_path / f"line{suffix}")
+    held = path.read_bytes()
+    for run in (solved.first, solved.second):
+        assert RunData.open(run).record.manifest.encode() in held
+
+
+GROUPS = (
+    "line",
+    "section",
+    "point",
+    "global",
+    "map",
+    "flow",
+    "pair-mirrored",
+    "pair-side_by_side",
+    "pair-difference",
+    "pair-relative",
+)
+
+
+@pytest.mark.parametrize("group", GROUPS)
+def test_each_kind_of_group_draws_a_figure_and_saves_its_numbers(
+    grouped: Project, tmp_path: Path, group: str
+) -> None:
+    # A smoke test of every kind and view: each draws, and its numbers are saved.
+    figure = grouped.results.export_figure(group, tmp_path / f"{group}.png")
+    assert figure.stat().st_size > 1000
+    data = grouped.results.export_data(group, tmp_path / f"{group}.npz")
+    assert data.is_file()

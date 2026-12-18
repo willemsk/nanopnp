@@ -23,7 +23,10 @@ from nanopnp.pipeline.run import (
 )
 from nanopnp.validation.errors import error_classes
 from tests.gui.gui_server import require_front_end
+from tests.tier1.api.test_project_results import _Solved, solved
 from tests.tier1.structure.test_structure_axis import _tilted_ring_pdb
+
+__all__ = ["solved"]  # a fixture, shared with this module
 
 IDEALISED_CASE = """\
 schema: nanopnp/case/v0.8
@@ -360,6 +363,32 @@ def test_ver32_project_and_store_commands_import_export_and_prune(
     assert (copy / "studies" / "idealised.yaml").is_file()
     assert main(["store", "prune", "--store", str(project / "store"), "--json"]) == EXIT_OK
     assert json.loads(capsys.readouterr().out)["count"] == 0
+
+
+def test_project_figure_and_data_save_a_groups_figure_and_numbers(
+    solved: _Solved, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A smoke test of the two commands over a line group of a solved run.
+    from nanopnp.api.project import Project
+    from nanopnp.io.results import Cut, LineGroup, ResultsFile, RunNode
+
+    project = Project.open(solved.root)
+    project.results.write(
+        ResultsFile(
+            data=[RunNode(id="one", run=solved.relative(solved.first))],
+            cuts=[Cut(id="c1", axis="r", at_nm=0.0)],
+            plot_groups=[LineGroup(id="line", data="one", cut="c1")],
+        )
+    )
+    figure = tmp_path / "line.svg"
+    arguments = ["project", "figure", str(solved.root), "line", "--out", str(figure)]
+    assert main([*arguments, "--width-mm", "175", "--json"]) == EXIT_OK
+    assert json.loads(capsys.readouterr().out)["figure"] == str(figure)
+    assert b"<svg" in figure.read_bytes()
+    data = tmp_path / "line.csv"
+    assert main(["project", "data", str(solved.root), "line", "--out", str(data)]) == EXIT_OK
+    assert "line.csv" in capsys.readouterr().out
+    assert data.read_text(encoding="utf-8").startswith("# nanopnp ")
 
 
 def test_stage_export_writes_the_stored_region_and_the_solid_fraction_the_solve_read(

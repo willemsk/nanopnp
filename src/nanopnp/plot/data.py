@@ -35,7 +35,14 @@ from nanopnp.mesh.adapter import read as read_mesh
 from nanopnp.mesh.ingest import FLUID_MATERIALS, MESH_PAYLOAD, deployed_mesh
 from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
-from nanopnp.post.fields import FIELD_ALIASES, field_at, field_values, subdivided
+from nanopnp.post.fields import (
+    FIELD_ALIASES,
+    Window,
+    field_at,
+    field_values,
+    fluid_box_nm,
+    subdivided,
+)
 from nanopnp.post.streamlines import Streamlines, trace
 from nanopnp.solve.state import NEWTON_HISTORY_KEY
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
@@ -67,6 +74,7 @@ __all__ = [
     "QOI_UNITS",
     "SCALE_KINDS",
     "SCALE_TICKS",
+    "SECTION_SAMPLES",
     "SICN_FLOOR",
     "SYMLOG_SHARE",
     "Arrows",
@@ -90,6 +98,7 @@ __all__ = [
     "ScaleKind",
     "StoredGrid",
     "SweepCurves",
+    "SweepLine",
     "atoms_r_z_m",
     "axial_cutline",
     "axial_cuts",
@@ -108,6 +117,7 @@ __all__ = [
     "correction_curves",
     "cut_samples",
     "density_section",
+    "difference_grid",
     "element_sizes_m",
     "field_arrows",
     "field_menu",
@@ -120,6 +130,7 @@ __all__ = [
     "map_scale",
     "mesh_elements",
     "newton_history",
+    "pore_window",
     "protonation_charges",
     "qoi_rows",
     "radial_cutline",
@@ -131,10 +142,12 @@ __all__ = [
     "residue_key",
     "revolved",
     "sampled",
+    "section_heights_nm",
     "segment_cutline",
     "structure_atoms",
     "subdivided",
     "sweep_curves",
+    "sweep_lines",
     "table_letters",
 ]
 
@@ -144,6 +157,9 @@ SICN_FLOOR = 0.3
 MAX_ATOMS_DRAWN = 40000
 
 _NM = 1e-9
+
+_BIAS = "boundary_conditions.bias_V"
+"""The case path of the bias, the axis a sweep's points are placed on as the current reports it."""
 
 
 def axis_label(name: str, quantity: str) -> str:
@@ -1908,6 +1924,43 @@ def cut_samples(
     return along, tuple(radial_cutline(fields, quantity, z_nm=at, r_nm=along)[1] for fields in runs)
 
 
+SECTION_SAMPLES = 200
+"""How many sections a section plot reads, evenly over a field's axial extent."""
+
+
+def section_heights_nm(
+    fields: SolutionFields, quantity: str, count: int = SECTION_SAMPLES
+) -> np.ndarray:
+    """Return ``count`` heights at the middles of even steps over a field's axial extent, in nm."""
+    import numpy as np
+
+    z_nm = field_values(fields, quantity)[0][:, 1] / _NM
+    low, high = float(z_nm.min()), float(z_nm.max())
+    return low + (np.arange(count) + 0.5) * (high - low) / count
+
+
+def pore_window(*fields: SolutionFields) -> Window:
+    """Return the close-up of the pore that holds each run's: ``(0, r, -z, z)`` in nm."""
+    windows = [fields_lumen_nm(one) for one in fields]
+    r_nm = max(r for r, _ in windows)
+    z_nm = max(z for _, z in windows)
+    return (0.0, r_nm, -z_nm, z_nm)
+
+
+def difference_grid(
+    first: SolutionFields, second: SolutionFields, cells: int
+) -> tuple[Window, int]:
+    """Return the box a difference of two runs samples and its cells: ``cells`` over the close-up.
+
+    A map on one side of the axis is framed from r = 0 in a plot wider than the close-up, so the
+    box runs on in r to where both fluids end, at the close-up's spacing.
+    """
+    window = pore_window(first, second)
+    reach = (window[0], max(window[1], fluid_box_nm(first, second)[1]), window[2], window[3])
+    widened = (reach[1] - reach[0]) / (window[1] - window[0])
+    return reach, math.ceil(cells * widened)
+
+
 # --- sweep -----------------------------------------------------------------------------------
 
 
@@ -2004,6 +2057,47 @@ def cis_referenced_bias_V(curves: SweepCurves) -> np.ndarray:
     flipped = bool(np.median(recorded[both] / curves.x[both]) < 0.0)
     assigned = -curves.x if flipped else curves.x
     return np.where(np.isfinite(recorded), recorded, assigned)
+
+
+@dataclass(frozen=True)
+class SweepLine:
+    """One line of a sweep's curves: its points, in the axis's order, and where they stand.
+
+    Parameters
+    ----------
+    group
+        The values of the sweep's other axes the line holds, as :attr:`SweepCurves.group`.
+    points
+        The line's points, as indices into the curves' arrays.
+    x
+        Each point's place in SI: over the bias, the bias its current is reported against.
+    """
+
+    group: str
+    points: np.ndarray
+    x: np.ndarray
+
+
+def sweep_lines(curves: SweepCurves, *, ok_only: bool) -> tuple[SweepLine, ...]:
+    """Return a line per value of a sweep's other axes, a point at no finite place left out.
+
+    With ``ok_only``, a point that did not end ``ok`` is left out too. Over the bias, a point
+    stands at :func:`cis_referenced_bias_V`, so a point and a run of one physical bias share
+    their place.
+    """
+    import numpy as np
+
+    x = cis_referenced_bias_V(curves) if curves.axis == _BIAS else curves.x
+    groups = np.asarray(curves.group, dtype=object)
+    found = []
+    for group in dict.fromkeys(curves.group):
+        kept = (groups == group) & np.isfinite(x)
+        if ok_only:
+            kept &= curves.ok
+        points = np.flatnonzero(kept)
+        if len(points):
+            found.append(SweepLine(group, points, x[points]))
+    return tuple(found)
 
 
 def sweep_rows(artefact: Artefact) -> list[Mapping[str, Any]] | None:
