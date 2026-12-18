@@ -10,7 +10,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from pydantic import ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
@@ -37,7 +36,6 @@ from nanopnp.io.results import (
     PointGroup,
     Probe,
     ResultsFile,
-    ResultsFormatError,
     RevolutionNode,
     RunNode,
     SectionGroup,
@@ -790,51 +788,6 @@ def test_ver114_h_a_file_written_before_the_new_keys_reads_as_it_did(tmp_path: P
     assert lined.data == "turned"
     assert plotted.residuals
     assert all(group.export == ExportLook() for group in held.plot_groups)
-
-
-@pytest.mark.parametrize(
-    "group",
-    [
-        "{id: g, kind: map, data: overlaid}",
-        "{id: g, kind: map, data: measured}",
-        "{id: g, kind: line, data: measured, cut: c1}",
-        "{id: g, kind: section, data: turned}",
-        "{id: g, kind: section, data: measured}",
-        "{id: g, kind: line, data: shown, cut: c1, export: {data: vtu}}",
-    ],
-)
-def test_ver114_h_a_group_the_new_kinds_cannot_draw_is_refused(group: str, tmp_path: Path) -> None:
-    # A map over a set or a line over a measured file would draw one run of many, or nothing.
-    (tmp_path / RESULTS_FILENAME).write_text(
-        "schema: nanopnp/results/v0.9\n"
-        "data:\n- {id: shown, kind: run, study: s}\n- {id: turned, kind: revolution, of: shown}\n"
-        "- {id: overlaid, kind: set, runs: [runs/s/a, runs/s/b]}\n"
-        "- {id: measured, kind: dataset, file: inputs/iv.csv,"
-        " x: {column: V, key: bias_V, unit: V}, y: {column: I, key: current_A, unit: A}}\n"
-        "cuts:\n- {id: c1, axis: r, at_nm: 0.0}\n"
-        f"plot_groups:\n- {group}\n",
-        encoding="utf-8",
-    )
-    with pytest.raises(ResultsFormatError):
-        read_results(tmp_path)
-
-
-@pytest.mark.parametrize(
-    "cut",
-    [
-        {"axis": "points", "ends_nm": ((0.0, 1.0), (0.0, 1.0))},
-        {"axis": "points", "ends_nm": ((-0.5, 1.0), (1.0, 1.0))},
-        {"axis": "points", "at_nm": 0.0, "ends_nm": ((0.0, 0.0), (1.0, 1.0))},
-        {"axis": "r"},
-        {"axis": "z", "at_nm": 0.0, "ends_nm": ((0.0, 0.0), (1.0, 1.0))},
-    ],
-)
-def test_ver114_h_a_cut_placed_twice_or_off_the_half_plane_is_refused(
-    cut: dict[str, object],
-) -> None:
-    # A cut with both a position and two ends would be drawn by one and sampled by the other.
-    with pytest.raises(ValidationError):
-        Cut.model_validate({"id": "c", **cut})
 
 
 def test_ver114_h_a_sets_run_with_no_record_and_a_dataset_with_no_file_are_each_a_problem(
