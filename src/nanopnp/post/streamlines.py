@@ -23,6 +23,10 @@ _SHORTEST = 1e-6
 _CLOSING = 10
 """The steps after which a line coming back within a step of its seed is closed."""
 
+_STALLED = 0.5
+"""A step whose chord is under this share of its length ends its line: the direction turned
+back within it, as where the flow meets itself at a cell's edge, and the line would crawl."""
+
 _GROW = 1.0 / 32.0
 """A step whose error is within this share of the tolerance is doubled, up to a cell."""
 
@@ -171,7 +175,8 @@ def _advance(
         grown = moved[error[accepted] <= _GROW * allowed]
         steps[grown] = np.minimum(2.0 * steps[grown], cell)
         closed = (taken[moved] >= _CLOSING) & (np.hypot(*(there - starts[moved]).T) < steps[moved])
-        going[moved[closed | (taken[moved] >= max_steps)]] = False
+        stalled = np.hypot(*(there - at[accepted]).T) < _STALLED * h[accepted]
+        going[moved[closed | stalled | (taken[moved] >= max_steps)]] = False
     owner = np.concatenate(owners)
     point = np.concatenate(placed)
     order = np.argsort(owner, kind="stable")
