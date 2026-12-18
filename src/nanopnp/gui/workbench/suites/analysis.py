@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import BaseModel, ValidationError
 
+from nanopnp.api.project.exports import DATA_FORMATS
 from nanopnp.api.project.results import SHOWN
 from nanopnp.api.results import QuantityDifference, RunData, differences, quantity_differences
 from nanopnp.core.errors import (
@@ -71,6 +72,7 @@ from nanopnp.io.results import (
     DataNode,
     DatasetNode,
     ErrorColumn,
+    ExportLook,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -203,6 +205,12 @@ MEASURED: dict[str, str] = {
     "error_unit": "pA",
 }
 """A measured file's columns as a global group's form maps them until they are typed."""
+EXPORTS: dict[str, dict[str, str]] = {
+    "figure": {"pdf": "PDF", "svg": "SVG", "png": "PNG"},
+    "width_mm": {"85": "85 mm", "175": "175 mm"},
+    "dpi": {"300": "300 dpi", "600": "600 dpi"},
+}
+"""A saved figure's choices, by the part of a group's ``export`` each sets."""
 MEASURES = {"average": "Average", "integral": "Integral"}
 """What a section plot reads over each section, by the value its group holds."""
 _KEPT_STREAMLINES = 8
@@ -1153,6 +1161,38 @@ class AnalysisSide:
         scene["choosers"] = self.choosers(project, results, found)
         return scene
 
+    def export(self, context: Context, group: str, kind: str = "figure", **_view: str) -> Arrays:
+        """Return a plot group saved as its figure or as its data: one file, as bytes.
+
+        ``kind`` is ``figure``, drawn by the plotting library as the group's ``export`` says, or
+        ``data``, its numbers in SI; the array ``file`` holds the file's bytes and the head its
+        ``name``. A map over a sweep saves the point the scrubber holds.
+        """
+        import numpy as np
+
+        project = self.project(context)
+        if kind not in ("figure", "data"):
+            raise InvalidValueError(f"A plot group is saved as its figure or its data, not {kind}.")
+        results = self.results(project)
+        found = next((each for each in results.plot_groups if each.id == group), None)
+        if found is None:
+            raise InvalidValueError(f"The results hold no plot group {group}.")
+        with refused(project):
+            point = 0
+            node = _entry(results, found.data) if isinstance(found, MapGroup) else None
+            if isinstance(node, SweepNode):
+                point = self.point_of(project, group, len(project.results.runs_of(node.id)))
+            with tempfile.TemporaryDirectory(prefix="nanopnp-export-") as folder:
+                if kind == "figure":
+                    path = Path(folder) / f"{group}.{found.export.figure}"
+                    project.results.export_figure(group, path, point=point)
+                else:
+                    plotted = "npz" if isinstance(found, MapGroup) else "csv"
+                    path = Path(folder) / f"{group}.{found.export.data or plotted}"
+                    project.results.export_data(group, path, point=point)
+                held = np.frombuffer(path.read_bytes(), dtype=np.uint8).copy()
+        return Arrays(head={"name": path.name, "kind": kind}, arrays={"file": held})
+
     def _residual_notes(
         self,
         context: Context,
@@ -1461,6 +1501,7 @@ class AnalysisSide:
             "line": self.line,
             "global": self.global_,
             "section": self.section,
+            "export": self.export,
             "marks": self.marks,
             "quantities": self.quantities,
             "probes": self.probes,
@@ -2628,8 +2669,9 @@ class AnalysisSide:
                 FormSection(
                     title="Measured data", fields=_measured_fields(self.measured(project, group.id))
                 ),
+                _export_section(group),
             ]
-        return [FormSection(fields=fields, tables=tables)]
+        return [FormSection(fields=fields, tables=tables), _export_section(group)]
 
     def _materials(self, project: Project, group: MapGroup) -> list[FormField]:
         # A revolution's materials: each an opacity, and a colour where the field does not
@@ -2863,6 +2905,76 @@ def _floor_field(group: MapGroup) -> list[FormField]:
             changed="value" if held is not None else None,
         )
     ]
+
+
+def _set_export(dumped: dict[str, Any], part: str, value: object) -> None:
+    # One of a group's saving choices: the figure's format, width and dots per inch, and the
+    # data's format, empty for the kind's own.
+    defaults = ExportLook().model_dump()
+    if part not in defaults:
+        raise InvalidValueError(f"A plot group's saving has no choice {part}.")
+    if value is None or value == "":
+        dumped["export"][part] = defaults[part]
+    elif part in ("width_mm", "dpi"):
+        try:
+            dumped["export"][part] = int(str(value))
+        except ValueError:
+            raise InvalidValueError(
+                f"{part.partition('_')[0].capitalize()} is a whole number, not {value}."
+            ) from None
+    else:
+        dumped["export"][part] = str(value)
+
+
+def _export_section(group: PlotGroup) -> FormSection:
+    # A group saved for a paper: the figure's format, width and dots per inch, the data's
+    # format, and the two saves, each a command of the page, which saves the file it reads.
+    look = group.export
+    data = DATA_FORMATS["map" if isinstance(group, MapGroup) else "plot"]
+    return FormSection(
+        title="Export",
+        fields=[
+            FormField(
+                id="export.figure",
+                label="Figure",
+                kind="choice",
+                value=look.figure,
+                choices=[Choice(value=v, label=w) for v, w in EXPORTS["figure"].items()],
+            ),
+            FormField(
+                id="export.width_mm",
+                label="Width",
+                kind="choice",
+                hint="85 mm is a journal's column, 175 mm its page.",
+                value=str(look.width_mm),
+                choices=[Choice(value=v, label=w) for v, w in EXPORTS["width_mm"].items()],
+            ),
+            FormField(
+                id="export.dpi",
+                label="Resolution",
+                kind="choice",
+                value=str(look.dpi),
+                choices=[Choice(value=v, label=w) for v, w in EXPORTS["dpi"].items()],
+                held=None if look.figure == "png" else "A PDF and an SVG are drawn as vectors.",
+            ),
+            FormField(
+                id="export.data",
+                label="Data",
+                kind="choice",
+                value=look.data or data[0],
+                choices=[Choice(value=v, label=v.upper()) for v in data],
+            ),
+        ],
+        actions=[
+            Action(
+                id=f"save-{kind}",
+                label=f"Save the {kind}",
+                command=f"{NAME}:save",
+                args={"group": group.id, "kind": kind},
+            )
+            for kind in ("figure", "data")
+        ],
+    )
 
 
 def _measured_fields(held: dict[str, str]) -> list[FormField]:
@@ -3429,7 +3541,7 @@ def _set_group(
         field is not None and field.startswith(("materials.", "boundary.")) and "boundary" in dumped
     ):
         _set_look(dumped, field, value)
-    elif field in ("relative_floor", "measure", "current", "residuals") and field in dumped:
+    elif field is not None and _plotted(field) in dumped:
         _set_plotted(dumped, field, value)
     elif field == "view" and "view" in dumped:
         if value not in TWO_RUNS:
@@ -3457,9 +3569,19 @@ def _set_group(
     return _validated(results, plot_groups=groups)
 
 
+def _plotted(field: str) -> str:
+    # The key of a group's file that ``_set_plotted`` sets for ``field``; "" for none.
+    if field.startswith("export."):
+        return "export"
+    return field if field in ("relative_floor", "measure", "current", "residuals") else ""
+
+
 def _set_plotted(dumped: dict[str, Any], field: str, value: object) -> None:
-    # A relative difference's floor, a section plot's measure and current, and a global plot's
-    # residuals; None resets each.
+    # A saved figure's and data's choices, a relative difference's floor, a section plot's
+    # measure and current, and a global plot's residuals; None resets each.
+    if field.startswith("export."):
+        _set_export(dumped, field.removeprefix("export."), value)
+        return
     if field == "relative_floor":
         dumped[field] = _floor_of(value, dumped["quantity"])
         return

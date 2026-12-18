@@ -789,22 +789,12 @@ def test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_er
     )
     assert status == 200 and isinstance(answer, dict)
     item = str(answer["select"])
-    status, _ = write(
-        page,
-        "set",
-        {
-            "root": str(shown.root),
-            "item": item,
-            "tool": "analysis:group",
-            "field": "current",
-            "value": True,
-        },
-    )
-    assert status == 200
+    # The current through the sections is the side test's: its restore logs the run's warning
+    # again on the shared server (REV-8.24-1).
     select(page, item, "group")
     sections = view_of(page, item, "views:plot")
     page.wait_for_function(
-        "(id) => window.__nanopnp.probe(id)?.series === 2", arg=sections, timeout=WRITTEN_WAIT_MS
+        "(id) => window.__nanopnp.probe(id)?.series === 1", arg=sections, timeout=WRITTEN_WAIT_MS
     )
     status, _ = write(
         page,
@@ -833,6 +823,19 @@ def test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_er
     assert (shown.root / "inputs" / "measured.csv").read_bytes() == sent
     page.wait_for_function(MEASURED_TRACE, arg=plot, timeout=WRITTEN_WAIT_MS)
     page.locator(f"[data-view-id='{plot}']", has_text="RMSE").wait_for(timeout=WRITTEN_WAIT_MS)
+    assert not shown.errors
+
+
+def test_a_groups_save_the_figure_downloads_the_figure_its_export_draws(shown: Shown) -> None:
+    # A thin smoke test of WP8.24's saves: the file's numbers are the side test's (VER-114 (k)).
+    page = shown.page
+    select(page, AXIAL, "group")
+    button = page.locator(form("group", "button"), has_text="Save the figure")
+    with page.expect_download(timeout=WRITTEN_WAIT_MS) as waited:
+        button.click()
+    download = waited.value
+    assert download.suggested_filename == "axial.pdf"
+    assert Path(download.path()).read_bytes()[:5] == b"%PDF-"
     assert not shown.errors
 
 

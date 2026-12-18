@@ -949,6 +949,12 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         lambda b: _act(b, "analysis/data:set-1", f"member:{b.points()[1]}"),
     ),
     "section group made": (None, lambda b: _act(b, "analysis/data:shown", "section")),
+    "figure's format set": (
+        None,
+        lambda b: _set(
+            b, "analysis/groups:line/axial", "group", field="export.figure", value="svg"
+        ),
+    ),
     "measured file added": (
         lambda b: _measured(b),
         lambda b: (
@@ -1004,6 +1010,7 @@ STEPS: dict[str, Callable[[Bench], str]] = {
     "set made": lambda b: "Set set-1 added",
     "set's run checked": lambda b: "Set set-1 changed",
     "section group made": lambda b: "Plot group shown-section1 added",
+    "figure's format set": lambda b: "Plot group axial changed",
     "measured file added": lambda b: "Measured file added to plot group current-bias",
 }
 
@@ -1335,3 +1342,32 @@ def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench)
         assert look.text(value * factor, unit) in note
     assert f"χ² {look.text(held.chi_square, '')}" in note
     assert "3 points read, 1 beyond the line's ends" in note
+
+
+def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_groups_look(
+    bench: Bench, tmp_path: Path
+) -> None:
+    # A page's save drawn from the screen's own numbers, or a look set in the form the save
+    # ignores, gives a file the library's export and the command line do not.
+    data = bench.side.export(bench.context(), "axial", "data")
+    assert data.head["name"] == "axial.csv"
+    expected = bench.project.results.export_data("axial", tmp_path / "axial.csv")
+    assert np.asarray(data.arrays["file"]).tobytes() == expected.read_bytes()
+    item = "analysis/groups:line/axial"
+    for field, value in (("export.figure", "png"), ("export.width_mm", "175")):
+        bench.side.set(
+            bench.context(), bench.root, item, "analysis:group", field=field, value=value
+        )
+    figure = bench.side.export(bench.context(), "axial", "figure")
+    assert figure.head["name"] == "axial.png"
+    held = np.asarray(figure.arrays["file"]).tobytes()
+    assert held[:8] == b"\x89PNG\r\n\x1a\n"
+    width = int.from_bytes(held[16:20], "big")
+    assert width == round(175 / 25.4 * 300)
+    form = bench.side.pane(bench.context(), item, "analysis:group")
+    assert isinstance(form, dict)
+    [export] = [section for section in form["sections"] if section.get("title") == "Export"]
+    assert [action["args"] for action in export["actions"]] == [
+        {"group": "axial", "kind": "figure"},
+        {"group": "axial", "kind": "data"},
+    ]
