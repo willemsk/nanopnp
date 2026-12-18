@@ -15,7 +15,7 @@ manifests (`FR-25`).
    codes, `--json` schemas, and verification discipline for shell-capable agents. *Security note:*
    agents with raw shell access bypass MCP-only budget caps, so CLI-level safety relies on existing
    `nanopnp` dry-run forecasts (`FR-39(f)`) and user shell-command approvals.
-2. **Layer 2 — `nanopnp-mcp` Server (shipped via the `nanopnp[mcp]` extra; primary programmable interface):**
+2. **Layer 2 — `nanopnp-mcp` Server (Model Context Protocol;[^mcp] shipped via the `nanopnp[mcp]` extra; primary programmable interface):**
    Thin wrapper over `nanopnp.api` (`Case`, `Session`, `Project`, `RunResult`, and future
    `optimise/` / multiscale orchestrators) with zero duplicated validation or physics (`QR-13`):
    - **Tools:** inspect project/models/studies/runs; validate (`check`); forecast rebuild/sweep
@@ -30,7 +30,7 @@ manifests (`FR-25`).
    Shipped separately (`Registrar.workbench_plugin`) so core `nanopnp` stays strictly offline and
    zero-telemetry (`WB-37`), with **first-class local/on-premise OpenAI-compatible endpoints**
    (Ollama, vLLM) and **enterprise API keys** alongside consumer cloud APIs.
-   - Adds live visual context injection (selected Mol* residue, active vtk.js probe/cutline, active
+   - Adds live visual context injection (selected Mol*[^sehnal2021] residue, active vtk.js probe/cutline, active
      refusal), one-click `WP8.22` Undo/Redo with changed-default diamonds (`FR-34`), and
      **artefact-backed value chips** binding rendered numbers directly to stored `run_id` artefacts
      (`QR-13`).
@@ -44,7 +44,7 @@ desynchronisation.
 
 - **Settled co-editing contract:** When a workbench server is running on loopback (discovered via a
   project-local port/PID lock verified by `/health`), `nanopnp-mcp` routes reads and writes through
-  the workbench's own HTTP/SSE session API with **file-generation ETag locking** so agent edits
+  the workbench's own HTTP/SSE session API with **file-generation ETag locking**[^rfc9110] so agent edits
   enter the `WP8.22` undo stack cleanly and refresh Mol*/Continuum/Analysis live; when no workbench
   is open, `nanopnp-mcp` operates headless via `nanopnp.api`.
 - **Remote/HPC boundary:** Keep the workbench loopback-only until a dedicated authenticated remote
@@ -70,3 +70,10 @@ desynchronisation.
      `case_hash`, `run_id`, `exit_code`, `trust.status`) capturing failed runs honestly.
   2. **On-demand distillation to an executable Marimo notebook (`WP8.25`)** loading final stored
      runs by content hash (`Session.open`) for Supplementary Information and peer review.
+
+[^mcp]: Model Context Protocol Specification, `https://modelcontextprotocol.io/specification/2026-07-28`.
+[^sehnal2021]: D. Sehnal *et al.*, *Mol\* Viewer: modern web app for 3D visualization and analysis
+of large biomolecular structures*, *Nucleic Acids Res.* **49**(W1), W431–W437 (2021),
+`https://doi.org/10.1093/nar/gkab314`.
+[^rfc9110]: R. Fielding, M. Nottingham, and J. Reschke, eds., *HTTP Semantics*, IETF STD 97,
+RFC 9110 (2022), `https://doi.org/10.17487/RFC9110`.
