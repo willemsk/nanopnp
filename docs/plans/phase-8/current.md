@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17 and 18 December; WP8.01 to WP8.13,
-WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 planned, its plan awaiting its review and the merge.**
+WP8.20 to WP8.23 and WP8.30 delivered and merged; WP8.24 planned and its plan reviewed, awaiting the merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -19,7 +19,7 @@ current through a section between the membrane's faces alone, and figures drawn 
 **What could go wrong.** Streamlines may be slow on a fine mesh. A saved figure resembles the screen without
 matching it exactly. The package is large, and its plan is longer than a plan is allowed, as you ruled.
 
-**Your call.** Merge the plan's pull request once its review is done, or name the decision to change.
+**Your call.** Merge the plan's pull request, or name the decision to change; its review's six findings are fixed.
 
 ## Position
 
@@ -43,7 +43,7 @@ matching it exactly. The package is large, and its plan is longer than a plan is
   [RUL-8.24-1 to RUL-8.24-3](../../../specification/history/wp8.24-the-results-extended.md) and VER-114; sixteen
   items, serial. It builds on [WP8.11](wp8.11-the-results-file.md), [WP8.12](wp8.12-the-tree-of-results.md),
   [WP8.21](wp8.21-the-shared-views-second-pass.md) and [WP8.23](wp8.23-the-plugin-interface-opened.md), all
-  merged; no dependency is in another stream.
-- **Next:** `/np-plan wp 8.24 review`, the fresh-context review of the plan (RUL-p855-1); then the merge of the
-  plan's pull request; then `/np-carry wp 8.24` builds it from `main`.
-- **Waiting on the author:** the merge of WP8.24's plan, after its review.
+  merged; no dependency is in another stream. [Its plan's review](../../code_reviews/wp8.24.md) found six
+  problems, each fixed.
+- **Next:** the merge of the plan's pull request; then `/np-carry wp 8.24` builds it from `main`.
+- **Waiting on the author:** the merge of WP8.24's plan.

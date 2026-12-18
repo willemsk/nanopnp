@@ -1,7 +1,7 @@
 # WP8.24 — The results extended
 
 **Status: planned, not started.** Drafted at `4f70131` and finished on 18 December 2026 by Fable 5.2 at high, the
-author's choice. Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's
+author's choice; its review's fixes ([wp8.24](../../code_reviews/wp8.24.md)) by Opus 5.5 at high. Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14, [WP8.11](wp8.11-the-results-file.md),
 [WP8.12](wp8.12-the-tree-of-results.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
@@ -49,7 +49,7 @@ by that count, as ruled (D13). The constants are under *Implementation details*.
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. Streamlines | `post/streamlines.py:trace` integrates a vector field's unit direction by RK4 in arc length, each step checked against two half steps to a tolerance the caller sets, both ways from a grid of seeds; a seed in a cell an earlier line crossed is skipped. A drawn map takes 10⁻⁴ of the window's shorter side, under a tenth of a pixel; criterion 18's test takes 10⁻¹⁰. A map's layer `streamlines` names the vector, as `arrows` does, and each line carries an arrowhead at its middle | WB-56 as amended; criterion 18's first mark, its test's tolerance four decades under it; a solved velocity's gradient jumps at each cell edge, where a tighter drawn tolerance would halve the step a dozen times; decided by the plan |
-| D2. A cut between two points | `Cut.axis` takes `points` with `ends_nm`; `at_nm` is required for `r` and `z` alone. It is sampled against the distance from its first end. A map draws it as a line; the ends of the two-point cut last selected or added are the map's two grips, and each end is typed in the cut's form | Ledger 5-8; the map already drags an open line's ends (Grounding); decided by the plan |
+| D2. A cut between two points | `Cut.axis` takes `points` with `ends_nm`; `at_nm` is required for `r` and `z` alone. It is sampled against the distance from its first end. A map draws it as a line of the scene, not a mark; the file's last two-point cut has its ends as the map's two grips, and each end is typed in the cut's form | Ledger 5-8; the map already drags an open line's ends, and its cut marks hold `r` and `z` alone (Grounding); decided by the plan |
 | D3. Averages and integrals over a section | `post/sections.py:section_values` integrates a field over the section z = z₀, `2π ∫ f r dr`, by Gauss–Legendre on each cell's stretch of the line, and divides by the area the field covers. A new plot group, `section`, draws each quantity's average or integral against z, a series per run; a cut of axis `z` shows its average in *Cut values*. An integral of a current density or a velocity is labelled a sum of the sampled field | Ledger 5-9; NUM-23; RUL-7.05-5; decided by the plan |
 | D4. The current through a section | By the indicator form with its band at the section, only between the membrane's two faces, where a section separates the electrodes; a section at or beyond a face is refused, and the plot says why. The test holds each section to the run's current at 10⁻⁶ of the largest species current; the plot states the largest departure and gates nothing | NUM-24; NUM-26's NOTE on `ψ` at the electrodes; the Grounding's measure; ruled by the author (RUL-8.24-2) |
 | D5. Sets of runs overlaid | A data entry of kind `set` holds two or more run folders. A line or a section group over it draws a series per run, a global group a marker per run; a map over it is refused | Ledger 5-11; a line group already draws a series per run; decided by the plan |
@@ -65,7 +65,8 @@ by that count, as ruled (D13). The constants are under *Implementation details*.
 
 ### Grounding
 
-Verified at `6d481d7`. Measured on the Tier 1 fixture `cylindrical_pore_case` (pore radius 2 nm, membrane 6 nm).
+Verified at `6d481d7`; the review's fixes at `4387067`. Measured on the Tier 1 fixture `cylindrical_pore_case`
+(pore radius 2 nm, membrane 6 nm).
 
 **D1.**
 - `plot/data.py:field_arrows` reads a vector at cell centres by `fields.locate(r, z).read(vector, 0 | 1)`, NaN
@@ -78,10 +79,14 @@ Verified at `6d481d7`. Measured on the Tier 1 fixture `cylindrical_pore_case` (p
 **D2.**
 - `io/results.py:Cut` holds `axis` (`r` or `z`) and a required `at_nm`; `LineGroup.cut` names a cut by id.
 - `web/plugins/views/map/view.ts` drags `marks.vertices` where `writes.vertex` is set and draws them open where
-  `closed` is false; Analysis's `marks` read sends no vertices today. `insert` and `remove` stay unset.
+  `closed` is false, hiding `vertices.layer` during a drag; the write sends `index`, `r_nm`, `z_nm` and the marks'
+  `context`. Analysis's `marks` read sends no vertices today. `insert` and `remove` stay unset.
+- `scenes.CutMark` holds `axis` `r` or `z` and a float `at_nm`, which `web/src/scenes.d.ts`, `map/furniture.ts` and
+  `map/view.ts` draw and move; `suites/analysis.py:_cut_label` formats `at_nm`, and the `cut` write and `_set_mark`
+  set `axis` and `at_nm` on any cut id, `_validated` checking the file after.
 - `AnalysisSide.cut` refuses an axis other than `r` or `z`; `cut_chart` and `cut_extremes` in
-  `gui/web/analysis.py` take `axis` and `at_nm`, and each gains the two-point case from
-  `plot/data.py:segment_cutline`, new, beside `axial_cutline` and `radial_cutline`.
+  `gui/web/analysis.py` take `axis` and `at_nm` and choose the samples themselves, from `plot/data.py`'s
+  `axial_cuts` and `radial_cutline`.
 
 **D3.**
 - A field is a polynomial of degree at most 3 on each straight-sided cell (§3.1's NOTE), so `f·r` along z = z₀ has
@@ -134,12 +139,19 @@ Verified at `6d481d7`. Measured on the Tier 1 fixture `cylindrical_pore_case` (p
 - A read may answer `interface.Arrays`, whose dtypes include `uint8`; `Action.command` runs a page command with
   `args`. A file is sent as one `uint8` array with its name in the head, and the plugin's command saves it.
 - `cli/workbench.py` holds `nanopnp project`'s actions; `api` already imports `plot` and `post`
-  (`modularity-layering.yaml`), so no edge is added.
+  (`modularity-layering.yaml`), so no edge is added while the export imports nothing of `gui`.
+- The screens' sampling sits in `gui/web/analysis.py`: `cut_chart`'s choice of samples, `global_chart`'s and
+  `point_chart`'s lines per `sweep_curves` group, `ok` points only for `global_chart`, at the cis-referenced bias,
+  and `pore_window` and `difference_grid`; the suite's `_at_probes` reads probes by `locate(r, z).read` or
+  `ProjectResults.values`, and the global group's rows by `sweep/collect.py:read_members` and
+  `io/runs.py:held_record`.
 
 **Tests.**
 - `tests/tier1/post/test_results.py:walked` runs the fixture once per module; `tests/tier1/api/test_project_results.py:solved`
   gives a project with a solved study; `tests/tier1/gui/test_gui_analysis_side.py` boots the `solved` state.
-- `tests/tier1/physics/test_analysis.py` builds `SolutionFields` holding a polynomial with no solve.
+- `tests/tier1/physics/test_analysis.py` builds `SolutionFields` holding a polynomial with no solve, through ngsolve
+  on `mesh_cylinder_pore`'s six-node cells; `SolutionFields` refuses a field of order 3 on six-node cells, takes any
+  `model` string, and `test_field_read.py` builds a cell by hand.
 
 ### Implementation details
 
@@ -157,10 +169,11 @@ Every new module has `from __future__ import annotations` and imports numpy insi
   `current` (false). `GlobalGroup.residuals`, true.
 - Every group: `export`, an `ExportLook` of `figure` (`pdf`, `svg`, `png`), `width_mm` (85, 175), `dpi` (300, 600)
   and `data` (None: `csv` for a plot, `npz` for a map; `vtu` for a map alone).
-- `_check_group`: a map draws a run, a sweep, a comparison or a revolution; a line or a section anything but a
-  revolution or a dataset; a global group runs, sweeps, sets and datasets. `_paths` covers a set's runs and a
-  dataset's file. In `api/project/results.py`, `_runs_of` gives a set's folders and none for a dataset, and
-  `problems` lists a set's run with no record and a dataset with no file.
+- `_check_group` refuses only what the new keys bring: a set or a dataset under a map, a dataset under a line
+  group, a revolution or a dataset under a section group; a global group draws runs, sweeps, sets and datasets. A
+  line group over a revolution still draws its run's cut, so an older file meets no new refusal. `_paths` covers a
+  set's runs and a dataset's file. In `api/project/results.py`, `_runs_of` gives a set's folders and none for a
+  dataset, and `problems` lists a set's run with no record and a dataset with no file.
 
 **Item 2.** `post/streamlines.py`: `trace(direction, window_nm, *, across=12, tolerance=1e-4, max_steps=2000)
 -> Streamlines`, whose `lines` are `(n, 2)` arrays in nm along the field. `direction(r_nm, z_nm)` returns the two
@@ -172,7 +185,10 @@ seed after ten steps, or at `max_steps`. All lines advance in one array. `plot/d
 vector, window_nm)` passes `fields.locate(r, z).read(vector, k)`.
 
 **Item 3.** `plot/data.py:segment_cutline(fields, quantity, ends_nm, points=CUTLINE_POINTS)` returns `(s_nm, r_nm,
-z_nm, values)` by `field_at`. `post/sections.py:section_values(fields, quantity, z_nm) -> SectionValues` (`z_nm`,
+z_nm, values)` by `field_at`. `cut_samples(runs, quantity, cut, window_nm=None)` returns `(along_nm, values per
+run)` in SI, the samples `cut_chart` chooses moved down, a two-point cut's added; `cut_chart` calls it, and
+`cut_extremes` reads a two-point cut by `segment_cutline`. `post/sections.py:section_values(fields, quantity, z_nm)
+-> SectionValues` (`z_nm`,
 `area_m2`, `integral`, `average`, arrays): for each z, the crossings of the line with the edges between the corners
 of the quantity's cells (`post/fields.py:field_values`), sorted and merged; four Gauss points on each stretch, read
 by `field_at`; a stretch whose midpoint reads NaN left out; `integral = 2π Σ w f r`, r in metres; the average NaN
@@ -199,14 +215,20 @@ unit converted by `io/expressions.py:quantity`; a missing column, a cell that is
 dimension are refused, naming the column. The bias is the cis-referenced one the quantities record (NUM-24's
 NOTE). `residuals(dataset, x_sim, y_sim) -> Residuals` (`x`, `residual`, `rmse`, `mae`, `largest`, `chi_square` or
 None, `count`, `left_out`), by `numpy.interp` on the line sorted by x. `ProjectResults.add_dataset(path, *, x, y,
-error=None, id=None, label=None)` copies by `ProjectInputs.add`, reads the file, then writes the entry;
+error=None, id=None, label=None)` reads the file where it lies, so a refused file leaves nothing in `inputs/`, then
+copies it by `ProjectInputs.add` and writes the entry, deleting a copy it made if the entry is refused;
 `dataset(entry)`; `residuals(group)`, one per dataset and line of a sweep (`plot/data.py:sweep_curves`, its `group`)
 whose axis and quantity are the dataset's keys.
 
-**Item 8.** `plot/groups.py` draws from arrays alone: a map (`tripcolor` of the split nodes, rasterised at the dpi,
-with its contours, outline, arrows and streamlines; mirrored and side by side on one bar; a difference's grid by
-`pcolormesh`), and a plot's panels with error bars. `api/project/exports.py` gathers each group's data from the
-samplers its screen reads and holds `export_figure(results, group, path, *, width_mm=None, dpi=None)` and
+**Item 8.** First, `gui/web/analysis.py`'s sampling moves to `plot/data.py` and is called from there:
+`sweep_lines(curves, *, ok_only)`, each group's points in order and their x in SI, the bias cis-referenced, and
+`pore_window` and `difference_grid`. `plot/groups.py` draws from arrays alone: a map (`tripcolor` of the split
+nodes, rasterised at the dpi, with its contours, outline, arrows and streamlines; mirrored and side by side on one
+bar; a difference's grid by `pcolormesh`), and a plot's panels with error bars. `api/project/exports.py` imports
+nothing of `gui`: a line group by `cut_samples`, a point group's probes as `_at_probes` reads them, a global group's
+rows by `read_members` and `held_record` into `sweep_lines`, a section group by items 3 and 4, a map by
+`field_values` or `field_difference` on `difference_grid`'s box, with `field_arrows` and `field_streamlines`. It
+holds `export_figure(results, group, path, *, width_mm=None, dpi=None)` and
 `export_data(results, group, path)`, the format the path's suffix, a None from the group's `export`;
 `ProjectResults` delegates. A figure is `width_mm / 25.4` inches wide, text 8 pt, lines 0.8 pt, saved with
 `facecolor="white"` and the line `nanopnp <version>; run <folder>; manifest <hash>; case <hash>; mesh <hash>`, one
@@ -217,10 +239,14 @@ compression="zlib")`. `nanopnp project figure <project> <group> --out <file> [--
 `nanopnp project data <project> <group> --out <file>` in `cli/workbench.py`.
 
 **Items 10 to 12, `gui/workbench/suites/analysis.py`.** New reads `section` and `export`; new writes `dataset`
-(an `Upload`) and `ends` (the map's `vertex` write). `_layered` adds the layer `streamlines`, each line's head two
-strokes at its middle vertex, as `arrow_segments` draws one. `marks` sends every two-point cut as a `LinesLayer`
-and the held one's ends as `vertices`, `closed` false. `difference` takes the relative view on a diverging bar in
-percent over the 99th percentile. A section plot samples 200 sections over the field's axial extent and, with
+(an `Upload` saved under `upload.name` in a temporary folder for `add_dataset`, as Molecular's `_take` does) and
+`ends` (the map's `vertex` write, the cut's id in the marks' `context`). `_layered` adds the layer `streamlines`,
+each line's head two strokes at its middle vertex, as `arrow_segments` draws one, and each two-point cut as a
+`LinesLayer` `cut/<id>`. `marks` sends the `r` and `z` cuts alone as `cuts`, so `scenes.CutMark` and the page's map
+are unchanged, and the last two-point cut's ends as `vertices`, `closed` false, `layer` its own. `_cut_label` names
+a two-point cut by its ends; the `cut` write and `_set_mark`'s `axis` and `at_nm` refuse one, and its form types
+each end's `r` and `z`. `difference` takes the relative view on a diverging bar in percent over the 99th
+percentile. A section plot samples 200 sections over the field's axial extent and, with
 `current`, adds the nine section currents and a note of their departure. `gui/web/chart.py:Series` gains `errors`
 (a value per sample or None) and `joined` (true), typed in `web/src/scenes.d.ts` and drawn in
 `web/plugins/views/plot/view.ts` as Plotly's `error_y` and `markers`. A group's form ends with *Export*: the four
@@ -234,7 +260,8 @@ under the head's `name`.
   NOTE amended; done when `tests/tier1/api/test_project_results.py` passes with VER-114 (h). **Executor:** main
 - [ ] 2. Streamlines, `post/streamlines.py` and `plot/data.py` (D1); done when
   `tests/tier1/post/test_streamlines.py`, new, passes with VER-114 (a). **Executor:** main
-- [ ] 3. The two-point cut and the section's values, `plot/data.py` and `post/sections.py` (D2, D3); done when
+- [ ] 3. The two-point cut and the section's values, `plot/data.py`, `post/sections.py` and `gui/web/analysis.py`
+  (D2, D3); done when
   `tests/tier1/post/test_sections.py`, new, passes with VER-114 (b) and (c). **Executor:** main
 - [ ] 4. The section currents, `post/sections.py`, `pipeline/run.py`, `api/results.py` and
   `api/project/results.py` (D4), NUM-24's NOTE on a section's band added; done when
@@ -245,7 +272,8 @@ under the head's `name`.
   `tests/tier1/api/test_project_results.py` with the differences' test. **Executor:** main
 - [ ] 7. Datasets and residuals, `post/datasets.py` and `api/project/results.py` (D8, D9); done when
   `tests/tier1/post/test_datasets.py`, new, passes with VER-114 (f) and (g). **Executor:** main
-- [ ] 8. The export, `plot/groups.py`, `api/project/exports.py`, `api/project/results.py` and `cli/workbench.py`
+- [ ] 8. The export, `plot/data.py`, `gui/web/analysis.py`, `plot/groups.py`, `api/project/exports.py`,
+  `api/project/results.py` and `cli/workbench.py`
   (D10, D11), FR-28's and FR-44's text and rows amended; done when `tests/tier1/api/test_project_exports.py`, new,
   passes with VER-114 (i) and (j), and `tests/tier1/cli/test_cli.py` with a smoke test of each command.
   **Executor:** main
@@ -273,12 +301,12 @@ VER-114's row holds each oracle's derivation.
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/post/test_streamlines.py` | 1 | VER-114 (a) | `trace` over the closed forms `(a r, −2 a z)`, holding `r² z`, and `(0, 1 − (r/R)²)`, holding r; no mesh | 10⁻⁶ relative at `tolerance=1e-10` and a `max_steps` the test sets; 10⁻¹² for r |
-| `tests/tier1/post/test_sections.py` | 1 | VER-114 (b), (c) | `SolutionFields` holding a cubic, built as `test_analysis.py` builds its quadratic, the fluid an annulus over part of z; closed forms by hand | 10⁻¹² of the range |
+| `tests/tier1/post/test_streamlines.py` | 1 | VER-114 (a) | `trace` over the closed forms `(a r, −2 a z)`, holding `r² z`, and `(0, 1 − (r/R)²)` on a window within r < R/2, holding r, its successive vertices a quarter, a half, then a whole cell apart outward from the seed; no mesh | 10⁻⁶ relative at `tolerance=1e-10` and a `max_steps` the test sets; 10⁻¹² for r and of s for the spacing |
+| `tests/tier1/post/test_sections.py` | 1 | VER-114 (b), (c) | `SolutionFields` built by hand with no mesh or ngsolve: rectangles each cut along a diagonal into two ten-node cells in `SolutionFields`'s node order, the whole set a box and the fluid an annulus r₁ ≤ r ≤ r₂ over part of z, each holding a cubic at `FieldInfo(3)`; closed forms by hand | 10⁻¹² of the range |
 | `tests/tier1/post/test_results.py` | 1 | VER-114 (d) | The fixture `walked`: nine sections against `record.quantities`; a section at a face and one beyond refused | 10⁻⁶ of the largest species current (§5.3.1's nonlinear tolerance; measured 8.7 × 10⁻⁸) |
 | `tests/tier1/physics/test_analysis.py` | 1 | VER-114 (e) | Fields A, a quadratic through zero, and 1.1 A; a given floor; a zero A | 10⁻¹² |
 | `tests/tier1/post/test_datasets.py` | 1 | VER-114 (f), (g) | A CSV the test writes in mV and pA; a three-point line; hand values | 10⁻¹² |
-| `tests/tier1/api/test_project_results.py` | 1 | VER-114 (h) | The fixture `solved`; `_every_kind`'s file as written before | Exact |
+| `tests/tier1/api/test_project_results.py` | 1 | VER-114 (h) | The fixture `solved`; `_every_kind`'s file as written before, with a line group over its revolution; a refused CSV, then a corrected one under its name | Exact |
 | `tests/tier1/api/test_project_exports.py` | 1 | VER-114 (i), (j) | `solved`, imported from `test_project_results.py`; meshio and the samplers read back | Array-equal; exact |
 | `tests/tier1/gui/test_gui_analysis_side.py` | 1 | VER-114 (k) | Its `bench` on the `solved` state, each entry made through the writes | 10⁻¹² |
 | `tests/gui/suites/test_gui_analysis.py` | `gui` | none: a thin smoke test | The shared `solved` server, reset at entry: a streamline layer, a section plot, a dragged end and a saved figure each show | Exact |
