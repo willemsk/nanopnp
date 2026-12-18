@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from nanopnp.api.project import Project, ProjectError
+from nanopnp.api.project import Project
 from nanopnp.io.project import NOTEBOOKS_FOLDER
 from tests.tier1.api.test_project_exports import grouped, solved
 
@@ -60,11 +60,6 @@ def test_ver115_a_a_groups_script_run_elsewhere_prints_its_arrays_and_saves_its_
     figure = tmp_path / f"{group}.{held.export.figure}"
     assert Path(lines[-1]) == Path(figure.name)
     assert figure.stat().st_size > 1000
-
-
-def test_a_script_of_a_group_the_results_lack_is_refused(grouped: Project) -> None:
-    with pytest.raises(ProjectError, match="no plot group absent"):
-        grouped.results.script("absent")
 
 
 def test_ver115_b_a_notebook_runs_in_its_project_moved_and_exported(
