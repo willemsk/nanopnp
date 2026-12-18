@@ -1,6 +1,6 @@
 # WP8.24 — The results extended
 
-**Status: planned, not started.** Drafted at `4f70131` and finished on 18 December 2026 by Fable 5.2 at high, the
+**Status: in progress.** Drafted at `4f70131` and finished on 18 December 2026 by Fable 5.2 at high, the
 author's choice; its review's fixes ([wp8.24](../../code_reviews/wp8.24.md)) by Opus 5.5 at high. Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's
 ledger](audit-ledger.md)'s lines 5-3, 5-6, 5-8, 5-9, 5-11, 5-13 and 5-14, [WP8.11](wp8.11-the-results-file.md),
 [WP8.12](wp8.12-the-tree-of-results.md), [WP8.21](wp8.21-the-shared-views-second-pass.md) and
@@ -256,7 +256,7 @@ under the head's `name`.
 
 ### Work items
 
-- [ ] 1. The results file's new keys, `io/results.py` and `api/project/results.py` (D2, D5, D8, D10, D12), §5.3.5's
+- [x] 1. The results file's new keys, `io/results.py` and `api/project/results.py` (D2, D5, D8, D10, D12), §5.3.5's
   NOTE amended; done when `tests/tier1/api/test_project_results.py` passes with VER-114 (h). **Executor:** main
 - [ ] 2. Streamlines, `post/streamlines.py` and `plot/data.py` (D1); done when
   `tests/tier1/post/test_streamlines.py`, new, passes with VER-114 (a). **Executor:** main
