@@ -17,8 +17,8 @@ from typing import Any
 import numpy as np
 
 from nanopnp.api.project import Project
-from nanopnp.gui.web.analysis import AnalysisModel, RunChoice, pore_window
-from nanopnp.plot.data import fluid_outline_nm
+from nanopnp.gui.web.analysis import AnalysisModel, RunChoice
+from nanopnp.plot.data import fluid_outline_nm, pore_window
 from nanopnp.post.fields import field_at, field_difference, field_grid, field_unit, quantity_name
 
 GRID_CELLS = 16_000

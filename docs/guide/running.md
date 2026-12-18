@@ -19,7 +19,7 @@
 | `nanopnp validate …` | Run cross-implementation COMSOL validation checks |
 | `nanopnp env` | Show version, Python path, correction data locations, licence notice, and active store |
 | `nanopnp gui` | Launch the local browser workbench on `127.0.0.1` (requires `gui` extra; [guide](workbench.md), [reference](../_generated/reference/cli.md#nanopnp-gui)) |
-| `nanopnp project new\|import\|embed\|export` | Create, populate, extract, or package project folders ([reference](../_generated/reference/cli.md#nanopnp-project)) |
+| `nanopnp project new\|import\|embed\|export\|figure\|data` | Create, populate, extract, or package project folders, or save a plot group as a figure or data file ([reference](../_generated/reference/cli.md#nanopnp-project)) |
 | `nanopnp store prune` | Inspect and clean unused entries in the artefact store ([reference](../_generated/reference/cli.md#nanopnp-store)) |
 
 Every subcommand and flag is listed in the auto-generated

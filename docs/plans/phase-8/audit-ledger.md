@@ -159,18 +159,18 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 |---|---|---|---|---|
 | 5-1 | Keep the mirrored comparison, the close-up and the persisted tree | Holds in today's workbench | WP8.12 (WB-50, WB-53, WB-54 to WB-63): *Mirrored* first, each map opening on the pore's close-up (`pore_window`), the tree kept in `results.yaml` | fixed |
 | 5-2 | Wireframe B | A board for the round | WP8.12's design round (decision 10): marked prefer; layout B opens, tiles one command away (WB-113; RUL-8.12-4) | ruled |
-| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1; grouped by study, WB-115), fixed: a `global` group joins one sweep's points, a study's runs markers (VER-112 (g)); the datasets WP8.24 | open |
+| 5-3 | *Data* grouped by run, sweep, comparison, revolution and dataset; no current–voltage line across unrelated runs | Holds: today's merges them | WP8.12 (REV-273's point 1; grouped by study, WB-115), fixed: a `global` group joins one sweep's points, a study's runs markers (VER-112 (g)); WP8.24, fixed: a `dataset` entry, a measured CSV mapped by its headers into SI and drawn in a `global` group as markers with error bars, and a `set` of runs (VER-114 (f) to (h), (k)) | fixed |
 | 5-4 | A plot group for every registered output | Ruled (WB-62) | WP8.12: the defaults by the model's declared outputs (VER-112 (b)) | fixed |
 | 5-5 | Arrows; the revolution with a quarter cut away | Ruled (WB-56) | WP8.12: `field_arrows`, `views:revolved` through 270° (VER-112 (c), (d), (j)) | fixed |
-| 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18) | open |
+| 5-6 | Streamlines by RK4 | Partly: a matplotlib panel alone | WP8.24 (WB-56 amended; criterion 18), fixed: `post/streamlines.py:trace`, RK4 in arc length with each step checked against two half steps, a map's layer `streamlines` (VER-114 (a), (k)) | fixed |
 | 5-7 | A log or symmetric-log colour scale | Partly: a matplotlib panel alone | WP8.21 | fixed |
-| 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12, fixed: a cut on either axis, its `line` group (VER-112 (f)); a cut between two points WP8.24 | open |
-| 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18) | open |
+| 5-8 | Radial cuts; a cut between two points | Holds for radial (`radial_cutline`); absent for two points | WP8.12, fixed: a cut on either axis, its `line` group (VER-112 (f)); WP8.24, fixed: a cut between two points, `Cut.axis` `points` with `ends_nm`, typed in its form or dragged on a map (VER-114 (b), (k)) | fixed |
+| 5-9 | Averages and integrals over a cross-section | Refuted: none exist | WP8.24 (criterion 18), fixed: `post/sections.py:section_values`, the `section` group, and the current through sections between the membrane's faces alone (VER-114 (c), (d); RUL-8.24-2) | fixed |
 | 5-10 | A sweep scrubber on a locked scale | Holds: absent | WP8.12: the scrubber in the strip and the form, on the group's or the sweep's joint range (VER-112 (g)) | fixed |
-| 5-11 | Sets of N runs overlaid; relative differences; a strip of the quantities' differences | Holds: absent | WP8.24 | open |
+| 5-11 | Sets of N runs overlaid; relative differences; a strip of the quantities' differences | Holds: absent | WP8.24, fixed: a `set` entry drawn as a series per run, a map's `relative` view with its floor, and `api.results.quantity_differences` tabled in a comparison's form (VER-114 (e), (k)) | fixed |
 | 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28 | open |
-| 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18) | open |
-| 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24 | open |
+| 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18), fixed: `post/datasets.py` reads a CSV's columns by header in SI, refusing a unit of another dimension; error bars; residuals with RMSE, MAE, the largest and χ² under a `global` group (VER-114 (f), (g), (k)) | fixed |
+| 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24, fixed: `Project.results.export_figure` (PDF, SVG or PNG, 85 or 175 mm, 300 or 600 dpi, each drawn run's hashes in the metadata) and `export_data` (CSV, NPZ or VTU), *Export* in each group's form, `nanopnp project figure` and `data` (VER-114 (i), (j); RUL-8.24-3) | fixed |
 | 5-15 | *Copy Python* | Holds: absent | WP8.25 | open |
 
 ## §6 The platform
