@@ -272,7 +272,7 @@ under the head's `name`.
   `tests/tier1/api/test_project_results.py` with the differences' test. **Executor:** main
 - [x] 7. Datasets and residuals, `post/datasets.py` and `api/project/results.py` (D8, D9); done when
   `tests/tier1/post/test_datasets.py`, new, passes with VER-114 (f) and (g). **Executor:** main
-- [ ] 8. The export, `plot/data.py`, `gui/web/analysis.py`, `plot/groups.py`, `api/project/exports.py`,
+- [x] 8. The export, `plot/data.py`, `gui/web/analysis.py`, `plot/groups.py`, `api/project/exports.py`,
   `api/project/results.py` and `cli/workbench.py`
   (D10, D11), FR-28's and FR-44's text and rows amended; done when `tests/tier1/api/test_project_exports.py`, new,
   passes with VER-114 (i) and (j), and `tests/tier1/cli/test_cli.py` with a smoke test of each command.
