@@ -1,36 +1,37 @@
 # WP8.25 hand-off
 
-**Step:** implement; item 1 built and ticked, item 2 built and committed, unticked: its done-criterion waits on the
-browser suite, handed back as a `RUN`.
+**Step:** implement; items 1 to 3 built and ticked. Item 3, the first compaction checkpoint, is ticked; item 4 is
+next.
 
 **Done:**
 
-- `578dfbc` feat: a plot group's script and Marimo notebook (WP8.25 item 1); `90e9c57` docs: tick WP8.25 item 1.
-- `0344a68` feat: the workbench follows a project's files (WP8.25 item 2).
+- `2dd6c7e` docs: tick WP8.25 item 2.
+- `38fa127` docs: tick WP8.25 item 3.
 
 **Measured:**
 
-- `tests/tier1/api/test_project_scripts.py` and the export test of `test_project.py`: 16 passed in 61 s; the two
-  files with `test_project_exports.py`: 36 passed in 73 s (4 workers).
-- `tests/tier1/gui/test_gui_follow.py`: 30 passed in 21 s; all of `tests/tier1/gui/`: 321 passed in 65 s (4 workers).
-- The fast static checks (VER-88, VER-61, VER-45) and `test_written_architecture.py`: 45 passed.
+- The `RUN` of the browser suite, `tests/gui/`, on `00acc4e`: 285 passed in 546 s, `exit 0`
+  (`/home/user/nanopnp/.git/wp8.25-gui-item2.log`).
+- The fast static checks (VER-88, VER-61, VER-45): 38 passed in 30 s.
 
 **Decided:**
 
-- `ProjectResults.script` and `.notebook` live in `api/project/scripts.py`; the notebook names its run's study by
-  `ProjectRuns.of` and the sweeps' members. `exports.drawn_runs` is new beside `data`, `figure` and `group_of`.
-- `Follow.settle` and `Follow.reading` take `opened`, not `root`; `Project.reads_back()` is new and compares the
-  project file on disk with the server's copy. `history.forget` is the module-level forgetting the history and the
-  catch-up share. `app.py`'s `_read` and `_write_followed` hold the follower's calls.
-- The frame's item writes (new, clone, rename, delete, new study, import) now name `follow.TOPICS_OF` of the kinds
-  they write; the plan's *Implementation details* hold this as an Outcome.
-- A catch-up for a project first seen, or open again after another, takes its files silently.
+- The land's `ecd3502` fixed VER-89 (c): `follow.py`'s `_read` finds run records by
+  `(root / RUNS_FOLDER).glob(f"*/*/{RUN_RECORD_FILENAME}")`.
+- In this environment the pinned Playwright's headless shell is absent, so a browser `RUN` adds
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium` to its command (`tests/gui/conftest.py`'s
+  `browser_type_launch_args`); a helper running a browser file itself adds it beside `NANOPNP_REQUIRE_BROWSER=1`.
+- Item 2's settled names stand as the plan's *Implementation details* and its Outcome hold them:
+  `ProjectResults.script` and `.notebook` in `api/project/scripts.py`; `exports.drawn_runs`; `Follow.settle` and
+  `Follow.reading` taking `opened`; `Project.reads_back()`; `history.forget`.
 
 **Open:** nothing is with the author.
 
-**Next:** read the `RUN`'s log, `/home/user/nanopnp/.git/wp8.25-gui-item2.log`. If its `exit` line is `exit 0`,
-tick item 2 in `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md` in its own commit (`docs: tick WP8.25
-item 2`), then do item 3, the compaction checkpoint (`.claude/skills/np-implement/finish.md`), and go on with item 4.
-If it fails, fix the failure (a spurious `changed` event or a stale page after another process's change points at
-`src/nanopnp/gui/workbench/follow.py` or `app.py`'s `_write_followed`), commit, and run the failing browser files
-again under `NANOPNP_REQUIRE_BROWSER=1`.
+**Next:** start item 4 of `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md` (the two actions and the
+notebook's server: `AnalysisSide.python` and `.notebook` in `src/nanopnp/gui/workbench/suites/analysis.py`, the new
+`src/nanopnp/gui/workbench/notebooks.py`, `_export_section`'s two actions, `web/plugins/analysis/index.ts`'s
+`analysis:copy-python` and `analysis:open-notebook`, and `("analysis", "notebook")` in `frame.py:UNRECORDED`), as
+its *Implementation details* say, with ADR-004's desktop-wrapper NOTE amended. Its done-criterion runs
+`uv run pytest tests/tier1/gui/test_gui_notebooks.py` and, after `uv run just web`,
+`NANOPNP_REQUIRE_BROWSER=1 NANOPNP_CHROMIUM=/opt/pw-browsers/chromium uv run pytest -n auto --dist load
+tests/gui/suites/test_gui_analysis.py`.
