@@ -309,7 +309,8 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   form with the same icons, as the author answered the card `copy-python` (WB-122); done when,
   `ci`, `tests/gui/frame/test_gui_frame_console.py` and `tests/gui/suites/test_gui_analysis.py` pass and the
   states `console`, `console-output` and `copy-python` meet their measures. **Executor:** main
-- [ ] 13. The digest's round 2 (`/np-gui publish`), the changed cards alone; done when its marks are collected.
+- [x] 13. The digest's round 2 (`/np-gui publish`; [the record](../../design/reviews/2026-12-18-python-2.md)), the
+  changed cards alone; done when its marks are collected.
   **Executor:** main
 
 ### Verification
