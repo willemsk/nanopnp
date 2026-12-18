@@ -260,7 +260,7 @@ under the head's `name`.
   NOTE amended; done when `tests/tier1/api/test_project_results.py` passes with VER-114 (h). **Executor:** main
 - [x] 2. Streamlines, `post/streamlines.py` and `plot/data.py` (D1); done when
   `tests/tier1/post/test_streamlines.py`, new, passes with VER-114 (a). **Executor:** main
-- [ ] 3. The two-point cut and the section's values, `plot/data.py`, `post/sections.py` and `gui/web/analysis.py`
+- [x] 3. The two-point cut and the section's values, `plot/data.py`, `post/sections.py` and `gui/web/analysis.py`
   (D2, D3); done when
   `tests/tier1/post/test_sections.py`, new, passes with VER-114 (b) and (c). **Executor:** main
 - [ ] 4. The section currents, `post/sections.py`, `pipeline/run.py`, `api/results.py` and
