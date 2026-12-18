@@ -44,6 +44,7 @@ const ROLES: Record<string, [string, number]> = {
   outline: ["--canvas-plot-ink", 1],
   edited: ["--accent", 2],
   mesh: ["--muted", 0.5],
+  cut: ["--canvas-plot-ink", 1.5],
 };
 
 /** The colour maps a bar offers, the scene's own first. */

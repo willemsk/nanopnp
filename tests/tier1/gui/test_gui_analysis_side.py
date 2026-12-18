@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from nanopnp.api.project import Project
+from nanopnp.api.results import RunData, quantity_differences
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
@@ -52,7 +53,9 @@ from nanopnp.plot.data import (
     axial_cuts,
     difference_grid,
     field_arrows,
+    field_streamlines,
     map_scale,
+    pore_window,
     qoi_rows,
 )
 from nanopnp.post.fields import (
@@ -62,6 +65,7 @@ from nanopnp.post.fields import (
     field_values,
     quantity_name,
 )
+from nanopnp.post.streamlines import STREAMLINES_ACROSS
 from nanopnp.sweep.collect import read_members
 
 Call = Callable[[Context], object]
@@ -841,7 +845,12 @@ def test_ver112_l_two_runs_choose_their_view_in_the_strip(bench: Bench) -> None:
     head = bench.side.map(bench.context(), "tube-bias").head
     view = _chooser(head, "view")
     assert view["value"] == "difference"
-    assert [c["value"] for c in view["choices"]] == ["mirrored", "side_by_side", "difference"]
+    assert [c["value"] for c in view["choices"]] == [
+        "mirrored",
+        "side_by_side",
+        "difference",
+        "relative",
+    ]
     bench.side.set(bench.context(), **view["context"], **{view["key"]: "mirrored"})
     assert next(g for g in bench.results().plot_groups if g.id == "tube-bias").view == "mirrored"
 
@@ -891,6 +900,14 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
     ),
     "cut placed": (None, lambda b: lambda c: b.side.cut(c, b.root, "z", 1.5)),
     "cut moved": (None, lambda b: lambda c: b.side.cut(c, b.root, "r", 0.75, id="axis")),
+    "cut turned two-point": (
+        None,
+        lambda b: _set(b, "analysis/marks:cut/axis", "marks", field="axis", value="points"),
+    ),
+    "cut's end dragged": (
+        lambda b: _two_point(b),
+        lambda b: lambda c: b.side.ends(c, b.root, 1, 0.5, 2.0, cut="axis", group="potential"),
+    ),
     "quantity checked": (
         None,
         lambda b: _set(
@@ -955,6 +972,8 @@ STEPS: dict[str, Callable[[Bench], str]] = {
     "probe's r set in its row": lambda b: "Probe p1 moved",
     "cut placed": lambda b: "Cut c1 placed",
     "cut moved": lambda b: "Cut axis moved",
+    "cut turned two-point": lambda b: "Cut axis moved",
+    "cut's end dragged": lambda b: "Cut axis's end 2 moved",
     "quantity checked": lambda b: "Quantity transport number shown",
     "quantity reordered": lambda b: "Quantity conductance moved up",
     "definition set": lambda b: "Definition d1 changed",
@@ -981,3 +1000,163 @@ def test_ver112_h_each_write_of_the_tree_names_its_undo_step_by_what_it_did_to_w
     expected = STEPS[kind](bench)
     step = bench.written(edit(bench))
     assert step is not None and step.label == expected
+
+
+# -- VER-114 (k): streamlines, the relative view, a cut between two points -------------------
+
+
+def test_ver114_k_a_maps_streamlines_are_the_librarys_lines_each_headed_at_its_middle(
+    bench: Bench,
+) -> None:
+    # A layer traced on another window, or its vertices reordered, draws lines the export and
+    # the library do not hold.
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        "analysis/groups:map/u_z",
+        "analysis:group",
+        field="layers.streamlines",
+        value="u_m_s",
+    )
+    drawn = bench.side.map(bench.context(), "u_z")
+    layer = next(each for each in drawn.head["layers"] if each["id"] == "streamlines")
+    assert layer["segments"] and layer["points"] == "streamlines.points"
+    window = tuple(drawn.head["window_nm"])
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    lines = field_streamlines(fields, "u_m_s", window).lines
+    points = np.asarray(drawn.arrays["streamlines.points"])
+    cell = min(window[1] - window[0], window[3] - window[2]) / STREAMLINES_ACROSS
+    at = 0
+    for line in lines:
+        pairs = np.stack([line[:-1], line[1:]], axis=1).reshape(-1, 2).astype(np.float32)
+        assert np.array_equal(points[at : at + len(pairs)], pairs)
+        at += len(pairs)
+        tip, first, again, second = points[at : at + 4].astype(np.float64)
+        at += 4
+        assert np.array_equal(tip, again) and np.array_equal(
+            tip, line[len(line) // 2].astype(np.float32)
+        )
+        for stroke in (first, second):
+            assert abs(np.hypot(*(stroke - tip)) - ARROW_HEAD * cell) < 1e-5
+    assert at == len(points)
+
+
+def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
+    bench: Bench,
+) -> None:
+    first, second = _compared(bench, "relative")
+    drawn = bench.side.map(bench.context(), "tube-bias")
+    box, cells = difference_grid(first, second, MAP_CELLS)
+    found = field_difference(first, second, "potential", window_nm=box, cells=cells)
+    fraction, floor = found.relative()
+    shown = fraction * 100.0
+    assert np.array_equal(
+        np.asarray(drawn.arrays["field.values"]), shown.astype(np.float32), equal_nan=True
+    )
+    reach = float(np.percentile(np.abs(shown[np.isfinite(shown)]), 99.0))
+    bar = drawn.head["bars"]["field"]
+    assert (bar["low"], bar["high"], bar["unit"]) == (-reach, reach, "%")
+    factor = scenes.display_of("potential")[1]
+    floor_text = bench.context().look.text(floor * factor, "mV")
+    assert drawn.head["notes"][0] == (
+        f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
+    )
+    tree = bench.side.tree(bench.context())
+    groups = next(b for b in tree["branches"] if b["id"] == "groups")["nodes"]
+    assert next(n for n in groups if n["id"].endswith("/tube-bias"))["draws"] == "difference"
+    # A floor typed in the display unit is held in SI and divides where |first| is under it.
+    typed = 2.0 * floor * factor
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        "analysis/groups:map/tube-bias",
+        "analysis:group",
+        field="relative_floor",
+        value=str(typed),
+    )
+    group = next(g for g in bench.results().plot_groups if g.id == "tube-bias")
+    assert isinstance(group, MapGroup)
+    assert group.relative_floor == pytest.approx(typed / factor, rel=1e-12)
+    floored = bench.side.map(bench.context(), "tube-bias")
+    expected = found.relative(group.relative_floor)[0] * 100.0
+    assert np.array_equal(
+        np.asarray(floored.arrays["field.values"]), expected.astype(np.float32), equal_nan=True
+    )
+
+
+def _two_point(bench: Bench) -> None:
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        "analysis/marks:cut/axis",
+        "analysis:marks",
+        field="axis",
+        value="points",
+    )
+
+
+def test_ver114_k_a_cut_turned_two_point_keeps_its_line_and_its_ends_are_the_maps_grips(
+    bench: Bench,
+) -> None:
+    # A two-point cut sent as a cut mark has no at_nm, which the map's marks refuse.
+    _two_point(bench)
+    fields = bench.side.fields(bench.project, bench.shown_run())
+    _, reach_r, _, reach_z = pore_window(fields)
+    del reach_r
+    cut = next(c for c in bench.results().cuts if c.id == "axis")
+    assert cut.axis == "points" and cut.ends_nm == ((0.0, -reach_z), (0.0, reach_z))
+    marks = bench.side.marks(bench.context(), "potential")
+    assert isinstance(marks, dict)
+    assert all(each["id"] != "axis" for each in marks["cuts"])
+    assert marks["vertices"]["points"] == [[0.0, -reach_z], [0.0, reach_z]]
+    assert marks["vertices"]["closed"] is False and marks["vertices"]["layer"] == "cut/axis"
+    assert marks["writes"]["vertex"] == "analysis/ends" and marks["context"]["cut"] == "axis"
+    bench.side.ends(bench.context(), bench.root, 1, -0.5, 2.0, cut="axis", group="potential")
+    moved = next(c for c in bench.results().cuts if c.id == "axis")
+    assert moved.ends_nm == ((0.0, -reach_z), (0.0, 2.0))
+    drawn = bench.side.map(bench.context(), "potential")
+    assert any(layer["id"] == "cut/axis" for layer in drawn.head["layers"])
+    assert np.array_equal(
+        np.asarray(drawn.arrays["cut/axis.points"]),
+        np.asarray(moved.ends_nm, dtype=np.float32),
+    )
+    before = bench.file.read_bytes()
+    with pytest.raises(InvalidValueError, match="between two points"):
+        bench.side.cut(bench.context(), bench.root, "z", 1.0, id="axis")
+    with pytest.raises(InvalidValueError, match="between two points"):
+        bench.side.set(
+            bench.context(),
+            bench.root,
+            "analysis/marks:cut/axis",
+            "analysis:marks",
+            field="at_nm",
+            value="1.0",
+        )
+    assert bench.file.read_bytes() == before
+    bench.side.set(
+        bench.context(),
+        bench.root,
+        "analysis/marks:cut/axis",
+        "analysis:marks",
+        field="end1_r_nm",
+        value="0.25",
+    )
+    typed = next(c for c in bench.results().cuts if c.id == "axis")
+    assert typed.ends_nm == ((0.25, -reach_z), (0.0, 2.0))
+    low, high = cut_extremes(fields, "potential", "points", None, typed.ends_nm)
+    assert low is not None and high is not None
+
+
+def test_ver114_k_a_comparisons_form_tables_the_librarys_differences_of_its_numbers(
+    bench: Bench,
+) -> None:
+    form = bench.side.pane(bench.context(), "analysis/data:tube-bias", "analysis:data")
+    assert isinstance(form, dict)
+    table = next(
+        t for section in form["sections"] for t in section.get("tables", []) if t["id"] == "numbers"
+    )
+    first, second = bench.project.results.runs_of("tube-bias")
+    found = quantity_differences(RunData.open(first), RunData.open(second))
+    assert found and [row["id"] for row in table["rows"]] == [each.key for each in found]
+    current = next(row for row in table["rows"] if row["id"] == "current_A")
+    assert current["label"] == "current" and " nA" in current["lines"][0]

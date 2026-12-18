@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -307,6 +308,78 @@ def test_ver112_j_a_map_draws_its_surface_and_with_arrows_on_their_segments(
     assert arrows["kind"] == "lines" and arrows["segments"] is True
     assert np.array_equal(flow_arrays["arrows.points"].reshape(-1), expected.reshape(-1))
     assert len(expected) > 0
+
+
+def test_a_maps_streamlines_and_a_cut_between_two_points_show_and_its_dragged_end_is_written(
+    shown: Shown,
+) -> None:
+    # A thin smoke test of WP8.24's maps: their values are the side test's (VER-114 (k)).
+    page = shown.page
+    select(page, FLOW, "group")
+    flow = view_of(page, FLOW, "views:map")
+    revision = state(page)["revs"][flow]
+    status, _ = write(
+        page,
+        "set",
+        {
+            "root": str(shown.root),
+            "item": FLOW,
+            "tool": "analysis:group",
+            "field": "layers.streamlines",
+            "value": "u_m_s",
+        },
+    )
+    assert status == 200
+    drawn(page, flow, revision + 1)
+    _, served_arrays = arrays(page, "analysis/map", {"group": "u_z"})
+    assert "streamlines" in probe(page, flow)["shown"]
+    assert len(served_arrays["streamlines.points"]) > 0
+    status, _ = write(
+        page,
+        "set",
+        {
+            "root": str(shown.root),
+            "item": "analysis/marks:cut/axis",
+            "tool": "analysis:marks",
+            "field": "axis",
+            "value": "points",
+        },
+    )
+    assert status == 200
+    select(page, POTENTIAL, "group")
+    view = view_of(page, POTENTIAL, "views:map")
+    page.wait_for_function(
+        "(id) => (window.__nanopnp.probe(id)?.vertices ?? []).length === 2",
+        arg=view,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    assert "cut/axis" in probe(page, view)["shown"]
+    before = read_results(shown.root)
+    assert before is not None
+    held = next(c for c in before.cuts if c.id == "axis").ends_nm
+    grip = page.locator(f"[data-view-id='{view}'] [data-vertex='1']").bounding_box()
+    assert grip is not None and held is not None
+    start = (grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2)
+    page.mouse.move(*start)
+    page.mouse.down()
+    for k in range(1, 11):
+        page.mouse.move(start[0] + 4 * k, start[1] + 6 * k)
+    page.mouse.up()
+
+    def moved() -> bool:
+        found = read_results(shown.root)
+        ends = None if found is None else next(c for c in found.cuts if c.id == "axis").ends_nm
+        return ends is not None and ends[1] != held[1]
+
+    until(moved, "the cut's dragged end written")
+    marks = read(page, "analysis/marks", {"group": "potential"})
+    page.wait_for_function(
+        "([id, points]) => JSON.stringify(window.__nanopnp.probe(id)?.vertices) === points",
+        arg=[view, json.dumps(marks["vertices"]["points"], separators=(",", ":"))],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    assert marks["vertices"]["points"][0] == list(held[0])
+    assert not shown.errors
 
 
 def _framed(page: Page, view: str) -> dict[str, Any]:
