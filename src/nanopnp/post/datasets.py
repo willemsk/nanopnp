@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -91,10 +92,11 @@ def _rows(path: Path) -> tuple[list[str], list[tuple[int, list[str]]]]:
         raise _refused(path, "the file holds no header. Write the columns' names on its first row.")
     header = lines[0][1]
     delimiter = max(_DELIMITERS, key=header.count)
-    names = [name.strip() for name in header.split(delimiter)]
-    rows = [
-        (number, [cell.strip() for cell in line.split(delimiter)]) for number, line in lines[1:]
-    ]
+    # The csv module drops the quotes a spreadsheet or R's write.csv puts round a cell.
+    read = csv.reader((line for _, line in lines), delimiter=delimiter)
+    cells = [[cell.strip() for cell in row] for row in read]
+    names = cells[0]
+    rows = [(number, row) for (number, _), row in zip(lines[1:], cells[1:], strict=True)]
     if not rows:
         raise _refused(path, "the file holds no rows under its header. Add the measured points.")
     return names, rows

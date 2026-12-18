@@ -432,10 +432,9 @@ class Gallery:
 
     def outline(self, context: Context, **view: str) -> Arrays:
         """Return an outline whose vertices the marks move, over the fluid's boundary."""
-        from nanopnp.gui.web.analysis import pore_window
         from nanopnp.gui.web.plane import Plane
         from nanopnp.gui.workbench import scenes
-        from nanopnp.plot.data import fluid_outline_nm
+        from nanopnp.plot.data import fluid_outline_nm, pore_window
 
         fields = self.fields(context)
         window = pore_window(fields)

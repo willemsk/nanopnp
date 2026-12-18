@@ -343,7 +343,8 @@ class MapGroup(_Strict):
     colour_map
         A colour map's name; None takes the default.
     range
-        The colour scale's fixed ``(low, high)`` in SI; None spans the values drawn.
+        The colour scale's fixed ``(low, high)`` in SI, a relative difference's as a fraction;
+        None spans the values drawn.
     mesh
         Whether the mesh is drawn over the map.
     layers

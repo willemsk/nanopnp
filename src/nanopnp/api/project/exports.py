@@ -11,7 +11,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from nanopnp.api.project.folder import ProjectError
-from nanopnp.core.errors import InvalidValueError, MissingFileError, UnknownNameError
+from nanopnp.core.errors import (
+    InvalidValueError,
+    MissingFileError,
+    NanopnpError,
+    UnknownNameError,
+)
 from nanopnp.core.public import __version__
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
@@ -245,7 +250,12 @@ def _section(owner: ProjectResults, group: SectionGroup, root: Path) -> _Plot:
         series = []
         notes = []
         for run in runs:
-            currents = owner.section_currents(run)
+            try:
+                currents = owner.section_currents(run)
+            except NanopnpError as error:
+                # As Analysis draws the group: a run with no section current is noted, not fatal.
+                notes.append(f"{run.name}: no current through its sections. {error}")
+                continue
             for k, z in enumerate(currents.z_nm):
                 table.add(
                     run=_folder(run, root),
@@ -574,7 +584,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
                 (),
                 label,
                 _palette(group, True),
-                _ends(shown, group, 1.0 if view == "relative" else factor, True),
+                _ends(shown, group, 100.0 if view == "relative" else factor, True),
                 window,
                 runs,
             )

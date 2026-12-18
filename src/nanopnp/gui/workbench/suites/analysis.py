@@ -1027,7 +1027,9 @@ class AnalysisSide:
             if span is None and isinstance(node, SweepNode):
                 span = project.results.scale_of(group.data, group.quantity)
             if span is not None:
-                factor = scenes.display_of(group.quantity)[1]
+                # A relative difference's range is a fraction, drawn in percent.
+                relative = group.view == "relative"
+                factor = scenes.PERCENT if relative else scenes.display_of(group.quantity)[1]
                 ends = (span[0] * factor, span[1] * factor)
         low, high = (None, None) if ends is None else ends
         return {

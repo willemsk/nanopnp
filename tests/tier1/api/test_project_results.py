@@ -889,7 +889,7 @@ def test_ver114_h_a_measured_file_refused_on_its_read_leaves_no_copy_so_a_correc
     np.testing.assert_allclose([found.x[0], found.y[0]], [0.1, 12e-12], rtol=1e-12)
 
 
-def test_ver114_a_measured_files_residuals_are_read_against_each_swept_line_it_shares_keys_with(
+def test_ver114_f_measured_files_residuals_are_read_against_each_swept_line_it_shares_keys_with(
     swept_copy: tuple[Path, list[str]], tmp_path: Path
 ) -> None:
     # The library's residuals of a global group: at the bias each run recorded, so a point read at
