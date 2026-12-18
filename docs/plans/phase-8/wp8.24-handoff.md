@@ -1,37 +1,41 @@
 # WP8.24 hand-off, implement
 
-- **Step:** Implement, at the first compaction checkpoint (item 5, ticked). Items 1 to 4 are built and ticked; the
-  next is item 6. The package's PR is not open yet: the branch restarted from `main` after the plan's merge.
-- **Done:** `800d9e0` feat: the results file's new keys (item 1); `524255f` feat: streamlines traced by RK4 in arc
-  length (item 2); `99cdd17` feat: a cut between two points and a section's values (item 3); `f260c97` feat: the
-  current through a section between the membrane's faces (item 4); `14135a9` fix: a plot group's data check raised
-  from a helper (VER-88), and the shown-run defaults test removes the shared project's results file first, since
-  under `--dist load` it read another test's file; each item's tick in its own `docs:` commit; this note with the
-  checkpoint's tick.
-- **Measured:** On the walked test pore (`cylindrical_pore_case`), the nine section currents' largest departure from
-  the recorded currents is 7.8 × 10⁻⁸ of the largest species current (the plan's Grounding: 8.7 × 10⁻⁸); the span
-  is −3 to 3 nm. Streamlines over the closed forms: `r² z` held to 3.3 × 10⁻¹⁰, relative, at `tolerance=1e-10`;
-  the trace of 18 lines takes 0.03 s with no mesh. An Euler step and an unnormalised direction each fail
-  `test_streamlines.py` (checked by hand).
+- **Step:** Implement, at the second compaction checkpoint (item 9, ticked). Items 1 to 8 are built and ticked; the
+  next is item 10. The package's PR is not open yet.
+- **Done:** `a6a0ed0` feat: the relative difference and the quantities' differences (item 6); `616b515` feat:
+  measured datasets and their residuals (item 7); `1f3c687` feat: a plot group saved as a figure or as its numbers
+  (item 8); each item's tick in its own `docs:` commit; this note with the checkpoint's tick.
+- **Measured:** Agg truncates a PNG's width in pixels: 175 mm at 300 dpi gave 2066 px against the rounded 2067, so
+  `save_figure` sets the width to (round(w · dpi) + 0.25) / dpi. `test_project_exports.py`'s 22 tests take 31 s.
 - **Decided:**
-  - A line leaving the window retakes its last step by RK4, shortened to where its chord leaves, so its last vertex
-    stays on the line within the chord's sag of the edge (the test allows 10⁻³ of the shorter side there), rather
-    than a vertex clipped onto the chord, which lost `r² z` at 3 × 10⁻⁴.
-  - Seeds are skipped after the fact: every seed's line advances in one array, then lines are kept in seed order
-    unless an earlier kept line crossed the seed's cell.
-  - `ExportLook` defaults to `figure: pdf`, 85 mm, 300 dpi; a map's `export.data: csv` and a plot's `vtu` are
-    refused. A `set` holds two or more distinct runs. `DATASET_KEYS` names the three record keys a column may take.
-  - `cut_chart` now takes `cut: Cut | None` in place of `axis` and `at_nm` (Ruff's argument cap);
-    `cut_extremes` takes `ends_nm` as a fifth argument. A two-point cut's chart runs along the distance from the
-    first end.
-  - `SectionCurrents.equilibrium` is set by `RunResult.section_currents` from the cis-referenced bias and equal
-    reservoirs, and `departure` answers None then. A model with no transport is refused.
-  - The suite's minimal handling of the new kinds (item 1, so `mypy` passes): an entry label and form for a set
-    and a dataset, a section group's label, and `_along`/`_cut_label` for a two-point cut. The rest of the screens
-    are items 10 to 12.
+  - `FieldDifference.relative` answers NaN everywhere where the first run is zero or NaN at every cell, even with a
+    floor given; a floor given must be finite and above zero (`rule=("FR-32",)`).
+  - `api.results.QuantityDifference` holds `key`, `first`, `second`, `difference`, `share`; a bool (such as
+    `routes_checked`) and a non-finite value are left out, and only `currents_A` is expanded.
+  - A measured file keeps its points in the file's order; the delimiter is whichever of `,`, `;` and tab the header
+    holds most; an error bar of zero or less is refused; refusals carry `rule=("§5.3.5",)`. `add_dataset`'s id
+    defaults to the file's stem (else `measured`), made free as `-2`, `-3`; an entry id already held is refused.
+    `ProjectResults.residuals(group)` answers `DatasetResiduals` (`dataset`, `sweep`, `line`, `residuals`) only
+    where the group's `quantities` hold the dataset's `y` key, and an `x` of `bias_V` matches a sweep over
+    `boundary_conditions.bias_V` alone. §5.3.5's NOTE states these and `quantity_differences`.
+  - `ProjectResults.root` is new. `export_figure` and `export_data` take a keyword `point` (a sweep map's point,
+    0 by default) beyond the plan's signature, so item 12 passes the scrubbed point.
+  - A plot's data is long-form: a line group's columns `run`, `quantity`, `along_nm`, `value`; a section group's
+    `run`, `quantity`, `z_nm`, `value`, with its section currents as rows of `current_A` and
+    `currents_A.<species>`; a point group's `probe`, `line`, `run`, `bias_V` (or the axis's path), `value`; a global
+    group's `source`, `line`, `run`, `quantity`, `bias_V`, `value`, `error`. A map's NPZ holds `points_nm`, `cells`
+    and `values` for one run, `first_`/`second_` of each for a mirrored or side-by-side pair, and `r_nm`, `z_nm`,
+    `first`, `second`, `difference` (and `relative`, `relative_floor`) for a difference. VTU is one run's alone (a
+    pair is refused) and writes a `.json` beside it with the runs' line, since VTU's XML keeps no field data.
+  - A figure takes the group's colour map where Matplotlib knows it, else `RdBu_r` (signed) or `viridis`; a
+    difference samples `difference_grid` at 250 000 cells; a note is wrapped at `width_mm / 1.8` characters; a
+    section integral is labelled in SI (`<unit> m²`). A figure with no Matplotlib raises `MissingExtraError`.
+  - `gui/web/analysis.py` no longer defines `pore_window` or `difference_grid`; `scenes.py`, the suite and
+    `test_gui_analysis_side.py` import them from `plot/data.py`.
 - **Open:** None.
-- **Next:** Start item 6: read `src/nanopnp/post/fields.py` (`FieldDifference`, `field_difference`) and
-  `src/nanopnp/api/results.py` (`differences`), add `RELATIVE_FLOOR_SHARE`, `FieldDifference.relative(floor=None)`
-  and `api.results.quantity_differences`, with VER-114 (e) in `tests/tier1/physics/test_analysis.py` and the
-  differences' test in `tests/tier1/api/test_project_results.py`; run
-  `uv run pytest tests/tier1/physics/test_analysis.py tests/tier1/api/test_project_results.py`.
+- **Next:** Start item 10. Read `.claude/skills/np-implement/screens.md` first, then
+  `src/nanopnp/gui/workbench/suites/analysis.py` (`_layered`, `marks`, `difference`, `_cut_label`, `_draws`,
+  `_set_mark`), `src/nanopnp/gui/workbench/scenes.py` (`difference`, `LinesLayer`) and
+  `web/plugins/views/map/view.ts`; build item 10 per the plan's *Items 10 to 12*. Run `uv run just web`, then
+  `uv run pytest tests/tier1/gui/test_gui_analysis_side.py` and
+  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -n auto --dist load tests/gui/suites/test_gui_analysis.py`.
