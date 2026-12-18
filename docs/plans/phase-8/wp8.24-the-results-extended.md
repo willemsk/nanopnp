@@ -270,6 +270,13 @@ under the head's `name`.
 > *Width* (85 or 175 mm), *Resolution* (held but for a PNG) and *Data*. The read `export` saves into a temporary
 > folder under the group's id and answers the bytes as `file`; a map over a sweep saves the point the scrubber
 > holds. The page's `analysis:save` downloads it as a link clicked.
+> **Outcome — the measures (item 14).** Seven states, from `streamlines` to `export`, in
+> `analysis.states.json`: K1, K2 and the cut mark met in every run over its 19 states, with no page error; a map's
+> streamlines on `solved` take 0.95 s (the median of five), traced once and kept
+> ([wp8.24.json](../../design/audit/wp8.24.json)). A two-point cut's *Line* box reads *Two points*, which fits it.
+> The tree gives a set, a measured file and a section group an icon. `exact.py` reads *Cut values*' seven columns.
+> Two looks go to the digest: the ten-figure ticks of the section current, and streamlines that end at the
+> close-up's edge.
 
 ### Work items
 
@@ -303,7 +310,7 @@ under the head's `name`.
 - [x] 12. *Export* in each group's form and the page's save (D10, D11); done when the same two files pass.
   **Executor:** main
 - [x] 13. Compaction checkpoint. **Executor:** main
-- [ ] 14. The measures: the new screens' states in `.claude/scripts/gui/analysis.states.json`, drawn by
+- [x] 14. The measures: the new screens' states in `.claude/scripts/gui/analysis.states.json`, drawn by
   `render_workbench.py --kit`, and the time of a map's streamlines on `solved`; a miss fixed or put to the author
   (RUL-P7.1-8); done when `docs/design/audit/wp8.24.json` holds them and the land's push gate passes.
   **Executor:** main
