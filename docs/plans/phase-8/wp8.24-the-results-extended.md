@@ -258,7 +258,7 @@ under the head's `name`.
 
 - [x] 1. The results file's new keys, `io/results.py` and `api/project/results.py` (D2, D5, D8, D10, D12), §5.3.5's
   NOTE amended; done when `tests/tier1/api/test_project_results.py` passes with VER-114 (h). **Executor:** main
-- [ ] 2. Streamlines, `post/streamlines.py` and `plot/data.py` (D1); done when
+- [x] 2. Streamlines, `post/streamlines.py` and `plot/data.py` (D1); done when
   `tests/tier1/post/test_streamlines.py`, new, passes with VER-114 (a). **Executor:** main
 - [ ] 3. The two-point cut and the section's values, `plot/data.py`, `post/sections.py` and `gui/web/analysis.py`
   (D2, D3); done when
