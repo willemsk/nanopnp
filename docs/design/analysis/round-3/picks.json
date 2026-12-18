@@ -1,0 +1,116 @@
+{
+  "title": "Analysis extended",
+  "lede": "Analysis gains streamlines, a cut between two points, plots over the pore's cross-sections with the current through them, a relative difference with a table of how two runs' numbers differ, measured data with error bars and residuals, and saving any plot for a paper. Each card shows the built screen on the solved charged tube. Write a note first if you have one, then mark each card.",
+  "round": 3,
+  "label": "Round 3, Analysis extended",
+  "earlier": {
+    "render": "docs/design/analysis/round-2/shots",
+    "label": "Round 2, Analysis as built"
+  },
+  "verdicts": ["keep", "drop", "change"],
+  "unjudged": {
+    "patterns": ["*-dark", "frame-run-light"],
+    "why": "Dark is not this round's question: each dark screen passed its contrast checks when the screens were measured. The run's form is unchanged; its new actions, Overlay with the shown run and Plot over the sections, sit in its row menu."
+  },
+  "picks": [
+    {
+      "id": "streamlines",
+      "kind": "detail",
+      "shot": "frame-streamlines-light",
+      "region": [484, 44, 956, 816],
+      "title": "Streamlines on a map",
+      "question": "Do the flow's streamlines, each with an arrowhead at its middle, read well over the axial velocity?",
+      "hint": "The lines stop at the close-up's edge, 12.5 nm out, while the map is framed to about 22 nm. Look at that edge too.",
+      "record": "D1; WB-56; the audit's 5-6; criterion 18."
+    },
+    {
+      "id": "relative",
+      "kind": "detail",
+      "shot": "frame-relative-light",
+      "region": [244, 44, 1196, 816],
+      "title": "The relative difference of two runs",
+      "question": "Is the relative difference, with its Floor in the form and its note under the colour bar, clear?",
+      "hint": "The two runs are at +50 and −50 mV, so the potential's relative difference is −200 % almost everywhere: one colour is right here.",
+      "record": "D6; the phase's decision 11; the audit's 5-11."
+    },
+    {
+      "id": "differences",
+      "kind": "detail",
+      "shot": "frame-differences-light",
+      "region": [244, 44, 234, 750],
+      "title": "How two runs' numbers differ",
+      "question": "Is the table of how the two runs' numbers differ easy to read?",
+      "hint": "Each row gives both values, the second less the first, and that as a share of the first.",
+      "record": "D7; the audit's 5-11."
+    },
+    {
+      "id": "two-point-cut",
+      "kind": "detail",
+      "shot": "frame-two-point-cut-light",
+      "region": [244, 44, 1196, 816],
+      "title": "A cut between two points",
+      "question": "Is a cut between two points, with its ends typed in the form and dragged on the map, easy to use?",
+      "hint": "Line reads Two points and is held: a cut keeps its kind once made.",
+      "record": "D2; the audit's 5-8."
+    },
+    {
+      "id": "section",
+      "kind": "detail",
+      "shot": "frame-section-light",
+      "region": [484, 44, 956, 816],
+      "title": "A plot over the cross-sections",
+      "question": "Are the average over each section and the current through the sections, with the note under them, easy to read?",
+      "hint": "The current's axis has ten-figure ticks because the sections agree with the run to about nine figures. Say if you would rather see the departure plotted.",
+      "record": "D3, D4; RUL-8.24-2; the audit's 5-9; criterion 18."
+    },
+    {
+      "id": "section-form",
+      "kind": "detail",
+      "shot": "frame-section-light",
+      "region": [52, 44, 426, 816],
+      "title": "The section plot's form and its icon",
+      "question": "Are the form's Over each section and Current clear, and does the section group's icon, a disc at the foot of the tree, read as a cross-section?",
+      "record": "D3, D4; the tree's new icons."
+    },
+    {
+      "id": "measured",
+      "kind": "detail",
+      "shot": "frame-measured-light",
+      "region": [484, 44, 956, 816],
+      "title": "Measured data over a sweep",
+      "question": "Are the measured points with their error bars, and the residuals under the plot, clear?",
+      "record": "D8, D9; the audit's 5-13 and 5-3; criterion 18."
+    },
+    {
+      "id": "measured-form",
+      "kind": "detail",
+      "shot": "frame-measured-light",
+      "region": [52, 44, 426, 816],
+      "title": "Sending a measured file",
+      "question": "Is it clear how to name a measured file's columns and units and send it, and does its icon in the tree, a sheet, read as a file of numbers?",
+      "hint": "The form continues below with the file's browser.",
+      "record": "D8; the tree's new icons."
+    },
+    {
+      "id": "export",
+      "kind": "detail",
+      "shot": "frame-export-light",
+      "region": [244, 440, 234, 330],
+      "title": "Saving a plot for a paper",
+      "question": "Are Export's choices and its two saves clear?",
+      "hint": "The figure is drawn by the plotting library on white at a journal's column or page width, so it resembles the view without matching it.",
+      "record": "D10, D11; RUL-8.24-3; the audit's 5-14."
+    },
+    {
+      "id": "cut-values",
+      "kind": "detail",
+      "shot": "frame-cut-values-light",
+      "region": [52, 620, 1388, 280],
+      "before": {"shot": "frame-cut-values-light", "region": [52, 620, 1388, 280]},
+      "title": "The Cut values tab",
+      "question": "Is the new Section average column clear, filled only for a cut along r at a fixed z?",
+      "hint": "This cut runs along the axis, so the column is empty here.",
+      "record": "D3; the audit's 5-9."
+    }
+  ]
+}
