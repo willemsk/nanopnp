@@ -1,34 +1,36 @@
 # WP8.25 hand-off
 
-**Step:** plan; the review's six findings, reported on `4e5ad43`, are fixed and committed with the review's report.
-The plan waits for the land and the author's merge.
+**Step:** implement; item 1 built and ticked, item 2 built and committed, unticked: its done-criterion waits on the
+browser suite, handed back as a `RUN`.
 
 **Done:**
 
-- `3ac39ac` docs: WP8.25 plan draft; `7ce840c` docs: WP8.25 implementation plan.
-- `ec7fbb1` docs: WP8.25 implementation plan, review fixes: [the report](../../code_reviews/wp8.25.md);
-  [the plan](wp8.25-python-beside-the-workbench.md)'s grounding D3 and D4, D3 to D7, items 2, 4 and 5 and the
-  verification rows; VER-115's preamble and (d), (f) and (k); [the position page](current.md).
+- `578dfbc` feat: a plot group's script and Marimo notebook (WP8.25 item 1); `90e9c57` docs: tick WP8.25 item 1.
+- `0344a68` feat: the workbench follows a project's files (WP8.25 item 2).
 
 **Measured:**
 
-- The plan: 3,715 words against 3,850; 1,025 in `### Grounding`; 1,042 in `### Implementation details` against 1,100;
-  1,648 outside both against 1,650; the In brief 272 against 275.
-- Marimo 0.26.0 with `--token-password-file -`, its token on standard input: `/health` healthy in 1.9 s; the token's
-  address redirected to the notebook, none or another to the login; the token absent from `/proc/<pid>/cmdline`.
+- `tests/tier1/api/test_project_scripts.py` and the export test of `test_project.py`: 16 passed in 61 s; the two
+  files with `test_project_exports.py`: 36 passed in 73 s (4 workers).
+- `tests/tier1/gui/test_gui_follow.py`: 30 passed in 21 s; all of `tests/tier1/gui/`: 321 passed in 65 s (4 workers).
+- The fast static checks (VER-88, VER-61, VER-45) and `test_written_architecture.py`: 45 passed.
 
 **Decided:**
 
-- No ruling changed. The fixes are plan decisions: a run followed by its `run.json`; `settle(root, topics)` and
-  `reading` take silently only what the server's own call wrote (the project file where it equals the server's
-  copy in memory, another path where the write's topics cover its kind, a comparison file the server no longer
-  indexes); the worker's `done` sent by its reader after a marker on descriptor 1; `prompt="python"` as the tests'
-  way to the plain prompt; the notebook server's token on its standard input.
-- The pull request's body lists the report and its six fixes under **Verification**; its *Fresh-context review*
-  box is unticked, for the main session.
+- `ProjectResults.script` and `.notebook` live in `api/project/scripts.py`; the notebook names its run's study by
+  `ProjectRuns.of` and the sweeps' members. `exports.drawn_runs` is new beside `data`, `figure` and `group_of`.
+- `Follow.settle` and `Follow.reading` take `opened`, not `root`; `Project.reads_back()` is new and compares the
+  project file on disk with the server's copy. `history.forget` is the module-level forgetting the history and the
+  catch-up share. `app.py`'s `_read` and `_write_followed` hold the follower's calls.
+- The frame's item writes (new, clone, rename, delete, new study, import) now name `follow.TOPICS_OF` of the kinds
+  they write; the plan's *Implementation details* hold this as an Outcome.
+- A catch-up for a project first seen, or open again after another, takes its files silently.
 
-**Open:** nothing is with the author. No question blocks the build.
+**Open:** nothing is with the author.
 
-**Next:** the main session lands this commit and ticks the *Fresh-context review* box of pull request #908 on the
-landed head. After the author's merge, `/np-implement wp 8.25` starts at item 1 of
-`docs/plans/phase-8/wp8.25-python-beside-the-workbench.md`.
+**Next:** read the `RUN`'s log, `/home/user/nanopnp/.git/wp8.25-gui-item2.log`. If its `exit` line is `exit 0`,
+tick item 2 in `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md` in its own commit (`docs: tick WP8.25
+item 2`), then do item 3, the compaction checkpoint (`.claude/skills/np-implement/finish.md`), and go on with item 4.
+If it fails, fix the failure (a spurious `changed` event or a stale page after another process's change points at
+`src/nanopnp/gui/workbench/follow.py` or `app.py`'s `_write_followed`), commit, and run the failing browser files
+again under `NANOPNP_REQUIRE_BROWSER=1`.
