@@ -1,0 +1,57 @@
+{
+  "title": "Python beside the workbench",
+  "lede": "Round 2 shows what your marks of round 1 changed. The console's Interrupt and Restart are now icons set in its box. Your code is coloured by Python's syntax, in the box as you type and above it once sent, and each source stands with what it printed as one block that a chevron folds. Copy Python and Open in Marimo stand as icons in the plot's own toolbar, and keep their words, now with the same icons, under Export. Each card shows the new screen beside round 1's. Write a note first if you have one, then mark each card.",
+  "round": 2,
+  "label": "Round 2, your changes",
+  "verdicts": ["keep", "drop", "change"],
+  "earlier": {"render": "docs/design/python/round-1/shots", "label": "Round 1"},
+  "unjudged": {
+    "patterns": ["*-dark"],
+    "why": "Dark is not this round's question: each dark screen passed its contrast checks, the code's six new colours included, when the screens were measured."
+  },
+  "picks": [
+    {
+      "id": "console",
+      "kind": "detail",
+      "shot": "frame-console-light",
+      "region": [52, 620, 1388, 280],
+      "before": {"shot": "frame-console-light"},
+      "title": "Interrupt and Restart set in the box",
+      "question": "Do the square and the circling arrows at the box's right end read as Interrupt and Restart?",
+      "hint": "Each icon has a tooltip naming it; Escape in the box also interrupts. Interrupt is pale until a source runs. The box's coloured edge is the keyboard focus.",
+      "record": "WB-124; the card console of round 1."
+    },
+    {
+      "id": "console-output",
+      "kind": "detail",
+      "shot": "frame-console-output-light",
+      "region": [52, 650, 1388, 190],
+      "before": {"shot": "frame-console-output-light"},
+      "title": "Coloured sources whose output folds",
+      "question": "Are the colours of your code easy to read, and is the chevron before each source clear as the way to fold its output?",
+      "hint": "Keywords, strings, numbers, comments and names such as print each have a colour; what a source printed stays plain. A folded block shows how many lines it hides after the source.",
+      "record": "WB-124; the card console-output of round 1."
+    },
+    {
+      "id": "copy-python",
+      "kind": "detail",
+      "shot": "frame-copy-python-light",
+      "region": [244, 440, 234, 390],
+      "before": {"shot": "frame-copy-python-light"},
+      "title": "Copy Python and Open in Marimo under Export",
+      "question": "Do the icons beside Copy Python and Open in Marimo help, with the words kept?",
+      "hint": "Copy Python has the keyboard focus. Save the figure and Save the data keep their words alone.",
+      "record": "WB-122, the author's answer; the card copy-python of round 1."
+    },
+    {
+      "id": "copy-python-toolbar",
+      "kind": "detail",
+      "shot": "frame-copy-python-light",
+      "region": [488, 84, 420, 36],
+      "title": "Copy Python and Open in Marimo in the plot's toolbar",
+      "question": "Are the two icons at the toolbar's right end, after a rule, clear as Copy Python and Open in Marimo?",
+      "hint": "The code sign copies the plot's script and the notebook with a pen opens it in Marimo; each has a tooltip naming it. A map's toolbar holds the same two.",
+      "record": "WB-122, the author's answer; the card copy-python of round 1."
+    }
+  ]
+}

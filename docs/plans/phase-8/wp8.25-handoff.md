@@ -1,47 +1,49 @@
 # WP8.25 hand-off
 
-**Step:** implement; items 1 to 11 built and ticked. Round 1's marks of the `python` digest are collected in
-`docs/design/reviews/2026-12-18-python.md`: one `keep`, three `change`. The card `console`'s change is built. The
-card `console-output`'s change and the answer to the card `copy-python`'s question are item 12, new; round 2 of the
-digest is item 13, new. The question on `copy-python` is with the author (`ASK`). The package's PR is not open yet.
+**Step:** implement; items 1 to 12 built and ticked. Item 13, round 2 of the `python` digest, is built and committed
+under `docs/design/python/round-2/`, and is with the main session to publish (`PUBLISH`). The package's PR is not
+open yet.
 
 **Done:**
 
-- `47bfcd6` feat: the console's Interrupt and Restart set in its box as icons (WP8.25 item 11).
-- This note.
+- `8afb250` feat: console sources coloured and folded; Python icons in a plot's strip (WP8.25 item 12).
+- `a8f7b37` docs: tick WP8.25 item 12.
+- This note, with round 2's `picks.json`, `digest.json` and three light shots.
 
 **Measured:**
 
-- `render_workbench.py --kit <r>/frame --json --state-ids console,console-output` at `47bfcd6`'s tree: K1 4 of 4,
-  K2 8 of 8, `cut` 8 of 8 and K11 met, no page error.
-- `tests/gui/frame/test_gui_frame_console.py`: 2 passed, 14 s. `tests/gui/views/test_gui_views_others.py` and
-  `test_gui_views_map.py` (the strip's tooltip now through `tipped`): 74 passed.
+- `render_workbench.py --kit <r>/frame --json --state-ids console,console-output`: K1 4 of 4, K2 8 of 8, `cut` 8 of 8,
+  K11 met, no page error. `--kit <r>/analysis --states analysis.states.json --state-ids copy-python`: K1 2 of 2,
+  K2 4 of 4, `cut` 4 of 4, K11 met, no page error. Both are recorded in `docs/design/audit/wp8.25.json`'s `item_12`.
+- K2's first run failed 4 of 8: the fold chevron was a 19.3 px target. It is now 24 px.
+- Browser tests: `test_gui_frame_console.py` 2 passed; `test_gui_analysis.py` 23 passed, with the new
+  `test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words`; `tests/gui/views` and
+  `test_gui_plugins.py` passed. Tier 1: `test_gui_scenes.py`, `test_gui_settings.py`,
+  `test_gui_analysis_side.py`, `test_gui_notebooks.py` and the three static checks gave 176 passed.
 
 **Decided:**
 
-- WB-124, new, holds both console marks and amends WB-123. *Interrupt* is Lucide `Square`, filled, and *Restart* is
-  `RefreshCw`, not `RotateCcw`, which is a form's reset. `Escape` in the box interrupts a running source.
-- `web/plugins/views/chrome.ts` exports `svgOf(lucide)` and `tipped(button, said)`; the console imports both.
-- Item 12's design, for the next helper: a small Python tokenizer, `web/plugins/console/highlight.ts`, that colours
-  keywords, strings (prefixes and triple quotes), numbers, comments, builtins and a `def`'s or `class`'s name.
-  The box takes it through an `aria-hidden` `pre` under a textarea whose text is transparent, with its caret and
-  placeholder coloured, and its scroll followed. Colours must meet 4.5:1 on `--panel` in both themes: new tokens
-  `--code-*` in `docs/design/tokens.css`, given titles in `gui/web/theme.py`'s `COLOUR_TITLES`, then
-  `design_md.py`. The status tones are not reused. Each source and the lines up to the next form one block, with a
-  chevron button (`aria-expanded`) before it where the block has output and a muted "N lines" while folded. Keep
-  `.np-console-line[data-kind]` on every line, so the tests' and the states' selectors hold, and trim by lines. The
-  output stays plain text.
+- The author answered the card `copy-python` with "Toolbar icons, form keeps words (Recommended)". The answer is in
+  WB-122's row and in the review record's *Disposition*.
+- *Copy Python* uses Lucide `CodeXml` and *Open in Marimo* uses `NotebookPen`. Each stands alone after a rule in a
+  map's and a line plot's strip, which draws the scene's new `commands` (`scenes.SceneCommand`, added to Analysis's
+  plot reads by `_pythoned`). A revolution has neither, because its form has no *Export*.
+- The form keeps the words and puts the icons before them through `Action.symbol`. That field is new in
+  `forms.py`, `workbench-api.d.ts` (and the example's copy) and `docs/guide/plugins.md`, with the plugin interface
+  still at version 0. *Save the figure* and *Save the data* keep their words without icons.
+- The code colours are the new tokens `--code-keyword`, `-string`, `-number`, `-comment`, `-builtin` and `-name`.
+  Each meets 5.5:1 or more on `--panel` in light and 6.4:1 in dark, and `DESIGN.md` is regenerated from them.
+- Round 2 has four detail cards: `console`, `console-output`, `copy-python` and `copy-python-toolbar`. Every card
+  except the toolbar card sets the new screen beside round 1's. The dark shots are `unjudged`. Step 6's Haiku crop
+  check was replaced by my own inspection of each crop, because a helper starts no agents.
 
-**Open:** the question handed back, verbatim from the author's note on `copy-python`: "I wonder if these buttons can
-be symbols as well? What do you recommend?" (the `ASK` of this step).
+**Open:** none.
 
-**Environment:** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`;
-`uv run just web` and `npm ci` in `.claude/scripts/gui/` before a render.
+**Environment:** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+Run `uv run just web` and `npm ci` in `.claude/scripts/gui/` before a render.
 
-**Next:** with the author's answer, write it into the review record's `copy-python` *Disposition* and into WB-122's
-row in `docs/design/workbench.md` as the author's ruling. Build item 12 in `web/plugins/console/` and, for *Export*,
-in `src/nanopnp/gui/workbench/suites/analysis.py`'s `_export_section` (or the views strip). Run
-`NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui/frame/test_gui_frame_console.py tests/gui/suites/test_gui_analysis.py`
-and extend the first with a fold and a coloured keyword. Measure the states `console`, `console-output` and
-`copy-python` by `render_workbench.py --kit`, commit, and tick item 12. Then build item 13 by `/np-gui publish`
-round 2 with the changed cards alone, and hand back `PUBLISH`.
+**Next:** the main session publishes round 2 to the existing URL. Then read its marks: hand back `MARKS` with
+`url: https://claude.ai/artifact/Mo9cbVUBwLjsHevHP5UrWv`, `topic: python`, `round: 2` and
+`digest: docs/design/python/round-2/digest.json`. With the rows, follow `/np-gui collect` step 2 onwards into
+`docs/design/reviews/2026-12-18-python.md` (round 2). Tick item 13 once the marks are collected, then finish
+(`finish.md`).
