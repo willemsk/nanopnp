@@ -21,18 +21,19 @@ from nanopnp.gui.geometry import ImageModel
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.web.plane import SERIES, Plane, palette_stops, png
 from nanopnp.io.manifest import MANIFEST_FILENAME
+from nanopnp.io.results import Cut
 from nanopnp.io.runs import RunRecord
 from nanopnp.plot.data import (
-    CUTLINE_POINTS,
     MAP_PERCENTILE,
     axial_cutline,
-    axial_cuts,
     cis_referenced_bias_V,
     colour_scale,
+    cut_samples,
     fields_lumen_nm,
     map_scale,
     qoi_rows,
     radial_cutline,
+    segment_cutline,
     sweep_curves,
 )
 from nanopnp.post.definitions import symbol
@@ -637,20 +638,27 @@ def probe_quantities(fields: SolutionFields) -> tuple[str, ...]:
 
 
 def cut_extremes(
-    fields: SolutionFields, quantity: str, axis: Literal["r", "z"], at_nm: float
+    fields: SolutionFields,
+    quantity: str,
+    axis: Literal["r", "z", "points"],
+    at_nm: float | None,
+    ends_nm: tuple[tuple[float, float], tuple[float, float]] | None = None,
 ) -> tuple[tuple[float, float] | None, tuple[float, float] | None]:
     """Return the lowest and the highest value along a cut, each ``(place_nm, value)``, in SI.
 
     ``axis`` ``r`` is the line ``r = at_nm``, sampled along z over the fields' axial extent;
-    ``z`` the line ``z = at_nm``, sampled along r from the axis to their outer edge. The place
-    is the sample's z or r. Both are None where the line misses the quantity's domain.
+    ``z`` the line ``z = at_nm``, sampled along r from the axis to their outer edge; ``points``
+    the segment between ``ends_nm``. The place is the sample's z, its r, or its distance from
+    the first end. Both are None where the line misses the quantity's domain.
     """
     import numpy as np
 
-    if axis == "r":
-        along, values = axial_cutline(fields, quantity, r_nm=at_nm)
+    if axis == "points" and ends_nm is not None:
+        along, _, _, values = segment_cutline(fields, quantity, ends_nm)
+    elif axis == "r":
+        along, values = axial_cutline(fields, quantity, r_nm=at_nm or 0.0)
     else:
-        along, values = radial_cutline(fields, quantity, z_nm=at_nm)
+        along, values = radial_cutline(fields, quantity, z_nm=at_nm or 0.0)
     if not np.isfinite(values).any():
         return None, None
     low = int(np.nanargmin(values))
@@ -664,35 +672,27 @@ def cut_chart(
     r_nm: float = 0.0,
     window_nm: Window | None = None,
     *,
-    axis: Literal["r", "z"] = "r",
-    at_nm: float | None = None,
+    cut: Cut | None = None,
     names: Mapping[str, str] | None = None,
     display: bool = False,
 ) -> Chart:
-    """Return a cut: the quantity along the line ``axis`` = ``at_nm``, a series per run.
+    """Return a cut: the quantity along a cut of the results file, a series per run.
 
-    ``axis`` ``r`` is the axial cut at ``r = at_nm`` (``r_nm`` where ``at_nm`` is None) along z,
-    over the z every run's domain and ``window_nm`` cover; ``z`` the radial cut at ``z = at_nm``
-    along r from the axis to the widest run's edge. A point outside a run's domain is a gap. The
-    quantity is titled by ``names``, the first run's ``physics.names``. With ``display``, values
-    are in the quantity's display unit, as a map shows them; else in SI.
+    A cut along ``r`` (the axial cut at ``r = r_nm`` where ``cut`` is None) runs along z, over
+    the z every run's domain and ``window_nm`` cover; one along ``z`` along r from the axis to
+    the widest run's edge; one between two points along its distance from the first end. A
+    point outside a run's domain is a gap. The quantity is titled by ``names``, the first run's
+    ``physics.names``. With ``display``, values are in the quantity's display unit, as a map
+    shows them; else in SI.
     """
-    import numpy as np
-
     unit = field_unit(quantity)
     factor = 1.0
     held = catalogue_quantity(quantity).unit
     if display and held is not None:
         unit, factor = display_unit(held)
-    at = r_nm if at_nm is None else at_nm
-    if axis == "r":
-        along, cuts = axial_cuts(
-            tuple(fields for _, fields in runs), quantity, r_nm=at, window_nm=window_nm
-        )
-    else:
-        edge = max(float(np.max(field_values(fields, quantity)[0][:, 0])) for _, fields in runs)
-        along = np.linspace(0.0, edge * 1e9, CUTLINE_POINTS)
-        cuts = tuple(radial_cutline(fields, quantity, z_nm=at, r_nm=along)[1] for _, fields in runs)
+    if cut is None:
+        cut = Cut(id="cut", axis="r", at_nm=r_nm)
+    along, cuts = cut_samples(tuple(fields for _, fields in runs), quantity, cut, window_nm)
     series = []
     for index, ((label, _), values) in enumerate(zip(runs, cuts, strict=True)):
         series.append(
@@ -706,12 +706,20 @@ def cut_chart(
             )
         )
     name = field_title(quantity, names)
-    other = "z" if axis == "r" else "r"
+    if cut.ends_nm is not None:
+        (r0, z0), (r1, z1) = cut.ends_nm
+        panel = Panel(
+            Axis("distance from the first end (nm)"),
+            Axis(f"{name} ({unit})" if unit else name),
+        )
+        label = f"{name} from (r, z) = ({r0:.3g}, {z0:.3g}) to ({r1:.3g}, {z1:.3g}) nm"
+        return Chart((panel,), tuple(series), label=label)
+    other = "z" if cut.axis == "r" else "r"
     panel = Panel(Axis(f"{other} (nm)"), Axis(f"{name} ({unit})" if unit else name))
     return Chart(
         (panel,),
         tuple(series),
-        label=f"{name} along {other} at {axis} = {at:.3g} nm",
+        label=f"{name} along {other} at {cut.axis} = {cut.at_nm or 0.0:.3g} nm",
     )
 
 

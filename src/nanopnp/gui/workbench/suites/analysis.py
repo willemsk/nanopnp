@@ -949,8 +949,6 @@ class AnalysisSide:
         with refused(project):
             results = self.results(project)
             cut = next(each for each in results.cuts if each.id == found.cut)
-            if cut.axis == "points" or cut.at_nm is None:
-                raise InvalidValueError("A cut between two points is not drawn by this release.")
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
@@ -958,9 +956,7 @@ class AnalysisSide:
             pairs = tuple((self.label_of(project, run), self.fields(project, run)) for run in runs)
             chart = stacked(
                 tuple(
-                    cut_chart(
-                        pairs, quantity, axis=cut.axis, at_nm=cut.at_nm, names=names, display=True
-                    )
+                    cut_chart(pairs, quantity, cut=cut, names=names, display=True)
                     for quantity in found.quantities or ["potential"]
                 ),
                 label=found.label,
@@ -1188,11 +1184,9 @@ class AnalysisSide:
         values: list[list[float | None]] = []
         groups: list[str | None] = []
         for cut in results.cuts:
-            if cut.axis == "points" or cut.at_nm is None:
-                continue
             for key in probe_quantities(fields):
                 unit, factor = scenes.display_of(key)
-                low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
+                low, high = cut_extremes(fields, key, cut.axis, cut.at_nm, cut.ends_nm)
                 numbers = [
                     None,
                     None if low is None else low[1] * factor,

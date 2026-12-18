@@ -28,6 +28,7 @@ from nanopnp.geometry.region import PAYLOAD_NAME as REGION_PAYLOAD
 from nanopnp.geometry.region import read_region
 from nanopnp.geometry.shapes import CHAIN_TOL_NM, edge_points
 from nanopnp.io.artefact import SWEEP_SCHEMA, Artefact, StageInputs
+from nanopnp.io.results import Cut
 from nanopnp.materials.electrolyte import MOLAR_PER_SI
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.mesh.adapter import read as read_mesh
@@ -105,10 +106,12 @@ __all__ = [
     "colour_scale",
     "contour_polygon_m",
     "correction_curves",
+    "cut_samples",
     "density_section",
     "element_sizes_m",
     "field_arrows",
     "field_menu",
+    "field_streamlines",
     "field_values",
     "fields_lumen_nm",
     "fluid_outline_nm",
@@ -128,6 +131,7 @@ __all__ = [
     "residue_key",
     "revolved",
     "sampled",
+    "segment_cutline",
     "structure_atoms",
     "subdivided",
     "sweep_curves",
@@ -1852,6 +1856,56 @@ def radial_cutline(
         r_nm = np.linspace(0.0, points[:, 0].max() / _NM, CUTLINE_POINTS)
     r = np.asarray(r_nm, dtype=np.float64)
     return r, sampled(fields, quantity, r, np.full_like(r, z_nm))
+
+
+def segment_cutline(
+    fields: SolutionFields,
+    quantity: str,
+    ends_nm: tuple[tuple[float, float], tuple[float, float]],
+    points: int = CUTLINE_POINTS,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Return ``(s_nm, r_nm, z_nm, values)`` along the segment between two ``(r, z)`` ends in nm.
+
+    ``s_nm`` is each sample's distance from the first end; a sample outside the field's domain
+    is NaN.
+    """
+    import numpy as np
+
+    (r0, z0), (r1, z1) = ends_nm
+    length = math.hypot(r1 - r0, z1 - z0)
+    s = np.linspace(0.0, length, points)
+    share = s / length if length > 0.0 else np.zeros_like(s)
+    r = r0 + share * (r1 - r0)
+    z = z0 + share * (z1 - z0)
+    return s, r, z, sampled(fields, quantity, r, z)
+
+
+def cut_samples(
+    runs: Sequence[SolutionFields],
+    quantity: str,
+    cut: Cut,
+    window_nm: tuple[float, float, float, float] | None = None,
+) -> tuple[np.ndarray, tuple[np.ndarray, ...]]:
+    """Return ``(along_nm, values)`` along a cut for several runs, a row of SI values per run.
+
+    A cut along ``r`` is sampled along z over the z every run's domain and the window share; one
+    along ``z`` along r from the axis to the widest run's edge; one between two points along its
+    distance from the first end. A sample outside a run's domain is NaN.
+    """
+    import numpy as np
+
+    if cut.axis == "points":
+        if cut.ends_nm is None:  # pragma: no cover - the results file refuses it
+            raise InvalidValueError(f"The cut {cut.id} names no ends.")
+        found = [segment_cutline(fields, quantity, cut.ends_nm) for fields in runs]
+        along = found[0][0] if found else np.zeros(0)
+        return along, tuple(each[3] for each in found)
+    at = 0.0 if cut.at_nm is None else cut.at_nm
+    if cut.axis == "r":
+        return axial_cuts(runs, quantity, r_nm=at, window_nm=window_nm)
+    edge = max(float(np.max(field_values(fields, quantity)[0][:, 0])) for fields in runs)
+    along = np.linspace(0.0, edge / _NM, CUTLINE_POINTS)
+    return along, tuple(radial_cutline(fields, quantity, z_nm=at, r_nm=along)[1] for fields in runs)
 
 
 # --- sweep -----------------------------------------------------------------------------------
