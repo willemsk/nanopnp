@@ -283,7 +283,7 @@ under the head's `name`.
   passes with VER-114 (i) and (j), and `tests/tier1/cli/test_cli.py` with a smoke test of each command.
   **Executor:** main
 - [x] 9. Compaction checkpoint. **Executor:** main
-- [ ] 10. The maps: streamlines, the relative view, the two-point cut and the differences' table (D1, D2, D6,
+- [x] 10. The maps: streamlines, the relative view, the two-point cut and the differences' table (D1, D2, D6,
   D7); done when `tests/tier1/gui/test_gui_analysis_side.py`, with VER-114 (k), and the browser's
   `tests/gui/suites/test_gui_analysis.py` pass. **Executor:** main
 - [ ] 11. The plots: the section group, sets, datasets with their upload and error bars, the residuals' note (D3
