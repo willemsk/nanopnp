@@ -1371,7 +1371,9 @@ def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_
     form = bench.side.pane(bench.context(), item, "analysis:group")
     assert isinstance(form, dict)
     [export] = [section for section in form["sections"] if section.get("title") == "Export"]
-    assert [action["args"] for action in export["actions"]] == [
-        {"group": "axial", "kind": "figure"},
-        {"group": "axial", "kind": "data"},
+    assert [(action["command"], action["args"]) for action in export["actions"]] == [
+        ("analysis:save", {"group": "axial", "kind": "figure"}),
+        ("analysis:save", {"group": "axial", "kind": "data"}),
+        ("analysis:copy-python", {"group": "axial"}),
+        ("analysis:open-notebook", {"group": "axial"}),
     ]
