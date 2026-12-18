@@ -410,7 +410,8 @@ class LineGroup(_Strict):
 
     @model_validator(mode="after")
     def _plotted(self) -> LineGroup:
-        _plot_data(self.export)
+        if self.export.data == "vtu":
+            raise ValueError(_PLOT_DATA)
         return self
 
 
@@ -433,7 +434,8 @@ class PointGroup(_Strict):
 
     @model_validator(mode="after")
     def _plotted(self) -> PointGroup:
-        _plot_data(self.export)
+        if self.export.data == "vtu":
+            raise ValueError(_PLOT_DATA)
         return self
 
 
@@ -460,7 +462,8 @@ class GlobalGroup(_Strict):
 
     @model_validator(mode="after")
     def _plotted(self) -> GlobalGroup:
-        _plot_data(self.export)
+        if self.export.data == "vtu":
+            raise ValueError(_PLOT_DATA)
         return self
 
 
@@ -486,13 +489,12 @@ class SectionGroup(_Strict):
 
     @model_validator(mode="after")
     def _plotted(self) -> SectionGroup:
-        _plot_data(self.export)
+        if self.export.data == "vtu":
+            raise ValueError(_PLOT_DATA)
         return self
 
 
-def _plot_data(export: ExportLook) -> None:
-    if export.data == "vtu":
-        raise ValueError("A plot's data is saved as csv or npz. Only a map's is saved as vtu.")
+_PLOT_DATA = "A plot's data is saved as csv or npz. Only a map's is saved as vtu."
 
 
 PlotGroup = Annotated[
