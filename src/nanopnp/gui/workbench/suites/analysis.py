@@ -7,7 +7,7 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, cast
 
 from pydantic import BaseModel, ValidationError
@@ -58,6 +58,7 @@ from nanopnp.io.results import (
     ComparisonNode,
     Cut,
     DataNode,
+    DatasetNode,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -69,6 +70,8 @@ from nanopnp.io.results import (
     ResultsFile,
     RevolutionNode,
     RunNode,
+    SectionGroup,
+    SetNode,
     SweepNode,
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
@@ -295,6 +298,10 @@ class AnalysisSide:
             return _sweep_words(_sweep_study(project, folder), folder)
         if isinstance(node, ComparisonNode):
             return _compared(project, node)
+        if isinstance(node, SetNode):
+            return f"{len(node.runs)} runs overlaid"
+        if isinstance(node, DatasetNode):
+            return f"Measured, {PurePosixPath(node.file).name}"
         return f"{node.of} revolved"
 
     def group_label(self, project: Project, results: ResultsFile, group: PlotGroup) -> str:
@@ -315,6 +322,9 @@ class AnalysisSide:
             cut = next((each for each in results.cuts if each.id == group.cut), None)
             along = "along a lost cut" if cut is None else _along(cut)
             return f"{named.capitalize()} {along}, {of}"
+        if isinstance(group, SectionGroup):
+            named = listed_words([quantity_name(q) for q in group.quantities]) or "nothing"
+            return f"{named.capitalize()}, {group.measure} over the sections, {of}"
         return f"{quantity_name(group.quantity).capitalize()} at the probes, {of}"
 
     def _entry_words(self, project: Project, results: ResultsFile, key: str) -> str:
@@ -344,8 +354,10 @@ class AnalysisSide:
             return self._listed_study(project, read[0]) if read else ""
         if isinstance(node, SweepNode):
             return _sweep_study(project, project.root / node.sweep)
-        if isinstance(node, ComparisonNode):
+        if isinstance(node, ComparisonNode | SetNode):
             return self._listed_study(project, project.root / node.runs[0])
+        if isinstance(node, DatasetNode):
+            return ""
         of = next((each for each in results.data if each.id == node.of), None)
         if of is None or isinstance(of, RevolutionNode):
             return ""
@@ -937,6 +949,8 @@ class AnalysisSide:
         with refused(project):
             results = self.results(project)
             cut = next(each for each in results.cuts if each.id == found.cut)
+            if cut.axis == "points" or cut.at_nm is None:
+                raise InvalidValueError("A cut between two points is not drawn by this release.")
             runs = project.results.runs_of(found.data)
             if not runs:
                 raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
@@ -1174,6 +1188,8 @@ class AnalysisSide:
         values: list[list[float | None]] = []
         groups: list[str | None] = []
         for cut in results.cuts:
+            if cut.axis == "points" or cut.at_nm is None:
+                continue
             for key in probe_quantities(fields):
                 unit, factor = scenes.display_of(key)
                 low, high = cut_extremes(fields, key, cut.axis, cut.at_nm)
@@ -1868,6 +1884,29 @@ class AnalysisSide:
                     ],
                 )
             ]
+        if isinstance(node, SetNode):
+            return [
+                FormSection(
+                    fields=[label],
+                    tables=[
+                        _facts(
+                            [
+                                (f"Run {index}", self.label_of(project, project.root / run))
+                                for index, run in enumerate(node.runs, start=1)
+                            ]
+                        )
+                    ],
+                )
+            ]
+        if isinstance(node, DatasetNode):
+            facts = [
+                ("File", node.file),
+                ("x", f"{node.x.column} as {recorded_name(node.x.key)}, in {node.x.unit}"),
+                ("y", f"{node.y.column} as {recorded_name(node.y.key)}, in {node.y.unit}"),
+            ]
+            if node.error is not None:
+                facts.append(("Error", f"{node.error.column}, in {node.error.unit}"))
+            return [FormSection(fields=[label], tables=[_facts(facts)])]
         return [
             FormSection(
                 fields=[label],
@@ -2453,9 +2492,17 @@ def _along(cut: Cut) -> str:
     # Where a line runs, in words: along the axis, or along z at r = 2 nm.
     if cut.label:
         return f"along {cut.label}"
+    if cut.axis == "points":
+        return f"from {_ends_words(cut)}"
     if cut.axis == "r":
         return "along the axis" if cut.at_nm == 0.0 else f"along z at r = {cut.at_nm:.4g} nm"
     return f"along r at z = {cut.at_nm:.4g} nm"
+
+
+def _ends_words(cut: Cut) -> str:
+    # A two-point cut's ends in words: (r, z) = (0, -3) to (1, 3) nm.
+    first, second = cut.ends_nm or ((0.0, 0.0), (0.0, 0.0))
+    return f"(r, z) = ({first[0]:.4g}, {first[1]:.4g}) to ({second[0]:.4g}, {second[1]:.4g}) nm"
 
 
 def _points(project: Project, study: str, sweep: Path) -> list[_Run]:
@@ -2546,6 +2593,8 @@ def _probe_label(probe: Probe) -> str:
 
 
 def _cut_label(cut: Cut) -> str:
+    if cut.axis == "points":
+        return cut.label or f"Cut {cut.id}, {_ends_words(cut)}"
     return cut.label or f"Cut {cut.id}, {cut.axis} = {cut.at_nm:.4g} nm"
 
 

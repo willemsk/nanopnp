@@ -22,6 +22,7 @@ from nanopnp.io.results import (
     ComparisonNode,
     Cut,
     DataNode,
+    DatasetNode,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -31,6 +32,7 @@ from nanopnp.io.results import (
     ResultsFile,
     ResultsFormatError,
     RunNode,
+    SetNode,
     SweepNode,
     read_results,
     write_results,
@@ -567,8 +569,8 @@ class ProjectResults:
 
         A run entry that follows its study gives the study's newest run that reached its
         quantities, one naming no study the project's newest, and none where there is none; a
-        sweep gives the members that ran; two runs compared give the first then the second; a
-        revolution gives its run entry's.
+        sweep gives the members that ran; two runs compared give the first then the second; a set
+        gives its runs in order; a revolution gives its run entry's; a measured file gives none.
 
         Raises
         ------
@@ -578,11 +580,12 @@ class ProjectResults:
         return self._runs_of(self.read(), entry)
 
     def problems(self) -> tuple[ResultsProblem, ...]:
-        """Return each entry whose run, sweep or study is lost.
+        """Return each entry whose run, sweep, study or measured file is lost.
 
-        An entry is listed where its run holds no record this version reads, where its sweep's
-        folder holds no sweep, and where it is a run entry naming a study the project does not
-        hold. A study not yet run is no problem: an entry following it reads no run until it is run.
+        An entry is listed where its run holds no record this version reads, a set once for each
+        such run, where its sweep's folder holds no sweep, where it is a run entry naming a study
+        the project does not hold, and where it is a dataset whose file is not in the project. A
+        study not yet run is no problem: an entry following it reads no run until it is run.
         """
         results = self.read()
         studies = set(self._folder.names("study"))
@@ -602,6 +605,14 @@ class ProjectResults:
                         ResultsProblem(node.id, f"{node.sweep} holds no sweep. Run it again.")
                     )
                     continue
+            if isinstance(node, DatasetNode) and not (self._folder.root / node.file).is_file():
+                found.append(
+                    ResultsProblem(
+                        node.id,
+                        f"The project holds no file {node.file}. Add the measured file again.",
+                    )
+                )
+                continue
             try:
                 runs = self._runs_of(results, node.id)
             except NanopnpError as error:
@@ -641,6 +652,10 @@ class ProjectResults:
             )
         if isinstance(node, ComparisonNode):
             return (root / node.runs[0], root / node.runs[1])
+        if isinstance(node, SetNode):
+            return tuple(root / run for run in node.runs)
+        if isinstance(node, DatasetNode):
+            return ()
         return self._runs_of(results, node.of)
 
 
