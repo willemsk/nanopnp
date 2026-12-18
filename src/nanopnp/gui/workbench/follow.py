@@ -160,6 +160,25 @@ class Follow:
                     _take(held, now, path)
             return self._named(opened, project, moved, was, now)
 
+    def seen(self, opened: Opened) -> None:
+        """Take the open project's files as they are, where no stamp of them is held yet.
+
+        Holds no write's lock, so that a call that waits on no other write still has what
+        another process changes after it found by the next catch-up.
+        """
+        project = opened.project
+        if project is None:
+            return
+        root = project.root
+        with self._guard:
+            if root in self._stamps and self._root == root:
+                return
+        now = _read(root)
+        with self._guard:
+            if root not in self._stamps or self._root != root:
+                self._stamps[root] = now
+                self._root = root
+
     def _named(
         self,
         opened: Opened,

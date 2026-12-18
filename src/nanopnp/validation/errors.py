@@ -175,6 +175,9 @@ BUILTIN_RAISES: dict[str, str] = {
     "gui/convergence.py:step: ValueError": "a Newton step reported before any rung, a "
     "programmer's wrong call order of the solve hook, which no case or caller value is refused "
     "for",
+    "gui/workbench/console_worker.py:raised: KeyboardInterrupt": "the console's SIGINT handler "
+    "raises Python's own interrupt into the user's source, which IPython, the plain prompt and "
+    "the console's loop of sources read by its class, as they read Ctrl+C",
 }
 """The raises of a class that is not the package's, keyed ``path:function: Class``, or
 ``*: Class`` for a framework's class raised anywhere, each with its reason."""

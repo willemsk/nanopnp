@@ -408,6 +408,8 @@ def _write_followed(
     if called[0] == console.PLUGIN:
         # The console's writes write none of the project's files, and an interrupt waits on no
         # other write: its source's changes are another process's, which the follower finds.
+        # Its stamps taken first, so that a source run before the pump's first poll is found.
+        opened.follow.seen(opened)
         return _call("writes", *called, context, values, recording)
     follow = opened.follow
     with follow.lock:
