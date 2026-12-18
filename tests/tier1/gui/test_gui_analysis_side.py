@@ -17,7 +17,6 @@ from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     AnalysisModel,
     cut_extremes,
-    difference_grid,
     field_title,
     probe_quantities,
 )
@@ -48,7 +47,14 @@ from nanopnp.io.results import (
     write_results,
 )
 from nanopnp.io.runs import held_record
-from nanopnp.plot.data import ARROWS_ACROSS, axial_cuts, field_arrows, map_scale, qoi_rows
+from nanopnp.plot.data import (
+    ARROWS_ACROSS,
+    axial_cuts,
+    difference_grid,
+    field_arrows,
+    map_scale,
+    qoi_rows,
+)
 from nanopnp.post.fields import (
     FIELDS_FILENAME,
     SolutionFields,

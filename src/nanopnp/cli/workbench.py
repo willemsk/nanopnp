@@ -388,6 +388,28 @@ def _size(count: int) -> str:
     raise AssertionError("unreachable")  # pragma: no cover
 
 
+def _project_figure(args: argparse.Namespace) -> int:
+    from nanopnp.api.project import Project
+
+    project = Project.open(args.project)
+    saved = project.results.export_figure(
+        args.group, args.out, width_mm=args.width_mm, dpi=args.dpi
+    )
+    payload: dict[str, Canonicalisable] = {"project": str(project.root), "figure": str(saved)}
+    _emit(payload, [f"saved the figure of {args.group} as {saved}"], as_json=_as_json(args))
+    return EXIT_OK
+
+
+def _project_data(args: argparse.Namespace) -> int:
+    from nanopnp.api.project import Project
+
+    project = Project.open(args.project)
+    saved = project.results.export_data(args.group, args.out)
+    payload: dict[str, Canonicalisable] = {"project": str(project.root), "data": str(saved)}
+    _emit(payload, [f"saved the numbers of {args.group} as {saved}"], as_json=_as_json(args))
+    return EXIT_OK
+
+
 def _as_json(args: argparse.Namespace) -> bool:
     return bool(getattr(args, "json", False))
 
@@ -438,6 +460,40 @@ def _register_project(subparsers: Subparsers) -> None:
         "--with-store", action="store_true", help="Copy the artefact store in as well."
     )
     export.set_defaults(handler=_project_export)
+
+    figure = _common(
+        actions.add_parser(
+            "figure",
+            help="Save a plot group of the results as a figure for a paper.",
+            description="Draw a plot group of the project's results and save it as PDF, SVG or "
+            "PNG, by the suffix of --out, on white. Each run it draws is named in the file's "
+            "metadata. The width and the resolution default to the group's own.",
+        )
+    )
+    figure.add_argument("project", type=Path, help="The project folder.")
+    figure.add_argument("group", help="The plot group's id.")
+    figure.add_argument("--out", type=Path, required=True, help="The file: .pdf, .svg or .png.")
+    figure.add_argument(
+        "--width-mm", type=float, choices=(85.0, 175.0), default=None, help="85 or 175 mm."
+    )
+    figure.add_argument(
+        "--dpi", type=int, choices=(300, 600), default=None, help="A PNG's resolution."
+    )
+    figure.set_defaults(handler=_project_figure)
+
+    data = _common(
+        actions.add_parser(
+            "data",
+            help="Save a plot group's numbers in SI.",
+            description="Save the numbers a plot group draws, in SI under their stored keys. The "
+            "suffix of --out chooses the format: a plot as .csv or .npz, a map as .npz or as "
+            ".vtu on its run's own nodes. Each run is named in the file.",
+        )
+    )
+    data.add_argument("project", type=Path, help="The project folder.")
+    data.add_argument("group", help="The plot group's id.")
+    data.add_argument("--out", type=Path, required=True, help="The file: .csv, .npz or .vtu.")
+    data.set_defaults(handler=_project_data)
 
 
 def _register_store(subparsers: Subparsers) -> None:

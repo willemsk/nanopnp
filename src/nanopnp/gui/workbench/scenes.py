@@ -21,13 +21,7 @@ from nanopnp.core.quantities import DISPLAY
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.core.quantities import shown as display_unit
 from nanopnp.gui.geometry import lookup_table
-from nanopnp.gui.web.analysis import (
-    dark_palette,
-    difference_grid,
-    field_title,
-    map_palette,
-    pore_window,
-)
+from nanopnp.gui.web.analysis import dark_palette, field_title, map_palette
 from nanopnp.gui.web.chart import Axis, Band, Chart, Panel, Rule, Series
 from nanopnp.gui.workbench.interface import Arrays, Look
 from nanopnp.io.case import said
@@ -38,8 +32,10 @@ from nanopnp.plot.data import (
     MapScale,
     ScaleKind,
     cell_materials,
+    difference_grid,
     fluid_outline_nm,
     map_scale,
+    pore_window,
 )
 from nanopnp.plot.data import revolved as revolved_field
 from nanopnp.post.fields import field_difference, field_values, subdivided
@@ -1041,7 +1037,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
     """Return the second run less the first, on the grid of their fluids' overlap, with an outline.
 
     The values are :func:`~nanopnp.post.fields.field_difference`'s over the box
-    :func:`~nanopnp.gui.web.analysis.difference_grid` gives, ``cells`` cells over the close-up of
+    :func:`~nanopnp.plot.data.difference_grid` gives, ``cells`` cells over the close-up of
     both pores, in the display unit; the head's window is the close-up. The bar is :func:`field`'s
     over them, and the first run's fluid is outlined.
     """

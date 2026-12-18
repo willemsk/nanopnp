@@ -30,7 +30,6 @@ from nanopnp.gui.web.analysis import (
     field_title,
     global_chart,
     point_chart,
-    pore_window,
     probe_quantities,
     quantities_of,
     recorded_name,
@@ -76,7 +75,7 @@ from nanopnp.io.results import (
 )
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
-from nanopnp.plot.data import ARROWS_ACROSS, cell_materials, field_arrows, qoi_rows
+from nanopnp.plot.data import ARROWS_ACROSS, cell_materials, field_arrows, pore_window, qoi_rows
 from nanopnp.post.fields import FIELD_ALIASES, field_values, quantity_name
 from nanopnp.sweep.collect import SweepCollectionError, read_members
 

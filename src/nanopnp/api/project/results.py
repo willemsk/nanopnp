@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, ClassVar
 import yaml
 from pydantic import ValidationError
 
+from nanopnp.api.project import exports
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.runs import ProjectRuns
@@ -49,7 +50,7 @@ from nanopnp.io.results import (
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
-from nanopnp.plot.data import cis_referenced_bias_V, sweep_curves
+from nanopnp.plot.data import sweep_curves, sweep_lines
 from nanopnp.post.datasets import Dataset, Residuals, read_dataset, residuals
 from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
 from nanopnp.post.fields import field_values
@@ -133,6 +134,11 @@ class ProjectResults:
         """Keep the results of the project in ``folder``, its runs found by ``runs``."""
         self._folder = folder
         self._runs = runs
+
+    @property
+    def root(self) -> Path:
+        """The project's folder."""
+        return self._folder.root
 
     def read(self) -> ResultsFile:
         """Return the results file; an empty one where the project holds none.
@@ -794,8 +800,6 @@ class ProjectResults:
         UnknownNameError, InvalidValueError
             A measured file is refused on its read.
         """
-        import numpy as np
-
         results = self.read()
         found = next(
             (
@@ -829,18 +833,40 @@ class ProjectResults:
                     or measured.y_key not in curves.quantities
                 ):
                     continue
-                x = cis_referenced_bias_V(curves)
                 y = curves.quantities[measured.y_key]
-                lines = np.asarray(curves.group, dtype=object)
-                for line in dict.fromkeys(curves.group):
-                    kept = (lines == line) & curves.ok & np.isfinite(x) & np.isfinite(y)
-                    if kept.any():
-                        answers.append(
-                            DatasetResiduals(
-                                node.id, sweep.id, line, residuals(measured, x[kept], y[kept])
-                            )
+                for line in sweep_lines(curves, ok_only=True):
+                    answers.append(
+                        DatasetResiduals(
+                            node.id,
+                            sweep.id,
+                            line.group,
+                            residuals(measured, line.x, y[line.points]),
                         )
+                    )
         return tuple(answers)
+
+    def export_figure(
+        self,
+        group: str,
+        path: str | Path,
+        *,
+        width_mm: float | None = None,
+        dpi: int | None = None,
+        point: int = 0,
+    ) -> Path:
+        """Draw a plot group with Matplotlib and save it as PDF, SVG or PNG by its suffix.
+
+        See :func:`~nanopnp.api.project.exports.export_figure`: None takes the group's
+        ``export``, and each run drawn is named in the file's metadata.
+        """
+        return exports.export_figure(self, group, path, width_mm=width_mm, dpi=dpi, point=point)
+
+    def export_data(self, group: str, path: str | Path, *, point: int = 0) -> Path:
+        """Write a plot group's numbers in SI as CSV or NPZ, or a map's as NPZ or VTU, by suffix.
+
+        See :func:`~nanopnp.api.project.exports.export_data`.
+        """
+        return exports.export_data(self, group, path, point=point)
 
     def _runs_of(self, results: ResultsFile, entry: str) -> tuple[Path, ...]:
         root = self._folder.root
