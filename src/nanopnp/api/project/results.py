@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
@@ -51,6 +51,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.fields import SolutionFields
+    from nanopnp.post.sections import SectionCurrents
 
 __all__ = ["SHOWN", "ProjectResults", "ResultsProblem"]
 
@@ -291,6 +292,42 @@ class ProjectResults:
                 file=str(data.directory),
             )
         return found
+
+    def section_currents(
+        self, run: str | Path, z_nm: Sequence[float] | None = None
+    ) -> SectionCurrents:
+        """Return the current through sections of a run between the membrane's faces.
+
+        The solve is read from the project's store first, then from the store the run's record
+        names, as :meth:`fields` reads it.
+
+        Parameters
+        ----------
+        run
+            The run's folder, absolute or relative to the project.
+        z_nm
+            The sections' heights, each strictly between the faces; None takes nine evenly
+            inside them.
+
+        Raises
+        ------
+        MissingFileError
+            Neither store holds the run's solve.
+        InvalidValueError
+            A section at or beyond a face, or a model that solves no transport.
+        """
+        data = RunData.open(self._folder_of(run))
+        try:
+            return data.section_currents(z_nm, store=self._folder.store())
+        except UnknownNameError:
+            try:
+                return data.section_currents(z_nm)
+            except UnknownNameError:
+                raise MissingFileError(
+                    f"The run {data.directory.name}'s solve is in neither the project's store "
+                    "nor the one its record names. Solve it again.",
+                    file=str(data.directory),
+                ) from None
 
     def mesh(self, run: str | Path) -> MeshElements | None:
         """Return the mesh a run solved on, each element's material named; None where unheld.

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -27,6 +27,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.store import Store
     from nanopnp.plot.data import MeshElements
+    from nanopnp.post.sections import SectionCurrents
 
 __all__ = ["RunData", "differences"]
 
@@ -131,6 +132,30 @@ class RunData:
         from nanopnp.pipeline.run import write_fields
 
         return write_fields(self.directory, store=store)
+
+    def section_currents(
+        self, z_nm: Sequence[float] | None = None, *, store: Store | None = None
+    ) -> SectionCurrents:
+        """Return the current through sections between the membrane's faces.
+
+        Parameters
+        ----------
+        z_nm
+            The sections' heights, each strictly between the faces; None takes nine evenly
+            inside them.
+        store
+            Artefact store overriding the one the run record names.
+
+        Raises
+        ------
+        UnknownNameError
+            The store no longer holds the run's solve, or the run holds no resolved case.
+        InvalidValueError
+            A section at or beyond a face, or a model that solves no transport.
+        """
+        from nanopnp.pipeline.run import open_run
+
+        return open_run(self.directory, store=store).section_currents(z_nm)
 
     def mesh(self, *, store: Store | None = None) -> MeshElements | None:
         """Return the mesh the run solved on, each element's material named; None where unheld.
