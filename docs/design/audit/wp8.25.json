@@ -1,0 +1,67 @@
+{
+  "about": "WP8.25's new screens measured against the Phase 8 plan's criterion 4 (item 8), on 18 December 2026, at 1440 x 900 in Playwright's Chromium 158.0.8127.88 on SwiftShader, four cores, on 7857e8f with this item's changes. Three states were added: in .claude/scripts/gui/frame.states.json, on the server consoled (charged-tube), console, the Console tab shown by console:show, empty, 'Not started'; and console-output, two sources sent through the write console/run, a value printed and a division by zero, each waited on until its output stood in the tab and no source ran, IPython's traceback shown; in .claude/scripts/gui/analysis.states.json, copy-python, the axial line's Export section with Copy Python focused beside Open in Marimo, not clicked, since the kit's browser grants no clipboard. Each run took under 4 minutes, so the helper ran it itself: render_workbench.py --kit <r> --json --shots <r>/shots --state-ids console,console-output (K1, K2, cut, K3 over the frame's keys, K11); render_workbench.py --kit <r> --states analysis.states.json --json --only k1,k2,cut,k3,k11 --state-ids copy-python; and, since the Console tab joins the bottom panel's tab list in every suite, --only k1,k2,cut over the frame's states that show that list or narrow it: queue, log, notice, plugin-tab, frame-1280, focus-1280, drawer-900 and stack-700. A first analysis run without --only also ran P1, which fails at once on a states file with no views (kit.cjs viewsP1 reads spec.views.molecule), as WP8.24's runs avoided by --only; P3 met there.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 22,
+      "failing": 0,
+      "states": "console, console-output, copy-python (6 runs) and the eight frame states with the bottom tabs (16 runs)"
+    },
+    "K2": {
+      "met": true,
+      "runs": 44,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 44,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "frame": {
+          "light": 28,
+          "dark": 28,
+          "of": 28
+        },
+        "analysis": {
+          "light": 14,
+          "dark": 14,
+          "of": 14
+        }
+      },
+      "before_fix": "Analysis's bottom-probes and bottom-cuts missed in both themes: they reached Probes by End and two left arrows and Cut values by End, and item 7's Console tab, after Cut values, now stands last. They reach Probes by Home and four right arrows and Cut values by two more, which a plugin's tab added after them cannot move; 14 of 14 in each theme after."
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    }
+  },
+  "view_area": {
+    "console": 962,
+    "console-output": 962,
+    "copy-python": 962
+  },
+  "faults_fixed": [
+    "K3: analysis.states.json's keys bottom-probes and bottom-cuts reached their tabs from the last tab, which the Console tab moved; they count from the first."
+  ],
+  "looks": [
+    "IPython's traceback heads its first line with the error's name and 'Traceback (most recent call last)' spread to the width of its rule, and names the source 'Cell In[2], line 1': IPython's own layout, colours off. For the digest.",
+    "The Console tab's box spans the panel, Interrupt and Restart at its right, the state ('Not started', 'IPython, ready') and the hint below it."
+  ],
+  "page_errors": 0
+}
