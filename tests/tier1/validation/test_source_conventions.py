@@ -33,6 +33,9 @@ DEFERRABLE: frozenset[str] = frozenset(
         "gemmi",
         "gmsh",
         "matplotlib",
+        # The console extra's IPython, and traitlets, which IPython installs and configures with.
+        "IPython",
+        "traitlets",
         "apbs_binary",
     }
 )
