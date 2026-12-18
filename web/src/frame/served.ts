@@ -50,6 +50,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
   const action = (each: Raw): Action => {
     const id = String(each.id);
     const icon = each.icon === "remove" || each.icon === "delete" ? each.icon : undefined;
+    const symbol = each.symbol === "python" || each.symbol === "notebook" ? each.symbol : undefined;
     const held = typeof each.held === "string" ? each.held : undefined;
     const path = typeof each.field === "string" ? each.field : undefined;
     const confirm = typeof each.confirm === "string" ? each.confirm : undefined;
@@ -59,6 +60,7 @@ export function servedForm(raw: unknown, tool: Tool, item: string | null, writte
       id,
       label: String(each.label),
       ...(icon && { icon }),
+      ...(symbol && { symbol }),
       ...(each.primary === true && { primary: true }),
       ...(held && { held }),
       ...(path && { field: path }),

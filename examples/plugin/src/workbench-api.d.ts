@@ -117,6 +117,8 @@ export interface Action {
   label: string;
   /** The button drawn as one of the host's icons, `label` its name and its tooltip: a cross or a bin. */
   icon?: "remove" | "delete";
+  /** One of the host's icons drawn before `label`, which stays: a code sign or a notebook and pen. */
+  symbol?: "python" | "notebook";
   /** The form's main action, drawn in the accent. */
   primary?: boolean;
   /** Why the action cannot run now: the host draws it disabled, with the reason under it. */

@@ -21,6 +21,12 @@ colors:
   canvas-3d-ink: "#e8eaef"
   canvas-plot: "#ffffff"
   canvas-plot-ink: "#16181d"
+  code-keyword: "#a3229d"
+  code-string: "#1d7536"
+  code-number: "#985000"
+  code-comment: "#5f6a72"
+  code-builtin: "#0a6680"
+  code-name: "#1f55c2"
 typography:
   body:
     fontFamily: '"Inter", system-ui, "Segoe UI", Roboto, sans-serif'
@@ -85,6 +91,12 @@ keep their light value.
 | `--canvas-3d-ink` | `#e8eaef` | `same` |  |
 | `--canvas-plot` | `#ffffff` | `#1c2027` |  |
 | `--canvas-plot-ink` | `#16181d` | `#e8eaef` |  |
+| `--code-keyword` | `#a3229d` | `#e591e3` | 6.4:1 on --panel |
+| `--code-string` | `#1d7536` | `#9ad48a` | 5.8:1 |
+| `--code-number` | `#985000` | `#f0b46b` | 6.0:1 |
+| `--code-comment` | `#5f6a72` | `#9aa3ae` | 5.5:1, set in italics |
+| `--code-builtin` | `#0a6680` | `#6fcbe0` | 6.5:1 |
+| `--code-name` | `#1f55c2` | `#8fb5ff` | 6.7:1, the name a def or a class gives |
 
 A single accent colour (`--accent`) marks selection, primary actions, focus,
 and links (WB-20). Semantic colours are always paired with a glyph and a word.

@@ -12,7 +12,7 @@ import type { Data, Layout } from "plotly.js-dist-min";
 import Plotly from "plotly.js-dist-min";
 import type { Cell, PlotAxis, PlotScene } from "../../../src/scenes";
 import type { Field, Form, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
-import { choosers, copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
+import { choosers, commandTools, copyText, csv, fileName, frame, readout, saveFile, strip, tabular } from "../chrome";
 import { movingAt, onMoving } from "../marks";
 import { Source } from "../source";
 import { reasonOf } from "../words";
@@ -731,6 +731,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The choices the scene gives, as the run a plot group draws, stand under the tools.
   const chooser = choosers((name, values) => workbench.server.write(name, values), line.set, reasonOf);
   top.append(tools.element, chooser.element);
+  // The commands the scene gives, as a plot group's Python, drawn after the tools as icons alone (WB-122).
+  let commanded = "";
 
   const toggleTable = (shownNow: boolean) => {
     tableShown = shownNow;
@@ -746,6 +748,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const source = new Source<"read", PlotScene>(workbench, context, "read", (read) => {
     scene = read;
     chooser.draw(read.choosers);
+    if (JSON.stringify(read.commands ?? []) !== commanded) {
+      commanded = JSON.stringify(read.commands ?? []);
+      tools.tail(commandTools((id, args) => workbench.commands.execute(id, args), line.set, reasonOf, read.commands));
+    }
     chart.setAttribute("aria-label", read.label);
     if (read.writes?.pick) {
       chart.title = `${CHART_KEYS}. ${PICK_KEYS}`;

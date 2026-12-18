@@ -90,6 +90,7 @@ __all__ = [
     "RevolvedHead",
     "RevolvedPart",
     "Rule",
+    "SceneCommand",
     "SentenceList",
     "SentenceTable",
     "Series",
@@ -342,6 +343,22 @@ class Chooser(_Head):
     checked: list[str] | None = None
 
 
+class SceneCommand(_Head):
+    """A command of the workbench a view's strip draws as an icon alone, as a plot group's Python.
+
+    The strip runs ``command``, ``<plugin>:<verb>``, with ``args`` as the icon is pressed, and its
+    readout says a refusal. ``icon`` names one of the strip's own: ``python``, a code sign, or
+    ``notebook``, a notebook and pen; ``label`` names the button and, with ``hint``, its tooltip.
+    """
+
+    id: str
+    label: str
+    icon: Literal["python", "notebook"]
+    command: str
+    args: dict[str, Any] = Field(default_factory=dict)
+    hint: str | None = None
+
+
 class MapHead(_Head):
     """The head of a map's scene; its strings name the read's arrays."""
 
@@ -355,6 +372,7 @@ class MapHead(_Head):
     topics: list[str]
     notes: list[str]
     choosers: list[Chooser] = Field(default_factory=list)
+    commands: list[SceneCommand] = Field(default_factory=list)
 
 
 class Hovered(_Head):
@@ -471,6 +489,7 @@ class PlotScene(BaseModel):
     writes: PickWrites = Field(default_factory=lambda: PickWrites())
     context: dict[str, str] = Field(default_factory=dict)
     choosers: list[Chooser] = Field(default_factory=list)
+    commands: list[SceneCommand] = Field(default_factory=list)
 
 
 class MoleculeBar(_Head):

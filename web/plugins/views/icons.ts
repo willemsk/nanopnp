@@ -7,6 +7,7 @@ import {
   Box,
   Check,
   ClipboardCopy,
+  CodeXml,
   Copy,
   Crosshair,
   Eraser,
@@ -18,6 +19,7 @@ import {
   Link,
   Maximize,
   Move,
+  NotebookPen,
   RotateCcw,
   RotateCw,
   Ruler,
@@ -58,6 +60,8 @@ export const ICONS = {
   bottom: ArrowDownToLine,
   orthographic: Box,
   focus: Focus,
+  python: CodeXml,
+  notebook: NotebookPen,
 } as const;
 
 export type IconName = keyof typeof ICONS;

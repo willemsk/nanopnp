@@ -63,5 +63,32 @@
     "IPython's traceback heads its first line with the error's name and 'Traceback (most recent call last)' spread to the width of its rule, and names the source 'Cell In[2], line 1': IPython's own layout, colours off. For the digest.",
     "The Console tab's box spans the panel, Interrupt and Restart at its right, the state ('Not started', 'IPython, ready') and the hint below it."
   ],
-  "page_errors": 0
+  "page_errors": 0,
+  "item_12": {
+    "about": "The digest's changes (item 12; WB-122, WB-124) measured again on 18 December 2026 in the same browser and size: the states console and console-output of frame.states.json by render_workbench.py --kit, and copy-python of analysis.states.json by --kit --states.",
+    "marks": {
+      "K1": {
+        "met": true,
+        "runs": 6,
+        "failing": 0
+      },
+      "K2": {
+        "met": true,
+        "runs": 12,
+        "failing": 0
+      },
+      "cut": {
+        "met": true,
+        "runs": 12,
+        "failing": 0
+      },
+      "K11": {
+        "met": true
+      }
+    },
+    "faults_fixed": [
+      "K2: the console's fold chevrons were 19.3 px tall, under the 24 px target; each is 24 px, its source's first line set at its middle."
+    ],
+    "page_errors": 0
+  }
 }

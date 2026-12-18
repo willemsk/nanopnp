@@ -305,7 +305,8 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 - [x] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 - [ ] 12. The digest's changes (WB-124; [the record](../../design/reviews/2026-12-18-python.md)): the console's
   sources coloured by Python's syntax, above the box and in it, and each source with its output one block whose output
-  folds; *Copy Python* and *Open in Marimo* drawn as the author answers the card `copy-python`'s question; done when,
+  folds; *Copy Python* and *Open in Marimo* icons alone in the plot's toolbar, their words kept in the
+  form with the same icons, as the author answered the card `copy-python` (WB-122); done when,
   `ci`, `tests/gui/frame/test_gui_frame_console.py` and `tests/gui/suites/test_gui_analysis.py` pass and the
   states `console`, `console-output` and `copy-python` meet their measures. **Executor:** main
 - [ ] 13. The digest's round 2 (`/np-gui publish`), the changed cards alone; done when its marks are collected.

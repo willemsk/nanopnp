@@ -127,6 +127,8 @@ export interface Strip {
   enable(on: boolean): void;
   /** Enable or disable the tool `id` on its own, as *Move* while something is chosen and while nothing is. */
   able(id: string, on: boolean): void;
+  /** Draw `tools` after the strip's own, in place of those the last call drew, as the commands a scene gives. */
+  tail(tools: StripTool[]): void;
 }
 
 /**
@@ -140,13 +142,16 @@ export function strip(title: string, tools: StripTool[]): Strip {
   element.setAttribute("aria-label", title);
   const off = new Set(tools.filter((tool) => tool.disabled).map((tool) => tool.id));
   let all = true;
-  const buttons = tools.map((tool, index) => {
+  // The tail's buttons and rules, removed as the next tail is drawn.
+  let tailed: HTMLElement[] = [];
+  const make = (tool: StripTool, index: number, into: HTMLElement[]): HTMLButtonElement => {
     if (tool.separator) {
       const rule = document.createElement("span");
       rule.className = "np-views-separator";
       rule.setAttribute("role", "separator");
       rule.setAttribute("aria-orientation", "vertical");
       element.append(rule);
+      into.push(rule);
     }
     const button = document.createElement("button");
     button.type = "button";
@@ -166,8 +171,11 @@ export function strip(title: string, tools: StripTool[]): Strip {
     button.addEventListener("click", () => tool.run(button));
     tipped(button, said);
     element.append(button);
+    into.push(button);
     return button;
-  });
+  };
+  const own = tools.map((tool, index) => make(tool, index, []));
+  let buttons = own;
   element.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && tip !== null && !tip.hidden) {
       hideTip(true);
@@ -220,7 +228,45 @@ export function strip(title: string, tools: StripTool[]): Strip {
       else off.add(id);
       draw();
     },
+    tail(more) {
+      for (const each of tailed) each.remove();
+      tailed = [];
+      buttons = [...own, ...more.map((tool) => make(tool, -1, tailed))];
+      draw();
+    },
   };
+}
+
+/** A command a scene gives for its view's strip, as a plot group's Python: an icon alone that runs `command`. */
+export interface SceneCommand {
+  id: string;
+  label: string;
+  icon: "python" | "notebook";
+  command: string;
+  args?: Record<string, unknown>;
+  hint?: string | null;
+}
+
+/**
+ * A strip's tools for the commands a scene gives, set apart from the view's own by a rule: each runs its command with
+ * its arguments, and a refusal is said by `say`.
+ */
+export function commandTools(
+  run: (command: string, args: Record<string, unknown> | undefined) => Promise<unknown>,
+  say: (text: string) => void,
+  reasonOf: (error: unknown) => string,
+  commands: SceneCommand[] | undefined,
+): StripTool[] {
+  return (commands ?? []).map((command, index) => ({
+    id: command.id,
+    icon: command.icon,
+    label: command.label,
+    ...(command.hint ? { hint: command.hint } : {}),
+    separator: index === 0,
+    run: () => {
+      run(command.command, command.args).catch((error: unknown) => say(reasonOf(error)));
+    },
+  }));
 }
 
 /** How long a copy button says *Copied*, in milliseconds. */

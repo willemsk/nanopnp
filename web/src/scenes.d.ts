@@ -143,6 +143,21 @@ export interface Chooser {
   checked?: string[] | null;
 }
 
+/**
+ * A command of the workbench a view's strip draws as an icon alone after its tools, as a plot group's Python: pressed,
+ * it runs `command` with `args`, and the view's readout says a refusal.
+ */
+export interface SceneCommand {
+  id: string;
+  label: string;
+  /** One of the strip's icons: a code sign or a notebook and pen. */
+  icon: "python" | "notebook";
+  command: string;
+  args?: Record<string, unknown>;
+  /** What the command does, beyond its label, said in its tooltip. */
+  hint?: string | null;
+}
+
 /** The head of a map's scene. */
 export interface MapHead {
   title: string;
@@ -166,6 +181,8 @@ export interface MapHead {
   notes: string[];
   /** The choices the view's strip draws beside its tools. */
   choosers?: Chooser[];
+  /** The commands the view's strip draws after its tools. */
+  commands?: SceneCommand[];
 }
 
 /**
@@ -334,6 +351,8 @@ export interface PlotScene {
   context?: Record<string, string>;
   /** The choices the view's strip draws beside its tools. */
   choosers?: Chooser[];
+  /** The commands the view's strip draws after its tools. */
+  commands?: SceneCommand[];
 }
 
 /**
