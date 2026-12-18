@@ -1,46 +1,40 @@
 # WP8.24 hand-off, implement
 
-- **Step:** Implement. Items 1 to 14 are built and ticked; item 14's done-criterion ends with the land's push gate,
-  which the main session runs. The next is item 15. The package's PR is not open yet.
-- **Done:** `d4f32d1` test: measure the new Analysis screens and time the streamlines (WP8.24 item 14); `565e26a`
-  docs: tick WP8.24 item 14; this note.
+- **Step:** Implement. Items 1 to 15 are built and ticked. Item 16's digest, round 3 of the topic `analysis`, is
+  built, checked and committed; the main session publishes it (`PUBLISH`). Item 16 is done when its marks are
+  collected. The package's PR is not open yet.
+- **Done:** `e5af5eb` docs: the records of the results extended (WP8.24 item 15); `e92e59a` docs: tick WP8.24 item
+  15; `435e7ae` fix: a section plot's departure written with a raised power, its cut labels with the true minus
+  (WP8.24 item 16); `c6babd4` fix: a comparison's table names an ion's current with its charge raised (WP8.24 item
+  16); `fc81f4e` docs: Analysis's third round, the results extended (WP8.24 item 16); this note.
 - **Measured:**
-  - `render_workbench.py --kit <out> --states .claude/scripts/gui/analysis.states.json --only k1,k2,cut --json
-    --shots <out>/shots` over all 19 states: K1 38 of 38 runs clean, K2 76 of 76, the cut mark 76 of 76 with no box
-    listed, no page error, 194 s on four cores.
-  - `field_streamlines` on `solved`'s shown run, `u_m_s` over the u_z map's window (0, 12.5, −13, 13) nm: 30
-    lines, 1,191 vertices; 0.68, 0.71, 0.95, 1.00, 0.98 s, median 0.95 s.
-  - `exact.py analysis`'s *Cut values* check against the workbench's read of four cuts (two along z, one along r,
-    one between two points): 60 values compared, largest difference 0.
-  - `tests/tier1/gui/test_gui_analysis_side.py` with the three static checks: 132 passed in 53 s under `-n 4`.
-    `tests/gui/suites/test_gui_analysis.py`: 21 passed in 59 s under `-n 3 --dist load`, three runs after the
-    tabs test's fix; before it, one of three runs failed the bottom tabs test.
+  - `render_workbench.py --kit <r> --states .claude/scripts/gui/analysis.states.json --state-ids
+    run,cut-values,streamlines,relative,differences,two-point-cut,section,measured,export --only cut --json --shots
+    <r>/shots` at `c6babd4`: the cut mark met in 36 of 36 runs, no page error, 88 s.
+  - `tests/tier1/gui/test_gui_analysis_side.py`: 94 passed in 30 s under `-n 4`. `uv run just docs`: exit 0.
+    The three static checks: 38 passed.
 - **Decided:**
-  - The states that write (`streamlines` to `export`) stand after `probe-form` and before `tiles`. Each write is
-    skipped where a first run made it. The measured file is `~/measured.csv`, written into the servers' home by
-    `render_workbench.py:make_home`.
-  - A two-point cut's held *Line* box reads *Two points*, because *Between two points* overflowed the box.
-  - Tree icons: a set is Lucide's `gallery-vertical-end`, a measured file `file-spreadsheet`, and a section group
-    `disc`. Earlier, a set, a measured file and a section group drew none. The author has views on icons
-    (`docs/design/reviews/2026-12-16-analysis.md`), so the digest puts these three to the author.
-  - `exact.py analysis` read the unit from *Cut values*' sixth column, which item 3 made *Section average*, and
-    would have sampled a two-point cut as a radial one. It now reads the last column, compares the average by
-    `section_values`, and samples a two-point cut by `segment_cutline`. C3 was not run again.
-  - `test_ver112_k_the_tables_are_bottom_tabs_...` read the chosen tab before the panel had chosen it, because
-    `_tab`'s wait was already satisfied by the Queue's content. It now waits for the count and the chosen tab
-    (`_settled`).
-  - Looks for the digest are listed in `docs/design/audit/wp8.24.json` under `looks`: the section current's
-    ten-figure ticks (the departure is 8.7 × 10⁻⁹), streamlines and arrows that end at the close-up's edge
-    (r = 12.5 nm) on a map framed to about 22 nm, and the relative difference of ±50 mV, which is one colour
-    (−200 %), as it should be.
-  - REV-8.24-1 stays open: on a fresh server the `section` state shows 0 problems.
-- **Open:** None.
-- **Environment:** Run the browser tests with
-  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
-  `render_workbench.py --kit` needs `npm ci` in `.claude/scripts/gui/` (axe-core) and `uv run just web` first.
-- **Next:** Start item 15 (records). Read the ledger `docs/plans/phase-8/audit-ledger.md` lines 5-3, 5-6, 5-8,
-  5-9, 5-11, 5-13 and 5-14, and mark them as WP8.24 resolves them. Write `changelog.d/wp8.24.md` in the form of an
-  earlier `changelog.d/wp8.*.md`. Add the new screens to `docs/guide/workbench.md` and the export, datasets and
-  section currents to `docs/guide/outputs.md` (read `.claude/rules/user-docs.md` first). Add a note on the section's
-  band to `knowledge/06-numerics-fem/` (follow `knowledge/00-orientation/04-provenance-and-how-to-extend-this.md`).
-  Update `docs/plans/phase-8/current.md`, then run `uv run just docs`.
+  - Item 15 adds two knowledge concepts, `knowledge/06-numerics-fem/the-current-through-a-section.md` and
+    `streamlines-of-a-solved-flow-stall-at-a-cell-edge.md`, with `knowledge/log.d/2026-12-18-wp8.24.md`. The
+    guides gain Analysis's new parts (`docs/guide/workbench.md`), *The current through a section*, *A project's
+    plot groups* and *Measured data* (`docs/guide/outputs.md`), and `running.md` lists `figure` and `data`.
+  - `nanopnp.gui.web.analysis.pore_window` left that module's `__all__` at item 8 for `plot.data`. The changelog
+    records the break, and `docs/design/generators/tree/extract.py`, which still imported it there, is fixed.
+  - The digest showed two small findings, both fixed: the section current's note wrote `8.7e-09`, and the
+    comparison's table wrote `Cl- current`. A cut chart's label now writes a negative number with U+2212 too.
+    `api/project/exports.py:272` still writes a figure's departure as `{:.1e}`, which a saved figure keeps.
+  - The digest: ten detail cards, no feel card; the dark shots and `frame-run-light` unjudged. A set has no state,
+    so its icon is not shown; the measured file's and the section group's icons are asked on the two form cards.
+    The describer and crop-check sub-agents (`publish.md` steps 2 and 6) were not started: the round has nine
+    light shots, each read by eye, and every card's crop and thumbnail was inspected.
+  - The page's address is round 2's, `https://claude.ai/artifact/8PhPdqGhBwjky4r5cV983r`
+    (`docs/design/reviews/2026-12-16-analysis.md`), written to `<s>/gallery/analysis/url`; round 3 republishes
+    to it.
+- **Open:** None. REV-8.24-1 stays open.
+- **Environment:** `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`;
+  `uv run just web` and `npm ci` in `.claude/scripts/gui/` before a render.
+- **Next:** Once the main session gives the published URL, hand back `MARKS` (`url:` that URL, `topic: analysis`,
+  `round: 3`, `digest: docs/design/analysis/round-3/digest.json`). With the rows, follow
+  `.claude/skills/np-gui/collect.md` from step 2: record the verdicts in a review file under
+  `docs/design/reviews/`, fix or file each `change`, tick item 16, then read `.claude/skills/np-implement/finish.md`
+  and finish the package (its PR's title and body to `np-pr-title` and `np-pr.md`).
