@@ -35,6 +35,7 @@ from nanopnp.mesh.ingest import FLUID_MATERIALS, MESH_PAYLOAD, deployed_mesh
 from nanopnp.mesh.quality import QualityReport, element_quality
 from nanopnp.post.export import lumen_extent_nm
 from nanopnp.post.fields import FIELD_ALIASES, field_at, field_values, subdivided
+from nanopnp.post.streamlines import Streamlines, trace
 from nanopnp.solve.state import NEWTON_HISTORY_KEY
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble, EnsembleFormatError, chain_characters
@@ -1671,6 +1672,23 @@ def field_arrows(
     v_r, v_z = located.read(vector, 0), located.read(vector, 1)
     kept = np.isfinite(v_r) & np.isfinite(v_z)
     return Arrows(r_nm[kept], z_nm[kept], v_r[kept], v_z[kept])
+
+
+def field_streamlines(
+    fields: SolutionFields, vector: str, window_nm: tuple[float, float, float, float]
+) -> Streamlines:
+    """Return a vector field's streamlines over ``(r0, r1, z0, z1)`` in nm, as a map draws them.
+
+    The field is read where each step lands by the located read, NaN outside the set it is
+    solved on, where a line stops; each step is within a ten-thousandth of the window's shorter
+    side.
+    """
+
+    def direction(r_nm: np.ndarray, z_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        located = fields.locate(r_nm, z_nm)
+        return located.read(vector, 0), located.read(vector, 1)
+
+    return trace(direction, window_nm)
 
 
 @dataclass(frozen=True)
