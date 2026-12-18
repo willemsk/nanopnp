@@ -156,8 +156,8 @@ class ConsoleView {
   private last = 0;
   /** The stream's messages heard while a read catches up, taken in order once it has. */
   private held: Said[] | null = null;
-  /** Where the arrow keys stand among the sources kept: their count is the box's own text. */
-  private recalled = 0;
+  /** Where the arrow keys stand among the sources kept: their count, or more, is the box's own text. */
+  private recalled = Number.POSITIVE_INFINITY;
   private draft = "";
   private disposed = false;
   private focusWanted = false;
@@ -443,11 +443,9 @@ class ConsoleView {
   private async interrupted(): Promise<void> {
     if (this.project === null) return;
     try {
-      this.take({
-        root: this.project,
-        lines: [],
-        state: await this.workbench.server.write<State>("interrupt", { root: this.project }),
-      });
+      // The state the write answers is not taken, here or at a restart: the stream's, sent in order with the lines,
+      // may already be newer.
+      await this.workbench.server.write<State>("interrupt", { root: this.project });
       this.refuse(null);
     } catch (error) {
       this.refuse(reasonOf(error));
@@ -466,11 +464,7 @@ class ConsoleView {
       return;
     }
     try {
-      this.take({
-        root: this.project,
-        lines: [],
-        state: await this.workbench.server.write<State>("restart", { root: this.project }),
-      });
+      await this.workbench.server.write<State>("restart", { root: this.project });
       this.refuse(null);
     } catch (error) {
       this.refuse(reasonOf(error));

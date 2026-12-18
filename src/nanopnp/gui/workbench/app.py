@@ -29,7 +29,7 @@ from nanopnp.core.plugins import (
 from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
-from nanopnp.gui.workbench import frame
+from nanopnp.gui.workbench import console, frame
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.history import Holder
@@ -405,6 +405,10 @@ def _write_followed(
 ) -> Response:
     # A change another process made is named before the write, so that the step holds the
     # write's alone; what the write wrote is then taken silently.
+    if called[0] == console.PLUGIN:
+        # The console's writes write none of the project's files, and an interrupt waits on no
+        # other write: its source's changes are another process's, which the follower finds.
+        return _call("writes", *called, context, values, recording)
     follow = opened.follow
     with follow.lock:
         caught = follow.catch_up(opened)

@@ -10,19 +10,25 @@ import _thread
 import ast
 import builtins
 import codecs
+import contextlib
+import ctypes
 import importlib.util
 import io
 import os
 import queue
 import re
 import secrets
+import signal
 import sys
 import threading
 import traceback
 from collections.abc import Callable
+from pathlib import Path
+from types import FrameType
 from typing import TYPE_CHECKING, Literal, cast
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, ProjectError
+from nanopnp.io.project import PROJECT_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.connection import Connection
@@ -205,6 +211,14 @@ class _Turns:
         with self.lock:
             self.running = 0
 
+    def raised(self, signum: int, frame: FrameType | None) -> None:
+        # The interrupt's handler, in the main thread: one KeyboardInterrupt in the source that
+        # runs, and none once it has ended, so that one arriving as a source ends never escapes
+        # the loop of sources. No lock: the main thread may hold it as the handler runs.
+        if self.running:
+            self.running = 0
+            raise KeyboardInterrupt
+
 
 def _listened(connection: Connection, sources: queue.Queue[tuple[int, str]], turns: _Turns) -> None:
     sent = 0
@@ -230,10 +244,46 @@ def _marked(mark: str, message: str, turns: _Turns) -> None:
             turns.end()
             for stream in (sys.stdout, sys.stderr):
                 stream.flush()
+            _flush_c()
             os.write(1, f"{mark}{message}{_MARK_END}".encode())
             written = True
         except KeyboardInterrupt:
             continue
+
+
+def _flush_c() -> None:
+    # What a compiled library printed through C's stdio, buffered whole into a pipe: before the
+    # mark, so that it is said in its source.
+    with contextlib.suppress(OSError, AttributeError):
+        library = ctypes.CDLL("ucrtbase") if sys.platform == "win32" else ctypes.CDLL(None)
+        library.fflush(None)
+
+
+class _Reloaded:
+    # The console's ``project`` reads the project file again before a source where it changed,
+    # so that a write of the console never puts back an index another program changed since.
+    def __init__(self, root: str) -> None:
+        self.path = Path(root) / PROJECT_FILENAME
+        self.stamp = self._stamp()
+
+    def _stamp(self) -> tuple[int, int] | None:
+        try:
+            stat = self.path.stat()
+        except OSError:
+            return None
+        return stat.st_mtime_ns, stat.st_size
+
+    def __call__(self, namespace: dict[str, object]) -> None:
+        stamp = self._stamp()
+        if stamp == self.stamp:
+            return
+        self.stamp = stamp
+        project = namespace.get("project")
+        if isinstance(project, Project):
+            try:
+                project.reload()
+            except ProjectError as error:
+                sys.stderr.write(f"The project file changed and does not read: {error}\n")
 
 
 def _namespace(root: str) -> dict[str, object]:
@@ -271,10 +321,12 @@ def main(root: str, connection: Connection, prompt: Prompt) -> None:
     turns = _Turns()
     threading.Thread(target=_listened, args=(connection, sources, turns), daemon=True).start()
 
+    reloaded = _Reloaded(root)
     namespace = _namespace(root)
     run, name = _plain(namespace), "python"
     if prompt != "python" and importlib.util.find_spec("IPython") is not None:
         run, name = shell(namespace), "ipython"
+    signal.signal(signal.SIGINT, turns.raised)
     _marked(mark, f"ready:{name}", turns)
     while True:
         try:
@@ -282,8 +334,10 @@ def main(root: str, connection: Connection, prompt: Prompt) -> None:
         except KeyboardInterrupt:
             continue
         try:
+            reloaded(namespace)
             if turns.begin(number):
                 run(source)
+                turns.end()
             else:
                 # Interrupted before it began: said as an interrupt that ended it at once.
                 sys.stderr.write("KeyboardInterrupt\n")

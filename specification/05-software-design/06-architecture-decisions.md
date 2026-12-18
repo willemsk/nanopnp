@@ -231,7 +231,8 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   free port, with a token of its own given on its standard input and never on its command line, with no browser and
   no update check, and ends it and its children with the workbench; without Marimo, *Open in Marimo* is refused,
   naming the `notebook` extra. The console is one process per project folder, spawned at the first source sent
-  and not daemonic, in a process group of its own, with `project` bound to the project and `nanopnp` imported. It
+  and not daemonic, in a process group of its own, with `project` bound to the project, its file read again before a
+  source where it changed since, and `nanopnp` imported. It
   runs IPython's shell, its colours off and its history in memory, where the `console` extra is installed, and a
   plain prompt that prints a last expression's value otherwise (RUL-8.25-3). Its descriptors 1 and 2 go to one
   pipe, so what a library writes past `sys.stdout` arrives, free of escape sequences, and each source's output
