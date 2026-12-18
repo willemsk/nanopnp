@@ -146,6 +146,13 @@ class Project:
                 error.message, case_paths=error.case_paths, file=error.file, rule=error.rule
             ) from None
 
+    def reads_back(self) -> bool:
+        """Whether the project file on disk reads as this object holds it; False where it fails."""
+        try:
+            return read_project(self.root) == self._folder.file
+        except (ProjectFormatError, OSError):
+            return False
+
     def items(self, kind: str) -> tuple[str, ...]:
         """Return the names of the indexed items of one kind, the library's or a plugin's."""
         if is_plugin_kind(kind):

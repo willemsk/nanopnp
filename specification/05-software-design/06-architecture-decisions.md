@@ -215,7 +215,13 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   `nanopnp.api`, the workbench following each file they change; a script that reproduces a view; the export of a
   view's figure and data; and a structure fetched by its PDB ID from the RCSB databank, which the library, the
   command line or the server requests and the page never does, on the user's command and, in the workbench, only
-  once the user has enabled it.
+  once the user has enabled it. The server follows the open project's files (WP8.25): it stamps the project file,
+  the results file, each item's, plugin item's, sweep's and input's file by time and size, each run folder by its
+  `run.json` and each sweep's folder by its own time, before each served write, with each move of the queue and
+  each second. A change no served call made sets the server's project to the files, forgetting what it held of an
+  item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
+  or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
+  refused. Two programs writing one file at once are not ordered: no lock is held between processes.
 
 The desktop-wrapper NOTE and the packaging NOTE bind the front end, and the **Dependencies** rule above
 governs each of its files.
