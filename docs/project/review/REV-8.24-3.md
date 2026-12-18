@@ -20,5 +20,11 @@ the figure resembles the view without matching it; a saved section figure writes
 current as `{:.1e}` (`exports.py`, the section panel's note), where the view writes a raised power of ten; and a
 figure of the 3D revolution is out of the package's scope.
 
+WP8.25's digest, round 2, the card `copy-python` ([the record](../../design/reviews/2026-12-18-python-2.md)), adds
+one to the expansion. The author kept the card and wrote: "I meant to made them into toolbar icons, not just add an
+icon next to the text. We can reopen this when we rework the export tool." As built in WP8.25's item 12, *Export*
+holds four worded buttons, *Save the figure*, *Save the data*, *Copy Python* and *Open in Marimo*, the last two each
+with its icon before its word (WB-122). The rework turns them into a toolbar of icons alone, each with its tooltip.
+
 *Recommendation:* ask the author what the expansion holds (more formats or sizes, fonts, a figure's own labels,
 several groups on one figure) when the phase is re-planned, and add it to the package that owns figures.
