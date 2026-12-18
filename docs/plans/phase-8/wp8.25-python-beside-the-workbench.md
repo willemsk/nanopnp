@@ -14,7 +14,7 @@ coloured and their output folding (RUL-8.25-3; WB-123, WB-124). `follow.Follow` 
 another process changes in a project's files (D4; criterion 20). The ledger's 5-15, 6-6 and 6-7 are fixed; VER-115
 (a) to (m) is new. [The measures](../../design/audit/wp8.25.json) meet K1, K2, K3 and the cut mark; round 2's four
 cards are kept ([the record](../../design/reviews/2026-12-18-python-2.md)). Open: REV-8.24-3, *Export*'s rework,
-now also holds its buttons as toolbar icons, the author's note.
+now also holds its buttons as toolbar icons, the author's note. The review ([the report](../../code_reviews/wp8.25-2.md)) fixed eight findings: a message of many empty lines ending the console's reader, output of C's stdio arriving late, states reaching the page out of order, *Interrupt* and *Restart* applying an old state, Up recalling nothing after a remount, an interrupt as a source ends killing the process, the console's `project` going stale, and one test outside the scope. Open: REV-8.25-1, a write waiting behind a slow one, and REV-8.25-2, a Marimo server outliving a killed workbench, both the author's.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.25 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
