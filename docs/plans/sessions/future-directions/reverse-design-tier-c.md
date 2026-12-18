@@ -4,7 +4,7 @@ See [00-overview.md](00-overview.md) for settled decisions, v1 prerequisites, an
 
 Tier C closes the loop from a continuum electrokinetic target (or target analyte) to **novel,
 foldable transmembrane protein backbones and sequences**—pairing modern generative protein design
-with quantitative ePNP-NS transport physics.
+with quantitative ePNP-NS transport physics.[^willems2020]
 
 ## State of the art (2024–2026) and the missing physics link
 
@@ -15,14 +15,14 @@ hydrophobic belts for synthetic block-copolymer membranes) and oligomeric $\alph
 - **Sculpting TMB size and shape** (Berhanu et al., *Science* 2024)[^berhanu2024] demonstrated
   stably folded *de novo* transmembrane $\beta$-barrels with tailored diameters and conductances
   (110–430 pS).
-- **Parametrically guided diffusion** (*PNAS* 2025)[^pnas2025] starts from an idealised parametric
-  barrel and applies partial-noising RFdiffusion to introduce folding-critical glycine kinks and
+- **Parametrically guided diffusion** (Kim et al., *PNAS* 2025)[^pnas2025] starts from an idealised parametric
+  barrel and applies partial-noising RFdiffusion[^watson2023] to introduce folding-critical glycine kinks and
   $\beta$-bulges while preserving target radius.
-- **Programmable asymmetric TMB generation** (`TMB_RFD2` + `TMB_MPNN`, bioRxiv 2026)[^tmb2026]
+- **Programmable asymmetric TMB generation** (`TMB_RFD2` + `TMB_MPNN`, Philomin et al., bioRxiv 2026)[^tmb2026]
   combines backbone generation conditioned on strand count, hydrophobic thickness, and structural
-  motifs with a 96-nearest-neighbour TMB-tuned inverse-folding model, verified via AlphaFold/Boltz
-  self-consistency (`pLDDT`, `scRMSD < 2 Å`, barrel H-bond closure). See also Vorobieva (*Chem.
-  Rev.* 2026)[^chemrev2026] for a comprehensive review of *de novo* nanopore design.
+  motifs with a 96-nearest-neighbour TMB-tuned inverse-folding model, verified via AlphaFold[^abramson2024]/Boltz[^wohlwend2024][^passaro2025]
+  self-consistency (`pLDDT`, `scRMSD < 2 Å`, barrel H-bond closure). See also Vorobieva, Samanta &
+  Van Thillo (*Chem. Rev.* 2026)[^chemrev2026] for a comprehensive review of *de novo* nanopore design.
 - **The missing link:** Current generative pipelines design for geometry, folding, and membrane
   compatibility but lack fast, quantitative coupled electrokinetics (EOF, selectivity,
   rectification, steric crowding, and analyte trapping $\Delta U(z)$) because all-atom MD is too
@@ -37,13 +37,13 @@ maintain them (`CON-07`, `CON-09`). Instead, `nanopnp` owns three durable roles:
    Exports a Tier B optimum $(R^*(z), \rho^*(r, z), H_{\text{mem}})$ with **physical protein-design
    priors** (bounded lumen charge density compatible with realistic residue packing and `FR-43`
    protonation, hydrophobic membrane thickness $H_{\text{mem}}$, and symmetry hints) plus
-   per-residue amino-acid logit bias maps (`bias_by_res` for `ProteinMPNN`/`TMB_MPNN`, leaving the
+   per-residue amino-acid logit bias maps (`bias_by_res` for `ProteinMPNN`[^dauparas2022]/`TMB_MPNN`[^tmb2026], leaving the
    lipid-facing belt and structural core free for folding stability).
 2. **Thin, remote-capable generator plugin contract (`pore_generator`):**
-   Dispatches backbone generation, inverse folding, and structure prediction (Boltz / AF3 / ESMFold)
+   Dispatches backbone generation, inverse folding, and structure prediction (Boltz[^wohlwend2024][^passaro2025] / AF3[^abramson2024] / ESMFold[^lin2023])
    to local GPUs, HPC clusters, or external APIs/MCP servers. Every plugin must declare **explicit
    licence and commercial-use metadata** (`CON-09`; flagging non-commercial restrictions such as
-   AlphaFold3 weights or Rosetta/FoldX) and record model/weight digests in provenance (`FR-25`).
+   AlphaFold3[^abramson2024] weights or Rosetta[^alford2017]/FoldX[^schymkowitz2005][^delgado2019]) and record model/weight digests in provenance (`FR-25`).
 3. **Batch physics oracle and Tier A polisher (Milestone 1):**
    - **Hard structural feasibility gate first:** Reject candidates failing folding/structural checks
      (`scRMSD >= 2 Å`, broken barrel H-bond closure, bad membrane orientation) *before* electrokinetic
@@ -62,13 +62,39 @@ so production 3D (`N4`) will be a key unlock for external Tier C adoption. Avoid
 `n >= 2` in Milestone 1's batch scorer so $C_1$ monomers can still run with prominent `FR-06`
 azimuthal-variance warnings until 3D verification lands.
 
+[^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
+and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
+*Nanoscale* **12**, 16775–16795 (2020), `https://doi.org/10.1039/D0NR03114C`.
 [^berhanu2024]: S. Berhanu *et al.*, *Sculpting conducting nanopore size and shape through de novo
 protein design*, *Science* **385**(6706), 282–288 (2024), `https://doi.org/10.1126/science.adn3796`.
-[^pnas2025]: *Parametrically guided design of beta barrels and transmembrane nanopores using deep
-learning*, *PNAS* (2025), `https://doi.org/10.1073/pnas.2425459122`.
-[^tmb2026]: *Generative design of programmable asymmetric β-barrel nanopores* (`TMB_RFD2` /
-`TMB_MPNN`), bioRxiv preprint (June/July 2026), `https://doi.org/10.64898/2026.06.04.729630`
+[^pnas2025]: D. E. Kim *et al.*, *Parametrically guided design of beta barrels and transmembrane
+nanopores using deep learning*, *Proc. Natl. Acad. Sci. U.S.A.* **122**(38), e2425459122 (2025),
+`https://doi.org/10.1073/pnas.2425459122`.
+[^watson2023]: J. L. Watson *et al.*, *De novo design of protein structure and function with
+RFdiffusion*, *Nature* **620**(7976), 1089–1100 (2023), `https://doi.org/10.1038/s41586-023-06415-8`.
+[^tmb2026]: A. Philomin *et al.*, *Generative design of programmable asymmetric β-barrel nanopores*
+(`TMB_RFD2` / `TMB_MPNN`), bioRxiv preprint (2026), `https://doi.org/10.64898/2026.06.04.729630`
 (`PMC13252360`).
-[^chemrev2026]: A. A. Vorobieva *et al.*, *De Novo Design of Protein Nanopores: From Minimal
-Peptides to AI-Driven Design*, *Chem. Rev.* **126**(15), 8284–8305 (2026),
+[^abramson2024]: J. Abramson *et al.*, *Accurate structure prediction of biomolecular interactions
+with AlphaFold 3*, *Nature* **630**(8016), 493–500 (2024),
+`https://doi.org/10.1038/s41586-024-07487-w`.
+[^wohlwend2024]: J. Wohlwend *et al.*, *Boltz-1: Democratizing Biomolecular Interaction Modeling*,
+bioRxiv preprint (2024), `https://doi.org/10.1101/2024.11.19.624167`.
+[^passaro2025]: S. Passaro *et al.*, *Boltz-2: Towards Accurate and Efficient Binding Affinity
+Prediction*, bioRxiv preprint (2025), `https://doi.org/10.1101/2025.06.14.659707`.
+[^chemrev2026]: A. A. Vorobieva, R. Samanta, and T. Van Thillo, *De Novo Design of Protein
+Nanopores: From Minimal Peptides to AI-Driven Design*, *Chem. Rev.* **126**(15), 8284–8305 (2026),
 `https://doi.org/10.1021/acs.chemrev.5c00990`.
+[^dauparas2022]: J. Dauparas *et al.*, *Robust deep learning–based protein sequence design using
+ProteinMPNN*, *Science* **378**(6615), 49–56 (2022), `https://doi.org/10.1126/science.add2187`.
+[^lin2023]: Z. Lin *et al.*, *Evolutionary-scale prediction of atomic-level protein structure with
+a language model*, *Science* **379**(6637), 1123–1130 (2023),
+`https://doi.org/10.1126/science.ade2574`.
+[^alford2017]: R. F. Alford *et al.*, *The Rosetta All-Atom Energy Function for Macromolecular
+Modeling and Design*, *J. Chem. Theory Comput.* **13**(6), 3031–3048 (2017),
+`https://doi.org/10.1021/acs.jctc.7b00125`.
+[^schymkowitz2005]: J. Schymkowitz *et al.*, *The FoldX web server: an online force field*,
+*Nucleic Acids Res.* **33**(suppl. 2), W382–W388 (2005), `https://doi.org/10.1093/nar/gki387`.
+[^delgado2019]: J. Delgado, L. G. Radusky, D. Cianferoni, and L. Serrano, *FoldX 5.0: working with
+RNA, small molecules and a new graphical interface*, *Bioinformatics* **35**(20), 4168–4169 (2019),
+`https://doi.org/10.1093/bioinformatics/btz184`.
