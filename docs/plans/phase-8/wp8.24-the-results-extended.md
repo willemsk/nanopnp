@@ -300,7 +300,7 @@ under the head's `name`.
   `tests/gui/suites/test_gui_analysis.py` pass. **Executor:** main
 - [x] 11. The plots: the section group, sets, datasets with their upload and error bars, the residuals' note (D3
   to D5, D8, D9, D12), WB-56 amended; done when the same two files and `tests/gui/views/` pass. **Executor:** main
-- [ ] 12. *Export* in each group's form and the page's save (D10, D11); done when the same two files pass.
+- [x] 12. *Export* in each group's form and the page's save (D10, D11); done when the same two files pass.
   **Executor:** main
 - [ ] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The measures: the new screens' states in `.claude/scripts/gui/analysis.states.json`, drawn by
