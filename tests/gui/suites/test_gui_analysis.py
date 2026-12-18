@@ -795,8 +795,8 @@ def test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_er
     )
     assert status == 200 and isinstance(answer, dict)
     item = str(answer["select"])
-    # The current through the sections is the side test's: its restore logs the run's warning
-    # again on the shared server (REV-8.24-1).
+    # The current through the sections is the side test's: drawn here, it left the shared server
+    # a problem that the next test counted, for a cause not yet found.
     select(page, item, "group")
     sections = view_of(page, item, "views:plot")
     page.wait_for_function(
