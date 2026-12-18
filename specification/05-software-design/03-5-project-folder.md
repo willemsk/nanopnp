@@ -133,7 +133,18 @@ the potential, of each ion's concentration where an output needing transport is 
 arrows of `u_m_s` where one needing flow is, the cut `axis` and its line `axial`, the `global` group `current-bias`
 over the sweeps whose points vary the bias, and those of `current_A`, `conductance_S`, `transport_number`,
 `currents_A` and `bias_V` the run records; it keeps each id the file holds. `api.results.differences` lists each
-path at which two runs' recorded cases differ, with each run's value. An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
+path at which two runs' recorded cases differ, with each run's value, and `api.results.quantity_differences` each
+number both runs record and each species' current (`currents_A.<species>`), in the first record's order, with
+both values, the difference and its share of the first's size, none where that is zero (QR-13). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
+(`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by
+a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where a cell holds no
+finite number, its unit is of another dimension or an error bar is not above zero), then copies it into `inputs/`
+and adds its entry, removing a copy it made where the entry is refused, so a refused file leaves nothing and a
+corrected one of its name is taken; `dataset(entry)` reads it. `residuals(group)` gives, for each dataset of a
+global group whose `y` the group draws and each line of its sweeps over the dataset's `x`, the line's `ok`
+points at the cis-referenced bias (NUM-24's NOTE), read straight between them and never beyond its ends, less
+the measured, with their RMSE, MAE, largest size and, where the file gives error bars, χ²; a point beyond the
+line's ends is counted as left out and in no sum (WP8.24). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come

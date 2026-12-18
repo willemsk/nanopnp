@@ -14,15 +14,24 @@ import yaml
 from pydantic import ValidationError
 
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
+from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.runs import ProjectRuns
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import MissingFileError, NanopnpError, UnknownNameError
-from nanopnp.io.project import FOLDERS, ComparisonFile, item_reference, valid_name
+from nanopnp.io.project import (
+    FOLDERS,
+    INPUTS_FOLDER,
+    ComparisonFile,
+    item_reference,
+    valid_name,
+)
 from nanopnp.io.results import (
+    Column,
     ComparisonNode,
     Cut,
     DataNode,
     DatasetNode,
+    ErrorColumn,
     GlobalGroup,
     LineGroup,
     MapGroup,
@@ -40,6 +49,8 @@ from nanopnp.io.results import (
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.io.variables import Variable
 from nanopnp.physics.registry import declaration
+from nanopnp.plot.data import cis_referenced_bias_V, sweep_curves
+from nanopnp.post.datasets import Dataset, Residuals, read_dataset, residuals
 from nanopnp.post.definitions import DefinitionError, Definitions, check_written, reads
 from nanopnp.post.fields import field_values
 from nanopnp.post.outputs import OUTPUTS, provided
@@ -53,7 +64,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.post.fields import SolutionFields
     from nanopnp.post.sections import SectionCurrents
 
-__all__ = ["SHOWN", "ProjectResults", "ResultsProblem"]
+__all__ = ["SHOWN", "DatasetResiduals", "ProjectResults", "ResultsProblem"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -75,6 +86,9 @@ _RECORDED = ("current_A", "conductance_S", "transport_number", "currents_A", "bi
 
 _KEPT_SCALES = 64
 
+_SWEPT = {"bias_V": _BIAS}
+"""The sweep's axis a measured file's ``x`` key stands for, where one does."""
+
 
 @dataclass(frozen=True)
 class ResultsProblem:
@@ -82,6 +96,24 @@ class ResultsProblem:
 
     where: str
     message: str
+
+
+@dataclass(frozen=True)
+class DatasetResiduals:
+    """A measured file's residuals against one line of a sweep a global group draws.
+
+    Parameters
+    ----------
+    dataset, sweep
+        The ids of the dataset entry and the sweep entry.
+    line
+        The line's values of the sweep's other axes, as the plot labels it; empty for the one.
+    """
+
+    dataset: str
+    sweep: str
+    line: str
+    residuals: Residuals
 
 
 class ProjectResults:
@@ -665,6 +697,150 @@ class ProjectResults:
                         )
                     )
         return tuple(found)
+
+    def add_dataset(
+        self,
+        path: str | Path,
+        *,
+        x: Column,
+        y: Column,
+        error: ErrorColumn | None = None,
+        id: str | None = None,
+        label: str | None = None,
+    ) -> str:
+        """Copy a measured file into ``inputs/`` and add an entry reading it; return its id.
+
+        The file is read where it lies first, so a file refused leaves nothing in the project,
+        and a copy made is removed again where the entry is refused.
+
+        Parameters
+        ----------
+        id
+            The entry's id; None takes the file's stem, or the first of ``-2``, ``-3``, … after
+            it that the file does not hold.
+
+        Raises
+        ------
+        MissingFileError, UnknownNameError, InvalidValueError
+            The file is refused on its read (:func:`~nanopnp.post.datasets.read_dataset`).
+        ProjectError
+            The id is held or is no id, a different file has the name in ``inputs/``, or the
+            results file held is not one this release reads.
+        """
+        source = Path(path).expanduser().resolve()
+        read_dataset(source, x, y, error)
+        with self._file:
+            results = self.read()
+            stem = _id_of(source.stem)
+            name = id or _free_id(
+                results.data, results.plot_groups, stem if valid_name(stem) else "measured"
+            )
+            if _entry_named(results.data, name) is not None:
+                raise ProjectError(f"The results hold an entry {name} already. Name another.")
+            try:
+                node = DatasetNode(
+                    id=name,
+                    label=label,
+                    file=f"{INPUTS_FOLDER}/{source.name}",
+                    x=x,
+                    y=y,
+                    error=error,
+                )
+                extended = _extended(results, [*results.data, node], list(results.plot_groups))
+            except ValidationError:
+                raise ProjectError(
+                    f"{name} is no id: an id is a letter or a digit, then up to 63 letters, "
+                    "digits, dots, dashes and underscores."
+                ) from None
+            target = self._folder.root / INPUTS_FOLDER / source.name
+            made = not target.exists()
+            copy = ProjectInputs(self._folder).add(source)
+            try:
+                self.write(extended)
+            except BaseException:
+                if made:
+                    copy.unlink(missing_ok=True)
+                raise
+        return name
+
+    def dataset(self, entry: str) -> Dataset:
+        """Return a dataset entry's measured points in SI.
+
+        Raises
+        ------
+        ProjectError
+            The file holds no dataset entry of that id.
+        MissingFileError, UnknownNameError, InvalidValueError
+            The file is lost, or refused on its read.
+        """
+        node = self._node(entry)
+        if not isinstance(node, DatasetNode):
+            raise ProjectError(f"The results hold no measured file of the id {entry}.")
+        return read_dataset(self._folder.root / node.file, node.x, node.y, node.error)
+
+    def residuals(self, group: str) -> tuple[DatasetResiduals, ...]:
+        """Return each of a global group's measured files' residuals against its sweeps' lines.
+
+        One is given per dataset and per line of a sweep over the dataset's ``x``, where the
+        group draws the dataset's ``y``: the line's points that ended ``ok``, a bias at the one
+        its current is reported against (:func:`~nanopnp.plot.data.cis_referenced_bias_V`), as
+        the plot places them. A dataset whose file is lost, and a sweep whose folder holds none,
+        give none.
+
+        Raises
+        ------
+        ProjectError
+            The file holds no global group of that id.
+        UnknownNameError, InvalidValueError
+            A measured file is refused on its read.
+        """
+        import numpy as np
+
+        results = self.read()
+        found = next(
+            (
+                held
+                for held in results.plot_groups
+                if held.id == group and isinstance(held, GlobalGroup)
+            ),
+            None,
+        )
+        if found is None:
+            raise ProjectError(f"The results hold no global plot group {group}.")
+        nodes = [_entry_named(results.data, entry) for entry in found.data]
+        sweeps = [node for node in nodes if isinstance(node, SweepNode)]
+        answers: list[DatasetResiduals] = []
+        for node in nodes:
+            if not isinstance(node, DatasetNode) or node.y.key not in found.quantities:
+                continue
+            try:
+                measured = read_dataset(self._folder.root / node.file, node.x, node.y, node.error)
+            except MissingFileError:
+                continue
+            for sweep in sweeps:
+                try:
+                    members = read_members(self._folder.root / sweep.sweep)
+                except SweepCollectionError:
+                    continue
+                curves = sweep_curves([member.row() for member in members])
+                if (
+                    curves is None
+                    or curves.axis != _SWEPT.get(measured.x_key)
+                    or measured.y_key not in curves.quantities
+                ):
+                    continue
+                x = cis_referenced_bias_V(curves)
+                y = curves.quantities[measured.y_key]
+                lines = np.asarray(curves.group, dtype=object)
+                for line in dict.fromkeys(curves.group):
+                    kept = (lines == line) & curves.ok & np.isfinite(x) & np.isfinite(y)
+                    if kept.any():
+                        answers.append(
+                            DatasetResiduals(
+                                node.id, sweep.id, line, residuals(measured, x[kept], y[kept])
+                            )
+                        )
+        return tuple(answers)
 
     def _runs_of(self, results: ResultsFile, entry: str) -> tuple[Path, ...]:
         root = self._folder.root

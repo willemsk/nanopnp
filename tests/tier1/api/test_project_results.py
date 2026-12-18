@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -15,7 +15,7 @@ from pydantic import ValidationError
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.results import RunData, differences, quantity_differences
-from nanopnp.core.errors import UnknownNameError
+from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.gui.web.states import legacy_comparison
 from nanopnp.io.case_paths import input_paths
@@ -863,3 +863,68 @@ def test_ver114_h_a_sets_run_with_no_record_and_a_dataset_with_no_file_are_each_
     assert [problem.where for problem in problems] == ["half-lost", "measured"]
     assert "runs/lost" in problems[0].message
     assert "inputs/absent.csv" in problems[1].message
+
+
+def test_ver114_h_a_measured_file_refused_on_its_read_leaves_no_copy_so_a_corrected_one_is_taken(
+    tmp_path: Path,
+) -> None:
+    # A copy left behind by a refused read would hold the name in inputs/, and the corrected
+    # file, different, would be refused as another file of that name.
+    project = Project.create(tmp_path / "project")
+    x = Column(column="V", key="bias_V", unit="mV")
+    y = Column(column="I", key="current_A", unit="pA")
+    measured = tmp_path / "upload" / "iv.csv"
+    measured.parent.mkdir()
+    measured.write_text("V,I\n100,abc\n", encoding="utf-8")
+    with pytest.raises(InvalidValueError, match="line 2 of the column I"):
+        project.results.add_dataset(measured, x=x, y=y)
+    assert not (project.root / "inputs" / "iv.csv").exists()
+    assert project.results.read().data == []
+    measured.write_text("V,I\n100,12\n", encoding="utf-8")
+    assert project.results.add_dataset(measured, x=x, y=y, label="Measured") == "iv"
+    [node] = project.results.read().data
+    assert node == DatasetNode(id="iv", label="Measured", file="inputs/iv.csv", x=x, y=y)
+    assert (project.root / "inputs" / "iv.csv").read_bytes() == measured.read_bytes()
+    found = project.results.dataset("iv")
+    np.testing.assert_allclose([found.x[0], found.y[0]], [0.1, 12e-12], rtol=1e-12)
+
+
+def test_ver114_a_measured_files_residuals_are_read_against_each_swept_line_it_shares_keys_with(
+    swept_copy: tuple[Path, list[str]], tmp_path: Path
+) -> None:
+    # The library's residuals of a global group: at the bias each run recorded, so a point read at
+    # the assigned bias, or a sweep over another key, misses the hand value of the line between
+    # the two runs; a point beyond them is left out.
+    second, _ = swept_copy
+    project = Project.open(second)
+    sweep = second / "sweeps" / "bias"
+    records = []
+    for member in read_members(sweep):
+        assert member.directory is not None
+        quantities = RunData.open(member.directory).record.quantities
+        replace(member, quantities=quantities).write(sweep / MEMBERS_DIRNAME)
+        bias, current = quantities["bias_V"], quantities["current_A"]
+        assert isinstance(bias, float) and isinstance(current, float)
+        records.append((bias, current))
+    (b1, i1), (b2, i2) = records
+    middle = 0.5 * (b1 + b2)
+    measured = tmp_path / "iv.csv"
+    measured.write_text(f"V,I\n{middle!r},0.0\n{max(b1, b2) + 1.0!r},0.0\n", encoding="utf-8")
+    project.results.add_dataset(
+        measured,
+        x=Column(column="V", key="bias_V", unit="V"),
+        y=Column(column="I", key="current_A", unit="A"),
+        id="iv",
+    )
+    held = project.results.read()
+    project.results.write(
+        held.model_copy(update={"plot_groups": [GlobalGroup(id="iv-bias", data=["bias", "iv"])]})
+    )
+    [found] = project.results.residuals("iv-bias")
+    assert (found.dataset, found.sweep, found.line) == ("iv", "bias", "")
+    assert (found.residuals.count, found.residuals.left_out) == (1, 1)
+    hand = i1 + (i2 - i1) * (middle - b1) / (b2 - b1)
+    np.testing.assert_allclose(found.residuals.residual, [hand], rtol=1e-12)
+    no_current = GlobalGroup(id="iv-bias", data=["bias", "iv"], quantities=["conductance_S"])
+    project.results.write(held.model_copy(update={"plot_groups": [no_current]}))
+    assert project.results.residuals("iv-bias") == ()
