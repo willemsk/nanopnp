@@ -3,7 +3,8 @@
 # - a pull request: one ubuntu leg on Python 3.14. `lint`, `docs`, the per-push
 #   selection as two shards (Tier 1, Tier 2), and `CI result`, the one required check;
 # - a push to `main`: the per-push selection on ubuntu, with the self-test; Windows and
-#   macOS wait for the night (RUL-8.30-7). A dispatch without `full` runs the same, and Tier 3;
+#   macOS wait for the night (RUL-8.30-7). A dispatch without `full`, which a phase's
+#   close makes, runs it on the three platforms, and Tier 3 (section 8.2.50 AZ8);
 # - nightly: Tiers 1 and 2 with `--nightly` and the `slow` tests on the three
 #   platforms, Python 3.14, with the self-test as the probe of the runner images' drift;
 #   Tier 3, and Tier 1 and the self-test on Python 3.12 and 3.13 on the three platforms
@@ -367,11 +368,12 @@ jobs:
             exit 1
           fi
 
-  # After a merge, and nightly: Tiers 1 and 2, Python 3.14 (CON-13; section 8.2.13 N4).
-  # A push to main runs the per-push selection on ubuntu alone; the nightly run adds
-  # macOS and Windows, the `nightly` walks and the `slow` tests. A fault on macOS or
-  # Windows shows within a day, as the nightly issue, and blocks nothing; a phase's
-  # close still passes on the three platforms through `full: true` (RUL-8.30-7).
+  # After a merge, on a dispatch and nightly: Tiers 1 and 2, Python 3.14 (CON-13;
+  # section 8.2.13 N4). A push to main runs the per-push selection on ubuntu alone, and
+  # a fault on macOS or Windows shows within a day, as the nightly issue, blocking
+  # nothing (RUL-8.30-7). A dispatch without `full` runs it on the three platforms: it
+  # is a phase close's check, which stops while a leg is red (section 8.2.50 AZ8;
+  # RUL-P7.1-5). The nightly run adds the `nightly` walks and the `slow` tests.
   platforms:
     name: tier 1-2 (${{ matrix.os }}, py${{ matrix.python-version }})
     needs: changes
@@ -384,9 +386,9 @@ jobs:
       fail-fast: false
       matrix:
         os: >-
-          ${{ fromJSON(needs.changes.outputs.mode == 'nightly'
-          && '["ubuntu-latest", "macos-latest", "windows-latest"]'
-          || '["ubuntu-latest"]') }}
+          ${{ fromJSON(github.event_name == 'push'
+          && '["ubuntu-latest"]'
+          || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         python-version: ["3.14"]
     env:
       NANOPNP_REQUIRE_APBS: ${{ matrix.os == 'windows-latest' && '0' || '1' }}
