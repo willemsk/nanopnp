@@ -1,6 +1,6 @@
 # WP8.30 — The GUI tests made fast and steady
 
-**Status: delivered, 17 December 2026.** Amended in flight on 17 December 2026. Drafted at `23a9a1d` and finished
+**Status: delivered, 17 December 2026; its five steady runs restarted by the review on 18 December.** Amended in flight on 17 December 2026. Drafted at `23a9a1d` and finished
 on 17 December 2026 by Opus 5.5 at `xhigh`, the author's choice, the draft's helper resumed with the author's two
 answers. Lanes: serial (D8). Amended after item 12 at the author's word, "I will execute on the reorg in this WP":
 D9 to D14 and items 13 to 23 drafted at `fdaab08` and finished by Opus 5.5 at `xhigh`, the author's choice, the
@@ -645,9 +645,16 @@ holds the check, owed to the next nightly macOS leg (RUL-8.30-7).
   > RUL-8.30-6 in their clauses and files, RUL-8.30-8 spent; RUL-P8.5-3 stays open until item 23. Criterion 21's
   > Outcome points to item 23 for the steady runs.
 - [x] 22. Compaction checkpoint. **Executor:** main
-- [x] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
+- [ ] 23. The five steady runs and the after measure in this plan (D1, D10); done when the code and review say so: five consecutive runs of one head, the last that changes more than prose, passed on every leg, the medians in the Outcome. **Executor:** main
 
-  > **Outcome — five runs in a row pass every leg, and the slowest leg's median is 639 s against 931 s before.** The
+  > **Outcome, restarted by the review.** The review's fixes (`3fff443`, `91e33cd`) change code beyond prose: the
+  > `ps` read in `process_alive`, the study tests' run waits and the VER-79 (d) tests' reach. By D10 the five steady runs
+  > start again, whole and one after another with nothing landed meanwhile, on the head that carries the review's
+  > records commit and the code beyond prose it holds; the run before them, on `530e7b8`, is not counted. The
+  > medians below are the first set, from `9b8870d`, and are replaced by the new set when those five runs have
+  > passed; this item stays unticked until then.
+  >
+  > **First set: five runs in a row pass every leg, and the slowest leg's median is 639 s against 931 s before.** The
   > PR's run 50172301117 on `9b8870d`, whose tree beyond prose is `9e13f44`'s, the package's last change beyond prose,
   > ran whole five times, one attempt after another, nothing landed meanwhile and nothing rerun alone. Each attempt
   > passed every leg: `tests (tier1)` 2,277 passed, `tests (tier2)` 239, `tests (gui-suites)` 113 and `tests
