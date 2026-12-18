@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: planned, not started.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; item 1 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -242,7 +242,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 
 ### Work items
 
-- [ ] 1. The library (D1, D3; item 1's files), §5.3.5's project NOTE amended; done when
+- [x] 1. The library (D1, D3; item 1's files), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_project_scripts.py` and `tests/tier1/api/test_project.py` pass. **Executor:** main
 - [ ] 2. The watcher (D4; item 2's files), ADR-004's *Built in Phase 8* amended; done when
   `tests/tier1/gui/test_gui_follow.py` and the land's push gate pass, and the browser suite, `tests/gui/`, by a
