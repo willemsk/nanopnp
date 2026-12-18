@@ -9,7 +9,7 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 | Trigger | Tiers run |
 |---|---|
 | A pull request | The per-push selection (Tier 1; Tier 2 without `nightly` or `slow`) and the browser suite (§7.1) in legs of their own, on ubuntu, Python 3.14 |
-| A push to `main` | The per-push selection on ubuntu, macOS and Windows, Python 3.14 |
+| A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7) |
 | Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
 | Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated; Tier 4 has no job until experimental fixtures exist (§7.5) |
 | Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `docs/plans/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2) |
@@ -19,8 +19,8 @@ The per-push selection is Tier 1, the Tier 2 tests that neither walk the pipelin
 example 01 while its solve takes under 60 s, and one charged walk, example 02's ePNP-NS pore with
 its VER-62 golden (§8.2.13 N4). Each leg that runs Tier 1 builds the front end first, `uv run just
 web`, and then runs the server's self-test, `nanopnp gui --selftest`, on its platform (RSK-13): a
-pull request's Tier 1 leg, each platform on a push to `main`, the nightly run and the run before a
-release.
+pull request's Tier 1 leg, the ubuntu leg of a push to `main`, each platform in the nightly run and
+in the run before a release.
 
 Every pipeline run, a walk stopped before the end included, SHALL write a provenance manifest recording input hashes, library versions, mesh hash,
 solver settings, stabilisation mode and correction parameter file versions (FR-25).
