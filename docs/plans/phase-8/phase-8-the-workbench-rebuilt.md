@@ -184,13 +184,15 @@ WP8.13 a library change that moves a screen is made in both shells.
 - **WP8.23 — The plugin interface opened.** Delivered 17 December 2026, [the plan](wp8.23-the-plugin-interface-opened.md). Live: `Registrar.workbench_plugin`'s `title`, `suites`, `kinds`, `settings=`, `terms=` and `holders=`, the suite bar, *Go* and the tree's branches drawn from the listing alone, so a later suite declares itself there; a plugin's items are files `plugins/<plugin>/<noun>/<name>.yaml` indexed in `library.plugins`, undone, exported and moved, and kept unshown when no plugin names their kind (RUL-8.23-1); `Context.queue` and `Context.send` with the page's `server.stream`, and `bottom.register`, for WP8.25's console; a file sent as a multipart part, `interface.Upload`, of any size (RUL-8.23-2), for WP8.14's trajectory; `Command.menu`, `Command.items`, `bus`, `views.retitle` and the fields `slider`, `range`, `multi`, `code` (a plain fixed-width box, RUL-8.23-3) and `colour`, all plugin interface version 0; `Command.group` removed; `frame.states.json`'s `plugin-suite`, `plugin-tab` and `plugin-menu` over the gallery plugin, the measures' contract for these parts.
 - **WP8.24 — The results extended** (FR-28, FR-32, FR-44; WB-56; BC11; RUL-P8.4-1). Library first, each number with
   its Tier 1 test (criterion 18): streamlines of a flow field, integrated by RK4 and sent as lines with arrowheads; a
-  cut between two points; averages and integrals over a cross-section, the current through it by the indicator form
-  with its band at the section (NUM-24), never a cross-section integral of the CG flux (FR-23); sets of
+  cut between two points; averages and integrals over a cross-section, the current through one between the
+  membrane's faces by the indicator form with its band at the section (NUM-24; RUL-8.24-2), never a cross-section
+  integral of the CG flux (FR-23); sets of
   runs overlaid on a cut or a sweep's plot; the relative difference beside the absolute and the mirrored; a strip of
   the quantities' differences; experimental datasets in `results.yaml`, a CSV's columns mapped with their units and
   error bars, and their residuals. Then their screens, and the export: a figure as SVG, PDF or PNG at 300 or 600 dpi,
-  on white at a journal's 85 or 175 mm, with the manifest's hashes; the data as CSV, NPZ or VTU. Each new key of
-  `results.yaml` has its default (RUL-8.11-1's rule for the file).
+  on white at a journal's 85 or 175 mm, with the manifest's hashes, drawn by the plotting library on the server
+  (RUL-8.24-3); the data as CSV, NPZ or VTU. Each new key of `results.yaml` has its default (RUL-8.11-1's rule for
+  the file). One package, its plan over its word caps (RUL-8.24-1); [the plan](wp8.24-the-results-extended.md).
 - **WP8.25 — Python beside the workbench** (WB-10, WB-108; ADR-004's NOTE; CON-09; RUL-P8.4-1). *Copy Python*, a
   `nanopnp.api` script that reproduces the shown view; *Open in Marimo*, a reactive notebook in the project's
   `notebooks/` bound to its project, study and run, Marimo an optional extra, vetted and pinned; a watcher that
@@ -376,8 +378,8 @@ The trial's seventeen marks, K1 to K11, C1 to C3 and P1 to P3, are [as registere
     (VER-111; WP8.22). Predicted: passes.
 18. **Each new library number is tested**, Tier 1: streamlines of an analytic axisymmetric flow within 10⁻⁶,
     relative, of its closed form, the integrator's tolerance set below it (WP8.24); the current through every
-    cross-section, by the indicator form with its band there (NUM-24), equal to the run's within the tolerance of the
-    library's conservation check (WP8.24); residuals
+    cross-section between the membrane's faces, by the indicator form with its band there (NUM-24), equal to the
+    run's within 10⁻⁶ of the largest species current, the solve's own tolerance (WP8.24; RUL-8.24-2; VER-114 (d)); residuals
     against a made-up dataset within 10⁻¹² of their hand values, as C3's exact reads (WP8.24); the averaged net
     charge against pH within 10⁻¹² of PHY-16 step 3's NOTE, each group's fraction rounding to the solve's charge
     (WP8.14); a sampled sweep planned again identically from its seed (WP8.29). Predicted: each passes; a miss of the
