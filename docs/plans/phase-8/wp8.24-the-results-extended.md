@@ -267,7 +267,7 @@ under the head's `name`.
   `api/project/results.py` (D4), NUM-24's NOTE on a section's band added; done when
   `tests/tier1/post/test_results.py` passes with VER-114 (d). **Executor:** main
 - [x] 5. Compaction checkpoint. **Executor:** main
-- [ ] 6. The relative difference and the quantities' differences, `post/fields.py` and `api/results.py` (D6, D7);
+- [x] 6. The relative difference and the quantities' differences, `post/fields.py` and `api/results.py` (D6, D7);
   done when `tests/tier1/physics/test_analysis.py` passes with VER-114 (e) and
   `tests/tier1/api/test_project_results.py` with the differences' test. **Executor:** main
 - [ ] 7. Datasets and residuals, `post/datasets.py` and `api/project/results.py` (D8, D9); done when
