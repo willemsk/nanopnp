@@ -98,7 +98,7 @@ needed.
 | CON-10 | VER-27 (the default ingestion path imports no Gmsh), VER-53 (nor does generating a mesh through stages 5 and 6), VER-54 (nor resolving or keying a case that names the Gmsh backend; without the extra that backend is refused naming it), VER-55 (nor do the geometry view-models; the bundle carries it as the optional backend, §8.2.2 B8) |
 | CON-11 | §6.6 measurement table — measured; the conflict it exposed is resolved by CON-11 and ADR-003. The installation's licence notice, `src/nanopnp/THIRD-PARTY-LICENSES.md`, states the GPL-2+ obligation and has a row for each payload the self-test exercises, and `nanopnp --env` states the obligation and names the notice (`tests/tier1/gui/test_gui_selftest.py`); VER-55 and VER-60 exercise the geometry and protonation payloads, Gmsh (GPL-2+), Shapely's GEOS (LGPL-2.1), PDB2PQR (BSD-3) and PROPKA (LGPL-2.1) among them |
 | CON-12 | VER-54 (the lock names none of Triangle, MeshPy, TetGen, pygmsh or pygalmesh, and the `gmsh` API is called directly) |
-| CON-13 | VER-43 in part (the server's self-test runs on ubuntu, macOS and Windows on every push to `main`, nightly and before a release, §7.6); VER-78 on ubuntu (the workbench in a headless Chromium) |
+| CON-13 | VER-43 in part (the server's self-test runs on ubuntu on every push to `main`, and on ubuntu, macOS and Windows nightly and before a release, §7.6; RUL-8.30-7); VER-78 on ubuntu (the workbench in a headless Chromium) |
 | CON-14 | None yet |
 
 Coverage: 68 of the 87 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
