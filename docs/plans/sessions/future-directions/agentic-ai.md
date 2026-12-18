@@ -15,7 +15,7 @@ manifests (`FR-25`).
    codes, `--json` schemas, and verification discipline for shell-capable agents. *Security note:*
    agents with raw shell access bypass MCP-only budget caps, so CLI-level safety relies on existing
    `nanopnp` dry-run forecasts (`FR-39(f)`) and user shell-command approvals.
-2. **Layer 2 — `nanopnp-mcp` Server (primary programmable interface):**
+2. **Layer 2 — `nanopnp-mcp` Server (shipped via the `nanopnp[mcp]` extra; primary programmable interface):**
    Thin wrapper over `nanopnp.api` (`Case`, `Session`, `Project`, `RunResult`, and future
    `optimise/` / multiscale orchestrators) with zero duplicated validation or physics (`QR-13`):
    - **Tools:** inspect project/models/studies/runs; validate (`check`); forecast rebuild/sweep

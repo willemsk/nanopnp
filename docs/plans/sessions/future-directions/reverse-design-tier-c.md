@@ -57,7 +57,7 @@ maintain them (`CON-07`, `CON-09`). Instead, `nanopnp` owns three durable roles:
 
 $C_n$ oligomers take priority because they match 2D-axisymmetric ePNP-NS (`CON-01`, `CON-04`) and
 Tier B blueprints directly. Note, however, that recent SOTA *de novo* $\beta$-barrel work
-(`TMB_RFD2`/`TMB_MPNN`, *PNAS* 2025) specifically targets **asymmetric monomeric ($C_1$) barrels**,
+(`TMB_RFD2`/`TMB_MPNN`, bioRxiv 2026[^tmb2026]) specifically targets **asymmetric monomeric ($C_1$) barrels**,
 so production 3D (`N4`) will be a key unlock for external Tier C adoption. Avoid hard-coding
 `n >= 2` in Milestone 1's batch scorer so $C_1$ monomers can still run with prominent `FR-06`
 azimuthal-variance warnings until 3D verification lands.
