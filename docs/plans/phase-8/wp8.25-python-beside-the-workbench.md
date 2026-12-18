@@ -253,7 +253,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
 - [x] 2. The watcher (D4; item 2's files), ADR-004's *Built in Phase 8* amended; done when
   `tests/tier1/gui/test_gui_follow.py` and the land's push gate pass, and the browser suite, `tests/gui/`, by a
   `RUN`. **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The two actions and the notebook's server (D1 to D3; item 4's files), ADR-004's desktop-wrapper NOTE
   amended; done when `tests/tier1/gui/test_gui_notebooks.py` and, `ci`, `tests/gui/suites/test_gui_analysis.py`
   pass. **Executor:** main
