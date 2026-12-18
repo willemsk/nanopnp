@@ -39,8 +39,9 @@ fidelity-selectable evaluation pipeline**:
      ProteinMPNN,[^dauparas2022] ESM,[^meier2021] FoldX[^schymkowitz2005][^delgado2019]) with explicit **licence/commercial-use metadata** (`CON-09`) as hard
      cutoffs or Pareto objectives rather than reinventing folding predictors. *Review, 18 December 2026:*
      on membrane proteins, stability predictors correlated with measured $\Delta\Delta G$ at $r < 0.4$
-     in the one systematic test,[^kroncke2016] and these pores are oligomeric membrane proteins. The
-     review proposes that such a score ranks or warns and is not a hard cut-off; the author rules.
+     in the one systematic test,[^kroncke2016] and these pores are oligomeric membrane proteins. Chosen
+     (author, 18 December 2026), "Rank and warn": a stability score is shown beside each candidate, breaks ties
+     and raises a warning, and never removes a candidate on its own. The built-in guards alone reject.
    - **Fast fixed-mesh nonlinear pre-screen (`FR-38`):** Evaluate charge edits on the wild-type mesh
      (skipping stages 1–6 and warm-starting Newton) to capture nonlinear EDL reorganisation at the
      cost of one warm-started solve, which runs from seconds on a coarse case to minutes on a ClyA
@@ -77,6 +78,13 @@ $\pm 12 e$ steps). Two mandatory safeguards apply:
    display a prominent accuracy warning in the workbench, CLI, manifest, and agent `trust` envelope
    naming `FR-06`'s residual azimuthal variance and stating plainly that `CON-04` azimuthal averaging
    smears localised steric and binding asymmetry until verified in 3D (`N4`) or MD.
+3. **A mixed design is a population mean (author, 18 December 2026), "As a population mean":** 2D tells how
+   many chains carry a mutation and not which, and co-expressing two chain variants yields a mixture
+   of stoichiometries and arrangements unless the chains are linked or purified. Tier A therefore
+   reports a fractional ring charge as the mean of a mixed population, with the spread of
+   stoichiometries the expression ratio gives (binomial, which assumes assembly without preference)
+   and one solve for each stoichiometry the spread spans. It never presents one specific $m$-of-$n$
+   pore, and says that 2D cannot rank arrangements.
 
 [^mueller2009]: M. Mueller, U. Grauschopf, T. Maier, R. Glockshuber, and N. Ban, *The structure of a
 cytolytic alpha-helical toxin pore reveals its assembly mechanism*, *Nature* **459**(7247), 726–730

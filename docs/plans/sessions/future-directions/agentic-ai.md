@@ -36,7 +36,7 @@ manifests (`FR-25`).
      refusal), one-click `WP8.22` Undo/Redo with changed-default diamonds (`FR-34`), and
      **artefact-backed value chips** binding rendered numbers directly to stored `run_id` artefacts.
 
-## Concurrency, live co-editing, and remote compute security — [Under review; see 00-overview.md]
+## Concurrency, live co-editing, and remote compute security — [Settled 18 December 2026; see 00-overview.md]
 
 The workbench (`ADR-004`) is a loopback-only single-user server, guarded by a token made at each
 launch, a `Host` allow-list and an `HttpOnly`, `SameSite=Strict` cookie, keeping `WP8.22` undo history
@@ -44,19 +44,17 @@ and holders in memory. Direct dual-writing of project YAML files from an externa
 `nanopnp-mcp` process while the workbench is open would risk silent overwrites and undo-stack
 desynchronisation.
 
-- **Co-editing contract of the first draft:** When a workbench server is running on loopback (discovered
-  via its record, `gui-server.json` in the configuration root, verified by `/health`), `nanopnp-mcp` routes reads and writes through
-  the workbench's own HTTP/SSE session API with **file-generation ETag locking**[^rfc9110] so agent edits
-  enter the `WP8.22` undo stack cleanly and refresh Mol*/Continuum/Analysis live; when no workbench
-  is open, `nanopnp-mcp` operates headless via `nanopnp.api`.
-- **Review, 18 December 2026:** `WP8.25`, built on `main` after this contract was drafted, rules the
-  other way: the server takes requests from its own page alone, the workbench follows a file changed
-  outside by reading the files' stamps each second, and `WP8.22`'s undo refuses over a file changed
-  outside (`specification/history/wp8.25-python-beside-the-workbench.md`). No ETag or `If-Match`
-  handling exists. The contract above would therefore need a new authenticated route into the server
-  and a ruling that amends `WP8.25`'s; the alternative that needs neither is for `nanopnp-mcp` to
-  write through `nanopnp.api` as the console and notebooks do, outside the undo history. The author
-  rules at `/np-plan project`.
+- **Co-editing contract (author, 18 December 2026), "Like the console":** `nanopnp-mcp` writes a project's
+  files through `nanopnp.api`, as the console and notebooks do. The open workbench follows the
+  changed files by reading their stamps each second and refreshes. Such an edit is outside the
+  `WP8.22` history: undo refuses over a file changed outside and empties its history, so the way back
+  is git or the agent's own record. Undoable agent edits come from Layer 3 alone, which runs inside
+  the page.
+- **Why the first draft's contract was withdrawn:** it routed edits through the workbench's own
+  HTTP/SSE session API with file-generation ETag locking,[^rfc9110] so that they entered the undo
+  stack. `WP8.25`, built on `main` afterwards, rules that the server takes requests from its own page
+  alone (`specification/history/wp8.25-python-beside-the-workbench.md`), and no ETag or `If-Match`
+  handling exists. A route into the server can be added later by a ruling that amends `WP8.25`'s.
 - **Remote/HPC boundary:** Keep the workbench loopback-only until a dedicated authenticated remote
   worker specification (TLS, token/SSH auth, artefact-store synchronisation, credential isolation)
   is designed.
