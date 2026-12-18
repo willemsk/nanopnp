@@ -220,6 +220,14 @@ takes the active view's. The first reads, copies and notifies; the second opens 
 the tab's address and clears its `opener`, closes it on a refusal, and where the browser blocks the tab says so in a
 notice. `("analysis", "notebook")` joins `UNRECORDED`.
 
+> **Outcome — the clipboard is asked at the click, and Marimo's absence holds the action.** `analysis:copy-python`
+> hands the clipboard a `ClipboardItem` whose text is the read still in flight, so that a browser allowing a copy
+> only during the click allows it, and falls back to `writeText` once read. *Open in Marimo* is drawn held, naming
+> the `notebook` extra, where Marimo does not import; the write still refuses before writing. The map's saved point
+> is `AnalysisSide._saved_point`, which `export`, `python` and `notebook` share. Playwright's `wait_for_function`
+> does not await a promise, so VER-115 (m), and VER-103 (x)'s copy, poll the clipboard by `until`
+> ([the note](../../../knowledge/07-software-stack/pytest-playwright-under-a-server-pool.md)).
+
 **Item 5.** `gui/workbench/console_worker.py:main(root, connection, prompt)` changes to the folder, calls `os.setsid()`
 on POSIX, redirects descriptors 1 and 2 into one pipe and reconfigures `sys.stdout` and `sys.stderr` with
 `line_buffering=True`; a thread decodes the pipe as UTF-8, strips it of escape sequences and sends it as `("out",

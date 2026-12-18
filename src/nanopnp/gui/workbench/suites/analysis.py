@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
 import tempfile
 import threading
@@ -61,8 +62,10 @@ from nanopnp.gui.workbench.forms import (
     ToolEntry,
 )
 from nanopnp.gui.workbench.interface import Arrays, Upload
+from nanopnp.gui.workbench.notebooks import MARIMO_MISSING, marimo_installed, require_marimo
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.case import said
+from nanopnp.io.project import NOTEBOOKS_FOLDER
 from nanopnp.io.results import (
     BOUNDARY_OPACITY,
     DATASET_KEYS,
@@ -1176,14 +1179,9 @@ class AnalysisSide:
         if kind not in ("figure", "data"):
             raise InvalidValueError(f"A plot group is saved as its figure or its data, not {kind}.")
         results = self.results(project)
-        found = next((each for each in results.plot_groups if each.id == group), None)
-        if found is None:
-            raise InvalidValueError(f"The results hold no plot group {group}.")
+        found = _plot_group(results, group)
         with refused(project):
-            point = 0
-            node = _entry(results, found.data) if isinstance(found, MapGroup) else None
-            if isinstance(node, SweepNode):
-                point = self.point_of(project, group, len(project.results.runs_of(node.id)))
+            point = self._saved_point(project, results, found)
             with tempfile.TemporaryDirectory(prefix="nanopnp-export-") as folder:
                 if kind == "figure":
                     path = Path(folder) / f"{group}.{found.export.figure}"
@@ -1194,6 +1192,53 @@ class AnalysisSide:
                     project.results.export_data(group, path, point=point)
                 held = np.frombuffer(path.read_bytes(), dtype=np.uint8).copy()
         return Arrays(head={"name": path.name, "kind": kind}, arrays={"file": held})
+
+    def _saved_point(self, project: Project, results: ResultsFile, group: PlotGroup) -> int:
+        # The point of its sweep a map saves, its script reads and its notebook opens: the
+        # scrubber's; a group of another kind draws every point.
+        node = _entry(results, group.data) if isinstance(group, MapGroup) else None
+        if not isinstance(node, SweepNode):
+            return 0
+        return self.point_of(project, group.id, len(project.results.runs_of(node.id)))
+
+    def python(self, context: Context, group: str, **_view: str) -> object:
+        """Return a plot group's script, which *Copy Python* copies, and the name of its group.
+
+        The script reads the group by its id and saves its figure; a map over a sweep reads the
+        point the scrubber holds.
+        """
+        project = self.project(context)
+        results = self.results(project)
+        found = _plot_group(results, group)
+        with refused(project):
+            point = self._saved_point(project, results, found)
+            script = project.results.script(group, point=point)
+        return {"script": script, "name": self.group_label(project, results, found)}
+
+    def notebook(self, context: Context, root: str, group: str) -> object:
+        """Write a plot group's notebook where none is there, and answer its address in Marimo.
+
+        The notebook is ``notebooks/<group>.py`` in the project; one written before, as the user
+        may since have changed it, is kept as it is. The project's notebook server is started at
+        the first call. Answers ``{address, file}``, the file relative to the project.
+        """
+        project = project_of(context, root)
+        # Refused before anything is written: without Marimo the notebook would not open.
+        require_marimo()
+        results = self.results(project)
+        found = _plot_group(results, group)
+        path = project.root / NOTEBOOKS_FOLDER / f"{found.id}.py"
+        if not path.exists():
+            with refused(project):
+                text = project.results.notebook(
+                    group, point=self._saved_point(project, results, found)
+                )
+            path.parent.mkdir(exist_ok=True)
+            # Made exclusively, so that a notebook written meanwhile by another hand is kept.
+            with contextlib.suppress(FileExistsError), path.open("x", encoding="utf-8") as file:
+                file.write(text)
+        address = self.opened.notebooks.address(project.root, path.name)
+        return {"address": address, "file": path.relative_to(project.root).as_posix()}
 
     def _residual_notes(
         self,
@@ -1504,6 +1549,7 @@ class AnalysisSide:
             "global": self.global_,
             "section": self.section,
             "export": self.export,
+            "python": self.python,
             "marks": self.marks,
             "quantities": self.quantities,
             "probes": self.probes,
@@ -1524,6 +1570,7 @@ class AnalysisSide:
             "scrub": self.scrub,
             "choose": self.choose,
             "dataset": self.dataset,
+            "notebook": self.notebook,
         }
 
     # -- the writes --------------------------------------------------------------------------
@@ -2928,6 +2975,13 @@ def _set_export(dumped: dict[str, Any], part: str, value: object) -> None:
         dumped["export"][part] = str(value)
 
 
+def _plot_group(results: ResultsFile, group: str) -> PlotGroup:
+    found = next((each for each in results.plot_groups if each.id == group), None)
+    if found is None:
+        raise InvalidValueError(f"The results hold no plot group {group}.")
+    return found
+
+
 def _export_section(group: PlotGroup) -> FormSection:
     # A group saved for a paper: the figure's format, width and dots per inch, the data's
     # format, and the two saves, each a command of the page, which saves the file it reads.
@@ -2968,13 +3022,29 @@ def _export_section(group: PlotGroup) -> FormSection:
             ),
         ],
         actions=[
+            *(
+                Action(
+                    id=f"save-{kind}",
+                    label=f"Save the {kind}",
+                    command=f"{NAME}:save",
+                    args={"group": group.id, "kind": kind},
+                )
+                for kind in ("figure", "data")
+            ),
+            # The group as Python: a script on the clipboard, or a notebook in Marimo.
             Action(
-                id=f"save-{kind}",
-                label=f"Save the {kind}",
-                command=f"{NAME}:save",
-                args={"group": group.id, "kind": kind},
-            )
-            for kind in ("figure", "data")
+                id="copy-python",
+                label="Copy Python",
+                command=f"{NAME}:copy-python",
+                args={"group": group.id},
+            ),
+            Action(
+                id="open-notebook",
+                label="Open in Marimo",
+                command=f"{NAME}:open-notebook",
+                args={"group": group.id},
+                held=None if marimo_installed() else MARIMO_MISSING,
+            ),
         ],
     )
 

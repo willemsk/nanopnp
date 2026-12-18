@@ -10,6 +10,9 @@ sources:
 - id: wp830
   resource: docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md
   title: WP8.30 plan, D12 and the Outcome of item 15
+- id: wp825
+  resource: docs/plans/phase-8/wp8.25-python-beside-the-workbench.md
+  title: WP8.25 plan, the Outcome of item 4
 generated:
   by: claude-code
   at: '2026-12-17T00:00:00Z'
@@ -58,7 +61,14 @@ and its screenshot **[verified][^wp830]**.
   once per run **[verified][^wp830]**.
 - Playwright 1.65.2 wants its own headless shell, build 1255; where only an older build is installed, as in the
   sessions' container, `NANOPNP_CHROMIUM` names it (build 1243 there) **[verified][^wp830]**.
+- `page.wait_for_function` does not await a promise its function returns: `"async () => false"` is met at once,
+  as a promise is truthy, so a wait on an asynchronous read such as `navigator.clipboard.readText()` proves
+  nothing. A test polls it from Python with `gui_server.until` instead **[verified][^wp825]**.
 
 [^wp830]: [WP8.30's plan](../../docs/plans/phase-8/wp8.30-the-gui-tests-made-fast-and-steady.md), D12's grounding
     and the Outcome of item 15: the 17 browser files' 283 tests under `NANOPNP_REQUIRE_BROWSER=1`, the collection
     compared before and after, and a planted failure; the plugin's source read at 0.10.0.
+
+[^wp825]: [WP8.25's plan](../../docs/plans/phase-8/wp8.25-python-beside-the-workbench.md), the Outcome of item 4:
+    `wait_for_function("async () => false", timeout=1500)` returned at once on Playwright's Chromium build 1243,
+    and a clipboard filled after a request read empty past such a wait.

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ from nanopnp.api.project import Project
 from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
 from nanopnp.gui.workbench import scenes
 from nanopnp.gui.workbench.suites.analysis import arrow_segments
+from nanopnp.io.project import NOTEBOOKS_FOLDER
 from nanopnp.io.results import RESULTS_FILENAME, RunNode, read_results
 from nanopnp.io.runs import held_record
 from nanopnp.plot.data import qoi_rows
@@ -842,6 +844,31 @@ def test_a_groups_save_the_figure_downloads_the_figure_its_export_draws(shown: S
     download = waited.value
     assert download.suggested_filename == "axial.pdf"
     assert Path(download.path()).read_bytes()[:5] == b"%PDF-"
+    assert not shown.errors
+
+
+def test_ver115_m_copy_python_copies_the_reads_script_and_open_in_marimo_opens_its_address(
+    shown: Shown,
+) -> None:
+    page = shown.page
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.evaluate("() => navigator.clipboard.writeText('')")
+    select(page, AXIAL, "group")
+    page.locator(form("group", "button"), has_text="Copy Python").click()
+    # A function waited for that returns a promise is met at once: the clipboard is polled.
+    clipboard = "() => navigator.clipboard.readText()"
+    until(lambda: page.evaluate(clipboard) != "", "the script on the clipboard")
+    copied: str = page.evaluate(clipboard)
+    assert copied == read(page, "analysis/python", {"group": "axial"})["script"]
+
+    with page.context.expect_page(timeout=WRITTEN_WAIT_MS) as opened:
+        page.locator(form("group", "button"), has_text="Open in Marimo").click()
+    tab = opened.value
+    # The notebook's own server, on the loopback beside the workbench, at the named file.
+    tab.wait_for_url(re.compile(r"^http://127\.0\.0\.1:\d+/\?file=axial\.py"), timeout=60_000)
+    assert urlsplit(tab.url).port != urlsplit(shown.page.url).port
+    assert (shown.root / NOTEBOOKS_FOLDER / "axial.py").is_file()
+    tab.close()
     assert not shown.errors
 
 

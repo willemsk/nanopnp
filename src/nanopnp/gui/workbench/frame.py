@@ -104,10 +104,11 @@ _PROJECT_TOPICS = (
 )
 
 UNRECORDED: frozenset[tuple[str, str]] = frozenset(
-    {(NAME, "export"), (NAME, "quit"), (NAME, "store-clean")}
+    {(NAME, "export"), (NAME, "quit"), (NAME, "store-clean"), ("analysis", "notebook")}
 )
 """The writes the history does not record, by plugin and name: an export writes outside the
-project, Quit stops the workbench, and a clean-up removes stored results a run rebuilds."""
+project, Quit stops the workbench, a clean-up removes stored results a run rebuilds, and a notebook
+written is the user's own file, which no undo takes back once Marimo has it."""
 
 NEW_STUDY_TOOL = "study:overview"
 """The tool a study just made is shown at."""

@@ -115,7 +115,9 @@ the library first and the workbench follows it (§8.2.53 BC11); the increments a
 NOTE (the desktop wrapper, v0.6). The browser shell SHALL NOT preclude a desktop wrapper, such as
 Electron, that spawns its server and loads its address; no wrapper is built before 1.0 (§8.2.17 S12;
 §8.2.30 AF1). The front end SHALL reach its server only through relative URLs, SHALL fetch nothing
-from a network at run time, and SHALL offer each file or folder through the server, beside which it
+from a network at run time, beside which it MAY open in a browser tab of its own the loopback address
+of a notebook server the workbench started, whose page is that program's and not the front end's
+(WP8.25; WB-122), and SHALL offer each file or folder through the server, beside which it
 MAY take a file chosen on the browser's computer as an upload of any size, whose bytes the page sends as
 they are with the share sent and a *Cancel* that writes nothing, and that the server writes to disk as it
 arrives and copies into the project (WB-40; RUL-P8.4-15; RUL-8.23-2). `nanopnp gui --no-browser --port 0` SHALL start the server on the loopback interface,
@@ -221,7 +223,14 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   each second. A change no served call made sets the server's project to the files, forgetting what it held of an
   item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
   or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
-  refused. Two programs writing one file at once are not ordered: no lock is held between processes.
+  refused. Two programs writing one file at once are not ordered: no lock is held between processes. Each plot
+  group of Analysis, and no other view, offers *Copy Python*, which copies the group's script by
+  `ProjectResults.script`, and *Open in Marimo*, which writes the group's notebook by `ProjectResults.notebook` as
+  `notebooks/<group>.py` where no file is there, never over one, and opens it in a tab of its own (WP8.25;
+  RUL-8.25-1, RUL-8.25-2). The workbench starts one `marimo edit` server per project folder, on the loopback, on a
+  free port, with a token of its own given on its standard input and never on its command line, with no browser and
+  no update check, and ends it and its children with the workbench; without Marimo, *Open in Marimo* is refused,
+  naming the `notebook` extra.
 
 The desktop-wrapper NOTE and the packaging NOTE bind the front end, and the **Dependencies** rule above
 governs each of its files.
