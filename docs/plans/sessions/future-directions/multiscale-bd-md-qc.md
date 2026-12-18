@@ -19,11 +19,14 @@ capture rates, dwell-time histograms, and power spectral densities (`N3`).
 
 - **Required physics inputs (addressing Phase 11 gaps):**
   1. **Static axial force $F(z) = F^{\text{em}}(z) + F^{\text{hd}}(z)$ and blocked-pore current $I(z)$**
-     from Phase 11 (`FR-21`/`FR-22`, gated on PlyAB SI `OPN-03`).[^huang2022] Because large analytes produce
+     from Phase 11 (`FR-21`/`FR-22`; their validation, `VAL-12` to `VAL-14`, is gated on PlyAB SI
+     `OPN-03`).[^huang2022] Because large analytes produce
      ~60% current drops and 5–30 atm pressure spikes while $|F^{\text{em}}| \approx |F^{\text{hd}}|$
-     nearly cancel (`knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md`),
-     open-pore field superposition breaks whenever $R_{\text{analyte}}/R_{\text{pore}} \gtrsim 0.3$
-     and explicit blocked-pore $I(r, z)$ tabulation is required (quantified by Spike 3).
+     nearly cancel (`knowledge/05-analyte-and-forces/05-force-computation-the-analytic-model.md` and
+     `11-correction-continuum-force-computation.md` beside it), open-pore field superposition breaks
+     above some ratio $R_{\text{analyte}}/R_{\text{pore}}$ and explicit blocked-pore $I(r, z)$
+     tabulation is required. No source gives that ratio; 0.3 is this note's first guess, and Spike 3
+     measures it.
   2. **Spatially varying hydrodynamic drag $\gamma(z)$:** Phase 11 computes static force at
      $U_a = 0$, not drag. Confined drag with wall-enhanced $\eta(d)$ exceeds Stokes bulk
      $6\pi \eta_0 a$ dramatically[^happel1983][^bungay1973] and requires a **second linear unit-velocity Stokes solve** per
@@ -31,7 +34,9 @@ capture rates, dwell-time histograms, and power spectral densities (`N3`).
      $D(z) = k_B T / \gamma(z)$.
 - **Integrator and non-equilibrium caveats:**
   - Use a **standalone NumPy/Numba overdamped Smoluchowski integrator**[^ermak1978] (not OpenMM, whose
-    `BrownianIntegrator` assumes scalar constant friction). Include the **Itô spurious-drift term
+    `BrownianIntegrator` assumes scalar constant friction). *Review, 18 December 2026:* Numba is a
+    JIT, and `CON-07` allows no JIT toolchain on the end-user path; the kernel is NumPy alone unless
+    the author rules an exception for an optional extra. Include the **Itô spurious-drift term
     $+D'(z)\,\mathrm{d}t$**[^lau2007] (valid strictly for overdamped Smoluchowski equations, *not* inertial
     Langevin) and verify Boltzmann equilibrium recovery on conservative test potentials.
   - Under 2D/3D EOF vortices,[^huang2020] $F^{\text{em}} + F^{\text{hd}}$ is non-conservative, so trajectories
@@ -46,13 +51,15 @@ capture rates, dwell-time histograms, and power spectral densities (`N3`).
 - **BD-2 (flexible DNA/RNA/peptide bead-spring chains, `N5`):** Uses **OpenMM 8.6+**[^eastman2024]
   (`BrownianIntegrator` + `CustomExternalForce` over tabulated ePNP-NS fields, accepting constant
   per-bead drag as a coarse-grained approximation) for flexible translocation statistics.
-- **BD-3 (explicit multi-ion GCMC-BD / ARBD):** OpenMM lacks native Grand Canonical Monte Carlo
+- **BD-3 (explicit multi-ion GCMC-BD):** OpenMM lacks native Grand Canonical Monte Carlo
   reservoirs[^im2000] needed for open-boundary unequal-salt pores. Treat `BD-3` strictly as a specialised
-  external connector (e.g. ARBD)[^comer2012] rather than building on OpenMM.
+  external connector to a GCMC/BD code[^debiase2014] rather than building on OpenMM. ARBD[^comer2012]
+  carries no grand-canonical reservoirs and serves atomic-resolution BD without them.
 
 ## 2. Molecular dynamics (`nanopnp-md`, `nanopnp-electrolyte-fit`)
 
-Standardise on **OpenMM 8.6+**[^eastman2024] (MIT/LGPL, official PyPI wheels + `openmm[cuda12]` + `openmm-ml`) as
+Standardise on **OpenMM 8.6+**[^eastman2024] (MIT/LGPL, official PyPI wheels + `openmm[cuda12]`; `openmm-ml`, which PyPI holds as `openmmml`, a
+source distribution only) as
 the single in-process Python MD engine, paired with **HPC export/ingest connectors** for GROMACS[^abraham2015] and
 NAMD.[^phillips2020]
 
@@ -69,10 +76,10 @@ NAMD.[^phillips2020]
      and slip length $b$ directly inside confined double layers—attacking `CON-05` and providing
      ground-truth benchmarks for Topic 4 ([first-principles-electrolyte-models.md](first-principles-electrolyte-models.md)).
    - **Critical force-field & cost guardrails (Spike 4):**
-     - TIP3P underpredicts water viscosity by ~3× ($\eta_0 \approx 0.31$ vs. $0.890\text{ mPa}\cdot\text{s}$);[^gonzalez2010]
+     - TIP3P underpredicts water viscosity by ~3× ($\eta_0 \approx 0.32$ vs. $0.890\text{ mPa}\cdot\text{s}$);[^gonzalez2010]
        require experimental bulk calibration benchmarks ($\kappa, \eta, \varepsilon_r$) with accurate
        water/ion models (`OPC`[^izadi2014] / `TIP4P-2005`[^abascal2005] / `Madrid-2019`[^zeron2019]).
-     - Never mix Electronic Continuum Correction (ECC, $\pm 0.85 e$)[^leontyev2011] bulk ions naively with unscaled
+     - Never mix Electronic Continuum Correction (ECC, about $\pm 0.75 e$; $\pm 0.85 e$ is `Madrid-2019`'s scaling)[^leontyev2011] bulk ions naively with unscaled
        fixed-charge protein walls without checking interfacial distortion.
      - Converged Green–Kubo $\eta(c), \varepsilon_r(c), L_{ij}$ typically require 20–200 ns per
        state point—HPC-class compute, best supported via automated HPC deck generation + ingestion.
@@ -92,8 +99,8 @@ cluster). Desktop/workstation `tblite` (GFN2-xTB, LGPL-3.0),[^bannwarth2019] `Py
 (`openmm-ml`)[^eastman2024] on 10–150 atom subsystems cover three targeted niches:
 
 1. **QC-1 — Non-standard analyte, PTM, and covalent-adapter parameterisation (highest QC ROI):**
-   Standardise on **AM1-BCC[^jakalian2000][^jakalian2002] or HF/6-31G\* RESP[^bayly1993]** partial charges compatible with CHARMM/AMBER
-   Lennard–Jones radii (`PHY-16`), rather than raw uncalibrated `tblite` CM5/Mulliken charges,
+   Standardise on **AM1-BCC[^jakalian2000][^jakalian2002] or HF/6-31G\* RESP[^bayly1993]** partial charges compatible with the CHARMM/AMBER
+   charges and radii that `PHY-16`'s pipeline reads, rather than raw uncalibrated `tblite` CM5/Mulliken charges,
    emitting valid PQR/charge artefacts for Stage 7 or analyte bodies.
 2. **QC-2 — Local $pK_a$ refinement for non-standard ligands and cofactors:**
    Scoped specifically to non-standard chemical moieties (small-molecule analytes, modified bases,
@@ -107,7 +114,7 @@ cluster). Desktop/workstation `tblite` (GFN2-xTB, LGPL-3.0),[^bannwarth2019] `Py
    barriers must account for **induced polarisability ($-\frac{1}{2}\Delta \boldsymbol{\alpha} \mathbf{E}^2$)
    and local/cavity-field factors** alongside linear dipole tilt ($-\Delta \boldsymbol{\mu} \cdot \mathbf{E}$);[^shaik2016]
    note that standard `MACE-OFF`[^kovacs2025] does not natively model external electric fields or reactive charge
-   transfer.
+   transfer, and that the `MACE-OFF23` weights carry an academic-only licence (`CON-09`).
 
 ## Platform, packaging, and wheel boundary — [Settled; see 00-overview.md]
 
@@ -118,10 +125,10 @@ cluster). Desktop/workstation `tblite` (GFN2-xTB, LGPL-3.0),[^bannwarth2019] `Py
   Linux/WSL2/macOS and upstream-supported Python versions, with clear ASD-STE100 diagnostics on
   unsupported hosts.
 - **Pragmatic binary distribution policy:** Prefer upstream PyPI wheels first (clean `uv` install),
-  use WSL2, conda-forge/Pixi, or remote/HPC dispatch where upstream lacks native Windows or
-  Python-3.14 wheels (`tblite`, `PySCF`, `openmm-ml`), and reserve CI-built `cibuildwheel` packages
+  use WSL2, conda-forge/Pixi, or remote/HPC dispatch where upstream lacks a native wheel (`tblite`
+  has none for Windows; `openmmml` ships a source distribution only), and reserve CI-built `cibuildwheel` packages
   strictly as an escape hatch for small, self-contained native libraries rather than maintaining
-  custom builds of large Fortran/CUDA suites (`PySCF`, `OpenMM`).
+  custom builds of large native suites (`tblite`'s Fortran core, `OpenMM`'s CUDA platform).
 
 [^willems2020]: K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia,
 and P. Van Dorpe, *Accurate modeling of a biological nanopore with an extended continuum framework*,
@@ -155,6 +162,9 @@ Solid-State Nanopores*, *ACS Nano* **14**(2), 1338–1349 (2020),
 [^eastman2024]: P. Eastman *et al.*, *OpenMM 8: Molecular Dynamics Simulation with Machine Learning
 Potentials*, *J. Phys. Chem. B* **128**(1), 109–116 (2024),
 `https://doi.org/10.1021/acs.jpcb.3c06662`.
+[^debiase2014]: P. M. De Biase, S. Markosyan, and S. Noskov, *Microsecond simulations of DNA and ion
+transport in nanopores with novel ion–ion and ion–nucleotides effective potentials*, *J. Comput.
+Chem.* **35**(9), 711–721 (2014), `https://doi.org/10.1002/jcc.23544`.
 [^im2000]: W. Im, S. Seefeld, and B. Roux, *A Grand Canonical Monte Carlo-Brownian dynamics algorithm
 for simulating ion channels*, *Biophys. J.* **79**(2), 788–801 (2000),
 `https://doi.org/10.1016/S0006-3495(00)76336-3`.

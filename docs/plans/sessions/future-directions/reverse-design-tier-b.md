@@ -17,14 +17,14 @@ physical, and manufacturability constraints.
 2. **Schema additions needed for full Tier B expressiveness:**
    - `boundary_conditions.wall_charge_C_m2` (`src/nanopnp/io/case.py:650–657`) is currently a single
      scalar float; spatially varying $\sigma(z)$ requires a schema extension (`nanopnp/case/v0.9+`).
-   - `geometry.pore` defines `REGION_FACES = ("electrolyte", "membrane", "cis", "trans")` with no
+   - `src/nanopnp/geometry/shapes.py` defines `REGION_FACES = ("electrolyte", "membrane", "cis", "trans")` with no
      separate `protein` shell (`ε = 20` vs. membrane `ε = 3.2`), which volumetric biological
      blueprints feeding Tier C will require.
    - `exposes:` (`src/nanopnp/api/project/models.py`) currently exposes scalar numeric keys across
      separate model files (continuum vs. physics vs. study); joint spline/charge optimisation needs
      clean cross-model variable binding.
 3. **Why Level 2 adjoint shape/charge gradients are NOT "free" via naive `DiffShape`:**
-   - **Static wall-distance `GridFunction`:** `wall_distance()` (`src/nanopnp/physics/distance.py:46–115`)
+   - **Static wall-distance `GridFunction`:** `wall_distance()` and `mollify()` (`src/nanopnp/physics/distance.py`)
      solves screened-Poisson `decayed`,[^varadhan1967][^crane2013] clamps via nested `ngs.IfPos`, projects `-scale * log(...)`
      via `Set`, zeros boundary DOFs in-place with `ngs.Projector`, and optionally runs `mollify()`.
      `solve/state.py:192–201` passes that static `GridFunction` into `CoupledModel.residual_form`,
@@ -36,7 +36,9 @@ physical, and manufacturability constraints.
      NGSolve `VoxelCoefficient`, whose symbolic `Diff(...)` **silently returns `0.0`**
      (`knowledge/06-numerics-fem/09-ngsolve-traps-found-by-implementing.md:380–388`). Level 2 charge
      adjoints must evaluate analytic `ChargeForm` expressions symbolically rather than through
-     `VoxelCoefficient`.
+     `VoxelCoefficient`. The same knowledge note records the remedy that exists for a gridded field,
+     `density/grid.py:coefficient_gradient`; `CHARGE_FORMS`' builders are NumPy callables, so the
+     symbolic route needs a second, symbolic builder for each form.
    - **Mesh deformation & conservation:** `DepositedCharge` (`src/nanopnp/charge/deposit.py:433–449`)
      is an `L2` `GridFunction` locked to one mesh via `mesh_geometry_digest(mesh)`. Deforming the
      mesh via `mesh.SetDeformation(gf)` (Gangl et al. 2021)[^gangl] requires an explicit
@@ -56,7 +58,7 @@ changes while `nanopnp` finishes v1.
    `scipy.optimize` + `optuna`[^akiba2019] / `cma`[^hansen2001] (`CON-07` compliant; `botorch`[^balandat2020] optional extra for qEHVI[^daulton2020]) over
    `Exposed values`, parametric `PoreShape`, and `ChargeForm`. Requires zero FEM solver changes,
    handles multi-point objectives (rectification, $I$–$V$ curve fits via `WP8.24`, Phase 11 analyte
-   trapping $\Delta U(z)$), treats exit codes `4`/`5` as first-class infeasible regions, and records
+   trapping $\Delta U(z)$), treats exit codes `4` (a gate abort) and `5` (non-convergence) as first-class infeasible regions, and records
    every candidate with an `FR-25` manifest.
 2. **Level 2 — Adjoint-driven local sculpting (20–200+ parameters, post-Spike 1):**
    L-BFGS-B[^byrd1995] / Hilbert-space shape gradient using exact symbolic charge adjoints (sharing Phase 9's
@@ -65,8 +67,9 @@ changes while `nanopnp` finishes v1.
 ## 2D workhorse vs. 3D verification (`N4`)
 
 On VER-17's pore, 3D `pnp-ns` took 117 s at `R/6` and 54 s/step at `R/12`, with 3D `epnp-ns` ~13×
-slower (`SPECIFICATION.md` `CON-01` NOTE). 2D-axisymmetric parametric pores solve in seconds on a
-desktop and cover circular solid-state pores, $C_n$ biological pores (`CON-04` caveat),[^willems2020] and on-axis
+slower (`SPECIFICATION.md` `CON-01` NOTE). A coarse 2D-axisymmetric cylinder solves in seconds on a
+desktop, and a ClyA reference case takes tens of minutes (its hardest point 134 s at 25k unknowns and
+500 s at 66k); an optimisation's budget follows from the case's size. 2D cases cover circular solid-state pores, $C_n$ biological pores (`CON-04` caveat),[^willems2020] and on-axis
 sizing/trapping. 3D (`N4`) enters later strictly as a **multi-fidelity verification / refinement
 stage** for off-axis analytes, dipole orientation, and non-axisymmetric geometries.
 
@@ -78,7 +81,7 @@ stage** for off-axis analytes, dipole orientation, and non-axisymmetric geometri
 - **Brinkman fixed-mesh topology[^borrvall2003] over `solid_fraction` (`PHY-20`) — [Dropped; see 00-overview.md]:**
   `PHY-20` blends permittivity only while NP/NS live strictly on `fluid`, scaling $D_i(\chi)$ and
   $\mu_i(\chi)$ equally allows ions to partition unphysically into $\chi = 1$ solid zones, and
-  `wall_distance()`/`NUM-26` lose crisp boundaries. Dropped in favour of smooth B-spline wall
+  `wall_distance()` (`NUM-31`) and its gate (`NUM-34`) lose crisp boundaries. Dropped in favour of smooth B-spline wall
   deformation + quality-gated remeshing (remains possible later as an external `Registrar.model`
   research plugin if exotic non-simply-connected topologies are ever needed).
 - **Active-learning neural operators / conditional generative models:** Attractive later as optional
