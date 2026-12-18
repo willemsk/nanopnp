@@ -38,6 +38,7 @@ each dependency's role and licence.
 | FastAPI, pydantic, PyYAML, meshio | MIT | CON-09 NOTE | The server's dependencies are permissive; NGSolve's `webgui` and NiceGUI left the package at WP8.13 (`05-gui-and-packaging.md`) |
 | uvicorn, h5py, Shapely, SciPy, PDB2PQR | BSD | | |
 | apbs-binary | Apache-2.0 | | The `apbs` group, for VAL-06 |
+| IPython 9.19.1 and what it brings | BSD-3-Clause; prompt_toolkit, traitlets, matplotlib-inline, psutil, ipython-pygments-lexers BSD; Pygments BSD-2-Clause; jedi, parso, stack_data, executing, pure_eval, wcwidth MIT; pexpect, ptyprocess ISC; asttokens Apache-2.0 (read 18 December 2026) | CON-09 | The `console` extra, the workbench console's prompt (WB-123; RUL-8.25-3). **[tested: tests/tier1/gui/test_gui_selftest.py::test_ver115_g_the_selftest_runs_the_consoles_shell_where_ipython_imports]** |
 | **Gmsh** | GPLv2+ | CON-10 | Optional mesher backend only |
 | **SuiteSparse UMFPACK** | GPL-2+ | CON-11 | See below |
 | **Triangle / TetGen 1.5** | restricted / AGPLv3 | CON-12 | Avoided entirely |
