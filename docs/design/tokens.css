@@ -37,6 +37,14 @@
   --canvas-plot-ink: #16181d;
   --colourbar-outline: var(--ink);  /* every colour bar is outlined at 3:1, so its low end never dissolves */
 
+  /* Code (WB-124): Python's syntax in the console, each 4.5:1 or more on --panel and on --bg; none is a status's tone */
+  --code-keyword: #a3229d;  /* 6.4:1 on --panel */
+  --code-string: #1d7536;   /* 5.8:1 */
+  --code-number: #985000;   /* 6.0:1 */
+  --code-comment: #5f6a72;  /* 5.5:1, set in italics */
+  --code-builtin: #0a6680;  /* 6.5:1 */
+  --code-name: #1f55c2;     /* 6.7:1, the name a def or a class gives */
+
   /* Colour maps (WB-20): defaults, any map may be chosen per plot */
   --map-sequential: viridis;
   --map-sequential-cvd: cividis;
@@ -114,6 +122,12 @@
     --changed: #5fd0d9;
     --canvas-plot: #1c2027;
     --canvas-plot-ink: #e8eaef;
+    --code-keyword: #e591e3;  /* 7.4:1 on --panel */
+    --code-string: #9ad48a;   /* 9.5:1 */
+    --code-number: #f0b46b;   /* 8.9:1 */
+    --code-comment: #9aa3ae;  /* 6.4:1 */
+    --code-builtin: #6fcbe0;  /* 8.8:1 */
+    --code-name: #8fb5ff;     /* 8.0:1 */
   }
 }
 
@@ -136,6 +150,12 @@
   --changed: #5fd0d9;
   --canvas-plot: #1c2027;
   --canvas-plot-ink: #e8eaef;
+  --code-keyword: #e591e3;  /* 7.4:1 on --panel */
+  --code-string: #9ad48a;   /* 9.5:1 */
+  --code-number: #f0b46b;   /* 8.9:1 */
+  --code-comment: #9aa3ae;  /* 6.4:1 */
+  --code-builtin: #6fcbe0;  /* 8.8:1 */
+  --code-name: #8fb5ff;     /* 8.0:1 */
 }
 
 /* Reduced motion follows the system unless the settings choose; data-motion is set by them. */

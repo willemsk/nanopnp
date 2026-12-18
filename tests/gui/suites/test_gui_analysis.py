@@ -11,6 +11,7 @@ from urllib.parse import unquote, urlsplit
 
 import numpy as np
 import pytest
+from playwright.sync_api import expect
 
 from nanopnp.api.project import Project
 from nanopnp.gui.web.analysis import AnalysisModel, cut_extremes, field_title, probe_quantities
@@ -64,6 +65,7 @@ SUITE_BUTTONS = (
 REGION_WIDTH = (
     "(name) => document.querySelector(`[data-region=${name}]`)?.getBoundingClientRect().width ?? 0"
 )
+CLIPBOARD = "() => navigator.clipboard.readText()"
 # The relative tolerance of a value served against the library's read of it (VER-112, C3's).
 RELATIVE = 1e-12
 
@@ -878,6 +880,38 @@ def test_ver115_m_copy_python_copies_the_reads_script_and_open_in_marimo_opens_i
     assert urlsplit(tab.url).port != urlsplit(shown.page.url).port
     assert (shown.root / NOTEBOOKS_FOLDER / "axial.py").is_file()
     tab.close()
+    assert not shown.errors
+
+
+def test_ver115_m_a_plots_strip_offers_its_python_as_icons_and_its_form_with_their_words(
+    shown: Shown,
+) -> None:
+    # The author's answer on the digest's card copy-python (WB-122): icons alone in the plot's
+    # own strip, a map's and a line's, and the form's buttons keep their words beside the icons.
+    page = shown.page
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    for node, group, kind in (
+        (POTENTIAL, "potential", "views:map"),
+        (AXIAL, "axial", "views:plot"),
+    ):
+        select(page, node, "group")
+        for action, symbol, word in (
+            ("copy-python", "python", "Copy Python"),
+            ("open-notebook", "notebook", "Open in Marimo"),
+        ):
+            button = page.locator(form("group", f"button[data-action='{action}']"))
+            expect(button).to_contain_text(word)
+            expect(button.locator(f"[data-icon='{symbol}'] svg")).to_have_count(1)
+        strip = page.locator(f"[data-view-id='{view_of(page, node, kind)}'] [role='toolbar']")
+        copy = strip.get_by_role("button", name="Copy Python", exact=True)
+        expect(copy).to_have_attribute("data-tool", "copy-python", timeout=WRITTEN_WAIT_MS)
+        expect(copy.locator("svg")).to_have_count(1)
+        expect(copy).to_have_text("")
+        expect(strip.get_by_role("button", name="Open in Marimo", exact=True)).to_have_count(1)
+        page.evaluate("() => navigator.clipboard.writeText('')")
+        copy.click()
+        until(lambda: page.evaluate(CLIPBOARD) != "", "the script on the clipboard")
+        assert page.evaluate(CLIPBOARD) == read(page, "analysis/python", {"group": group})["script"]
     assert not shown.errors
 
 

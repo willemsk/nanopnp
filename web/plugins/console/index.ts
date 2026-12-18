@@ -1,11 +1,13 @@
 // The workbench's own plugin `console`: the Python console of the bottom panel, in every suite (WB-123). Its Python
 // side, the reads and writes of `suites/console.py`, serves the console's process, one per project folder; here its
 // tab draws the lines the process wrote, a box for Python with *Interrupt* and *Restart* set in it as icons, and which
-// prompt runs.
+// prompt runs. A source is coloured by Python's syntax, in the box as typed and above it as sent, and stands with the
+// lines it printed as one block whose output folds, as a notebook's cell (WB-124); what it printed stays plain text.
 
-import { RefreshCw, Square } from "lucide-static";
+import { ChevronRight, RefreshCw, Square } from "lucide-static";
 import type { Plugin, ViewHandle, WorkbenchApi } from "../../src/workbench-api";
 import { svgOf, tipped } from "../views/chrome";
+import { highlighted } from "./highlight";
 
 const NAME = "console";
 const KIND = `${NAME}:prompt`;
@@ -69,11 +71,80 @@ function button(label: string, action: string, icon: string, keys?: string): HTM
   return element;
 }
 
+/** A source and the lines after it up to the next, one block: its head, the source, and its body, the output. */
+interface Block {
+  element: HTMLElement;
+  /** The chevron that folds the body, shown where the body holds a line; null for the lines before any source. */
+  fold: HTMLButtonElement | null;
+  /** What a folded body holds, said after the source: "3 lines". */
+  folded: HTMLElement | null;
+  body: HTMLElement;
+}
+
+let blocks = 0;
+
+/** A block for a source's line, or for the lines before any source where `source` is null. */
+function blockOf(source: HTMLElement | null): Block {
+  const element = document.createElement("div");
+  element.className = "np-console-block";
+  const body = document.createElement("div");
+  body.className = "np-console-body";
+  body.id = `np-console-body-${++blocks}`;
+  if (source === null) {
+    element.append(body);
+    return { element, fold: null, folded: null, body };
+  }
+  const head = document.createElement("div");
+  head.className = "np-console-head";
+  const fold = document.createElement("button");
+  fold.type = "button";
+  fold.className = "np-console-fold";
+  fold.setAttribute("aria-expanded", "true");
+  fold.setAttribute("aria-controls", body.id);
+  fold.setAttribute("aria-label", "Output");
+  fold.append(svgOf(ChevronRight));
+  fold.hidden = true;
+  tipped(fold, "Fold or unfold the output");
+  const folded = document.createElement("span");
+  folded.className = "np-console-folded";
+  folded.hidden = true;
+  head.append(fold, source, folded);
+  element.append(head, body);
+  const block: Block = { element, fold, folded, body };
+  fold.addEventListener("click", () => foldBlock(block, fold.getAttribute("aria-expanded") === "true"));
+  return block;
+}
+
+/** Fold a block's output away, or show it again. */
+function foldBlock(block: Block, folding: boolean): void {
+  if (block.fold === null || block.folded === null) return;
+  block.fold.setAttribute("aria-expanded", String(!folding));
+  block.body.hidden = folding;
+  block.element.dataset.folded = String(folding);
+  drawBlock(block);
+}
+
+/** Draw a block's chevron where it has output, and, while it is folded, how many lines it holds. */
+function drawBlock(block: Block): void {
+  if (block.fold === null || block.folded === null) return;
+  const count = block.body.childElementCount;
+  block.fold.hidden = count === 0;
+  block.fold.setAttribute("aria-label", `Output, ${count === 1 ? "1 line" : `${count} lines`}`);
+  const folded = block.body.hidden && count > 0;
+  block.folded.hidden = !folded;
+  block.folded.textContent = folded ? (count === 1 ? "1 line" : `${count} lines`) : "";
+}
+
 /** The console's tab: its lines, its box with its two buttons set in it, and its state. */
 class ConsoleView {
   private readonly root = document.createElement("div");
   private readonly log = document.createElement("div");
   private readonly box = document.createElement("textarea");
+  /** The box's text coloured, drawn under the box, whose own text is transparent. */
+  private readonly shade = document.createElement("pre");
+  /** The blocks shown in order; the last takes the lines that follow. */
+  private readonly blocks: Block[] = [];
+  private lines = 0;
   private readonly interrupt = button("Interrupt", "interrupt", Square, "Escape");
   private readonly restart = button("Restart", "restart", RefreshCw);
   private readonly status = document.createElement("span");
@@ -119,7 +190,13 @@ class ConsoleView {
     const buttons = document.createElement("div");
     buttons.className = "np-console-buttons";
     buttons.append(this.interrupt, this.restart);
-    bar.append(this.box, buttons);
+    // The box's text is drawn by the shade under it, coloured; the box keeps its caret, its selection and its keys.
+    const edit = document.createElement("div");
+    edit.className = "np-console-edit";
+    this.shade.className = "np-console-shade";
+    this.shade.setAttribute("aria-hidden", "true");
+    edit.append(this.shade, this.box);
+    bar.append(edit, buttons);
     const foot = document.createElement("div");
     foot.className = "np-console-foot";
     foot.append(this.status, this.hint);
@@ -128,6 +205,9 @@ class ConsoleView {
 
     this.box.addEventListener("keydown", (event) => this.key(event));
     this.box.addEventListener("input", () => this.fit());
+    this.box.addEventListener("scroll", () => {
+      this.shade.scrollTop = this.box.scrollTop;
+    });
     this.interrupt.addEventListener("click", () => void this.interrupted());
     this.restart.addEventListener("click", () => void this.restarted());
     this.stops.push(
@@ -163,6 +243,8 @@ class ConsoleView {
       if (said.root !== this.project) {
         this.project = said.root;
         this.last = 0;
+        this.blocks.length = 0;
+        this.lines = 0;
         this.log.replaceChildren();
       }
       this.take(said);
@@ -194,12 +276,54 @@ class ConsoleView {
   private take(said: Said): void {
     const fresh = said.lines.filter((line) => line.n > this.last);
     const atEnd = this.log.scrollTop + this.log.clientHeight >= this.log.scrollHeight - 4;
-    for (const line of fresh) this.log.append(this.drawLine(line));
-    while (this.log.childElementCount > LINES_KEPT) this.log.firstElementChild?.remove();
+    for (const line of fresh) this.place(line);
+    this.trim();
     if (fresh.length > 0) this.last = fresh[fresh.length - 1].n;
     if (atEnd) this.log.scrollTop = this.log.scrollHeight;
     this.state = said.state;
     this.drawState();
+  }
+
+  /** A source's line opens a block; any other line joins the last block's output. */
+  private place(line: Line): void {
+    const element = this.drawLine(line);
+    this.lines += 1;
+    if (line.kind === "in") {
+      const block = blockOf(element);
+      this.blocks.push(block);
+      this.log.append(block.element);
+      return;
+    }
+    let block = this.blocks[this.blocks.length - 1] as Block | undefined;
+    if (block === undefined) {
+      block = blockOf(null);
+      this.blocks.push(block);
+      this.log.append(block.element);
+    }
+    block.body.append(element);
+    drawBlock(block);
+  }
+
+  /** Keep the last lines the server keeps: the first lines go, a block with them once it holds none. */
+  private trim(): void {
+    while (this.lines > LINES_KEPT) {
+      const block = this.blocks[0];
+      if (block === undefined) return;
+      const head = block.element.querySelector(".np-console-head");
+      if (head !== null) {
+        // The source goes first: its output stays, shown, as lines before any source.
+        head.remove();
+        block.fold = null;
+        block.folded = null;
+        block.body.hidden = false;
+        delete block.element.dataset.folded;
+      } else block.body.firstElementChild?.remove();
+      this.lines -= 1;
+      if (block.body.childElementCount === 0 && block.fold === null) {
+        block.element.remove();
+        this.blocks.shift();
+      }
+    }
   }
 
   private drawLine(line: Line): HTMLElement {
@@ -207,14 +331,17 @@ class ConsoleView {
     element.className = "np-console-line";
     element.dataset.kind = line.kind;
     element.dataset.n = String(line.n);
-    // A source is shown as Python's prompt shows it: its first line after `>>>`, the others after `...`.
-    element.textContent =
-      line.kind === "in"
-        ? line.text
-            .split("\n")
-            .map((text, at) => `${at === 0 ? ">>>" : "..."} ${text}`)
-            .join("\n")
-        : line.text;
+    if (line.kind !== "in") {
+      element.textContent = line.text;
+      return element;
+    }
+    // A source is shown as Python's prompt shows it, coloured: its first line after `>>>`, the others after `...`.
+    line.text.split("\n").forEach((text, at) => {
+      const prompt = document.createElement("span");
+      prompt.className = "np-console-prompt";
+      prompt.textContent = `${at === 0 ? ">>>" : "\n..."} `;
+      element.append(prompt, ...highlighted(text));
+    });
     return element;
   }
 
@@ -280,8 +407,13 @@ class ConsoleView {
     return true;
   }
 
+  /** Fit the box to its lines, up to `BOX_LINES`, and colour its text in the shade under it. */
   private fit(): void {
     this.box.rows = Math.min(BOX_LINES, Math.max(1, this.box.value.split("\n").length));
+    // A last empty line is drawn by the shade too, so that its height is the box's.
+    const text = this.box.value.endsWith("\n") ? `${this.box.value}\u200b` : this.box.value;
+    this.shade.replaceChildren(...highlighted(text));
+    this.shade.scrollTop = this.box.scrollTop;
   }
 
   private async send(): Promise<void> {

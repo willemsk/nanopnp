@@ -1,5 +1,6 @@
-/* The console's tab (WB-123, WB-124): its lines as text above, scrolled; the box for Python below, with Interrupt and
-   Restart set in it as icons, and which prompt runs under it. */
+/* The console's tab (WB-123, WB-124): its lines as text above, scrolled, each source a block whose output folds; the
+   box for Python below, with Interrupt and Restart set in it as icons, and which prompt runs under it. Sources are
+   coloured by Python's syntax, in the box and above it; what a source printed stays plain text. */
 
 .np-console {
   display: flex;
@@ -27,7 +28,94 @@
 }
 
 .np-console-line[data-kind="in"] {
+  color: var(--ink);
+}
+
+/* A source's block: the chevron that folds its output, the source, and while folded how many lines it holds. The
+   output is set in under the source, past the chevron. */
+.np-console-head {
+  display: grid;
+  grid-template-columns: var(--icon-button) minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 2px;
+}
+
+/* Each chevron is a target of 24 px (WCAG 2.2 2.5.8): a source's first line and the folded count are set at its
+   middle. */
+.np-console-head > .np-console-line,
+.np-console-folded {
+  padding-top: calc((var(--icon-button) - 1.45em) / 2);
+}
+
+.np-console-body {
+  padding-left: calc(var(--icon-button) + 2px);
+}
+
+.np-console-fold {
+  display: inline-grid;
+  place-items: center;
+  width: var(--icon-button);
+  height: var(--icon-button);
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+}
+
+/* A block with no output keeps the chevron's place, so that every source stands in one column. */
+.np-console-fold[hidden] {
+  display: inline-grid;
+  visibility: hidden;
+}
+
+.np-console-fold svg {
+  transition: transform var(--motion-fast) var(--ease);
+}
+
+.np-console-fold[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.np-console-fold:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.np-console-folded {
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs, 12px);
+  white-space: nowrap;
+}
+
+.np-console-prompt {
   color: var(--accent);
+}
+
+.np-code-keyword {
+  color: var(--code-keyword);
+}
+
+.np-code-string {
+  color: var(--code-string);
+}
+
+.np-code-number {
+  color: var(--code-number);
+}
+
+.np-code-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.np-code-builtin {
+  color: var(--code-builtin);
+}
+
+.np-code-name {
+  color: var(--code-name);
 }
 
 .np-console-line[data-kind="note"] {
@@ -51,21 +139,58 @@
   border-radius: var(--radius);
 }
 
-.np-console-box {
+/* The box over its shade: the two are laid out alike, wrap alike and scroll together, so that the shade's coloured text
+   stands where the box's transparent text would. */
+.np-console-edit {
+  position: relative;
   flex: 1;
   min-width: 0;
-  resize: none;
+  display: flex;
+}
+
+.np-console-box,
+.np-console-shade {
+  margin: 0;
   padding: 4px 8px;
   font-family: var(--font-num);
   font-size: var(--text-sm, 13px);
   line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  scrollbar-gutter: stable;
+}
+
+.np-console-shade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   color: var(--ink);
+  pointer-events: none;
+}
+
+.np-console-box {
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  overflow-y: auto;
+  color: transparent;
+  caret-color: var(--ink);
   background: transparent;
   border: none;
   outline: none;
 }
 
-.np-console-box:disabled {
+.np-console-box::placeholder {
+  color: var(--muted);
+}
+
+.np-console-box::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.np-console-edit:has(.np-console-box:disabled) .np-console-shade {
   color: var(--muted);
 }
 
@@ -123,6 +248,7 @@
 }
 
 .np-console-log:focus-visible,
+.np-console-fold:focus-visible,
 .np-console-button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);
   outline-offset: var(--focus-offset, 2px);

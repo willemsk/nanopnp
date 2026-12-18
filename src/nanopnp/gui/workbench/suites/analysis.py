@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import functools
 import math
 import tempfile
 import threading
@@ -1540,14 +1541,14 @@ class AnalysisSide:
             "tools": self.tools,
             "tree": self.tree,
             "pane": self.pane,
-            "map": self.map,
-            "pair": self.pair,
-            "difference": self.difference,
+            "map": _pythoned(self.map),
+            "pair": _pythoned(self.pair),
+            "difference": _pythoned(self.difference),
             "revolved": self.revolved,
-            "point": self.point,
-            "line": self.line,
-            "global": self.global_,
-            "section": self.section,
+            "point": _pythoned(self.point),
+            "line": _pythoned(self.line),
+            "global": _pythoned(self.global_),
+            "section": _pythoned(self.section),
             "export": self.export,
             "python": self.python,
             "marks": self.marks,
@@ -3035,12 +3036,14 @@ def _export_section(group: PlotGroup) -> FormSection:
             Action(
                 id="copy-python",
                 label="Copy Python",
+                symbol="python",
                 command=f"{NAME}:copy-python",
                 args={"group": group.id},
             ),
             Action(
                 id="open-notebook",
                 label="Open in Marimo",
+                symbol="notebook",
                 command=f"{NAME}:open-notebook",
                 args={"group": group.id},
                 held=None if marimo_installed() else MARIMO_MISSING,
@@ -3675,6 +3678,44 @@ def _noted(drawn: Arrays, note: str) -> Arrays:
     head = dict(drawn.head)
     head["notes"] = [*cast("list[str]", head["notes"]), note]
     return Arrays(head=head, arrays=drawn.arrays)
+
+
+def _python_commands(group: str) -> list[dict[str, Any]]:
+    # A plot group's Python as its view's strip offers it, icons alone (WB-122): the form's
+    # *Export* offers the same two with their words.
+    return [
+        scenes.SceneCommand(
+            id="copy-python",
+            label="Copy Python",
+            icon="python",
+            command=f"{NAME}:copy-python",
+            args={"group": group},
+            hint="a script that draws this plot",
+        ).model_dump(mode="json"),
+        scenes.SceneCommand(
+            id="open-notebook",
+            label="Open in Marimo",
+            icon="notebook",
+            command=f"{NAME}:open-notebook",
+            args={"group": group},
+            hint="a notebook of this plot, in a new tab",
+        ).model_dump(mode="json"),
+    ]
+
+
+def _pythoned(read: Callable[..., Any]) -> Callable[..., Any]:
+    # A plot group's read whose scene carries its Python's commands for the view's strip.
+    @functools.wraps(read)
+    def scene(context: Context, group: str, **view: str) -> object:
+        drawn = read(context, group, **view)
+        commands = _python_commands(group)
+        if isinstance(drawn, Arrays):
+            return Arrays(head={**drawn.head, "commands": commands}, arrays=drawn.arrays)
+        if isinstance(drawn, dict):
+            return {**drawn, "commands": commands}
+        return drawn
+
+    return scene
 
 
 def _chosen(drawn: Arrays, choosers: list[Any]) -> Arrays:

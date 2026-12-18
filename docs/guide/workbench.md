@@ -341,8 +341,10 @@ while you work in any of them.
 ### Copy Python and Open in Marimo
 
 Each Analysis plot group except a 3D revolution ends its form's *Export* section with two more
-actions; with a plot in front, the command palette runs them too (*Copy Python of the plot in front*
-and *Open the plot in front in Marimo*).
+actions, each with its icon. The plot's own toolbar holds the same two icons after its save buttons,
+a code sign for *Copy Python* and a notebook with a pen for *Open in Marimo*, and with a plot in
+front, the command palette runs them too (*Copy Python of the plot in front* and *Open the plot in
+front in Marimo*).
 
 - **Copy Python** puts a short script on your clipboard. It opens your project by its folder, reads the
   plot's numbers with `project.results.data(group)`, prints each array's name and shape, and saves the
@@ -378,8 +380,10 @@ project.results.data("potential")
 ```
 
 Type in the box and press `Enter` to run what you typed; `Shift+Enter` starts a new line, and `Up` or
-`Down` on the box's first or last line recalls the last 100 sources you sent. Output appears above the
-box as text, and the console keeps its last 5,000 lines.
+`Down` on the box's first or last line recalls the last 100 sources you sent. Your code is coloured
+by Python's syntax, in the box as you type and above it once sent. Output appears above the box as
+plain text, under the source that printed it; the chevron before a source folds its output away and
+shows how many lines it holds. The console keeps its last 5,000 lines.
 
 - **IPython or plain Python:** with the `console` extra installed, the console runs
   [IPython](https://ipython.org)'s prompt, with its `Out[n]` results, magics such as `%timeit`, and

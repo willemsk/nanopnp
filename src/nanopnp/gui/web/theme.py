@@ -66,6 +66,12 @@ COLOUR_TITLES = {
     "canvas-3d-ink": "3D view text",
     "canvas-plot": "Plot background",
     "canvas-plot-ink": "Plot text",
+    "code-keyword": "Code: keywords",
+    "code-string": "Code: strings",
+    "code-number": "Code: numbers",
+    "code-comment": "Code: comments",
+    "code-builtin": "Code: builtins",
+    "code-name": "Code: defined names",
 }
 """Each theme colour's title in the settings; a colour not listed is titled by its token."""
 

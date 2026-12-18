@@ -1,4 +1,4 @@
-"""VER-115 (l): the console's tab in every suite; a source run, interrupted two ways, restarted."""
+"""VER-115 (l): the console's tab in every suite; a source coloured, run, folded and interrupted."""
 
 from __future__ import annotations
 
@@ -78,8 +78,39 @@ def test_ver115_l_by_keys_alone_a_source_runs_a_loop_is_interrupted_and_a_restar
     expect(box).to_be_focused(timeout=WAIT_MS)
 
     _ran(page, "kept = 6 * 7", STARTED_WAIT_MS)
+    # The box colours Python's syntax as it is typed: the text is drawn by the shade under it.
+    page.keyboard.type("for each in range(3): pass  # three")
+    shade = page.locator("[data-region='bottom'] .np-console-shade")
+    expect(shade.locator(".np-code-keyword").first).to_have_text("for")
+    expect(shade.locator(".np-code-builtin")).to_have_text("range")
+    expect(shade.locator(".np-code-number")).to_have_text("3")
+    expect(shade.locator(".np-code-comment")).to_have_text("# three")
+    page.keyboard.press("Control+A")
+    page.keyboard.press("Backspace")
+    expect(shade).to_have_text("")
+
     _ran(page, "print(kept)")
     _out(page, re.compile(r"^42$"))
+
+    # Sent, the source is coloured above the box, and its output folds by its chevron, which
+    # Shift+Tab reaches from the box: the last block's.
+    expect(page.locator(f"{LINES}[data-kind='in']").last.locator(".np-code-builtin")).to_have_text(
+        "print"
+    )
+    block = page.locator("[data-region='bottom'] .np-console-block").last
+    fold = block.get_by_role("button", name="Output, 1 line")
+    expect(fold).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Shift+Tab")
+    expect(fold).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(fold).to_have_attribute("aria-expanded", "false")
+    expect(block.locator(".np-console-line[data-kind='out']")).to_be_hidden()
+    expect(block.locator(".np-console-folded")).to_have_text("1 line")
+    page.keyboard.press("Space")
+    expect(fold).to_have_attribute("aria-expanded", "true")
+    _out(page, re.compile(r"^42$"))
+    page.keyboard.press("Tab")
+    expect(box).to_be_focused()
 
     _send(page, "while True: pass")
     interrupt = page.get_by_role("button", name="Interrupt", exact=True)

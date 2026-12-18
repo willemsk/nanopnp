@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  CodeXml,
   Copy,
   Crosshair,
   Database,
@@ -23,6 +24,7 @@ import {
   Hash,
   Keyboard,
   Layers,
+  NotebookPen,
   PanelLeftOpen,
   Play,
   Plus,
@@ -92,6 +94,8 @@ export const CONTROL_ICONS: Record<string, string> = {
   chevron: ChevronRight,
   up: ChevronUp,
   down: ChevronDown,
+  python: CodeXml,
+  notebook: NotebookPen,
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */

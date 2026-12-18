@@ -900,6 +900,7 @@ export function Actions({ actions, label, quiet }: { actions: Action[]; label?: 
               aria-describedby={action.held ? `${id}-${action.id}-held` : undefined}
               onPress={() => press(action)}
             >
+              {action.symbol && <Icon name={action.symbol} size={16} />}
               {action.label}
               {label && <span className="sr-only"> {label}</span>}
             </Button>

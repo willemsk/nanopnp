@@ -155,6 +155,9 @@ class Action(_Part):
     icon
         Draws the button as one of the host's icons, its label its name and its tooltip:
         ``remove``, a cross, or ``delete``, a bin. None draws the label.
+    symbol
+        Draws one of the host's icons before the label, which stays: ``python``, a code sign, or
+        ``notebook``, a notebook and pen, as a view's strip draws the same action alone.
     primary
         Draws the button as the form's main action, in the accent.
     held
@@ -173,6 +176,7 @@ class Action(_Part):
     id: str
     label: str
     icon: Literal["remove", "delete"] | None = None
+    symbol: Literal["python", "notebook"] | None = None
     primary: bool = False
     held: str | None = None
     field: str | None = None

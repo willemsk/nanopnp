@@ -16,7 +16,8 @@ RUL-8.25-3). The [plan](../docs/plans/phase-8/wp8.25-python-beside-the-workbench
   console*: Python run in a process of its own per project, started by the first source sent, with the open project
   as `project` and the package as `nanopnp`; IPython's prompt where it is installed and a plain prompt otherwise,
   its status naming which; *Interrupt* (or `Escape`) and *Restart* (asked first), set in the box as icons; and the
-  last 100 sources recalled by the arrow keys. A source is at most 64 kB and one runs at a time; the console keeps its last 5,000 lines, as text alone;
+  last 100 sources recalled by the arrow keys. Each source is coloured by Python's syntax, in the box as you type
+  and above it once sent, and stands with its output as one block whose output folds by a chevron. A source is at most 64 kB and one runs at a time; the console keeps its last 5,000 lines, as text alone;
   *Restart* and the server's stop end the process and what it started within 5 s.
 - **Added**: the workbench follows the open project's files: a change that another program, the console or a
   notebook makes to the project file, a model, study or sweep file, the results file, an input or a run is shown
@@ -29,5 +30,9 @@ RUL-8.25-3). The [plan](../docs/plans/phase-8/wp8.25-python-beside-the-workbench
   installed.
 - **Added**: to the plugin interface, still version 0, the host's hidden command `app:show-bottom` (`{tab}`), which
   opens the bottom panel on a tab the shown suite lists.
+- **Added**: in `nanopnp gui`, *Copy Python* and *Open in Marimo* also stand as icons in each Analysis plot's own
+  toolbar, after its saves, and *Export*'s two buttons show the same icons beside their words. To the plugin
+  interface, still version 0, an action's `symbol`, an icon drawn before its label, and a scene's `commands`, which
+  a view's toolbar draws as icons that run a workbench command.
 - **Changed**: the frame's writes that make, clone, rename or delete an item, a new study and an import name the
   topics of each kind of item they write, so that a page reads those items again.

@@ -7,7 +7,7 @@
 import type { Hovered, Marks, MarkWrites } from "../../../src/scenes";
 import type { Field, Form, Parameters, ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
 import { isPinned, moved, pin, unpin } from "../cameras";
-import { choosers, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
+import { choosers, commandTools, fileName, frame, readout, type StripTool, saveFile, strip } from "../chrome";
 import { moving } from "../marks";
 import { Source, sourceOf } from "../source";
 import { inWords, reasonOf } from "../words";
@@ -485,6 +485,13 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   // The strip: the probe's and the cut's tools where the marks take them, and the fit.
   let stripKey = "";
   let tools: ReturnType<typeof strip> | null = null;
+  // The commands the scene gives, as a plot group's Python, drawn after the tools as icons alone (WB-122).
+  let commanded = "";
+  const command = (): void => {
+    const given = scene?.head.commands ?? [];
+    tools?.tail(commandTools((id, args) => workbench.commands.execute(id, args), line.set, reasonOf, given));
+    commanded = JSON.stringify(given);
+  };
   const setTool = (next: Tool): void => {
     tool = tool === next ? "select" : next;
     for (const each of ["pan", "probe", "cut", "ruler", "move"] as const) tools?.set(each, tool === each);
@@ -587,6 +594,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       },
     );
     tools = strip("Map tools", listed);
+    command();
     tools.enable(!blank);
     top.replaceChildren(tools.element, chooser.element);
   };
@@ -1668,6 +1676,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       scene = found;
       root.setAttribute("aria-label", `Map of ${found.head.title || "the (r, z) plane"}`);
       chooser.draw(found.head.choosers);
+      if (JSON.stringify(found.head.commands ?? []) !== commanded) command();
       blank = found.head.layers.length === 0;
       empty.hidden = !blank;
       empty.textContent = blank ? (found.head.notes[0] ?? "Nothing to draw.") : "";
