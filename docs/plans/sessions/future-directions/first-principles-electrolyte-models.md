@@ -5,8 +5,9 @@ spikes.
 
 **Status:** revised 18 December 2026 after a physics and feasibility review of the first draft (pull
 request #910). The author confirmed the priorities under *What the author needs first* during that
-review. Every item marked *proposed* is the review's recommendation and awaits the author's ruling
-at `/np-plan project` (`RUL-P8.4-13`). A number marked *review estimate* was computed in the review
+review, and on the same day chose the transport law of step 3, the place of the research closures and
+the route of step 0, each from options the review put. Those choices become rulings of
+`specification/history/` at `/np-plan project` (`RUL-P8.4-13`). A number marked *review estimate* was computed in the review
 from recalled handbook values or an order-of-magnitude argument; re-derive it from the published
 tables before any clause cites it.
 
@@ -132,7 +133,7 @@ Four statements of the first draft are corrected here:
 Dropping one member needs an explicit non-default override that marks the run's manifest (`FR-25`)
 as thermodynamically inconsistent.
 
-## Phase A (proposed): a consistent, data-fed model
+## Phase A: a consistent, data-fed model
 
 Phase A keeps v1's fitted bulk laws, its Borukhov sterics (`PHY-05`, both ions at 0.5 nm) and its
 wall functions (`PHY-10`), places them in the structure above, and adds what the author's priorities
@@ -146,17 +147,17 @@ step 3's NOTE already defines that average for display; `FR-43` makes the solve 
 - **Route (author, 18 December 2026):** the author will supply the customised PDB2PQR, and prefers
   either an implementation of the project's own, or a contribution to PDB2PQR upstream, or both,
   with the project's own removed once upstream lands.
-- **Recommendation (proposed):** build the project's own first, and treat upstream as optional. Step
-  2 needs each group's fraction as a function of the local pH inside the solve, which no tool that
+- **Chosen (author, 18 December 2026), "Our own first":** build the project's own first, and treat upstream as
+  optional. Step 2 needs each group's fraction as a function of the local pH inside the solve, which no tool that
   runs before the solve can supply. The customised PDB2PQR then serves as a reference for a
   cross-check.
-- **One protonation run for a whole pH sweep (proposed):** run PDB2PQR once at a reference pH and
+- **One protonation run for a whole pH sweep:** run PDB2PQR once at a reference pH and
   apply each group's fractional charge as `FR-38` applies a charge change, spread over PROPKA's
   charge-centre atoms. A charge change moves no atom, so every pH shares one density, contour and
   mesh. The price is that the titratable hydrogens keep the reference state's positions.
 - **A ruling to amend:** §8.2.51 BA9 starts `FR-43` from the customised PDB2PQR and moves the
-  package to after v1.0 if it has not arrived by `/np-plan phase 9`. An implementation of the
-  project's own removes that condition, which is the author's to rule at that round.
+  package to after v1.0 if it has not arrived by `/np-plan phase 9`. The route chosen
+  removes that condition; the amendment is recorded at that round.
 - **The analyte titrates too.** Trapping changes with pH partly because the peptide or protein
   changes charge. Phase 11's analyte bodies (`FR-21`, `FR-22`) need the same treatment.
 
@@ -240,6 +241,10 @@ low-salt current–voltage curve, and the salt flux between unequal reservoirs.
 - **Cost:** the off-diagonal term breaks `coupled_slots`' per-species `FLUX` and the per-species
   `streamline` and `crosswind` stabilisation. The review did not study that code closely; Spike 5
   measures the cost.
+- **Chosen (author, 18 December 2026), "Ion-ion friction":** Phase A aims for this law, in place of the first
+  draft's strictly diagonal one. It is conditional on Spike 5: if the coupled flux cannot be
+  stabilised at an acceptable cost, Phase A stops at step 2 and the diagonal law, with the Einstein
+  relation exact, is the fallback.
 - **`VER-05` stays v1's.** The new model is a registered model beside `epnp-ns`, not a change to
   the validated default.
 
@@ -278,9 +283,9 @@ low-salt current–voltage curve, and the salt flux between unequal reservoirs.
 - **Offline cDFT.** Nonlocal functionals[^gillespie2002][^rothgillespie2016][^rosenfeld1989][^roth2010]
   stay outside the solver, as references beside MD-2 Mode B.
 
-## Research closures: optional terms, admitted on evidence (proposed)
+## Research closures: optional terms, admitted on evidence
 
-Each closure below enters only as an optional term of a `FreeEnergyModel`, and only once Rung 3
+Chosen (author, 18 December 2026), "Optional, on evidence". Each closure below enters only as an optional term of a `FreeEnergyModel`, and only once Rung 3
 shows that it improves agreement. None replaces a fitted law of v1 by default.
 
 - **BMCSL hard spheres.**[^boublik1970][^mansoori1971] At equal size BMCSL repels far more strongly

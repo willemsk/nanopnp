@@ -30,10 +30,11 @@ about 40 Å) and oligomeric $\alpha$-helical bundles:[^xu2020]
   stages. First, larger pores, with shapes tailored to proteins of different sizes, which the 2D
   oracle can rank: this is the main avenue. Later, constrictions tailored to sense specific things,
   much as an enzyme's active site does, only together with 3D solves, BD or MD: the continuum model
-  supplies delivery and residence, and MD supplies recognition. The review proposes, and the author
-  has not yet ruled, that the batch oracle refuse to rank a candidate below a size floor that
-  validation sets (`FR-49`; the FraC series of the electrolyte
-  note's Rung 4 is one way to measure it).
+  supplies delivery and residence, and MD supplies recognition. Chosen (author, 18 December 2026), "Rank, but in
+  a separate list": the batch oracle still computes a candidate narrower than the validated range
+  and lists it apart, labelled extrapolated or outside (`FR-49`), never in the main ranking. Below a
+  hard floor it refuses; the review suggests about 1 nm until the FraC series of the electrolyte
+  note's Rung 4 measures where the model fails.
 - **The missing link:** Current generative pipelines design for geometry, folding, and membrane
   compatibility but lack fast, quantitative coupled electrokinetics (EOF, selectivity,
   rectification, steric crowding, and analyte trapping $\Delta U(z)$) because all-atom MD is too
