@@ -27,6 +27,7 @@ from nanopnp.io.project import (
     FOLDERS,
     INPUTS_FOLDER,
     ITEM_KINDS,
+    NOTEBOOKS_FOLDER,
     PROJECT_FILENAME,
     RUNS_FOLDER,
     STORE_FOLDER,
@@ -266,6 +267,10 @@ def _write_export(
         place = partial / relative
         place.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, place)
+    notebooks = root / NOTEBOOKS_FOLDER
+    for notebook in sorted(notebooks.glob("*.py")) if notebooks.is_dir() else []:
+        (partial / NOTEBOOKS_FOLDER).mkdir(exist_ok=True)
+        shutil.copyfile(notebook, partial / NOTEBOOKS_FOLDER / notebook.name)
     held = store and (root / STORE_FOLDER).is_dir()
     copied_store = target / STORE_FOLDER if held else None
     _export_runs(root, runs, partial, target, copied_store)

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, ClassVar
 import yaml
 from pydantic import ValidationError
 
-from nanopnp.api.project import exports
+from nanopnp.api.project import exports, scripts
 from nanopnp.api.project.folder import ProjectError, ProjectFolder, _body
 from nanopnp.api.project.inputs import ProjectInputs
 from nanopnp.api.project.runs import ProjectRuns
@@ -60,6 +60,7 @@ from nanopnp.sweep.plan import PLAN_FILENAME
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
+    from matplotlib.figure import Figure
 
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.fields import SolutionFields
@@ -867,6 +868,41 @@ class ProjectResults:
         See :func:`~nanopnp.api.project.exports.export_data`.
         """
         return exports.export_data(self, group, path, point=point)
+
+    def data(self, group: str, *, point: int = 0) -> dict[str, np.ndarray]:
+        """Return a plot group's numbers by name in SI, as :meth:`export_data` writes them as NPZ.
+
+        See :func:`~nanopnp.api.project.exports.data`.
+        """
+        return exports.data(self, group, point=point)
+
+    def figure(self, group: str, *, width_mm: float | None = None, point: int = 0) -> Figure:
+        """Return a plot group drawn by Matplotlib, as :meth:`export_figure` saves it.
+
+        See :func:`~nanopnp.api.project.exports.figure`: None takes the group's ``export``.
+        """
+        return exports.figure(self, group, width_mm=width_mm, point=point)
+
+    def script(self, group: str, *, point: int = 0) -> str:
+        """Return a short script that reads a plot group's numbers and saves its figure by its id.
+
+        See :func:`~nanopnp.api.project.scripts.script`.
+        """
+        return scripts.script(self, group, name=self._folder.file.name, point=point)
+
+    def notebook(self, group: str, *, point: int = 0) -> str:
+        """Return a Marimo notebook of a plot group's calls, kept in the project's ``notebooks/``.
+
+        See :func:`~nanopnp.api.project.scripts.notebook`.
+        """
+        return scripts.notebook(
+            self,
+            group,
+            name=self._folder.file.name,
+            runs=self._runs,
+            studies=tuple(self._folder.names("study")),
+            point=point,
+        )
 
     def _runs_of(self, results: ResultsFile, entry: str) -> tuple[Path, ...]:
         root = self._folder.root
