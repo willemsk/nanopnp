@@ -263,7 +263,7 @@ under the head's `name`.
 - [x] 3. The two-point cut and the section's values, `plot/data.py`, `post/sections.py` and `gui/web/analysis.py`
   (D2, D3); done when
   `tests/tier1/post/test_sections.py`, new, passes with VER-114 (b) and (c). **Executor:** main
-- [ ] 4. The section currents, `post/sections.py`, `pipeline/run.py`, `api/results.py` and
+- [x] 4. The section currents, `post/sections.py`, `pipeline/run.py`, `api/results.py` and
   `api/project/results.py` (D4), NUM-24's NOTE on a section's band added; done when
   `tests/tier1/post/test_results.py` passes with VER-114 (d). **Executor:** main
 - [ ] 5. Compaction checkpoint. **Executor:** main
