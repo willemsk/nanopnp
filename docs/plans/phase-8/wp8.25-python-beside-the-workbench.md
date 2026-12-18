@@ -1,9 +1,20 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1, 2, 4, 5, 7, 8, 10, 11 and 12 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: delivered, 18 December 2026.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
+
+**Delivered.** Analysis's plot groups alone offer *Copy Python*, a short script that names the group by its id, and
+*Open in Marimo*, a notebook of the same calls kept as `notebooks/<group>.py` and served by one loopback `marimo
+edit` per project (D1 to D3; RUL-8.25-1, RUL-8.25-2; WB-121, WB-122); both stand as icons in the plot's toolbar and
+keep their words under *Export*. A *Console* tab ends the bottom panel: Python in a process of its own per project,
+IPython where the new extra `console` installs it and a plain prompt otherwise, within D6's limits, its sources
+coloured and their output folding (RUL-8.25-3; WB-123, WB-124). `follow.Follow` shows within about a second what
+another process changes in a project's files (D4; criterion 20). The ledger's 5-15, 6-6 and 6-7 are fixed; VER-115
+(a) to (m) is new. [The measures](../../design/audit/wp8.25.json) meet K1, K2, K3 and the cut mark; round 2's four
+cards are kept ([the record](../../design/reviews/2026-12-18-python-2.md)). Open: REV-8.24-3, *Export*'s rework,
+now also holds its buttons as toolbar icons, the author's note.
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.25 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
