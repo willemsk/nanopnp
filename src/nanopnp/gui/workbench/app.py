@@ -386,6 +386,36 @@ def _call(
         return JSONResponse({"error": type(error).__name__}, status_code=500)
 
 
+def _read(
+    opened: Opened, plugin: str, name: str, context: Context, parameters: dict[str, object]
+) -> Response:
+    # What the read writes itself, the results file and a run's fields among them, is taken
+    # silently by the follower.
+    with opened.follow.reading(opened):
+        return _call("reads", plugin, name, context, parameters)
+
+
+def _write_followed(
+    opened: Opened,
+    events: Events,
+    called: tuple[str, str],
+    context: Context,
+    values: dict[str, object],
+    recording: Recording | None,
+) -> Response:
+    # A change another process made is named before the write, so that the step holds the
+    # write's alone; what the write wrote is then taken silently.
+    follow = opened.follow
+    with follow.lock:
+        caught = follow.catch_up(opened)
+        if caught:
+            events.publish(caught)
+        try:
+            return _call("writes", *called, context, values, recording)
+        finally:
+            follow.settle(opened, context.topics)
+
+
 def install(
     app: FastAPI,
     opened: Opened,
@@ -402,6 +432,7 @@ def install(
     :data:`~nanopnp.gui.workbench.frame.UNRECORDED`, is recorded in that project's history.
     ``stop`` asks the server to stop, as *Quit* does.
     """
+    opened.events = events
     register_own(static, opened)
     frame.register(opened, static / "plugins" / frame.NAME, stop, events)
     hold_plugins(opened)
@@ -433,7 +464,7 @@ def install(
         parameters.pop("token", None)
         host = Host(opened, plugin, events)
         context = Context(opened.project, look=frame.look(opened), host=host)
-        return await run_in_threadpool(_call, "reads", plugin, name, context, parameters)
+        return await run_in_threadpool(_read, opened, plugin, name, context, parameters)
 
     @app.post("/api/write/{plugin}/{name}")
     async def write(plugin: str, name: str, request: Request) -> Response:
@@ -460,7 +491,9 @@ def install(
         # Recorded over the history of the project open when the write arrives.
         history = None if (plugin, name) in frame.UNRECORDED else opened.history()
         recording = None if history is None else history.recording(context, values)
-        answer = await run_in_threadpool(_call, "writes", plugin, name, context, values, recording)
+        answer = await run_in_threadpool(
+            _write_followed, opened, events, (plugin, name), context, values, recording
+        )
         kept = recording is not None and recording.kept is not None
         # A write refused after it wrote is still a step, and an undo refused after it emptied
         # the history changed it: the topics of either are sent with it.

@@ -35,6 +35,7 @@ from nanopnp.gui.web.physics import move_chosen
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
 from nanopnp.gui.web.study import QueuePlaces
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.history import Step
 from nanopnp.gui.workbench.interface import Context, Look
@@ -465,6 +466,14 @@ def _stamps(project: Project) -> Hashable:
             continue
         found.append((str(file), stat.st_mtime_ns, stat.st_size))
     return tuple(found)
+
+
+def _files_changed(context: Context, *kinds: str) -> None:
+    # A write that adds, removes or renames an item's file names its kind's topics, as the
+    # follower names them for another process's change, so that no catch-up names them again.
+    for kind in kinds:
+        for topic in TOPICS_OF[kind]:
+            context.changed(topic)
 
 
 def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
@@ -903,6 +912,7 @@ class FrameSide:
         self.opened.bench.queue.say(f"imported {Path(path).name} as study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
+        _files_changed(context, *MODEL_KINDS, "study", "input")
         return name
 
     def new_study(
@@ -921,6 +931,7 @@ class FrameSide:
         self.opened.bench.queue.say(f"created study {name}")
         for topic in (*_PROJECT_TOPICS, "frame:log"):
             context.changed(topic)
+        _files_changed(context, "study")
         return {"select": f"study/{name}", "tool": NEW_STUDY_TOOL}
 
     def export(
@@ -956,7 +967,7 @@ class FrameSide:
         current = _project(context, root)
         if is_plugin_kind(kind):
             current.plugin_items.new(kind, name)
-            return self._model_changed(context, f"made {_one(kind)} {name}", f"{kind}/{name}")
+            return self._model_changed(context, f"made {_one(kind)} {name}", f"{kind}/{name}", kind)
         made = {k.kind for _, kinds in OWN.values() for k in kinds if k.add == "app:new-model"}
         model_kind = next((each for each in MODEL_KINDS if each == kind and each in made), None)
         if model_kind is None:
@@ -964,7 +975,7 @@ class FrameSide:
                 f"The tree makes a continuum or a physics model, not a {kind} model."
             )
         current.models.new(model_kind, name)
-        return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}")
+        return self._model_changed(context, f"made {kind} model {name}", f"{kind}/{name}", kind)
 
     def clone_model(
         self, context: Context, item: str, name: str, root: str | None = None
@@ -975,10 +986,10 @@ class FrameSide:
         if plugin_item is not None:
             current.plugin_items.clone(*plugin_item, name)
             kind = plugin_item[0]
-            return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}")
+            return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
         kind, parent = _model_item(current, item)
         current.models.derive(kind, parent, name, {})
-        return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}")
+        return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
 
     def rename_model(
         self, context: Context, item: str, name: str, root: str | None = None
@@ -995,12 +1006,16 @@ class FrameSide:
             self._forget_again(item)
             self._move_plugin_held(current.root, *plugin_item, name)
             renamed = f"{plugin_item[0]}/{name}"
-            return self._model_changed(context, f"renamed {item} to {name}", renamed)
+            return self._model_changed(
+                context, f"renamed {item} to {name}", renamed, plugin_item[0]
+            )
         kind, old = _model_item(current, item)
         _idle(self.opened.bench.queue, item, "rename")
         current.models.rename(kind, old, name)
         self._move(current, kind, old, name)
-        return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}")
+        # The studies that name the model are written with its new name.
+        _files_changed(context, "study")
+        return self._model_changed(context, f"renamed {item} to {name}", f"{kind}/{name}", kind)
 
     def delete_model(
         self, context: Context, item: str, root: str | None = None, check: bool = False
@@ -1018,7 +1033,7 @@ class FrameSide:
             current.plugin_items.delete(*plugin_item)
             self._forget_again(item)
             self._move_plugin_held(current.root, *plugin_item, None)
-            self._model_changed(context, f"deleted {item}", None)
+            self._model_changed(context, f"deleted {item}", None, plugin_item[0])
             return None
         kind, name = _model_item(current, item)
         _idle(self.opened.bench.queue, item, "delete")
@@ -1026,7 +1041,7 @@ class FrameSide:
         if check:
             return None
         self._move(current, kind, name, None)
-        self._model_changed(context, f"deleted {item}", None)
+        self._model_changed(context, f"deleted {item}", None, kind)
         return None
 
     def _move(self, project: Project, kind: ModelKind, name: str, new: str | None) -> None:
@@ -1066,10 +1081,11 @@ class FrameSide:
                 if entry.item == item:
                     entry.again = None
 
-    def _model_changed(self, context: Context, line: str, select: str | None) -> object:
+    def _model_changed(self, context: Context, line: str, select: str | None, kind: str) -> object:
         self.opened.bench.queue.say(line)
         for topic in (*FILE_TOPICS, "frame:log"):
             context.changed(topic)
+        _files_changed(context, "plugin" if is_plugin_kind(kind) else kind)
         return None if select is None else {"select": select}
 
     def drop(self, context: Context, entry: int) -> object:

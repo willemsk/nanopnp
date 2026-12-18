@@ -1,0 +1,236 @@
+"""The workbench follows a project's files, no browser: another process's change is named once."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+import yaml
+
+from nanopnp.core.errors import Refusal
+from nanopnp.gui.web import builds
+from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.states import SOLVED
+from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.workbench.interface import Context
+from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.io.project import COMPARISON_SCHEMA, PROJECT_FILENAME, read_project
+from nanopnp.io.results import RESULTS_FILENAME, ResultsFile, write_results
+from nanopnp.post.fields import FIELDS_FILENAME
+from tests.gui.gui_server import fixture_project
+from tests.tier1.gui.test_gui_history import (
+    BIAS,
+    EDITS,
+    NAME,
+    TEMPERATURE,
+    Bench,
+    Call,
+    booted,
+)
+
+__all__ = ["booted"]
+
+_BOUND_S = 120.0
+
+
+@pytest.fixture
+def bench(booted: Path, tmp_path: Path) -> Bench:
+    # A copy of the booted project, followed from its first catch-up, which takes it as it is.
+    shutil.copytree(booted.parent, tmp_path / "copy")
+    bench = Bench(tmp_path / "copy" / booted.name)
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+    return bench
+
+
+def _elsewhere(root: Path, code: str) -> None:
+    # Another process changes the project through the library, as a script or the console does.
+    script = f"from nanopnp import Project\nproject = Project.open({str(root)!r})\n{code}\n"
+    subprocess.run([sys.executable, "-c", script], check=True, timeout=_BOUND_S)
+
+
+def _served(bench: Bench, call: Call, during: Callable[[], None] | None = None) -> tuple[str, ...]:
+    # A write as the server serves it: the catch-up, the recorded handler, then the settle.
+    # Returns what the catch-up named.
+    follow = bench.opened.follow
+    history = bench.opened.history()
+    assert history is not None
+    with follow.lock:
+        caught = follow.catch_up(bench.opened)
+        context = bench.context()
+        with history.recording(context, {}):
+            call(context)
+            if during is not None:
+                during()
+        follow.settle(bench.opened, context.topics)
+    return caught
+
+
+def _items(bench: Bench, kind: str) -> list[str]:
+    listed = bench.frame.project(bench.context())
+    assert isinstance(listed, dict)
+    return [item["name"] for item in listed["items"][kind]]
+
+
+def _changed(bench: Bench, item: str) -> dict[str, str]:
+    found = bench.frame.changes(bench.context())
+    assert isinstance(found, list)
+    rows = next((each["changes"] for each in found if each["item"] == item), [])
+    return {row["path"]: row["value"] for row in rows}
+
+
+def test_ver115_c_a_value_another_process_sets_is_named_and_read(bench: Bench) -> None:
+    before = _changed(bench, f"study/{NAME}")
+    _elsewhere(bench.root, f"project.studies.set_value({NAME!r}, {BIAS!r}, -0.075)")
+    caught = bench.opened.follow.catch_up(bench.opened)
+    assert set(TOPICS_OF["study"]) <= set(caught)
+    after = _changed(bench, f"study/{NAME}")
+    assert after.get(BIAS) != before.get(BIAS)
+    assert "75" in after[BIAS]
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+
+
+def test_ver115_c_a_model_another_process_adds_and_removes_is_listed_then_gone(
+    bench: Bench,
+) -> None:
+    _elsewhere(bench.root, "project.models.new('continuum', 'spare')")
+    caught = bench.opened.follow.catch_up(bench.opened)
+    assert set(TOPICS_OF["continuum"]) | set(TOPICS_OF["project"]) <= set(caught)
+    assert "spare" in _items(bench, "continuum")
+    model = ContinuumModel(bench.project, "spare", bench.opened.bench.queue)
+    model._held.refusal = ("region", Refusal("InvalidValueError", "Refused.", (), None, 3))
+    assert any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
+
+    _elsewhere(bench.root, "project.models.delete('continuum', 'spare')")
+    caught = bench.opened.follow.catch_up(bench.opened)
+    assert set(TOPICS_OF["continuum"]) <= set(caught)
+    assert "spare" not in _items(bench, "continuum")
+    # Its held build is forgotten, as an undo that removes it forgets it.
+    assert not any(p.item == "continuum/spare" for p in builds.refusals(bench.project))
+
+
+def _rewrite(path: Path, text: str) -> None:
+    # A path rewritten, its time moved by 2 s, or added with ``text``.
+    if path.is_file():
+        path.write_bytes(path.read_bytes() + b"\n")
+        moved = path.stat().st_mtime + 2.0
+        os.utime(path, (moved, moved))
+    elif path.is_dir():
+        moved = path.stat().st_mtime + 2.0
+        os.utime(path, (moved, moved))
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+PATHS: dict[str, tuple[str, str]] = {
+    "project": (PROJECT_FILENAME, ""),
+    "results": (RESULTS_FILENAME, ""),
+    "physics": (f"models/physics/{NAME}.yaml", ""),
+    "plugin": ("plugins/notes/note/first.yaml", "text: a note\n"),
+    "sweep-file": (f"sweeps/{NAME}.sweep.yaml", "axes: []\n"),
+    "input": ("inputs/measured.csv", "V,I\n0,0\n"),
+    "run": (f"runs/{NAME}/elsewhere/run.json", "{}\n"),
+    "sweep": ("sweeps/elsewhere/plan.json", "{}\n"),
+}
+
+
+@pytest.mark.parametrize("kind", PATHS)
+def test_ver115_c_each_kind_of_path_rewritten_or_added_is_named_with_its_topics(
+    bench: Bench, kind: str
+) -> None:
+    if kind == "results" and not (bench.root / RESULTS_FILENAME).is_file():
+        write_results(bench.root, ResultsFile())
+        assert bench.opened.follow.catch_up(bench.opened) == tuple(TOPICS_OF["results"])
+    place, text = PATHS[kind]
+    _rewrite(bench.root / place, text)
+    assert set(bench.opened.follow.catch_up(bench.opened)) == set(TOPICS_OF[kind])
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+
+
+@pytest.mark.parametrize("edit", EDITS)
+def test_ver115_d_a_served_write_is_named_by_no_later_catch_up(bench: Bench, edit: str) -> None:
+    prepare, make = EDITS[edit]
+    if prepare is not None:
+        prepare(bench)
+    _served(bench, make(bench))
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+
+
+def test_ver115_d_a_change_made_before_a_write_is_named_once_by_its_catch_up(
+    bench: Bench,
+) -> None:
+    _elsewhere(bench.root, f"project.studies.set_value({NAME!r}, {BIAS!r}, -0.075)")
+    write = bench.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, value=310)
+    caught = _served(bench, write)
+    assert set(TOPICS_OF["study"]) <= set(caught)
+    assert bench.opened.follow.catch_up(bench.opened) == ()
+    # The step holds the write alone: its undo leaves the value set outside.
+    step = bench.opened.history().next_undo()  # type: ignore[union-attr]
+    assert step is not None
+    assert all("studies" not in path.as_posix() for path in step.files)
+
+
+def test_ver115_d_a_change_made_while_a_write_runs_is_named_by_the_next_catch_up(
+    bench: Bench,
+) -> None:
+    write = bench.set("physics", "electrolyte", f"physics/{NAME}", field=TEMPERATURE, value=310)
+    _served(
+        bench, write, during=lambda: _elsewhere(bench.root, "project.models.new('continuum', 'x')")
+    )
+    caught = bench.opened.follow.catch_up(bench.opened)
+    assert set(TOPICS_OF["continuum"]) | set(TOPICS_OF["project"]) <= set(caught)
+    assert "x" in bench.project.items("continuum")
+
+
+def test_ver115_e_an_item_another_process_added_stays_in_the_servers_next_index(
+    bench: Bench,
+) -> None:
+    _elsewhere(bench.root, "project.models.new('physics', 'added')")
+    bench.opened.follow.catch_up(bench.opened)
+    assert "added" in bench.project.items("physics")
+    _served(bench, lambda c: bench.frame.new_model(c, "continuum", "spare", root=str(bench.root)))
+    index = read_project(bench.root)
+    assert "added" in index.names("physics")
+    assert "spare" in index.names("continuum")
+
+
+@pytest.fixture(scope="module")
+def solved(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return fixture_project(tmp_path_factory, SOLVED)
+
+
+def test_ver115_d_a_read_that_writes_the_defaults_a_comparison_and_fields_is_named_by_none(
+    solved: Path, tmp_path: Path
+) -> None:
+    root = tmp_path / "solved"
+    shutil.copytree(solved, root)
+    (root / RESULTS_FILENAME).unlink(missing_ok=True)
+    runs = sorted(path.parent for path in root.glob("runs/*/*/run.json"))
+    for run in runs:
+        (run / FIELDS_FILENAME).unlink(missing_ok=True)
+    pair = [run.relative_to(root).as_posix() for run in (runs[0], runs[-1])]
+    (root / "comparisons").mkdir(exist_ok=True)
+    (root / "comparisons" / "pair.yaml").write_text(
+        yaml.safe_dump({"schema": COMPARISON_SCHEMA, "name": "pair", "runs": pair}),
+        encoding="utf-8",
+    )
+    bench = Bench(root, SOLVED)
+    follow = bench.opened.follow
+    assert follow.catch_up(bench.opened) == ()
+    analysis = AnalysisSide(bench.opened)
+    with follow.reading(bench.opened):
+        analysis.tree(Context(project=bench.opened.project))
+    assert (root / RESULTS_FILENAME).is_file()
+    assert not (root / "comparisons" / "pair.yaml").exists()
+    results = bench.project.results.read()
+    group = next(each.id for each in results.plot_groups if each.data == "shown")
+    with follow.reading(bench.opened):
+        analysis.map(Context(project=bench.opened.project), group)
+    assert any((run / FIELDS_FILENAME).is_file() for run in runs)
+    assert follow.catch_up(bench.opened) == ()
+    assert follow.poll(bench.opened) == ()

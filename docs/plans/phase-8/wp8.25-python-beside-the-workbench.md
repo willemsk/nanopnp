@@ -202,6 +202,12 @@ unordered case the In brief names. `Opened` gains `events`, `follow`, `consoles`
 with `context.topics`; `read` wraps `_call` in `reading`. `pump` publishes the catch-up's topics with `QUEUE_TOPICS`
 when the queue moved, else polls each `FOLLOW_S`, in a thread.
 
+> **Outcome — the frame's item writes name their kind's topics.** VER-115 (d) found that making, cloning,
+> renaming or deleting an item, a new study and an import named the frame's topics alone, so `settle` left their
+> item files to the next catch-up, which named them again. They now name `follow.TOPICS_OF` of each kind they write
+> (a rename the study's too). `settle` takes `opened`, not `root`, to compare the project file with the server's by
+> `Project.reads_back`, new; `history.forget` holds what `History._forget` and the catch-up both forget.
+
 **Item 4.** `AnalysisSide.python(context, group)` answers `{script, name}` with `export`'s point;
 `AnalysisSide.notebook(context, root, group)` writes the file where none is there and answers `{address, file}`.
 `gui/workbench/notebooks.py:Notebooks.address(root, name)` refuses where `importlib.util.find_spec("marimo")` is None;

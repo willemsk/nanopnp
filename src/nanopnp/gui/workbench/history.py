@@ -51,6 +51,7 @@ __all__ = [
     "Holder",
     "Recording",
     "Step",
+    "forget",
 ]
 
 LIMIT = 1000
@@ -560,22 +561,32 @@ class History:
                 )
 
     def _forget(self, queue: Queue, step: Step, removed: list[str], *, back: bool) -> None:
-        # What the server holds of a model whose file went goes, a failed build's Retry with it;
-        # a model whose file changed has its refusal forgotten, as a value's change does.
-        for item in removed:
-            kind, name = split_item(item)
-            if is_own_kind(kind) and kind in MODEL_KINDS:
-                move_held(self.root, kind, name, None)
-            with LOCK:
-                for entry in queue.entries:
-                    if entry.item == item:
-                        entry.again = None
-        for path, pair in step.files.items():
-            changed = self.item_of(path)
-            if _wanted(pair, back) is not None and changed is not None:
-                kind, name = split_item(changed)
-                if is_own_kind(kind) and kind in MODEL_KINDS:
-                    dismiss_held(self.root, kind, name)
+        changed = [
+            item
+            for path, pair in step.files.items()
+            if _wanted(pair, back) is not None and (item := self.item_of(path)) is not None
+        ]
+        forget(self.root, queue, removed, changed)
+
+
+def forget(root: Path, queue: Queue, removed: list[str], changed: list[str]) -> None:
+    """Forget what the server holds of items whose files went or changed, each ``<kind>/<name>``.
+
+    A removed model's builds go, and a failed build's *Retry* of a removed item; a changed model
+    has its refusal forgotten, as a value's change does.
+    """
+    for item in removed:
+        kind, name = split_item(item)
+        if is_own_kind(kind) and kind in MODEL_KINDS:
+            move_held(root, kind, name, None)
+        with LOCK:
+            for entry in queue.entries:
+                if entry.item == item:
+                    entry.again = None
+    for item in changed:
+        kind, name = split_item(item)
+        if is_own_kind(kind) and kind in MODEL_KINDS:
+            dismiss_held(root, kind, name)
 
 
 def _wanted[T](pair: tuple[T, T], back: bool) -> T:

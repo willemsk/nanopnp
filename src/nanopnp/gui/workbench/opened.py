@@ -16,6 +16,7 @@ from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.states import Workbench, cap_store
 from nanopnp.gui.workbench.events import Events
+from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
 
 __all__ = ["PUMP_S", "QUEUE_TOPICS", "Later", "Opened", "pump"]
@@ -51,6 +52,10 @@ class Opened:
         self.histories: dict[Path, History] = {}
         self.holders: dict[str, Holder] = {}
         """The values the tools hold before saving, by name, which every history reads."""
+        self.events: Events | None = None
+        """The server's events, which the server sets once it is installed; None without one."""
+        self.follow = Follow()
+        """The stamps of the open project's files, which find a change another process made."""
 
     @property
     def project(self) -> Project | None:
@@ -164,10 +169,12 @@ async def pump(opened: Opened, events: Events) -> None:
     """Move every queue on each :data:`PUMP_S`, run the calls due, and name the topics changed.
 
     The calls' topics are named as they return, the queue's when the open project's queue or its
-    log moved. Runs on the server's loop until cancelled; a tick that fails is logged and the
-    next one runs.
+    log moved, with what the follower found changed then; else the follower polls the project's
+    files each :data:`~nanopnp.gui.workbench.follow.FOLLOW_S`. Runs on the server's loop until
+    cancelled; a tick that fails is logged and the next one runs.
     """
     seen = opened.bench.queue.moved
+    polled = time.monotonic()
     while True:
         try:
             opened.tick(int(str(opened.settings.value("solves_at_once"))))
@@ -178,7 +185,22 @@ async def pump(opened: Opened, events: Events) -> None:
         changed = await asyncio.to_thread(opened.run_due)
         if changed:
             events.publish(changed)
-        if queue.moved != seen:
-            seen = queue.moved
-            events.publish(QUEUE_TOPICS)
+        moved = queue.moved != seen
+        if moved or time.monotonic() - polled >= FOLLOW_S:
+            polled = time.monotonic()
+            caught = await asyncio.to_thread(_polled, opened)
+            if moved:
+                seen = queue.moved
+                events.publish((*QUEUE_TOPICS, *(t for t in caught if t not in QUEUE_TOPICS)))
+            elif caught:
+                events.publish(caught)
         await asyncio.sleep(PUMP_S)
+
+
+def _polled(opened: Opened) -> tuple[str, ...]:
+    # A poll that fails is logged, as a tick is, and the pump moves on.
+    try:
+        return opened.follow.poll(opened)
+    except Exception:
+        logger.exception("the follower's poll failed")
+        return ()
