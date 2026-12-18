@@ -30,20 +30,26 @@ fidelity-selectable evaluation pipeline**:
      density grid, Taubin smoothing,[^taubin1995] `simplify_tol_nm`, and `exclusion_offset_nm` is qualitative.
    - **Handoff contract (`SensitivityMap`):** Define one typed artefact schema carrying per-atom
      and per-residue electrostatic and wall-radius sensitivities so Mol*,[^sehnal2021] `Meso`, and `nanopnp-mcp`
-     consume the same data without shell physics (`QR-13`).
+     consume the same data without shell physics.
 2. **Stage 2 — Tiered biological feasibility filtering and fast fixed-mesh charge pre-screening:**
    - **Built-in lightweight guards (`CON-07` compliant):** lumen-exposure mask (excluding exterior
      transmembrane and inter-subunit interfaces), `FR-41` rotamer steric-clash gate, and biochemical
      heuristics (Pro/Gly-kink/unpaired-Cys/dense like-charge ring warnings).
    - **Plugin stability scorers (`stability_scorer`):** Wrap established models (ThermoMPNN,[^dieckhaus2024]
      ProteinMPNN,[^dauparas2022] ESM,[^meier2021] FoldX[^schymkowitz2005][^delgado2019]) with explicit **licence/commercial-use metadata** (`CON-09`) as hard
-     cutoffs or Pareto objectives rather than reinventing folding predictors.
+     cutoffs or Pareto objectives rather than reinventing folding predictors. *Review, 18 December 2026:*
+     on membrane proteins, stability predictors correlated with measured $\Delta\Delta G$ at $r < 0.4$
+     in the one systematic test,[^kroncke2016] and these pores are oligomeric membrane proteins. The
+     review proposes that such a score ranks or warns and is not a hard cut-off; the author rules.
    - **Fast fixed-mesh nonlinear pre-screen (`FR-38`):** Evaluate charge edits on the wild-type mesh
-     (skipping stages 1–6 and warm-starting Newton) to capture nonlinear EDL reorganisation in
-     seconds.
+     (skipping stages 1–6 and warm-starting Newton) to capture nonlinear EDL reorganisation at the
+     cost of one warm-started solve, which runs from seconds on a coarse case to minutes on a ClyA
+     reference case.
 3. **Stage 3 — Sequential adjoint-guided beam search (`FR-41`) and outer-loop relaxation:**
    - Promote top 10–30 candidates to full `FR-41` 3D side-chain packing, mandatory **PROPKA (`FR-12`)[^olsson2011][^sondergaard2011]
-     + fractional protonation (`FR-43`, gated on custom `PDB2PQR`[^jurrus2018])**, and full density → contour →
+     + fractional protonation (`FR-43`, which §8.2.51 BA9 starts from the author's customised
+     `PDB2PQR`;[^jurrus2018] see step 0 of the
+     [electrolyte note](first-principles-electrolyte-models.md))**, and full density → contour →
      mesh → ePNP-NS rebuilds with `FR-25` provenance.
    - Recompute `FR-47` adjoints on the best single mutant $M_1$ before selecting $M_2$ (capturing
      nonlinear epistasis across 2–4 simultaneous mutations in ~15–40 full evaluations).
@@ -107,6 +113,9 @@ to leverage larger datasets for improved prediction of protein stability changes
 Sci. U.S.A.* **121**(6), e2314853121 (2024), `https://doi.org/10.1073/pnas.2314853121`.
 [^dauparas2022]: J. Dauparas *et al.*, *Robust deep learning–based protein sequence design using
 ProteinMPNN*, *Science* **378**(6615), 49–56 (2022), `https://doi.org/10.1126/science.add2187`.
+[^kroncke2016]: B. M. Kroncke, A. M. Duran, J. L. Mendenhall, J. Meiler, J. D. Blume, and C. R. Sanders,
+*Documentation of an Imperative To Improve Methods for Predicting Membrane Protein Stability*,
+*Biochemistry* **55**(36), 5002–5009 (2016), `https://doi.org/10.1021/acs.biochem.6b00537`.
 [^meier2021]: J. Meier *et al.*, *Language models enable zero-shot prediction of the effects of
 mutations on protein function*, *Adv. Neural Inf. Process. Syst.* **34** (NeurIPS 2021),
 `https://doi.org/10.1101/2021.07.09.450648`.
