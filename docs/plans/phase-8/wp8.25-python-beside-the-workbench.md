@@ -280,7 +280,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   and `knowledge/07-software-stack/06-licence-summary.md` amended; done when
   `tests/tier1/gui/test_gui_console.py`, `tests/tier1/gui/test_gui_selftest.py` and the land's push gate pass.
   **Executor:** main
-- [ ] 6. Compaction checkpoint. **Executor:** main
+- [x] 6. Compaction checkpoint. **Executor:** main
 - [ ] 7. The console's tab (D5; item 7's files), `workbench-api.d.ts`'s `BottomTab` naming `app:show-bottom`; done
   when, `ci`, `tests/gui/frame/test_gui_console.py` passes. **Executor:** main
 - [ ] 8. The measures: the states `console` and `console-output` in `frame.states.json` and `copy-python` in
