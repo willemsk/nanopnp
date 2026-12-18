@@ -168,10 +168,45 @@ async function showRun(workbench: WorkbenchApi, run: string): Promise<void> {
   if (typeof answer?.select === "string") await workbench.commands.execute("app:show-item", { item: answer.select });
 }
 
+/** Save `bytes` as a file the browser downloads under `name`, as a link to it clicked. */
+function saveFile(bytes: Uint8Array, name: string): void {
+  const address = URL.createObjectURL(new Blob([bytes.slice()]));
+  const link = document.createElement("a");
+  link.href = address;
+  link.download = name;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  // The download has read the address once the click's task is done.
+  window.setTimeout(() => URL.revokeObjectURL(address), 0);
+}
+
+/**
+ * Save a plot group's figure or data: the read `export` draws it on the server, by the plotting library as the
+ * group's *Export* says, and answers the file's bytes and name, which the browser saves.
+ */
+async function saveGroup(workbench: WorkbenchApi, group: string, kind: string): Promise<void> {
+  const found = await workbench.server.arrays("export", { group, kind });
+  const file = found.arrays.file;
+  if (file === undefined || !(file.values instanceof Uint8Array)) throw new Error("The saved file came back empty.");
+  saveFile(file.values, typeof found.head.name === "string" ? found.head.name : group);
+}
+
 const plugin: Plugin = {
   name: NAME,
   api: 0,
   async activate(workbench) {
+    workbench.commands.register({
+      id: `${NAME}:save`,
+      label: "Save a plot group's figure or data",
+      hidden: true,
+      run: (args) => {
+        const group = typeof args?.group === "string" ? args.group : "";
+        if (group === "") throw new Error("analysis:save takes a plot group");
+        return saveGroup(workbench, group, args?.kind === "data" ? "data" : "figure");
+      },
+    });
     workbench.commands.register({
       id: `${NAME}:show-run`,
       label: "Show a run in Analysis",

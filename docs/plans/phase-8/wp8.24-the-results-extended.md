@@ -266,6 +266,10 @@ under the head's `name`.
 > *integral over the section*, and a current density's or a velocity's *sum of the sampled field over the
 > section* (`plot/data.py:section_words`, which the export now shares). *Cut values* gains *Section average*,
 > filled for a cut along r at a fixed z.
+> **Outcome — the saves (item 12).** Every group but a revolution's ends its form with *Export*: *Figure*,
+> *Width* (85 or 175 mm), *Resolution* (held but for a PNG) and *Data*. The read `export` saves into a temporary
+> folder under the group's id and answers the bytes as `file`; a map over a sweep saves the point the scrubber
+> holds. The page's `analysis:save` downloads it as a link clicked.
 
 ### Work items
 
