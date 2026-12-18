@@ -49,6 +49,7 @@ const GROUP_VIEWS: Record<string, { kind: string; read: string; side?: string }[
   line: [{ kind: "views:plot", read: "line" }],
   point: [{ kind: "views:plot", read: "point" }],
   global: [{ kind: "views:plot", read: "global" }],
+  section: [{ kind: "views:plot", read: "section" }],
 };
 
 /** Each node's name as the tree's last read gave it, by id: a group's view is titled as its row is named. */

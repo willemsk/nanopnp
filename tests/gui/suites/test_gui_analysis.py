@@ -771,6 +771,71 @@ GRAPH_POINTS = """(id) => {
 """Each trace's points of a plot view, in the page's pixels, as Plotly has laid them out."""
 
 
+MEASURED_TRACE = """(id) => {
+  const panel = [...document.querySelectorAll('[data-view-id]')]
+    .find((node) => node.dataset.viewId === id);
+  const graph = panel?.querySelector('.js-plotly-plot');
+  return (graph?.data ?? []).some((trace) => trace.mode === 'markers' && trace.error_y?.visible);
+}"""
+
+
+def test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_error_bars(
+    shown: Shown,
+) -> None:
+    # A thin smoke test of WP8.24's plots: their values are the side test's (VER-114 (k)).
+    page = shown.page
+    status, answer = write(
+        page, "act", {"root": str(shown.root), "node": "analysis/data:shown", "action": "section"}
+    )
+    assert status == 200 and isinstance(answer, dict)
+    item = str(answer["select"])
+    status, _ = write(
+        page,
+        "set",
+        {
+            "root": str(shown.root),
+            "item": item,
+            "tool": "analysis:group",
+            "field": "current",
+            "value": True,
+        },
+    )
+    assert status == 200
+    select(page, item, "group")
+    sections = view_of(page, item, "views:plot")
+    page.wait_for_function(
+        "(id) => window.__nanopnp.probe(id)?.series === 2", arg=sections, timeout=WRITTEN_WAIT_MS
+    )
+    status, _ = write(
+        page,
+        "set",
+        {
+            "root": str(shown.root),
+            "item": AGAINST_BIAS,
+            "tool": "analysis:group",
+            "field": "measured.error_column",
+            "value": "err",
+        },
+    )
+    assert status == 200
+    select(page, AGAINST_BIAS, "group")
+    plot = view_of(page, AGAINST_BIAS, "views:plot")
+    sent = b"bias,current,err\n-50,-30,3\n0,1,1\n50,35,2\n"
+    page.locator(field("group", "measured.file") + " [data-file-input]").set_input_files(
+        files=[{"name": "measured.csv", "mimeType": "text/csv", "buffer": sent}]
+    )
+
+    def added() -> bool:
+        found = read_results(shown.root)
+        return found is not None and any(n.kind == "dataset" for n in found.data)
+
+    until(added, "the measured file added", WRITTEN_WAIT_MS)
+    assert (shown.root / "inputs" / "measured.csv").read_bytes() == sent
+    page.wait_for_function(MEASURED_TRACE, arg=plot, timeout=WRITTEN_WAIT_MS)
+    page.locator(f"[data-view-id='{plot}']", has_text="RMSE").wait_for(timeout=WRITTEN_WAIT_MS)
+    assert not shown.errors
+
+
 def _graph_points(page: Page, view: str) -> list[list[tuple[float, float]]]:
     found: list[list[tuple[float, float]]] = page.evaluate(GRAPH_POINTS, view)
     return found
