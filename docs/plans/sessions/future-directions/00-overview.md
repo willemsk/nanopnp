@@ -1,0 +1,80 @@
+# Future directions — post-v1 capability exploration and decisions
+
+**Status:** exploratory planning bundle, created 18 December 2026 and revised after critical
+architecture/physics review. Companion to
+[beyond-v1-the-audits-platform-vision.md](../beyond-v1-the-audits-platform-vision.md) as input to
+the post-Phase-8 project re-plan (`RUL-P8.4-13`). Planning only, not normative requirements:
+`SPECIFICATION.md` always governs.
+
+## Topic map
+
+- [Reverse nanopore design — Tier B (continuum shape and charge sculpting)](reverse-design-tier-b.md)
+- [Reverse nanopore design — Tier A (rational mutant engineering)](reverse-design-tier-a.md)
+- [Reverse nanopore design — Tier C (*de novo* protein nanopore generation)](reverse-design-tier-c.md)
+- [Agentic AI support — CLI skill, MCP server, and workbench co-piloting](agentic-ai.md)
+- [Multiscale integration — Brownian dynamics, molecular dynamics, and quantum chemistry](multiscale-bd-md-qc.md)
+- [First-principles electrolyte models — from MSA to confined double-layer transport](first-principles-electrolyte-models.md)
+
+## Architectural principles
+
+1. **Keep core `nanopnp` lean, BSD-3 (`CON-09`), offline-first (`WB-37`), and compiler-free (`CON-07`).**
+   Heavy optimisation, generative protein, MD, QC, MLIP, and AI-copilot dependencies live in
+   optional extras or separate extension packages (`nanopnp.extensions`).
+2. **80/20 standalone prototypes before deep core rewrites.** Deliver lightweight high-leverage
+   capabilities first (Level 1 derivative-free optimisation over `Exposed values`, standalone
+   NumPy/Numba BD-1 kernel, CLI Skill + read/validate MCP, bulk electrolyte YAML fitting) before
+   committing to multi-module core changes (3-stage wall-distance adjoints, multi-species flux
+   matrices, remote authenticated HPC runners).
+3. **Explicit schema and layering discipline.** Capabilities placed under `src/nanopnp/` require
+   updates to `SPECIFICATION.md` §5.1 (`VER-79`) and `docs/project/modularity-layering.yaml`
+   (`VER-61`). New physics inputs (spatial wall charge, separate `protein`/`membrane` faces,
+   extended electrolyte YAML) require explicit versioned schema bumps (`nanopnp/case/v0.9+`,
+   `nanopnp/corrections/v0.6+`).
+
+## v1 prerequisites and gating matrix
+
+Many post-v1 tracks build on unfinished Phase 8–11 work packages (`docs/plans/phase-8/audit-ledger.md`,
+`docs/plans/sessions/phases-6-to-11.md`):
+
+| Unfinished v1 item | Current status | Post-v1 tracks gated by it |
+|---|---|---|
+| `WP8.24` (results extended, experimental CSV overlays, `compare_runs`) | Planned, not yet merged | Tier B experimental calibration; Agentic `compare_runs` |
+| `WP8.25` (Python console & Marimo notebook bridge) | Open | Agentic Marimo distillation; live external mutation refresh |
+| `WP8.29` (sweep samplers & cluster scripts) | Open | Tier B Level 1 sampling; HPC script patterns |
+| Phase 9 `FR-41` (structural mutator), `FR-43` (fractional protonation — awaits custom `PDB2PQR`), `FR-47` (atomic-charge adjoint) | Not started | Tier A mutagenesis funnel; Tier B Level 2 adjoints |
+| Phase 10 `FR-42` (2D sketcher) | Not started | Tier B sketcher-constrained shape editing |
+| Phase 11 `FR-21`/`FR-22` (analyte bodies & axial forces — awaits PlyAB SI `OPN-03`) | Not started | Tier B/A analyte-targeted design; BD-1 synthetic traces |
+| Phase 12 `FR-49` (validated-regime classification) | Not started | Agentic `trust` envelope regime status |
+| Post-v1 `N4` (production 3D solves beyond benchmarks) | Excluded from v1 | 3D verification tier; asymmetric monomeric barrels; accurate heteromeric binding |
+
+## Canonical decision log
+
+*(Single source of truth for decisions across all six topic notes; topic notes reference this table
+rather than duplicating it.)*
+
+| Date | Track | Decision | Status | Rationale |
+|---|---|---|---|---|
+| 2026-12-18 | All | Relocate exploratory roadmap notes from `knowledge/` into `docs/plans/sessions/future-directions/`. | Settled | `knowledge/` is published on ReadTheDocs via `docs/scripts/generate.py` and reserved for verified/tested facts (`04-provenance-and-how-to-extend-this.md`). |
+| 2026-12-18 | Reverse design | Tackle **Tier B (continuum)** first, then **Tier A (mutants)**, then **Tier C (*de novo*)**. | Settled | Establishes core optimisation machinery on fast continuum domains before layering discrete protein mutations and external generative pipelines. |
+| 2026-12-18 | Tier B | Support all three use cases (calibration, functional design, analyte-targeted design) via one objective grammar; use **2D-axisymmetric** as the design workhorse with optional **3D (`N4`) verification** later. | Settled | 2D solves take seconds on a desktop, whereas 3D `epnp-ns` is ~13× slower than 3D `pnp-ns` (`CON-01` NOTE). |
+| 2026-12-18 | Tier B | Start with parametric `PoreShape` + `ChargeForm` supporting **both surface $\sigma(z)$ and volumetric $\rho(r, z)$ charge**, expanding later to splines and Phase 10's sketcher. | Settled | Surface charge serves solid-state pores; volumetric charge serves biological blueprints feeding Tier C (requires `Case` schema additions for $\sigma(z)$ and a separate `protein` face). |
+| 2026-12-18 | Tier B | Ship **Level 1 (`scipy` + `optuna`/`cma`, `botorch` optional)** before **Level 2 (adjoint gradients)**; spike **1D radial-PB + Hall ROM** multi-fidelity. | Settled | Level 1 needs zero FEM solver changes and stays `CON-07` compliant; adjoints require resolving `wall_distance` and `VoxelCoefficient` traps first. |
+| 2026-12-18 | Tier A | Treat **stability/foldability checks as essential** via tiered built-in structural guards + plugin (`stability_scorer`); make the **evaluation pipeline composable** (fast fixed-mesh charge edits up to full `FR-41` + PROPKA/`FR-43`, with `MD-1` strictly outer-loop top-$K$ verification); support **Tier B → Tier A projection**. | Settled | Prevents unphysical folds without reinventing stability models or putting GPU-hour MD inside fast inner optimisation loops. |
+| 2026-12-18 | Tier C | Keep `nanopnp` model-agnostic (**blueprint/MPNN-bias exporter + batch physics oracle + Tier A polisher**; external generators via thin plugins with licence tags). Milestone 1 = batch-rank external PDBs (hard folding gate + physics ranking) + Tier A polishing; prioritise **$C_n$ oligomers** until 3D (`N4`) matures (without hard-coding `n >= 2`). | Settled | Generative protein models change rapidly; $C_n$ oligomers match 2D accuracy (`CON-01`, `CON-04`), whereas asymmetric barrels require 3D (`N4`). |
+| 2026-12-18 | Agentic AI | Share one zero-physics tool layer over `nanopnp.api`: **Layer 1 (CLI Skill) + Layer 2 (`nanopnp-mcp`)** first, then **Layer 3 (opt-in workbench assistant plugin)**. Use tiered autonomy (auto read/check/forecast; undoable edits; confirmation/budget cap for heavy compute) and **first-class local/enterprise LLM endpoints**. | Settled | Maximises cross-tool composability while keeping core `nanopnp` offline-first (`WB-37`) and protecting unpublished IP. |
+| 2026-12-18 | Agentic AI | Reliability & provenance: rely on **hard `nanopnp.api` boundary refusals**, compact **`trust` envelopes** (escalated only when non-clean), **manifest-first `compare_runs`**, opt-in **`FR-46` winner verification**, **artefact-backed value chips** (Layer 3), a **server-recorded JSONL action log**, and **on-demand Marimo distillation**; skip verbose per-step checklists and raw chat-log provenance. | Settled | Catches silent errors and apples-to-oranges comparisons without alert fatigue or unreadable chat dumps. |
+| 2026-12-18 | Multiscale | Prioritise **BD-1** (standalone NumPy/Numba Smoluchowski kernel with Stokes $\gamma(z)$ and optional Bessel/thermal noise) and **MD-2** (Mode A bulk + Mode B confined/EDL MD) first, then **MD-1** (outer-loop OpenMM relaxation) and **QC-1** (AM1-BCC/RESP analyte charges), then **BD-2** & **QC-3**. Standardise on **OpenMM** for in-process MD/BD-2/MLIPs + **HPC connectors** (GROMACS/NAMD/ORCA). | Settled | Highest experimental ROI without multi-engine maintenance or misusing OpenMM's scalar-friction integrator for BD-1/BD-3. |
+| 2026-12-18 | Topic 4 | Track **first-principles electrolyte models** (BMCSL, MSA, Stefan–Maxwell/Onsager, high-field/BSK EDL closures, offline cDFT) validated against MD-2 Mode B benchmarks. | Settled | Directly targets `CON-05`, multivalent/mixed salts, and temperature transferability. |
+| 2026-12-18 | Tier B | **Drop Brinkman fixed-mesh topology (`solid_fraction`);** focus Level 2 strictly on smooth B-spline boundary deformation (`DiffShape` / `SetDeformation`) + quality-gated remeshing. | Settled | `PHY-20` blends permittivity only; ions partition unphysically into $\chi = 1$ without a non-standard exclusion potential, and real pores are almost always single-lumen topologies well covered by smooth wall curves (Brinkman remains possible later as an external research plugin). |
+| 2026-12-18 | Tier A | **Allow heteromeric ($m$-of-$n$ chain) optimisation in 2D** from day one (PROPKA evaluated on the exact asymmetric 3D oligomer), paired with **explicit accuracy warnings** (`CON-04` azimuthal smearing and `FR-06` residual variance) whenever the optimiser uses heteromeric stoichiometry. | Settled | Enables fine-grained net-charge tuning in high-oligomer pores (e.g. ClyA $C_{12}$, where all-chain mutations jump in $\pm 12 e$ steps) while transparently warning users that localised binding/steric asymmetry is averaged out in 2D until 3D (`N4`) verification runs. |
+| 2026-12-18 | Architecture | **Orchestrate cross-scale workflows above `Case`/`STAGES` (in `Study`);** ship lightweight tools (`optimise`, `mcp`, `bd-1`) as `nanopnp` extras and heavy/platform-constrained stacks (`nanopnp-md`, `nanopnp-electrolyte-fit`, `nanopnp-qc`, `nanopnp-denovo`) as separate companion packages via `nanopnp.extensions` (with consolidated `Registrar` doors). | Settled | Keeps single-run `Case`/manifests clean and `uv.lock`/CI lean while giving experimentalists effortless `uv` install for core-adjacent tools and independent cadence for heavy MD/QC/ML stacks. |
+| 2026-12-18 | Agentic AI | **Route live `nanopnp-mcp` edits through the workbench's loopback HTTP/SSE API with ETag generation locking** (falling back to direct `nanopnp.api` when headless); keep the workbench loopback-only until a dedicated authenticated remote worker specification exists. | Settled | Preserves `WP8.22` byte-for-byte Undo/Redo and live browser refreshes without silent file-clobbering or premature unauthenticated network exposure (`ADR-005`). |
+| 2026-12-18 | Multiscale | **Keep full Windows/macOS/Linux + Python 3.12–3.14 guarantee for core `nanopnp` (and lightweight extras);** scope heavy optional MD/QC/generative packages to Linux/WSL2/macOS and upstream-supported Python versions, using upstream PyPI wheels first, conda-forge/Pixi or remote compute where needed, and CI-built wheels (`cibuildwheel`) only as an escape hatch for small native libraries (not giant Fortran/CUDA suites like `PySCF`/`OpenMM`). | Settled | Preserves `CON-07`/`CON-13`/`QR-09` for core users without blocking MD/QC extensions on upstream Windows Fortran/CUDA packaging or burning maintenance effort rebuilding huge upstream suites. |
+
+## Pre-implementation technical spikes
+
+1. **Tier B Adjoint Spike:** Verify a hand-wired 3-stage `wall_distance` transpose adjoint + symbolic (non-`VoxelCoefficient`) `ChargeForm` + $\det(F)^{-1}$ `DepositedCharge` pullback against finite-difference Taylor remainders on a 2D test pore without tripping `WallDistanceGate` (`wall_h = 0.35 nm` cliff).
+2. **Tier B 1D ROM Spike:** Measure rank correlation of a 1D radial-PB + Maxwell–Hall access-resistance closure against 2D ePNP-NS across `[0.01, 1.0] M` and `R ∈ [0.5, 5] nm`.
+3. **BD-1 Spike:** Compare open-pore $(\mathbf{u}, \mathbf{E}, \eta)$ + unit-velocity Stokes $\gamma(z)$ against explicit blocked-pore 2D solves across $R_{\text{analyte}}/R_{\text{pore}} \in [0.1, 0.7]$.
+4. **MD-2 Calibration Spike:** Quantify box/trajectory lengths needed to converge Green–Kubo $\eta(c), \varepsilon_r(c), L_{+-}$ on `0.1–2.0 M` NaCl/KCl (`Madrid-2019` vs. `OPC`/`TIP4P-2005`) and measure ECC ion–wall distortion against unscaled fixed wall charges.
+5. **Topic 4 MSA/BMCSL Spike:** Test explicit BMCSL + equal-size/Picard MSA + Booth $\varepsilon_r(|\mathbf{E}|)$ inside `KernelTerm` for `NUM-16` Newton convergence and `NUM-22` block preconditioning impact.
