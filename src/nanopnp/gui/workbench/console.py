@@ -61,6 +61,10 @@ STOP_S = 5.0
 # The longest line kept, in characters: at most four bytes each, a line fits in one message.
 _LINE_CHARACTERS = MESSAGE_MOST_BYTES // 4
 
+# What a line adds to its message besides its text, its number and kind and the keys: counted,
+# so that many short or empty lines still make a message the stream takes.
+_LINE_FRAME_BYTES = 64
+
 LineKind = Literal["in", "out", "note"]
 
 Line = dict[str, "int | str"]
@@ -143,13 +147,12 @@ class Console:
             self._running = True
             self._sent += 1
             sent = self._add("in", source)
-            batch = [sent]
-            state = self._state()
+            # Sent before the source goes, so that no line or state of its run comes before it.
+            self._send([sent], self._state())
         try:
             connection.send(("run", source))
         except (OSError, ValueError):
             self._ended("The console's process has ended. Send the source again to start it.")
-        self._send(batch, state)
         return int(sent["n"])
 
     def interrupt(self) -> None:
@@ -165,9 +168,7 @@ class Console:
         """End the process, every name set in it with it; the next source starts another."""
         self.end()
         with self._lock:
-            note = self._add("note", "Restarted: no name set before is kept.")
-            state = self._state()
-        self._send([note], state)
+            self._send([self._add("note", "Restarted: no name set before is kept.")], self._state())
 
     def end(self) -> None:
         """End the process and every process it started, each within :data:`STOP_S`."""
@@ -216,8 +217,11 @@ class Console:
                 if connection is not self._connection:
                     return
                 batch = [line for message in messages for line in self._taken(message)]
-                state = self._state()
-            self._send(batch, state)
+                try:
+                    self._send(batch, self._state())
+                except Exception:
+                    # The lines stay kept, and a page reads them again: the reader goes on.
+                    logger.exception("The console's lines were not sent")
 
     def _taken(self, message: tuple[str, ...]) -> list[Line]:
         if message[0] == "ready":
@@ -263,11 +267,10 @@ class Console:
     def _ended(self, said: str) -> None:
         self.end()
         with self._lock:
-            note = self._add("note", said)
-            state = self._state()
-        self._send([note], state)
+            self._send([self._add("note", said)], self._state())
 
     def _send(self, batch: list[Line], state: dict[str, JsonValue]) -> None:
+        # Called under the lock, so that the pages hear each state in the order it was taken.
         events = self.events
         if events is None:
             return
@@ -277,12 +280,12 @@ class Console:
 
 
 def _batches(lines: list[Line]) -> list[list[JsonValue]]:
-    # Lines in messages of at most MESSAGE_MOST_BYTES of text; an empty batch still sends the
-    # state.
+    # Lines in messages of at most MESSAGE_MOST_BYTES of text and framing; an empty batch still
+    # sends the state.
     found: list[list[JsonValue]] = [[]]
     size = 0
     for line in lines:
-        text = len(str(line["text"]).encode("utf-8"))
+        text = len(str(line["text"]).encode("utf-8")) + _LINE_FRAME_BYTES
         if found[-1] and size + text > MESSAGE_MOST_BYTES:
             found.append([])
             size = 0

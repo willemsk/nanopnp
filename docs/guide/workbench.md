@@ -390,7 +390,9 @@ shows how many lines it holds. The console keeps its last 5,000 lines.
   `?` help. Without it, a plain prompt runs your code and prints the value of a last expression. The
   console's status names which prompt runs.
 - **Its own process:** your code runs in a separate process, one for each project, started by the
-  first source you send. Code that fails, hangs, or exits cannot stop the workbench.
+  first source you send. Code that fails, hangs, or exits cannot stop the workbench. Before each
+  source, `project` rereads the project file if another program, the workbench included, has changed
+  it, so your code works on the current list of models and studies.
 - **Interrupt and Restart:** the two icons at the right end of the box. *Interrupt*, the square, or
   `Escape` in the box, raises `KeyboardInterrupt` at Python's next step, which ends a loop but not a
   long solve inside the solver's compiled code. *Restart*, the circular arrows, asks first, then ends

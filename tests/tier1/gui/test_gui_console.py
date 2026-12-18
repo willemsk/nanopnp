@@ -45,6 +45,14 @@ _STARTS_AND_SETS = (
 )
 
 
+# A line printed through C's stdio, as a compiled library prints.
+_PUTS = (
+    "import ctypes, sys\n"
+    "c = ctypes.CDLL('ucrtbase') if sys.platform == 'win32' else ctypes.CDLL(None)\n"
+    "_ = c.puts(b'from C')"
+)
+
+
 class _Heard(Events):
     # The server's events, keeping each stream message the console sends.
     def __init__(self) -> None:
@@ -66,6 +74,8 @@ class _Heard(Events):
 def _ipython_apart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # IPython's folder in the test's own, so that no console writes the user's.
     monkeypatch.setenv("IPYTHONDIR", str(tmp_path / "ipython"))
+    # C's stdio buffered as in a workbench started by hand, not unbuffered as a runner may ask.
+    monkeypatch.delenv("PYTHONUNBUFFERED", raising=False)
 
 
 @pytest.fixture
@@ -166,6 +176,8 @@ def test_ver115_h_an_interrupt_ends_a_loop_a_restart_forgets_and_descriptor_1_ar
     assert ipython.state() == {"started": False, "prompt": None, "running": False}
     assert _ran(ipython, "'x' in dir()") == ["Out[1]: False"]
     assert _ran(ipython, "import os\n_ = os.write(1, b'raw\\n')") == ["raw"]
+    # C's stdio buffers a pipe whole: what a compiled library printed is still said in its source.
+    assert _ran(ipython, _PUTS) == ["from C"]
 
 
 def test_ver115_h_an_interrupt_sent_before_the_loop_begins_still_ends_it(plain: Console) -> None:
@@ -190,6 +202,9 @@ def test_ver115_i_the_consoles_limits_refuse_trim_and_cut(heard: _Heard, plain: 
     _ran(plain, f"for i in range({LINES_KEPT + 100}):\n    print(i)")
     kept: list[Line] = plain.lines()
     assert len(kept) == LINES_KEPT and kept[-1]["text"] == str(LINES_KEPT + 99)
+    # Many empty lines, whose framing alone would pass the stream's bound in one message.
+    _ran(plain, "import sys\n_ = sys.stdout.write('\\n' * 70_000)")
+    assert _ran(plain, "1") == ["1"]
     for message in heard.messages():
         text = sum(len(str(line["text"]).encode("utf-8")) for line in message["lines"])
         assert text <= MESSAGE_MOST_BYTES
