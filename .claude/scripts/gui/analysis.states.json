@@ -1,5 +1,5 @@
 {
-  "about": "Analysis's states, keys and measures for WP8.12 (items 5 and 12), over a solved project of its own on each server (solved.py: the charged tube's study solved once with its record and swept over two biases, and the comparison tube-bias, as the state solved), which outlives its server for exact.py analysis. kit.cjs --phase frame measures K1 and K2 in each state, K3 its keys' actions, K11 the dock, C3 Analysis's probes, cut and three tables and P3 the revolution (render_workbench.py --kit <out> --states <this file> --json --shots <out>/shots --points <points> --c3 <c3>; exact.py analysis <c3>), and frames.cjs C1 and C2 on the potential's map, opened by its row (render_workbench.py --frames <out> --states <this file> --marks c1,c2 --json). Analysis opens in layout B (WB-113), which lays out no view of its own: a node of the tree opens its views, and @show resets the layout once Analysis is shown. The states: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe placed on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles, last, since it narrows the tree and folds the properties until a reset. The states that write stand last but tiles, each write skipped where a first run made it. K3's actions: Analysis shown by the palette; the current against the bias, the axial line and the potential's map opened from the tree by its keys, from the row typed to by its name; a probe placed on the map by keys, undone and redone; the Probes and Cut values tabs; the shown run turned in 3D from its node's menu and the revolution turned by an arrow key; the layout tiles and the reset by the palette, each asked and answered by keys; and the potential's map opened again, so that the walk of Tab meets a view. The measures stand on the same server after K3, so C3 reads the probes K3 placed among its own. The map reads its marks after it is drawn: the map opened holds once they are read (they list the axial line's cut), since P pressed before says \"This map takes no probe.\", and a probe placed holds once the map says \"Probe placed at\" with more probes than before (WP8.13 item 13). WP8.24's states (item 14) stand after the probe's form, each write skipped where a first run made it: the flow's map with its streamlines; the comparison drawn as a relative difference; the comparison's form with the tables of how the two runs and their numbers differ; a cut c1 made between two points, drawn on the potential's map with its two grips and its form; the shown run's plot over the sections with the current through them; the current against the bias with a measured file, ~/measured.csv in the servers' home (render_workbench.py), its error bars and the residuals' note; and the axial line's Export section, its figure's format focused. The cut c1 between two points is in the Cut values table the measures read after them, which exact.py analysis compares by segment_cutline.",
+  "about": "Analysis's states, keys and measures for WP8.12 (items 5 and 12), over a solved project of its own on each server (solved.py: the charged tube's study solved once with its record and swept over two biases, and the comparison tube-bias, as the state solved), which outlives its server for exact.py analysis. kit.cjs --phase frame measures K1 and K2 in each state, K3 its keys' actions, K11 the dock, C3 Analysis's probes, cut and three tables and P3 the revolution (render_workbench.py --kit <out> --states <this file> --json --shots <out>/shots --points <points> --c3 <c3>; exact.py analysis <c3>), and frames.cjs C1 and C2 on the potential's map, opened by its row (render_workbench.py --frames <out> --states <this file> --marks c1,c2 --json). Analysis opens in layout B (WB-113), which lays out no view of its own: a node of the tree opens its views, and @show resets the layout once Analysis is shown. The states: the potential's map at 1440 x 900 and 2560 x 1440; the shown run's form with its deviations listed; the comparison's difference; the axial line; the current against the bias; the shown run turned in 3D; a probe placed on the map and the Probes tab; the Quantities and Cut values tabs; the probe's form; and the layout tiles, last, since it narrows the tree and folds the properties until a reset. The states that write stand last but tiles, each write skipped where a first run made it. K3's actions: Analysis shown by the palette; the current against the bias, the axial line and the potential's map opened from the tree by its keys, from the row typed to by its name; a probe placed on the map by keys, undone and redone; the Probes and Cut values tabs, reached from the first tab by Home and the arrows, since the plugins' tabs that follow them, such as Console (WP8.25), move End; the shown run turned in 3D from its node's menu and the revolution turned by an arrow key; the layout tiles and the reset by the palette, each asked and answered by keys; and the potential's map opened again, so that the walk of Tab meets a view. The measures stand on the same server after K3, so C3 reads the probes K3 placed among its own. The map reads its marks after it is drawn: the map opened holds once they are read (they list the axial line's cut), since P pressed before says \"This map takes no probe.\", and a probe placed holds once the map says \"Probe placed at\" with more probes than before (WP8.13 item 13). WP8.24's states (item 14) stand after the probe's form, each write skipped where a first run made it: the flow's map with its streamlines; the comparison drawn as a relative difference; the comparison's form with the tables of how the two runs and their numbers differ; a cut c1 made between two points, drawn on the potential's map with its two grips and its form; the shown run's plot over the sections with the current through them; the current against the bias with a measured file, ~/measured.csv in the servers' home (render_workbench.py), its error bars and the residuals' note; and the axial line's Export section, its figure's format focused. WP8.25's state `copy-python` (item 8) follows: the axial line's Export section again, its *Copy Python* focused beside *Open in Marimo*; it is not clicked, since the kit's browser grants no clipboard. The cut c1 between two points is in the Cut values table the measures read after them, which exact.py analysis compares by segment_cutline.",
   "boards": false,
   "servers": {
     "solved": {
@@ -400,6 +400,23 @@
       ]
     },
     {
+      "id": "copy-python",
+      "server": "solved",
+      "steps": [
+        "@show",
+        "[data-region=\"rail\"] [data-node=\"analysis/groups:line/axial\"]",
+        {
+          "wait": 2000
+        },
+        {
+          "focus": "[data-region=\"properties\"] button:has-text(\"Copy Python\")"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
       "id": "tiles",
       "server": "solved",
       "steps": [
@@ -583,18 +600,27 @@
           "focus": "[data-region=\"bottom\"] [role=\"tab\"][aria-selected=\"true\"]"
         },
         {
-          "press": "End"
+          "press": "Home"
         },
         {
-          "press": "ArrowLeft"
+          "press": "ArrowRight"
         },
         {
-          "press": "ArrowLeft"
+          "press": "ArrowRight"
+        },
+        {
+          "press": "ArrowRight"
+        },
+        {
+          "press": "ArrowRight"
         }
       ],
       "bottom-cuts": [
         {
-          "press": "End"
+          "press": "ArrowRight"
+        },
+        {
+          "press": "ArrowRight"
         }
       ],
       "turn-3d": [
