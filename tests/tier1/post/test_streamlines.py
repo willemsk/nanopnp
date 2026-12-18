@@ -71,3 +71,18 @@ def test_ver114_a_a_streamline_stops_where_the_field_reads_nan_and_is_not_carrie
     for line in found.lines:
         assert np.max(line[:, 1]) <= 1.0
         assert np.max(line[:, 1]) > 1.0 - 1e-5 * 4.0
+
+
+def test_ver114_a_a_streamline_ends_where_the_flow_meets_itself_and_does_not_crawl() -> None:
+    # Where the direction turns back within a step, as where flow from both sides meets at a
+    # cell's edge, each step's two routes agree, so the step is accepted however short its chord:
+    # a line not stopped there crawls on to max_steps, ten seconds of reads on a drawn map.
+    def meeting(r_nm: np.ndarray, z_nm: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        return np.zeros_like(r_nm), -np.sign(z_nm - 0.1)
+
+    window = (0.5, 4.5, -3.0, 3.0)
+    found = trace(meeting, window, tolerance=1e-10, max_steps=2000)
+    assert found.lines
+    for line in found.lines:
+        assert len(line) < 100
+        assert np.min(np.abs(line[:, 1] - 0.1)) < 4.0 / 12
