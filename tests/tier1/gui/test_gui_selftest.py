@@ -15,6 +15,7 @@ from nanopnp.cli import main as cli_main
 from nanopnp.core.paths import LICENCE_NOTICE
 from nanopnp.gui.web import selftest
 from nanopnp.gui.web.selftest import (
+    CONSOLE,
     FRAGMENT,
     FRAGMENT_Q_NET_E,
     PAYLOADS,
@@ -179,7 +180,15 @@ def test_ver43_the_whole_selftest_passes(capsys: pytest.CaptureFixture[str]) -> 
     printed = capsys.readouterr().out.splitlines()
     assert any("served the built front end" in line for line in printed)
     assert printed[-1] == f"found the licence notice at {LICENCE_NOTICE}"
-    assert len(printed) == len([p for p in PAYLOADS if p not in ("netgen", "propka")]) + 1, printed
+    # A line per payload exercised, one for the console's shell, and the notice's.
+    assert len(printed) == len([p for p in PAYLOADS if p not in ("netgen", "propka")]) + 2, printed
+
+
+def test_ver115_g_the_selftest_runs_the_consoles_shell_where_ipython_imports() -> None:
+    pytest.importorskip("IPython")
+    report = exercise_payloads({CONSOLE})
+    assert list(report) == [CONSOLE]
+    assert report[CONSOLE].endswith("the console's shell ran 1 + 1 to Out[1]: 2")
 
 
 pdb2pqr_installed = pytest.mark.skipif(

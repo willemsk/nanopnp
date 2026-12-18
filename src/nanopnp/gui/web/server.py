@@ -188,6 +188,8 @@ def build_app(token: str, bench: Workbench) -> Guard:
         pumping.cancel()
         with suppress(asyncio.CancelledError):
             await pumping
+        # The consoles first: what a source started is in its console's group, ended whole.
+        opened.consoles.stop()
         for queue in opened.every_queue():
             queue.stop()
         _stop_children()

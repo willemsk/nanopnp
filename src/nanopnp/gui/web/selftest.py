@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.cookiejar
 import importlib.util
 import math
+import os
 import queue
 import subprocess
 import sys
@@ -26,12 +27,14 @@ from nanopnp.core.errors import (
     listed,
 )
 from nanopnp.core.paths import LICENCE_NOTICE, structure_file
+from nanopnp.gui.workbench import console_worker
 from nanopnp.gui.workbench.app import STATIC, require_built
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Callable, Collection
 
 __all__ = [
+    "CONSOLE",
     "FRAGMENT",
     "FRAGMENT_Q_NET_E",
     "PAYLOADS",
@@ -62,6 +65,12 @@ WORKBENCH = "workbench"
 
 WORKBENCH_FILES: tuple[str, ...] = ("plugins/views/index.js", "plugins/views/molstar/molstar.js")
 """The built files the server child must serve unchanged, relative to the built front end."""
+
+CONSOLE = "IPython"
+"""The console's shell, exercised where the ``console`` extra installs IPython; not a payload."""
+
+CONSOLE_TIMEOUT_S = 60.0
+"""How long the console's shell has to run its one source."""
 
 SERVER_MODULE = "nanopnp.gui.web.server"
 """The module the self-test starts as a child, to ask it for the built workbench's files."""
@@ -185,6 +194,30 @@ def _exercise_gmsh() -> str:
     if triangles == 0:
         raise ComputedValueError("meshed the unit square into no triangles")
     return f"Gmsh {gmsh.__version__}: meshed the unit square into {triangles} triangles"
+
+
+def _exercise_console(scratch: Path) -> str:
+    # In a process of its own, as the console runs it, and with IPython's folder in the scratch,
+    # so that the self-test writes nothing of the user's.
+    code = (
+        f"from {console_worker.__name__} import shell\n"
+        "shell({'__name__': '__console__'})('1 + 1')\n"
+    )
+    environment = {**os.environ, "IPYTHONDIR": str(scratch / "ipython")}
+    ran = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=CONSOLE_TIMEOUT_S,
+        env=environment,
+        check=False,
+    )
+    if ran.returncode != 0 or "Out[1]: 2" not in ran.stdout:
+        said = (ran.stdout + ran.stderr).strip()[-400:] or "nothing"
+        raise ComputedValueError(f"the console's shell ran 1 + 1 to {said}")
+    return f"IPython {metadata.version('ipython')}: the console's shell ran 1 + 1 to Out[1]: 2"
 
 
 def _passes_through(error: BaseException, module_file: str | None) -> bool:
@@ -361,12 +394,12 @@ def _exercise_workbench(static: Path) -> str:
 def exercise_payloads(
     only: Collection[str] | None = None, *, static: Path = STATIC
 ) -> dict[str, str]:
-    """Exercise each payload once; return one line per payload.
+    """Exercise each payload once, and the console's shell; return one line per payload.
 
     Parameters
     ----------
     only
-        Payload names to exercise; all of them by default.
+        Payload names to exercise, :data:`CONSOLE` among them; all of them by default.
     static
         The built front end whose files the served ones must equal; the installed one by default.
     """
@@ -383,12 +416,16 @@ def exercise_payloads(
             ("shapely.geometry", _exercise_shapely),
             ("gmsh", _exercise_gmsh),
             ("pdb2pqr", lambda: _exercise_protonation(Path(scratch))),
+            (CONSOLE, lambda: _exercise_console(Path(scratch))),
         )
         for payload, exercise in exercises:
             if only is not None and payload not in only:
                 continue
             if payload == "gmsh" and importlib.util.find_spec("gmsh") is None:
                 report[payload] = "gmsh: not installed, the optional mesher skipped"
+                continue
+            if payload == CONSOLE and importlib.util.find_spec("IPython") is None:
+                report[payload] = "IPython: not installed, the console's plain prompt kept"
                 continue
             try:
                 report[payload] = exercise()

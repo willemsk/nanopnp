@@ -15,6 +15,7 @@ from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.states import Workbench, cap_store
+from nanopnp.gui.workbench.console import Consoles
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
 from nanopnp.gui.workbench.history import History, Holder
@@ -59,6 +60,8 @@ class Opened:
         """The stamps of the open project's files, which find a change another process made."""
         self.notebooks = Notebooks()
         """The notebook servers *Open in Marimo* started, one per project, which the server ends."""
+        self.consoles = Consoles()
+        """The Python consoles of the bottom panel, one per project, which the server ends."""
 
     @property
     def project(self) -> Project | None:

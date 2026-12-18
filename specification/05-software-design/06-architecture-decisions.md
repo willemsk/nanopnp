@@ -230,7 +230,16 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   RUL-8.25-1, RUL-8.25-2). The workbench starts one `marimo edit` server per project folder, on the loopback, on a
   free port, with a token of its own given on its standard input and never on its command line, with no browser and
   no update check, and ends it and its children with the workbench; without Marimo, *Open in Marimo* is refused,
-  naming the `notebook` extra.
+  naming the `notebook` extra. The console is one process per project folder, spawned at the first source sent
+  and not daemonic, in a process group of its own, with `project` bound to the project and `nanopnp` imported. It
+  runs IPython's shell, its colours off and its history in memory, where the `console` extra is installed, and a
+  plain prompt that prints a last expression's value otherwise (RUL-8.25-3). Its descriptors 1 and 2 go to one
+  pipe, so what a library writes past `sys.stdout` arrives, free of escape sequences, and each source's output
+  arrives before the source is said to be done. A source is at most 64 kB and is refused while another runs; the
+  console keeps its last 5,000 lines and sends them on the stream `console:output` in messages of at most 64 kB of
+  text; *Interrupt* raises `KeyboardInterrupt` at Python's next step; *Restart* and the server's stop end the
+  process and every process in its group within 5 s. Its writes are not in the history: what its code changes the
+  server follows as another program's.
 
 The desktop-wrapper NOTE and the packaging NOTE bind the front end, and the **Dependencies** rule above
 governs each of its files.

@@ -248,6 +248,17 @@ and `SIDES`. `lifespan` stops the consoles and the notebook servers. `pyproject.
 ["ipython>=9.19.1"]` and `uv lock`; `selftest._exercise_console` runs `1 + 1` in the worker's shell where IPython
 imports. Tests set `IPYTHONDIR` to a temporary folder.
 
+> **Outcome — the worker speaks through its pipe, an interrupt names its source, and the plugin stands before its
+> tab.** The main thread's `ready` and `done` are marks written into the pipe, so the reader sends each after the
+> text before it. `("interrupt", k)` names the `k`-th source sent: one that reaches the process before its source
+> begins ends it unrun, and one sent as a source ends reaches no later source. `nanopnp` is bound by a first
+> source run in the namespace, as VER-61 refuses `gui` importing the package's root; `project` is
+> `nanopnp.api.project.Project.open`. A line is kept once it ends, or at the source's end, and cut at 16,384
+> characters so that one fits a message. The self-test's line is `IPython`, outside `PAYLOADS` (RSK-13's binary
+> payloads), run in a process of its own. `web/plugins/console/` holds a plugin that registers nothing yet, so that
+> the server registers the console's reads and writes (VER-115 (j)); item 7 draws its tab. `lifespan` ends the
+> consoles first, before the queues.
+
 **Item 7.** `web/plugins/console/`: `plugin.json` (`api` 0, `console.css`) and `index.ts`, which registers the view
 kind `console:prompt` (a `role="log"` list, a labelled `textarea` where Enter sends and Shift+Enter breaks the line,
 the arrows at its first and last line recalling the last 100 sources kept in `workbench.state`, *Interrupt*,

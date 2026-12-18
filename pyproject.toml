@@ -70,6 +70,9 @@ gmsh = ["gmsh>=4.15.2"]
 plot = ["matplotlib>=3.11.2"]
 # The interactive notebooks of notebooks/ (section 8.2.14 P5).
 notebook = ["nanopnp[plot]", "marimo>=0.26.0"]
+# The Python console of the workbench's bottom panel: IPython's prompt where it is installed, a plain
+# prompt otherwise (WB-123; RUL-8.25-3). BSD-3-Clause, vetted under CON-09 with what it brings.
+console = ["ipython>=9.19.1"]
 # The worked examples' plots (examples/, WP16 D12). Never needed to run a case:
 # every example writes its numbers as CSV and plots only when this imports.
 examples = ["nanopnp[plot]"]
