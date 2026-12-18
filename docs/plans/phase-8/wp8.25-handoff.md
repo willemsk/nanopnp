@@ -1,40 +1,39 @@
 # WP8.25 hand-off
 
-**Step:** implement; items 1 to 4 built and ticked. Item 5 is next.
+**Step:** implement; items 1 to 6 built and ticked (item 6, the compaction checkpoint). Item 7 is next.
 
 **Done:**
 
-- `b938efb` feat: Copy Python and Open in Marimo on Analysis's plots (WP8.25 item 4).
-- `49cd9d4` docs: tick WP8.25 item 4.
+- `16788c3` feat: the console's process and the console extra (WP8.25 item 5).
+- `1a58cf8` docs: tick WP8.25 item 5.
+- `b5a7318` docs: tick WP8.25 item 6.
 
 **Measured:**
 
-- `tests/tier1/gui/test_gui_notebooks.py`: 3 passed in 23 s; a notebook server answers `/health` within 2.2 s here.
-- `tests/gui/suites/test_gui_analysis.py` under `NANOPNP_REQUIRE_BROWSER=1`, `-n 3 --dist load`: 22 passed in 75 s.
-- The fast static checks (VER-88, VER-61, VER-45) with the notebooks file: 41 passed in 92 s.
-- `test_gui_follow.py`, `test_gui_history.py`, `test_gui_workbench.py`, `test_written_architecture.py`: 87 passed;
-  `-m records`: 6 passed; `uv run just docs`: exit 0.
+- `tests/tier1/gui/test_gui_console.py` with `test_gui_selftest.py`, `-n 3 --dist load`: 20 passed in 9.5 s; three
+  repeats of the console file alone: 6 passed each time, in 8 to 10 s.
+- `tests/gui/frame/` under `NANOPNP_REQUIRE_BROWSER=1`, `-n 4 --dist load`: 94 passed in 117 s.
+- The fast static checks (VER-88, VER-61, VER-45), `tests/tier1/architecture/` and the console's and self-test's
+  files: 76 passed in 55 s. `-m records`: 6 passed. `uv run just docs`: exit 0.
 
 **Decided:**
 
-- `Opened.notebooks` is `gui/workbench/notebooks.py:Notebooks`; `server.py`'s `lifespan` calls
-  `opened.notebooks.stop()` after `_stop_children()`. Item 5 adds the consoles' stop beside it.
-- `notebooks.py` ends a server's process group (`os.killpg`, `SIGTERM`, a 5 s wait, then `SIGKILL` of the group) and
-  `taskkill /T /F` on Windows, with the Popen branched by platform for mypy. Item 5's `Console.end()` may reuse that
-  pattern.
-- *Open in Marimo* is drawn `held` with `notebooks.MARIMO_MISSING` where Marimo does not import; the write still
-  refuses first and writes nothing.
-- The plan's Outcome under item 4 records the clipboard asked at the click and Playwright's `wait_for_function` not
-  awaiting a promise; VER-103 (x)'s `_copied` in `tests/gui/views/test_gui_views_others.py` now polls with `until`
-  (5 passed). The knowledge note `pytest-playwright-under-a-server-pool.md` and `knowledge/log.d/2026-12-18-wp8.25.md`
-  hold it.
-- The holds of RUL-8.25-1 and RUL-8.25-2 now name ADR-004's *Built in Phase 8*, no longer open.
+- The plan's Outcome under item 5 records the worker's marks in its pipe, the interrupt naming its source's number,
+  `nanopnp` bound by a first source (VER-61 refuses `gui` importing the package's root), the line cut at 16,384
+  characters, the self-test's `IPython` line outside `PAYLOADS`, and the console plugin standing before its tab.
+- `web/plugins/console/index.ts` is a stub `Plugin` whose `activate` registers nothing; item 7 fills it in.
+  `tests/gui/frame/test_gui_plugins.py`'s VER-101 set lists `console`.
+- The stream message is `{root, lines, state}`, with `state` being `{started, prompt, running}` and `prompt` being
+  `"ipython"`, `"python"` or null before the process is ready. Lines are `{n, kind, text}` with the kinds `in`, `out`
+  and `note`; `n` counts from 1 over the console's life. `ConsoleSide.lines(after)` answers the same shape, and the
+  writes `run`, `interrupt` and `restart` take `root`. `run` answers `{n}`, and the other two answer the state.
+- Where `NANOPNP_CHROMIUM` is unset, Playwright's own browser is absent here. Set
+  `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
 
 **Open:** nothing is with the author.
 
-**Next:** start item 5 of `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md` (the console's process and the
-`console` extra: `src/nanopnp/gui/workbench/console_worker.py`, `console.py:Console`, `suites/console.py:ConsoleSide`,
-`pyproject.toml`'s `console = ["ipython>=9.19.1"]` then `uv lock`, `selftest._exercise_console`, the consoles'
-stop in `server.py`'s `lifespan`), as its *Implementation details* say, amending §2.6's NOTE, ADR-004's *Built in
-Phase 8* and `knowledge/07-software-stack/06-licence-summary.md`. Its done-criterion runs `uv run pytest
-tests/tier1/gui/test_gui_console.py tests/tier1/gui/test_gui_selftest.py`, then the land's push gate.
+**Next:** start item 7 of `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md`. Its tab goes in
+`web/plugins/console/index.ts` with `plugin.json` and `console.css`, and `app:show-bottom` goes in
+`web/src/frame/commands.ts`, with `workbench-api.d.ts`'s `BottomTab`. Read `.claude/skills/np-implement/screens.md`
+first. Its done-criterion is
+`NANOPNP_REQUIRE_BROWSER=1 uv run pytest tests/gui/frame/test_gui_console.py` after `uv run just web`.
