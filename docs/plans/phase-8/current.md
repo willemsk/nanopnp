@@ -1,26 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17 and 18 December; WP8.01 to WP8.13,
-WP8.20 to WP8.24 and WP8.30 delivered and merged; WP8.25 planned and its plan reviewed, awaiting the merge.**
+WP8.20 to WP8.24 and WP8.30 delivered and merged; WP8.25 building, items 1 to 10 built, its digest next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next step, Python beside the workbench, is planned; nothing of it is built yet. Each plot in
-Analysis will offer Copy Python, a short script that asks the library for that plot's numbers and figure, and Open
-in Marimo, a notebook of the same steps kept in your project. A Console tab will join the bottom panel, running
-IPython where it is installed and a plain prompt otherwise, as you chose. The workbench will notice within about a
-second when your code changes a project's files.
+**What changes.** Python beside the workbench is built, and the guides describe it. Each plot in Analysis
+offers Copy Python, a short script that asks the library for that plot's numbers and figure, and Open in Marimo, a
+notebook of the same steps kept in your project. A Console tab ends the bottom panel, running IPython where it is
+installed and a plain prompt otherwise, as you chose. The workbench shows within about a second what your code
+changes in a project's files.
 
-**Cost.** About 3 sessions, 12 to 20 agent hours and 3 more times you act: the plan's merge, the digest of the new
-screens and the package's merge.
+**Cost.** The screens' digest, the build's review and the package's merge remain: about 2 sessions and 2 times you
+act, the digest's marks among them.
 
-**What could go wrong.** Code you run can change or delete a project's files, and undo does not cover it. A release
-of IPython could break the console; the plain prompt remains. The plan's review may find faults, which are fixed
-before you are asked to merge.
+**What could go wrong.** The digest could ask for changes to the new screens; one look, IPython's traceback layout,
+is put to you there. Code you run can change or delete a project's files, and undo does not cover it.
 
-**Your call.** Merge the plan's pull request once its review is done, or name the decision to change.
+**Your call.** None until the digest is published; then mark its screens.
 
 ## Position
 
@@ -41,11 +40,8 @@ before you are asked to merge.
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.25, WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project
   re-plans after the close (RUL-P8.4-13).
-- **WP8.25, planned:** [Python beside the workbench](wp8.25-python-beside-the-workbench.md), with
+- **WP8.25, building:** [Python beside the workbench](wp8.25-python-beside-the-workbench.md), with
   [RUL-8.25-1 to RUL-8.25-3](../../../specification/history/wp8.25-python-beside-the-workbench.md), VER-115 and
-  WB-121 to WB-123; eleven items, serial, none built. It depends on nothing unmerged and builds on
-  [WP8.22](wp8.22-undo-and-redo.md)'s history, [WP8.23](wp8.23-the-plugin-interface-opened.md)'s tabs and stream and
-  [WP8.24](wp8.24-the-results-extended.md)'s exports.
-- **Next:** the merge of the plan's pull request, its review's six findings fixed
-  ([the report](../../code_reviews/wp8.25.md)); then `/np-implement wp 8.25`.
-- **Waiting on the author:** the merge of WP8.25's plan.
+  WB-121 to WB-123; items 1 to 10 of eleven built, serial; the ledger's 5-15, 6-6 and 6-7 fixed.
+- **Next:** `/np-implement wp 8.25` at item 11, the digest (`/np-carry`); then its review.
+- **Waiting on the author:** nothing until the digest is published.

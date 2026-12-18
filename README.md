@@ -105,7 +105,8 @@ The default installation provides the solver core. Optional extras add workflow 
 | `gui` | The local browser workbench (`nanopnp gui`); paired with `structure`, `nanopnp gui --selftest` verifies your installation |
 | `structure` | Structure-to-mesh and charge pipelines (MDAnalysis, gemmi, scikit-image, Shapely, PDB2PQR, PROPKA) |
 | `plot` | Matplotlib plotting via `nanopnp plot` and the Python API |
-| `notebook` | Interactive [marimo](https://marimo.io) notebooks in [`notebooks/`](notebooks/) (includes `plot`) |
+| `notebook` | Interactive [marimo](https://marimo.io) notebooks in [`notebooks/`](notebooks/), and the workbench's *Open in Marimo* (includes `plot`) |
+| `console` | [IPython](https://ipython.org)'s prompt in the workbench's Python console, which otherwise runs a plain prompt |
 | `examples` | Plotting support for the worked examples (includes `plot`) |
 | `gmsh` | Optional Gmsh mesher backend (GPL-2+; never imported by default) |
 

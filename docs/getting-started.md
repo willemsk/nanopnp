@@ -34,7 +34,10 @@ on your workflow:
 - `gui`: launch the local browser workbench ([The workbench](guide/workbench.md))
 - `plot`: generate Matplotlib figures with `nanopnp plot` and the Python API
   ([Outputs and quantities](guide/outputs.md#figures))
-- `notebook`: run the [interactive marimo notebooks](guide/notebooks.md) (includes `plot`)
+- `notebook`: run the [interactive marimo notebooks](guide/notebooks.md) and the workbench's
+  *Open in Marimo* (includes `plot`)
+- `console`: run IPython's prompt in the workbench's
+  [Python console](guide/workbench.md#the-console), which otherwise runs a plain prompt
 - `examples`: generate plots for the worked examples (includes `plot`)
 - `gmsh`: optional GPL-2+ Gmsh mesher backend (never needed on the default path)
 

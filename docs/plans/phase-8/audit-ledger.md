@@ -171,7 +171,7 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 5-12 | What differs between two runs | Partly: naming by difference is ruled | WP8.12 (WB-63), fixed: `api.results.differences` names a comparison (VER-112 (e)); *Diff two runs* WP8.28 | open |
 | 5-13 | Experimental data from a CSV, units, error bars, residuals | Holds: absent | WP8.24 (criterion 18), fixed: `post/datasets.py` reads a CSV's columns by header in SI, refusing a unit of another dimension; error bars; residuals with RMSE, MAE, the largest and χ² under a `global` group (VER-114 (f), (g), (k)) | fixed |
 | 5-14 | A figure's export with its sizes and the manifest's hashes; data as CSV, NPZ or VTU | Partly: the command line writes figures | WP8.24, fixed: `Project.results.export_figure` (PDF, SVG or PNG, 85 or 175 mm, 300 or 600 dpi, each drawn run's hashes in the metadata) and `export_data` (CSV, NPZ or VTU), *Export* in each group's form, `nanopnp project figure` and `data` (VER-114 (i), (j); RUL-8.24-3) | fixed |
-| 5-15 | *Copy Python* | Holds: absent | WP8.25 | open |
+| 5-15 | *Copy Python* | Holds: absent | WP8.25, fixed: *Copy Python* in each plot group's *Export* and `analysis:copy-python`, the script of `ProjectResults.script` reading the group by its id through `ProjectResults.data` and `export_figure` (VER-115 (a), (m); RUL-8.25-1, RUL-8.25-2) | fixed |
 
 ## §6 The platform
 
@@ -182,6 +182,6 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 | 6-3 | Bottom-panel tabs, menus, an event bus, tab titles, form fields; `Command.group`'s `view` | Holds | WP8.23, fixed: `bottom.register`, `Command.menu` and `Command.items`, `bus`, `views.retitle`, the five fields; `Command.group` removed (VER-101 (k) to (m)) | fixed |
 | 6-4 | Physics models by modality; a typed workflow graph across scales; trajectory datasets | Outside v1 (N2, N3, N6) | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
 | 6-5 | *Study › Optimise*, inverse design | Not in v1's plan | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1) | ruled |
-| 6-6 | Notebooks opened in Marimo, a watcher of files | Holds: absent | WP8.25 (WB-108; criterion 20) | open |
-| 6-7 | A console in the bottom panel, in a process of its own | Holds: absent | WP8.25 (WB-108; criterion 20) | open |
+| 6-6 | Notebooks opened in Marimo, a watcher of files | Holds: absent | WP8.25 (WB-108; criterion 20), fixed: *Open in Marimo* saving `notebooks/<group>.py` by `ProjectResults.notebook` and serving it by one loopback `marimo edit` per project with a token off its command line; `follow.Follow` naming another process's change within `FOLLOW_S`, 1 s, and none twice (VER-115 (b) to (e), (k), (m); WB-121, WB-122) | fixed |
+| 6-7 | A console in the bottom panel, in a process of its own | Holds: absent | WP8.25 (WB-108; criterion 20), fixed: the plugin `console`, its tab last in every suite, one process per project spawned at the first source, IPython's shell where the `console` extra installs it and a plain prompt otherwise (VER-115 (f) to (j), (l); WB-123; RUL-8.25-3) | fixed |
 | 6-8 | Lumino against Dockview | RSK-20 open | [The re-plan note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-12) | ruled |

@@ -26,5 +26,5 @@ needed.
 | [The Python interface](python.md) | Working with `Case`, `Session`, results, plots, sweeps, and custom stage execution |
 | [Extensions](extensions.md) | Packaging custom physics terms, pore shapes, charge forms, and stages via entry points |
 | [Plugins](plugins.md) | Adding custom views and commands to the browser workbench |
-| [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks |
-| [The workbench](workbench.md) | Installing, launching, remote SSH forwarding, and using the local browser workbench |
+| [Notebooks](notebooks.md) | Running and editing the six interactive marimo notebooks, and the notebooks the workbench writes |
+| [The workbench](workbench.md) | Installing, launching, remote SSH forwarding, and using the local browser workbench, with Python beside it |

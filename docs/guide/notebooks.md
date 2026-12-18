@@ -24,3 +24,18 @@ marimo edit notebook.py  # open interactively in your browser
 ```
 
 Each notebook's README on GitHub describes its interactive controls and expected outputs in detail.
+
+## A notebook of your own project
+
+The workbench writes notebooks too: *Open in Marimo* on a plot group in Analysis saves a notebook that
+reads that plot from your project as `notebooks/<group>.py` in the project folder, and opens it in
+marimo in a new browser tab. It runs headless in the same way, from the project folder:
+
+```bash
+python notebooks/potential.py
+marimo edit notebooks/potential.py
+```
+
+The notebook finds the project from its own place, two folders up, so it keeps working when you move
+the project folder. The workbench never writes over a notebook you have saved, and exporting the project
+copies the `notebooks/` folder. See [Python beside the workbench](workbench.md#python-beside-the-workbench).

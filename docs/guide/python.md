@@ -378,3 +378,35 @@ read, each rename written to the log. A results file of another version is never
 call raises an error naming the file, and the project still opens. Exporting a project copies
 `results.yaml` unchanged and names each sweep's runs at their place in the copy, so the copy's sweeps
 read the copy's own runs; a project folder you move reads its sweeps' runs from its new place too.
+
+### A plot group's numbers and figure {#a-plot-groups-numbers-and-figure}
+
+Each plot group of `results.yaml` can be read from Python by its id, as the workbench draws it:
+
+```python
+from pathlib import Path
+
+from nanopnp import Project
+
+project = Project.open("my-project")
+data = project.results.data("potential")  # numbers by name, in SI; positions in nm
+figure = project.results.figure("potential")  # a Matplotlib figure, as Export saves it
+project.results.export_figure("potential", Path("potential.pdf"))
+print(project.results.script("potential"))  # the script Copy Python puts on the clipboard
+Path("potential.py").write_text(project.results.notebook("potential"))  # a marimo notebook
+```
+
+- `data(group, point=0)` returns the arrays that `export_data` writes as NPZ: one per column of a
+  plot, a row per sample, or a map's nodes, cells, and values. `point` chooses the point of a sweep
+  that a map draws.
+- `figure(group, width_mm=None, point=0)` draws the group with Matplotlib (the `plot` extra) at the
+  group's saved width unless you give one; `export_figure` saves the same figure
+  ([A project's plot groups](outputs.md#a-projects-plot-groups)).
+- `script(group, point=0)` returns the short script of the workbench's *Copy Python*, and
+  `notebook(group, point=0)` the notebook of *Open in Marimo*. The notebook finds its project two
+  folders above its own file, so keep it in the project's `notebooks/` folder, where the workbench
+  saves it; exporting a project copies that folder. Each refuses a group the results do not hold.
+
+A script or a notebook that changes the project's files while the workbench has it open is followed:
+the workbench shows the change within about a second ([Python beside the
+workbench](workbench.md#python-beside-the-workbench)).
