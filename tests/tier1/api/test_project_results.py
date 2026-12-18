@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from nanopnp.api.case import Case
 from nanopnp.api.project import Project, ProjectError
-from nanopnp.api.results import RunData, differences
+from nanopnp.api.results import RunData, differences, quantity_differences
 from nanopnp.core.errors import UnknownNameError
 from nanopnp.core.hashing import canonical, decode_floats
 from nanopnp.gui.web.states import legacy_comparison
@@ -572,6 +572,38 @@ def test_ver112_e_two_runs_differing_in_their_bias_alone_list_that_one_path(
     assert path == "boundary_conditions.bias_V"
     assert (first, second) == (one.record.quantities["bias_V"], -0.02)
     assert differences(one, one) == ()
+
+
+def test_ver114_two_runs_quantities_differ_by_second_less_first_with_its_share_of_the_first(
+    solved: _Solved,
+) -> None:
+    # A comparison's table: each number both runs record and each species' current, in the first
+    # record's order. A swapped pair flips every sign; a switch read as a number, or a species'
+    # current dropped, changes the rows; a share of the second run's size misses the hand value.
+    one, two = RunData.open(solved.first), RunData.open(solved.second)
+    found = quantity_differences(one, two)
+    expected = []
+    for key, value in one.record.quantities.items():
+        held = value if key == "currents_A" else {"": value}
+        assert isinstance(held, dict)
+        for name, each in held.items():
+            path = f"{key}.{name}" if name else key
+            other = two.record.quantities[key]
+            other = other[name] if name else other
+            if type(each) in (int, float) and type(other) in (int, float):
+                expected.append((path, float(each), float(other)))
+    assert [(row.key, row.first, row.second) for row in found] == expected
+    keys = [row.key for row in found]
+    assert "bias_V" in keys and "routes_checked" not in keys
+    species = one.record.quantities["currents_A"]
+    assert isinstance(species, dict)
+    assert {f"currents_A.{name}" for name in species} <= set(keys)
+    for row in found:
+        assert row.difference == row.second - row.first
+        assert row.share == (None if row.first == 0.0 else row.difference / abs(row.first))
+    bias = next(row for row in found if row.key == "bias_V")
+    assert bias.second == -0.02 and bias.difference != 0.0
+    assert all(row.difference == 0.0 for row in quantity_differences(one, one))
 
 
 @pytest.fixture

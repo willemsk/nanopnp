@@ -26,6 +26,8 @@ from nanopnp.post.export import (
     write_solution_fields,
 )
 from nanopnp.post.fields import (
+    RELATIVE_FLOOR_SHARE,
+    FieldDifference,
     FieldInfo,
     field_at,
     field_difference,
@@ -465,3 +467,77 @@ def test_ver112_d_the_revolved_faces_are_the_map_at_0_and_270_degrees_and_the_sh
         held = set(corners[0, segment, band]) | set(corners[1, segment, band])
         base = (segment * 13 + band) * 2
         assert held == {base, base + 1, base + 2, base + 3}
+
+
+def _scaled_pair(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution], factor: float
+) -> FieldDifference:
+    # A = z^2, a quadratic the cells hold exactly that is zero at z = 0, and B = factor * A on
+    # the same nodes: B - A over |A| is factor - 1 wherever |A| clears the floor.
+    first, _, _ = runs
+    points, cells, _ = first.fluid
+    z_nm = points[:, 1] * 1e9
+    info = {**{key: first.info[key] for key in first.whole[2]}, "c_Na+_mol_m3": FieldInfo(2)}
+    one, two = (
+        SolutionFields(
+            model=first.model,
+            whole=first.whole,
+            fluid=(points.copy(), cells.copy(), {"c_Na+_mol_m3": scale * z_nm**2}),
+            info=info,
+        )
+        for scale in (1.0, factor)
+    )
+    return field_difference(one, two, "c_Na+_mol_m3", window_nm=(0.0, 4.0, -5.0, 5.0), cells=40_000)
+
+
+def _held_to_the_floor(found: FieldDifference, fraction: np.ndarray, floor: float) -> None:
+    size = np.abs(found.first)
+    above, below = size > floor, size < floor
+    # Both sides of the floor are read, so a floor applied everywhere or nowhere fails.
+    assert above.sum() > 100 and below.sum() > 10
+    np.testing.assert_allclose(fraction[above], 0.1, rtol=0.0, atol=1e-12)
+    np.testing.assert_allclose(
+        fraction[below], found.difference[below] / floor, rtol=0.0, atol=1e-12
+    )
+    np.testing.assert_array_equal(np.isnan(fraction), np.isnan(found.difference))
+
+
+def test_ver114_e_a_relative_difference_is_the_share_above_the_default_floor_and_over_it_below(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A floor of another share, or of the second run's size, moves the cells near z = 0; a share
+    # of the difference rather than of the first run is 0.1/1.1 everywhere.
+    found = _scaled_pair(runs, 1.1)
+    fraction, floor = found.relative()
+    assert floor == RELATIVE_FLOOR_SHARE * np.nanmax(np.abs(found.first))
+    _held_to_the_floor(found, fraction, floor)
+
+
+def test_ver114_e_a_relative_difference_takes_the_floor_given(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # The group's floor in the quantity's unit replaces the default share, not adds to it.
+    found = _scaled_pair(runs, 1.1)
+    fraction, floor = found.relative(0.5)
+    assert floor == 0.5
+    _held_to_the_floor(found, fraction, floor)
+
+
+def test_ver114_e_a_first_run_zero_everywhere_has_no_relative_difference(
+    runs: tuple[SolutionFields, SolutionFields, ModelSolution],
+) -> None:
+    # A zero first run makes the default floor zero: the map would divide by zero, or show the
+    # bare difference as though it were a share.
+    found = _scaled_pair(runs, 1.1)
+    zero = FieldDifference(
+        quantity=found.quantity,
+        unit=found.unit,
+        r_nm=found.r_nm,
+        z_nm=found.z_nm,
+        first=np.where(np.isnan(found.first), np.nan, 0.0),
+        second=found.second,
+        difference=found.second,
+    )
+    fraction, floor = zero.relative()
+    assert floor == 0.0
+    assert np.isnan(fraction).all()
