@@ -1,6 +1,6 @@
 # WP8.25 — Python beside the workbench
 
-**Status: in progress; items 1, 2, 4, 5, 7 and 8 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
+**Status: in progress; items 1, 2, 4, 5, 7, 8 and 10 built.** Drafted at `64035d7` and finished on 18 December 2026 by Fable 5.2 at high.
 Lanes: serial (D8). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 5-15, 6-6 and
 6-7, [WP8.22](wp8.22-undo-and-redo.md), [WP8.23](wp8.23-the-plugin-interface-opened.md) and
 [WP8.24](wp8.24-the-results-extended.md).
@@ -295,7 +295,7 @@ the arrows at its first and last line recalling the last 100 sources kept in `wo
   `analysis.states.json`; a `RUN`, a miss fixed or put to the author (RUL-P7.1-8); done when
   `docs/design/audit/wp8.25.json` holds them and the land's push gate passes. **Executor:** main
 - [x] 9. Compaction checkpoint. **Executor:** main
-- [ ] 10. Records: the ledger's 5-15, 6-6 and 6-7, `changelog.d/wp8.25.md`, `docs/guide/python.md`,
+- [x] 10. Records: the ledger's 5-15, 6-6 and 6-7, `changelog.d/wp8.25.md`, `docs/guide/python.md`,
   `docs/guide/notebooks.md`, `docs/guide/workbench.md`, `docs/guide/plugins.md`, the install pages' `console` extra,
   `current.md`; done when the code and review say so. **Executor:** main
 - [ ] 11. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
