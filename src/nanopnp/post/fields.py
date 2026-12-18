@@ -29,6 +29,7 @@ __all__ = [
     "FIELD_ALIASES",
     "GRID_CELLS",
     "LOCATE_BUCKETS",
+    "RELATIVE_FLOOR_SHARE",
     "FieldDifference",
     "FieldEntry",
     "FieldInfo",
@@ -606,6 +607,10 @@ def field_grid(
     return r, z, field_at(fields, quantity, grid_r, grid_z)
 
 
+RELATIVE_FLOOR_SHARE = 1e-3
+"""A relative difference's floor by default, as a share of the largest ``|first|`` on the grid."""
+
+
 @dataclass(frozen=True)
 class FieldDifference:
     """Two runs' field on one grid over their fluids' overlap, and ``second - first``.
@@ -625,6 +630,41 @@ class FieldDifference:
     first: np.ndarray
     second: np.ndarray
     difference: np.ndarray
+
+    def relative(self, floor: float | None = None) -> tuple[np.ndarray, float]:
+        """Return ``(second - first) / max(|first|, floor)`` on the grid, and the floor used.
+
+        Parameters
+        ----------
+        floor
+            The floor in the quantity's SI unit; None takes :data:`RELATIVE_FLOOR_SHARE` of the
+            largest ``|first|`` on the grid.
+
+        Returns
+        -------
+        tuple
+            The fraction, NaN where :attr:`difference` is and everywhere when ``first`` is zero
+            or NaN at every cell, and the floor.
+
+        Raises
+        ------
+        InvalidValueError
+            The floor given is not a finite number above zero.
+        """
+        import numpy as np
+
+        if floor is not None and not (math.isfinite(floor) and floor > 0.0):
+            raise InvalidValueError(
+                f"A relative difference's floor must be a finite number above zero, not {floor}. "
+                "Floor > 0.",
+                rule=("FR-32",),
+            )
+        size = np.abs(self.first)
+        largest = float(np.max(size, initial=0.0, where=np.isfinite(size)))
+        used = RELATIVE_FLOOR_SHARE * largest if floor is None else float(floor)
+        if largest == 0.0:
+            return np.full(self.difference.shape, np.nan), used
+        return self.difference / np.maximum(size, used), used
 
 
 def _carried(first: SolutionFields, second: SolutionFields, quantity: str) -> None:

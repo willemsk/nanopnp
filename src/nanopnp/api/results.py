@@ -29,7 +29,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.plot.data import MeshElements
     from nanopnp.post.sections import SectionCurrents
 
-__all__ = ["RunData", "differences"]
+__all__ = ["QuantityDifference", "RunData", "differences", "quantity_differences"]
 
 
 def _densities_held(fields: SolutionFields) -> bool:
@@ -377,4 +377,58 @@ def differences(first: RunData, second: RunData) -> tuple[tuple[str, object, obj
         (path, one.get(path), two.get(path))
         for path in sorted(one.keys() | two.keys())
         if one.get(path) != two.get(path)
+    )
+
+
+@dataclass(frozen=True)
+class QuantityDifference:
+    """One recorded number of two runs, their difference ``second - first`` and its share.
+
+    Parameters
+    ----------
+    key
+        The record's key, a species' current as ``currents_A.<species>``.
+    share
+        The difference over ``|first|``; None where ``first`` is zero.
+    """
+
+    key: str
+    first: float
+    second: float
+    difference: float
+    share: float | None
+
+
+def _scalars(quantities: Mapping[str, object]) -> dict[str, float]:
+    found: dict[str, float] = {}
+    for key, value in quantities.items():
+        held = (
+            {f"currents_A.{name}": each for name, each in value.items()}
+            if key == "currents_A" and isinstance(value, Mapping)
+            else {key: value}
+        )
+        for name, each in held.items():
+            # A switch such as `routes_checked` is a bool, which Python counts as an int.
+            if isinstance(each, int | float) and not isinstance(each, bool) and math.isfinite(each):
+                found[name] = float(each)
+    return found
+
+
+def quantity_differences(first: RunData, second: RunData) -> tuple[QuantityDifference, ...]:
+    """Return each number both runs record, and each species' current, as the two differ.
+
+    The order is the first run's record's; a key one run lacks, or holds as no finite number, is
+    left out.
+    """
+    one, two = _scalars(first.record.quantities), _scalars(second.record.quantities)
+    return tuple(
+        QuantityDifference(
+            key=key,
+            first=value,
+            second=two[key],
+            difference=two[key] - value,
+            share=None if value == 0.0 else (two[key] - value) / abs(value),
+        )
+        for key, value in one.items()
+        if key in two
     )
