@@ -1,41 +1,39 @@
 # WP8.25 hand-off
 
-**Step:** implement; items 1 to 9 built and ticked. Item 10 (the records) is next.
+**Step:** implement; items 1 to 10 built and ticked. Item 11 (the digest) is next.
 
 **Done:**
 
-- `aba5ddc` test: measure the console's tab and Copy Python (WP8.25 item 8).
-- `f90bd78` docs: tick WP8.25 items 8 and 9.
+- `8ac14ed` docs: the records of Python beside the workbench (WP8.25 item 10).
+- `a9088b0` docs: tick WP8.25 item 10.
 
 **Measured:**
 
-- `render_workbench.py --kit --state-ids console,console-output` over `frame.states.json`: K1 4 of 4 runs, K2 and cut
-  8 of 8, K3 28 of 28 actions in each theme, K11 met; no page error; about 1 minute.
-- `--states analysis.states.json --only k1,k2,cut,k3,k11 --state-ids copy-python`: K1 2 of 2, K2 and cut 4 of 4, K3
-  14 of 14 in each theme after the fix below (12 of 14 before); about 2 minutes.
-- `--only k1,k2,cut` over `queue`, `log`, `notice`, `plugin-tab`, `frame-1280`, `focus-1280`, `drawer-900` and
-  `stack-700`, the states that show the bottom panel's tab list: K1 16 of 16, K2 and cut 32 of 32; about 1 minute.
-- Each state's view area: 962 px at 1440 x 900.
+- `uv run just docs`: exit 0; relative links 2,962, broken 0 (7 known); user-docs lint 45 files, 0 findings;
+  `mkdocs build --strict` in about 16 s.
+- `uv run pytest -m records`: 6 passed, about 25 s.
 
 **Decided:**
 
-- Each run took under 4 minutes, so this helper ran them itself rather than handing back `RUN`; the record is
-  `docs/design/audit/wp8.25.json`.
-- `console` and `console-output` share the new server `consoled` (charged-tube), `console` first, since
-  `console-output` spawns the console's process and leaves its lines.
-- `copy-python` focuses *Copy Python* and does not click it, because the kit's browser grants no clipboard.
-- Item 7's *Console* tab, standing last, moved End: Analysis's K3 keys `bottom-probes` and `bottom-cuts` now count
-  from Home (four right arrows to *Probes*, two more to *Cut values*). The frame's `bottom-tab` key still ends on
-  *Samples* (met).
-- Running Analysis's file without `--only` also runs P1, which fails at once on a file without `views`; WP8.24 used
-  `--only` too.
-- Looks for the digest (item 11), in the audit's `looks`: IPython's traceback layout (`Cell In[2], line 1`, the
-  header spread to the rule's width).
+- The workbench guide holds the user's account in a new section, *Python beside the workbench* (anchor
+  `#python-beside-the-workbench`), with *Copy Python and Open in Marimo*, *The console* and *Changes from outside*;
+  the Python guide's `#a-plot-groups-numbers-and-figure`, the notebooks guide's *A notebook of your own project* and
+  the install pages (`README.md`'s extras table, `docs/getting-started.md`'s *Optional extras*) point to it.
+- The plugins guide states that a change from outside to a plugin's item file names the frame's topics
+  (`frame:project`, `frame:changes`, `frame:problems`), not the plugin's own, so a plugin listens to `frame:project`
+  too; and documents `app:show-bottom`.
+- The changelog's last bullet records, as a change, the frame's item writes naming their kind's topics (item 2's
+  Outcome).
+- Knowledge: `knowledge/07-software-stack/ipython-and-marimo-driven-headless-from-the-workbench.md`, its claims tagged
+  by VER-115 (g), (h) and (k)'s tests; its log line in `knowledge/log.d/2026-12-18-wp8.25.md`.
+- Looks for the digest, from item 8 and still standing: IPython's traceback layout (`Cell In[2], line 1`, the header
+  spread to the rule's width), in `docs/design/audit/wp8.25.json`'s `looks`.
 
 **Open:** nothing is with the author.
 
-**Next:** start item 10 of `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md`: the records it lists (the
-ledger's 5-15, 6-6 and 6-7 in `docs/plans/phase-8/audit-ledger.md`, `changelog.d/wp8.25.md`, `docs/guide/python.md`,
-`docs/guide/notebooks.md`, `docs/guide/workbench.md`, `docs/guide/plugins.md`, the install pages' `console` extra and
-`docs/plans/phase-8/current.md`). Read `.claude/rules/user-docs.md` first, then the guides, and finish with
-`uv run just docs`.
+**Next:** start item 11 of `docs/plans/phase-8/wp8.25-python-beside-the-workbench.md`, the digest, by `/np-gui
+publish` (`.claude/skills/np-gui/SKILL.md`, then `.claude/skills/np-gui/publish.md`): render the new screens, the
+states `console` and `console-output` of `frame.states.json` and `copy-python` of `analysis.states.json`, run
+`uv run just web` first, and build and check the digest (steps 1 to 6 and 9); commit, then hand back `PUBLISH` as
+`.claude/workflow/handbacks.md` says. WP8.24's round (`docs/design/analysis/round-3/`, commit `dfe4f92`) is the
+model.
