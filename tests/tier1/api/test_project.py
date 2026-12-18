@@ -166,6 +166,9 @@ def test_fr32_an_exported_project_reads_back(tmp_path: Path) -> None:
     (run.directory / "run.json").write_text(json.dumps(record), encoding="utf-8")
 
     project.results.write(ResultsFile(data=[RunNode(id="shown", study="charged-tube")]))
+    # A notebook the workbench wrote goes with the project, byte for byte.
+    (project.root / "notebooks").mkdir()
+    (project.root / "notebooks" / "shown.py").write_text("import marimo\n", encoding="utf-8")
     copy = project.export(tmp_path / "copy")
     assert not (copy / "store").exists()
     reopened = Project.open(copy)

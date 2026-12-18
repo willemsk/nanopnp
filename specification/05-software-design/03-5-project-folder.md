@@ -15,7 +15,7 @@ is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model 
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
-`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/` and `store/`. An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
+`plugins/<plugin>/<noun>/` (the items of a kind a workbench plugin adds, below), `inputs/`, `runs/<study>/<run>/`, `sweeps/`, `store/` and `notebooks/` (the Marimo notebooks the workbench writes, `<group>.py`, below; WP8.25). An item's name is its file's stem and its `name:`, and matches `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`.
 The folder is the truth: a file the index lacks is appended on opening, and an indexed name without its
 file is a problem, never a refusal to open. A workbench plugin's kind of item, `<plugin>:<noun>` (§5.5), is files of the project as a model is
 (RUL-8.23-1; WP8.23): an item is `plugins/<plugin>/<noun>/<name>.yaml`, its `name:` its stem, indexed by kind under
@@ -53,7 +53,7 @@ written and listed among the problems at its path. `Project.studies.values` list
 shows: each model's exposed values in model order, then each key the study sets, then each other
 override, each with its owner, unit, range, the model's value and the study's.
 A project **exports** (`Project.export`, `nanopnp project export`) into a missing or empty folder as
-readable files: the project file, the items, `inputs/` with each input at its path there and each linked
+readable files: the project file, the items, each `notebooks/*.py` as it is, `inputs/` with each input at its path there and each linked
 input copied in and its items rewritten, each listed run's record, resolved case and manifest with its
 `results/`, each result at its path in the stored report it belongs to, and each sweep's records, each member's run
 folder named at its place in the copy, in its member record and its sweep's dataset alike (RUL-8.12-12). The
@@ -144,7 +144,7 @@ corrected one of its name is taken; `dataset(entry)` reads it. `residuals(group)
 global group whose `y` the group draws and each line of its sweeps over the dataset's `x`, the line's `ok`
 points at the cis-referenced bias (NUM-24's NOTE), read straight between them and never beyond its ends, less
 the measured, with their RMSE, MAE, largest size and, where the file gives error bars, χ²; a point beyond the
-line's ends is counted as left out and in no sum (WP8.24). An export copies `results.yaml` as it is. `Project.runs.sweeps` lists a study's
+line's ends is counted as left out and in no sum (WP8.24). An export copies `results.yaml` as it is. `data(group, point=)` gives a plot group's numbers by name, array for array what `export_data` writes as NPZ, and `figure(group, point=)` its Matplotlib figure, as `export_figure` saves it. `script(group, point=)` gives a short script that opens the project by its folder, prints the names and shapes of `data`'s arrays and saves the figure by `export_figure` in the folder it runs in, each by the group's id, so it follows the group as the results file holds it when it runs (RUL-8.25-1); `notebook(group, point=)` gives a Marimo notebook of the same calls in four cells, which opens the project two folders above its own file, names the first run the group draws, relative to the project, and its study, reads that run's fields and ends in the figure, and which runs as a script too (WB-121; WP8.25). `Project.runs.sweeps` lists a study's
 sweeps. `Project.runs.state` is `solved` while a run's solve is in the store, `removed` once a clean-up
 took it, and `unsolved` for a walk that stopped short of it. `Project.runs.rebuild` reproduces a run into
 the project's store (§5.3.2's NOTE on reproduction), so its stage keys and every scalar it recorded come

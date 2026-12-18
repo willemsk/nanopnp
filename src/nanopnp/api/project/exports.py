@@ -69,11 +69,21 @@ from nanopnp.sweep.collect import SweepCollectionError, read_members
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
+    from matplotlib.figure import Figure
 
     from nanopnp.api.project.results import DatasetResiduals, ProjectResults
     from nanopnp.post.fields import SolutionFields
 
-__all__ = ["DATA_FORMATS", "export_data", "export_figure", "fingerprint"]
+__all__ = [
+    "DATA_FORMATS",
+    "data",
+    "drawn_runs",
+    "export_data",
+    "export_figure",
+    "figure",
+    "fingerprint",
+    "group_of",
+]
 
 DATA_FORMATS = {"map": ("npz", "vtu"), "plot": ("csv", "npz")}
 """The suffixes a map's data and a plot's data are saved under."""
@@ -173,7 +183,14 @@ def _axis_label(name: str, unit: str) -> str:
     return f"{name} ({unit})" if unit else name
 
 
-def _group(results: ResultsFile, group: str) -> PlotGroup:
+def group_of(results: ResultsFile, group: str) -> PlotGroup:
+    """Return the plot group of ``results`` with the id ``group``.
+
+    Raises
+    ------
+    ProjectError
+        The results hold no such group.
+    """
     found = next((held for held in results.plot_groups if held.id == group), None)
     if found is None:
         raise ProjectError(f"The results hold no plot group {group}. Name one they hold.")
@@ -649,7 +666,7 @@ def _map(owner: ProjectResults, results: ResultsFile, group: MapGroup, point: in
 
 def _sampled(owner: ProjectResults, group: str, point: int) -> _Plot | _Map:
     results = owner.read()
-    found = _group(results, group)
+    found = group_of(results, group)
     root = owner.root
     if isinstance(found, MapGroup):
         return _map(owner, results, found, point)
@@ -672,6 +689,86 @@ def _suffix(path: Path, allowed: tuple[str, ...], what: str) -> str:
             rule=_RULE,
         )
     return kind
+
+
+def data(owner: ProjectResults, group: str, *, point: int = 0) -> dict[str, np.ndarray]:
+    """Return a plot group's numbers by name, in SI, as :func:`export_data` writes them as NPZ.
+
+    A plot gives one array per column, a row per sample; a map its nodes, cells and values, or
+    the grid two runs compared are sampled on. Positions are in nm.
+
+    Parameters
+    ----------
+    point
+        The point of a sweep a map draws, 0 for its first.
+
+    Raises
+    ------
+    ProjectError
+        The results hold no such group.
+    InvalidValueError
+        The group's entry reads no run.
+    """
+    sampled = _sampled(owner, group, point)
+    arrays = sampled.arrays if isinstance(sampled, _Map) else sampled.table.arrays()
+    return {name: values.copy() for name, values in arrays.items()}
+
+
+def drawn_runs(owner: ProjectResults, group: str, *, point: int = 0) -> tuple[Path, ...]:
+    """Return the run folders a plot group draws, in the order :func:`fingerprint` names them.
+
+    Raises
+    ------
+    ProjectError
+        The results hold no such group.
+    InvalidValueError
+        The group's entry reads no run.
+    """
+    return _sampled(owner, group, point).runs
+
+
+def _drawn(
+    owner: ProjectResults, group: str, width_mm: float | None, point: int
+) -> tuple[Figure, str]:
+    # The group's figure and the line naming the runs it draws.
+    found = group_of(owner.read(), group)
+    sampled = _sampled(owner, group, point)
+    width = float(found.export.width_mm if width_mm is None else width_mm)
+    if isinstance(sampled, _Map):
+        drawn = map_figure(
+            sampled.panels,
+            width_mm=width,
+            label=sampled.label,
+            cmap=sampled.cmap,
+            limits=sampled.limits,
+            titles=sampled.titles,
+            window_nm=sampled.window_nm,
+        )
+    else:
+        drawn = plot_figure(sampled.panels, width_mm=width, title=found.label)
+    return drawn, fingerprint(sampled.runs, owner.root)
+
+
+def figure(
+    owner: ProjectResults, group: str, *, width_mm: float | None = None, point: int = 0
+) -> Figure:
+    """Return a plot group drawn by Matplotlib, as :func:`export_figure` saves it.
+
+    Parameters
+    ----------
+    width_mm
+        The figure's width; None takes the group's ``export``.
+    point
+        The point of a sweep a map draws, 0 for its first.
+
+    Raises
+    ------
+    ProjectError
+        The results hold no such group.
+    InvalidValueError
+        The group's entry reads no run.
+    """
+    return _drawn(owner, group, width_mm, point)[0]
 
 
 def export_figure(
@@ -700,28 +797,10 @@ def export_figure(
     InvalidValueError
         The suffix is not one of PDF, SVG and PNG, or the group's entry reads no run.
     """
-    target = Path(path)
-    found = _group(owner.read(), group)
-    look = found.export
-    sampled = _sampled(owner, group, point)
-    width = float(look.width_mm if width_mm is None else width_mm)
-    if isinstance(sampled, _Map):
-        figure = map_figure(
-            sampled.panels,
-            width_mm=width,
-            label=sampled.label,
-            cmap=sampled.cmap,
-            limits=sampled.limits,
-            titles=sampled.titles,
-            window_nm=sampled.window_nm,
-        )
-    else:
-        figure = plot_figure(sampled.panels, width_mm=width, title=found.label)
+    look = group_of(owner.read(), group).export
+    drawn, line = _drawn(owner, group, width_mm, point)
     return save_figure(
-        figure,
-        target,
-        dpi=int(look.dpi if dpi is None else dpi),
-        description=fingerprint(sampled.runs, owner.root),
+        drawn, Path(path), dpi=int(look.dpi if dpi is None else dpi), description=line
     )
 
 

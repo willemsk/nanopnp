@@ -58,6 +58,9 @@ PLUGIN_KIND = r"^([a-z][a-z0-9-]*):([a-z][a-z0-9-]*)$"
 
 INPUTS_FOLDER = "inputs"
 
+NOTEBOOKS_FOLDER = "notebooks"
+"""The folder of the notebooks the workbench writes, each a Marimo app beside the project file."""
+
 RUNS_FOLDER = "runs"
 
 SWEEPS_FOLDER = "sweeps"
