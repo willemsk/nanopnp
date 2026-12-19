@@ -65,6 +65,111 @@ Lin Li, Chuan Li, Zhe Zhang, Emil Alexov (2013). *On the Dielectric "Constant" o
 - **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Smooth macromolecular dielectric transition function motivating the protein permittivity model.
 
+### `borukhov1997`
+
+Itamar Borukhov, David Andelman, Henri Orland (1997). *Steric Effects in Electrolytes: A Modified Poisson-Boltzmann Equation*. *Physical Review Letters* **79**(3), 435–438. DOI: [`10.1103/PhysRevLett.79.435`](https://doi.org/10.1103/PhysRevLett.79.435)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Lattice-gas free-energy derivation of the steric packing correction.
+
+### `kilic2007`
+
+Mustafa Sabri Kilic, Martin Z. Bazant, Armand Ajdari (2007). *Steric effects in the dynamics of electrolytes at large applied voltages. II. Modified Poisson-Nernst-Planck equations*. *Physical Review E* **75**(2), 021503. DOI: [`10.1103/PhysRevE.75.021503`](https://doi.org/10.1103/PhysRevE.75.021503)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Dynamic modified Poisson–Nernst–Planck formulation with steric flux for equal-sized ions.
+
+### `lu2011`
+
+Benzhuo Lu, Y. C. Zhou (2011). *Poisson-Nernst-Planck Equations for Simulating Biomolecular Diffusion-Reaction Processes II: Size Effects on Ionic Distributions and Diffusion-Reaction Rates*. *Biophysical Journal* **100**(10), 2475–2485. DOI: [`10.1016/j.bpj.2011.03.059`](https://doi.org/10.1016/j.bpj.2011.03.059)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Asymmetric ion-size steric prefactor in modified Poisson–Nernst–Planck equations.
+
+### `gavish2016`
+
+Nir Gavish, Keith Promislow (2016). *Dependence of the dielectric constant of electrolyte solutions on ionic concentration: A microfield approach*. *Physical Review E* **94**(1), 012611. DOI: [`10.1103/PhysRevE.94.012611`](https://doi.org/10.1103/PhysRevE.94.012611) · [arXiv:1208.5169](https://arxiv.org/abs/1208.5169)
+
+- **Verification:** Verified — Open-access arXiv preprint and publisher DOI verified.
+- **Used for:** Langevin-type dielectric-decrement law and NaCl parameters used in the reference model.
+
+### `buchner1999`
+
+Richard Buchner, Glenn T. Hefter, Peter M. May (1999). *Dielectric Relaxation of Aqueous NaCl Solutions*. *Journal of Physical Chemistry A* **103**(1), 1–9. DOI: [`10.1021/jp982977k`](https://doi.org/10.1021/jp982977k)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Experimental aqueous NaCl permittivity dataset behind the unused alternative fit.
+
+### `benyaakov2011`
+
+Dan Ben-Yaakov, David Andelman, Rudi Podgornik (2011). *Dielectric decrement as a source of ion-specific effects*. *Journal of Chemical Physics* **134**(7), 074705. DOI: [`10.1063/1.3549915`](https://doi.org/10.1063/1.3549915) · [arXiv:1011.0570](https://arxiv.org/abs/1011.0570)
+
+- **Verification:** Metadata verified (paywalled) — Publisher metadata and DOI confirmed; open-access preprint available on arXiv.
+- **Used for:** Variational chemical-potential contribution from concentration-dependent permittivity.
+
+### `mills1989`
+
+Reginald Mills, Victor M. M. Lobo (1989). *Self-Diffusion in Electrolyte Solutions: A Critical Examination of Data Compiled from the Literature*. Elsevier. Physical Sciences Data, Vol. 36, ISBN 978-0-444-87288-3.
+
+- **Verification:** Metadata verified (paywalled) — Reference data compilation; full text is behind a paywall.
+- **Used for:** Infinite-dilution and concentration-dependent self-diffusion data for aqueous NaCl.
+
+### `bianchi1989`
+
+Hugo Bianchi, Horacio R. Corti, Roberto Fernández-Prini (1989). *The conductivity of concentrated aqueous mixtures of NaCl and MgCl₂ at 25 °C*. *Journal of Solution Chemistry* **18**(5), 485–491. DOI: [`10.1007/BF00657336`](https://doi.org/10.1007/BF00657336)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Infinite-dilution ionic mobilities and transport number reference for aqueous NaCl.
+
+### `jones1929`
+
+Grinnell Jones, Malcolm Dole (1929). *The Viscosity of Aqueous Solutions of Strong Electrolytes with Special Reference to Barium Chloride*. *Journal of the American Chemical Society* **51**(10), 2950–2964. DOI: [`10.1021/ja01385a012`](https://doi.org/10.1021/ja01385a012)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Classical Jones–Dole square-root and linear viscosity law for strong electrolytes.
+
+### `zhang1996`
+
+Hai-Lang Zhang, Shi-Jun Han (1996). *Viscosity and Density of Water + Sodium Chloride + Potassium Chloride Solutions at 298.15 K*. *Journal of Chemical & Engineering Data* **41**(3), 516–520. DOI: [`10.1021/je9501402`](https://doi.org/10.1021/je9501402)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Extended Jones–Dole viscosity form, pure-water viscosity and density data at 298.15 K.
+
+### `simakov2010`
+
+Nikolay A. Simakov, Maria G. Kurnikova (2010). *Soft Wall Ion Channel in Continuum Representation with Application to Modeling Ion Currents in α-Hemolysin*. *Journal of Physical Chemistry B* **114**(46), 15180–15190. DOI: [`10.1021/jp1046062`](https://doi.org/10.1021/jp1046062) · [PMC3059120](https://pmc.ncbi.nlm.nih.gov/articles/PMC3059120/)
+
+- **Verification:** Verified — Full text open access via PubMed Central (Eq. 11 confirms decay rate and offset).
+- **Used for:** Exponential wall-distance diffusivity attenuation form fitted to molecular dynamics data.
+
+### `makarov1998`
+
+Vladimir A. Makarov, Michael Feig, B. Kim Andrews, B. Montgomery Pettitt (1998). *Diffusion of Solvent around Biomolecular Solutes: A Molecular Dynamics Simulation Study*. *Biophysical Journal* **75**(1), 150–158. DOI: [`10.1016/S0006-3495(98)77502-2`](<https://doi.org/10.1016/S0006-3495(98)77502-2>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Molecular dynamics solvent-diffusion profile underlying the ion wall-distance fit.
+
+### `noskov2004`
+
+Sergei Yu. Noskov, Wonpil Im, Benoît Roux (2004). *Ion Permeation through the α-Hemolysin Channel: Theoretical Studies Based on Brownian Dynamics and Poisson-Nernst-Plank Electrodiffusion Theory*. *Biophysical Journal* **87**(4), 2299–2309. DOI: [`10.1529/biophysj.104.044008`](https://doi.org/10.1529/biophysj.104.044008) · [PMC1304654](https://pmc.ncbi.nlm.nih.gov/articles/PMC1304654/)
+
+- **Verification:** Verified — Full text open access via PubMed Central.
+- **Used for:** Hydrodynamic pore-radius diffusivity reduction omitted from the default continuum model.
+
+### `pederson2015`
+
+Emmanuel D. Pederson, Jonathan Barbalas, Bryon S. Drown, Michael J. Culbertson, Lisa M. Keranen Burden, John J. Kasianowicz, Daniel L. Burden (2015). *Proximal Capture Dynamics for a Single Biological Nanopore Sensor*. *Journal of Physical Chemistry B* **119**(33), 10448–10455. DOI: [`10.1021/acs.jpcb.5b04955`](https://doi.org/10.1021/acs.jpcb.5b04955)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Clamped wall-distance diffusivity model contrasted against the shifted-offset reference form.
+
+### `pronk2014`
+
+Sander Pronk, Erik Lindahl, Peter M. Kasson (2014). *Dynamic heterogeneity controls diffusion and viscosity near biological interfaces*. *Nature Communications* **5**, 3034. DOI: [`10.1038/ncomms4034`](https://doi.org/10.1038/ncomms4034) · [PMC3971065](https://pmc.ncbi.nlm.nih.gov/articles/PMC3971065/)
+
+- **Verification:** Verified — Full text open access via PubMed Central.
+- **Used for:** Molecular dynamics interfacial viscosity data underlying the inverted viscosity wall fit.
+
 ## Electrokinetics and transport theory
 
 ### `bazant2005`
@@ -88,6 +193,48 @@ James E. Hall (1975). *Access resistance of a small circular pore*. *Journal of 
 - **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Access-resistance formula for a small circular aperture separating semi-infinite reservoirs.
 
+### `bikerman1942`
+
+J. J. Bikerman (1942). *XXXIX. Structure and capacity of electrical double layer*. *The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science* **33**(220), 384–397. DOI: [`10.1080/14786444208520813`](https://doi.org/10.1080/14786444208520813)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Original lattice-gas steric exclusion correction for electrical double layers.
+
+### `bazant2009`
+
+Martin Z. Bazant, Mustafa Sabri Kilic, Brian D. Storey, Armand Ajdari (2009). *Towards an understanding of induced-charge electrokinetics at large applied voltages in concentrated solutions*. *Advances in Colloid and Interface Science* **152**(1-2), 48–88. DOI: [`10.1016/j.cis.2009.10.001`](https://doi.org/10.1016/j.cis.2009.10.001)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Review of concentrated-solution steric and dielectric effects in electrokinetics.
+
+### `zhao2013`
+
+Hui Zhao, Shengjie Zhai (2013). *The influence of dielectric decrement on electrokinetics*. *Journal of Fluid Mechanics* **724**, 69–94. DOI: [`10.1017/jfm.2013.152`](https://doi.org/10.1017/jfm.2013.152) · [PMC4048037](https://pmc.ncbi.nlm.nih.gov/articles/PMC4048037/)
+
+- **Verification:** Verified — Full text open access via PubMed Central.
+- **Used for:** Paired Korteweg–Helmholtz body force and dielectric-decrement ion-flux term.
+
+### `landau1984`
+
+L. D. Landau, E. M. Lifshitz, L. P. Pitaevskii (1984). *Electrodynamics of Continuous Media*. Pergamon Press. 2nd edition, Course of Theoretical Physics, Vol. 8, ISBN 978-0-08-030275-1.
+
+- **Verification:** Metadata verified (paywalled) — Standard reference monograph; full text is not open access.
+- **Used for:** Maxwell stress tensor and Korteweg–Helmholtz ponderomotive body-force identity.
+
+### `rigo2019`
+
+Eveline Rigo, Zhuxin Dong, Jae Hyun Park, Eamonn Kennedy, Mohammad Hokmabadi, Lisa Almonte-Garcia, Li Ding, Narayana Aluru, Gregory Timp (2019). *Measurements of the size and correlations between ions using an electrolytic point contact*. *Nature Communications* **10**, 2382. DOI: [`10.1038/s41467-019-10265-2`](https://doi.org/10.1038/s41467-019-10265-2) · [PMC6542849](https://pmc.ncbi.nlm.nih.gov/articles/PMC6542849/)
+
+- **Verification:** Verified — Full text open access via PubMed Central.
+- **Used for:** Sub-nanometre pore conduction experiments motivating the shifted ion wall-distance offset.
+
+### `planck1890`
+
+Max Planck (1890). *Ueber die Potentialdifferenz zwischen zwei verdünnten Lösungen binärer Electrolyte*. *Annalen der Physik* **276**(8), 561–576. DOI: [`10.1002/andp.18902760802`](https://doi.org/10.1002/andp.18902760802)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Classical liquid-junction potential theory for binary electrolytes in thin-EDL pores.
+
 ## Nanopore structures and biology
 
 ### `mueller2009`
@@ -96,6 +243,13 @@ Marcus Mueller, Ulla Grauschopf, Timm Maier, Rudi Glockshuber, Nenad Ban (2009).
 
 - **Verification:** Metadata verified (paywalled) — Article full text is paywalled; crystallographic coordinates are openly archived at PDB 2WCD.
 - **Used for:** Crystal structure of the dodecameric ClyA nanopore (PDB 2WCD) used as the reference geometry.
+
+### `gramse2013`
+
+G. Gramse, A. Dols-Perez, M. A. Edwards, L. Fumagalli, G. Gomila (2013). *Nanoscale Measurement of the Dielectric Constant of Supported Lipid Bilayers in Aqueous Solutions with Electrostatic Force Microscopy*. *Biophysical Journal* **104**(6), 1257–1262. DOI: [`10.1016/j.bpj.2013.02.011`](https://doi.org/10.1016/j.bpj.2013.02.011) · [PMC3602784](https://pmc.ncbi.nlm.nih.gov/articles/PMC3602784/)
+
+- **Verification:** Verified — Full text open access via PubMed Central; measures DPPC supported lipid bilayers.
+- **Used for:** Source of the lipid-bilayer relative permittivity value adopted for the membrane domain.
 
 ## Numerical methods
 
@@ -147,6 +301,13 @@ C. T. Kelley, David E. Keyes (1998). *Convergence Analysis of Pseudo-Transient C
 
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Pseudo-transient continuation for strongly coupled nonlinear systems.
+
+### `axelsson2015`
+
+Owe Axelsson, Xin He, Maya Neytcheva (2015). *Numerical Solution of the Time-Dependent Navier–Stokes Equation for Variable Density–Variable Viscosity. Part I*. *Mathematical Modelling and Analysis* **20**(2), 232–260. DOI: [`10.3846/13926292.2015.1021395`](https://doi.org/10.3846/13926292.2015.1021395)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Variable-density, variable-viscosity Navier–Stokes formulation cited by the flow model.
 
 ## Software
 

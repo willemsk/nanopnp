@@ -56,7 +56,8 @@ own check values do not reproduce (`04-rationale-worth-preserving.md`).
 
 Only 6.2 reproduces the thesis's stated 0.06 and 0.99. Using 0.62 would suppress ion motility
 throughout a narrow pore (only 38 % of bulk at 0.75 nm from the wall) and would badly
-under-predict conductance. Table 5.2 lists 6.2, sourced from Simakov 2010.
+under-predict conductance. Table 5.2 lists 6.2, sourced from
+[Simakov & Kurnikova (2010)][simakov2010] (Eq. 11).
 **[tested: tests/tier1/materials/test_corrections.py::test_ver03_ion_wall_function_check_values]**
 
 **E3 — Mobility exponent.** Table 5.1 lists `μ_Na⁰ = 5.192 × 10⁻⁴ m² s⁻¹ V⁻¹`; Table 5.2's note
@@ -73,30 +74,41 @@ coefficients (PHY-12); the thesis's rounded ones give 8.127 × 10⁻¹⁰.
 **[tested: tests/tier1/materials/test_corrections.py::test_ver03_bulk_properties_at_the_validity_limit]**
 
 **E5 — Viscosity scaling.** Table 5.2 lists `P₀ = 0.8904` for `η^c` under note (c), "Unit and
-scaling: 10⁻⁴ Pa s", which implies `η⁰ = 8.904 × 10⁻⁵ Pa s`. Hai-Lang 1996, the table's own
-source, gives 8.904 × 10⁻⁴ Pa s for water at 298.15 K, as Table 5.1 prints, and 8.904 × 10⁻⁵ is an
-order of magnitude below water at that temperature: the scaling is `10⁻³` **[verified][^table-5-2]**.
+scaling: 10⁻⁴ Pa s", which implies `η⁰ = 8.904 × 10⁻⁵ Pa s`. [Zhang & Han (1996)][zhang1996]
+(previously misattributed as `Hai-Lang 1996`), the table's own source, gives 8.904 × 10⁻⁴ Pa s for
+water at 298.15 K, as Table 5.1 prints, and 8.904 × 10⁻⁵ is an order of magnitude below water at
+that temperature: the scaling is `10⁻³` **[verified][^table-5-2]**.
 
 **E6 — Which permittivity parameters were actually used (settled).** The text says the
 authors "opted to make use of the parameters given by Gavish for NaCl at 298.15 K
-(`P₁ = 30.08`, `P₂ = 11.5`)" rather than their own fit to Buchner 1999
-(`P₁ = 29.50 ± 1.32`, `P₂ = 11.74 ± 0.21`). The stated cap `ε_r(5.3 M) = 42.12` is reproduced
-by the **own fit**, not by Gavish's:
+(`P₁ = 30.08`, `P₂ = 11.5`)" ([Gavish & Promislow (2016)][gavish2016]) rather than their own fit
+to [Buchner et al. (1999)][buchner1999] (`P₁ = 29.50 ± 1.32`, `P₂ = 11.74 ± 0.21`). The stated cap
+`ε_r(5.3 M) = 42.12` is reproduced by the **own fit**, not by Gavish's:
 
 | parameters | `ε_r(5.3 M)` |
 |---|---|
 | **Gavish (30.08, 11.5)** | **42.67** ← what the model used |
 | own fit (29.50, 11.74) | 42.13 ← matches the *stale* stated 42.12 |
 
-Settled from the COMSOL model report (2026-08): the model parameter table and the solver log both
-record `epsr_ms = 30.08`, `epsr_alpha = 11.5` — Gavish's values — so **those govern**
-(`SPECIFICATION.md` §1.6 and §4.6 row 6). The printed `42.12` is the stale cap: it follows from the
-authors' own Buchner fit, which the model did *not* use, so the cap with the parameters actually
-used is `42.67`. An earlier author recollection favouring the Buchner fit is superseded by the
-model file. The difference is ~1 % in `ε_r` at saturation and negligible below ~1 M **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m]** **[verified][^comsol-report]**.
+Settled from the COMSOL model report ([Willems (2020)][willems2020comsol]; 2026-08): the model
+parameter table and the solver log both record `epsr_ms = 30.08`, `epsr_alpha = 11.5` — Gavish's
+values — so **those govern** (`SPECIFICATION.md` §1.6 and §4.6 row 6). The printed `42.12` is the
+stale cap: it follows from the authors' own Buchner fit, which the model did *not* use, so the cap
+with the parameters actually used is `42.67`. An earlier author recollection favouring the Buchner
+fit is superseded by the model file. The difference is ~1 % in `ε_r` at saturation and negligible
+below ~1 M **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_permittivity_cap_gavish_and_buchner_at_5_3_m]** **[verified][^comsol-report]**.
 
 ---
 
 [^comsol-report]: COMSOL model report (5.4).
 [^table-5-2]: Thesis `chapters/epnpns/epnpns.tex` at `43d0f0f`: Table 5.2, the `η^c` row and note (c)
-    (lines 940-941 and 963); Table 5.1's `η⁰` = 8.904 × 10⁻⁴ Pa s, cited to Hai-Lang 1996 (line 480).
+    (lines 940-941 and 963); Table 5.1's `η⁰` = 8.904 × 10⁻⁴ Pa s, cited to [Zhang & Han (1996)][zhang1996]
+    (printed as `Hai-Lang 1996` in the thesis bibliography, line 480).
+
+<!-- bibliography-refs:start -->
+[buchner1999]: ../../docs/reference/bibliography.md#buchner1999
+[gavish2016]: ../../docs/reference/bibliography.md#gavish2016
+[simakov2010]: ../../docs/reference/bibliography.md#simakov2010
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+[zhang1996]: ../../docs/reference/bibliography.md#zhang1996
+<!-- bibliography-refs:end -->

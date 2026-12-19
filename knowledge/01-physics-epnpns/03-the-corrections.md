@@ -31,16 +31,19 @@ errata E1; the viscosity wall function's `−` offset is printed consistently an
 
 | | value | source |
 |---|---|---|
-| `D_Na⁰` | 1.334 × 10⁻⁹ m² s⁻¹ | Mills 1989 |
-| `D_Cl⁰` | 2.032 × 10⁻⁹ m² s⁻¹ | Mills 1989 |
-| `μ_Na⁰` | 5.192 × 10⁻⁸ m² V⁻¹ s⁻¹ | Bianchi 1989 |
-| `μ_Cl⁰` | 7.909 × 10⁻⁸ m² V⁻¹ s⁻¹ | Bianchi 1989 |
-| `η⁰` | 8.904 × 10⁻⁴ Pa s | Hai-Lang 1996 |
-| `ϱ⁰` | 997 kg m⁻³ | Hai-Lang 1996 |
-| `ε_r,f⁰` | 78.15 | Gavish 2016 |
-| `ε_r,p` | 20 (default; a calibration parameter, PHY-20, ruling 5) | Li/Li/Zhang/Alexov 2013 |
-| `ε_r,m` | 3.2 | Gramse 2013 |
-| `t_Na⁰` | 0.3963 | Bianchi 1989 |
+| `D_Na⁰` | 1.334 × 10⁻⁹ m² s⁻¹ | [Mills & Lobo (1989)][mills1989] |
+| `D_Cl⁰` | 2.032 × 10⁻⁹ m² s⁻¹ | [Mills & Lobo (1989)][mills1989] |
+| `μ_Na⁰` | 5.192 × 10⁻⁸ m² V⁻¹ s⁻¹ | [Bianchi et al. (1989)][bianchi1989] |
+| `μ_Cl⁰` | 7.909 × 10⁻⁸ m² V⁻¹ s⁻¹ | [Bianchi et al. (1989)][bianchi1989] |
+| `η⁰` | 8.904 × 10⁻⁴ Pa s | [Zhang & Han (1996)][zhang1996] (previously misattributed as `Hai-Lang 1996`) |
+| `ϱ⁰` | 997 kg m⁻³ | [Zhang & Han (1996)][zhang1996] |
+| `ε_r,f⁰` | 78.15 | [Gavish & Promislow (2016)][gavish2016] |
+| `ε_r,p` | 20 (default; a calibration parameter, PHY-20, ruling 5) | [Li et al. (2013)][li2013] |
+| `ε_r,m` | 3.2 (measured on DPPC; adopted for DPhPC in [Willems et al. (2020)][willems2020]) | [Gramse et al. (2013)][gramse2013] |
+| `t_Na⁰` | 0.3963 | [Bianchi et al. (1989)][bianchi1989] |
+
+The viscosity `f^c` form in PHY-11 (`1 + P₁c̄^½ + P₂c̄ + P₃c̄² + P₄c̄^{7/2}`) is the extended
+Jones–Dole equation of [Zhang & Han (1996)][zhang1996], extending [Jones & Dole (1929)][jones1929].
 
 **The data behind the fits.** Fits cover 0–5.3 M NaCl, from data reaching 4 M for `D` and 5 M for
 `μ` (thesis `epnpns.tex`:640-642, 665-666). Both are extrapolated beyond their data (`epnpns.tex`:646,
@@ -73,3 +76,13 @@ what someone re-parameterising a different salt will need.
 
 ---
 
+<!-- bibliography-refs:start -->
+[bianchi1989]: ../../docs/reference/bibliography.md#bianchi1989
+[gavish2016]: ../../docs/reference/bibliography.md#gavish2016
+[gramse2013]: ../../docs/reference/bibliography.md#gramse2013
+[jones1929]: ../../docs/reference/bibliography.md#jones1929
+[li2013]: ../../docs/reference/bibliography.md#li2013
+[mills1989]: ../../docs/reference/bibliography.md#mills1989
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[zhang1996]: ../../docs/reference/bibliography.md#zhang1996
+<!-- bibliography-refs:end -->

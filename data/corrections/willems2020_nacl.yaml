@@ -53,7 +53,7 @@ species:
   Na+:
     z: +1
     diffusivity:
-      D0: 1.334e-9            # m^2/s, infinite dilution, Mills 1989
+      D0: 1.334e-9            # m^2/s, infinite dilution, Mills & Lobo 1989
       fc:
         form: inverse_poly_half            # (1 + P1 c^0.5 + P2 c + P3 c^1.5 + P4 c^2)^-1
         P1:  0.202            # +/- 0.014   [COMSOL d1_cpos]
@@ -63,7 +63,7 @@ species:
         r_squared: 0.99
       cap_above_validity: 0.81e-9          # m^2/s
     mobility:
-      mu0: 5.192e-8           # m^2/(V s), infinite dilution, Bianchi 1989.  NOTE the e-8.
+      mu0: 5.192e-8           # m^2/(V s), infinite dilution, Bianchi et al. 1989.  NOTE the e-8.
       fc:
         form: inverse_poly_half
         P1:  0.7907           # +/- 0.006   [COMSOL l1_cpos]
@@ -100,9 +100,9 @@ species:
 solvent:
   water_steric_diameter_nm: 0.311          # a_0; max packing 55.2 M
   viscosity:
-    eta0: 8.904e-4            # Pa s, Hai-Lang 1996
+    eta0: 8.904e-4            # Pa s, Zhang & Han 1996 (DOI 10.1021/je9501402)
     fc:
-      form: poly_jones_dole                # 1 + P1 c^0.5 + P2 c + P3 c^2 + P4 c^3.5
+      form: poly_jones_dole                # 1 + P1 c^0.5 + P2 c + P3 c^2 + P4 c^3.5 (extended Jones-Dole, Zhang & Han 1996)
       P1: 0.007558            # [COMSOL eta1]
       P2: 0.07769             # [COMSOL eta2]
       P3: 0.01192             # [COMSOL eta3]
@@ -116,7 +116,7 @@ solvent:
       r_squared: 0.97
       check: "eta0/eta_w(0 nm) = 0.37 ; eta0/eta_w(1.45 nm) = 0.99"
   density:
-    rho0: 997.0               # kg/m^3
+    rho0: 997.0               # kg/m^3, Zhang & Han 1996
     fc:
       form: poly_quadratic                 # 1 + P1 c + P2 c^2
       P1:  0.04047            # [COMSOL rho1]  NOTE: thesis prints 4.06e-2
@@ -124,7 +124,7 @@ solvent:
       r_squared: 0.99
     cap_above_validity: 1.19e3             # kg/m^3
   permittivity:
-    eps_r0: 78.15             # infinite dilution, Gavish 2016
+    eps_r0: 78.15             # infinite dilution, Gavish & Promislow 2016
     fc:
       form: gavish_langevin                # 1 - (1 - P1/P0) * L(3 P2 c / (P0 - P1)),  L = coth(x) - 1/x
       P0: 78.15
@@ -144,7 +144,7 @@ solvent:
 # fw(dbar) = 1 - exp(-P1 * (dbar + P2))          <-- PLUS. See trap 1 above.
 ion_wall_function:
   form: exponential_saturation_plus
-  P1: 6.2                     # 1/nm.  Simakov 2010, fitted to Makarov 1998 MD data.
+  P1: 6.2                     # 1/nm.  Simakov & Kurnikova 2010 (Eq. 11), fitted to Makarov et al. 1998 MD data.
   P2: 0.01                    # nm. Deliberately reduced from Simakov's 0.22 nm -- see rationale below.
   applies_to: [diffusivity, mobility]
   check: "fw(0 nm) = 0.06 ; fw(0.75 nm) = 0.99"
@@ -159,8 +159,8 @@ ion_wall_function:
 
 # Fixed dielectric constants of the solid domains
 dielectrics:
-  protein: 20.0               # Li/Li/Zhang/Alexov 2013 -- a MODEL PARAMETER, not a measured constant
-  membrane: 3.2               # Gramse 2013 (DPhPC bilayer)
+  protein: 20.0               # Li et al. 2013 -- a MODEL PARAMETER, not a measured constant
+  membrane: 3.2               # Gramse et al. 2013 (measured on DPPC; adopted for DPhPC in Willems et al. 2020)
 
 # Auxiliary fit, used to derive ionic mobilities from molar conductivity data.
 # Not required at solve time, but needed to re-derive mobilities for a different salt.
