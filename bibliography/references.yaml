@@ -909,3 +909,40 @@ entries:
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
     usage: Classical liquid-junction potential theory for binary electrolytes in thin-EDL pores.
+
+  - key: landau1987
+    type: book
+    category: electrokinetics
+    authors:
+      - Landau, L. D.
+      - Lifshitz, E. M.
+    year: 1987
+    title: Fluid Mechanics
+    publisher: Pergamon Press
+    note: 2nd edition, Course of Theoretical Physics, Vol. 6, ISBN 978-0-08-033933-7
+    doi: null
+    doi_reason: Reference monograph identified by ISBN 978-0-08-033933-7.
+    verification: metadata-only-paywalled
+    verification_note: Standard reference monograph; full text is not open access.
+    usage: Continuum mass conservation, Cauchy stress tensor, and Navier–Stokes equations for variable-density viscous mixtures.
+
+  - key: dreyer2013
+    type: article
+    category: electrokinetics
+    authors:
+      - Dreyer, Wolfgang
+      - Guhlke, Clemens
+      - Müller, Rüdiger
+    year: 2013
+    title: Overcoming the shortcomings of the Nernst–Planck model
+    journal: Physical Chemistry Chemical Physics
+    volume: "15"
+    number: "19"
+    pages: 7075-7086
+    doi: 10.1039/C3CP44390F
+    open_access:
+      - label: WIAS archive (PDF)
+        url: https://archive.wias-berlin.de/servlets/MCRFileNodeServlet/wias_derivate_00000063/c3cp44390f.pdf
+    verification: verified
+    verification_note: Open-access institutional archive PDF and PubMed/DOI metadata inspected.
+    usage: Continuum total mass conservation and barycentric momentum balance for diffusive charged electrolyte mixtures.

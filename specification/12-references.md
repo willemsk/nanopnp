@@ -111,7 +111,11 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [Rigo et al. (2019)][rigo2019] — sub-nanometre pore conduction experiments motivating the shifted
   wall offset.
 - [Axelsson et al. (2015)][axelsson2015] — variable-density, variable-viscosity Navier–Stokes
-  formulation cited by the flow model.
+  formulation cited by the reference model (non-diffusive density transport).
+- [Landau & Lifshitz (1987)][landau1987] — continuum mass conservation, Cauchy stress tensor, and
+  Navier–Stokes equations for variable-density viscous mixtures.
+- [Dreyer, Guhlke & Müller (2013)][dreyer2013] — total mass conservation and barycentric momentum
+  balance for diffusive charged electrolyte mixtures.
 - [Planck (1890)][planck1890] — classical liquid-junction potential theory for binary electrolytes.
 
 ---
@@ -129,6 +133,7 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
 [buchner1999]: ../docs/reference/bibliography.md#buchner1999
 [chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
+[dreyer2013]: ../docs/reference/bibliography.md#dreyer2013
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
 [gramse2013]: ../docs/reference/bibliography.md#gramse2013
 [hall1975]: ../docs/reference/bibliography.md#hall1975
@@ -142,6 +147,7 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [kelley1998]: ../docs/reference/bibliography.md#kelley1998
 [kilic2007]: ../docs/reference/bibliography.md#kilic2007
 [landau1984]: ../docs/reference/bibliography.md#landau1984
+[landau1987]: ../docs/reference/bibliography.md#landau1987
 [li2013]: ../docs/reference/bibliography.md#li2013
 [lu2011]: ../docs/reference/bibliography.md#lu2011
 [makarov1998]: ../docs/reference/bibliography.md#makarov1998
