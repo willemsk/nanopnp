@@ -381,12 +381,22 @@ rung.
 - **Predictions:** the conductivity of a mixture (NaCl with KCl) and of a salt with its buffer,
   which the fits did not see, with a stated error envelope.
 
-### Rung 3 — Confined double layers against MD-2 Mode B
+### Rung 3 — Confined double layers (two-stage: published MD + 1D cDFT first, custom MD-2 Mode B second)
 
-- Charged slits and cylindrical pores ($R$ from 1 to 5 nm): ion densities, potential, electro-osmotic
-  velocity and conductance against molecular dynamics.
-- This rung tests the extension away from electroneutrality: the cation–anion friction inside a
-  double layer (step 3), and each research closure before it is admitted.
+Chosen (author, 19 December 2026, Ruling `2A`): split Rung 3 into two stages so Wave 1 does not
+wait on Wave 3's full MD companion package:
+
+- **Rung 3a (Wave 1 bootstrap, zero HPC):** Benchmark Phase A's radial densities, potential, and
+  conduction against published explicit-water MD — hydrophilic charged surfaces at 25–125 mM NaCl
+  confirming that interfacial water structuring dominates over bulk field/salt nonlinearities[^rezaei2021]
+  and a negatively charged 1.3 nm cylindrical silica nanopore in 1 M NaCl, $\text{CaCl}_2$, and
+  their mixtures[^valisko2026] — paired with fast 1D cDFT / functionalised-MSA equilibrium
+  profiles.[^gillespie2002][^rothgillespie2016]
+- **Rung 3b (Wave 3 graduation gate, `nanopnp-electrolyte-fit` Mode B):** Custom explicit-water MD
+  of charged protein-like slits and cylindrical pores ($R$ from 1 to 5 nm, 50 mM–1 M): ion
+  densities, potential, electro-osmotic velocity $u_z(r)$, and conductance. Tests Step 3's
+  cation–anion friction inside a double layer on matching surfaces and gates whether any optional
+  research closure is admitted or replaces `PHY-10`.
 
 ### Rung 4 — Experiments
 
@@ -538,3 +548,11 @@ Conductance and Viscous Flow in Arbitrary Mixtures of Strong Electrolytes*, *J. 
 **36**(11), 2689–2778 (1932), `https://doi.org/10.1021/j150341a001`.
 [^roache2002]: P. J. Roache, *Code Verification by the Method of Manufactured Solutions*, *J. Fluids
 Eng.* **124**(1), 4–10 (2002), `https://doi.org/10.1115/1.1436090`.
+[^rezaei2021]: M. Rezaei, B. G. Mitterwallner, P. Loche, Y. Uematsu, R. R. Netz, and D. J. Bonthuis,
+*Interfacial, Electroviscous, and Nonlinear Dielectric Effects on Electrokinetics at Highly Charged
+Surfaces*, *J. Phys. Chem. B* **125**(18), 4767–4778 (2021),
+`https://doi.org/10.1021/acs.jpcb.0c11280`.
+[^valisko2026]: M. Valiskó, S. Shabbir, E. Molnárné Lakics, Z. Ható, and D. Boda, *Multiscale
+Modeling of Ion Transport in Nanopores: Fitting Implicit-Water Radial Diffusion Profiles to
+Explicit-Water Molecular Dynamics*, arXiv:2609.23575 (2026),
+`https://arxiv.org/abs/2609.23575`.
