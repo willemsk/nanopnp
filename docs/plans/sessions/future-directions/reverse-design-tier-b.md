@@ -39,8 +39,9 @@ physical, and manufacturability constraints.
      `VoxelCoefficient`. The same knowledge note records the remedy that exists for a gridded field,
      `density/grid.py:coefficient_gradient`; `CHARGE_FORMS`' builders are NumPy callables, so the
      symbolic route needs a second, symbolic builder for each form.
-   - **Mesh deformation & conservation:** `DepositedCharge` (`src/nanopnp/charge/deposit.py:433–449`)
-     is an `L2` `GridFunction` locked to one mesh via `mesh_geometry_digest(mesh)`. Deforming the
+   - **Mesh deformation & conservation:** `DepositedCharge` (`src/nanopnp/charge/deposit.py:477–501`,
+     bound via `gridfunction()` at `429–473`) is an `L2` `GridFunction` locked to one mesh via
+     `mesh_geometry_digest(mesh)`. Deforming the
      mesh via `mesh.SetDeformation(gf)` (Gangl et al. 2021)[^gangl] requires an explicit
      $\det(F)^{-1}$ pullback (or re-deposition) to preserve `QR-03` charge conservation, and must
      watch `WallDistanceGate` (`min d̄ < -1e-3 nm`, sharp cliff around `wall_h = 0.35 nm`) and local

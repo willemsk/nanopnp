@@ -9,7 +9,7 @@ BSD-3 under `CON-09` and compiler-free under `CON-07`), wired together by a **St
 layer above `Case`/`STAGES`** (note that `Registrar.stage` runs strictly post-`report` outside
 `solve` keys and cannot serve as an upstream DAG stage).
 
-## 1. Brownian dynamics (`nanopnp-bd`) — highest synergy and nearest ROI
+## 1. Brownian dynamics (`nanopnp[bd]`) — highest synergy and nearest ROI
 
 Steady-state ePNP-NS[^willems2020] produces static fields, conductances, and axial force profiles $F(z)$
 (`FR-22`), whereas patch-clamp experiments record stochastic **time-series current traces $I(t)$**,
@@ -122,7 +122,7 @@ cluster). Desktop/workstation `tblite` (GFN2-xTB, LGPL-3.0),[^bannwarth2019] `Py
    Computes reactant/product charge states and barriers $\Delta G^\ddagger$ on the local reactive
    centre, pairs each discrete chemical state with its ePNP-NS conductance $I_s$, and drives a
    CTMC / hybrid BD-Markov simulator. At $10^8\text{–}10^9\text{ V/m}$ inside a pore, field-dependent
-   barriers must account for **induced polarisability ($-\frac{1}{2}\Delta \boldsymbol{\alpha} \mathbf{E}^2$)
+   barriers must account for **induced polarisability ($-\frac{1}{2}\mathbf{E}^\top\Delta\boldsymbol{\alpha}\,\mathbf{E}$)
    and local/cavity-field factors** alongside linear dipole tilt ($-\Delta \boldsymbol{\mu} \cdot \mathbf{E}$);[^shaik2016]
    note that standard `MACE-OFF`[^kovacs2025] does not natively model external electric fields or reactive charge
    transfer, and that the `MACE-OFF23` weights carry an academic-only licence (`CON-09`).
@@ -200,9 +200,9 @@ Simple Applications to Magnetic and Conduction Problems*, *J. Phys. Soc. Jpn.* *
 Diffusion. 1. Equilibrium Method*, *J. Phys. Chem. B* **108**(47), 18353–18361 (2004),
 `https://doi.org/10.1021/jp047850b`; *2. Nonequilibrium Method*, *J. Phys. Chem. B* **108**(47),
 18362–18367 (2004), `https://doi.org/10.1021/jp047849c`.
-[^fong2020]: K. D. Fong, J. Self, B. D. McCloskey, and K. A. Persson, *Onsager Transport Coefficients
-and Transference Numbers in Polyelectrolyte Solutions and Polymerized Ionic Liquids*,
-*Macromolecules* **53**(21), 9503–9512 (2020), `https://doi.org/10.1021/acs.macromol.0c02001`.
+[^fong2020]: K. D. Fong, H. K. Bergstrom, B. D. McCloskey, and K. K. Mandadapu, *Transport phenomena
+in electrolyte solutions: Nonequilibrium thermodynamics and statistical mechanics*, *AIChE J.*
+**66**(12), e17091 (2020), `https://doi.org/10.1002/aic.17091`.
 [^gonzalez2010]: M. A. González and J. L. F. Abascal, *The shear viscosity of rigid water models*,
 *J. Chem. Phys.* **132**(9), 096101 (2010), `https://doi.org/10.1063/1.3330544`.
 [^izadi2014]: S. Izadi, R. Anandakrishnan, and A. V. Onufriev, *Building Water Models: A Different
