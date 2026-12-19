@@ -36,11 +36,14 @@ KEYS_V2 = {
 # lattice record of REV-101 and the stage-5 grid of WP7.01; the stage-10 key at algorithm
 # revision 2 and the correction file of WP7.09, whose key at revision 1 and the file before it,
 # CORRECTIONS_SHA256_V05, is SOLVE_V05_REVISION_1.
+# The stage-10 key was re-recorded when the wall condition's declared wording in the model
+# descriptors became n.(D_f - D_s) = sigma_s (PHY-09, standard SI displacement); the declared
+# condition feeds the key, and the discretisation is the one it was.
 KEYS_V05 = {
     "region": "410dc8346b96f8316785bc2aedc2f064bda89a0b505a7b0e1bfd7bcca2118946",
     "mesh": "8c6c0f3b805dc5467fb7cca85469c07866e9de88ab425950b801c23316aefb61",
     "charge": "299d01836516e4dee31f14da329c47e15a81df46dc8dd51b82bb75319229ee0d",
-    "solve": "445e0d6a8d53f769570835a71d06ab9f83cc32e041a7b3b324b8a1acf692821c",
+    "solve": "290b5aad69041ebd5d3a285720843cfb501d130229573d0a897205d51e977a8a",
 }
 
 SOLVE_V05_REVISION_1 = "d6d3baf42b491d16210e69d609f6afc2131c339f8dd9dc63cc7a78add8a3ee4f"
