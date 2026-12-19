@@ -324,3 +324,29 @@ def test_fr23_a_solve_carries_its_residual_and_distance_field_on_the_solution() 
     assert solution.residual is not None
     assert solution.wall_distance_nm is distance
     assert len(steps) == solution.newton.iterations
+
+
+def test_phy07_phy09_display_metadata_uses_standard_si_and_cauchy_stress() -> None:
+    from nanopnp.physics import terms
+
+    for name in SPECIFIED_MODELS:
+        model = create(name)
+        for field_bcs in model.boundary_conditions.values():
+            for text in field_bcs.values():
+                assert text in terms.CONDITIONS, (name, text)
+
+    displacement = next(symbol for symbol in terms.SYMBOLS if symbol.tex == r"\mathbf{D}")
+    assert r"$-\varepsilon_0 \varepsilon_r \nabla \phi$" in displacement.meaning
+    assert "D_f - D_s" in create("epnp-ns").boundary_conditions[POTENTIAL]["wall"]
+
+    with_inertia = terms.written(terms.EPNP_NS_TERMS, lambda _: True)
+    momentum_on = next(item for item in with_inertia if item.term.name == "Momentum")
+    assert momentum_on.equation == (
+        r"\varrho\, (\mathbf{u} \cdot \nabla) \mathbf{u} "
+        r"- \nabla \cdot \boldsymbol{\sigma} = \mathbf{f}"
+    )
+    assert any(r"-p\, \mathbf{I} +" in line for line in momentum_on.defines)
+
+    without_inertia = terms.written(terms.EPNP_NS_TERMS, lambda term: term.name != "Inertia")
+    momentum_off = next(item for item in without_inertia if item.term.name == "Momentum")
+    assert momentum_off.equation == r"- \nabla \cdot \boldsymbol{\sigma} = \mathbf{f}"

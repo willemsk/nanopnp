@@ -248,7 +248,7 @@ class PoissonModel(_SingleFieldModel):
                 "cis": "phi = 0",
                 "trans": "phi = V_bias",
                 "membrane": "n.D = 0, zero charge",
-                "wall": "continuity of n.D; n.(D_s - D_f) = sigma_s where a wall charge is set",
+                "wall": "continuity of n.D; n.(D_f - D_s) = sigma_s where a wall charge is set",
                 "axis": "natural",
             }
         }

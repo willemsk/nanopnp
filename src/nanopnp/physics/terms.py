@@ -332,7 +332,7 @@ SYMBOLS: tuple[Symbol, ...] = (
     Symbol(r"\mathbf{n}", "unit normal of a boundary", "1"),
     Symbol(
         r"\mathbf{D}",
-        r"electric displacement, written $\varepsilon_0 \varepsilon_r \nabla \phi$",
+        r"electric displacement, $-\varepsilon_0 \varepsilon_r \nabla \phi$",
         "C m⁻²",
     ),
     Symbol(r"\mathbf{D}_s", r"$\mathbf{D}$ on the side of the solid", "C m⁻²"),
@@ -448,10 +448,10 @@ def _momentum(viscosity: str) -> Term:
     return Term(
         "Momentum",
         "PHY-07",
-        r"<left>\nabla \cdot \boldsymbol{\sigma} = \mathbf{f}",
+        r"<left>- \nabla \cdot \boldsymbol{\sigma} = \mathbf{f}",
         defines=(
-            rf"\boldsymbol{{\sigma}} = p\, \mathbf{{I}} - {viscosity} \left[ \nabla \mathbf{{u}} + "
-            r"(\nabla \mathbf{u})^{\top} \right]",
+            rf"\boldsymbol{{\sigma}} = -p\, \mathbf{{I}} + {viscosity} "
+            r"\left[ \nabla \mathbf{u} + (\nabla \mathbf{u})^{\top} \right]",
         ),
     )
 
@@ -460,14 +460,10 @@ def _inertia(density: str) -> Term:
     return Term(
         "Inertia",
         "NUM-04",
-        rf"{density}\, (\mathbf{{u}} \cdot \nabla) \mathbf{{u}} +",
+        rf"{density}\, (\mathbf{{u}} \cdot \nabla) \mathbf{{u}}",
         joins="Momentum",
         left=True,
-        # With the density held constant the two inertias are one, and nothing is said.
-        note=""
-        if density == r"\varrho^0"
-        else rf"The full form is $(\mathbf{{u}} \cdot \nabla)({density} \mathbf{{u}})$. "
-        "The two are different where the density changes along the flow.",
+        note="",
     )
 
 
@@ -592,8 +588,8 @@ CONDITIONS: dict[str, tuple[str, str]] = {
     "phi = 0": (r"\phi = 0", "ground"),
     "phi = V_bias": (r"\phi = V_{\mathrm{bias}}", "the bias"),
     "n.D = 0, zero charge": (r"\mathbf{n} \cdot \mathbf{D} = 0", "zero charge"),
-    "continuity of n.D; n.(D_s - D_f) = sigma_s where a wall charge is set": (
-        r"\mathbf{n} \cdot (\mathbf{D}_s - \mathbf{D}_f) = \sigma_s",
+    "continuity of n.D; n.(D_f - D_s) = sigma_s where a wall charge is set": (
+        r"\mathbf{n} \cdot (\mathbf{D}_f - \mathbf{D}_s) = \sigma_s",
         "continuity; $\\sigma_s$ only where a wall charge is set; $\\mathbf{n}$ points from "
         "the solid into the electrolyte",
     ),

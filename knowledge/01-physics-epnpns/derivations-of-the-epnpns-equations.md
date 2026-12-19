@@ -123,17 +123,37 @@ product rule gives:
 
 ### Variable-density Navier–Stokes equations (`PHY-07`)
 
-Steady mass conservation for a fluid of variable mass density `ϱ` is `∇·(ϱ u) = 0`, which expands
-to `ϱ ∇·u + u·∇ϱ = 0`. In the non-diffusive variable-density incompressible formulation of
-[Axelsson et al. (2015)][axelsson2015], density is purely advected (`u·∇ϱ = 0`), which implies
-`∇·u = 0` and gives `(u·∇)(ϱ u) = ϱ (u·∇) u + (u·∇ϱ) u = ϱ (u·∇) u`.
+For a diffusive multicomponent electrolyte mixture of barycentric velocity `u` and variable mass
+density `ϱ(⟨c⟩)`, steady total mass conservation is ([Landau & Lifshitz (1987)][landau1987], §1;
+[Dreyer, Guhlke & Müller (2013)][dreyer2013], Eqs. 10, 54):
 
-With the negated stress convention of `PHY-07`, `σ = p I − η[∇u + (∇u)ᵀ] = −σ_Cauchy`, the
-momentum balance reads `(u·∇)(ϱ u) + ∇·σ = f`, i.e. `(u·∇)(ϱ u) + ∇p − ∇·(η[∇u + (∇u)ᵀ]) = f`.
-In a diffusive electrolyte where ion concentrations vary across space, `u·∇ϱ` does not generally
-vanish, so exact mass conservation requires `∇·(ϱ u) = 0` (`physics.density_continuity: true` in
-`src/nanopnp/physics/flow.py`, which adds `u·∇ϱ` to the default `ϱ ∇·u = 0` continuity row while
-assembling `−Re ϱ̃ (ũ·∇) ũ` for inertia).
+```
+∇·(ϱ u) = ϱ ∇·u + u·∇ϱ = 0
+```
+
+Expanding the conservative momentum-advection divergence gives:
+
+```
+∇·(ϱ u ⊗ u) = ϱ (u·∇)u + u [∇·(ϱ u)]
+```
+
+Hence, whenever `∇·(ϱ u) = 0`, conservative momentum advection reduces identically to `ϱ (u·∇)u`
+(matching `src/nanopnp/physics/flow.py`). Writing the momentum balance with the standard Newtonian
+Cauchy stress tensor `σ = −p I + η[∇u + (∇u)ᵀ]` (neglecting the `O(u·∇ϱ/ϱ)` bulk-dilation term
+`(ζ − 2/3 η)(∇·u) I`; [Landau & Lifshitz (1987)][landau1987], §§15, 58;
+[Dreyer, Guhlke & Müller (2013)][dreyer2013], Eq. 32) yields:
+
+```
+ϱ (u·∇)u − ∇·σ = f
+```
+
+In contrast, the non-diffusive variable-density incompressible system of
+[Axelsson et al. (2015)][axelsson2015] imposes `u·∇ϱ = 0` alongside `∇·u = 0` (which is
+overdetermined in a diffusive electrolyte where `ϱ` depends on spatially varying ion
+concentrations rather than being purely advected by `u`). Under `physics.density_continuity: false`
+(retained by default per `RUL-7.09-1` until Phase 12 settles the COMSOL continuity row), omitting
+`u·∇ϱ` from the continuity row leaves an `O(u·∇ϱ)` discrepancy between `∇·(ϱ u ⊗ u)` and
+`ϱ (u·∇)u`.
 
 ### Planck liquid-junction potential and Ag/AgCl electrode offset (`PHY-09`)
 
@@ -268,8 +288,10 @@ protein interface (positive inside the protein, negative into the water/exclusio
 [benyaakov2011]: ../../docs/reference/bibliography.md#benyaakov2011
 [bikerman1942]: ../../docs/reference/bibliography.md#bikerman1942
 [borukhov1997]: ../../docs/reference/bibliography.md#borukhov1997
+[dreyer2013]: ../../docs/reference/bibliography.md#dreyer2013
 [kilic2007]: ../../docs/reference/bibliography.md#kilic2007
 [landau1984]: ../../docs/reference/bibliography.md#landau1984
+[landau1987]: ../../docs/reference/bibliography.md#landau1987
 [lu2011]: ../../docs/reference/bibliography.md#lu2011
 [planck1890]: ../../docs/reference/bibliography.md#planck1890
 [zhao2013]: ../../docs/reference/bibliography.md#zhao2013

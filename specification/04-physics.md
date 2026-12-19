@@ -130,18 +130,23 @@ reference NaCl parameters and is therefore not a normalisation that can be dropp
 SHALL fail with the offending coordinate if the assertion is violated. `β_i` is singular at
 `Φ = 1`.
 
-**PHY-07.** The flow SHALL be solved on `Ω_w` in the variable-density incompressible formulation
-of [Axelsson et al. (2015)][axelsson2015], as three equations:
+**PHY-07.** The flow SHALL be solved on `Ω_w` in the steady variable-density, variable-viscosity
+Navier–Stokes formulation for a diffusive electrolyte mixture
+([Landau & Lifshitz (1987)][landau1987], §§1, 15, 58;
+[Dreyer, Guhlke & Müller (2013)][dreyer2013], Eqs. 10, 32, 54):
 
 ```
-u·∇ϱ = 0                                             (density continuity)
-(u·∇)(ϱu) + ∇·σ = f                                  (momentum)
-∇·(ϱu) − u·∇ϱ = 0                                    (velocity continuity)
-σ = p I − η [ ∇u + (∇u)ᵀ ]
+ϱ (u·∇)u − ∇·σ = f                                   (momentum)
+∇·(ϱ u) = ϱ ∇·u + u·∇ϱ = 0                           (mass continuity)
+σ = −p I + η [ ∇u + (∇u)ᵀ ]
 ```
 
-In the reference model the density-continuity contribution is supplied as the hand-added weak term
-`(u*d(rho,r) + w*d(rho,z))*test(p)`.
+Under `∇·(ϱ u) = 0`, conservative momentum advection `∇·(ϱ u ⊗ u)` reduces identically to
+`ϱ (u·∇)u`, and `σ` is the standard Newtonian Cauchy stress tensor neglecting the
+`O(u·∇ϱ/ϱ)` bulk-dilation term `(ζ − 2/3 η)(∇·u) I`. [Willems et al. (2020)][willems2020] cited
+the non-diffusive formulation of [Axelsson et al. (2015)][axelsson2015] (`u·∇ϱ = 0`, `∇·u = 0`,
+and the negated stress `−σ`). In the reference model the density-continuity contribution is
+supplied as the hand-added weak term `(u*d(rho,r) + w*d(rho,z))*test(p)`.
 
 NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1): the reference's own continuity row, against which
 that term is added, is not held by the knowledge base, so which continuity the model states is not settled
@@ -170,7 +175,7 @@ including one without the other is thermodynamically inconsistent.
 |---|---|---|---|
 | `Γ_w,c` (cis) | `φ = 0` | `c_i = c_i,cis` | `σ·n = 0` (no normal stress) |
 | `Γ_w,t` (trans) | `φ = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)` | `c_i = c_i,trans` | `σ·n = 0` |
-| `Γ_p+m` (fluid to protein, fluid to membrane) | continuity of `n·D`, `D = ε_0 ε_r ∇φ`; on the wall of an idealised pore where `σ_s` is set, `n·(D_s − D_f) = σ_s`, `n` from solid to electrolyte (NOTE below) | `n·J_i = 0` | `u = 0` (no-slip) |
+| `Γ_p+m` (fluid to protein, fluid to membrane) | continuity of `n·D`, `D = −ε_0 ε_r ∇φ`; on the wall of an idealised pore where `σ_s` is set, `n·(D_f − D_s) = σ_s`, `n` from solid to electrolyte (NOTE below) | `n·J_i = 0` | `u = 0` (no-slip) |
 | `Γ_m` (exterior membrane boundary) | `n·D = 0` (zero charge) | not solved | not solved |
 | Analyte surface (when present) | dielectric interface, optional `σ_s` | `n·J_i = 0` | `u = 0` |
 | `r = 0` (axis) | natural | natural | `u_r = 0` (essential) |
@@ -181,8 +186,8 @@ axisymmetric forms. Imposing them as Dirichlet conditions is a modelling error.
 NOTE (a wall surface charge, PHY-09, FR-20, QR-13; §8.2.22 X3, REV-144): on the pore wall `wall` of
 an idealised pore (§5.3.1, `geometry.pore`), `boundary_conditions.wall_charge_C_m2` sets a uniform
 surface charge density `σ_s`. With `n` the unit normal from the solid into the electrolyte, Gauss's
-law across the wall is `ε_0 ε_r,s ∂_n φ_s − ε_0 ε_r,f ∂_n φ_f = σ_s`; with the table's
-`D = ε_0 ε_r ∇φ`, `n·(D_s − D_f) = σ_s`. In the weak form of PHY-03 it is the surface term
+law across the wall is `ε_0 ε_r,s ∂_n φ_s − ε_0 ε_r,f ∂_n φ_f = σ_s`; with the standard SI electric
+displacement `D = −ε_0 ε_r ∇φ`, `n·(D_f − D_s) = σ_s`. In the weak form of PHY-03 it is the surface term
 `∫_wall σ_s v dS` on the right-hand side, with the same sign as `∫ ρ_pore v dV`, under the measure of
 the volume terms (`2π r ds` against `2π r dr dz`; where the `2π` is dropped it is dropped from both),
 added once to the one expression of the forms. It is an input, not a correction (PHY-22): it is recorded with the case's
@@ -635,11 +640,13 @@ The errata concept holds each row's arithmetic, computed, not asserted, under th
 [bikerman1942]: ../docs/reference/bibliography.md#bikerman1942
 [borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
 [buchner1999]: ../docs/reference/bibliography.md#buchner1999
+[dreyer2013]: ../docs/reference/bibliography.md#dreyer2013
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
 [gramse2013]: ../docs/reference/bibliography.md#gramse2013
 [jones1929]: ../docs/reference/bibliography.md#jones1929
 [kilic2007]: ../docs/reference/bibliography.md#kilic2007
 [landau1984]: ../docs/reference/bibliography.md#landau1984
+[landau1987]: ../docs/reference/bibliography.md#landau1987
 [li2013]: ../docs/reference/bibliography.md#li2013
 [lu2011]: ../docs/reference/bibliography.md#lu2011
 [noskov2004]: ../docs/reference/bibliography.md#noskov2004

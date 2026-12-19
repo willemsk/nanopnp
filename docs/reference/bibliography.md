@@ -235,6 +235,20 @@ Max Planck (1890). *Ueber die Potentialdifferenz zwischen zwei verdünnten Lösu
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Classical liquid-junction potential theory for binary electrolytes in thin-EDL pores.
 
+### `landau1987`
+
+L. D. Landau, E. M. Lifshitz (1987). *Fluid Mechanics*. Pergamon Press. 2nd edition, Course of Theoretical Physics, Vol. 6, ISBN 978-0-08-033933-7.
+
+- **Verification:** Metadata verified (paywalled) — Standard reference monograph; full text is not open access.
+- **Used for:** Continuum mass conservation, Cauchy stress tensor, and Navier–Stokes equations for variable-density viscous mixtures.
+
+### `dreyer2013`
+
+Wolfgang Dreyer, Clemens Guhlke, Rüdiger Müller (2013). *Overcoming the shortcomings of the Nernst–Planck model*. *Physical Chemistry Chemical Physics* **15**(19), 7075–7086. DOI: [`10.1039/C3CP44390F`](https://doi.org/10.1039/C3CP44390F) · [WIAS archive (PDF)](https://archive.wias-berlin.de/servlets/MCRFileNodeServlet/wias_derivate_00000063/c3cp44390f.pdf)
+
+- **Verification:** Verified — Open-access institutional archive PDF and PubMed/DOI metadata inspected.
+- **Used for:** Continuum total mass conservation and barycentric momentum balance for diffusive charged electrolyte mixtures.
+
 ## Nanopore structures and biology
 
 ### `mueller2009`
