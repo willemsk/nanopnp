@@ -25,11 +25,12 @@
 # bibliography/references.bib): .claude/scripts/bibliography.py --check runs on
 # every change in the gate and CI's docs job.
 #
-# So is the workflow, everything under .claude/, which no test reads but two
-# (section 8.2.56 BF11): tests/tier1/architecture/test_written_architecture.py loads
-# .claude/scripts/decisions.py and tests/tier1/validation/test_bibliography.py loads
-# .claude/scripts/bibliography.py, so neither script is prose and a change to either
-# runs the suite. Ruff still covers the workflow's scripts.
+# So is the workflow, everything under .claude/, except the four scripts that
+# tests load (section 8.2.56 BF11): tests/tier1/architecture/test_written_architecture.py
+# loads .claude/scripts/decisions.py, and tests/tier1/validation/test_bibliography.py
+# loads .claude/scripts/bibliography.py, .claude/scripts/links.py, and
+# .claude/scripts/user_docs_lint.py, so changes to any of them run the suite.
+# Ruff still covers the workflow's scripts.
 #
 # Empty input is prose: there is nothing to test.
 set -uo pipefail
@@ -38,7 +39,7 @@ while IFS= read -r path; do
     [[ -z $path ]] && continue
     case $path in
         src/* | data/* | examples/*) exit 1 ;;
-        .claude/scripts/decisions.py | .claude/scripts/bibliography.py) exit 1 ;;
+        .claude/scripts/decisions.py | .claude/scripts/bibliography.py | .claude/scripts/links.py | .claude/scripts/user_docs_lint.py) exit 1 ;;
         .claude/*) ;;
         *.md | specification/history/holds-now.yaml | specification/history/*.holds.yaml | bibliography/references.yaml | bibliography/references.bib) ;;
         *) exit 1 ;;

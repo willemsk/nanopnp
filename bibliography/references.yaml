@@ -53,7 +53,7 @@ entries:
     year: 2021
     title: Computational modeling of biological nanopores
     school: KU Leuven
-    note: Defended 2020; arXiv deposit 2021 (CC-BY-4.0)
+    note: Defended 2020; arXiv deposit 2021; CC-BY-4.0
     doi: 10.48550/arXiv.2103.05043
     open_access:
       - label: arXiv
@@ -99,7 +99,7 @@ entries:
       - label: PMC6764111
         url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6764111/
     verification: verified
-    verification_note: Full text open access via PubMed Central; corrects earlier misattribution under Huang et al.
+    verification_note: Full text open access via PubMed Central.
     usage: Electrophoretic protein trapping in ClyA nanopores and analytic bead-model force analysis.
 
   - key: huang2020
@@ -109,7 +109,7 @@ entries:
       - Huang, Gang
       - Willems, Kherim
       - Bartelds, Mart
-      - van Dorpe, Pol
+      - Van Dorpe, Pol
       - Soskine, Misha
       - Maglia, Giovanni
     year: 2020
@@ -160,7 +160,7 @@ entries:
       - Zhang, Zhe
       - Alexov, Emil
     year: 2013
-    title: "On the Dielectric 'Constant' of Proteins: Smooth Dielectric Function for Macromolecular Modeling and Its Implementation in DelPhi"
+    title: 'On the Dielectric "Constant" of Proteins: Smooth Dielectric Function for Macromolecular Modeling and Its Implementation in DelPhi'
     journal: Journal of Chemical Theory and Computation
     volume: "9"
     number: "4"
@@ -385,13 +385,13 @@ entries:
     type: article
     category: software
     authors:
-      - Betteridge, J.
-      - Farrell, P.
-      - Hochsteger, M.
-      - Lackner, C.
-      - Schöberl, J.
-      - Zampini, S.
-      - Zerbinati, U.
+      - Betteridge, Jack
+      - Farrell, Patrick E.
+      - Hochsteger, Matthias
+      - Lackner, Christopher
+      - Schöberl, Joachim
+      - Zampini, Stefano
+      - Zerbinati, Umberto
     year: 2024
     title: "ngsPETSc: A coupling between NETGEN/NGSolve and PETSc"
     journal: Journal of Open Source Software

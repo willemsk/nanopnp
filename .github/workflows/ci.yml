@@ -97,8 +97,9 @@ jobs:
   # event is the caller's, so `full` is read before the event.
   #
   # `code` is false for a prose-only change (the rule is
-  # .github/scripts/prose-only.sh, which the commit gate uses too: Markdown, and
-  # the workflow under .claude/ but the one script a test loads): the jobs below
+  # .github/scripts/prose-only.sh, which the commit gate uses too: Markdown,
+  # bibliography YAML/BibTeX, and the workflow under .claude/ except the four
+  # scripts that tests load): the jobs below
   # still run and report success, and only their steps are skipped, but ruff's,
   # which run on every change as the gate's do (section 8.2.56 BF11). A schedule,
   # a dispatch, a call or a push with no usable base is always code.

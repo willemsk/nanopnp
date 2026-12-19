@@ -36,9 +36,9 @@
 # reaches this hook before the `add` has run. A tree state that already passed is not re-run:
 # the stamp is the tree id of the working copy and the selection that passed, so any edit
 # invalidates it, and a commit-hook pass never stands in for `run`. When every changed path is
-# prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, and the workflow under
-# .claude/ but the one script a test loads), only ruff and the records' check run, and in
-# `run` the `records` tests.
+# prose (.github/scripts/prose-only.sh, which CI uses too: Markdown, bibliography YAML/BibTeX,
+# and the workflow under .claude/ except the four scripts that tests load), only ruff and the
+# records' check run, and in `run` the `records` tests.
 #
 # pytest runs as CI runs it: -n auto --dist loadfile, one BLAS thread per worker.
 #

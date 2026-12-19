@@ -23,7 +23,7 @@ Kherim Willems, Dino Ruić, Florian L. R. Lucas, Ujjal Barman, Niels Verellen, J
 
 ### `willems2021thesis`
 
-Kherim Willems (2021). *Computational modeling of biological nanopores*. PhD thesis, KU Leuven (Defended 2020; arXiv deposit 2021 (CC-BY-4.0)). DOI: [`10.48550/arXiv.2103.05043`](https://doi.org/10.48550/arXiv.2103.05043) · [arXiv](https://arxiv.org/abs/2103.05043) · [LaTeX source (CC-BY-4.0)](https://github.com/willemsk/phdthesis-text)
+Kherim Willems (2021). *Computational modeling of biological nanopores*. PhD thesis, KU Leuven. Defended 2020; arXiv deposit 2021; CC-BY-4.0. DOI: [`10.48550/arXiv.2103.05043`](https://doi.org/10.48550/arXiv.2103.05043) · [arXiv](https://arxiv.org/abs/2103.05043) · [LaTeX source (CC-BY-4.0)](https://github.com/willemsk/phdthesis-text)
 
 - **Verification:** Primary source — Author's PhD thesis (chs. 5–6) with open LaTeX source repository.
 - **Used for:** Normative companion derivation, ClyA-AS reference configuration, and validation context.
@@ -39,12 +39,12 @@ Kherim Willems (2020). *COMSOL Multiphysics reference model report: npgrid_clya_
 
 Kherim Willems, Dino Ruić, Annemie Biesemans, Nicole Stéphanie Galenkamp, Pol Van Dorpe, Giovanni Maglia (2019). *Engineering and Modeling the Electrophoretic Trapping of a Single Protein Inside a Nanopore*. *ACS Nano* **13**(9), 9980–9992. DOI: [`10.1021/acsnano.8b09137`](https://doi.org/10.1021/acsnano.8b09137) · [PMC6764111](https://pmc.ncbi.nlm.nih.gov/articles/PMC6764111/)
 
-- **Verification:** Verified — Full text open access via PubMed Central; corrects earlier misattribution under Huang et al.
+- **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Electrophoretic protein trapping in ClyA nanopores and analytic bead-model force analysis.
 
 ### `huang2020`
 
-Gang Huang, Kherim Willems, Mart Bartelds, Pol van Dorpe, Misha Soskine, Giovanni Maglia (2020). *Electro-Osmotic Vortices Promote the Capture of Folded Proteins by PlyAB Nanopores*. *Nano Letters* **20**(5), 3819–3827. DOI: [`10.1021/acs.nanolett.0c00877`](https://doi.org/10.1021/acs.nanolett.0c00877) · [PMC7227020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7227020/)
+Gang Huang, Kherim Willems, Mart Bartelds, Pol Van Dorpe, Misha Soskine, Giovanni Maglia (2020). *Electro-Osmotic Vortices Promote the Capture of Folded Proteins by PlyAB Nanopores*. *Nano Letters* **20**(5), 3819–3827. DOI: [`10.1021/acs.nanolett.0c00877`](https://doi.org/10.1021/acs.nanolett.0c00877) · [PMC7227020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7227020/)
 
 - **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Electro-osmotic vortices and folded-protein capture in PlyAB nanopores.
@@ -60,7 +60,7 @@ Gang Huang, Aderik Voorspoels, Roderick Corstiaan Abraham Versloot, Nieck Jordy 
 
 ### `li2013`
 
-Lin Li, Chuan Li, Zhe Zhang, Emil Alexov (2013). *On the Dielectric 'Constant' of Proteins: Smooth Dielectric Function for Macromolecular Modeling and Its Implementation in DelPhi*. *Journal of Chemical Theory and Computation* **9**(4), 2126–2136. DOI: [`10.1021/ct400065j`](https://doi.org/10.1021/ct400065j) · [PMC3622359](https://pmc.ncbi.nlm.nih.gov/articles/PMC3622359/)
+Lin Li, Chuan Li, Zhe Zhang, Emil Alexov (2013). *On the Dielectric "Constant" of Proteins: Smooth Dielectric Function for Macromolecular Modeling and Its Implementation in DelPhi*. *Journal of Chemical Theory and Computation* **9**(4), 2126–2136. DOI: [`10.1021/ct400065j`](https://doi.org/10.1021/ct400065j) · [PMC3622359](https://pmc.ncbi.nlm.nih.gov/articles/PMC3622359/)
 
 - **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Smooth macromolecular dielectric transition function motivating the protein permittivity model.
@@ -152,7 +152,7 @@ C. T. Kelley, David E. Keyes (1998). *Convergence Analysis of Pseudo-Transient C
 
 ### `betteridge2024`
 
-J. Betteridge, P. Farrell, M. Hochsteger, C. Lackner, J. Schöberl, S. Zampini, U. Zerbinati (2024). *ngsPETSc: A coupling between NETGEN/NGSolve and PETSc*. *Journal of Open Source Software* **9**(104), 7359. DOI: [`10.21105/joss.07359`](https://doi.org/10.21105/joss.07359) · [JOSS](https://joss.theoj.org/papers/10.21105/joss.07359)
+Jack Betteridge, Patrick E. Farrell, Matthias Hochsteger, Christopher Lackner, Joachim Schöberl, Stefano Zampini, Umberto Zerbinati (2024). *ngsPETSc: A coupling between NETGEN/NGSolve and PETSc*. *Journal of Open Source Software* **9**(104), 7359. DOI: [`10.21105/joss.07359`](https://doi.org/10.21105/joss.07359) · [JOSS](https://joss.theoj.org/papers/10.21105/joss.07359)
 
 - **Verification:** Software — Open-access software paper and DOI verified.
 - **Used for:** Coupling between Netgen/NGSolve and PETSc linear and nonlinear solvers.
@@ -161,21 +161,21 @@ J. Betteridge, P. Farrell, M. Hochsteger, C. Lackner, J. Schöberl, S. Zampini, 
 
 ### `iso29148`
 
-ISO/IEC/IEEE (2018). *Systems and software engineering — Life cycle processes — Requirements engineering*. ISO/IEC/IEEE, ISO/IEC/IEEE 29148:2018. [Link](https://www.iso.org/standard/72089.html)
+ISO/IEC/IEEE (2018). *Systems and software engineering — Life cycle processes — Requirements engineering*. ISO/IEC/IEEE 29148:2018. [Link](https://www.iso.org/standard/72089.html)
 
 - **Verification:** Standard — Official catalogue record linked; full standard text is paywalled.
 - **Used for:** Structural convention for the introduction, product overview, and requirements sections of the specification.
 
 ### `ieee1016`
 
-IEEE (2009). *IEEE Standard for Information Technology — Systems Design — Software Design Descriptions*. IEEE, IEEE Std 1016-2009. [Link](https://standards.ieee.org/ieee/1016/4413/)
+IEEE (2009). *IEEE Standard for Information Technology — Systems Design — Software Design Descriptions*. IEEE Std 1016-2009. [Link](https://standards.ieee.org/ieee/1016/4413/)
 
 - **Verification:** Standard — Official catalogue record linked; full standard text is paywalled.
 - **Used for:** Structural convention for the software design description in the specification.
 
 ### `ieee1012`
 
-IEEE (2016). *IEEE Standard for System, Software, and Hardware Verification and Validation*. IEEE, IEEE Std 1012-2016. [Link](https://standards.ieee.org/ieee/1012/5609/)
+IEEE (2016). *IEEE Standard for System, Software, and Hardware Verification and Validation*. IEEE Std 1012-2016. [Link](https://standards.ieee.org/ieee/1012/5609/)
 
 - **Verification:** Standard — Official catalogue record linked; full standard text is paywalled.
 - **Used for:** Structural convention for the verification and validation plan in the specification.

@@ -21,6 +21,8 @@ import argparse
 import re
 import subprocess
 import sys
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +34,9 @@ YAML_REL = "bibliography/references.yaml"
 BIB_REL = "bibliography/references.bib"
 MD_REL = "docs/reference/bibliography.md"
 REPO_BLOB = "https://github.com/willemsk/nanopnp/blob/main"
-GENERATED_PREFIX = "docs/_generated/"
-EXCLUDED_PREFIXES = (GENERATED_PREFIX, "docs/code_reviews/CODE_REVIEW_039/")
+EXCLUDED_PREFIXES = ("docs/_generated/", "docs/code_reviews/CODE_REVIEW_039/")
 EXCLUDED_FILES = frozenset({MD_REL})
+FALLBACK_SKIP_DIRS = frozenset({".git", ".venv", "node_modules", "site", "__pycache__"})
 
 MARK_START = "<!-- bibliography-refs:start -->"
 MARK_END = "<!-- bibliography-refs:end -->"
@@ -48,6 +50,51 @@ BIB_HEADER = (
 )
 
 ENTRY_TYPES = frozenset({"article", "book", "incollection", "phdthesis", "techreport", "misc"})
+TOP_KEYS = frozenset({"schema", "categories", "entries"})
+CATEGORY_KEYS = frozenset({"id", "title"})
+ENTRY_KEYS = frozenset(
+    {
+        "key",
+        "type",
+        "category",
+        "authors",
+        "corporate_author",
+        "year",
+        "title",
+        "journal",
+        "booktitle",
+        "editor",
+        "school",
+        "institution",
+        "publisher",
+        "howpublished",
+        "volume",
+        "number",
+        "pages",
+        "doi",
+        "doi_reason",
+        "url",
+        "open_access",
+        "note",
+        "verification",
+        "verification_note",
+        "usage",
+    }
+)
+OPTIONAL_STR_FIELDS = (
+    "journal",
+    "booktitle",
+    "editor",
+    "school",
+    "institution",
+    "publisher",
+    "howpublished",
+    "volume",
+    "number",
+    "pages",
+    "note",
+    "verification_note",
+)
 VERIFICATION_LABELS: dict[str, str] = {
     "verified": "Verified",
     "metadata-only-paywalled": "Metadata verified (paywalled)",
@@ -58,62 +105,77 @@ VERIFICATION_LABELS: dict[str, str] = {
 REQUIRED_BY_TYPE: dict[str, tuple[str, ...]] = {
     "article": ("journal",),
     "book": ("publisher",),
-    "incollection": ("booktitle",),
+    "incollection": ("booktitle", "publisher"),
     "phdthesis": ("school",),
     "techreport": ("institution",),
     "misc": (),
 }
 
-KEY_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+KEY_RE = re.compile(r"^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$")
 DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
 URL_RE = re.compile(r"^https?://\S+$")
-PAGE_RANGE_RE = re.compile(r"^(\d+)-(\d+)$")
+SCHEME_RE = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
+PAGE_RANGE_RE = re.compile(r"^([A-Za-z]?\d+)--?([A-Za-z]?\d+)$")
 FENCE_OPEN_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)")
-REF_USE_RE = re.compile(r"(?<!\!)\[([^\]\n]+)\]\[([a-z][a-z0-9_-]*)\]")
+HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+REF_USE_RE = re.compile(r"(?<![!\\])\[((?:[^\]\n]|\n(?!\n))+)\]\[([A-Za-z][A-Za-z0-9_-]*)\]")
 REF_DEF_RE = re.compile(
-    r"^\[(?!\^)([^\]]+)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
+    r"^ {0,3}\[(?!\^)([^\]\n]*[^\]\s][^\]\n]*)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
     r"(?:[ \t]+(?:\"[^\n\"]*\"|'[^\n']*'|\([^\n()]*\)))?[ \t]*$",
     re.MULTILINE,
 )
+MARK_START_LINE_RE = re.compile(rf"^[ \t]*{re.escape(MARK_START)}[ \t]*$", re.MULTILINE)
+MARK_END_LINE_RE = re.compile(rf"^[ \t]*{re.escape(MARK_END)}[ \t]*$", re.MULTILINE)
 BLOCK_RE = re.compile(
-    rf"{re.escape(MARK_START)}\n(.*?){re.escape(MARK_END)}",
-    re.DOTALL,
+    rf"^[ \t]*{re.escape(MARK_START)}[ \t]*\n(.*?)^[ \t]*{re.escape(MARK_END)}[ \t]*$",
+    re.DOTALL | re.MULTILINE,
 )
 
-BIBTEX_ESCAPES: dict[str, str] = {
+COMBINING_ACCENTS: dict[str, str] = {
+    "\u0300": "`",
+    "\u0301": "'",
+    "\u0302": "^",
+    "\u0303": "~",
+    "\u0308": '"',
+    "\u030a": "r",
+    "\u030c": "v",
+    "\u0327": "c",
+}
+BIBTEX_CHAR_MAP: dict[str, str] = {
+    "\\": r"\textbackslash{}",
+    "{": r"\{",
+    "}": r"\}",
+    "$": r"\$",
     "&": r"\&",
     "%": r"\%",
     "_": r"\_",
     "#": r"\#",
-    "\u0107": r"{\'c}",
-    "\u0106": r"{\'C}",
-    "\u00e9": r"{\'e}",
-    "\u00c9": r"{\'E}",
-    "\u00e8": r"{\`e}",
-    "\u00e1": r"{\'a}",
-    "\u00f3": r"{\'o}",
-    "\u00fa": r"{\'u}",
-    "\u00e4": r"{\"a}",
-    "\u00c4": r"{\"A}",
-    "\u00f6": r"{\"o}",
-    "\u00d6": r"{\"O}",
-    "\u00fc": r"{\"u}",
-    "\u00dc": r"{\"U}",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
     "\u00df": r"{\ss}",
     "\u00f8": r"{\o}",
     "\u00d8": r"{\O}",
-    "\u00e5": r"{\aa}",
-    "\u00f1": r"{\~n}",
-    "\u00e7": r"{\c{c}}",
+    "\u0142": r"{\l}",
+    "\u0141": r"{\L}",
     "\u03b1": r"$\alpha$",
     "\u03b2": r"$\beta$",
     "\u03b3": r"$\gamma$",
     "\u03b4": r"$\delta$",
     "\u03b5": r"$\varepsilon$",
+    "\u03ba": r"$\kappa$",
+    "\u03bb": r"$\lambda$",
     "\u03bc": r"$\mu$",
+    "\u03c3": r"$\sigma$",
+    "\u03c6": r"$\varphi$",
+    "\u00b0": r"\textdegree{}",
+    "\u2082": r"$_2$",
+    "\u2083": r"$_3$",
+    "\u207a": r"$^+$",
+    "\u207b": r"$^-$",
     "\u2013": "--",
     "\u2014": "---",
+    "\u2212": "-",
     "\u2018": "`",
     "\u2019": "'",
     "\u201c": "``",
@@ -121,26 +183,39 @@ BIBTEX_ESCAPES: dict[str, str] = {
 }
 
 
+@dataclass(frozen=True)
+class _ScanResult:
+    cited_bib_keys: set[str]
+    manual_bib_defs: list[tuple[int, str]]
+    unknown_keys: list[tuple[int, str]]
+    case_mismatches: list[tuple[int, str, str]]
+    collisions: list[tuple[int, str, str]]
+
+
+def _slug(text: str) -> str:
+    cleaned = re.sub(r"`([^`]*)`", r"\1", text)
+    cleaned = unicodedata.normalize("NFKD", cleaned).encode("ascii", "ignore").decode("ascii")
+    cleaned = re.sub(r"[^\w\s-]", "", cleaned).strip().lower()
+    return re.sub(r"[-\s]+", "-", cleaned)
+
+
 def _relative(target: Path, start: Path) -> str:
-    """Return ``target`` relative to the directory ``start``, POSIX-style."""
-    parts_target = target.parts
-    parts_start = start.parts
-    common = 0
-    while (
-        common < min(len(parts_target), len(parts_start))
-        and parts_target[common] == parts_start[common]
-    ):
-        common += 1
-    up = [".."] * (len(parts_start) - common)
-    return "/".join([*up, *parts_target[common:]]) or "."
+    return target.relative_to(start, walk_up=True).as_posix()
 
 
 def _preserve_newlines(match: re.Match[str]) -> str:
     return re.sub(r"[^\n]", " ", match.group(0))
 
 
-def mask_code(text: str) -> str:
-    """Replace fenced code blocks and inline code spans with spaces, keeping offsets."""
+def _mask_comment(match: re.Match[str]) -> str:
+    raw = match.group(0)
+    if raw in (MARK_START, MARK_END):
+        return raw
+    return _preserve_newlines(match)
+
+
+def mask_fenced_code(text: str) -> str:
+    """Replace fenced code blocks with spaces, preserving line breaks and offsets."""
     out: list[str] = []
     fence_char = ""
     fence_len = 0
@@ -166,7 +241,14 @@ def mask_code(text: str) -> str:
             out.append(" " * len(stripped) + ending)
             continue
         out.append(line)
-    return INLINE_CODE_RE.sub(_preserve_newlines, "".join(out))
+    return "".join(out)
+
+
+def mask_code(text: str, *, fenced_masked: str | None = None) -> str:
+    """Replace fenced code, inline code spans, and non-marker HTML comments with spaces."""
+    masked = mask_fenced_code(text) if fenced_masked is None else fenced_masked
+    masked = INLINE_CODE_RE.sub(_preserve_newlines, masked)
+    return HTML_COMMENT_RE.sub(_mask_comment, masked)
 
 
 def load_bibliography(yaml_path: Path) -> dict[str, Any]:
@@ -215,6 +297,7 @@ def _check_identifiers(entry: dict[str, Any], label: str) -> list[str]:
             for item in oa:
                 if (
                     not isinstance(item, dict)
+                    or set(item) != {"label", "url"}
                     or not isinstance(item.get("label"), str)
                     or not item["label"].strip()
                     or not isinstance(item.get("url"), str)
@@ -224,10 +307,28 @@ def _check_identifiers(entry: dict[str, Any], label: str) -> list[str]:
     return problems
 
 
-def _validate_entry(entry: object, index: int, cat_ids: set[str], seen: set[str]) -> list[str]:
-    label = f"entry #{index + 1}"
-    if not isinstance(entry, dict):
-        return [f"{label}: must be a mapping"]
+def _check_optional_fields(entry: dict[str, Any], label: str) -> list[str]:
+    problems: list[str] = []
+    unknown = sorted(set(entry) - ENTRY_KEYS)
+    if unknown:
+        problems.append(f"{label}: unknown field(s) {unknown}")
+    if "corporate_author" in entry and not isinstance(entry["corporate_author"], bool):
+        problems.append(f"{label}: 'corporate_author' must be a boolean")
+    for field in OPTIONAL_STR_FIELDS:
+        if field in entry and entry[field] is not None:
+            val = entry[field]
+            if not isinstance(val, str) or not val.strip():
+                problems.append(f"{label}: '{field}' must be a non-empty string")
+    if "doi_reason" in entry and entry["doi_reason"] is not None:
+        reason = entry["doi_reason"]
+        if not isinstance(reason, str) or not reason.strip():
+            problems.append(f"{label}: 'doi_reason' must be a non-empty string")
+    return problems
+
+
+def _check_key_and_type(
+    entry: dict[str, Any], label: str, reserved_slugs: set[str], seen: set[str]
+) -> tuple[str, list[str]]:
     problems: list[str] = []
     key = entry.get("key")
     if not isinstance(key, str) or not KEY_RE.match(key):
@@ -236,6 +337,8 @@ def _validate_entry(entry: object, index: int, cat_ids: set[str], seen: set[str]
         label = f"entry '{key}'"
         if key in seen:
             problems.append(f"{label}: duplicate key")
+        if _slug(key) in reserved_slugs:
+            problems.append(f"{label}: key collides with page or category heading anchor")
         seen.add(key)
     entry_type = entry.get("type")
     if entry_type not in ENTRY_TYPES:
@@ -251,6 +354,16 @@ def _validate_entry(entry: object, index: int, cat_ids: set[str], seen: set[str]
             and not str(entry.get("url") or "").strip()
         ):
             problems.append(f"{label}: type 'misc' requires 'howpublished' or 'url'")
+    return label, problems
+
+
+def _validate_entry(
+    entry: object, index: int, cat_ids: set[str], reserved_slugs: set[str], seen: set[str]
+) -> list[str]:
+    label = f"entry #{index + 1}"
+    if not isinstance(entry, dict):
+        return [f"{label}: must be a mapping"]
+    label, problems = _check_key_and_type(entry, label, reserved_slugs, seen)
     if entry.get("category") not in cat_ids:
         problems.append(f"{label}: unknown category {entry.get('category')!r}")
     for field in ("title", "usage"):
@@ -259,49 +372,72 @@ def _validate_entry(entry: object, index: int, cat_ids: set[str], seen: set[str]
             problems.append(f"{label}: missing non-empty '{field}'")
     if entry.get("verification") not in VERIFICATION_LABELS:
         problems.append(f"{label}: invalid verification {entry.get('verification')!r}")
+    problems.extend(_check_optional_fields(entry, label))
     problems.extend(_check_authors_and_year(entry, label))
     problems.extend(_check_identifiers(entry, label))
     return problems
 
 
+def _validate_categories(categories: object) -> tuple[set[str], set[str], list[str]]:
+    problems: list[str] = []
+    cat_ids: set[str] = set()
+    reserved_slugs: set[str] = {"bibliography"}
+    if not isinstance(categories, list) or not categories:
+        return cat_ids, reserved_slugs, ["'categories' must be a non-empty list"]
+    for item in categories:
+        if not isinstance(item, dict):
+            problems.append(f"invalid category item {item!r}")
+            continue
+        unknown = sorted(set(item) - CATEGORY_KEYS)
+        if unknown:
+            problems.append(f"category {item.get('id')!r}: unknown field(s) {unknown}")
+        cid, title = item.get("id"), item.get("title")
+        if (
+            not isinstance(cid, str)
+            or not cid.strip()
+            or not isinstance(title, str)
+            or not title.strip()
+        ):
+            problems.append(f"invalid category item {item!r}")
+            continue
+        if cid in cat_ids:
+            problems.append(f"duplicate category id {cid!r}")
+        cat_ids.add(cid)
+        reserved_slugs.add(_slug(title))
+    return cat_ids, reserved_slugs, problems
+
+
 def validate_schema(data: dict[str, Any]) -> list[str]:
     """Return a list of schema validation problems (empty when valid)."""
     problems: list[str] = []
+    unknown_top = sorted(set(data) - TOP_KEYS)
+    if unknown_top:
+        problems.append(f"unknown top-level field(s) {unknown_top}")
     if data.get("schema") != SCHEMA_VERSION:
         problems.append(f"schema must be {SCHEMA_VERSION!r}, got {data.get('schema')!r}")
-    categories = data.get("categories")
-    cat_ids: set[str] = set()
-    if not isinstance(categories, list) or not categories:
-        problems.append("'categories' must be a non-empty list")
-    else:
-        for item in categories:
-            if (
-                not isinstance(item, dict)
-                or not isinstance(item.get("id"), str)
-                or not item["id"].strip()
-                or not isinstance(item.get("title"), str)
-                or not item["title"].strip()
-            ):
-                problems.append(f"invalid category item {item!r}")
-                continue
-            if item["id"] in cat_ids:
-                problems.append(f"duplicate category id {item['id']!r}")
-            cat_ids.add(item["id"])
+    cat_ids, reserved_slugs, cat_problems = _validate_categories(data.get("categories"))
+    problems.extend(cat_problems)
     entries = data.get("entries")
     if not isinstance(entries, list) or not entries:
         problems.append("'entries' must be a non-empty list")
     else:
         seen: set[str] = set()
         for idx, entry in enumerate(entries):
-            problems.extend(_validate_entry(entry, idx, cat_ids, seen))
+            problems.extend(_validate_entry(entry, idx, cat_ids, reserved_slugs, seen))
     return problems
 
 
 def _format_author_md(name: str, *, corporate: bool) -> str:
     if corporate or "," not in name:
-        return name
-    family, given = (part.strip() for part in name.split(",", 1))
-    return f"{given} {family}"
+        return name.strip()
+    parts = [part.strip() for part in name.split(",")]
+    if len(parts) == 2:
+        family, given = parts
+        return f"{given} {family}" if given else family
+    if len(parts) == 3:
+        family, suffix, given = parts
+        return f"{given} {family}, {suffix}" if given else f"{family}, {suffix}"
+    return name.strip()
 
 
 def _format_pages_md(pages: str) -> str:
@@ -311,31 +447,41 @@ def _format_pages_md(pages: str) -> str:
     return pages.strip()
 
 
+def _format_md_link(label: str, target: str) -> str:
+    if any(ch in target for ch in ("(", ")", " ", "\t")):
+        return f"[{label}](<{target}>)"
+    return f"[{label}]({target})"
+
+
 def _format_venue_md(entry: dict[str, Any]) -> str:
     entry_type = entry["type"]
     if entry_type == "article":
         venue = f"*{entry['journal']}*"
         if vol := entry.get("volume"):
             venue += f" **{vol}**"
-            if num := entry.get("number"):
-                venue += f"({num})"
+        if num := entry.get("number"):
+            venue += f"({num})" if entry.get("volume") else f" ({num})"
         if pages := entry.get("pages"):
             venue += f", {_format_pages_md(str(pages))}"
         return venue
     if entry_type == "phdthesis":
-        text = f"PhD thesis, {entry['school']}"
-        if note := entry.get("note"):
-            text += f" ({note})"
-        return text
+        return f"PhD thesis, {entry['school']}"
     if entry_type == "techreport":
-        parts = [str(entry["institution"])]
-        if num := entry.get("number"):
-            parts.append(str(num))
+        institution = str(entry["institution"])
+        num = str(entry.get("number") or "")
+        corporate = bool(entry.get("corporate_author", False))
+        redundant = corporate and (
+            num.startswith(institution) or entry["authors"][0] == institution
+        )
+        parts = [num] if (redundant and num) else [institution, *([num] if num else [])]
         return ", ".join(parts)
     if entry_type == "book":
         return str(entry["publisher"])
     if entry_type == "incollection":
         venue = f"In *{entry['booktitle']}*"
+        if editor := entry.get("editor"):
+            venue += f", edited by {editor}"
+        venue += f", {entry['publisher']}"
         if pages := entry.get("pages"):
             venue += f", pp. {_format_pages_md(str(pages))}"
         return venue
@@ -345,11 +491,11 @@ def _format_venue_md(entry: dict[str, Any]) -> str:
 def _format_links_md(entry: dict[str, Any]) -> str:
     links: list[str] = []
     if doi := entry.get("doi"):
-        links.append(f"DOI: [`{doi}`](https://doi.org/{doi})")
+        links.append(f"DOI: {_format_md_link(f'`{doi}`', f'https://doi.org/{doi}')}")
     if url := entry.get("url"):
-        links.append(f"[Link]({url})")
+        links.append(_format_md_link("Link", url))
     for oa in entry.get("open_access") or ():
-        links.append(f"[{oa['label']}]({oa['url']})")
+        links.append(_format_md_link(oa["label"], oa["url"]))
     return " \u00b7 ".join(links)
 
 
@@ -388,10 +534,14 @@ def render_markdown(data: dict[str, Any]) -> str:
         for entry in entries:
             corporate = bool(entry.get("corporate_author", False))
             authors = ", ".join(_format_author_md(a, corporate=corporate) for a in entry["authors"])
-            venue = _format_venue_md(entry)
-            citation = f"{authors} ({entry['year']}). *{entry['title']}*."
+            title = str(entry["title"]).replace("*", r"\*")
+            end_dot = "" if title.endswith((".", "?", "!")) else "."
+            citation = f"{authors} ({entry['year']}). *{title}*{end_dot}"
+            venue = _format_venue_md(entry).rstrip(".")
             if venue:
-                citation += f" {venue.rstrip('.')}."
+                citation += f" {venue}."
+            if note := entry.get("note"):
+                citation += f" {str(note).rstrip('.')}."
             if links := _format_links_md(entry):
                 citation += f" {links}"
             badge = VERIFICATION_LABELS[entry["verification"]]
@@ -412,8 +562,31 @@ def render_markdown(data: dict[str, Any]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _accent_tex(base: str, accent: str) -> str:
+    if accent == "r" and base == "a":
+        return r"{\aa}"
+    if accent == "r" and base == "A":
+        return r"{\AA}"
+    if base in ("i", "j"):
+        return f"{{\\{accent}\\{base}}}"
+    if accent in ("v", "c"):
+        return f"{{\\{accent}{{{base}}}}}"
+    return f"{{\\{accent}{base}}}"
+
+
 def _bibtex_escape(text: str) -> str:
-    return "".join(BIBTEX_ESCAPES.get(ch, ch) for ch in text)
+    nfd = unicodedata.normalize("NFD", text)
+    out: list[str] = []
+    i = 0
+    while i < len(nfd):
+        ch = nfd[i]
+        if i + 1 < len(nfd) and nfd[i + 1] in COMBINING_ACCENTS and ch.isascii() and ch.isalpha():
+            out.append(_accent_tex(ch, COMBINING_ACCENTS[nfd[i + 1]]))
+            i += 2
+            continue
+        out.append(BIBTEX_CHAR_MAP.get(ch, ch))
+        i += 1
+    return "".join(out)
 
 
 def _format_pages_bib(pages: str) -> str:
@@ -426,14 +599,22 @@ def _format_pages_bib(pages: str) -> str:
 def _bibtex_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
     corporate = bool(entry.get("corporate_author", False))
     if corporate:
-        author_val = "{" + _bibtex_escape(entry["authors"][0]) + "}"
+        author_val = " and ".join("{" + _bibtex_escape(a) + "}" for a in entry["authors"])
     else:
         author_val = " and ".join(_bibtex_escape(a) for a in entry["authors"])
     fields: list[tuple[str, str]] = [
         ("author", author_val),
         ("title", "{" + _bibtex_escape(entry["title"]) + "}"),
     ]
-    for name in ("journal", "booktitle", "school", "institution", "publisher", "howpublished"):
+    for name in (
+        "journal",
+        "booktitle",
+        "editor",
+        "school",
+        "institution",
+        "publisher",
+        "howpublished",
+    ):
         if val := entry.get(name):
             fields.append((name, _bibtex_escape(str(val))))
     for name in ("volume", "number"):
@@ -446,7 +627,7 @@ def _bibtex_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
         fields.append(("doi", str(doi)))
     if url := entry.get("url"):
         fields.append(("url", str(url)))
-    elif entry.get("open_access"):
+    elif not doi and entry.get("open_access"):
         fields.append(("url", str(entry["open_access"][0]["url"])))
     if note := entry.get("note"):
         fields.append(("note", _bibtex_escape(str(note))))
@@ -469,21 +650,22 @@ def render_bibtex(data: dict[str, Any]) -> str:
 
 
 def discover_markdown_files(root: Path) -> list[str]:
-    """Return tracked and untracked non-ignored Markdown paths relative to ``root``."""
+    """Return tracked Markdown paths relative to ``root`` (or all ``*.md`` outside git)."""
     if (root / ".git").exists():
         result = subprocess.run(
-            ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"],
+            ["git", "ls-files", "-z", "*.md"],
             cwd=root,
             check=True,
             capture_output=True,
             text=True,
+            encoding="utf-8",
         )
         candidates = [name for name in result.stdout.split("\0") if name]
     else:
         candidates = [
             path.relative_to(root).as_posix()
             for path in root.rglob("*.md")
-            if ".git" not in path.relative_to(root).parts
+            if not any(part in FALLBACK_SKIP_DIRS for part in path.relative_to(root).parts)
         ]
     return sorted(
         name
@@ -494,9 +676,14 @@ def discover_markdown_files(root: Path) -> list[str]:
     )
 
 
-def _is_bib_target(target: str) -> bool:
+def _is_bib_target(target: str, start_dir: Path, bib_path: Path) -> bool:
     clean = target.strip("<>")
-    return "docs/reference/bibliography.md" in clean or clean.endswith("reference/bibliography.md")
+    if not clean or clean.startswith("#") or SCHEME_RE.match(clean):
+        return False
+    path_part, _, _ = clean.partition("#")
+    if not path_part:
+        return False
+    return (start_dir / path_part).resolve() == bib_path.resolve()
 
 
 def _expected_block(keys: list[str], relpath: str, root: Path) -> str:
@@ -511,53 +698,62 @@ def _expected_block(keys: list[str], relpath: str, root: Path) -> str:
 
 
 def _scan_file(
-    text: str, bib_keys: set[str]
-) -> tuple[set[str], set[str], list[tuple[int, str]], list[str]]:
-    """Return ``(cited_bib_keys, non_bib_defs, manual_bib_defs, unknown_keys)``."""
-    masked = mask_code(text)
-    block_spans = [(m.start(), m.end()) for m in BLOCK_RE.finditer(masked)]
+    fenced_masked: str, code_masked: str, start_dir: Path, bib_path: Path, bib_keys: set[str]
+) -> _ScanResult:
+    block_spans = [(m.start(), m.end()) for m in BLOCK_RE.finditer(fenced_masked)]
 
     def inside_block(pos: int) -> bool:
         return any(start <= pos < end for start, end in block_spans)
 
     non_bib_defs: set[str] = set()
     manual_bib_defs: list[tuple[int, str]] = []
-    for match in REF_DEF_RE.finditer(masked):
+    for match in REF_DEF_RE.finditer(fenced_masked):
         if inside_block(match.start()):
             continue
-        label = match.group(1).strip().lower()
         target = match.group(2)
-        if _is_bib_target(target):
-            line = masked.count("\n", 0, match.start()) + 1
+        if "`" in target.strip("<>"):
+            continue
+        label = match.group(1).strip().lower()
+        if _is_bib_target(target, start_dir, bib_path):
+            line = fenced_masked.count("\n", 0, match.start()) + 1
             manual_bib_defs.append((line, label))
         else:
             non_bib_defs.add(label)
 
     cited_bib_keys: set[str] = set()
-    unknown_keys: list[str] = []
-    for match in REF_USE_RE.finditer(masked):
-        key = match.group(2)
-        if key in bib_keys:
+    unknown_keys: list[tuple[int, str]] = []
+    case_mismatches: list[tuple[int, str, str]] = []
+    collisions: list[tuple[int, str, str]] = []
+    for match in REF_USE_RE.finditer(code_masked):
+        if inside_block(match.start()):
+            continue
+        raw_key = match.group(2)
+        key = raw_key.lower()
+        line = code_masked.count("\n", 0, match.start()) + 1
+        if key in non_bib_defs:
+            if key in bib_keys:
+                collisions.append((line, raw_key, key))
+        elif key in bib_keys:
+            if raw_key != key:
+                case_mismatches.append((line, raw_key, key))
             cited_bib_keys.add(key)
-        elif key not in non_bib_defs:
-            unknown_keys.append(key)
-    return cited_bib_keys, non_bib_defs, manual_bib_defs, unknown_keys
+        else:
+            unknown_keys.append((line, raw_key))
+    return _ScanResult(cited_bib_keys, manual_bib_defs, unknown_keys, case_mismatches, collisions)
 
 
-def _marker_problem(masked: str) -> str | None:
-    starts = masked.count(MARK_START)
-    ends = masked.count(MARK_END)
-    if starts != ends or starts > 1:
-        return f"invalid bibliography-refs markers (start={starts}, end={ends})"
-    if starts == 1 and BLOCK_RE.search(masked) is None:
+def _marker_problem(fenced_masked: str) -> str | None:
+    starts = list(MARK_START_LINE_RE.finditer(fenced_masked))
+    ends = list(MARK_END_LINE_RE.finditer(fenced_masked))
+    if len(starts) != len(ends) or len(starts) > 1:
+        return f"invalid bibliography-refs markers (start={len(starts)}, end={len(ends)})"
+    if len(starts) == 1 and BLOCK_RE.search(fenced_masked) is None:
         return "bibliography-refs end marker precedes start marker"
     return None
 
 
-def _replace_managed_block(text: str, new_block: str | None) -> str:
-    """Insert, replace, or remove the managed block, matching offsets on masked text."""
-    masked = mask_code(text)
-    match = BLOCK_RE.search(masked)
+def _replace_managed_block(text: str, fenced_masked: str, new_block: str | None) -> str:
+    match = BLOCK_RE.search(fenced_masked)
     if match:
         if new_block is None:
             before = text[: match.start()].rstrip("\n")
@@ -577,46 +773,61 @@ def _replace_managed_block(text: str, new_block: str | None) -> str:
 def sync_refs(root: Path, data: dict[str, Any], *, write: bool = True) -> list[str]:
     """Update managed reference blocks across Markdown files; return changed paths."""
     bib_keys = {entry["key"] for entry in data["entries"]}
-    changed: list[str] = []
+    bib_path = root / MD_REL
+    pending: list[tuple[str, str]] = []
     for relpath in discover_markdown_files(root):
         path = root / relpath
         text = path.read_text(encoding="utf-8")
-        masked = mask_code(text)
-        if problem := _marker_problem(masked):
+        fenced_masked = mask_fenced_code(text)
+        if problem := _marker_problem(fenced_masked):
             raise ValueError(f"{relpath}: {problem}")
-        cited, _, _, _ = _scan_file(text, bib_keys)
-        new_block = _expected_block(sorted(cited), relpath, root) if cited else None
-        updated = _replace_managed_block(text, new_block)
+        code_masked = mask_code(text, fenced_masked=fenced_masked)
+        scan = _scan_file(fenced_masked, code_masked, path.parent, bib_path, bib_keys)
+        new_block = _expected_block(sorted(scan.cited_bib_keys), relpath, root)
+        updated = _replace_managed_block(
+            text, fenced_masked, new_block if scan.cited_bib_keys else None
+        )
         if updated != text:
-            changed.append(relpath)
-            if write:
-                path.write_text(updated, encoding="utf-8")
-    return changed
+            pending.append((relpath, updated))
+    if write:
+        for relpath, updated in pending:
+            (root / relpath).write_text(updated, encoding="utf-8", newline="\n")
+    return [relpath for relpath, _ in pending]
 
 
 def check_citations(root: Path, data: dict[str, Any]) -> list[str]:
     """Validate all reference-style citations, managed blocks, and orphan keys."""
     bib_keys = {entry["key"] for entry in data["entries"]}
+    bib_path = root / MD_REL
     cited_anywhere: set[str] = set()
     problems: list[str] = []
     for relpath in discover_markdown_files(root):
-        text = (root / relpath).read_text(encoding="utf-8")
-        masked = mask_code(text)
-        if problem := _marker_problem(masked):
+        path = root / relpath
+        text = path.read_text(encoding="utf-8")
+        fenced_masked = mask_fenced_code(text)
+        if problem := _marker_problem(fenced_masked):
             problems.append(f"{relpath}: {problem}")
             continue
-        cited, _, manual_bib_defs, unknown_keys = _scan_file(text, bib_keys)
-        cited_anywhere |= cited
-        for key in sorted(set(unknown_keys)):
-            problems.append(f"{relpath}: unknown citekey '{key}'")
-        for line, label in manual_bib_defs:
+        code_masked = mask_code(text, fenced_masked=fenced_masked)
+        scan = _scan_file(fenced_masked, code_masked, path.parent, bib_path, bib_keys)
+        cited_anywhere |= scan.cited_bib_keys
+        for line, raw_key in scan.unknown_keys:
+            problems.append(f"{relpath}:{line}: unknown citekey '{raw_key}'")
+        for line, raw_key, key in scan.case_mismatches:
+            problems.append(f"{relpath}:{line}: citekey '{raw_key}' must be lowercase '{key}'")
+        for line, raw_key, key in scan.collisions:
+            problems.append(
+                f"{relpath}:{line}: reference label '{raw_key}' collides with "
+                f"bibliography key '{key}'"
+            )
+        for line, label in scan.manual_bib_defs:
             problems.append(
                 f"{relpath}:{line}: manual bibliography definition for '{label}' "
                 "outside managed block"
             )
-        match = BLOCK_RE.search(masked)
-        if cited:
-            expected = _expected_block(sorted(cited), relpath, root)
+        match = BLOCK_RE.search(fenced_masked)
+        if scan.cited_bib_keys:
+            expected = _expected_block(sorted(scan.cited_bib_keys), relpath, root)
             if match is None:
                 problems.append(f"{relpath}: missing bibliography-refs block (run --sync-refs)")
             elif text[match.start() : match.end()] != expected:
@@ -634,17 +845,17 @@ def render_files(root: Path, data: dict[str, Any]) -> None:
     bib_path = root / BIB_REL
     md_path.parent.mkdir(parents=True, exist_ok=True)
     bib_path.parent.mkdir(parents=True, exist_ok=True)
-    md_path.write_text(render_markdown(data), encoding="utf-8")
-    bib_path.write_text(render_bibtex(data), encoding="utf-8")
+    md_path.write_text(render_markdown(data), encoding="utf-8", newline="\n")
+    bib_path.write_text(render_bibtex(data), encoding="utf-8", newline="\n")
 
 
-def check_all(root: Path = ROOT) -> list[str]:
+def check_all(root: Path = ROOT, *, data: dict[str, Any] | None = None) -> list[str]:
     """Run schema, freshness, citation, block, and orphan checks."""
-    yaml_path = root / YAML_REL
-    try:
-        data = load_bibliography(yaml_path)
-    except (OSError, ValueError, yaml.YAMLError) as exc:
-        return [str(exc)]
+    if data is None:
+        try:
+            data = load_bibliography(root / YAML_REL)
+        except (OSError, ValueError, yaml.YAMLError) as exc:
+            return [str(exc)]
     problems = validate_schema(data)
     if problems:
         return problems
@@ -670,12 +881,13 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.render or args.sync_refs or args.check):
         args.check = True
 
-    if args.render or args.sync_refs:
+    try:
         data = load_bibliography(ROOT / YAML_REL)
         problems = validate_schema(data)
         if problems:
+            print(f"bibliography: {len(problems)} problem(s):", file=sys.stderr)
             for item in problems:
-                print(f"bibliography: {item}", file=sys.stderr)
+                print(f"  - {item}", file=sys.stderr)
             return 1
         if args.render:
             render_files(ROOT, data)
@@ -683,16 +895,17 @@ def main(argv: list[str] | None = None) -> int:
         if args.sync_refs:
             changed = sync_refs(ROOT, data, write=True)
             print(f"bibliography: synced {len(changed)} file(s)")
-
-    if args.check:
-        problems = check_all(ROOT)
-        if problems:
-            print(f"bibliography: {len(problems)} problem(s):", file=sys.stderr)
-            for item in problems:
-                print(f"  - {item}", file=sys.stderr)
-            return 1
-        count = len(load_bibliography(ROOT / YAML_REL)["entries"])
-        print(f"bibliography: ok ({count} entries)")
+        if args.check:
+            problems = check_all(ROOT, data=data)
+            if problems:
+                print(f"bibliography: {len(problems)} problem(s):", file=sys.stderr)
+                for item in problems:
+                    print(f"  - {item}", file=sys.stderr)
+                return 1
+            print(f"bibliography: ok ({len(data['entries'])} entries)")
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        print(f"bibliography: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 
