@@ -946,3 +946,321 @@ entries:
     verification: verified
     verification_note: Open-access institutional archive PDF and PubMed/DOI metadata inspected.
     usage: Continuum total mass conservation and barycentric momentum balance for diffusive charged electrolyte mixtures.
+
+  - key: gouy1910
+    type: article
+    category: electrokinetics
+    authors:
+      - Gouy, Georges
+    year: 1910
+    title: "Sur la constitution de la charge électrique à la surface d'un électrolyte"
+    journal: Journal de Physique Théorique et Appliquée
+    volume: "9"
+    number: "1"
+    pages: 457-468
+    doi: 10.1051/jphystap:019100090045700
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; archival full text via Journal de Physique.
+    usage: Diffuse electrical double layer model (Gouy–Chapman theory).
+
+  - key: chapman1913
+    type: article
+    category: electrokinetics
+    authors:
+      - Chapman, David Leonard
+    year: 1913
+    title: "LI. A contribution to the theory of electrocapillarity"
+    journal: The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science
+    volume: "25"
+    number: "148"
+    pages: 475-481
+    doi: 10.1080/14786440408634187
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; publisher full text is paywalled.
+    usage: Planar Poisson–Boltzmann diffuse double-layer theory and surface-charge relation.
+
+  - key: stern1924
+    type: article
+    category: electrokinetics
+    authors:
+      - Stern, Otto
+    year: 1924
+    title: "Zur Theorie der elektrolytischen Doppelschicht"
+    journal: Zeitschrift für Elektrochemie und angewandte physikalische Chemie
+    volume: "30"
+    number: "21-22"
+    pages: 508-516
+    doi: 10.1002/bbpc.192400182
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Compact Stern layer combining finite ion-approach distance with the diffuse double layer.
+
+  - key: debye1923
+    type: article
+    category: electrolytes
+    authors:
+      - Debye, Peter
+      - Hückel, Erich
+    year: 1923
+    title: "Zur Theorie der Elektrolyte. I. Gefrierpunktserniedrigung und verwandte Erscheinungen"
+    journal: Physikalische Zeitschrift
+    volume: "24"
+    number: "9"
+    pages: 185-206
+    doi: null
+    doi_reason: Historical 1923 Physikalische Zeitschrift article without a registered DOI.
+    verification: metadata-only-paywalled
+    verification_note: Classical 1923 reference verified against archival bibliographies; no publisher DOI exists.
+    usage: Debye screening length and linearised Poisson–Boltzmann (Debye–Hückel) equation.
+
+  - key: grahame1947
+    type: article
+    category: electrokinetics
+    authors:
+      - Grahame, David C.
+    year: 1947
+    title: "The Electrical Double Layer and the Theory of Electrocapillarity"
+    journal: Chemical Reviews
+    volume: "41"
+    number: "3"
+    pages: 441-501
+    doi: 10.1021/cr60130a002
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Grahame surface-charge-to-potential relation and double-layer capacitance review.
+
+  - key: bazant2004
+    type: article
+    category: electrokinetics
+    authors:
+      - Bazant, Martin Z.
+      - Thornton, Katsuyo
+      - Ajdari, Armand
+    year: 2004
+    title: "Diffuse-charge dynamics in electrochemical systems"
+    journal: Physical Review E
+    volume: "70"
+    number: "2"
+    pages: "021506"
+    doi: 10.1103/PhysRevE.70.021506
+    open_access:
+      - label: arXiv:cond-mat/0401118
+        url: https://arxiv.org/abs/cond-mat/0401118
+    verification: verified
+    verification_note: Open-access arXiv preprint (Eqs. 1–2 and §IV) and publisher DOI verified.
+    usage: Double-layer charging and relaxation timescales (Debye, RC, and bulk diffusion).
+
+  - key: baker2001
+    type: article
+    category: software
+    authors:
+      - Baker, Nathan A.
+      - Sept, David
+      - Joseph, Simpson
+      - Holst, Michael J.
+      - McCammon, J. Andrew
+    year: 2001
+    title: "Electrostatics of nanosystems: Application to microtubules and the ribosome"
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "98"
+    number: "18"
+    pages: 10037-10041
+    doi: 10.1073/pnas.181342398
+    open_access:
+      - label: PMC56910
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC56910/
+    verification: verified
+    verification_note: Full text open access via PubMed Central (Eq. 1 confirms APBS normalised PBE with kappa-bar squared).
+    usage: APBS normalised Poisson–Boltzmann equation and biomolecular electrostatics solver.
+
+  - key: sharp1990
+    type: article
+    category: electrokinetics
+    authors:
+      - Sharp, Kim A.
+      - Honig, Barry
+    year: 1990
+    title: "Calculating total electrostatic energies with the nonlinear Poisson-Boltzmann equation"
+    journal: Journal of Physical Chemistry
+    volume: "94"
+    number: "19"
+    pages: 7684-7692
+    doi: 10.1021/j100382a068
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Variational electrostatic free-energy functional for the nonlinear Poisson–Boltzmann equation.
+
+  - key: helmholtz1879
+    type: article
+    category: electrokinetics
+    authors:
+      - Helmholtz, Hermann
+    year: 1879
+    title: "Studien über electrische Grenzschichten"
+    journal: Annalen der Physik
+    volume: "243"
+    number: "7"
+    pages: 337-382
+    doi: 10.1002/andp.18792430702
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; publisher full text is paywalled.
+    usage: Original electrical double layer concept and electro-osmotic slip foundation.
+
+  - key: smoluchowski1903
+    type: article
+    category: electrokinetics
+    authors:
+      - Smoluchowski, Marian
+    year: 1903
+    title: "Contribution à la théorie de l'endosmose électrique et de quelques phénomènes corrélatifs"
+    journal: Bulletin International de l'Académie des Sciences de Cracovie
+    volume: "8"
+    pages: 182-200
+    doi: null
+    doi_reason: Historical 1903 academy bulletin article without a registered DOI.
+    verification: metadata-only-paywalled
+    verification_note: Classical 1903 reference verified against archival catalogues; no publisher DOI exists.
+    usage: Thin-double-layer electro-osmotic slip velocity and electrophoretic mobility.
+
+  - key: huckel1924
+    type: article
+    category: electrokinetics
+    authors:
+      - Hückel, Erich
+    year: 1924
+    title: "Die Kataphorese der Kugel"
+    journal: Physikalische Zeitschrift
+    volume: "25"
+    pages: 204-210
+    doi: null
+    doi_reason: Historical 1924 Physikalische Zeitschrift article without a registered DOI.
+    verification: metadata-only-paywalled
+    verification_note: Classical 1924 reference verified against Royal Society biographical bibliography; no publisher DOI exists.
+    usage: Thick-double-layer (Hückel) limit of spherical electrophoretic mobility.
+
+  - key: henry1931
+    type: article
+    category: electrokinetics
+    authors:
+      - Henry, D. C.
+    year: 1931
+    title: "The cataphoresis of suspended particles. Part I.—The equation of cataphoresis"
+    journal: Proceedings of the Royal Society of London. Series A
+    volume: "133"
+    number: "821"
+    pages: 106-129
+    doi: 10.1098/rspa.1931.0133
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: General low-potential electrophoretic mobility bridging the Hückel and Smoluchowski limits.
+
+  - key: delgado2007
+    type: article
+    category: electrokinetics
+    authors:
+      - Delgado, A. V.
+      - González-Caballero, F.
+      - Hunter, R. J.
+      - Koopal, L. K.
+      - Lyklema, J.
+    year: 2007
+    title: "Measurement and interpretation of electrokinetic phenomena"
+    journal: Journal of Colloid and Interface Science
+    volume: "309"
+    number: "2"
+    pages: 194-224
+    doi: 10.1016/j.jcis.2006.12.075
+    verification: metadata-only-paywalled
+    verification_note: IUPAC Technical Report reprint (originally Pure Appl. Chem. 77, 1753–1805, 2005); PubMed metadata and DOI confirmed, publisher PDF is paywalled.
+    usage: Authoritative IUPAC definitions of surface potential, shear plane, zeta potential, electro-osmosis, and electrophoresis.
+
+  - key: goldman1943
+    type: article
+    category: electrokinetics
+    authors:
+      - Goldman, David E.
+    year: 1943
+    title: "Potential, impedance, and rectification in membranes"
+    journal: Journal of General Physiology
+    volume: "27"
+    number: "1"
+    pages: 37-60
+    doi: 10.1085/jgp.27.1.37
+    open_access:
+      - label: PMC2142582
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2142582/
+    verification: verified
+    verification_note: Open-access PubMed Central record and PubMed metadata confirmed.
+    usage: Constant-field electrodiffusion model underlying the Goldman–Hodgkin–Katz reversal potential.
+
+  - key: hodgkin1949
+    type: article
+    category: electrokinetics
+    authors:
+      - Hodgkin, A. L.
+      - Katz, B.
+    year: 1949
+    title: "The effect of sodium ions on the electrical activity of the giant axon of the squid"
+    journal: Journal of Physiology
+    volume: "108"
+    number: "1"
+    pages: 37-77
+    doi: 10.1113/jphysiol.1949.sp004310
+    open_access:
+      - label: PMC1392331
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC1392331/
+    verification: verified
+    verification_note: Open-access PubMed Central record and PubMed metadata confirmed.
+    usage: Goldman–Hodgkin–Katz voltage equation linking reversal potential to ion permeability ratios.
+
+  - key: siwy2006
+    type: article
+    category: electrokinetics
+    authors:
+      - Siwy, Zuzanna S.
+    year: 2006
+    title: "Ion-Current Rectification in Nanopores and Nanotubes with Broken Symmetry"
+    journal: Advanced Functional Materials
+    volume: "16"
+    number: "6"
+    pages: 735-746
+    doi: 10.1002/adfm.200500471
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Mechanism of ionic current rectification in charged nanopores with broken geometric or charge symmetry.
+
+  - key: daiguji2005
+    type: article
+    category: electrokinetics
+    authors:
+      - Daiguji, Hirofumi
+      - Oka, Yukiko
+      - Shirono, Katsuhiro
+    year: 2005
+    title: "Nanofluidic Diode and Bipolar Transistor"
+    journal: Nano Letters
+    volume: "5"
+    number: "11"
+    pages: 2274-2280
+    doi: 10.1021/nl051646y
+    verification: metadata-only-paywalled
+    verification_note: PubMed metadata and DOI confirmed; full text is paywalled.
+    usage: Demonstration that axial surface-charge asymmetry produces ionic current rectification even in a geometrically symmetric nanochannel.
+
+  - key: schoch2008
+    type: article
+    category: electrokinetics
+    authors:
+      - Schoch, Reto B.
+      - Han, Jongyoon
+      - Renaud, Philippe
+    year: 2008
+    title: "Transport phenomena in nanofluidics"
+    journal: Reviews of Modern Physics
+    volume: "80"
+    number: "3"
+    pages: 839-883
+    doi: 10.1103/RevModPhys.80.839
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Comprehensive review of electrical double layers, surface conductance, confinement, and nanofluidic electrokinetics.

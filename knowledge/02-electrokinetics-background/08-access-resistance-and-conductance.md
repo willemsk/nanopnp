@@ -27,11 +27,20 @@ d_c      = (1/(2*pi)) * (4*L/(pi*d^2) + 1/d)^-1
 ```
 
 `sigma` electrolyte conductivity (constant in bulk, **position-dependent in a pore**), `L` length, `d`
-diameter. Profiles follow from `dphi/dz = I/(sigma*S(z))` with `S = pi*d^2/4` inside, `pi*z^2` outside
-[`eq:nanopores_potential_profile`, `eq:nanopores_efield_profile`]: outside, `phi ∝ 1/z` and `E ∝ 1/z^2` (a
+diameter. The access resistance `R_access = 1/(2*sigma*d) = 1/(4*sigma*a)` follows from Laplace's
+equation in oblate spheroidal coordinates for a circular disk of radius `a = d/2` in an insulating
+wall ([Hall (1975)][hall1975]; derived in
+[`derivations-of-electrokinetics.md`](derivations-of-electrokinetics.md)). Profiles follow from
+`dphi/dz = I/(sigma*S(z))` with `S = pi*d^2/4` inside and the **hemispherical** spreading area
+`S(z) = 2*pi*z^2` outside (`z ≫ a`) [`eq:nanopores_potential_profile`, `eq:nanopores_efield_profile`]:
+outside, `phi(z) ~ I/(2*pi*sigma*z) = dV*d_c/z ∝ 1/z` and `E(z) ~ I/(2*pi*sigma*z^2) ∝ 1/z^2` (a
 short-ranged but non-zero capture field); inside a uniform cylinder `E` is constant; in a real pore `E`
-tracks `1/S(z)`, so a 2× diameter change is a 4× field change **[verified][^thesis]**. Baseline: d = 3 nm, L = 10 nm, 0.15 M KCl →
-G ≈ 1 nS → 100 pA at 0.1 V ≈ 6e8 ions/s **[verified][^thesis]**.
+tracks `1/S(z)`, so a 2× diameter change is a 4× field change **[verified]** ([Hall (1975)][hall1975];
+[Schoch, Han & Renaud (2008)][schoch2008]; [Willems (2021)][willems2021thesis]). *(Note: an earlier
+revision of this note printed `pi*z^2`, omitting the factor of 2 required both by hemispherical
+spreading into a half-space and by `d_c`'s own `1/(2*pi)` prefactor.)* Baseline: `d = 3 nm`,
+`L = 10 nm`, `0.15 M KCl` (`sigma ≈ 1.8 S/m`) → `G ≈ 1.03 nS` → `103 pA` at `0.1 V` ≈ `6.4e8 ions/s`
+**[verified][^thesis]**.
 
 | Decomposition | Terms |
 |---|---|
@@ -41,3 +50,10 @@ G ≈ 1 nS → 100 pA at 0.1 V ≈ 6e8 ions/s **[verified][^thesis]**.
 | Per mechanism | migration + diffusion + convection (the three NP flux terms); the convective term is absent from GHK and is not negligible |
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`; the `.tex` file and label beside each claim locate it.
+
+<!-- bibliography-refs:start -->
+[hall1975]: ../../docs/reference/bibliography.md#hall1975
+[schoch2008]: ../../docs/reference/bibliography.md#schoch2008
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->
+
