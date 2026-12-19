@@ -70,6 +70,14 @@ moves it by 6 × 10⁻⁶ (the same prototype).
   remainder. [tested: tests/tier2/api/test_reversal_potential.py::test_ver95_slope_conductance_is_the_central_difference_of_a_sweep]
 
 Concentrations stand for activities in the electrodes' term; a measured reversal potential from which that term
-was subtracted is compared with `E_rev + V_T ln r`, not with `E_rev` (PHY-09's NOTE). How `E_rev` is turned into
-a selectivity, and why that is not the simulated transport number, is
-[6. Selectivity, transport number, reversal potential](06-selectivity-transport-number-reversal.md).
+was subtracted is compared with `E_rev + V_T ln r`, not with `E_rev` (PHY-09's NOTE;
+[Planck (1890)][planck1890]). How `E_rev` is turned into a selectivity, and why that is not the
+simulated transport number, is
+[6. Selectivity, transport number, reversal potential](06-selectivity-transport-number-reversal.md);
+the comparison between constant-field GHK and Planck's liquid-junction limit is derived in
+[derivations-of-electrokinetics.md](derivations-of-electrokinetics.md).
+
+<!-- bibliography-refs:start -->
+[planck1890]: ../../docs/reference/bibliography.md#planck1890
+<!-- bibliography-refs:end -->
+

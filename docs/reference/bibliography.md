@@ -170,6 +170,13 @@ Sander Pronk, Erik Lindahl, Peter M. Kasson (2014). *Dynamic heterogeneity contr
 - **Verification:** Verified — Full text open access via PubMed Central.
 - **Used for:** Molecular dynamics interfacial viscosity data underlying the inverted viscosity wall fit.
 
+### `debye1923`
+
+Peter Debye, Erich Hückel (1923). *Zur Theorie der Elektrolyte. I. Gefrierpunktserniedrigung und verwandte Erscheinungen*. *Physikalische Zeitschrift* **24**(9), 185–206.
+
+- **Verification:** Metadata verified (paywalled) — Classical 1923 reference verified against archival bibliographies; no publisher DOI exists.
+- **Used for:** Debye screening length and linearised Poisson–Boltzmann (Debye–Hückel) equation.
+
 ## Electrokinetics and transport theory
 
 ### `bazant2005`
@@ -248,6 +255,118 @@ Wolfgang Dreyer, Clemens Guhlke, Rüdiger Müller (2013). *Overcoming the shortc
 
 - **Verification:** Verified — Open-access institutional archive PDF and PubMed/DOI metadata inspected.
 - **Used for:** Continuum total mass conservation and barycentric momentum balance for diffusive charged electrolyte mixtures.
+
+### `gouy1910`
+
+Georges Gouy (1910). *Sur la constitution de la charge électrique à la surface d'un électrolyte*. *Journal de Physique Théorique et Appliquée* **9**(1), 457–468. DOI: [`10.1051/jphystap:019100090045700`](https://doi.org/10.1051/jphystap:019100090045700)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; archival full text via Journal de Physique.
+- **Used for:** Diffuse electrical double layer model (Gouy–Chapman theory).
+
+### `chapman1913`
+
+David Leonard Chapman (1913). *LI. A contribution to the theory of electrocapillarity*. *The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science* **25**(148), 475–481. DOI: [`10.1080/14786440408634187`](https://doi.org/10.1080/14786440408634187)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; publisher full text is paywalled.
+- **Used for:** Planar Poisson–Boltzmann diffuse double-layer theory and surface-charge relation.
+
+### `stern1924`
+
+Otto Stern (1924). *Zur Theorie der elektrolytischen Doppelschicht*. *Zeitschrift für Elektrochemie und angewandte physikalische Chemie* **30**(21-22), 508–516. DOI: [`10.1002/bbpc.192400182`](https://doi.org/10.1002/bbpc.192400182)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Compact Stern layer combining finite ion-approach distance with the diffuse double layer.
+
+### `grahame1947`
+
+David C. Grahame (1947). *The Electrical Double Layer and the Theory of Electrocapillarity*. *Chemical Reviews* **41**(3), 441–501. DOI: [`10.1021/cr60130a002`](https://doi.org/10.1021/cr60130a002)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Grahame surface-charge-to-potential relation and double-layer capacitance review.
+
+### `bazant2004`
+
+Martin Z. Bazant, Katsuyo Thornton, Armand Ajdari (2004). *Diffuse-charge dynamics in electrochemical systems*. *Physical Review E* **70**(2), 021506. DOI: [`10.1103/PhysRevE.70.021506`](https://doi.org/10.1103/PhysRevE.70.021506) · [arXiv:cond-mat/0401118](https://arxiv.org/abs/cond-mat/0401118)
+
+- **Verification:** Verified — Open-access arXiv preprint (Eqs. 1–2 and §IV) and publisher DOI verified.
+- **Used for:** Double-layer charging and relaxation timescales (Debye, RC, and bulk diffusion).
+
+### `sharp1990`
+
+Kim A. Sharp, Barry Honig (1990). *Calculating total electrostatic energies with the nonlinear Poisson-Boltzmann equation*. *Journal of Physical Chemistry* **94**(19), 7684–7692. DOI: [`10.1021/j100382a068`](https://doi.org/10.1021/j100382a068)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Variational electrostatic free-energy functional for the nonlinear Poisson–Boltzmann equation.
+
+### `helmholtz1879`
+
+Hermann Helmholtz (1879). *Studien über electrische Grenzschichten*. *Annalen der Physik* **243**(7), 337–382. DOI: [`10.1002/andp.18792430702`](https://doi.org/10.1002/andp.18792430702)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; publisher full text is paywalled.
+- **Used for:** Original electrical double layer concept and electro-osmotic slip foundation.
+
+### `smoluchowski1903`
+
+Marian Smoluchowski (1903). *Contribution à la théorie de l'endosmose électrique et de quelques phénomènes corrélatifs*. *Bulletin International de l'Académie des Sciences de Cracovie* **8**, 182–200.
+
+- **Verification:** Metadata verified (paywalled) — Classical 1903 reference verified against archival catalogues; no publisher DOI exists.
+- **Used for:** Thin-double-layer electro-osmotic slip velocity and electrophoretic mobility.
+
+### `huckel1924`
+
+Erich Hückel (1924). *Die Kataphorese der Kugel*. *Physikalische Zeitschrift* **25**, 204–210.
+
+- **Verification:** Metadata verified (paywalled) — Classical 1924 reference verified against Royal Society biographical bibliography; no publisher DOI exists.
+- **Used for:** Thick-double-layer (Hückel) limit of spherical electrophoretic mobility.
+
+### `henry1931`
+
+D. C. Henry (1931). *The cataphoresis of suspended particles. Part I.—The equation of cataphoresis*. *Proceedings of the Royal Society of London. Series A* **133**(821), 106–129. DOI: [`10.1098/rspa.1931.0133`](https://doi.org/10.1098/rspa.1931.0133)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** General low-potential electrophoretic mobility bridging the Hückel and Smoluchowski limits.
+
+### `delgado2007`
+
+A. V. Delgado, F. González-Caballero, R. J. Hunter, L. K. Koopal, J. Lyklema (2007). *Measurement and interpretation of electrokinetic phenomena*. *Journal of Colloid and Interface Science* **309**(2), 194–224. DOI: [`10.1016/j.jcis.2006.12.075`](https://doi.org/10.1016/j.jcis.2006.12.075)
+
+- **Verification:** Metadata verified (paywalled) — IUPAC Technical Report reprint (originally Pure Appl. Chem. 77, 1753–1805, 2005); PubMed metadata and DOI confirmed, publisher PDF is paywalled.
+- **Used for:** Authoritative IUPAC definitions of surface potential, shear plane, zeta potential, electro-osmosis, and electrophoresis.
+
+### `goldman1943`
+
+David E. Goldman (1943). *Potential, impedance, and rectification in membranes*. *Journal of General Physiology* **27**(1), 37–60. DOI: [`10.1085/jgp.27.1.37`](https://doi.org/10.1085/jgp.27.1.37) · [PMC2142582](https://pmc.ncbi.nlm.nih.gov/articles/PMC2142582/)
+
+- **Verification:** Verified — Open-access PubMed Central record and PubMed metadata confirmed.
+- **Used for:** Constant-field electrodiffusion model underlying the Goldman–Hodgkin–Katz reversal potential.
+
+### `hodgkin1949`
+
+A. L. Hodgkin, B. Katz (1949). *The effect of sodium ions on the electrical activity of the giant axon of the squid*. *Journal of Physiology* **108**(1), 37–77. DOI: [`10.1113/jphysiol.1949.sp004310`](https://doi.org/10.1113/jphysiol.1949.sp004310) · [PMC1392331](https://pmc.ncbi.nlm.nih.gov/articles/PMC1392331/)
+
+- **Verification:** Verified — Open-access PubMed Central record and PubMed metadata confirmed.
+- **Used for:** Goldman–Hodgkin–Katz voltage equation linking reversal potential to ion permeability ratios.
+
+### `siwy2006`
+
+Zuzanna S. Siwy (2006). *Ion-Current Rectification in Nanopores and Nanotubes with Broken Symmetry*. *Advanced Functional Materials* **16**(6), 735–746. DOI: [`10.1002/adfm.200500471`](https://doi.org/10.1002/adfm.200500471)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Mechanism of ionic current rectification in charged nanopores with broken geometric or charge symmetry.
+
+### `daiguji2005`
+
+Hirofumi Daiguji, Yukiko Oka, Katsuhiro Shirono (2005). *Nanofluidic Diode and Bipolar Transistor*. *Nano Letters* **5**(11), 2274–2280. DOI: [`10.1021/nl051646y`](https://doi.org/10.1021/nl051646y)
+
+- **Verification:** Metadata verified (paywalled) — PubMed metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Demonstration that axial surface-charge asymmetry produces ionic current rectification even in a geometrically symmetric nanochannel.
+
+### `schoch2008`
+
+Reto B. Schoch, Jongyoon Han, Philippe Renaud (2008). *Transport phenomena in nanofluidics*. *Reviews of Modern Physics* **80**(3), 839–883. DOI: [`10.1103/RevModPhys.80.839`](https://doi.org/10.1103/RevModPhys.80.839)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Comprehensive review of electrical double layers, surface conductance, confinement, and nanofluidic electrokinetics.
 
 ## Nanopore structures and biology
 
@@ -331,6 +450,13 @@ Jack Betteridge, Patrick E. Farrell, Matthias Hochsteger, Christopher Lackner, J
 
 - **Verification:** Software — Open-access software paper and DOI verified.
 - **Used for:** Coupling between Netgen/NGSolve and PETSc linear and nonlinear solvers.
+
+### `baker2001`
+
+Nathan A. Baker, David Sept, Simpson Joseph, Michael J. Holst, J. Andrew McCammon (2001). *Electrostatics of nanosystems: Application to microtubules and the ribosome*. *Proceedings of the National Academy of Sciences of the United States of America* **98**(18), 10037–10041. DOI: [`10.1073/pnas.181342398`](https://doi.org/10.1073/pnas.181342398) · [PMC56910](https://pmc.ncbi.nlm.nih.gov/articles/PMC56910/)
+
+- **Verification:** Verified — Full text open access via PubMed Central (Eq. 1 confirms APBS normalised PBE with kappa-bar squared).
+- **Used for:** APBS normalised Poisson–Boltzmann equation and biomolecular electrostatics solver.
 
 ## Standards
 
