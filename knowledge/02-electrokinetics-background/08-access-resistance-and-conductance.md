@@ -28,10 +28,10 @@ d_c      = (1/(2*pi)) * (4*L/(pi*d^2) + 1/d)^-1
 
 `sigma` electrolyte conductivity (constant in bulk, **position-dependent in a pore**), `L` length, `d`
 diameter. The access resistance `R_access = 1/(2*sigma*d) = 1/(4*sigma*a)` follows from Laplace's
-equation in oblate spheroidal coordinates for a circular disk of radius `a = d/2` in an insulating
+equation in oblate spheroidal coordinates for a circular disc of radius `a = d/2` in an insulating
 wall ([Hall (1975)][hall1975]; derived in
 [`derivations-of-electrokinetics.md`](derivations-of-electrokinetics.md)). Profiles follow from
-`dphi/dz = I/(sigma*S(z))` with `S = pi*d^2/4` inside and the **hemispherical** spreading area
+`E(z) = -dphi/dz = I/(sigma*S(z))` with `S = pi*d^2/4` inside and the **hemispherical** spreading area
 `S(z) = 2*pi*z^2` outside (`z ≫ a`) [`eq:nanopores_potential_profile`, `eq:nanopores_efield_profile`]:
 outside, `phi(z) ~ I/(2*pi*sigma*z) = dV*d_c/z ∝ 1/z` and `E(z) ~ I/(2*pi*sigma*z^2) ∝ 1/z^2` (a
 short-ranged but non-zero capture field); inside a uniform cylinder `E` is constant; in a real pore `E`

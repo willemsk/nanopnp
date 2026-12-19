@@ -67,9 +67,10 @@ where every thin-EDL formula below fails.
 
 **Timescale separation.** For a blocking cell of half-width `L` and Stern thickness `lambda_S`,
 linearised Debye–Falkenhagen analysis gives the primary RC double-layer charging time
-`tau_RC = tau_D*(L + lambda_S)/(lambda_D + lambda_S) ≈ (lambda_D*L/D)/(1 + lambda_S/lambda_D)`,
-bracketed between the Debye time `tau_D = lambda_D^2/D` and bulk diffusion `tau_L = L^2/D`
-**[verified]** ([Bazant, Thornton & Ajdari (2004)][bazant2004]; derived in
+`tau_RC = tau_D*(L + lambda_S)/(lambda_D + lambda_S) ≈ tau_c/(1 + delta)`, with
+`tau_c = lambda_D*L/D` and `delta = lambda_S/lambda_D`, bracketed between the Debye time
+`tau_D = lambda_D^2/D` and bulk diffusion `tau_L = L^2/D` **[verified]**
+([Bazant, Thornton & Ajdari (2004)][bazant2004]; derived in
 [`derivations-of-electrokinetics.md`](derivations-of-electrokinetics.md)). For `L = 10 nm`,
 `D = 2 nm^2/ns`, `lambda_D = 1 nm`, and `lambda_S = 0.1 nm`, `tau_D = 0.50 ns`, `tau_RC = 4.59 ns`
 (leading `tau_c/(1 + delta) = 4.55 ns`; exact lowest eigenvalue `4.34 ns`), and `tau_L = 50 ns` —

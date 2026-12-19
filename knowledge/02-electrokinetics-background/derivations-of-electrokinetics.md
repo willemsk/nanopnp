@@ -52,8 +52,8 @@ opposite to `ψ`, so:
 dψ/dx = −√(8 k_B T N_A c₀ / ε) sinh(z e ψ / (2 k_B T))
 ```
 
-By Gauss's law with the outward electrolyte normal `−e_x` at `x = 0` (assuming no field inside the
-insulating wall), `σ_s = −ε (dψ/dx)|_{x=0}`, which gives the Grahame equation
+By Gauss's law with the normal pointing into the electrolyte, `+e_x`, at `x = 0` (assuming no field
+inside the insulating wall), `σ_s = ε E·(+e_x) = −ε (dψ/dx)|_{x=0}`, which gives the Grahame equation
 ([Grahame (1947)][grahame1947]):
 
 ```
@@ -95,7 +95,7 @@ reciprocal charging rate is:
      ≈ (λ_D L / D) / (1 + λ_S / λ_D) = τ_c / (1 + δ)
 ```
 
-where `τ_c = λ_D L / D = √(τ_D τ_L)` is the harmonic mean of the Debye time `τ_D = λ_D² / D` and
+where `τ_c = λ_D L / D = √(τ_D τ_L)` is the geometric mean of the Debye time `τ_D = λ_D² / D` and
 the bulk diffusion time `τ_L = L² / D`, and `δ = λ_S / λ_D`. This expression is strictly positive
 for all `L, λ_D, λ_S > 0`.
 
@@ -161,7 +161,8 @@ Regularity at `r = 0` and `ψ(a) = ψ₀` give `ψ(r) = ψ₀ I₀(κr) / I₀(�
 Bessel functions of the first kind.
 **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
 
-With the inward electrolyte normal `−e_r` at `r = a`, Gauss's law gives:
+With the normal pointing into the electrolyte, `−e_r`, at `r = a` (electrolyte inside the pore),
+Gauss's law gives `σ_s = ε E·(−e_r)`, that is:
 
 ```
 σ_s = ε (dψ/dr)|_{r=a} = ε κ ψ₀ I₁(κa) / I₀(κa)
@@ -216,7 +217,7 @@ at infinity ([Hall (1975)][hall1975]). Introduce oblate spheroidal coordinates `
 r = a cosh ξ sin η ,   z = a sinh ξ cos η
 ```
 
-Here `ξ = 0` is the disk (`z = 0, r ≤ a`) and `η = π/2` is the insulating wall (`z = 0, r > a`).
+Here `ξ = 0` is the disc (`z = 0, r ≤ a`) and `η = π/2` is the insulating wall (`z = 0, r > a`).
 Because the potential depends only on `ξ`, Laplace's equation reduces to:
 
 ```
@@ -229,8 +230,8 @@ Integrating with `φ(0) = φ₀` and `φ(∞) = 0` (using `∫₀^∞ sech(ξ) d
 φ(ξ) = φ₀ [1 − (2/π) arctan(sinh ξ)]
 ```
 
-On the disk (`ξ = 0`), `z ≈ a ξ cos η` and `cos η = √(1 − r²/a²)`, so the normal electric field is
-`−∂φ/∂z|_{z=0} = (2 φ₀ / π) (a² − r²)⁻¹/²`. Integrating the current density over the disk gives:
+On the disc (`ξ = 0`), `z ≈ a ξ cos η` and `cos η = √(1 − r²/a²)`, so the normal electric field is
+`−∂φ/∂z|_{z=0} = (2 φ₀ / π) (a² − r²)⁻¹/²`. Integrating the current density over the disc gives:
 
 ```
 I = ∫₀^a σ [2 φ₀ / (π √(a² − r²))] 2πr dr
@@ -298,8 +299,9 @@ included.
 For the Reynolds-number order-of-magnitude check quoted in
 [`05-electrophoresis-and-the-force-on-a.md`](05-electrophoresis-and-the-force-on-a.md), taking
 `ϱ = 997 kg m⁻³`, `η = 0.89 mPa s`, `L = 5 nm`, and `u = 0.1 m s⁻¹` gives
-`Re = ϱ u L / η = 5.6 × 10⁻⁴`.
-**[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_reynolds_number_and_pspg_parameter_at_reference_scales]**
+`Re = ϱ u L / η = 5.6 × 10⁻⁴` **[verified]**. In mesh units (`L₀ = 1 nm`, `u₀ = 0.513 m s⁻¹`,
+`ϱ₀ = 997 kg m⁻³`, `η₀ = 0.8904 mPa s`) the reference-scale value is `Re = ϱ₀ u₀ L₀ / η₀ = 5.74 × 10⁻⁴`
+**[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_reynolds_number_and_pspg_parameter_at_reference_scales]**.
 
 <!-- bibliography-refs:start -->
 [bazant2004]: ../../docs/reference/bibliography.md#bazant2004

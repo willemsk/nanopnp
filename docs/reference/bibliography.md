@@ -309,7 +309,7 @@ Hermann Helmholtz (1879). *Studien über electrische Grenzschichten*. *Annalen d
 
 Marian Smoluchowski (1903). *Contribution à la théorie de l'endosmose électrique et de quelques phénomènes corrélatifs*. *Bulletin International de l'Académie des Sciences de Cracovie* **8**, 182–200.
 
-- **Verification:** Metadata verified (paywalled) — Classical 1903 reference verified against archival catalogues; no publisher DOI exists.
+- **Verification:** Metadata verified (paywalled) — Classical 1903 reference verified against archival catalogues; no publisher DOI exists. The 1903 Bulletin International de l'Académie des Sciences de Cracovie was indexed by year and issue (No. 3, pp. 182–199); vol. 8, pp. 182–200 reflects the widely used secondary citation convention.
 - **Used for:** Thin-double-layer electro-osmotic slip velocity and electrophoretic mobility.
 
 ### `huckel1924`

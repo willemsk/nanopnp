@@ -22,12 +22,13 @@ laplacian(phi) = -(1/(eps0*eps_r)) * sum_i [ N_A*c_i0*z_i*e*exp(-z_i*e*phi/(kB*T
 
 [`eq:nanopores_pbe`] **[verified][^thesis]** ([Gouy (1910)][gouy1910]; [Chapman (1913)][chapman1913]).
 APBS's normalised form (potential in `kT/e`) splits charge into fixed and mobile; for a 1:1 salt,
-`−div(eps_r * grad(phi)) + kappa_bar^2 * sinh(phi) = f`, so the mobile part is
-`rho_mob = -kappa_bar^2 * sinh(phi)`, where `kappa_bar^2 = eps_r * kappa^2` (dimensions `length^-2`)
-absorbs bulk concentration **and an ion-accessibility mask** excluding ions from the protein
-interior [`eq:electrostatics_scdm_salt`] **[verified][^thesis]** ([Baker et al. (2001)][baker2001],
-Eq. 1). *(Note: an earlier revision of this note printed `kappa_bar^-2`, which is dimensionally
-inverted because `kappa = 1/lambda_D`.)*
+`−div(eps_r * grad(phi)) + kappa_bar^2 * sinh(phi) = f`, where `f = (e/(eps0*kB*T)) * rho_fix`
+(dimensions `length^-2`) and the mobile part is `rho_mob = -kappa_bar^2 * sinh(phi)`, with
+`kappa_bar^2 = eps_r * kappa^2 = 2*e^2*N_A*c0/(eps0*kB*T)` (dimensions `length^-2`) absorbing bulk
+concentration **and an ion-accessibility mask** excluding ions from the protein interior
+[`eq:electrostatics_scdm_salt`] **[verified][^thesis]** ([Baker et al. (2001)][baker2001], Eq. 1).
+*(Note: an earlier revision of this note printed `kappa_bar^-2`, which is dimensionally inverted
+because `kappa = 1/lambda_D`.)*
 
 **Linearised PB (Debye–Hückel)**, valid for `|z_i*e*phi|/(kB*T) < 1` (`|phi| < ~26 mV`):
 `laplacian(phi) = kappa^2*phi`, `kappa = 1/lambda_D` [`eq:nanopores_pbe_linear`] **[verified][^thesis]**
@@ -45,10 +46,13 @@ FraC and PlyAB variants [ch. 3, `electrostatics.tex`] **[verified][^thesis]**
 ([Willems (2021)][willems2021thesis]; [Willems et al. (2019)][willems2019];
 [Huang et al. (2020)][huang2020]).
 
-**Energy.** In APBS's dimensionless potential (`kT/e`),
-`G(phi,eps) = ∫_Omega [ rho_fix*phi - (eps/2)*(grad phi)^2 - kappa_bar^2*(cosh(phi)-1) ] dr`
-[`eq:pbe_energy`] ([Sharp & Honig (1990)][sharp1990]; [Baker et al. (2001)][baker2001]; corrected
-from `kappa_bar^-2`); the interaction energy of placing a particle in a pore is the three-solve
+**Energy.** In APBS's dimensionless potential (`phi = e*psi/(kB*T)`),
+`G(phi,eps_r) = eps0*(kB*T/e)^2 * ∫_Omega [ f*phi - (eps_r/2)*|grad phi|^2 - kappa_bar^2*(cosh(phi)-1) ] dr`
+[`eq:pbe_energy`] in joules; dividing by `kB*T` gives the prefactor `eps0*kB*T/e^2 = 1/(4*pi*l_B,vac)`
+for `G` in units of `kB*T`. Equivalently, in SI form,
+`∫ [ rho_fix*psi - (eps0*eps_r/2)*|grad psi|^2 - 2*kB*T*N_A*c0*(cosh(e*psi/(kB*T))-1) ] dr`
+([Sharp & Honig (1990)][sharp1990]; [Baker et al. (2001)][baker2001]; corrected from
+`kappa_bar^-2`); the interaction energy of placing a particle in a pore is the three-solve
 difference `dG_elec = G(pore+part) - G(pore) - G(part)` [`eq:electrostatic_energy`]
 **[verified][^thesis]**. Magnitudes: 38 kT for ssDNA through WtFraC vs 14 kT through ReFraC;
 ~60 kT for dsDNA through ClyA's constriction at 0.15 M, ~10 kT at 2.5 M **[verified][^thesis]**.
