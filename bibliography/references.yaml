@@ -1,0 +1,475 @@
+schema: nanopnp/bibliography/v1
+
+categories:
+  - id: normative
+    title: Normative sources
+  - id: electrolytes
+    title: Electrolyte and dielectric models
+  - id: electrokinetics
+    title: Electrokinetics and transport theory
+  - id: biology
+    title: Nanopore structures and biology
+  - id: numerics
+    title: Numerical methods
+  - id: software
+    title: Software
+  - id: standards
+    title: Standards
+
+entries:
+  - key: willems2020
+    type: article
+    category: normative
+    authors:
+      - Willems, Kherim
+      - Ruić, Dino
+      - Lucas, Florian L. R.
+      - Barman, Ujjal
+      - Verellen, Niels
+      - Hofkens, Johan
+      - Maglia, Giovanni
+      - Van Dorpe, Pol
+    year: 2020
+    title: Accurate modeling of a biological nanopore with an extended continuum framework
+    journal: Nanoscale
+    volume: "12"
+    number: "32"
+    pages: 16775-16795
+    doi: 10.1039/D0NR03114C
+    open_access:
+      - label: bioRxiv preprint
+        url: https://doi.org/10.1101/2020.01.08.897819
+      - label: Electronic supplementary information (PDF)
+        url: https://www.rsc.org/suppdata/d0/nr/d0nr03114c/d0nr03114c1.pdf
+    verification: verified
+    verification_note: Open-access bioRxiv preprint, ESI PDF (pp. 4–5), and publisher metadata inspected.
+    usage: Primary ePNP-NS continuum framework paper, correction functional forms, and fitted NaCl parameters.
+
+  - key: willems2021thesis
+    type: phdthesis
+    category: normative
+    authors:
+      - Willems, Kherim
+    year: 2021
+    title: Computational modeling of biological nanopores
+    school: KU Leuven
+    note: Defended 2020; arXiv deposit 2021 (CC-BY-4.0)
+    doi: 10.48550/arXiv.2103.05043
+    open_access:
+      - label: arXiv
+        url: https://arxiv.org/abs/2103.05043
+      - label: LaTeX source (CC-BY-4.0)
+        url: https://github.com/willemsk/phdthesis-text
+    verification: primary-source
+    verification_note: Author's PhD thesis (chs. 5–6) with open LaTeX source repository.
+    usage: Normative companion derivation, ClyA-AS reference configuration, and validation context.
+
+  - key: willems2020comsol
+    type: misc
+    category: normative
+    authors:
+      - Willems, Kherim
+    year: 2020
+    title: "COMSOL Multiphysics reference model report: npgrid_clya_v8_NaCl_report.mph"
+    howpublished: COMSOL Multiphysics 5.4 (build 388) model report, 22 May 2020 (162 pp.)
+    doi: null
+    doi_reason: Unpublished archival COMSOL model report.
+    verification: primary-source
+    verification_note: Archived reference model report governing tie-breaks between source formulations.
+    usage: Authoritative implementation settings for the reference ClyA-AS NaCl COMSOL model.
+
+  - key: willems2019
+    type: article
+    category: normative
+    authors:
+      - Willems, Kherim
+      - Ruić, Dino
+      - Biesemans, Annemie
+      - Galenkamp, Nicole Stéphanie
+      - Van Dorpe, Pol
+      - Maglia, Giovanni
+    year: 2019
+    title: Engineering and Modeling the Electrophoretic Trapping of a Single Protein Inside a Nanopore
+    journal: ACS Nano
+    volume: "13"
+    number: "9"
+    pages: 9980-9992
+    doi: 10.1021/acsnano.8b09137
+    open_access:
+      - label: PMC6764111
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6764111/
+    verification: verified
+    verification_note: Full text open access via PubMed Central; corrects earlier misattribution under Huang et al.
+    usage: Electrophoretic protein trapping in ClyA nanopores and analytic bead-model force analysis.
+
+  - key: huang2020
+    type: article
+    category: normative
+    authors:
+      - Huang, Gang
+      - Willems, Kherim
+      - Bartelds, Mart
+      - van Dorpe, Pol
+      - Soskine, Misha
+      - Maglia, Giovanni
+    year: 2020
+    title: Electro-Osmotic Vortices Promote the Capture of Folded Proteins by PlyAB Nanopores
+    journal: Nano Letters
+    volume: "20"
+    number: "5"
+    pages: 3819-3827
+    doi: 10.1021/acs.nanolett.0c00877
+    open_access:
+      - label: PMC7227020
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC7227020/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Electro-osmotic vortices and folded-protein capture in PlyAB nanopores.
+
+  - key: huang2022
+    type: article
+    category: normative
+    authors:
+      - Huang, Gang
+      - Voorspoels, Aderik
+      - Versloot, Roderick Corstiaan Abraham
+      - van der Heide, Nieck Jordy
+      - Carlon, Enrico
+      - Willems, Kherim
+      - Maglia, Giovanni
+    year: 2022
+    title: PlyAB Nanopores Detect Single Amino Acid Differences in Folded Haemoglobin from Blood
+    journal: Angewandte Chemie International Edition
+    volume: "61"
+    number: "34"
+    pages: e202206227
+    doi: 10.1002/anie.202206227
+    open_access:
+      - label: PMC9541544
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9541544/
+    verification: verified
+    verification_note: Main text open access via PubMed Central; Supporting Information is paywalled.
+    usage: Continuum force and potential-of-mean-force calculations on folded analytes inside PlyAB.
+
+  - key: li2013
+    type: article
+    category: electrolytes
+    authors:
+      - Li, Lin
+      - Li, Chuan
+      - Zhang, Zhe
+      - Alexov, Emil
+    year: 2013
+    title: "On the Dielectric 'Constant' of Proteins: Smooth Dielectric Function for Macromolecular Modeling and Its Implementation in DelPhi"
+    journal: Journal of Chemical Theory and Computation
+    volume: "9"
+    number: "4"
+    pages: 2126-2136
+    doi: 10.1021/ct400065j
+    open_access:
+      - label: PMC3622359
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3622359/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Smooth macromolecular dielectric transition function motivating the protein permittivity model.
+
+  - key: bazant2005
+    type: article
+    category: electrokinetics
+    authors:
+      - Bazant, Martin Z.
+      - Chu, Kevin T.
+      - Bayly, B. J.
+    year: 2005
+    title: Current-Voltage Relations for Electrochemical Thin Films
+    journal: SIAM Journal on Applied Mathematics
+    volume: "65"
+    number: "5"
+    pages: 1463-1484
+    doi: 10.1137/040609938
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: One-dimensional Poisson–Nernst–Planck limiting-current benchmark theory.
+
+  - key: rice1965
+    type: article
+    category: electrokinetics
+    authors:
+      - Rice, C. L.
+      - Whitehead, R.
+    year: 1965
+    title: Electrokinetic Flow in a Narrow Cylindrical Capillary
+    journal: Journal of Physical Chemistry
+    volume: "69"
+    number: "11"
+    pages: 4017-4024
+    doi: 10.1021/j100895a062
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Analytic electro-osmotic flow benchmark in a narrow cylindrical capillary.
+
+  - key: hall1975
+    type: article
+    category: electrokinetics
+    authors:
+      - Hall, James E.
+    year: 1975
+    title: Access resistance of a small circular pore
+    journal: Journal of General Physiology
+    volume: "66"
+    number: "4"
+    pages: 531-532
+    doi: 10.1085/jgp.66.4.531
+    open_access:
+      - label: PMC2226214
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2226214/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Access-resistance formula for a small circular aperture separating semi-infinite reservoirs.
+
+  - key: mueller2009
+    type: article
+    category: biology
+    authors:
+      - Mueller, Marcus
+      - Grauschopf, Ulla
+      - Maier, Timm
+      - Glockshuber, Rudi
+      - Ban, Nenad
+    year: 2009
+    title: The structure of a cytolytic α-helical toxin pore reveals its assembly mechanism
+    journal: Nature
+    volume: "459"
+    number: "7247"
+    pages: 726-730
+    doi: 10.1038/nature08026
+    open_access:
+      - label: PDB 2WCD
+        url: https://www.rcsb.org/structure/2WCD
+    verification: metadata-only-paywalled
+    verification_note: Article full text is paywalled; crystallographic coordinates are openly archived at PDB 2WCD.
+    usage: Crystal structure of the dodecameric ClyA nanopore (PDB 2WCD) used as the reference geometry.
+
+  - key: mitschabaude2017
+    type: article
+    category: numerics
+    authors:
+      - Mitscha-Baude, Gregor
+      - Buttinger-Kreuzhuber, Andreas
+      - Tulzer, Gerhard
+      - Heitzinger, Clemens
+    year: 2017
+    title: Adaptive and iterative methods for simulations of nanopores with the PNP–Stokes equations
+    journal: Journal of Computational Physics
+    volume: "338"
+    pages: 452-476
+    doi: 10.1016/j.jcp.2017.02.072
+    open_access:
+      - label: arXiv:1608.05313
+        url: https://arxiv.org/abs/1608.05313
+      - label: Reference code (MIT)
+        url: https://github.com/mitschabaude/nanopores
+    verification: verified
+    verification_note: Open-access arXiv preprint and publisher DOI verified.
+    usage: Adaptive and iterative finite-element methods for coupled PNP–Stokes nanopore simulations.
+
+  - key: metti2016
+    type: article
+    category: numerics
+    authors:
+      - Metti, M. S.
+      - Xu, Jinchao
+      - Liu, Chun
+    year: 2016
+    title: Energetically stable discretizations for charge transport and electrokinetic models
+    journal: Journal of Computational Physics
+    volume: "306"
+    pages: 1-18
+    doi: 10.1016/j.jcp.2015.10.053
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Energy-stable finite-element discretisations for Poisson–Nernst–Planck and electrokinetic systems.
+
+  - key: chaudhry2014
+    type: article
+    category: numerics
+    authors:
+      - Chaudhry, Jehanzeb Hameed
+      - Comer, Jeffrey
+      - Aksimentiev, Aleksei
+      - Olson, Luke N.
+    year: 2014
+    title: A Stabilized Finite Element Method for Modified Poisson-Nernst-Planck Equations to Determine Ion Flow Through a Nanopore
+    journal: Communications in Computational Physics
+    volume: "15"
+    number: "1"
+    pages: 93-125
+    doi: 10.4208/cicp.101112.100413a
+    open_access:
+      - label: PMC3867981
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3867981/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Stabilised finite-element formulation for modified Poisson–Nernst–Planck nanopore transport.
+
+  - key: hughes2000
+    type: article
+    category: numerics
+    authors:
+      - Hughes, Thomas J. R.
+      - Engel, Gerald
+      - Mazzei, Luca
+      - Larson, Mats G.
+    year: 2000
+    title: The Continuous Galerkin Method Is Locally Conservative
+    journal: Journal of Computational Physics
+    volume: "163"
+    number: "2"
+    pages: 467-488
+    doi: 10.1006/jcph.2000.6577
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Local conservation and variational boundary-flux recovery for continuous Galerkin finite elements.
+
+  - key: becker2001
+    type: article
+    category: numerics
+    authors:
+      - Becker, Roland
+      - Rannacher, Rolf
+    year: 2001
+    title: An optimal control approach to a posteriori error estimation in finite element methods
+    journal: Acta Numerica
+    volume: "10"
+    pages: 1-102
+    doi: 10.1017/S0962492901000010
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Goal-oriented dual-weighted residual error estimation for finite-element outputs.
+
+  - key: bank1981
+    type: article
+    category: numerics
+    authors:
+      - Bank, Randolph E.
+      - Rose, Donald J.
+    year: 1981
+    title: Global Approximate Newton Methods
+    journal: Numerische Mathematik
+    volume: "37"
+    number: "2"
+    pages: 279-295
+    doi: 10.1007/BF01398257
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Globally convergent damped Newton nonlinear solver strategy.
+
+  - key: kelley1998
+    type: article
+    category: numerics
+    authors:
+      - Kelley, C. T.
+      - Keyes, David E.
+    year: 1998
+    title: Convergence Analysis of Pseudo-Transient Continuation
+    journal: SIAM Journal on Numerical Analysis
+    volume: "35"
+    number: "2"
+    pages: 508-523
+    doi: 10.1137/S0036142996304796
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Pseudo-transient continuation for strongly coupled nonlinear systems.
+
+  - key: betteridge2024
+    type: article
+    category: software
+    authors:
+      - Betteridge, J.
+      - Farrell, P.
+      - Hochsteger, M.
+      - Lackner, C.
+      - Schöberl, J.
+      - Zampini, S.
+      - Zerbinati, U.
+    year: 2024
+    title: "ngsPETSc: A coupling between NETGEN/NGSolve and PETSc"
+    journal: Journal of Open Source Software
+    volume: "9"
+    number: "104"
+    pages: "7359"
+    doi: 10.21105/joss.07359
+    open_access:
+      - label: JOSS
+        url: https://joss.theoj.org/papers/10.21105/joss.07359
+    verification: software
+    verification_note: Open-access software paper and DOI verified.
+    usage: Coupling between Netgen/NGSolve and PETSc linear and nonlinear solvers.
+
+  - key: iso29148
+    type: techreport
+    category: standards
+    authors:
+      - ISO/IEC/IEEE
+    corporate_author: true
+    year: 2018
+    title: "Systems and software engineering — Life cycle processes — Requirements engineering"
+    institution: ISO/IEC/IEEE
+    number: "ISO/IEC/IEEE 29148:2018"
+    doi: null
+    doi_reason: Engineering standard identified by ISO/IEC/IEEE designation.
+    url: https://www.iso.org/standard/72089.html
+    verification: standard
+    verification_note: Official catalogue record linked; full standard text is paywalled.
+    usage: Structural convention for the introduction, product overview, and requirements sections of the specification.
+
+  - key: ieee1016
+    type: techreport
+    category: standards
+    authors:
+      - IEEE
+    corporate_author: true
+    year: 2009
+    title: "IEEE Standard for Information Technology — Systems Design — Software Design Descriptions"
+    institution: IEEE
+    number: "IEEE Std 1016-2009"
+    doi: null
+    doi_reason: Engineering standard identified by IEEE designation.
+    url: https://standards.ieee.org/ieee/1016/4413/
+    verification: standard
+    verification_note: Official catalogue record linked; full standard text is paywalled.
+    usage: Structural convention for the software design description in the specification.
+
+  - key: ieee1012
+    type: techreport
+    category: standards
+    authors:
+      - IEEE
+    corporate_author: true
+    year: 2016
+    title: "IEEE Standard for System, Software, and Hardware Verification and Validation"
+    institution: IEEE
+    number: "IEEE Std 1012-2016"
+    doi: null
+    doi_reason: Engineering standard identified by IEEE designation.
+    url: https://standards.ieee.org/ieee/1012/5609/
+    verification: standard
+    verification_note: Official catalogue record linked; full standard text is paywalled.
+    usage: Structural convention for the verification and validation plan in the specification.
+
+  - key: rfc2119
+    type: techreport
+    category: standards
+    authors:
+      - Bradner, Scott
+    year: 1997
+    title: Key words for use in RFCs to Indicate Requirement Levels
+    institution: IETF
+    number: RFC 2119
+    doi: 10.17487/RFC2119
+    open_access:
+      - label: RFC Editor
+        url: https://www.rfc-editor.org/info/rfc2119
+    verification: standard
+    verification_note: Open-access IETF RFC specification and DOI verified.
+    usage: Normative requirement keywords (must, should, may) used in the specification.

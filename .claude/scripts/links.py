@@ -25,6 +25,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 ATTACHMENTS = "docs/code_reviews/CODE_REVIEW_039/"
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+REF_DEF = re.compile(
+    r"^\[(?!\^)([^\]]+)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
+    r"(?:[ \t]+(?:\"[^\n\"]*\"|'[^\n']*'|\([^\n()]*\)))?[ \t]*$",
+    re.MULTILINE,
+)
 CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 HEADING = re.compile(r"^(#+)\s+(.*?)\s*#*\s*$")
@@ -106,14 +111,16 @@ def main(argv: list[str] | None = None) -> int:
         path = ROOT / name
         text = path.read_text(encoding="utf-8")
         masked = CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
-        for match in LINK.finditer(masked):
-            target = match.group(2)
+        matches = [(match.start(), match.group(2)) for match in LINK.finditer(masked)] + [
+            (match.start(), match.group(2).strip("<>")) for match in REF_DEF.finditer(masked)
+        ]
+        for start, target in sorted(matches):
             if SCHEME.match(target):
                 continue
             # An in-page link is no relative link, and its file is its own.
             in_page = target.startswith("#")
             total += not in_page
-            line = masked.count("\n", 0, match.start()) + 1
+            line = masked.count("\n", 0, start) + 1
             target_path, _, anchor = target.partition("#")
             resolved = path if in_page else (path.parent / target_path).resolve()
             if not resolved.exists():

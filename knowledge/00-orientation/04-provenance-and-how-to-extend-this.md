@@ -34,7 +34,10 @@ directory of its note as `<slug>.md`, with no number in its name or title and wi
 `index.md` and none to `knowledge/log.md`: the site lists the concept from its front matter, after
 the index's lines (`uv run just listing <folder>`), and a phase's close writes both
 (`.github/scripts/fold_notes.py`; `SPECIFICATION.md` §8.2.67 BQ9).
-Mark each claim `[tested: <test>]` or `[verified]` with a footnote to its source, and keep the header's
+Mark each claim `[tested: <test>]`, `[verified]` with a reference-style citation
+(`[Author (Year)][citekey]`) backed by `bibliography/references.yaml` (rendered to
+`docs/reference/bibliography.md` via `uv run .claude/scripts/bibliography.py --render --sync-refs`),
+or `[unverified — OPN-nn / paywalled SI]` when the source is inaccessible; keep the header's
 `verified` list equal to the tests the claims name. **Do not record** status, task lists or scope
 opinions; those belong in the specification.
 

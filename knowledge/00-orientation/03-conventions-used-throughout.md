@@ -16,8 +16,14 @@ generated:
   boundary (`.claude/rules/physics-numerics.md`).
 - Correction functions take dimensionless `c̄ = ⟨c⟩/(1 M)` and `d̄ = d/(1 nm)`.
 - A claim verified by running code is marked `[tested: <test>]`, naming the test;
-  a claim verified by arithmetic or by reading a source is marked `[verified]`
-  and cites a source by footnote. Anything unverified says so.
+  a claim verified by arithmetic or by reading a primary source is marked `[verified]`
+  and cites an entry from `bibliography/references.yaml` via a CommonMark reference-style link
+  (`[Author (Year)][citekey]`, with managed bottom blocks synced by
+  `uv run .claude/scripts/bibliography.py --sync-refs`).
+- Claims whose source or supplementary information cannot be inspected directly are marked
+  `[unverified — OPN-nn / paywalled SI]` (or `[unverified — paywalled]`); paywalled bibliography
+  entries whose DOI and metadata alone are confirmed carry `verification: metadata-only-paywalled`
+  in `bibliography/references.yaml`.
 
 ---
 

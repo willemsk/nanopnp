@@ -561,6 +561,7 @@ $docs_only || check "uv lock --check" uv lock --check
 check "ruff check"          uv run ruff check .
 check "ruff format --check" uv run ruff format --check .
 check "records"             uv run .claude/scripts/decisions.py --check
+check "bibliography"        uv run .claude/scripts/bibliography.py --check
 if $docs_only; then
     # A few tests hold code to a Markdown record (the clauses a model cites, the findings an
     # accepted edge names, section 5.1's module rows); a prose edit can break them, and they

@@ -31,10 +31,13 @@ USER_DOC_GLOBS = (
 
 # Files where specification identifiers are intentionally explained or mapped.
 ALLOW_INTERNAL_IDS = frozenset({"docs/model/index.md", "CONTRIBUTING.md"})
+# Published paper titles in the bibliography stay verbatim; internal-id and math checks still run.
+ALLOW_US_SPELLING = frozenset({"docs/reference/bibliography.md"})
 
 FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)")
 LINK_TARGET = re.compile(r"\]\(([^)]+)\)")
+REF_LINK_DEF = re.compile(r"^\[[^\]]+\]:[ \t]+\S+.*$", re.MULTILINE)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 HTML_TAG = re.compile(
     r"</?[A-Za-z][A-Za-z0-9-]*"
@@ -118,6 +121,7 @@ def _mask_non_prose(text: str) -> str:
     masked = _mask_fenced_code(text)
     masked = INLINE_CODE.sub(_preserve_newlines, masked)
     masked = LINK_TARGET.sub(_mask_link_target, masked)
+    masked = REF_LINK_DEF.sub(_preserve_newlines, masked)
     masked = HTML_COMMENT.sub(_preserve_newlines, masked)
     masked = HTML_TAG.sub(_preserve_newlines, masked)
     masked = URL.sub(_preserve_newlines, masked)
@@ -148,13 +152,15 @@ def check_file(relpath: str) -> list[str]:
     masked = _mask_non_prose(text)
     findings: list[str] = []
     check_ids = relpath not in ALLOW_INTERNAL_IDS
+    check_spelling = relpath not in ALLOW_US_SPELLING
     check_math = relpath.startswith("docs/")
     for lineno, line in enumerate(masked.splitlines(), start=1):
         if check_ids:
             for match in INTERNAL_ID.finditer(line):
                 findings.append(f"{relpath}:{lineno} internal-id `{match.group(0)}`")
-        for match in US_SPELLING.finditer(line):
-            findings.append(f"{relpath}:{lineno} us-spelling `{match.group(0)}`")
+        if check_spelling:
+            for match in US_SPELLING.finditer(line):
+                findings.append(f"{relpath}:{lineno} us-spelling `{match.group(0)}`")
         if check_math:
             for match in DOLLAR_MATH.finditer(line):
                 findings.append(f"{relpath}:{lineno} mkdocs-dollar-math `{match.group(0)}`")
