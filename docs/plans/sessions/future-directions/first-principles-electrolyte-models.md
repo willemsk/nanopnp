@@ -105,8 +105,15 @@ Four statements of the first draft are corrected here:
 - **The blend band.** The first draft said that `PHY-20`'s solid blend breaks the state of rest
   locally. The review's derivation finds no such term: the identity above uses the total gradient of
   $\mu_i^{\text{diel}}$, so it holds for a permittivity that also depends on position, as long as
-  Nernst–Planck and Navier–Stokes read the same $\mu_i^{\text{diel}}$. The spike checks it
-  numerically.
+  Nernst–Planck and Navier–Stokes read the same $\mu_i^{\text{diel}}$ and Navier–Stokes applies the
+  composition-only force $\mathbf{f}_{\text{diel}} = +\sum_i \mu_i^{\text{diel}}\nabla c_i$.
+  *Implementation warning for Spike 5:* v1's `flow.dielectric_force`
+  (`src/nanopnp/physics/flow.py:99–150`) calls `permittivity_gradient` → `blend_gradient`, which
+  computes the total gradient $\nabla\varepsilon_{\text{eff}}$ and therefore includes the solid-jump
+  term $-\tfrac{1}{2}\varepsilon_0|\mathbf{E}|^2(\varepsilon_p - \varepsilon_{r,f})\nabla\chi$
+  (physically a force on the rigid protein, not the mobile liquid). The variational model must
+  assemble $+\sum_i \mu_i^{\text{diel}}\nabla c_i$ directly rather than reusing `blend_gradient`;
+  Spike 5 checks the blend band numerically.
 - **No osmotic offset under the mechanical pressure.** Both reservoirs are at ambient pressure, and
   `PHY-09`'s NOTE on unequal reservoirs already models no pressure difference. An offset
   $\Delta\Pi_{\text{osm}}$ belongs only to a formulation that solves for the reduced pressure
@@ -186,14 +193,29 @@ The local pH differs from the bulk's by one unit for each 59 mV of local potenti
 −30 to −60 mV sits 0.5 to 1 unit below the bulk. The effect is largest where the pH is near a pKa,
 which is the acidic experiments' case.[^ninham1971]
 
-- **Transport the buffer, not the proton.** Add the buffer pair, acid HB and base B, as ordinary
-  species of step 1, and read the local pH from their activities:
-  $\text{pH}_{\text{loc}} = \text{p}K_{\text{buf}} + \log_{10}(a_{\text{B}}/a_{\text{HB}})$. At
-  equilibrium this reproduces the proton's Boltzmann shift exactly. Under bias it follows the
-  buffer's transport, which carries nearly all of the proton flux. *Review estimate* of the free
-  proton's share, $D_{\text{H}}c_{\text{H}}/(D_{\text{buf}}c_{\text{buf}})$: about $4\times10^{-5}$
-  at pH 7.5 with 10 mM buffer, 0.03 at pH 4 with 50 mM, and 0.13 at pH 4 with 10 mM. No H⁺ or OH⁻
-  unknown and no reaction term enters. A polyprotic buffer contributes one species for each state.
+- **Transport total buffer and labile proton excess, not uncoupled HB/B or free H⁺:**
+  - *Why uncoupled HB and B break under bias:* Treating acid HB and base B as two ordinary
+    non-reacting species ($\nabla\cdot\mathbf{J}_{\text{HB}} = 0$, $\nabla\cdot\mathbf{J}_{\text{B}} = 0$)
+    and reading $\text{pH}_{\text{loc}} = \text{p}K_{\text{buf}} + \log_{10}(a_{\text{B}}/a_{\text{HB}})$
+    reproduces the proton's Boltzmann shift exactly at equilibrium ($\Delta V = 0$). Under an
+    applied voltage, however, one conjugate is charged (e.g. MOPS⁻ or TrisH⁺) and migrates strongly
+    while the other is neutral (MOPS⁰ or Tris⁰); conserving $\mathbf{J}_{\text{HB}}$ and
+    $\mathbf{J}_{\text{B}}$ separately omits microsecond-fast acid–base interconversion
+    ($\text{HB} \rightleftharpoons \text{B} + \text{H}^+$) and lets $\text{pH}_{\text{loc}}$ drift
+    unphysically under polarisation.
+  - *Exact fast-equilibrium 2-PDE reduction (same 2 DOFs, zero stiff reactions):* Eliminate the fast
+    dissociation rate analytically — standard in microfluidic electrokinetics[^palusinski1986][^persat2009a][^persat2009b][^bercovici2009] —
+    by solving two conservation laws in the smooth $O(1)$ unknowns $(c_{\text{buf}}, \text{pH})$:
+    total buffer $\nabla\cdot(\mathbf{J}_{\text{HB}} + \mathbf{J}_{\text{B}}) = 0$ and total labile
+    proton excess $\nabla\cdot(\mathbf{J}_{\text{H}^+} - \mathbf{J}_{\text{OH}^-} + \mathbf{J}_{\text{HB}}) = 0$,
+    recovering $c_{\text{H}^+} = 10^{-\text{pH}}$, $c_{\text{OH}^-} = K_w 10^{\text{pH}}$, and
+    every monoprotic or polyprotic buffer state algebraically in closed form. This preserves exact
+    acid–base interconversion under bias and unequal reservoirs, keeps $\text{pH} \in [1, 13]$ well
+    conditioned without separate H⁺/OH⁻ stiffness, handles polyprotic buffers (citrate, phosphate)
+    in still two PDEs rather than one per protonation state, and covers acidic / weak-buffer
+    regimes directly (for context, *review estimate* of the free proton's share
+    $D_{\text{H}}c_{\text{H}}/(D_{\text{buf}}c_{\text{buf}})$: about $4\times10^{-5}$ at pH 7.5
+    with 10 mM buffer, 0.03 at pH 4 with 50 mM, and 0.13 at pH 4 with 10 mM).
 - **The fixed charge becomes a function of the local pH:**
   $\rho_{\text{f}}(\mathbf{x}) = \rho_{\text{fix}}(\mathbf{x}) + \sum_k n_k(\mathbf{x})\,q_k(\text{pH}_{\text{loc}}(\mathbf{x}))$,
   with $n_k$ the deposited site density of group class $k$ and $q_k$ the average of step 0. Poisson
@@ -201,9 +223,16 @@ which is the acidic experiments' case.[^ninham1971]
 - **Only groups near the pH are regulated.** ClyA-AS holds 1,092 titratable groups
   (`knowledge/07-software-stack/the-molecular-suite-in-the-rebuilt-workbench.md`). Groups whose pKa
   lies several units from the pH stay fixed, and the rest are binned by pKa.
-- **Do not count the coupling twice.** PROPKA's pKa already contains the charge–charge coupling
-  between groups,[^olsson2011] and so does the solved potential. Regulation must start from a pKa
-  without that term.
+- **Do not count electrostatic coupling twice — without losing 2D salt bridges.** PROPKA3 decomposes
+  $\text{p}K_a = \text{p}K_{\text{model}} + \Delta\text{p}K_{\text{desolv}} + \Delta\text{p}K_{\text{H-bond}} + \Delta\text{p}K_{\text{Coulomb}}$,[^olsson2011]
+  so feeding PROPKA's full $\text{p}K_a$ directly into a continuum potential $\phi$ double-counts
+  long-range charge–charge coupling. Conversely, dropping *all* of $\Delta\text{p}K_{\text{Coulomb}}$
+  in 2D (`CON-04`) strips short-range atomistic salt bridges (3–6 Å between neighbouring or buried
+  side chains) that an azimuthally averaged $\phi(r, z)$ cannot reconstruct. Step 2 should therefore
+  benchmark two treatments against the PlyAB and FraC pH series: (a) retaining short-range/buried
+  $\Delta\text{p}K_{\text{Coulomb}}$ while letting continuum $\phi$ supply diffuse/long-range shifts,
+  vs. (b) anchoring PROPKA's full $\text{p}K_a$ at a reference state potential $\phi_{\text{ref}}$
+  so $\phi - \phi_{\text{ref}}$ supplies the shift with salt, pH, and bias.
 - **The ring sees itself.** In 2D each group sees its own azimuthally smeared charge, so the pKa
   shift of a ring is approximate (`CON-04`).
 - **Uncertainty bands.** PROPKA's error is about one pKa unit,[^olsson2011] which at pH = pKa moves
@@ -227,11 +256,19 @@ low-salt current–voltage curve, and the salt flux between unequal reservoirs.
   $L$,[^onsager1931] written as Stefan–Maxwell friction between cation, anion and solvent, with
   fluxes relative to the solvent:
   $c_i\nabla\tilde{\mu}_i = \sum_{j \neq i} K_{ij}(\mathbf{v}_j - \mathbf{v}_i)$,
-  $K_{ij} = RT\,c_i c_j/(c_T \mathcal{D}_{ij})$.[^newman2004]
+  $K_{ij} = RT\,c_i c_j/(c_T \mathcal{D}_{ij})$.[^newman2004] For a binary main salt in water,
+  inverting the 2×2 friction system gives an **explicit closed-form $L_{ij}(c_+, c_-)$** (no
+  quadrature-point matrix inversion needed), and scaling all three pair diffusivities
+  $(\mathcal{D}_{+0}, \mathcal{D}_{-0}, \mathcal{D}_{+-})$ by `PHY-10`'s wall factor $f^w_D(d)$
+  automatically preserves Onsager symmetry and positive-definiteness.
 - **Data:** the three pair diffusivities $\mathcal{D}_{+0}$, $\mathcal{D}_{-0}$ and
   $\mathcal{D}_{+-}$ come from measured $\kappa$, $t_+$ and $D_{\text{salt}}$, and the thermodynamic
   factor from the measured mean activity coefficient, so that Borukhov's term plus a fitted
-  remainder reproduces it. No theory closure is needed for one salt.
+  remainder reproduces it. No theory closure is needed for one salt. *Positive-definiteness guard:*
+  while 1:1 NaCl and KCl have $\mathcal{D}_{+-} > 0$, fitted $\mathcal{D}_{+-}$ can approach zero
+  or turn negative in concentrated ion-pairing or asymmetric salts (such as $\text{CaCl}_2$),[^newman2004][^fong2020]
+  so the corrections loader must verify positive-definiteness of $L_{ij}$ across the composition
+  range before admitting a salt table.
 - **Inside a double layer** the cation–anion friction scales with $c_+c_-$ and switches off where
   co-ions are depleted. That is a physical answer to `CON-05`, and it is the hypothesis of
   boundary 4 of the structure: Rung 3 tests it.
@@ -266,10 +303,11 @@ low-salt current–voltage curve, and the salt flux between unequal reservoirs.
 - **Phase B — mixtures at comparable concentrations.** A full Onsager matrix for several abundant
   salts, from MD-2 Mode A's Green–Kubo coefficients[^green1954][^kubo1957][^fong2020] where
   measurements are missing.
-- **Phase C — low pH and weak buffers.** Where the proton's share of step 2 is no longer small,
-  transport the total buffer and the proton balance, and recover H⁺, OH⁻ and the buffer's states
-  algebraically. This avoids stiff reaction kinetics and never adds H⁺ and OH⁻ as two more ions with
-  rate terms.
+- **Phase C — multi-buffer mixtures and unbuffered water.** Step 2's 2-PDE total-buffer +
+  labile-proton-excess reduction already covers single monoprotic/polyprotic buffers across low pH
+  and weak-buffer regimes; extending to simultaneous multi-buffer mixtures adds one total-buffer
+  conservation equation per independent buffer family while keeping one shared $\text{pH}$ field
+  (and never introducing stiff reaction-rate kinetics).
 - **Phase C — CaCl₂ beyond mean field.** Steps 1 and 3 give CaCl₂ its bulk behaviour. *Review
   estimate:* Ca²⁺ against a wall at 0.1 C/m² has an electrostatic coupling parameter of about 15,
   where mean-field theory starts to fail. Two candidates follow. Ca²⁺ binding to carboxylates may
@@ -402,6 +440,18 @@ Nernst–Planck model*, *Phys. Chem. Chem. Phys.* **15**(19), 7075 (2013),
 [^ninham1971]: B. W. Ninham and V. A. Parsegian, *Electrostatic potential between surfaces bearing
 ionizable groups in ionic equilibrium with physiologic saline solution*, *J. Theor. Biol.*
 **31**(3), 405–428 (1971), `https://doi.org/10.1016/0022-5193(71)90019-1`.
+[^palusinski1986]: O. A. Palusinski, A. Graham, R. A. Mosher, M. Bier, and D. A. Saville, *Theory of
+electrophoretic separations. Part II: Construction of a numerical simulation scheme and its
+applications*, *AIChE J.* **32**(2), 215–223 (1986), `https://doi.org/10.1002/aic.690320207`.
+[^persat2009a]: A. Persat, R. D. Chambers, and J. G. Santiago, *Basic principles of electrolyte
+chemistry for microfluidic electrokinetics. Part I: Acid–base equilibria and pH buffers*, *Lab Chip*
+**9**(17), 2437–2453 (2009), `https://doi.org/10.1039/b906465f`.
+[^persat2009b]: A. Persat, M. E. Suss, and J. G. Santiago, *Basic principles of electrolyte chemistry
+for microfluidic electrokinetics. Part II: Coupling between ion mobility, electrolysis, and acid–base
+equilibria*, *Lab Chip* **9**(17), 2454–2469 (2009), `https://doi.org/10.1039/b906468k`.
+[^bercovici2009]: M. Bercovici, S. K. Lele, and J. G. Santiago, *Open source simulation tool for
+electrophoretic stacking, focusing, and separation*, *J. Chromatogr. A* **1216**(6), 1008–1018
+(2009), `https://doi.org/10.1016/j.chroma.2008.12.022`.
 [^olsson2011]: M. H. M. Olsson, C. R. Søndergaard, M. Rostkowski, and J. H. Jensen, *PROPKA3:
 Consistent Treatment of Internal and Surface Residues in Empirical pKa Predictions*, *J. Chem. Theory
 Comput.* **7**(2), 525–537 (2011), `https://doi.org/10.1021/ct100578z`.
