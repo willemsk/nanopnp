@@ -142,8 +142,8 @@ Navier–Stokes formulation for a diffusive electrolyte mixture
 ```
 
 Under `∇·(ϱ u) = 0`, conservative momentum advection `∇·(ϱ u ⊗ u)` reduces identically to
-`ϱ (u·∇)u`, and `σ` is the standard Newtonian Cauchy stress tensor neglecting the
-`O(u·∇ϱ/ϱ)` bulk-dilation term `(ζ − 2/3 η)(∇·u) I`. [Willems et al. (2020)][willems2020] cited
+`ϱ (u·∇)u`, and `σ` is the standard Newtonian Cauchy stress tensor neglecting the bulk-dilation term
+`(ζ − 2/3 η)(∇·u) I = −(ζ − 2/3 η)(u·∇ϱ/ϱ) I`. [Willems et al. (2020)][willems2020] cited
 the non-diffusive formulation of [Axelsson et al. (2015)][axelsson2015] (`u·∇ϱ = 0`, `∇·u = 0`,
 and the negated stress `−σ`). In the reference model the density-continuity contribution is
 supplied as the hand-added weak term `(u*d(rho,r) + w*d(rho,z))*test(p)`.

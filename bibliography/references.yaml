@@ -617,8 +617,8 @@ entries:
     open_access:
       - label: arXiv:1011.0570
         url: https://arxiv.org/abs/1011.0570
-    verification: metadata-only-paywalled
-    verification_note: Publisher metadata and DOI confirmed; open-access preprint available on arXiv.
+    verification: verified
+    verification_note: Open-access arXiv preprint (Eqs. 2–4) and publisher DOI verified.
     usage: Variational chemical-potential contribution from concentration-dependent permittivity.
 
   - key: zhao2013

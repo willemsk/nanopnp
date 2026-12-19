@@ -463,7 +463,6 @@ def _inertia(density: str) -> Term:
         rf"{density}\, (\mathbf{{u}} \cdot \nabla) \mathbf{{u}}",
         joins="Momentum",
         left=True,
-        note="",
     )
 
 
