@@ -50,6 +50,10 @@ not leak terse or cryptic phrasing into user docs, PR descriptions, docstrings, 
   structure (`.claude/scripts/decisions.py` parses it).
 - **`DESIGN.md`:** Never hand-edit `DESIGN.md`. Edit `.claude/scripts/gui/design_md.py` and run
   `uv run python .claude/scripts/gui/design_md.py` (verify with `--check`).
+- **`bibliography/references.yaml`:** Never hand-edit `docs/reference/bibliography.md` or
+  `bibliography/references.bib`. Edit `bibliography/references.yaml`, cite entries with
+  CommonMark reference-style links (`[Author (Year)][citekey]`), run
+  `uv run .claude/scripts/bibliography.py --render --sync-refs`, and verify with `--check`.
 - **Bulk parallel rewrites:** When editing many Markdown files concurrently via subagents, assign
   strictly disjoint file lists per subagent and run an automated post-edit audit checking verbatim
   frontmatter, zero dropped identifiers, preserved headings, and British spelling, followed by a

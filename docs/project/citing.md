@@ -7,6 +7,8 @@ surfaces under **Cite this repository**.
 
 ## The ePNP-NS model
 
+See [Willems et al. (2020)][willems2020] in the project bibliography:
+
 > K. Willems, D. Ruić, F. L. R. Lucas, U. Barman, N. Verellen, J. Hofkens, G. Maglia, and P. Van
 > Dorpe, "Accurate modeling of a biological nanopore with an extended continuum framework",
 > *Nanoscale* **12**, 16775–16795 (2020).
@@ -30,3 +32,13 @@ surfaces under **Cite this repository**.
 A DOI-archived release and a JOSS paper are planned for the validated `v0.13` release. Until then,
 please cite the GitHub repository along with the version tag or commit hash recorded in your run's
 provenance manifest.
+
+## Literature cited in the documentation
+
+All peer-reviewed papers, normative sources, numerical methods, and standards cited across the
+documentation are collected in the [Bibliography](../reference/bibliography.md), with a
+downloadable BibTeX file at [`references.bib`](../_generated/reference/references.bib).
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

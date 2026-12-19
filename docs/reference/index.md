@@ -1,8 +1,8 @@
 # Reference
 
 Apart from the overview of correction data files, every page in this section is **automatically
-generated** from the live codebase when the documentation is built, so it stays in sync with the
-implementation.
+generated** from the live codebase or from `bibliography/references.yaml`, so it stays in sync
+with the implementation and cited literature.
 
 | Page | What it documents |
 |---|---|
@@ -14,3 +14,4 @@ implementation.
 | [Terms, their cases and the verification ledger](../_generated/reference/terms.md) | Registered physics models, shipped corrections, and the analytic benchmarks verifying each term |
 | [Correction data files](corrections.md) | How versioned electrolyte parameter files work and how to select them |
 | [Shipped parameter files](../_generated/reference/correction-files.md) | Verbatim contents of `data/corrections/*.yaml` |
+| [Bibliography](bibliography.md) | Peer-reviewed literature, normative sources, numerical methods, and standards cited across the documentation |

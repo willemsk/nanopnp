@@ -39,6 +39,7 @@ fix:
 docs:
     uv sync --all-extras --group docs --frozen
     uv run .claude/scripts/decisions.py --check
+    uv run .claude/scripts/bibliography.py --check
     uv run docs/scripts/brand.py --check
     uv run docs/scripts/generate.py
     uv run .claude/scripts/links.py
@@ -69,6 +70,7 @@ listing folder:
 # Check the records: the holds files' entries and the review items, numbers two items share, links
 check-records:
     uv run .claude/scripts/decisions.py --check
+    uv run .claude/scripts/bibliography.py --check
     uv run .claude/scripts/duplicates.py
     uv run .claude/scripts/links.py
 

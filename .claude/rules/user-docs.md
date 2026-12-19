@@ -71,6 +71,10 @@ internal shorthand:
   `notebooks/*/README.md`, never modify `<!-- example: ... -->` tags or lines inside `console`
   fences unless updating their test, and never add untagged `console` fences in
   `examples/*/README.md`.
+- **Cite literature through the unified bibliography.** Use CommonMark reference-style links
+  (`[Author (Year)][citekey]`) backed by `bibliography/references.yaml`; run
+  `uv run .claude/scripts/bibliography.py --sync-refs` to maintain the managed reference block at
+  the bottom of the file, and never hand-edit `docs/reference/bibliography.md`.
 - **Preserve cross-referenced anchors.** When renaming a heading referenced elsewhere, keep the
   anchor with `{#existing-anchor}` (or update all callers) and run `uv run just docs` plus
   `uv run .claude/scripts/links.py --anchors`.

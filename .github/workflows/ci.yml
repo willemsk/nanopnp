@@ -210,6 +210,7 @@ jobs:
           python-version: "3.14"
       - run: uv sync --no-default-groups --group docs
       - run: uv run --no-sync .claude/scripts/decisions.py --check
+      - run: uv run --no-sync .claude/scripts/bibliography.py --check
       - run: uv run --no-sync .claude/scripts/duplicates.py
       - run: uv run --no-sync docs/scripts/brand.py --check
       - run: uv run --no-sync docs/scripts/generate.py

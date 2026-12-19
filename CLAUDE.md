@@ -14,10 +14,13 @@ analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
   - Run `uv run .claude/scripts/clause.py <ID>` to print a clause with its NOTEs and rulings.
   - Cite the identifier you implement or test.
   - Whenever you change specified behaviour, update the specification in the same commit.
-- **Never web-search model equations, correction functions, or parameters.** Popular summaries are
-  wrong. §4 of `SPECIFICATION.md` governs the equations, backed by `knowledge/01-physics-epnpns/`;
-  where sources disagree, the COMSOL model report governs (§1.6). Web search is fine for library
-  versions and APIs (prefer Context7) and for literature newer than the knowledge base.
+- **Treat the repository as the primary source for model equations, correction functions, and
+  parameters.** Popular summaries are often wrong or use different conventions. §4 of
+  `SPECIFICATION.md` governs the equations, backed by `knowledge/01-physics-epnpns/` and
+  `docs/reference/bibliography.md`; where sources disagree, the COMSOL model report governs (§1.6).
+  Venture onto the web only afterwards when needed—to verify primary peer-reviewed literature, DOIs,
+  derivations, literature newer than the knowledge base, or library versions and APIs (prefer
+  Context7).
 - **Rules by path.**
   - `.claude/rules/physics-numerics.md`, `.claude/rules/python.md`, `.claude/rules/tests.md`,
     `.claude/rules/user-docs.md`, and `.claude/rules/internal-docs.md` load automatically when you
@@ -74,8 +77,10 @@ run tools through `uv run <command>`.
   which run on pull-request CI legs (RUL-p822-2, RUL-8.30-4).
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
-- Changes confined to Markdown and `.claude/` (except `.claude/scripts/decisions.py`) run only ruff,
-  the decisions check, and—at the push gate—the `records` tests (`.github/scripts/prose-only.sh`).
+- Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except
+  `.claude/scripts/decisions.py` and `.claude/scripts/bibliography.py`) run only ruff, the
+  decisions and bibliography checks, and—at the push gate—the `records` tests
+  (`.github/scripts/prose-only.sh`).
 
 ## Project structure
 

@@ -26,7 +26,8 @@ Eight kinds of file, all derived:
   them; and ``knowledge/log.md`` with the notes of ``knowledge/log.d/``, which are not copied.
 - **The references.** The case-file, field-document, command-line, exit-code, API and terms
   pages, rendered from the live objects by :mod:`nanopnp.cli.reference`.
-- **The case schema.** ``reference/case.schema.json``, the case document's JSON Schema (VER-76).
+- **The case schema and bibliography.** ``reference/case.schema.json``, the case document's JSON
+  Schema (VER-76), and ``reference/references.bib``, copied from ``bibliography/references.bib``.
 - **The modularity measurements.** The numbers the modularity report quotes, measured
   on this tree by :func:`nanopnp.validation.modularity.render_measurements` (WP35 D1).
 - **The architecture.** ``project/architecture.md``, each subpackage's modules, stages and
@@ -85,6 +86,13 @@ REPOSITORY = "https://github.com/willemsk/nanopnp/blob/main"
 
 LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
 """An inline Markdown link or image, capturing its text and its target."""
+
+REF_DEF = re.compile(
+    r"^(\[(?!\^)[^\]]+\]:[ \t]+)(<[^>\n]+>|[^ \t\n]+)"
+    r"([ \t]+(?:\"[^\n\"]*\"|'[^\n']*'|\([^\n()]*\)))?[ \t]*$",
+    re.MULTILINE,
+)
+"""A CommonMark reference-style link definition, capturing label, target and optional title."""
 
 REGISTERS = ("modularity.md", "modularity-findings.md")
 """The project pages copied so that their links into the plans and reviews reach the repository."""
@@ -168,22 +176,33 @@ def _served(path: Path) -> bool:
 
 
 def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, Path]) -> str:
-    """Point each relative link of a copied page at the copy or at GitHub."""
+    """Point each relative link or reference definition of a copied page at the copy or GitHub."""
 
-    def replace(match: re.Match[str]) -> str:
-        label, target = match.group(1), match.group(2)
+    def rewrite_target(target: str) -> str:
         if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
-            return match.group(0)
+            return target
         path, _, anchor = target.partition("#")
         resolved = (source.parent / path).resolve()
         suffix = f"#{anchor}" if anchor else ""
         if resolved in pages:
-            return f"{label}({_relative(pages[resolved], destination.parent)}{suffix})"
+            return f"{_relative(pages[resolved], destination.parent)}{suffix}"
         if not resolved.exists():
             raise SystemExit(f"{source.relative_to(ROOT)}: broken link {target!r}")
         if _served(resolved):
-            return f"{label}({_relative(resolved, destination.parent)}{suffix})"
-        return f"{label}({REPOSITORY}/{resolved.relative_to(ROOT).as_posix()}{suffix})"
+            return f"{_relative(resolved, destination.parent)}{suffix}"
+        return f"{REPOSITORY}/{resolved.relative_to(ROOT).as_posix()}{suffix}"
+
+    def replace_inline(match: re.Match[str]) -> str:
+        label, target = match.group(1), match.group(2)
+        return f"{label}({rewrite_target(target)})"
+
+    def replace_ref(match: re.Match[str]) -> str:
+        prefix, raw_target, title = match.group(1), match.group(2), match.group(3) or ""
+        if raw_target.startswith("<") and raw_target.endswith(">"):
+            rewritten = f"<{rewrite_target(raw_target[1:-1])}>"
+        else:
+            rewritten = rewrite_target(raw_target)
+        return f"{prefix}{rewritten}{title}"
 
     # Code is masked first: ``a[i](x)`` in a code span is not a link, and rewriting
     # it would alter a verbatim page or fail the build as a broken link. Masking
@@ -194,7 +213,8 @@ def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, 
         spans.append(match.group(0))
         return f"\0{len(spans) - 1}\0"
 
-    masked = LINK.sub(replace, CODE.sub(mask, text))
+    masked = LINK.sub(replace_inline, CODE.sub(mask, text))
+    masked = REF_DEF.sub(replace_ref, masked)
     return re.sub(r"\0(\d+)\0", lambda match: spans[int(match.group(1))], masked)
 
 
@@ -281,10 +301,12 @@ def main() -> int:
     schema.write_text(
         json.dumps(_schema_with_registered_names(), indent=2) + "\n", encoding="utf-8"
     )
+    bibtex = OUTPUT / "reference" / "references.bib"
+    shutil.copyfile(ROOT / "bibliography" / "references.bib", bibtex)
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     generated = ROOT / "mkdocs.generated.yml"
     generated.write_text(site_navigation(config, ROOT), encoding="utf-8")
-    written = len(pages) + len(rendered) + len(records) + 1
+    written = len(pages) + len(rendered) + len(records) + 2
     logger.info("wrote %d pages to %s", written, OUTPUT.relative_to(ROOT))
     return 0
 
