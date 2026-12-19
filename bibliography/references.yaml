@@ -473,3 +473,439 @@ entries:
     verification: standard
     verification_note: Open-access IETF RFC specification and DOI verified.
     usage: Normative requirement keywords (must, should, may) used in the specification.
+
+  - key: bikerman1942
+    type: article
+    category: electrokinetics
+    authors:
+      - Bikerman, J. J.
+    year: 1942
+    title: "XXXIX. Structure and capacity of electrical double layer"
+    journal: The London, Edinburgh, and Dublin Philosophical Magazine and Journal of Science
+    volume: "33"
+    number: "220"
+    pages: 384-397
+    doi: 10.1080/14786444208520813
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Original lattice-gas steric exclusion correction for electrical double layers.
+
+  - key: borukhov1997
+    type: article
+    category: electrolytes
+    authors:
+      - Borukhov, Itamar
+      - Andelman, David
+      - Orland, Henri
+    year: 1997
+    title: "Steric Effects in Electrolytes: A Modified Poisson-Boltzmann Equation"
+    journal: Physical Review Letters
+    volume: "79"
+    number: "3"
+    pages: 435-438
+    doi: 10.1103/PhysRevLett.79.435
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Lattice-gas free-energy derivation of the steric packing correction.
+
+  - key: kilic2007
+    type: article
+    category: electrolytes
+    authors:
+      - Kilic, Mustafa Sabri
+      - Bazant, Martin Z.
+      - Ajdari, Armand
+    year: 2007
+    title: "Steric effects in the dynamics of electrolytes at large applied voltages. II. Modified Poisson-Nernst-Planck equations"
+    journal: Physical Review E
+    volume: "75"
+    number: "2"
+    pages: "021503"
+    doi: 10.1103/PhysRevE.75.021503
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Dynamic modified Poisson–Nernst–Planck formulation with steric flux for equal-sized ions.
+
+  - key: bazant2009
+    type: article
+    category: electrokinetics
+    authors:
+      - Bazant, Martin Z.
+      - Kilic, Mustafa Sabri
+      - Storey, Brian D.
+      - Ajdari, Armand
+    year: 2009
+    title: "Towards an understanding of induced-charge electrokinetics at large applied voltages in concentrated solutions"
+    journal: Advances in Colloid and Interface Science
+    volume: "152"
+    number: "1-2"
+    pages: 48-88
+    doi: 10.1016/j.cis.2009.10.001
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Review of concentrated-solution steric and dielectric effects in electrokinetics.
+
+  - key: lu2011
+    type: article
+    category: electrolytes
+    authors:
+      - Lu, Benzhuo
+      - Zhou, Y. C.
+    year: 2011
+    title: "Poisson-Nernst-Planck Equations for Simulating Biomolecular Diffusion-Reaction Processes II: Size Effects on Ionic Distributions and Diffusion-Reaction Rates"
+    journal: Biophysical Journal
+    volume: "100"
+    number: "10"
+    pages: 2475-2485
+    doi: 10.1016/j.bpj.2011.03.059
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Asymmetric ion-size steric prefactor in modified Poisson–Nernst–Planck equations.
+
+  - key: gavish2016
+    type: article
+    category: electrolytes
+    authors:
+      - Gavish, Nir
+      - Promislow, Keith
+    year: 2016
+    title: "Dependence of the dielectric constant of electrolyte solutions on ionic concentration: A microfield approach"
+    journal: Physical Review E
+    volume: "94"
+    number: "1"
+    pages: "012611"
+    doi: 10.1103/PhysRevE.94.012611
+    open_access:
+      - label: arXiv:1208.5169
+        url: https://arxiv.org/abs/1208.5169
+    verification: verified
+    verification_note: Open-access arXiv preprint and publisher DOI verified.
+    usage: Langevin-type dielectric-decrement law and NaCl parameters used in the reference model.
+
+  - key: buchner1999
+    type: article
+    category: electrolytes
+    authors:
+      - Buchner, Richard
+      - Hefter, Glenn T.
+      - May, Peter M.
+    year: 1999
+    title: Dielectric Relaxation of Aqueous NaCl Solutions
+    journal: Journal of Physical Chemistry A
+    volume: "103"
+    number: "1"
+    pages: 1-9
+    doi: 10.1021/jp982977k
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Experimental aqueous NaCl permittivity dataset behind the unused alternative fit.
+
+  - key: benyaakov2011
+    type: article
+    category: electrolytes
+    authors:
+      - Ben-Yaakov, Dan
+      - Andelman, David
+      - Podgornik, Rudi
+    year: 2011
+    title: Dielectric decrement as a source of ion-specific effects
+    journal: Journal of Chemical Physics
+    volume: "134"
+    number: "7"
+    pages: "074705"
+    doi: 10.1063/1.3549915
+    open_access:
+      - label: arXiv:1011.0570
+        url: https://arxiv.org/abs/1011.0570
+    verification: metadata-only-paywalled
+    verification_note: Publisher metadata and DOI confirmed; open-access preprint available on arXiv.
+    usage: Variational chemical-potential contribution from concentration-dependent permittivity.
+
+  - key: zhao2013
+    type: article
+    category: electrokinetics
+    authors:
+      - Zhao, Hui
+      - Zhai, Shengjie
+    year: 2013
+    title: The influence of dielectric decrement on electrokinetics
+    journal: Journal of Fluid Mechanics
+    volume: "724"
+    pages: 69-94
+    doi: 10.1017/jfm.2013.152
+    open_access:
+      - label: PMC4048037
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4048037/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Paired Korteweg–Helmholtz body force and dielectric-decrement ion-flux term.
+
+  - key: landau1984
+    type: book
+    category: electrokinetics
+    authors:
+      - Landau, L. D.
+      - Lifshitz, E. M.
+      - Pitaevskii, L. P.
+    year: 1984
+    title: Electrodynamics of Continuous Media
+    publisher: Pergamon Press
+    note: 2nd edition, Course of Theoretical Physics, Vol. 8, ISBN 978-0-08-030275-1
+    doi: null
+    doi_reason: Reference monograph identified by ISBN 978-0-08-030275-1.
+    verification: metadata-only-paywalled
+    verification_note: Standard reference monograph; full text is not open access.
+    usage: Maxwell stress tensor and Korteweg–Helmholtz ponderomotive body-force identity.
+
+  - key: gramse2013
+    type: article
+    category: biology
+    authors:
+      - Gramse, G.
+      - Dols-Perez, A.
+      - Edwards, M. A.
+      - Fumagalli, L.
+      - Gomila, G.
+    year: 2013
+    title: Nanoscale Measurement of the Dielectric Constant of Supported Lipid Bilayers in Aqueous Solutions with Electrostatic Force Microscopy
+    journal: Biophysical Journal
+    volume: "104"
+    number: "6"
+    pages: 1257-1262
+    doi: 10.1016/j.bpj.2013.02.011
+    open_access:
+      - label: PMC3602784
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3602784/
+    verification: verified
+    verification_note: Full text open access via PubMed Central; measures DPPC supported lipid bilayers.
+    usage: Source of the lipid-bilayer relative permittivity value adopted for the membrane domain.
+
+  - key: mills1989
+    type: book
+    category: electrolytes
+    authors:
+      - Mills, Reginald
+      - Lobo, Victor M. M.
+    year: 1989
+    title: "Self-Diffusion in Electrolyte Solutions: A Critical Examination of Data Compiled from the Literature"
+    publisher: Elsevier
+    note: Physical Sciences Data, Vol. 36, ISBN 978-0-444-87288-3
+    doi: null
+    doi_reason: Reference data monograph identified by ISBN 978-0-444-87288-3.
+    verification: metadata-only-paywalled
+    verification_note: Reference data compilation; full text is behind a paywall.
+    usage: Infinite-dilution and concentration-dependent self-diffusion data for aqueous NaCl.
+
+  - key: bianchi1989
+    type: article
+    category: electrolytes
+    authors:
+      - Bianchi, Hugo
+      - Corti, Horacio R.
+      - Fernández-Prini, Roberto
+    year: 1989
+    title: The conductivity of concentrated aqueous mixtures of NaCl and MgCl₂ at 25 °C
+    journal: Journal of Solution Chemistry
+    volume: "18"
+    number: "5"
+    pages: 485-491
+    doi: 10.1007/BF00657336
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Infinite-dilution ionic mobilities and transport number reference for aqueous NaCl.
+
+  - key: jones1929
+    type: article
+    category: electrolytes
+    authors:
+      - Jones, Grinnell
+      - Dole, Malcolm
+    year: 1929
+    title: The Viscosity of Aqueous Solutions of Strong Electrolytes with Special Reference to Barium Chloride
+    journal: Journal of the American Chemical Society
+    volume: "51"
+    number: "10"
+    pages: 2950-2964
+    doi: 10.1021/ja01385a012
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Classical Jones–Dole square-root and linear viscosity law for strong electrolytes.
+
+  - key: zhang1996
+    type: article
+    category: electrolytes
+    authors:
+      - Zhang, Hai-Lang
+      - Han, Shi-Jun
+    year: 1996
+    title: Viscosity and Density of Water + Sodium Chloride + Potassium Chloride Solutions at 298.15 K
+    journal: Journal of Chemical & Engineering Data
+    volume: "41"
+    number: "3"
+    pages: 516-520
+    doi: 10.1021/je9501402
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Extended Jones–Dole viscosity form, pure-water viscosity and density data at 298.15 K.
+
+  - key: simakov2010
+    type: article
+    category: electrolytes
+    authors:
+      - Simakov, Nikolay A.
+      - Kurnikova, Maria G.
+    year: 2010
+    title: Soft Wall Ion Channel in Continuum Representation with Application to Modeling Ion Currents in α-Hemolysin
+    journal: Journal of Physical Chemistry B
+    volume: "114"
+    number: "46"
+    pages: 15180-15190
+    doi: 10.1021/jp1046062
+    open_access:
+      - label: PMC3059120
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3059120/
+    verification: verified
+    verification_note: Full text open access via PubMed Central (Eq. 11 confirms decay rate and offset).
+    usage: Exponential wall-distance diffusivity attenuation form fitted to molecular dynamics data.
+
+  - key: makarov1998
+    type: article
+    category: electrolytes
+    authors:
+      - Makarov, Vladimir A.
+      - Feig, Michael
+      - Andrews, B. Kim
+      - Pettitt, B. Montgomery
+    year: 1998
+    title: "Diffusion of Solvent around Biomolecular Solutes: A Molecular Dynamics Simulation Study"
+    journal: Biophysical Journal
+    volume: "75"
+    number: "1"
+    pages: 150-158
+    doi: 10.1016/S0006-3495(98)77502-2
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Molecular dynamics solvent-diffusion profile underlying the ion wall-distance fit.
+
+  - key: noskov2004
+    type: article
+    category: electrolytes
+    authors:
+      - Noskov, Sergei Yu.
+      - Im, Wonpil
+      - Roux, Benoît
+    year: 2004
+    title: "Ion Permeation through the α-Hemolysin Channel: Theoretical Studies Based on Brownian Dynamics and Poisson-Nernst-Plank Electrodiffusion Theory"
+    journal: Biophysical Journal
+    volume: "87"
+    number: "4"
+    pages: 2299-2309
+    doi: 10.1529/biophysj.104.044008
+    open_access:
+      - label: PMC1304654
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC1304654/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Hydrodynamic pore-radius diffusivity reduction omitted from the default continuum model.
+
+  - key: pederson2015
+    type: article
+    category: electrolytes
+    authors:
+      - Pederson, Emmanuel D.
+      - Barbalas, Jonathan
+      - Drown, Bryon S.
+      - Culbertson, Michael J.
+      - Burden, Lisa M. Keranen
+      - Kasianowicz, John J.
+      - Burden, Daniel L.
+    year: 2015
+    title: Proximal Capture Dynamics for a Single Biological Nanopore Sensor
+    journal: Journal of Physical Chemistry B
+    volume: "119"
+    number: "33"
+    pages: 10448-10455
+    doi: 10.1021/acs.jpcb.5b04955
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Clamped wall-distance diffusivity model contrasted against the shifted-offset reference form.
+
+  - key: pronk2014
+    type: article
+    category: electrolytes
+    authors:
+      - Pronk, Sander
+      - Lindahl, Erik
+      - Kasson, Peter M.
+    year: 2014
+    title: Dynamic heterogeneity controls diffusion and viscosity near biological interfaces
+    journal: Nature Communications
+    volume: "5"
+    pages: "3034"
+    doi: 10.1038/ncomms4034
+    open_access:
+      - label: PMC3971065
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3971065/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Molecular dynamics interfacial viscosity data underlying the inverted viscosity wall fit.
+
+  - key: rigo2019
+    type: article
+    category: electrokinetics
+    authors:
+      - Rigo, Eveline
+      - Dong, Zhuxin
+      - Park, Jae Hyun
+      - Kennedy, Eamonn
+      - Hokmabadi, Mohammad
+      - Almonte-Garcia, Lisa
+      - Ding, Li
+      - Aluru, Narayana
+      - Timp, Gregory
+    year: 2019
+    title: Measurements of the size and correlations between ions using an electrolytic point contact
+    journal: Nature Communications
+    volume: "10"
+    pages: "2382"
+    doi: 10.1038/s41467-019-10265-2
+    open_access:
+      - label: PMC6542849
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6542849/
+    verification: verified
+    verification_note: Full text open access via PubMed Central.
+    usage: Sub-nanometre pore conduction experiments motivating the shifted ion wall-distance offset.
+
+  - key: axelsson2015
+    type: article
+    category: numerics
+    authors:
+      - Axelsson, Owe
+      - He, Xin
+      - Neytcheva, Maya
+    year: 2015
+    title: "Numerical Solution of the Time-Dependent Navier–Stokes Equation for Variable Density–Variable Viscosity. Part I"
+    journal: Mathematical Modelling and Analysis
+    volume: "20"
+    number: "2"
+    pages: 232-260
+    doi: 10.3846/13926292.2015.1021395
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Variable-density, variable-viscosity Navier–Stokes formulation cited by the flow model.
+
+  - key: planck1890
+    type: article
+    category: electrokinetics
+    authors:
+      - Planck, Max
+    year: 1890
+    title: Ueber die Potentialdifferenz zwischen zwei verdünnten Lösungen binärer Electrolyte
+    journal: Annalen der Physik
+    volume: "276"
+    number: "8"
+    pages: 561-576
+    doi: 10.1002/andp.18902760802
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Classical liquid-junction potential theory for binary electrolytes in thin-EDL pores.

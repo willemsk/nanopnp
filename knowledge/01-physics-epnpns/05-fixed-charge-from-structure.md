@@ -21,10 +21,12 @@ generated:
 
 ## 5. Fixed charge from structure
 
-**As the reference ran it** (thesis `transport.tex`:398-429). nanopnp does not reproduce steps 4 and
-5: it smears each charge in 3D and takes the closed-form azimuthal mean (PHY-16, PHY-17); the axis
-guard applies only to a supplied areal density (PHY-18). See also
-`knowledge/04-clya-geometry-and-charge/index.md`.
+**As the reference ran it** (thesis `transport.tex`:398-429,
+[Willems (2021)][willems2021thesis]; see also [Willems et al. (2020)][willems2020]). nanopnp does
+not reproduce steps 4 and 5: it smears each charge in 3D and takes the closed-form azimuthal mean
+(PHY-16, PHY-17); the axis guard applies only to a supplied areal density (PHY-18). See also
+`knowledge/04-clya-geometry-and-charge/index.md` and
+[Derivations of the ePNP-NS equations](derivations-of-the-epnpns-equations.md).
 
 1. CHARMM36 partial charges and radii, protonation at **pH 7.5** via PROPKA + PDB2PQR.
 2. Ensemble of **50 aligned MD frames** from the final 5 ns of a 30 ns run (VMD RMSD alignment).
@@ -46,3 +48,7 @@ as the **25 % contour**. Do not confuse the two sharpness factors (0.93 for the 
 
 ---
 
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

@@ -15,7 +15,7 @@ generated:
 
 ## 9. Source files
 
-The thesis source, `github.com/willemsk/phdthesis-text` (CC-BY-4.0), is not in this repository; clone it beside the checkout to read it:
+The thesis source ([Willems (2021)][willems2021thesis], CC-BY-4.0) is not in this repository; clone it beside the checkout to read it:
 
 | File | Contents |
 |---|---|
@@ -26,3 +26,7 @@ The thesis source, `github.com/willemsk/phdthesis-text` (CC-BY-4.0), is not in t
 | `chapters/electrostatics/electrostatics.tex` | the APBS electrostatics results (ch. 3) |
 | `chapters/nanopores/nanopores.tex` | background on biological nanopores |
 | `allpapers.bib`, `mypapers.bib` | full bibliography |
+
+<!-- bibliography-refs:start -->
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

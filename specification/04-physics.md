@@ -7,9 +7,11 @@ description: "States the normative ePNP-NS physics: domains and symbols, governi
 ## 4. Physics specification (normative)
 
 This section states the mathematical model. Requirements carry `PHY-nn` IDs and use the keywords
-of §1.5. Symbols follow Willems K. et al., *Nanoscale* **12**, 16775–16795 (2020) and
-the concepts under `knowledge/01-physics-epnpns/`. Where the reference and the published text differ, the COMSOL
-model report governs and §4.6 records the divergence.
+of §1.5. Symbols follow [Willems et al. (2020)][willems2020] and the concepts under
+`knowledge/01-physics-epnpns/` (with `sympy`-verified derivations in
+[`derivations-of-the-epnpns-equations.md`](../knowledge/01-physics-epnpns/derivations-of-the-epnpns-equations.md)).
+Where the reference and the published text differ, the COMSOL model report
+([Willems (2020)][willems2020comsol]) governs and §4.6 records the divergence.
 
 ### 4.1 Domains, boundaries and symbols
 
@@ -119,15 +121,17 @@ smp.alpha_cpos*cpos*(smp.rad3_cpos*(−tds.D_cposrr*cposr − …) + smp.rad3_cn
 
 The sum over j SHALL retain all species; it SHALL NOT be collapsed to a self-interaction term.
 
-Rationale: the `a_i³/a_0³` prefactor makes the steric drive species-dependent; it evaluates to
-4.16 for the reference NaCl parameters and is therefore not a normalisation that can be dropped.
+Rationale: the `a_i³/a_0³` prefactor makes the steric drive species-dependent
+([Bikerman (1942)][bikerman1942]; [Borukhov et al. (1997)][borukhov1997];
+[Kilic et al. (2007)][kilic2007]; [Lu & Zhou (2011)][lu2011]); it evaluates to 4.16 for the
+reference NaCl parameters and is therefore not a normalisation that can be dropped.
 
 **PHY-06.** The solver SHALL assert `Φ = Σ_j N_A a_j³ c_j < 1` at every nonlinear iteration and
 SHALL fail with the offending coordinate if the assertion is violated. `β_i` is singular at
 `Φ = 1`.
 
 **PHY-07.** The flow SHALL be solved on `Ω_w` in the variable-density incompressible formulation
-of Axelsson et al. (2015), as three equations:
+of [Axelsson et al. (2015)][axelsson2015], as three equations:
 
 ```
 u·∇ϱ = 0                                             (density continuity)
@@ -153,8 +157,9 @@ f = ρ_ion E = −( F Σ_i z_i c_i ) ∇φ
 ```
 
 Rationale: the published model contains no dielectric-gradient (Korteweg–Helmholtz) body force
-`−½|∇φ|²∇(ε_0 ε_r)` and no dielectric-decrement term `−½|∇φ|² ∂ε/∂c_i` in the Nernst–Planck flux,
-although `ε_r` varies with `⟨c⟩`; the model report records `spf.Fr = es.Er*scd_ions` and
+`−½|∇φ|²∇(ε_0 ε_r)` and no dielectric-decrement term `−½|∇φ|² ∂ε/∂c_i` in the Nernst–Planck flux
+([Landau, Lifshitz & Pitaevskii (1984)][landau1984]; [Zhao & Zhai (2013)][zhao2013]), although
+`ε_r` varies with `⟨c⟩`; the model report records `spf.Fr = es.Er*scd_ions` and
 `spf.Fz = es.Ez*scd_ions` and nothing further. Both terms are available together behind one switch
 (§4.5), default off. The published agreement with experiment was obtained without them, and
 including one without the other is thermodynamically inconsistent.
@@ -194,7 +199,7 @@ ln(c_Cl,trans/c_Cl,cis)`, the table's trans row; `E°` cancels and the gauge is 
 `boundary_conditions.ground: trans` (NUM-24's NOTE) the term enters on cis, with the opposite sign, and the
 difference is the same. The current vanishes where that difference equals the junction's zero-current potential
 `E_j`, so `E_rev = E_j − V_T ln(c_Cl,trans/c_Cl,cis)`. For an uncharged pore and a 1:1 salt whose double layer is
-thin, Planck's junction gives `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
+thin, the junction potential of [Planck (1890)][planck1890] gives `E_j = −t V_T ln(c_trans/c_cis)`, `t = (D₊⁰ − D₋⁰)/(D₊⁰ + D₋⁰)`, and `E_rev = −(1 +
 t) V_T ln(c_trans/c_cis)` (VER-95); for NaCl at 1 and 3 M, −22.37 mV, of which the junction's is +5.85 mV.
 Concentrations stand for activities: at molar salt the electrodes' term is then off
 by a few millivolts, and a measured reversal potential from which the electrodes' term was subtracted differs
@@ -213,7 +218,7 @@ reservoirs is modelled.
 |---|---|---|
 | `D_i` | `(1 + P₁c̄^½ + P₂c̄ + P₃c̄^{3/2} + P₄c̄²)⁻¹`, separate coefficients per ion | `1 − exp(−P₁(d̄ + P₂))` |
 | `μ_i` | same form, own per-ion coefficients | `1 − exp(−P₁(d̄ + P₂))`, same coefficients as `D_i` |
-| `η` | `1 + P₁c̄^½ + P₂c̄ + P₃c̄² + P₄c̄^{7/2}` (Jones–Dole) | `1 + exp(−P₁(d̄ − P₂))` |
+| `η` | `1 + P₁c̄^½ + P₂c̄ + P₃c̄² + P₄c̄^{7/2}` (extended Jones–Dole; [Jones & Dole (1929)][jones1929], [Zhang & Han (1996)][zhang1996]) | `1 + exp(−P₁(d̄ − P₂))` |
 | `ϱ` | `1 + P₁c̄ + P₂c̄²` | — |
 | `ε_r,f` | `1 − (1 − P₁/P₀)·L(3P₂c̄/(P₀ − P₁))`, `L(x) = coth x − 1/x` | — |
 
@@ -222,8 +227,8 @@ The two wall functions carry opposite offset signs, `(d̄ + P₂)` for `D` and `
 `η⁰/η^w(0) = 0.379`.
 
 **PHY-12.** The coefficients SHALL be those of the COMSOL model report
-(`npgrid_clya_v8_NaCl_report.mph`, COMSOL 5.4 build 388, 2020-05-22) for NaCl at 298.15 K, at the
-precision below.
+([Willems (2020)][willems2020comsol]; `npgrid_clya_v8_NaCl_report.mph`, COMSOL 5.4 build 388,
+2020-05-22) for NaCl at 298.15 K, at the precision below.
 
 | Quantity | `X⁰` | P₁ | P₂ | P₃ | P₄ | Cap at 5.3 M |
 |---|---|---|---|---|---|---|
@@ -239,13 +244,13 @@ precision below.
 | `t_Na⁺` (auxiliary) | 0.3963 | 9.38 × 10⁻² | 2.86 × 10⁻³ | −1.88 × 10⁻² | 4.51 × 10⁻³ | — |
 
 R² (0.99 throughout, except 0.97 for the η wall function and 0.98 for `t_Na⁺`) is carried in
-`data/corrections/willems2020_nacl.yaml`; the fit standard errors are in Table 5.2 of the thesis and,
-for `D`, `μ`, `η^w` and `t_Na⁺`, as comments in that file. The transport-number fit is
-auxiliary, not evaluated at solve time: it derives per-ion mobilities from molar conductivity via
-`μ_i(c) = Λ(c) t_i(c) / (z_i F)`, `t_Cl = 1 − t_Na`. Self-consistency values a conformance test
-SHALL reproduce: `f^w_D(0) = 0.06`, `f^w_D(0.75 nm) = 0.99`, `η⁰/η^w(0) = 0.379` (thesis: 0.37),
-`η⁰/η^w(1.45 nm) = 0.99`. The wall coefficients are quoted in nm⁻¹ and nm; PHY-11 applies them to
-`d̄ = d/(1 nm)`, so they enter as their values in those units.
+`data/corrections/willems2020_nacl.yaml`; the fit standard errors are in Table 5.2 of the thesis
+([Willems (2021)][willems2021thesis]) and, for `D`, `μ`, `η^w` and `t_Na⁺`, as comments in that file.
+The transport-number fit is auxiliary, not evaluated at solve time: it derives per-ion mobilities
+from molar conductivity via `μ_i(c) = Λ(c) t_i(c) / (z_i F)`, `t_Cl = 1 − t_Na`. Self-consistency
+values a conformance test SHALL reproduce: `f^w_D(0) = 0.06`, `f^w_D(0.75 nm) = 0.99`,
+`η⁰/η^w(0) = 0.379` (thesis: 0.37), `η⁰/η^w(1.45 nm) = 0.99`. The wall coefficients are quoted in
+nm⁻¹ and nm; PHY-11 applies them to `d̄ = d/(1 nm)`, so they enter as their values in those units.
 
 NOTE (PHY-12): the density coefficients differ from the thesis table by more than rounding, `P₁ = 0.04047`
 (thesis 4.06 × 10⁻²) and `P₂ = −6.149 × 10⁻⁴` (thesis −6.39 × 10⁻⁴, 3.8 % apart). The COMSOL values
@@ -278,8 +283,10 @@ Tests SHALL assert the expected drift profile rather than `D_i/μ_i = kT/e`.
 radius to pore radius. If such a correction is added later it SHALL be an opt-in experimental
 model.
 
-Rationale: Simakov and Pederson include this term; the source work excluded it, extrapolation to
-ions whose hydrodynamic radius is comparable to a solvent molecule being questionable.
+Rationale: [Noskov et al. (2004)][noskov2004], [Simakov & Kurnikova (2010)][simakov2010], and
+[Pederson et al. (2015)][pederson2015] include this term; [Willems et al. (2020)][willems2020]
+excluded it, extrapolation to ions whose hydrodynamic radius is comparable to a solvent molecule
+being questionable.
 
 ### 4.4 Fixed charge and dielectric model
 
@@ -433,10 +440,10 @@ through `inputs.charge` is recorded beside the legs.
 
 | Domain | `ε_r` | Source | Status |
 |---|---|---|---|
-| `Ω_p` (protein) | 20 | Li/Li/Zhang/Alexov 2013 | calibration parameter, reported in every output |
-| `Ω_m` (membrane) | 3.2 | Gramse 2013 (DPhPC) | fixed |
-| `Ω_w` (electrolyte) | `78.15 · f^c(c̄)` per PHY-11 and PHY-12 | Gavish 2016 | concentration-dependent |
-| `Ω_a` (analyte) | 20 by default, as for `Ω_p` | Li/Li/Zhang/Alexov 2013 | calibration parameter, reported in every output |
+| `Ω_p` (protein) | 20 | [Li et al. (2013)][li2013] | calibration parameter, reported in every output |
+| `Ω_m` (membrane) | 3.2 | [Gramse et al. (2013)][gramse2013] (measured on DPPC; adopted for DPhPC in [Willems et al. (2020)][willems2020]) | fixed |
+| `Ω_w` (electrolyte) | `78.15 · f^c(c̄)` per PHY-11 and PHY-12 | [Gavish & Promislow (2016)][gavish2016] | concentration-dependent |
+| `Ω_a` (analyte) | 20 by default, as for `Ω_p` | [Li et al. (2013)][li2013] | calibration parameter, reported in every output |
 
 The dielectric and ion-exclusion contours SHALL be built from the same Gaussian density field,
 with the transition to `ε_w` smoothed over 1–2 Å and the ion-exclusion contour offset outward by
@@ -565,9 +572,10 @@ derived `χ` whose half-width `δ/2` passes the exclusion offset (`∇ε_r,f = 0
 the force vanishes).
 
 **PHY-23.** `dielectric_gradient_forces` SHALL enable both the momentum term
-`−½|∇φ|²∇(ε_0 ε_r)` and the Nernst–Planck term `−½|∇φ|² ∂ε/∂c_i` together, and SHALL NOT permit
-either in isolation. Enabling it is a deviation from the validated model and SHALL be recorded in
-the run provenance.
+`−½|∇φ|²∇(ε_0 ε_r)` and the Nernst–Planck term `−½|∇φ|² ∂ε/∂c_i` together
+([Landau, Lifshitz & Pitaevskii (1984)][landau1984]; [Ben-Yaakov et al. (2011)][benyaakov2011];
+[Zhao & Zhai (2013)][zhao2013]), and SHALL NOT permit either in isolation. Enabling it is a
+deviation from the validated model and SHALL be recorded in the run provenance.
 
 NOTE (PHY-23's terms without the flow and under a solid fraction, PHY-20; §8.2.42): a model that
 solves no flow has no momentum term to pair with the Nernst–Planck term, so the switch SHALL be
@@ -615,8 +623,32 @@ The errata concept holds each row's arithmetic, computed, not asserted, under th
 | # | Source statement | Correct form | Evidence |
 |---|---|---|---|
 | 1 | Thesis eq. 5.23 prints the D/μ wall function as `1 − exp(−P₁(d̄ − P₂))` | offset is `(d̄ + P₂)`, as in Table 5.1 | [E1](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
-| 2 | The wall coefficient, which the COMSOL report writes `0.62e1`, is read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹`, as the ESI, the report and the thesis give it (Table 5.2, Simakov 2010; REV-227) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
+| 2 | The wall coefficient, which the COMSOL report writes `0.62e1`, is read in circulation as 62 or 0.62 | `P₁ = 6.2 nm⁻¹`, as the ESI, the report and the thesis give it (Table 5.2, [Simakov & Kurnikova (2010)][simakov2010]; REV-227) | [E2](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 3 | Table 5.1 lists `μ_Na⁰ = 5.192 × 10⁻⁴ m² V⁻¹ s⁻¹` | exponent is 10⁻⁸, per Table 5.2 note (b) | [E3](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
 | 4 | Text states `η(c > 5.3 M) = 1.75 × 10⁻⁴ Pa s` | cap is 1.75 × 10⁻³ Pa s | [E4](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic); the caps at 5.3 M: η = 1.752 × 10⁻³ Pa s, ϱ = 1194 kg m⁻³, `D_Na` = 8.11 × 10⁻¹⁰ m² s⁻¹, `D_Cl` = 1.071 × 10⁻⁹ m² s⁻¹ |
 | 5 | Table 5.2 lists viscosity `P₀ = 0.8904` under a 10⁻⁴ scaling note, implying 8.904 × 10⁻⁵ Pa s | `η⁰ = 8.904 × 10⁻⁴ Pa s`; the scaling is 10⁻³ | [E5](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
-| 6 | Thesis prints the permittivity cap `ε_r(5.3 M) = 42.12`, reproducible only from the authors' own Buchner-1999 fit (29.50, 11.74) | the model used Gavish's NaCl parameters (30.08, 11.5); the cap is 42.67 | [E6](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
+| 6 | Thesis prints the permittivity cap `ε_r(5.3 M) = 42.12`, reproducible only from the authors' own [Buchner et al. (1999)][buchner1999] fit (29.50, 11.74) | the model used [Gavish & Promislow (2016)][gavish2016]'s NaCl parameters (30.08, 11.5); the cap is 42.67 | [E6](../knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md#8-errata-in-the-source-with-the-arithmetic) |
+
+<!-- bibliography-refs:start -->
+[axelsson2015]: ../docs/reference/bibliography.md#axelsson2015
+[benyaakov2011]: ../docs/reference/bibliography.md#benyaakov2011
+[bikerman1942]: ../docs/reference/bibliography.md#bikerman1942
+[borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
+[buchner1999]: ../docs/reference/bibliography.md#buchner1999
+[gavish2016]: ../docs/reference/bibliography.md#gavish2016
+[gramse2013]: ../docs/reference/bibliography.md#gramse2013
+[jones1929]: ../docs/reference/bibliography.md#jones1929
+[kilic2007]: ../docs/reference/bibliography.md#kilic2007
+[landau1984]: ../docs/reference/bibliography.md#landau1984
+[li2013]: ../docs/reference/bibliography.md#li2013
+[lu2011]: ../docs/reference/bibliography.md#lu2011
+[noskov2004]: ../docs/reference/bibliography.md#noskov2004
+[pederson2015]: ../docs/reference/bibliography.md#pederson2015
+[planck1890]: ../docs/reference/bibliography.md#planck1890
+[simakov2010]: ../docs/reference/bibliography.md#simakov2010
+[willems2020]: ../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../docs/reference/bibliography.md#willems2020comsol
+[willems2021thesis]: ../docs/reference/bibliography.md#willems2021thesis
+[zhang1996]: ../docs/reference/bibliography.md#zhang1996
+[zhao2013]: ../docs/reference/bibliography.md#zhao2013
+<!-- bibliography-refs:end -->

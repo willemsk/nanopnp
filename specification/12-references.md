@@ -72,14 +72,65 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
   structure of §7.
 - [IETF RFC 2119][rfc2119] — requirement-level keywords; §1.5.
 
+### 12.5 Electrolyte and electrokinetic physics
+
+- [Bikerman (1942)][bikerman1942] — lattice-gas steric exclusion in electrical double layers.
+- [Borukhov et al. (1997)][borukhov1997] — steric modified Poisson–Boltzmann free-energy model.
+- [Kilic et al. (2007)][kilic2007] — dynamic modified Poisson–Nernst–Planck equations for
+  concentrated electrolytes.
+- [Bazant et al. (2009)][bazant2009] — review of steric and dielectric effects in concentrated
+  electrokinetics.
+- [Lu & Zhou (2011)][lu2011] — asymmetric ion-size steric prefactor in modified PNP equations.
+- [Gavish & Promislow (2016)][gavish2016] — Langevin-type dielectric decrement law and NaCl
+  parameters used in the reference model.
+- [Buchner et al. (1999)][buchner1999] — experimental aqueous NaCl permittivity dataset behind the
+  unused alternative fit.
+- [Ben-Yaakov et al. (2011)][benyaakov2011] — variational chemical-potential contribution from
+  dielectric decrement.
+- [Zhao & Zhai (2013)][zhao2013] — paired Korteweg–Helmholtz body force and dielectric-decrement
+  ion-flux term.
+- [Landau, Lifshitz & Pitaevskii (1984)][landau1984] — Maxwell stress tensor and ponderomotive
+  body-force identity.
+- [Gramse et al. (2013)][gramse2013] — dielectric constant of DPPC supported lipid bilayers
+  (adopted for DPhPC in the reference model).
+- [Mills & Lobo (1989)][mills1989] — self-diffusion data for aqueous NaCl.
+- [Bianchi et al. (1989)][bianchi1989] — infinite-dilution ionic mobilities and transport numbers
+  for aqueous NaCl.
+- [Jones & Dole (1929)][jones1929] — classical Jones–Dole electrolyte viscosity law.
+- [Zhang & Han (1996)][zhang1996] — extended Jones–Dole viscosity form, pure-water viscosity, and
+  solution density at 298.15 K (previously misattributed to `Hai-Lang 1996`).
+- [Simakov & Kurnikova (2010)][simakov2010] — exponential wall-distance diffusivity attenuation
+  fitted to MD data.
+- [Makarov et al. (1998)][makarov1998] — MD solvent-diffusion profile underlying the wall fit.
+- [Noskov et al. (2004)][noskov2004] — hydrodynamic pore-radius diffusivity reduction omitted from
+  the default model.
+- [Pederson et al. (2015)][pederson2015] — clamped wall-distance diffusivity model contrasted
+  against the shifted-offset reference form.
+- [Pronk et al. (2014)][pronk2014] — MD interfacial viscosity data underlying the inverted viscosity
+  wall fit.
+- [Rigo et al. (2019)][rigo2019] — sub-nanometre pore conduction experiments motivating the shifted
+  wall offset.
+- [Axelsson et al. (2015)][axelsson2015] — variable-density, variable-viscosity Navier–Stokes
+  formulation cited by the flow model.
+- [Planck (1890)][planck1890] — classical liquid-junction potential theory for binary electrolytes.
+
 ---
 
 <!-- bibliography-refs:start -->
+[axelsson2015]: ../docs/reference/bibliography.md#axelsson2015
 [bank1981]: ../docs/reference/bibliography.md#bank1981
 [bazant2005]: ../docs/reference/bibliography.md#bazant2005
+[bazant2009]: ../docs/reference/bibliography.md#bazant2009
 [becker2001]: ../docs/reference/bibliography.md#becker2001
+[benyaakov2011]: ../docs/reference/bibliography.md#benyaakov2011
 [betteridge2024]: ../docs/reference/bibliography.md#betteridge2024
+[bianchi1989]: ../docs/reference/bibliography.md#bianchi1989
+[bikerman1942]: ../docs/reference/bibliography.md#bikerman1942
+[borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
+[buchner1999]: ../docs/reference/bibliography.md#buchner1999
 [chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
+[gavish2016]: ../docs/reference/bibliography.md#gavish2016
+[gramse2013]: ../docs/reference/bibliography.md#gramse2013
 [hall1975]: ../docs/reference/bibliography.md#hall1975
 [huang2020]: ../docs/reference/bibliography.md#huang2020
 [huang2022]: ../docs/reference/bibliography.md#huang2022
@@ -87,15 +138,29 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [ieee1012]: ../docs/reference/bibliography.md#ieee1012
 [ieee1016]: ../docs/reference/bibliography.md#ieee1016
 [iso29148]: ../docs/reference/bibliography.md#iso29148
+[jones1929]: ../docs/reference/bibliography.md#jones1929
 [kelley1998]: ../docs/reference/bibliography.md#kelley1998
+[kilic2007]: ../docs/reference/bibliography.md#kilic2007
+[landau1984]: ../docs/reference/bibliography.md#landau1984
 [li2013]: ../docs/reference/bibliography.md#li2013
+[lu2011]: ../docs/reference/bibliography.md#lu2011
+[makarov1998]: ../docs/reference/bibliography.md#makarov1998
 [metti2016]: ../docs/reference/bibliography.md#metti2016
+[mills1989]: ../docs/reference/bibliography.md#mills1989
 [mitschabaude2017]: ../docs/reference/bibliography.md#mitschabaude2017
 [mueller2009]: ../docs/reference/bibliography.md#mueller2009
+[noskov2004]: ../docs/reference/bibliography.md#noskov2004
+[pederson2015]: ../docs/reference/bibliography.md#pederson2015
+[planck1890]: ../docs/reference/bibliography.md#planck1890
+[pronk2014]: ../docs/reference/bibliography.md#pronk2014
 [rfc2119]: ../docs/reference/bibliography.md#rfc2119
 [rice1965]: ../docs/reference/bibliography.md#rice1965
+[rigo2019]: ../docs/reference/bibliography.md#rigo2019
+[simakov2010]: ../docs/reference/bibliography.md#simakov2010
 [willems2019]: ../docs/reference/bibliography.md#willems2019
 [willems2020]: ../docs/reference/bibliography.md#willems2020
 [willems2020comsol]: ../docs/reference/bibliography.md#willems2020comsol
 [willems2021thesis]: ../docs/reference/bibliography.md#willems2021thesis
+[zhang1996]: ../docs/reference/bibliography.md#zhang1996
+[zhao2013]: ../docs/reference/bibliography.md#zhao2013
 <!-- bibliography-refs:end -->

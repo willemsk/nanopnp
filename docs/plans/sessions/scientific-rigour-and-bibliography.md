@@ -1,6 +1,6 @@
 # Scientific rigour and general bibliography
 
-**Status: Approved — Wave 1 in progress.**
+**Status: Approved — Waves 1 and 2 complete (pending author review).**
 
 ## 1. Goal
 

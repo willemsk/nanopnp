@@ -33,8 +33,8 @@ verified:
 - **Direct solver + damped Newton is known to work.** The author reports efficient convergence in
   COMSOL using PARDISO with a Newton method and a **lower-bounded variable damping factor**. This
   is direct empirical evidence for this exact system and outweighs the general literature warning
-  (Mitscha-Baude et al. 2017) that monolithic Newton struggles at high surface charge. Make damped
-  monolithic Newton the primary strategy; keep segregated/Gummel as fallback.
+  ([Mitscha-Baude et al. (2017)][mitschabaude2017]) that monolithic Newton struggles at high surface
+  charge. Make damped monolithic Newton the primary strategy; keep segregated/Gummel as fallback.
 - **Clamping and packing.** Assert `Σ_j N_A a_j³ c_j < 1` every Newton step; a packing fraction
   reaching 1 makes `β_i` singular. Fail loudly with the offending location.
 - **A saturated distance field silently disables half the correction set.** Every correction is a
@@ -67,3 +67,6 @@ verified:
 
 ---
 
+<!-- bibliography-refs:start -->
+[mitschabaude2017]: ../../docs/reference/bibliography.md#mitschabaude2017
+<!-- bibliography-refs:end -->
