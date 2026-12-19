@@ -36,8 +36,8 @@ fidelity-selectable evaluation pipeline**:
      transmembrane and inter-subunit interfaces), `FR-41` rotamer steric-clash gate, and biochemical
      heuristics (Pro/Gly-kink/unpaired-Cys/dense like-charge ring warnings).
    - **Plugin stability scorers (`stability_scorer`):** Wrap established models (ThermoMPNN,[^dieckhaus2024]
-     ProteinMPNN,[^dauparas2022] ESM,[^meier2021] FoldX[^schymkowitz2005][^delgado2019]) with explicit **licence/commercial-use metadata** (`CON-09`) as hard
-     cutoffs or Pareto objectives rather than reinventing folding predictors. *Review, 18 December 2026:*
+     ProteinMPNN,[^dauparas2022] ESM,[^meier2021] FoldX[^schymkowitz2005][^delgado2019]) with explicit **licence/commercial-use metadata** (`CON-09`)
+     rather than reinventing folding predictors. *Review, 18 December 2026:*
      on membrane proteins, stability predictors correlated with measured $\Delta\Delta G$ at $r < 0.4$
      in the one systematic test,[^kroncke2016] and these pores are oligomeric membrane proteins. Chosen
      (author, 18 December 2026), "Rank and warn": a stability score is shown beside each candidate, breaks ties
@@ -48,9 +48,9 @@ fidelity-selectable evaluation pipeline**:
      reference case.
 3. **Stage 3 — Sequential adjoint-guided beam search (`FR-41`) and outer-loop relaxation:**
    - Promote top 10–30 candidates to full `FR-41` 3D side-chain packing, mandatory **PROPKA (`FR-12`)[^olsson2011][^sondergaard2011]
-     + fractional protonation (`FR-43`, which §8.2.51 BA9 starts from the author's customised
-     `PDB2PQR`;[^jurrus2018] see step 0 of the
-     [electrolyte note](first-principles-electrolyte-models.md))**, and full density → contour →
+     + fractional protonation (`FR-43`, built as our own implementation first, amending §8.2.51 BA9
+     at `/np-plan phase 9`, with the author's customised `PDB2PQR`[^jurrus2018] as a cross-check;
+     see step 0 of the [electrolyte note](first-principles-electrolyte-models.md))**, and full density → contour →
      mesh → ePNP-NS rebuilds with `FR-25` provenance.
    - Recompute `FR-47` adjoints on the best single mutant $M_1$ before selecting $M_2$ (capturing
      nonlinear epistasis across 2–4 simultaneous mutations in ~15–40 full evaluations).
@@ -69,7 +69,7 @@ the nearest lumen-facing residues to propose targeted steric-volume and charge s
 Generalise `src/nanopnp/charge/edits.py` and `FR-41` from all-chain edits to chain-subset ($m$-of-$n$)
 specifications so Tier A supports heteromeric optimisation in 2D from day one—enabling finer-grained
 net-charge tuning in high-oligomer pores (e.g. ClyA $C_{12}$,[^mueller2009] where all-chain mutations jump in
-$\pm 12 e$ steps). Two mandatory safeguards apply:
+$\pm 12 e$ steps). Three mandatory safeguards apply:
 
 1. **Exact 3D oligomeric protonation & stability checks:** Run PROPKA (`FR-12`/`FR-43`) and
    stability/interface scoring on the exact asymmetric 3D oligomer so neighbouring-chain $pK_a$

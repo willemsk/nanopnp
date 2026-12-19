@@ -52,7 +52,7 @@ desynchronisation.
   the page.
 - **Why the first draft's contract was withdrawn:** it routed edits through the workbench's own
   HTTP/SSE session API with file-generation ETag locking,[^rfc9110] so that they entered the undo
-  stack. `WP8.25`, built on `main` afterwards, rules that the server takes requests from its own page
+  stack. `WP8.25`, merged on `main` (PR #911) afterwards, rules that the server takes requests from its own page
   alone (`specification/history/wp8.25-python-beside-the-workbench.md`), and no ETag or `If-Match`
   handling exists. A route into the server can be added later by a ruling that amends `WP8.25`'s.
 - **Remote/HPC boundary:** Keep the workbench loopback-only until a dedicated authenticated remote
