@@ -1119,7 +1119,7 @@ entries:
     doi: null
     doi_reason: Historical 1903 academy bulletin article without a registered DOI.
     verification: metadata-only-paywalled
-    verification_note: Classical 1903 reference verified against archival catalogues; no publisher DOI exists.
+    verification_note: Classical 1903 reference verified against archival catalogues; no publisher DOI exists. The 1903 Bulletin International de l'Académie des Sciences de Cracovie was indexed by year and issue (No. 3, pp. 182–199); vol. 8, pp. 182–200 reflects the widely used secondary citation convention.
     usage: Thin-double-layer electro-osmotic slip velocity and electrophoretic mobility.
 
   - key: huckel1924

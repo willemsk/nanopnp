@@ -31,7 +31,7 @@ normal; `nanopnp` uses the standard Cauchy stress `sigma_H` in `src/nanopnp/post
 `q*E` is strictly valid only in a uniform field **[verified][^thesis]**. The **stress-tensor forms assume nothing about particle shape
 or field uniformity and are what to implement**; `sigma_H` also captures pressure build-up ahead of a
 translocating particle, which Stokes drag does not **[verified][^thesis]**. Typical in-pore EP/EO forces: **1–100 pN** (ClyA at
-−50 mV: ~3 mV/nm → `4.8 pN` on a `+10 e` protein; a 5 nm-**diameter** sphere, `R_h = 2.5 nm`, in `100 mm/s` water at `eta = 0.89 mPa·s` → `4.2 pN`).
+−50 mV: ~3 mV/nm → `4.8 pN` on a `+10 e` protein; a 5 nm-**diameter** sphere, `R_h = 2.5 nm`, in `100 mm/s` water at `eta = 0.89 mPa·s` → `4.2 pN`) **[verified][^thesis]**.
 The pore Reynolds number is `Re = rho*u*L/eta ≈ 5.6e-4` (for `L = 5 nm`, `u = 0.1 m/s`, `rho = 997 kg/m^3`, `eta = 0.89 mPa·s`),
 always laminar **[verified]** (see [`derivations-of-electrokinetics.md`](derivations-of-electrokinetics.md)).
 EP dominates for DNA; for proteins the balance is even or EO-dominated — which is how ClyA captures
