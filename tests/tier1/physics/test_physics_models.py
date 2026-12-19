@@ -14,6 +14,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import ELECTROLYTE_DOMAINS, CoupledBoundaries
+from nanopnp.physics import terms
 from nanopnp.physics.coupled_model import CoupledModel
 from nanopnp.physics.registry import MODELS, create
 
@@ -327,8 +328,6 @@ def test_fr23_a_solve_carries_its_residual_and_distance_field_on_the_solution() 
 
 
 def test_phy07_phy09_display_metadata_uses_standard_si_and_cauchy_stress() -> None:
-    from nanopnp.physics import terms
-
     for name in SPECIFIED_MODELS:
         model = create(name)
         for field_bcs in model.boundary_conditions.values():

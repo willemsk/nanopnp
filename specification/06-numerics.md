@@ -94,7 +94,7 @@ NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3): PHY-07's density 
 hand-added `∫ (u·∇ϱ) q r dr dz`, is assembled only under `physics.density_continuity`, off by default, as the
 term `Density continuity`, where the continuity row reads `−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; under mass
 continuity `∇·(ϱu) = 0`, conservative momentum advection `∇·(ϱu⊗u)` reduces identically to the assembled
-`ϱ(u·∇)u` (PHY-07); by default, with `u·∇ϱ` omitted from continuity, the two differ by `O(u·∇ϱ)`. WP7.09 measured the term's effect on each
+`ϱ(u·∇)u` (PHY-07); by default, with `u·∇ϱ` omitted from continuity, the two differ by `u(u·∇ϱ)`. WP7.09 measured the term's effect on each
 quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on example 02's charged
 pore, against a bound of 10⁻³ relative: the largest change is the electro-osmotic flow rate's, 2.25 × 10⁻⁴ on
 example 02 (1.15 × 10⁻⁴ on the ClyA cases, at 0.05 M and −200 mV); the currents, the transport number and the

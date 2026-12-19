@@ -36,11 +36,11 @@ Start from the lattice-gas entropic free-energy density for ions of cubic effect
 in a solvent of diameter `a_0` ([Bikerman (1942)][bikerman1942];
 [Borukhov et al. (1997)][borukhov1997]; [Kilic et al. (2007)][kilic2007];
 [Bazant et al. (2009)][bazant2009]; [Lu & Zhou (2011)][lu2011]). Write the total ion packing
-fraction as `Φ = Σ_j N_A a_j³ c_j`, with solvent molar volume `v_0 = N_A a_0³` and local solvent
-concentration `c_0 = (1 − Φ)/v_0`:
+fraction as `Φ = Σ_j N_A a_j³ c_j`, with molar volumes `v_i = N_A a_i³` and `v_0 = N_A a_0³`, and
+local solvent concentration `c_0 = (1 − Φ)/v_0`:
 
 ```
-f_ent / (RT) = Σ_i c_i ln(v_0 c_i) + ((1 − Φ) / v_0) ln(1 − Φ)
+f_ent / (RT) = Σ_i c_i ln(v_i c_i) + ((1 − Φ) / v_0) ln(1 − Φ)
 ```
 
 Differentiating with respect to `c_i` (holding all other ion concentrations fixed) uses
@@ -48,7 +48,7 @@ Differentiating with respect to `c_i` (holding all other ion concentrations fixe
 
 ```
 μ_i^ent / (RT) = ∂(f_ent / (RT)) / ∂c_i
-               = ln(v_0 c_i) + 1 − (a_i³ / a_0³) [ln(1 − Φ) + 1]
+               = ln(v_i c_i) + 1 − (a_i³ / a_0³) [ln(1 − Φ) + 1]
 ```
 
 The additive constants drop out of the spatial gradient:
@@ -121,6 +121,10 @@ product rule gives:
 ∂ε_r / ∂c_i = (1 − χ) ∂ε_r,f / ∂c_i
 ```
 
+When a permittivity wall-distance fit is active (`PHY-23`), the fluid gradient expands by the full
+chain rule `∇ε_r,f = Σ_i (∂ε_r,f / ∂c_i) ∇c_i + (∂ε_r,f / ∂d) ∇d`, with `∂ε_r,f / ∂d = 0` for
+`willems2020_nacl` (`src/nanopnp/physics/flow.py`, `src/nanopnp/physics/nernst_planck.py`).
+
 ### Variable-density Navier–Stokes equations (`PHY-07`)
 
 For a diffusive multicomponent electrolyte mixture of barycentric velocity `u` and variable mass
@@ -139,8 +143,8 @@ Expanding the conservative momentum-advection divergence gives:
 
 Hence, whenever `∇·(ϱ u) = 0`, conservative momentum advection reduces identically to `ϱ (u·∇)u`
 (matching `src/nanopnp/physics/flow.py`). Writing the momentum balance with the standard Newtonian
-Cauchy stress tensor `σ = −p I + η[∇u + (∇u)ᵀ]` (neglecting the `O(u·∇ϱ/ϱ)` bulk-dilation term
-`(ζ − 2/3 η)(∇·u) I`; [Landau & Lifshitz (1987)][landau1987], §§15, 58;
+Cauchy stress tensor `σ = −p I + η[∇u + (∇u)ᵀ]` (neglecting the bulk-dilation term
+`(ζ − 2/3 η)(∇·u) I = −(ζ − 2/3 η)(u·∇ϱ/ϱ) I`; [Landau & Lifshitz (1987)][landau1987], §§15, 58;
 [Dreyer, Guhlke & Müller (2013)][dreyer2013], Eq. 32) yields:
 
 ```
@@ -152,7 +156,7 @@ In contrast, the non-diffusive variable-density incompressible system of
 overdetermined in a diffusive electrolyte where `ϱ` depends on spatially varying ion
 concentrations rather than being purely advected by `u`). Under `physics.density_continuity: false`
 (retained by default per `RUL-7.09-1` until Phase 12 settles the COMSOL continuity row), omitting
-`u·∇ϱ` from the continuity row leaves an `O(u·∇ϱ)` discrepancy between `∇·(ϱ u ⊗ u)` and
+`u·∇ϱ` from the continuity row leaves the discrepancy `u(u·∇ϱ)` between `∇·(ϱ u ⊗ u)` and
 `ϱ (u·∇)u`.
 
 ### Planck liquid-junction potential and Ag/AgCl electrode offset (`PHY-09`)
@@ -255,7 +259,7 @@ The derived solid fraction uses the cubic Hermite smoothstep `S(x) = 3x² − 2x
 protein interface (positive inside the protein, negative into the water/exclusion shell).
 
 - **Planar exclusion-shell mean.** A planar shell occupies `s ∈ [−a, 0]`. For `a ≥ δ/2`, `χ` is
-  nonzero only on `[−δ/2, 0]`; substituting `x = s/δ + ½ ∈ [0, ½]` gives:
+  non-zero only on `[−δ/2, 0]`; substituting `x = s/δ + ½ ∈ [0, ½]` gives:
 
   ```
   ⟨χ⟩ = (1/a) ∫_{−δ/2}^{0} S(s/δ + ½) ds

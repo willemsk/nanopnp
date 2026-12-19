@@ -104,7 +104,7 @@ Richard Buchner, Glenn T. Hefter, Peter M. May (1999). *Dielectric Relaxation of
 
 Dan Ben-Yaakov, David Andelman, Rudi Podgornik (2011). *Dielectric decrement as a source of ion-specific effects*. *Journal of Chemical Physics* **134**(7), 074705. DOI: [`10.1063/1.3549915`](https://doi.org/10.1063/1.3549915) · [arXiv:1011.0570](https://arxiv.org/abs/1011.0570)
 
-- **Verification:** Metadata verified (paywalled) — Publisher metadata and DOI confirmed; open-access preprint available on arXiv.
+- **Verification:** Verified — Open-access arXiv preprint (Eqs. 2–4) and publisher DOI verified.
 - **Used for:** Variational chemical-potential contribution from concentration-dependent permittivity.
 
 ### `mills1989`
