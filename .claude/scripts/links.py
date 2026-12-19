@@ -24,13 +24,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ATTACHMENTS = "docs/code_reviews/CODE_REVIEW_039/"
-LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK = re.compile(r"(!?\[[^\]]*\])\((<[^>\n]+>|[^)\s]+)(?:\s+\"[^\"]*\")?\)")
 REF_DEF = re.compile(
-    r"^\[(?!\^)([^\]]+)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
+    r"^ {0,3}\[(?!\^)([^\]\n]*[^\]\s][^\]\n]*)\]:[ \t]+(<[^>\n]+>|[^ \t\n]+)"
     r"(?:[ \t]+(?:\"[^\n\"]*\"|'[^\n']*'|\([^\n()]*\)))?[ \t]*$",
     re.MULTILINE,
 )
-CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
+FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)")
 SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 HEADING = re.compile(r"^(#+)\s+(.*?)\s*#*\s*$")
 EXPLICIT = re.compile(r"\{#([^}\s]+)\}\s*$")
@@ -97,6 +98,39 @@ def markdown_files() -> list[str]:
     )
 
 
+def _mask_fenced_code(text: str) -> str:
+    out: list[str] = []
+    fence_char = ""
+    fence_len = 0
+    for line in text.splitlines(keepends=True):
+        stripped = line.rstrip("\r\n")
+        ending = line[len(stripped) :]
+        if fence_char:
+            out.append(" " * len(stripped) + ending)
+            close = stripped.strip()
+            if len(close) >= fence_len and set(close) == {fence_char}:
+                fence_char = ""
+                fence_len = 0
+            continue
+        match = FENCE_OPEN.match(stripped)
+        if match:
+            token = match.group(1)
+            info = stripped[match.end() :]
+            if token[0] == "`" and "`" in info:
+                out.append(line)
+                continue
+            fence_char = token[0]
+            fence_len = len(token)
+            out.append(" " * len(stripped) + ending)
+            continue
+        out.append(line)
+    return "".join(out)
+
+
+def _mask_inline_code(text: str) -> str:
+    return INLINE_CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
 def main(argv: list[str] | None = None) -> int:
     """Print the link report and return 1 when a relative link's path does not exist."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -110,17 +144,23 @@ def main(argv: list[str] | None = None) -> int:
     for name in markdown_files():
         path = ROOT / name
         text = path.read_text(encoding="utf-8")
-        masked = CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
-        matches = [(match.start(), match.group(2)) for match in LINK.finditer(masked)] + [
-            (match.start(), match.group(2).strip("<>")) for match in REF_DEF.finditer(masked)
+        fenced_masked = _mask_fenced_code(text)
+        code_masked = _mask_inline_code(fenced_masked)
+        ref_matches = [
+            (match.start(), match.group(2).strip("<>"))
+            for match in REF_DEF.finditer(fenced_masked)
+            if "`" not in match.group(2).strip("<>")
         ]
+        matches = [
+            (match.start(), match.group(2).strip("<>")) for match in LINK.finditer(code_masked)
+        ] + ref_matches
         for start, target in sorted(matches):
             if SCHEME.match(target):
                 continue
             # An in-page link is no relative link, and its file is its own.
             in_page = target.startswith("#")
             total += not in_page
-            line = masked.count("\n", 0, start) + 1
+            line = text.count("\n", 0, start) + 1
             target_path, _, anchor = target.partition("#")
             resolved = path if in_page else (path.parent / target_path).resolve()
             if not resolved.exists():

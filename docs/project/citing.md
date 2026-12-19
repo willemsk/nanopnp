@@ -15,12 +15,13 @@ See [Willems et al. (2020)][willems2020] in the project bibliography:
 > [doi:10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)
 
 ```bibtex
-@article{willems2020accurate,
+@article{willems2020,
   title   = {Accurate modeling of a biological nanopore with an extended continuum framework},
   author  = {Willems, Kherim and Rui{\'c}, Dino and Lucas, Florian L. R. and Barman, Ujjal and
              Verellen, Niels and Hofkens, Johan and Maglia, Giovanni and Van Dorpe, Pol},
   journal = {Nanoscale},
   volume  = {12},
+  number  = {32},
   pages   = {16775--16795},
   year    = {2020},
   doi     = {10.1039/D0NR03114C}
@@ -37,7 +38,8 @@ provenance manifest.
 
 All peer-reviewed papers, normative sources, numerical methods, and standards cited across the
 documentation are collected in the [Bibliography](../reference/bibliography.md), with a
-downloadable BibTeX file at [`references.bib`](../_generated/reference/references.bib).
+downloadable BibTeX file at [`references.bib`](../_generated/reference/references.bib) (source:
+[`bibliography/references.bib`](https://github.com/willemsk/nanopnp/blob/main/bibliography/references.bib)).
 
 <!-- bibliography-refs:start -->
 [willems2020]: ../reference/bibliography.md#willems2020

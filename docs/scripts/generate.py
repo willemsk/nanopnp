@@ -84,15 +84,15 @@ OUTPUT = ROOT / "docs" / "_generated"
 REPOSITORY = "https://github.com/willemsk/nanopnp/blob/main"
 """Where a link to a repository file that is not on the site is pointed."""
 
-LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
-"""An inline Markdown link or image, capturing its text and its target."""
+LINK = re.compile(r"(!?\[[^\]]*\])\((<[^>\n]+>|[^)\s]+)(\s+\"[^\"]*\")?\)")
+"""An inline Markdown link or image, capturing its text, target, and optional title."""
 
 REF_DEF = re.compile(
-    r"^(\[(?!\^)[^\]]+\]:[ \t]+)(<[^>\n]+>|[^ \t\n]+)"
+    r"^( {0,3}\[(?!\^)([^\]\n]*[^\]\s][^\]\n]*)\]:[ \t]+)(<[^>\n]+>|[^ \t\n]+)"
     r"([ \t]+(?:\"[^\n\"]*\"|'[^\n']*'|\([^\n()]*\)))?[ \t]*$",
     re.MULTILINE,
 )
-"""A CommonMark reference-style link definition, capturing label, target and optional title."""
+"""A CommonMark reference-style link definition, capturing prefix, label, target, and title."""
 
 REGISTERS = ("modularity.md", "modularity-findings.md")
 """The project pages copied so that their links into the plans and reviews reach the repository."""
@@ -103,8 +103,11 @@ RECORD_SCRIPTS = ("decisions.py", "index_records.py")
 DESIGN = ROOT / "docs" / "design" / "workbench.md"
 """The workbench's design, whose copy gains the glossary's table at its pointer."""
 
-CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
-"""A fenced block or an inline code span, whose text is shown verbatim, never a link."""
+FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+"""Opening delimiter of a CommonMark fenced code block."""
+
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)([^\n]+?)(?<!`)\1(?!`)")
+"""An inline code span, whose text is shown verbatim, never a link."""
 
 
 def _copies() -> dict[Path, Path]:
@@ -175,6 +178,46 @@ def _served(path: Path) -> bool:
     )
 
 
+def _mask_fenced_blocks(text: str, spans: list[str]) -> str:
+    out: list[str] = []
+    block: list[str] = []
+    fence_char = ""
+    fence_len = 0
+
+    def flush() -> None:
+        raw = "".join(block)
+        trailing = "\r\n" if raw.endswith("\r\n") else ("\n" if raw.endswith("\n") else "")
+        spans.append(raw[: len(raw) - len(trailing)])
+        out.append(f"\0{len(spans) - 1}\0{trailing}")
+
+    for line in text.splitlines(keepends=True):
+        stripped = line.rstrip("\r\n")
+        if fence_char:
+            block.append(line)
+            close = stripped.strip()
+            if len(close) >= fence_len and set(close) == {fence_char}:
+                flush()
+                block = []
+                fence_char = ""
+                fence_len = 0
+            continue
+        match = FENCE_OPEN.match(stripped)
+        if match:
+            token = match.group(1)
+            info = stripped[match.end() :]
+            if token[0] == "`" and "`" in info:
+                out.append(line)
+                continue
+            fence_char = token[0]
+            fence_len = len(token)
+            block = [line]
+            continue
+        out.append(line)
+    if block:
+        flush()
+    return "".join(out)
+
+
 def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, Path]) -> str:
     """Point each relative link or reference definition of a copied page at the copy or GitHub."""
 
@@ -193,28 +236,36 @@ def rewrite_links(text: str, source: Path, destination: Path, pages: dict[Path, 
         return f"{REPOSITORY}/{resolved.relative_to(ROOT).as_posix()}{suffix}"
 
     def replace_inline(match: re.Match[str]) -> str:
-        label, target = match.group(1), match.group(2)
-        return f"{label}({rewrite_target(target)})"
-
-    def replace_ref(match: re.Match[str]) -> str:
-        prefix, raw_target, title = match.group(1), match.group(2), match.group(3) or ""
+        label, raw_target, title = match.group(1), match.group(2), match.group(3) or ""
         if raw_target.startswith("<") and raw_target.endswith(">"):
             rewritten = f"<{rewrite_target(raw_target[1:-1])}>"
         else:
             rewritten = rewrite_target(raw_target)
-        return f"{prefix}{rewritten}{title}"
+        return f"{label}({rewritten}{title})"
 
-    # Code is masked first: ``a[i](x)`` in a code span is not a link, and rewriting
-    # it would alter a verbatim page or fail the build as a broken link. Masking
-    # rather than splitting keeps a link whose label is code, [`x`](y), whole.
+    def replace_ref(match: re.Match[str]) -> str:
+        prefix, raw_target, title = match.group(1), match.group(3), match.group(4) or ""
+        angled = raw_target.startswith("<") and raw_target.endswith(">")
+        inner = raw_target[1:-1] if angled else raw_target
+        if "`" in inner or "\0" in inner:
+            return match.group(0)
+        rewritten = rewrite_target(inner)
+        return f"{prefix}{f'<{rewritten}>' if angled else rewritten}{title}"
+
+    # Fenced blocks are masked before REF_DEF so literal definitions inside fences stay intact,
+    # while inline code stays visible so prose lines with backtick targets are skipped rather than
+    # replaced with null-byte placeholders. Inline code is then masked before LINK so ``a[i](x)``
+    # is untouched while [`x`](y) keeps its code label whole.
     spans: list[str] = []
 
     def mask(match: re.Match[str]) -> str:
         spans.append(match.group(0))
         return f"\0{len(spans) - 1}\0"
 
-    masked = LINK.sub(replace_inline, CODE.sub(mask, text))
-    masked = REF_DEF.sub(replace_ref, masked)
+    fenced_masked = _mask_fenced_blocks(text, spans)
+    refs_rewritten = REF_DEF.sub(replace_ref, fenced_masked)
+    inline_masked = INLINE_CODE.sub(mask, refs_rewritten)
+    masked = LINK.sub(replace_inline, inline_masked)
     return re.sub(r"\0(\d+)\0", lambda match: spans[int(match.group(1))], masked)
 
 

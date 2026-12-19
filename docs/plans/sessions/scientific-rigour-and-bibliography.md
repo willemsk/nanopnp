@@ -126,13 +126,16 @@ documentation layers refer directly.
   - `.claude/scripts/links.py` validates CommonMark reference-style link definitions and their
     `#anchor` targets (skipping footnotes, code spans/fences, and prose lines that are not
     link definitions).
-  - `.claude/scripts/user_docs_lint.py` exempts `docs/reference/bibliography.md` from `US_SPELLING`
-    (published titles stay verbatim) while keeping `INTERNAL_ID` and `DOLLAR_MATH` checks active,
-    and masks reference link definitions from prose linting.
+  - `.claude/scripts/user_docs_lint.py` exempts only the published citation line directly under
+    each entry heading in `docs/reference/bibliography.md` from `US_SPELLING` (published titles
+    stay verbatim), keeps `US_SPELLING` active on surrounding prose and metadata bullets and keeps
+    `INTERNAL_ID` and `DOLLAR_MATH` active on all lines, and masks reference link definitions from
+    prose linting.
 - **CI, gate, and prose-only classification:**
   - `.github/scripts/prose-only.sh` classifies `bibliography/references.yaml` and
-    `bibliography/references.bib` as prose-only, and `.claude/scripts/bibliography.py` as non-prose
-    (tested by `tests/tier1/validation/test_bibliography.py`).
+    `bibliography/references.bib` as prose-only, and `.claude/scripts/bibliography.py`,
+    `.claude/scripts/links.py`, and `.claude/scripts/user_docs_lint.py` as non-prose (all three
+    are loaded by `tests/tier1/validation/test_bibliography.py`).
   - `uv run .claude/scripts/bibliography.py --check` runs in `.claude/hooks/gate.sh`, `justfile`
     (`docs` and `check-records`), and `.github/workflows/ci.yml` (`docs` job with `--no-sync`).
 
@@ -142,7 +145,7 @@ documentation layers refer directly.
 
 **Branch:** `docs/scientific-rigour-wave-1`
 
-- Create `bibliography/references.yaml` with the 23 verified seed entries migrated from
+- Create `bibliography/references.yaml` with the 23 seed entries with verified metadata migrated from
   `specification/12-references.md` and `docs/project/citing.md` (separating `willems2019` from
   `huang2020` and `huang2022` to fix the misattribution under Huang *et al.*).
 - Implement `.claude/scripts/bibliography.py` (`--render`, `--sync-refs`, `--check`).

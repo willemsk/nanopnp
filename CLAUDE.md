@@ -78,7 +78,7 @@ run tools through `uv run <command>`.
 - A main session runs the push gate via `just land`; a `/np-carry` helper only commits (§8.2.56 BF11;
   `.claude/workflow/core.md`, *Gate and push*).
 - Changes confined to Markdown, `bibliography/references.{yaml,bib}`, and `.claude/` (except
-  `.claude/scripts/decisions.py` and `.claude/scripts/bibliography.py`) run only ruff, the
+  `.claude/scripts/{decisions,bibliography,links,user_docs_lint}.py`) run only ruff, the
   decisions and bibliography checks, and—at the push gate—the `records` tests
   (`.github/scripts/prose-only.sh`).
 
