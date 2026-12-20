@@ -101,12 +101,14 @@ electrolyte:
 ```
 
 When `trans_concentration_M` is set, the applied bias represents the potential between two Ag/AgCl
-electrodes, so the Nernst electrode offset `V_T ln(c_trans / c_cis)` (with concentrations standing
-in for activities) is added to the cis-referenced bias to give the potential difference between
-the trans and cis solutions. Under `ground: trans`, `bias_V` carries the opposite sign to the
-cis-referenced bias, so the physics is the same whichever electrode is grounded. The uncharged
-thin-double-layer reversal-potential limit follows the liquid-junction theory of
-[Planck (1890)][planck1890].
+electrodes, so the potential difference between the trans and cis solutions is
+`φ_S,trans − φ_S,cis = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)`
+([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)). Here
+`V_bias` is the cis-referenced bias, `V_T` the thermal voltage, and `c_Cl` each reservoir's chloride
+concentration, standing in for its activity. Under `ground: trans`, `bias_V` carries the opposite
+sign to the cis-referenced bias, so the physics is the same whichever electrode is grounded. The
+uncharged thin-double-layer reversal-potential limit follows the liquid-junction theory of [Planck
+(1890)][planck1890].
 
 Because asymmetric reservoirs go beyond the symmetric reference model, setting
 `trans_concentration_M` is recorded as a deviation in the manifest and enters the case hash. It
