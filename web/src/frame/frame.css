@@ -1737,13 +1737,22 @@ code {
 
 .np-ColourField .np-Input {
   width: 8em;
+  max-width: 100%;
+  min-width: 0;
 }
 
-/* A form's colour: its swatch, then its box of #rrggbb. */
+/* A form's colour: its swatch, then its box of #rrggbb. In a narrow row, as a layer's, the box narrows rather than
+   run under the row's edge. */
 .np-ColourControl {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.np-ColourControl .np-ColourField {
+  min-width: 0;
 }
 
 /* A form's slider or range: its track, then its value in words. The track and each thumb take the pointer over 24 px,
