@@ -1,7 +1,7 @@
 # Choosing the planning and building models: the evidence
 
-**Status: report, written 20 December 2026 at the author's request; it proposes changes to §8.4.5, the planning question and the main
-session's model for a `/np-chore` to apply, and changes no rule itself.**
+**Status: report, written 20 December 2026 at the author's request. The chore of pull request 927 applied D1 to D4,
+D6 and D8 as RUL-p927-1 to RUL-p927-6 and recorded D5 and D7 as REV-p927-1 and REV-p927-2.**
 
 The author asked which work packages should be planned on Fable 5.2 and which on Opus 5.5, and which should be built
 on Opus 5.5 and which on Sonnet 5.5, using the record of past sessions. This note gathers that record, states what it
