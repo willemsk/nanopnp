@@ -101,7 +101,12 @@ VERIFICATION_LABELS: dict[str, str] = {
     "primary-source": "Primary source",
     "standard": "Standard",
     "software": "Software",
+    "metadata": "Metadata only",
 }
+# Entries carrying this value are copied from a secondary source, have not been opened, and may
+# stay uncited until an in-scope document cites them or they are promoted to ``verified``.
+UNOPENED_VERIFICATION = "metadata"
+ET_AL = "et al."
 REQUIRED_BY_TYPE: dict[str, tuple[str, ...]] = {
     "article": ("journal",),
     "book": ("publisher",),
@@ -471,6 +476,8 @@ def _format_pages_md(pages: str) -> str:
 
 
 def _format_md_link(label: str, target: str) -> str:
+    # CommonMark forbids literal angle brackets inside a link destination, even a wrapped one.
+    target = target.replace("<", "%3C").replace(">", "%3E")
     if any(ch in target for ch in ("(", ")", " ", "\t")):
         return f"[{label}](<{target}>)"
     return f"[{label}]({target})"
@@ -544,6 +551,8 @@ def render_markdown(data: dict[str, Any]) -> str:
         "- **Primary source:** thesis or archival model report serving as a normative reference.",
         "- **Standard:** engineering standard or RFC specification.",
         "- **Software:** peer-reviewed software paper or tool citation.",
+        "- **Metadata only:** bibliographic details copied from a secondary source; the work has "
+        "not been opened and the details have not been checked against it.",
         "",
     ]
     by_category: dict[str, list[dict[str, Any]]] = {}
@@ -624,7 +633,9 @@ def _bibtex_fields(entry: dict[str, Any]) -> list[tuple[str, str]]:
     if corporate:
         author_val = " and ".join("{" + _bibtex_escape(a) + "}" for a in entry["authors"])
     else:
-        author_val = " and ".join(_bibtex_escape(a) for a in entry["authors"])
+        author_val = " and ".join(
+            "others" if a == ET_AL else _bibtex_escape(a) for a in entry["authors"]
+        )
     fields: list[tuple[str, str]] = [
         ("author", author_val),
         ("title", "{" + _bibtex_escape(entry["title"]) + "}"),
@@ -857,7 +868,12 @@ def check_citations(root: Path, data: dict[str, Any]) -> list[str]:
                 problems.append(f"{relpath}: stale bibliography-refs block (run --sync-refs)")
         elif match is not None:
             problems.append(f"{relpath}: empty/unused bibliography-refs block (run --sync-refs)")
-    for orphan in sorted(bib_keys - cited_anywhere):
+    unopened = {
+        entry["key"]
+        for entry in data["entries"]
+        if entry.get("verification") == UNOPENED_VERIFICATION
+    }
+    for orphan in sorted(bib_keys - cited_anywhere - unopened):
         problems.append(f"{YAML_REL}: orphaned entry '{orphan}' is never cited")
     return problems
 

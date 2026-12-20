@@ -2245,3 +2245,1689 @@ entries:
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
     usage: Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
+
+  - key: mcp
+    type: misc
+    category: standards
+    authors:
+      - Model Context Protocol
+    corporate_author: true
+    year: 2026
+    title: Model Context Protocol Specification
+    howpublished: Online specification, version 2026-07-28
+    doi: null
+    doi_reason: Online specification identified by its URL.
+    url: "https://modelcontextprotocol.io/specification/2026-07-28"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote names no author or year; both are inferred from the title and the dated URL."
+    usage: "Cited in the post-v1 planning notes on agentic AI; no specification or user documentation cites it yet."
+
+  - key: sehnal2021
+    type: article
+    category: software
+    authors:
+      - Sehnal, D.
+      - et al.
+    year: 2021
+    title: "Mol* Viewer: modern web app for 3D visualization and analysis of large biomolecular structures"
+    journal: Nucleic Acids Research
+    volume: "49"
+    number: "W1"
+    pages: W431-W437
+    doi: 10.1093/nar/gkab314
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on agentic AI and reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: rfc9110
+    type: techreport
+    category: standards
+    authors:
+      - Fielding, R.
+      - Nottingham, M.
+      - Reschke, J.
+    year: 2022
+    title: HTTP Semantics
+    institution: IETF
+    number: "RFC 9110"
+    note: IETF STD 97
+    doi: 10.17487/RFC9110
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on agentic AI; no specification or user documentation cites it yet."
+
+  - key: frydel2011
+    type: article
+    category: electrolytes
+    authors:
+      - Frydel, D.
+    year: 2011
+    title: "Polarizable Poisson–Boltzmann equation: The study of polarizability effects on the structure of a double layer"
+    journal: The Journal of Chemical Physics
+    volume: "134"
+    number: "23"
+    pages: "234704"
+    doi: 10.1063/1.3598476
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: hatlo2012
+    type: article
+    category: electrolytes
+    authors:
+      - Hatlo, M. M.
+      - van Roij, R.
+      - Lue, L.
+    year: 2012
+    title: "The electric double layer at high surface potentials: The influence of excess ion polarizability"
+    journal: EPL
+    volume: "97"
+    number: "2"
+    pages: "28010"
+    doi: 10.1209/0295-5075/97/28010
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: john2017
+    type: article
+    category: numerics
+    authors:
+      - John, V.
+      - Linke, A.
+      - Merdon, C.
+      - Neilan, M.
+      - Rebholz, L. G.
+    year: 2017
+    title: On the Divergence Constraint in Mixed Finite Element Methods for Incompressible Flows
+    journal: SIAM Review
+    volume: "59"
+    number: "3"
+    pages: "492-544"
+    doi: 10.1137/15M1047696
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: fuhrmann2015
+    type: article
+    category: numerics
+    authors:
+      - Fuhrmann, J.
+    year: 2015
+    title: "Comparison and numerical treatment of generalised Nernst–Planck models"
+    journal: Computer Physics Communications
+    volume: "196"
+    pages: "166-178"
+    doi: 10.1016/j.cpc.2015.06.004
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: gillespie2002
+    type: article
+    category: electrolytes
+    authors:
+      - Gillespie, D.
+      - Nonner, W.
+      - Eisenberg, R. S.
+    year: 2002
+    title: "Coupling Poisson–Nernst–Planck and density functional theory to calculate ion flux"
+    journal: "Journal of Physics: Condensed Matter"
+    volume: "14"
+    number: "46"
+    pages: "12129-12145"
+    doi: 10.1088/0953-8984/14/46/317
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: rothgillespie2016
+    type: article
+    category: electrolytes
+    authors:
+      - Roth, R.
+      - Gillespie, D.
+    year: 2016
+    title: "Shells of charge: a density functional theory for charged hard spheres"
+    journal: "Journal of Physics: Condensed Matter"
+    volume: "28"
+    number: "24"
+    pages: "244006"
+    doi: 10.1088/0953-8984/28/24/244006
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: ninham1971
+    type: article
+    category: electrolytes
+    authors:
+      - Ninham, B. W.
+      - Parsegian, V. A.
+    year: 1971
+    title: Electrostatic potential between surfaces bearing ionizable groups in ionic equilibrium with physiologic saline solution
+    journal: Journal of Theoretical Biology
+    volume: "31"
+    number: "3"
+    pages: "405-428"
+    doi: 10.1016/0022-5193(71)90019-1
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: palusinski1986
+    type: article
+    category: electrokinetics
+    authors:
+      - Palusinski, O. A.
+      - Graham, A.
+      - Mosher, R. A.
+      - Bier, M.
+      - Saville, D. A.
+    year: 1986
+    title: "Theory of electrophoretic separations. Part II: Construction of a numerical simulation scheme and its applications"
+    journal: AIChE Journal
+    volume: "32"
+    number: "2"
+    pages: "215-223"
+    doi: 10.1002/aic.690320207
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: persat2009a
+    type: article
+    category: electrolytes
+    authors:
+      - Persat, A.
+      - Chambers, R. D.
+      - Santiago, J. G.
+    year: 2009
+    title: "Basic principles of electrolyte chemistry for microfluidic electrokinetics. Part I: Acid–base equilibria and pH buffers"
+    journal: Lab on a Chip
+    volume: "9"
+    number: "17"
+    pages: "2437-2453"
+    doi: 10.1039/b906465f
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: persat2009b
+    type: article
+    category: electrolytes
+    authors:
+      - Persat, A.
+      - Suss, M. E.
+      - Santiago, J. G.
+    year: 2009
+    title: "Basic principles of electrolyte chemistry for microfluidic electrokinetics. Part II: Coupling between ion mobility, electrolysis, and acid–base equilibria"
+    journal: Lab on a Chip
+    volume: "9"
+    number: "17"
+    pages: "2454-2469"
+    doi: 10.1039/b906468k
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: bercovici2009
+    type: article
+    category: electrokinetics
+    authors:
+      - Bercovici, M.
+      - Lele, S. K.
+      - Santiago, J. G.
+    year: 2009
+    title: Open source simulation tool for electrophoretic stacking, focusing, and separation
+    journal: Journal of Chromatography A
+    volume: "1216"
+    number: "6"
+    pages: "1008-1018"
+    doi: 10.1016/j.chroma.2008.12.022
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: miller1966
+    type: article
+    category: electrokinetics
+    authors:
+      - Miller, D. G.
+    year: 1966
+    title: "Application of Irreversible Thermodynamics to Electrolyte Solutions. I. Determination of Ionic Transport Coefficients l_ij for Isothermal Vector Transport Processes in Binary Electrolyte Systems"
+    journal: Journal of Physical Chemistry
+    volume: "70"
+    number: "8"
+    pages: "2639-2659"
+    doi: 10.1021/j100880a033
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: newman2004
+    type: book
+    category: electrokinetics
+    authors:
+      - Newman, J.
+      - Thomas-Alyea, K. E.
+    year: 2004
+    title: Electrochemical Systems
+    publisher: Wiley-Interscience
+    note: 3rd edition, ISBN 978-0-471-47756-3
+    doi: null
+    doi_reason: Reference monograph identified by ISBN 978-0-471-47756-3.
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: bernard1992a
+    type: article
+    category: electrolytes
+    authors:
+      - Bernard, O.
+      - Kunz, W.
+      - Turq, P.
+      - Blum, L.
+    year: 1992
+    title: Self-diffusion in electrolyte solutions using the mean spherical approximation
+    journal: Journal of Physical Chemistry
+    volume: "96"
+    number: "1"
+    pages: "398-403"
+    doi: 10.1021/j100180a074
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: bernard1992b
+    type: article
+    category: electrolytes
+    authors:
+      - Bernard, O.
+      - Kunz, W.
+      - Turq, P.
+      - Blum, L.
+    year: 1992
+    title: Conductance in electrolyte solutions using the mean spherical approximation
+    journal: Journal of Physical Chemistry
+    volume: "96"
+    number: "9"
+    pages: "3833-3840"
+    doi: 10.1021/j100188a049
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: dufreche2005
+    type: article
+    category: electrolytes
+    authors:
+      - "Dufrêche, J.-F."
+      - Bernard, O.
+      - Durand-Vidal, S.
+      - Turq, P.
+    year: 2005
+    title: Analytical Theories of Transport in Concentrated Electrolyte Solutions from the MSA
+    journal: Journal of Physical Chemistry B
+    volume: "109"
+    number: "20"
+    pages: "9873-9884"
+    doi: 10.1021/jp050387y
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: onsager1931
+    type: article
+    category: electrokinetics
+    authors:
+      - Onsager, L.
+    year: 1931
+    title: Reciprocal Relations in Irreversible Processes. I.
+    journal: Physical Review
+    volume: "37"
+    number: "4"
+    pages: "405-426"
+    note: "Part II: Physical Review 38(12), 2265-2279 (1931), DOI 10.1103/PhysRev.38.2265"
+    doi: 10.1103/PhysRev.37.405
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: green1954
+    type: article
+    category: electrokinetics
+    authors:
+      - Green, M. S.
+    year: 1954
+    title: Markoff Random Processes and the Statistical Mechanics of Time-Dependent Phenomena. II. Irreversible Processes in Fluids
+    journal: The Journal of Chemical Physics
+    volume: "22"
+    number: "3"
+    pages: "398-413"
+    doi: 10.1063/1.1740082
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: kubo1957
+    type: article
+    category: electrokinetics
+    authors:
+      - Kubo, R.
+    year: 1957
+    title: Statistical-Mechanical Theory of Irreversible Processes. I. General Theory and Simple Applications to Magnetic and Conduction Problems
+    journal: Journal of the Physical Society of Japan
+    volume: "12"
+    number: "6"
+    pages: "570-586"
+    doi: 10.1143/JPSJ.12.570
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: fong2020
+    type: article
+    category: electrokinetics
+    authors:
+      - Fong, K. D.
+      - Bergstrom, H. K.
+      - McCloskey, B. D.
+      - Mandadapu, K. K.
+    year: 2020
+    title: "Transport phenomena in electrolyte solutions: Nonequilibrium thermodynamics and statistical mechanics"
+    journal: AIChE Journal
+    volume: "66"
+    number: "12"
+    pages: e17091
+    doi: 10.1002/aic.17091
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: bsk2011
+    type: article
+    category: electrolytes
+    authors:
+      - Bazant, M. Z.
+      - Storey, B. D.
+      - Kornyshev, A. A.
+    year: 2011
+    title: "Double Layer in Ionic Liquids: Overscreening versus Crowding"
+    journal: Physical Review Letters
+    volume: "106"
+    number: "4"
+    pages: "046102"
+    note: "Erratum: Physical Review Letters 109, 149903 (2012), DOI 10.1103/PhysRevLett.109.149903"
+    doi: 10.1103/PhysRevLett.106.046102
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: desouza2020
+    type: article
+    category: electrolytes
+    authors:
+      - de Souza, J. P.
+      - Bazant, M. Z.
+    year: 2020
+    title: Continuum Theory of Electrostatic Correlations at Charged Surfaces
+    journal: Journal of Physical Chemistry C
+    volume: "124"
+    number: "21"
+    pages: "11414-11421"
+    doi: 10.1021/acs.jpcc.0c01261
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: nekoubin2026
+    type: misc
+    category: electrolytes
+    authors:
+      - Nekoubin, N.
+      - Fertig, D.
+      - Boda, D.
+      - Janssen, M.
+    year: 2026
+    title: "Modeling electrolytes in nanopores by Monte Carlo simulations and the Bazant–Storey–Kornyshev model"
+    howpublished: "arXiv:2609.10103 (preprint)"
+    doi: null
+    doi_reason: "arXiv preprint; the source footnote gives no DOI."
+    url: "https://arxiv.org/abs/2609.10103"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: rosenfeld1989
+    type: article
+    category: electrolytes
+    authors:
+      - Rosenfeld, Y.
+    year: 1989
+    title: Free-energy model for the inhomogeneous hard-sphere fluid mixture and density-functional theory of freezing
+    journal: Physical Review Letters
+    volume: "63"
+    number: "9"
+    pages: "980-983"
+    doi: 10.1103/PhysRevLett.63.980
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: roth2010
+    type: article
+    category: electrolytes
+    authors:
+      - Roth, R.
+    year: 2010
+    title: "Fundamental measure theory for hard-sphere mixtures: a review"
+    journal: "Journal of Physics: Condensed Matter"
+    volume: "22"
+    number: "6"
+    pages: "063102"
+    doi: 10.1088/0953-8984/22/6/063102
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: boublik1970
+    type: article
+    category: electrolytes
+    authors:
+      - "Boublík, T."
+    year: 1970
+    title: Hard-Sphere Equation of State
+    journal: The Journal of Chemical Physics
+    volume: "53"
+    number: "1"
+    pages: "471-472"
+    doi: 10.1063/1.1673824
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: mansoori1971
+    type: article
+    category: electrolytes
+    authors:
+      - Mansoori, G. A.
+      - Carnahan, N. F.
+      - Starling, K. E.
+      - Leland, T. W.
+    year: 1971
+    title: Equilibrium Thermodynamic Properties of the Mixture of Hard Spheres
+    journal: The Journal of Chemical Physics
+    volume: "54"
+    number: "4"
+    pages: "1523-1525"
+    doi: 10.1063/1.1675048
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: blum1975
+    type: article
+    category: electrolytes
+    authors:
+      - Blum, L.
+    year: 1975
+    title: "Mean spherical model for asymmetric electrolytes: I. Method of solution"
+    journal: Molecular Physics
+    volume: "30"
+    number: "5"
+    pages: "1529-1535"
+    doi: 10.1080/00268977500103051
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: blumhoye1977
+    type: article
+    category: electrolytes
+    authors:
+      - Blum, L.
+      - "Høye, J. S."
+    year: 1977
+    title: Mean spherical model for asymmetric electrolytes. 2. Thermodynamic properties and the pair correlation function
+    journal: Journal of Physical Chemistry
+    volume: "81"
+    number: "13"
+    pages: "1311-1316"
+    doi: 10.1021/j100528a019
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: simonin1996
+    type: article
+    category: electrolytes
+    authors:
+      - Simonin, J.-P.
+      - Blum, L.
+      - Turq, P.
+    year: 1996
+    title: Real Ionic Solutions in the Mean Spherical Approximation. 1. Simple Salts in the Primitive Model
+    journal: Journal of Physical Chemistry
+    volume: "100"
+    number: "18"
+    pages: "7704-7709"
+    doi: 10.1021/jp953567o
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: booth1951
+    type: article
+    category: electrolytes
+    authors:
+      - Booth, F.
+    year: 1951
+    title: The Dielectric Constant of Water and the Saturation Effect
+    journal: The Journal of Chemical Physics
+    volume: "19"
+    number: "4"
+    pages: "391-394"
+    doi: 10.1063/1.1748233
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: hubbard1977
+    type: article
+    category: electrolytes
+    authors:
+      - Hubbard, J.
+      - Onsager, L.
+    year: 1977
+    title: Dielectric dispersion and dielectric friction in electrolyte solutions. I.
+    journal: The Journal of Chemical Physics
+    volume: "67"
+    number: "11"
+    pages: "4850-4857"
+    doi: 10.1063/1.434664
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: lyklema1961
+    type: article
+    category: electrokinetics
+    authors:
+      - Lyklema, J.
+      - Overbeek, J. Th. G.
+    year: 1961
+    title: On the interpretation of electrokinetic potentials
+    journal: Journal of Colloid Science
+    volume: "16"
+    number: "5"
+    pages: "501-512"
+    doi: 10.1016/0095-8522(61)90029-0
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: jin2022
+    type: article
+    category: electrokinetics
+    authors:
+      - Jin, D.
+      - Hwang, Y.
+      - Chai, L.
+      - Kampf, N.
+      - Klein, J.
+    year: 2022
+    title: Direct measurement of the viscoelectric effect in water
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "119"
+    number: "1"
+    pages: e2113690119
+    doi: 10.1073/pnas.2113690119
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: onsagerfuoss1932
+    type: article
+    category: electrokinetics
+    authors:
+      - Onsager, L.
+      - Fuoss, R. M.
+    year: 1932
+    title: Irreversible Processes in Electrolytes. Diffusion, Conductance and Viscous Flow in Arbitrary Mixtures of Strong Electrolytes
+    journal: Journal of Physical Chemistry
+    volume: "36"
+    number: "11"
+    pages: "2689-2778"
+    doi: 10.1021/j150341a001
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: roache2002
+    type: article
+    category: numerics
+    authors:
+      - Roache, P. J.
+    year: 2002
+    title: Code Verification by the Method of Manufactured Solutions
+    journal: Journal of Fluids Engineering
+    volume: "124"
+    number: "1"
+    pages: "4-10"
+    doi: 10.1115/1.1436090
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: rezaei2021
+    type: article
+    category: electrokinetics
+    authors:
+      - Rezaei, M.
+      - Mitterwallner, B. G.
+      - Loche, P.
+      - Uematsu, Y.
+      - Netz, R. R.
+      - Bonthuis, D. J.
+    year: 2021
+    title: Interfacial, Electroviscous, and Nonlinear Dielectric Effects on Electrokinetics at Highly Charged Surfaces
+    journal: Journal of Physical Chemistry B
+    volume: "125"
+    number: "18"
+    pages: "4767-4778"
+    doi: 10.1021/acs.jpcb.0c11280
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: valisko2026
+    type: misc
+    category: electrokinetics
+    authors:
+      - "Valiskó, M."
+      - Shabbir, S.
+      - "Molnárné Lakics, E."
+      - "Ható, Z."
+      - Boda, D.
+    year: 2026
+    title: "Multiscale Modeling of Ion Transport in Nanopores: Fitting Implicit-Water Radial Diffusion Profiles to Explicit-Water Molecular Dynamics"
+    howpublished: "arXiv:2609.23575 (preprint)"
+    doi: null
+    doi_reason: "arXiv preprint; the source footnote gives no DOI."
+    url: "https://arxiv.org/abs/2609.23575"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked."
+    usage: "Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet."
+
+  - key: bungay1973
+    type: article
+    category: electrokinetics
+    authors:
+      - Bungay, P. M.
+      - Brenner, H.
+    year: 1973
+    title: The motion of a closely-fitting sphere in a fluid-filled tube
+    journal: International Journal of Multiphase Flow
+    volume: "1"
+    number: "1"
+    pages: "25-56"
+    doi: 10.1016/0301-9322(73)90003-7
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: ermak1978
+    type: article
+    category: electrokinetics
+    authors:
+      - Ermak, D. L.
+      - McCammon, J. A.
+    year: 1978
+    title: Brownian dynamics with hydrodynamic interactions
+    journal: The Journal of Chemical Physics
+    volume: "69"
+    number: "4"
+    pages: "1352-1360"
+    doi: 10.1063/1.436761
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: lau2007
+    type: article
+    category: electrokinetics
+    authors:
+      - Lau, A. W. C.
+      - Lubensky, T. C.
+    year: 2007
+    title: "State-dependent diffusion: Thermodynamic consistency and its path integral formulation"
+    journal: Physical Review E
+    volume: "76"
+    number: "1"
+    pages: "011123"
+    doi: 10.1103/PhysRevE.76.011123
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: smeets2008
+    type: article
+    category: biology
+    authors:
+      - Smeets, R. M. M.
+      - Keyser, U. F.
+      - Dekker, N. H.
+      - Dekker, C.
+    year: 2008
+    title: Noise in solid-state nanopores
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "105"
+    number: "2"
+    pages: "417-421"
+    doi: 10.1073/pnas.0705349105
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: rosenstein2012
+    type: article
+    category: biology
+    authors:
+      - Rosenstein, J. K.
+      - Wanunu, M.
+      - Merchant, C. A.
+      - Drndic, M.
+      - Shepard, K. L.
+    year: 2012
+    title: Integrated nanopore sensing platform with sub-microsecond temporal resolution
+    journal: Nature Methods
+    volume: "9"
+    number: "5"
+    pages: "487-492"
+    doi: 10.1038/nmeth.1932
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: fragasso2020
+    type: article
+    category: biology
+    authors:
+      - Fragasso, A.
+      - Schmid, S.
+      - Dekker, C.
+    year: 2020
+    title: Comparing Current Noise in Biological and Solid-State Nanopores
+    journal: ACS Nano
+    volume: "14"
+    number: "2"
+    pages: "1338-1349"
+    doi: 10.1021/acsnano.9b09353
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: eastman2024
+    type: article
+    category: software
+    authors:
+      - Eastman, P.
+      - et al.
+    year: 2024
+    title: "OpenMM 8: Molecular Dynamics Simulation with Machine Learning Potentials"
+    journal: Journal of Physical Chemistry B
+    volume: "128"
+    number: "1"
+    pages: "109-116"
+    doi: 10.1021/acs.jpcb.3c06662
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling and reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: debiase2014
+    type: article
+    category: electrokinetics
+    authors:
+      - De Biase, P. M.
+      - Markosyan, S.
+      - Noskov, S.
+    year: 2014
+    title: "Microsecond simulations of DNA and ion transport in nanopores with novel ion–ion and ion–nucleotides effective potentials"
+    journal: Journal of Computational Chemistry
+    volume: "35"
+    number: "9"
+    pages: "711-721"
+    doi: 10.1002/jcc.23544
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: im2000
+    type: article
+    category: electrokinetics
+    authors:
+      - Im, W.
+      - Seefeld, S.
+      - Roux, B.
+    year: 2000
+    title: A Grand Canonical Monte Carlo-Brownian dynamics algorithm for simulating ion channels
+    journal: Biophysical Journal
+    volume: "79"
+    number: "2"
+    pages: "788-801"
+    doi: 10.1016/S0006-3495(00)76336-3
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: comer2012
+    type: article
+    category: electrokinetics
+    authors:
+      - Comer, J.
+      - Aksimentiev, A.
+    year: 2012
+    title: Predicting the DNA Sequence Dependence of Nanopore Ion Current Using Atomic-Resolution Brownian Dynamics
+    journal: Journal of Physical Chemistry C
+    volume: "116"
+    number: "5"
+    pages: "3376-3393"
+    doi: 10.1021/jp210641j
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: abraham2015
+    type: article
+    category: software
+    authors:
+      - Abraham, M. J.
+      - et al.
+    year: 2015
+    title: "GROMACS: High performance molecular simulations through multi-level parallelism from laptops to supercomputers"
+    journal: SoftwareX
+    volume: "1–2"
+    pages: "19-25"
+    doi: 10.1016/j.softx.2015.06.001
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: phillips2020
+    type: article
+    category: software
+    authors:
+      - Phillips, J. C.
+      - et al.
+    year: 2020
+    title: Scalable molecular dynamics on CPU and GPU architectures with NAMD
+    journal: The Journal of Chemical Physics
+    volume: "153"
+    number: "4"
+    pages: "044130"
+    doi: 10.1063/5.0014475
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: yeh2004
+    type: article
+    category: electrokinetics
+    authors:
+      - Yeh, I.-C.
+      - Hummer, G.
+    year: 2004
+    title: System-Size Dependence of Diffusion Coefficients and Viscosities from Molecular Dynamics Simulations with Periodic Boundary Conditions
+    journal: Journal of Physical Chemistry B
+    volume: "108"
+    number: "40"
+    pages: "15873-15879"
+    doi: 10.1021/jp0477147
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: wheeler2004
+    type: article
+    category: electrokinetics
+    authors:
+      - Wheeler, D. R.
+      - Newman, J.
+    year: 2004
+    title: Molecular Dynamics Simulations of Multicomponent Diffusion. 1. Equilibrium Method
+    journal: Journal of Physical Chemistry B
+    volume: "108"
+    number: "47"
+    pages: "18353-18361"
+    note: "Part 2, Nonequilibrium Method: Journal of Physical Chemistry B 108(47), 18362-18367 (2004), DOI 10.1021/jp047849c"
+    doi: 10.1021/jp047850b
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: gonzalez2010
+    type: article
+    category: electrolytes
+    authors:
+      - "González, M. A."
+      - Abascal, J. L. F.
+    year: 2010
+    title: The shear viscosity of rigid water models
+    journal: The Journal of Chemical Physics
+    volume: "132"
+    number: "9"
+    pages: "096101"
+    doi: 10.1063/1.3330544
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: izadi2014
+    type: article
+    category: electrolytes
+    authors:
+      - Izadi, S.
+      - Anandakrishnan, R.
+      - Onufriev, A. V.
+    year: 2014
+    title: "Building Water Models: A Different Approach"
+    journal: Journal of Physical Chemistry Letters
+    volume: "5"
+    number: "21"
+    pages: "3863-3871"
+    doi: 10.1021/jz501780a
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: abascal2005
+    type: article
+    category: electrolytes
+    authors:
+      - Abascal, J. L. F.
+      - Vega, C.
+    year: 2005
+    title: "A general purpose model for the condensed phases of water: TIP4P/2005"
+    journal: The Journal of Chemical Physics
+    volume: "123"
+    number: "23"
+    pages: "234505"
+    doi: 10.1063/1.2121687
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: zeron2019
+    type: article
+    category: electrolytes
+    authors:
+      - Zeron, I. M.
+      - Abascal, J. L. F.
+      - Vega, C.
+    year: 2019
+    title: "A force field of Li+, Na+, K+, Mg2+, Ca2+, Cl−, and SO42− in aqueous solution based on the TIP4P/2005 water model and scaled charges for the ions"
+    journal: The Journal of Chemical Physics
+    volume: "151"
+    number: "13"
+    pages: "134504"
+    doi: 10.1063/1.5121392
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: leontyev2011
+    type: article
+    category: electrolytes
+    authors:
+      - Leontyev, I.
+      - Stuchebrukhov, A.
+    year: 2011
+    title: Accounting for electronic polarization in non-polarizable force fields
+    journal: Physical Chemistry Chemical Physics
+    volume: "13"
+    number: "7"
+    pages: "2613-2626"
+    doi: 10.1039/c0cp01971b
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: torrie1977
+    type: article
+    category: numerics
+    authors:
+      - Torrie, G. M.
+      - Valleau, J. P.
+    year: 1977
+    title: "Nonphysical sampling distributions in Monte Carlo free-energy estimation: Umbrella sampling"
+    journal: Journal of Computational Physics
+    volume: "23"
+    number: "2"
+    pages: "187-199"
+    doi: 10.1016/0021-9991(77)90121-8
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: laio2002
+    type: article
+    category: numerics
+    authors:
+      - Laio, A.
+      - Parrinello, M.
+    year: 2002
+    title: Escaping free-energy minima
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "99"
+    number: "20"
+    pages: "12562-12566"
+    doi: 10.1073/pnas.202427399
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: neese2022
+    type: article
+    category: software
+    authors:
+      - Neese, F.
+    year: 2022
+    title: "Software update: The ORCA program system—Version 5.0"
+    journal: WIREs Computational Molecular Science
+    volume: "12"
+    number: "5"
+    pages: e1606
+    doi: 10.1002/wcms.1606
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: sun2020
+    type: article
+    category: software
+    authors:
+      - Sun, Q.
+      - et al.
+    year: 2020
+    title: Recent developments in the PySCF program package
+    journal: The Journal of Chemical Physics
+    volume: "153"
+    number: "2"
+    pages: "024109"
+    doi: 10.1063/5.0006074
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: bannwarth2019
+    type: article
+    category: numerics
+    authors:
+      - Bannwarth, C.
+      - Ehlert, S.
+      - Grimme, S.
+    year: 2019
+    title: "GFN2-xTB—An Accurate and Broadly Parametrized Self-Consistent Tight-Binding Quantum Chemical Method with Multipole Electrostatics and Density-Dependent Dispersion Contributions"
+    journal: Journal of Chemical Theory and Computation
+    volume: "15"
+    number: "3"
+    pages: "1652-1671"
+    doi: 10.1021/acs.jctc.8b01176
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: jakalian2000
+    type: article
+    category: numerics
+    authors:
+      - Jakalian, A.
+      - Bush, B. L.
+      - Jack, D. B.
+      - Bayly, C. I.
+    year: 2000
+    title: "Fast, efficient generation of high-quality atomic charges. AM1-BCC model: I. Method"
+    journal: Journal of Computational Chemistry
+    volume: "21"
+    number: "2"
+    pages: "132-146"
+    doi: "10.1002/(SICI)1096-987X(20000130)21:2<132::AID-JCC5>3.0.CO;2-P"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: jakalian2002
+    type: article
+    category: numerics
+    authors:
+      - Jakalian, A.
+      - Jack, D. B.
+      - Bayly, C. I.
+    year: 2002
+    title: "Fast, efficient generation of high-quality atomic charges. AM1-BCC model: II. Parameterization and validation"
+    journal: Journal of Computational Chemistry
+    volume: "23"
+    number: "16"
+    pages: "1623-1641"
+    doi: 10.1002/jcc.10128
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: bayly1993
+    type: article
+    category: numerics
+    authors:
+      - Bayly, C. I.
+      - Cieplak, P.
+      - Cornell, W.
+      - Kollman, P. A.
+    year: 1993
+    title: "A well-behaved electrostatic potential based method using charge restraints for deriving atomic charges: the RESP model"
+    journal: Journal of Physical Chemistry
+    volume: "97"
+    number: "40"
+    pages: "10269-10280"
+    doi: 10.1021/j100142a004
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: sondergaard2011
+    type: article
+    category: software
+    authors:
+      - "Søndergaard, C. R."
+      - Olsson, M. H. M.
+      - Rostkowski, M.
+      - Jensen, J. H.
+    year: 2011
+    title: Improved Treatment of Ligands and Coupling Effects in Empirical Calculation and Rationalization of pKa Values
+    journal: Journal of Chemical Theory and Computation
+    volume: "7"
+    number: "7"
+    pages: "2284-2295"
+    doi: 10.1021/ct200133y
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling and reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: shaik2016
+    type: article
+    category: electrolytes
+    authors:
+      - Shaik, S.
+      - Mandal, D.
+      - Ramanan, R.
+    year: 2016
+    title: Oriented electric fields as future smart reagents in chemistry
+    journal: Nature Chemistry
+    volume: "8"
+    number: "12"
+    pages: "1091-1098"
+    doi: 10.1038/nchem.2651
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: kovacs2025
+    type: article
+    category: numerics
+    authors:
+      - "Kovács, D. P."
+      - et al.
+    year: 2025
+    title: "MACE-OFF: Short-Range Transferable Machine Learning Force Fields for Organic Molecules"
+    journal: Journal of the American Chemical Society
+    volume: "147"
+    number: "21"
+    pages: "17598-17611"
+    doi: 10.1021/jacs.4c07099
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet."
+
+  - key: gangl2021
+    type: article
+    category: numerics
+    authors:
+      - Gangl, P.
+      - Sturm, K.
+      - Neunteufel, M.
+      - "Schöberl, J."
+    year: 2021
+    title: Fully and semi-automated shape differentiation in NGSolve
+    journal: Structural and Multidisciplinary Optimization
+    volume: "63"
+    number: "3"
+    pages: "1579-1607"
+    doi: 10.1007/s00158-020-02742-w
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: dieckhaus2024
+    type: article
+    category: biology
+    authors:
+      - Dieckhaus, H.
+      - Brocidiacono, M.
+      - Randolph, N. Z.
+      - Kuhlman, B.
+    year: 2024
+    title: Transfer learning to leverage larger datasets for improved prediction of protein stability changes
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "121"
+    number: "6"
+    pages: e2314853121
+    doi: 10.1073/pnas.2314853121
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: dauparas2022
+    type: article
+    category: biology
+    authors:
+      - Dauparas, J.
+      - et al.
+    year: 2022
+    title: "Robust deep learning–based protein sequence design using ProteinMPNN"
+    journal: Science
+    volume: "378"
+    number: "6615"
+    pages: "49-56"
+    doi: 10.1126/science.add2187
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: kroncke2016
+    type: article
+    category: biology
+    authors:
+      - Kroncke, B. M.
+      - Duran, A. M.
+      - Mendenhall, J. L.
+      - Meiler, J.
+      - Blume, J. D.
+      - Sanders, C. R.
+    year: 2016
+    title: Documentation of an Imperative To Improve Methods for Predicting Membrane Protein Stability
+    journal: Biochemistry
+    volume: "55"
+    number: "36"
+    pages: "5002-5009"
+    doi: 10.1021/acs.biochem.6b00537
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: meier2021
+    type: article
+    category: biology
+    authors:
+      - Meier, J.
+      - et al.
+    year: 2021
+    title: Language models enable zero-shot prediction of the effects of mutations on protein function
+    journal: Advances in Neural Information Processing Systems
+    volume: "34"
+    note: NeurIPS 2021
+    doi: null
+    doi_reason: "NeurIPS proceedings paper; the source footnote's DOI is the bioRxiv preprint's."
+    open_access:
+      - label: bioRxiv preprint
+        url: "https://doi.org/10.1101/2021.07.09.450648"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote's DOI (10.1101/2021.07.09.450648) is a bioRxiv preprint DOI, so it is listed as the preprint link and not as the article DOI."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet."
+
+  - key: schymkowitz2005
+    type: article
+    category: software
+    authors:
+      - Schymkowitz, J.
+      - et al.
+    year: 2005
+    title: "The FoldX web server: an online force field"
+    journal: Nucleic Acids Research
+    volume: "33"
+    number: "suppl. 2"
+    pages: W382-W388
+    doi: 10.1093/nar/gki387
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: delgado2019
+    type: article
+    category: software
+    authors:
+      - Delgado, J.
+      - Radusky, L. G.
+      - Cianferoni, D.
+      - Serrano, L.
+    year: 2019
+    title: "FoldX 5.0: working with RNA, small molecules and a new graphical interface"
+    journal: Bioinformatics
+    volume: "35"
+    number: "20"
+    pages: "4168-4169"
+    doi: 10.1093/bioinformatics/btz184
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: crane2013
+    type: article
+    category: numerics
+    authors:
+      - Crane, K.
+      - Weischedel, C.
+      - Wardetzky, M.
+    year: 2013
+    title: "Geodesics in heat: A new approach to computing distance based on heat flow"
+    journal: ACM Transactions on Graphics
+    volume: "32"
+    number: "5"
+    pages: "152"
+    doi: 10.1145/2516971.2516977
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: akiba2019
+    type: article
+    category: software
+    authors:
+      - Akiba, T.
+      - Sano, S.
+      - Yanase, T.
+      - Ohta, T.
+      - Koyama, M.
+    year: 2019
+    title: "Optuna: A Next-generation Hyperparameter Optimization Framework"
+    journal: "Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining"
+    pages: "2623-2631"
+    doi: 10.1145/3292500.3330701
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: hansen2001
+    type: article
+    category: numerics
+    authors:
+      - Hansen, N.
+      - Ostermeier, A.
+    year: 2001
+    title: Completely Derandomized Self-Adaptation in Evolution Strategies
+    journal: Evolutionary Computation
+    volume: "9"
+    number: "2"
+    pages: "159-195"
+    doi: 10.1162/106365601750190398
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: balandat2020
+    type: article
+    category: software
+    authors:
+      - Balandat, M.
+      - et al.
+    year: 2020
+    title: "BoTorch: A Framework for Efficient Monte-Carlo Bayesian Optimization"
+    journal: Advances in Neural Information Processing Systems
+    volume: "33"
+    note: NeurIPS 2020
+    doi: null
+    doi_reason: "NeurIPS proceedings paper; the source footnote cites the arXiv preprint."
+    open_access:
+      - label: "arXiv:1910.06403"
+        url: "https://arxiv.org/abs/1910.06403"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: daulton2020
+    type: article
+    category: numerics
+    authors:
+      - Daulton, S.
+      - Balandat, M.
+      - Bakshy, E.
+    year: 2020
+    title: Differentiable Expected Hypervolume Improvement for Parallel Multi-Objective Bayesian Optimization
+    journal: Advances in Neural Information Processing Systems
+    volume: "33"
+    note: NeurIPS 2020
+    doi: null
+    doi_reason: "NeurIPS proceedings paper; the source footnote cites the arXiv preprint."
+    open_access:
+      - label: "arXiv:2006.05078"
+        url: "https://arxiv.org/abs/2006.05078"
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: byrd1995
+    type: article
+    category: numerics
+    authors:
+      - Byrd, R. H.
+      - Lu, P.
+      - Nocedal, J.
+      - Zhu, C.
+    year: 1995
+    title: A Limited Memory Algorithm for Bound Constrained Optimization
+    journal: SIAM Journal on Scientific Computing
+    volume: "16"
+    number: "5"
+    pages: "1190-1208"
+    doi: 10.1137/0916069
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: borrvall2003
+    type: article
+    category: numerics
+    authors:
+      - Borrvall, T.
+      - Petersson, J.
+    year: 2003
+    title: Topology optimization of fluids in Stokes flow
+    journal: International Journal for Numerical Methods in Fluids
+    volume: "41"
+    number: "1"
+    pages: "77-107"
+    doi: 10.1002/fld.426
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet."
+
+  - key: xu2020
+    type: article
+    category: biology
+    authors:
+      - Xu, C.
+      - et al.
+    year: 2020
+    title: Computational design of transmembrane pores
+    journal: Nature
+    volume: "585"
+    number: "7823"
+    pages: "129-134"
+    doi: 10.1038/s41586-020-2646-5
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: berhanu2024
+    type: article
+    category: biology
+    authors:
+      - Berhanu, S.
+      - et al.
+    year: 2024
+    title: Sculpting conducting nanopore size and shape through de novo protein design
+    journal: Science
+    volume: "385"
+    number: "6706"
+    pages: "282-288"
+    doi: 10.1126/science.adn3796
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: pnas2025
+    type: article
+    category: biology
+    authors:
+      - Kim, D. E.
+      - et al.
+    year: 2025
+    title: Parametrically guided design of beta barrels and transmembrane nanopores using deep learning
+    journal: Proceedings of the National Academy of Sciences of the United States of America
+    volume: "122"
+    number: "38"
+    pages: e2425459122
+    doi: 10.1073/pnas.2425459122
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: watson2023
+    type: article
+    category: biology
+    authors:
+      - Watson, J. L.
+      - et al.
+    year: 2023
+    title: De novo design of protein structure and function with RFdiffusion
+    journal: Nature
+    volume: "620"
+    number: "7976"
+    pages: "1089-1100"
+    doi: 10.1038/s41586-023-06415-8
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: tmb2026
+    type: misc
+    category: biology
+    authors:
+      - Philomin, A.
+      - et al.
+    year: 2026
+    title: "Generative design of programmable asymmetric β-barrel nanopores (TMB_RFD2 / TMB_MPNN)"
+    howpublished: bioRxiv preprint (PMC13252360)
+    doi: 10.64898/2026.06.04.729630
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: abramson2024
+    type: article
+    category: biology
+    authors:
+      - Abramson, J.
+      - et al.
+    year: 2024
+    title: Accurate structure prediction of biomolecular interactions with AlphaFold 3
+    journal: Nature
+    volume: "630"
+    number: "8016"
+    pages: "493-500"
+    doi: 10.1038/s41586-024-07487-w
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: wohlwend2024
+    type: misc
+    category: biology
+    authors:
+      - Wohlwend, J.
+      - et al.
+    year: 2024
+    title: "Boltz-1: Democratizing Biomolecular Interaction Modeling"
+    howpublished: bioRxiv preprint
+    doi: 10.1101/2024.11.19.624167
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: passaro2025
+    type: misc
+    category: biology
+    authors:
+      - Passaro, S.
+      - et al.
+    year: 2025
+    title: "Boltz-2: Towards Accurate and Efficient Binding Affinity Prediction"
+    howpublished: bioRxiv preprint
+    doi: 10.1101/2025.06.14.659707
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: chemrev2026
+    type: article
+    category: biology
+    authors:
+      - Vorobieva, A. A.
+      - Samanta, R.
+      - Van Thillo, T.
+    year: 2026
+    title: "De Novo Design of Protein Nanopores: From Minimal Peptides to AI-Driven Design"
+    journal: Chemical Reviews
+    volume: "126"
+    number: "15"
+    pages: "8284-8305"
+    doi: 10.1021/acs.chemrev.5c00990
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: lin2023
+    type: article
+    category: biology
+    authors:
+      - Lin, Z.
+      - et al.
+    year: 2023
+    title: Evolutionary-scale prediction of atomic-level protein structure with a language model
+    journal: Science
+    volume: "379"
+    number: "6637"
+    pages: "1123-1130"
+    doi: 10.1126/science.ade2574
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."
+
+  - key: alford2017
+    type: article
+    category: biology
+    authors:
+      - Alford, R. F.
+      - et al.
+    year: 2017
+    title: The Rosetta All-Atom Energy Function for Macromolecular Modeling and Design
+    journal: Journal of Chemical Theory and Computation
+    volume: "13"
+    number: "6"
+    pages: "3031-3048"
+    doi: 10.1021/acs.jctc.7b00125
+    verification: metadata
+    verification_note: "Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it."
+    usage: "Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet."

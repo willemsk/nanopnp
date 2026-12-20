@@ -205,6 +205,21 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     )
     data["entries"].append(
         {
+            "key": "jakalian2000",
+            "type": "article",
+            "category": "normative",
+            "authors": ["Jakalian, A."],
+            "year": 2000,
+            "title": "A DOI that contains angle brackets",
+            "journal": "Journal of Computational Chemistry",
+            "volume": "21",
+            "doi": "10.1002/(SICI)1096-987X(20000130)21:2<132::AID-JCC5>3.0.CO;2-P",
+            "verification": "metadata-only-paywalled",
+            "usage": "Angle brackets in a DOI must not reach a link destination raw.",
+        }
+    )
+    data["entries"].append(
+        {
             "key": "oa_only",
             "type": "misc",
             "category": "normative",
@@ -229,6 +244,10 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     assert "ISO/IEC/IEEE 29148:2018." in md
     assert "ISO/IEC/IEEE, ISO/IEC/IEEE 29148:2018" not in md
     assert "(<https://doi.org/10.1016/S0006-3495(98)77502-2>)" in md
+    assert (
+        "(<https://doi.org/10.1002/(SICI)1096-987X(20000130)21:2%3C132::AID-JCC5%3E3.0.CO;2-P>)"
+        in md
+    )
     assert "16775\u201316795" in md
     assert "A150\u2013A158" in md
     assert "[Preprint](https://example.org/preprint)" in md
@@ -383,6 +402,42 @@ def test_check_citations_detects_manual_bib_defs_stale_block_markers_and_orphan(
     bib_mod.sync_refs(tmp_path, data, write=True)
     problems = bib_mod.check_citations(tmp_path, data)
     assert any("orphaned entry 'iso29148'" in p for p in problems), problems
+
+
+def test_orphan_exemption_covers_only_metadata_entries_never_verified_ones(
+    tmp_path: Path,
+) -> None:
+    bib_mod = _bibliography()
+    data = _write_synthetic_repo(tmp_path)
+    (tmp_path / "specification" / "12-references.md").write_text(
+        "See [Willems et al. (2020)][willems2020].\n", encoding="utf-8"
+    )
+    bib_mod.sync_refs(tmp_path, data, write=True)
+
+    iso = next(entry for entry in data["entries"] if entry["key"] == "iso29148")
+    iso["verification"] = "metadata"
+    assert bib_mod.validate_schema(data) == []
+    assert bib_mod.check_citations(tmp_path, data) == []
+
+    iso["verification"] = "verified"
+    problems = bib_mod.check_citations(tmp_path, data)
+    assert any("orphaned entry 'iso29148'" in p for p in problems), problems
+
+
+def test_metadata_badge_is_in_legend_and_et_al_renders_as_bibtex_others() -> None:
+    bib_mod = _bibliography()
+    data = _sample_data()
+    data["entries"][0]["authors"] = ["Sehnal, D.", "et al."]
+    data["entries"][0]["verification"] = "metadata"
+
+    md = bib_mod.render_markdown(data)
+    bib = bib_mod.render_bibtex(data)
+
+    assert "- **Metadata only:**" in md
+    assert "- **Verification:** Metadata only" in md
+    assert "D. Sehnal, et al. (2020)" in md
+    assert "author  = {Sehnal, D. and others}," in bib
+    assert "et al." not in bib
 
 
 def test_generate_rewrite_links_handles_ref_defs_fences_and_backtick_targets() -> None:
