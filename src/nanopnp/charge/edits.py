@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 import yaml
@@ -393,6 +393,18 @@ def _held_state_e(parent: str, atoms: set[str]) -> float:
     return 0.0 if ACID_PATCHES[parent][0] in atoms else _CHARGED_STATE_E[parent]
 
 
+def _unfixed_states(header: Mapping[str, object]) -> str | None:
+    # Why a protonation built as the header records fixes no state, as the case's check says.
+    if header.get("source") == "inputs.pqr":
+        return "the charges come from a PQR file, which sets the states."
+    if header.get("titration") == "none":
+        return "the protonation ran with titration: none, which fixes no state."
+    forcefield = header.get("forcefield")
+    if isinstance(forcefield, str) and forcefield != "CHARMM":
+        return f"the force field {forcefield} has no state to fix."
+    return None
+
+
 def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) -> np.ndarray:
     """Return each frame's change of the net charge that ``edits`` make to ``table``, in e.
 
@@ -404,8 +416,8 @@ def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) ->
     ------
     EditError
         If an edit names a residue a chain lacks, or holds under another parent name; a state
-        edit names no ASP, GLU or HIS; or a charge edit names a residue with no titratable
-        group.
+        edit names no ASP, GLU or HIS, or the table was built with no state to fix; or a charge
+        edit names a residue with no titratable group.
     """
     import numpy as np
 
@@ -422,6 +434,9 @@ def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) ->
                 "state to fix. Fix the state of an ASP, GLU or HIS.",
                 rule=("FR-38",),
             )
+        unfixed = _unfixed_states(table.header) if edit.kind == "state" else None
+        if unfixed is not None:
+            raise EditError(f"The state edit of {label} is refused: {unfixed}", rule=("FR-38",))
         if edit.kind == "charge" and groups is not None and not groups.has_group(edit.parent):
             raise EditError(
                 f"The charge change of {label} is refused: {edit.parent} has no titratable "
