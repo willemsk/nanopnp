@@ -27,9 +27,10 @@ separate solver. Classical PNP-NS is simply ePNP-NS with its corrections turned 
 `nanopnp` currently ships with one validated parameter file, `willems2020_nacl`, representing aqueous
 NaCl at 298.15 K as used in [Willems et al. (2020)][willems2020]. Every coefficient is taken directly
 from the reference COMSOL model report ([Willems (2020)][willems2020comsol]) rather than rounded
-summary tables, with inline comments recording the provenance of each number (including the
-underlying fits from [Borukhov et al. (1997)][borukhov1997], [Gavish & Promislow (2016)][gavish2016],
-[Zhang & Han (1996)][zhang1996], and [Simakov & Kurnikova (2010)][simakov2010]). You can inspect the
+summary tables, combining the steric-exclusion form of [Borukhov et al. (1997)][borukhov1997]
+with inline comments recording the provenance of each number (including the underlying fits from
+[Gavish & Promislow (2016)][gavish2016], [Zhang & Han (1996)][zhang1996], and
+[Simakov & Kurnikova (2010)][simakov2010]). You can inspect the
 complete file verbatim on the [shipped parameter files](../_generated/reference/correction-files.md)
 page.
 

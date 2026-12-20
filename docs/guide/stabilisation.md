@@ -7,7 +7,7 @@ transport and fluid flow equations. Three modes are available:
 |---|---|---|
 | `none` | Unstabilised standard Galerkin | **Default and recommended for production runs** |
 | `supg` | Streamline-upwind Petrov–Galerkin (SUPG; [Brooks & Hughes (1982)][brooks1982]) on transport | Exploratory or coarse continuation meshes only—never for final production currents |
-| `reference` | Streamline + crosswind transport stabilisation ([Galeão & do Carmo (1988)][galeao1988]; [do Carmo & Galeão (1991)][docarmo1991]) and flow stabilisation matching the published COMSOL model | Like-for-like cross-checks against the published COMSOL results |
+| `reference` | Streamline + crosswind ([Galeão & do Carmo (1988)][galeao1988]; [do Carmo & Galeão (1991)][docarmo1991]) transport stabilisation and flow stabilisation matching the published COMSOL model | Like-for-like cross-checks against the published COMSOL results |
 
 ## Why unstabilised Galerkin is the default
 

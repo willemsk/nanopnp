@@ -5,9 +5,12 @@ scope: Wave 5 — user documentation pass and final repository audit
 
 ### 2026-12-20 — Wave 5 scientific rigour audit (user docs and final audit)
 
-- **Scope:** Strictly prose-only pass across `README.md`, `docs/`, and `examples/*/README.md`
-  (no changes to `src/`, `tests/`, `.claude/scripts/`, or `bibliography/references.yaml`; all 114
-  entries were already present and matched `specification/12-references.md`).
+- **Scope:** Documentation-only edits across `README.md`, `docs/`, and `examples/*/README.md`
+  (no changes to `src/`, `tests/`, `.claude/scripts/`, or `bibliography/references.yaml`, and no
+  changes to `<!-- example: ... -->` markers or `console` blocks; note that
+  `.github/scripts/prose-only.sh` exits `1` because `examples/*/README.md` are executed by
+  `tests/tier2/test_examples_*.py`). All 114 bibliography entries were already present and matched
+  `specification/12-references.md`.
 - **Sign bug fixed:**
   - `docs/guide/outputs.md`: corrected the unequal-reservoir reversal potential instruction from
     "junction potential plus electrode offset; subtract `electrode_offset_V`" to
