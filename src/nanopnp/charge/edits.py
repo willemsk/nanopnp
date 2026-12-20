@@ -403,14 +403,31 @@ def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) ->
     Raises
     ------
     EditError
-        If an edit names a residue a chain lacks, or holds under another parent name.
+        If an edit names a residue a chain lacks, or holds under another parent name; a state
+        edit names no ASP, GLU or HIS; or a charge edit names a residue with no titratable
+        group.
     """
     import numpy as np
 
     residues = _residues(table)
     owner = table.atom_residue_index()
     change = np.zeros(table.frames)
+    groups = TitratableGroups.load() if any(edit.kind == "charge" for edit in edits) else None
     for edit in edits:
+        label = f"{edit.parent} {edit.resid}{edit.icode}"
+        # The build refuses these edits; a change foretold for them would be a number never built.
+        if edit.kind == "state" and edit.parent not in STATE_RESIDUES:
+            raise EditError(
+                f"The state edit of {label} is refused: {edit.parent} has no ASH, GLH or HIP "
+                "state to fix. Fix the state of an ASP, GLU or HIS.",
+                rule=("FR-38",),
+            )
+        if edit.kind == "charge" and groups is not None and not groups.has_group(edit.parent):
+            raise EditError(
+                f"The charge change of {label} is refused: {edit.parent} has no titratable "
+                f"group to place it on. The groups are {', '.join(sorted(groups.groups))}.",
+                rule=("FR-38",),
+            )
         targets = _targets(residues, edit)
         if edit.kind == "charge":
             change += float(edit.value) * len(targets)

@@ -281,6 +281,8 @@ def net_changes(
     net = table.q_net_e()
     copies = len({str(chain) for chain in table.residue_chain.tolist()})
     found: list[NetChange | None] = []
+    # The kinds of edit each residue already holds, which the build refuses to repeat or mix.
+    held: dict[tuple[str, int, str], set[str]] = {}
     for entry in entries:
         try:
             edit = None if entry is None else ChargeEdit.model_validate(entry)
@@ -290,12 +292,18 @@ def net_changes(
             found.append(None)
             continue
         parent, resid, icode = edit.residue_parts
+        kinds = held.setdefault((parent, resid, icode), set())
+        clash = _clash(edit.residue, edit.kind, kinds)
+        if clash is not None:
+            found.append(NetChange(0, (), (), (), refusal=clash))
+            continue
         try:
             resolved = ResolvedEdit(parent, resid, icode, edit.kind, edit.value)
             change = net_charge_change(table, [resolved])
         except EditError as refused:
             found.append(NetChange(0, (), (), (), refusal=str(refused)))
             continue
+        kinds.add(edit.kind)
         after = net + change
         found.append(
             NetChange(
@@ -307,6 +315,19 @@ def net_changes(
         )
         net = after
     return found
+
+
+def _clash(residue: str, kind: str, kinds: set[str]) -> str | None:
+    # Why the build refuses an edit beside those listed before it, as the case's check words it.
+    if kind in kinds:
+        return f"{residue} already holds a {kind} edit. Use one {kind} edit for each residue."
+    if {kind, *kinds} >= {"state", "charge"}:
+        other = "charge" if kind == "state" else "state"
+        return (
+            f"{residue} already holds a {other} edit. Do not set a state and a charge change on "
+            "one residue."
+        )
+    return None
 
 
 def protonation_view(model: MolecularModel) -> ProtonationView | None:
