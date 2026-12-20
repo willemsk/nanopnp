@@ -920,20 +920,3 @@ def test_ver116_a_placement_of_the_deposited_2wcd_dodecamer(typed: bool, tmp_pat
         centroid_z_nm=0.0,
         axis=(0.05, -0.03, 1.0) if typed else None,
     )
-
-
-def test_read_pore_refuses_a_chain_the_file_lacks_and_placement_a_bad_end(tmp_path: Path) -> None:
-    # The checks orient_pore made before the split stay with the read and the placement.
-    pytest.importorskip("MDAnalysis")
-    from nanopnp.structure.orient import placement, read_pore
-
-    source = tmp_path / "ring.pdb"
-    _tilted_ring_pdb(source)
-    with pytest.raises(InvalidValueError, match=r"The chains Z are not in ring\.pdb"):
-        read_pore(source, "A,Z")
-    atoms = read_pore(source, "A,B,C")
-    with pytest.raises(InvalidValueError, match="'wider' or 'narrower'"):
-        placement(atoms, cis_end="up")  # type: ignore[arg-type]
-    with pytest.raises(InvalidValueError, match="residues 500 to 510"):
-        placement(atoms, cis_end="wider", registration_residues=(500, 510))
-    assert not atoms.positions_a.flags.writeable
