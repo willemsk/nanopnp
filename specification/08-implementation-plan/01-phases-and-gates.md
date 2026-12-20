@@ -44,12 +44,12 @@ GUI increments, one per phase to Phase 3 (ADR-004), then the GUI phase (§8.2.6 
 
 Documentation increments, one per phase (QR-15 NOTE). Each phase
 documents what it ships, and a phase's examples are executed by VER-46. The model itself is
-documented by rendering this specification and the companion knowledge base (§11) verbatim. A user
-guide, example README or README may show an equation from the model where it helps the reader use
-`nanopnp`. Each such equation comes from a clause of §4 or §6, or one they cite, with the same
-symbols, signs and conventions; has a link next to it to that clause in the rendered
-specification; and is written in Unicode or a code span. Correction formulas and fitted
-coefficients are not copied (RUL-p925-1):
+documented by rendering this specification and the companion knowledge base (§11) verbatim. Any
+other user-facing page, such as a user guide, a README or a reference page, may show an equation from
+the model where it helps the reader use `nanopnp`. Each such equation comes from a clause of §4 or
+§6, or one they cite, with the same symbols, signs and conventions; has a link next to it to that
+clause in the rendered specification; and is written in Unicode or a code span. Correction formulas
+and fitted coefficients are not copied (RUL-p925-1, RUL-p925-2):
 
 | Phase | Documentation increment |
 |---|---|

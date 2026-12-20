@@ -61,16 +61,16 @@ internal shorthand:
 
 ### Scientific and technical invariants
 
-- **Show a model equation only with its source.** A user guide, example README, or README may show
-  an equation from the model when it helps the reader use `nanopnp`: to interpret an output, choose a
-  parameter, or follow a sign convention. Each such equation must meet all three conditions:
+- **Show a model equation only with its source.** A user-facing page (any page this rule governs)
+  may show an equation from the model when it helps the reader use `nanopnp`: to interpret an output,
+  choose a parameter, or follow a sign convention. Each such equation must meet all three conditions:
   - It comes from a specification clause (§4 physics, §6 numerics, or a clause they cite) with the
     same symbols, signs, and conventions. Do not rederive it, and do not rearrange it in a way that
     changes a symbol, a sign, or a convention.
   - A link next to it leads to that clause's section in the rendered specification under
     `docs/_generated/model/specification/`. Use a link, never a bare identifier.
   - It is written in Unicode inline notation or a plain code span, never as raw `$...$` or `$$` LaTeX.
-- **Never copy correction formulas or fitted coefficients** into user guides or READMEs; link to
+- **Never copy correction formulas or fitted coefficients** into a user-facing page; link to
   `docs/reference/corrections.md` or the specification instead. The coefficients live only in
   `data/corrections/*.yaml`.
 - **Never transcribe unasserted computed numbers** as physical predictions in user docs (VER-46).

@@ -96,9 +96,14 @@ four output details change to match asymmetric electrophysiology:
   `electrode_offset_V`. The reported `reversal_potential_V` is the full cis-referenced
   electrode-to-electrode reversal bias, `E_rev = E_j − V_T ln(c_Cl,trans / c_Cl,cis)`
   ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)),
-  where `E_j` is the junction's zero-current potential. **Add** `electrode_offset_V` when comparing
-  against literature values that already removed the electrode offset. Because concentrations stand
-  in for activities, expect a few millivolts difference at molar concentrations (see
+  where `E_j` is the junction's zero-current potential. For an uncharged pore and a 1:1 salt whose
+  double layer is thin, `E_j = −t V_T ln(c_trans / c_cis)` with `t = (D₊⁰ − D₋⁰) / (D₊⁰ + D₋⁰)`,
+  where `D₊⁰` and `D₋⁰` are the ions' diffusivities at infinite dilution, so
+  `E_rev = −(1 + t) V_T ln(c_trans / c_cis)`
+  ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)).
+  **Add** `electrode_offset_V` when comparing against literature values that already removed the
+  electrode offset. Because concentrations stand in for activities, expect a few millivolts
+  difference at molar concentrations (see
   [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)
   and [Planck (1890)][planck1890]).
 

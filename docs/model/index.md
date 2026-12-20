@@ -12,11 +12,10 @@ rendered here **verbatim**:
   geometry and fixed charge, FEM discretisation notes, reference COMSOL settings, and documented
   literature errata.
 
-The specification is where the model equations are stated. The user guide and the READMEs show one
-only where it helps you use `nanopnp`, with a link to the part of the specification it comes from;
-check it there before relying on it elsewhere. Several third-party summaries of the ePNP-NS
-framework contain sign errors (in the wall function and steric flux) or misprinted
-coefficients. All six known errata in the original printed sources
+The specification is where the model equations are stated. Other pages show one only where it helps
+you use `nanopnp`, with a link to the part of the specification it comes from; check it there before
+relying on it elsewhere. Several third-party summaries of the ePNP-NS framework contain sign errors
+(in the wall function and steric flux) or misprinted coefficients. All six known errata in the original printed sources
 ([Willems et al. (2020)][willems2020]; [Willems (2021)][willems2021thesis]) are documented with
 full arithmetic in the
 [errata note](../_generated/model/knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md)
