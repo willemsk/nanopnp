@@ -738,8 +738,16 @@ class MolecularSide:
             return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
         numbers = tuple(float(k + 1) for k in range(len(recorded.rmsd_nm)))
         at = min(int(look["frame"]), len(numbers) - 1) + 1
+        # A frame is counted whole: the chart's own ticks would fall between frames.
+        step = math.ceil(len(numbers) / 10)
+        ticks = numbers[::step]
         chart = Chart(
-            (Panel(Axis("frame"), Axis(rmsd_label, range=_rmsd_range(recorded.rmsd_nm))),),
+            (
+                Panel(
+                    Axis("frame", ticks=ticks),
+                    Axis(rmsd_label, range=_rmsd_range(recorded.rmsd_nm)),
+                ),
+            ),
             series=(
                 Series(
                     "rmsd",
