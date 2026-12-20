@@ -480,3 +480,46 @@ def test_fr39_a_model_built_alone_keys_as_its_study_walk(protonated_2wcd, tmp_pa
     }
     # The clean-up keeps a model's built stages though no run record names them.
     assert set(identities(alone).values()) <= project.storage.kept()
+
+
+def test_ver116_f_a_new_models_structure_and_point_group_go_in_one_write(tmp_path: Path) -> None:
+    # VER-116 (f): neither value forms a case alone, so a new model could take its first
+    # structure only through one write of both; a refused pair must leave the file as it was.
+    from nanopnp.api.project import Project, ProjectError
+    from nanopnp.io.case import CaseValidationError
+
+    project = Project.create(tmp_path / "project")
+    model = project.models.new("molecular", "pore")
+    copy = project.inputs.add(REPOSITORY / "tests" / "data" / "structures" / "2wcd.pdb.gz")
+    path = project.inputs.path_for("molecular", copy)
+    empty = model.read_bytes()
+
+    for alone in ({"structure.source.path": path}, {"structure.symmetry.point_group": "C24"}):
+        with pytest.raises(CaseValidationError, match="Field required"):
+            project.models.set_values("molecular", "pore", alone)
+        assert model.read_bytes() == empty
+    with pytest.raises(CaseValidationError):
+        project.models.set_values(
+            "molecular",
+            "pore",
+            {
+                "structure.source.path": path,
+                "structure.symmetry.point_group": "C24",
+                "structure.symmetry.axis": "sideways",
+            },
+        )
+    with pytest.raises(ProjectError, match="not to the molecular model"):
+        project.models.set_values(
+            "molecular", "pore", {"structure.source.path": path, "mesh.maxh_nm": 1.0}
+        )
+    assert model.read_bytes() == empty
+
+    project.models.set_values(
+        "molecular",
+        "pore",
+        {"structure.source.path": path, "structure.symmetry.point_group": "C24"},
+    )
+    case = project.models.build_case("molecular", "pore")
+    assert case.structure is not None
+    assert case.structure.symmetry.point_group == "C24"
+    assert Path(case.structure.source.path).resolve() == copy.resolve()
