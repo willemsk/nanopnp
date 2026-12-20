@@ -77,6 +77,7 @@ __all__ = [
     "MapHead",
     "Marks",
     "MoleculeBar",
+    "MoleculeDrop",
     "MoleculeKey",
     "MoleculeScene",
     "MoleculeSwitch",
@@ -534,6 +535,17 @@ class MoleculeWrites(PickWrites):
     switch: str | None = None
 
 
+class MoleculeDrop(_Head):
+    """Where a file dropped on an empty molecule is sent: the write, its values and the suffixes.
+
+    The view sends the file as the part ``file`` of a multipart write, beside ``context``.
+    """
+
+    write: str
+    context: dict[str, str]
+    accepts: list[str]
+
+
 class MoleculeScene(_Head):
     """A molecule's MolViewSpec document, its files' addresses, background, picks and bar.
 
@@ -542,7 +554,7 @@ class MoleculeScene(_Head):
     buttons of the molecule's strip, and ``keys`` a key beside the bar. The view keeps its camera
     while ``framing`` and the document's ``camera`` node are unchanged; ``axis`` holds the
     structure's ends along z in Å, cis the high; ``empty`` is the sentence shown in place of the
-    canvas where there is no structure.
+    canvas where there is no structure, and ``drop`` where a file dropped on it is sent.
     """
 
     document: dict[str, Any]
@@ -558,6 +570,7 @@ class MoleculeScene(_Head):
     framing: str | None = None
     axis: tuple[float, float] | None = None
     empty: str | None = None
+    drop: MoleculeDrop | None = None
 
 
 class EquationBlock(_Head):
@@ -1748,6 +1761,7 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     framing: str | None = None,
     axis: tuple[float, float] | None = None,
     empty: str | None = None,
+    drop: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return a MolViewSpec document as the molecule's scene.
 
@@ -1758,7 +1772,8 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     its id and its new state; ``keys`` the key beside the bar, each ``{text, colour}``.
     The view keeps its camera while ``framing`` and the document's ``camera`` node are unchanged;
     ``axis`` gives the structure's ends along z in Å, cis the high, and ``empty`` the sentence
-    shown where there is no structure.
+    shown where there is no structure; ``drop``, ``{write, context, accepts}``, makes that place
+    take a file dropped on it, sent to ``write`` with ``context`` as the part ``file``.
     """
     if background != "theme" and _HEX.fullmatch(background) is None:
         raise InvalidValueError(
@@ -1779,6 +1794,7 @@ def molecule(  # noqa: PLR0913 - each part of the scene is a keyword of its own
         framing=framing,
         axis=axis,
         empty=empty,
+        drop=None if drop is None else dict(drop),
     ).model_dump(mode="json")
 
 

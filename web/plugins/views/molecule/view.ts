@@ -9,7 +9,9 @@
 // and stands where the document says once either does.
 // *Front*, *Top (cis)* and *Bottom (trans)* look along the scene's `axis`; *Link* pins the view, and
 // pinned molecules share the camera moved in any (WB-06); *Save PNG* saves the canvas as shown (WB-112).
-// A scene with no structure says its `empty` sentence in place of the canvas.
+// A scene with no structure says its `empty` sentence in place of the canvas; where the scene names a `drop`, that
+// place is a dashed zone, and a file dropped on it is sent to the drop's write with the share sent said in the
+// readout, and a refusal said there too.
 
 import type { MoleculeScene } from "../../../src/scenes";
 import type { ViewContext, ViewHandle, WorkbenchApi } from "../../../src/workbench-api";
@@ -173,6 +175,12 @@ const RULES = `
   color: var(--muted); text-align: center; background: var(--panel);
 }
 .np-views-molecule-empty[hidden] { display: none; }
+.np-views-molecule-empty[data-drop] {
+  inset: var(--pad); border: 2px dashed var(--line); border-radius: 4px;
+}
+.np-views-molecule-empty[data-over] {
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+}
 `;
 
 /** The side of a plane an atom must stand on, beyond this, to count as in front of the cut, in Å. */
@@ -320,6 +328,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     clicked = answer;
     clicks += 1;
   };
+  // The files dropped on the empty molecule, each counted once its write is answered or refused.
+  let drops = 0;
   let disposed = false;
 
   const build = async (): Promise<Viewer> => {
@@ -855,9 +865,41 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const showEmpty = (said: string | null): void => {
     empty.textContent = said ?? "";
     empty.hidden = said === null;
+    if (said !== null && scene?.drop) empty.dataset.drop = "";
+    else delete empty.dataset.drop;
     holder.style.visibility = said === null ? "" : "hidden";
     tools.enable(said === null);
   };
+
+  // A file dragged over the empty molecule that takes one is shown welcome; one dropped is sent as the drop names.
+  const dropOf = (event: DragEvent): MoleculeScene["drop"] =>
+    empty.hidden || !event.dataTransfer?.types.includes("Files") ? null : (scene?.drop ?? null);
+  empty.addEventListener("dragover", (event) => {
+    if (!dropOf(event)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
+    empty.dataset.over = "";
+  });
+  empty.addEventListener("dragleave", () => {
+    delete empty.dataset.over;
+  });
+  empty.addEventListener("drop", (event) => {
+    const drop = dropOf(event);
+    delete empty.dataset.over;
+    if (!drop) return;
+    event.preventDefault();
+    const file = event.dataTransfer?.files[0];
+    if (!file) return;
+    line.set(`Sending ${file.name}, 0 %`);
+    const progress = (sent: number): void => line.set(`Sending ${file.name}, ${Math.round(100 * sent)} %`);
+    void workbench.server
+      .upload(drop.write, { ...drop.context }, { file }, { progress })
+      .then(() => line.set(`${file.name} taken.`))
+      .catch((error: unknown) => line.set(`Refused: ${reasonOf(error)}`))
+      .finally(() => {
+        drops += 1;
+      });
+  });
 
   holder.addEventListener("keydown", (event) => {
     if (move(event.key, event.shiftKey)) event.preventDefault();
@@ -889,6 +931,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         mode: viewer?.plugin.canvas3d?.props.camera.mode ?? null,
         linked: isPinned(context.id),
         empty: empty.hidden ? null : empty.textContent,
+        drop: !empty.hidden && Boolean(scene?.drop),
+        drops,
         builds,
         busy: pending > 0,
         canvases: host.querySelectorAll("canvas").length,

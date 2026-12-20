@@ -36,6 +36,7 @@ __all__ = [
     "STAGED_HELD",
     "STAGES",
     "STRUCTURE_SUFFIXES",
+    "TRAJECTORY_SUFFIXES",
     "Draft",
     "MolecularModel",
     "Readout",
@@ -59,8 +60,23 @@ OVERLAY_MOST = 10
 """The most frames the view draws over one another."""
 LINKED_NOTE = ("prepare", "ensemble", "protonation")
 """The tools whose values a linked variant reads from its parent."""
-STRUCTURE_SUFFIXES = (".pdb", ".ent", ".cif", ".mmcif", ".gz")
-"""The suffixes of a structure file a model's source may name."""
+# `structure.read` imports MDAnalysis, an extra, so its suffixes are written out here.
+STRUCTURE_SUFFIXES = (
+    ".pdb",
+    ".ent",
+    ".cif",
+    ".mmcif",
+    ".pdb.gz",
+    ".ent.gz",
+    ".cif.gz",
+    ".mmcif.gz",
+)
+"""The suffixes of a structure file a model's source may name: the reader's, and each gzipped.
+
+A ``.gz`` of no structure suffix is refused, as ``structure.read.structure_format`` refuses it.
+"""
+TRAJECTORY_SUFFIXES = (".dcd", ".xtc", ".trr", ".nc", ".ncdf")
+"""The suffixes of a trajectory file, as ``structure.read.TRAJECTORY_FORMATS`` reads them."""
 EDIT_STATES: tuple[str, ...] = typing.get_args(
     typing.get_args(ChargeEdit.model_fields["state"].annotation)[0]
 )

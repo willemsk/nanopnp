@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import math
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -270,7 +271,8 @@ def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
     """Return what the view draws of a model and its format: ``pdb`` or ``mmcif``.
 
     One protonated frame where the model is built, else one of stage 1's aligned frames, else
-    the source file as it lies, else nothing. A frame past the last gives the last.
+    the source file as it lies, a gzipped one unzipped, else nothing. A frame past the last gives
+    the last.
     """
     table = _table(model)
     if table is not None:
@@ -309,10 +311,17 @@ def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
         return "", "pdb"
     source = Path(case.structure.source.path)
     suffixes = [suffix.lower() for suffix in source.suffixes]
-    if not source.is_file() or ".gz" in suffixes:
+    if not source.is_file():
         return "", "pdb"
     form = "mmcif" if {".cif", ".mmcif"} & set(suffixes) else "pdb"
-    return source.read_text(encoding="utf-8", errors="replace"), form
+    if suffixes[-1:] != [".gz"]:
+        return source.read_text(encoding="utf-8", errors="replace"), form
+    # A deposited entry comes gzipped: the view draws its text.
+    try:
+        with gzip.open(source, "rt", encoding="utf-8", errors="replace") as unzipped:
+            return unzipped.read(), form
+    except (OSError, EOFError):
+        return "", "pdb"
 
 
 def _hex(rgb: Sequence[int]) -> str:

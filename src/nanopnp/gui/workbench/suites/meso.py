@@ -74,7 +74,7 @@ from nanopnp.gui.workbench.suites.continuum import (
     _held_reason,
     _value_of,
 )
-from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, EMPTY_MOLECULE, _bar, _empty
+from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, EMPTY_ELSEWHERE, _bar, _empty
 from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
     every_state,
@@ -301,7 +301,7 @@ class MesoSide:
                     background=background,
                     topics=SCENE_TOPICS,
                     context=where,
-                    empty=EMPTY_MOLECULE,
+                    empty=EMPTY_ELSEWHERE,
                 )
             colour, _ = meso.colouring(shown, look)
             found = meso.group(shown, look.tool, look.residue)
