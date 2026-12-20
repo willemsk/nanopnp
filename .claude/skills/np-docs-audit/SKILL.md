@@ -1,6 +1,6 @@
 ---
 name: np-docs-audit
-description: Audit or rewrite direct user-facing Markdown documentation against .claude/rules/user-docs.md and live code. Use when reviewing, updating, or rewriting README.md, CONTRIBUTING.md, SECURITY.md, docs/guide/**, docs/index.md, docs/getting-started.md, or example/notebook READMEs.
+description: Audit or rewrite direct user-facing Markdown documentation against .claude/rules/user-docs.md and live code. Use when reviewing, updating, or rewriting README.md, CONTRIBUTING.md, SECURITY.md, docs/index.md, docs/getting-started.md, docs/guide/**, docs/examples/**, docs/reference/**, docs/model/**, docs/project/{index,contributing,citing,licence}.md, or example/notebook READMEs.
 ---
 
 # User-facing documentation audit
