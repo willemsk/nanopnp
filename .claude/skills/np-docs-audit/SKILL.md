@@ -20,7 +20,10 @@ editing any user-facing Markdown file.
      (`docs/model/index.md`, `CONTRIBUTING.md`).
    - Enforce British spelling in prose and Unicode superscripts (`10⁻⁸`) instead of `$...$` math on
      MkDocs pages.
-   - Never restate governing equations or quote unasserted result numbers.
+   - Check that every model equation matches its specification clause in symbols and signs, links
+     next to it to that clause in the rendered specification, and uses Unicode or a code span.
+     Remove copied correction formulas and fitted coefficients, and never quote unasserted result
+     numbers.
 3. **Protect tested command blocks and anchors.**
    - Leave every `<!-- example: ... -->` tag and `console` code fence in `examples/*/README.md` and
      `notebooks/*/README.md` byte-for-byte intact unless updating the corresponding test.

@@ -5,9 +5,9 @@ preparing protein structures to running sweeps on a cluster, scripting in Python
 browser workbench.
 
 For the exact mathematical formulation and literature derivations, see
-[The model](../model/index.md). Rather than restating equations here (where summaries can easily
-drift), the guide focuses on practical usage and links back to the normative specification when
-needed.
+[The model](../model/index.md). The guide focuses on practical usage. Where an equation helps you
+read an output or set a parameter, it is shown with a link to the part of the specification it comes
+from.
 
 | Page | What you'll learn |
 |---|---|
