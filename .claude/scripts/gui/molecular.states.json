@@ -1,5 +1,5 @@
 {
-  "about": "Molecular's states, keys and measures (WP8.08's item 8), over the pore's whole project (pore.py: chains A to L of 2WCD, the model pore as deposited and pore-prepared built to its protonation) and the charged tube's PQR model: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1). A server {project: pore} opens a fresh copy of the project, built once into <git common dir>/wp8.08/pore. The steps, servers, checks and as-booted macro are physics.states.json's; a write may be `refusable`, as one that undoes what a first run of the state did, and a check reads each field's shown value by its id (`fields`). What Molecular shows (a look, a pick, a draft, staged edits) is the server's, so each state that writes has a server of its own. P1 is `measures.molecule`: Protonation's Structure opened, made the active view, split off, joined again, hidden behind Exposed values and shown again, built once on one canvas; the Titratable groups table's first draw timed from the row's click.",
+  "about": "Molecular's states, keys and measures (WP8.08's item 8), over the pore's whole project (pore.py: chains A to L of 2WCD, the model pore as deposited, pore-prepared built to its protonation and pore-frames, three frames of it, built to its protonation), an empty project (empty.py), whose + of Molecular models makes the model fresh (WP8.14), and the charged tube's PQR model: kit.cjs --phase frame measures K1, K2, K3, K11 and P1 (render_workbench.py --kit <out> --states <this file> --only k1,k2,k3,k11,p1). A server {project: pore} opens a fresh copy of the project, built once into <git common dir>/wp8.08/pore. The steps, servers, checks and as-booted macro are physics.states.json's; a write may be `refusable`, as one that undoes what a first run of the state did, and a check reads each field's shown value by its id (`fields`). What Molecular shows (a look, a pick, a draft, staged edits) is the server's, so each state that writes has a server of its own. P1 is `measures.molecule`: Protonation's Structure opened, made the active view, split off, joined again, hidden behind Exposed values and shown again, built once on one canvas; the Titratable groups table's first draw timed from the row's click.",
   "servers": {
     "pore": {
       "project": "pore",
@@ -36,6 +36,14 @@
     "charged-tube": {
       "state": "charged-tube",
       "recent": true
+    },
+    "new-model": {
+      "project": "empty",
+      "recent": true
+    },
+    "frames": {
+      "project": "pore",
+      "recent": true
     }
   },
   "views": {
@@ -45,7 +53,9 @@
     "orientation": "views:molecule?item=molecular%2Fpore&model=pore&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore",
     "prepared-orientation": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20pore-prepared",
     "tube": "views:molecule?item=molecular%2Fcharged-tube&model=charged-tube&part=structure&source=molecular%2Fscene&title=Structure%2C%20charged-tube",
-    "tube-groups": "views:table?item=molecular%2Fcharged-tube&model=charged-tube&source=molecular%2Fgroups&title=Titratable%20groups%2C%20charged-tube"
+    "tube-groups": "views:table?item=molecular%2Fcharged-tube&model=charged-tube&source=molecular%2Fgroups&title=Titratable%20groups%2C%20charged-tube",
+    "fresh-orientation": "views:molecule?item=molecular%2Ffresh&model=fresh&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20fresh",
+    "frames-structure": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
   },
   "macros": {
     "reset": [
@@ -485,6 +495,56 @@
       "viewport": [
         2560,
         1440
+      ]
+    },
+    {
+      "id": "new-model",
+      "server": "new-model",
+      "steps": [
+        {
+          "execute": "workspace:reset-layout",
+          "args": {
+            "asked": true
+          }
+        },
+        {
+          "execute": "app:suite-molecular"
+        },
+        {
+          "wait": 800
+        },
+        "button[aria-label=\"New molecular model\"]",
+        {
+          "fill": "[role=\"dialog\"] input",
+          "value": "fresh"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "drawn": "views:molecule?item=molecular%2Ffresh&model=fresh&part=orientation&source=molecular%2Fscene&title=Orientation%2C%20fresh"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "ensemble-frames",
+      "server": "frames",
+      "steps": [
+        "@reset",
+        "[data-item=\"molecular/pore-frames\"]",
+        {
+          "wait": 500
+        },
+        "[data-tool-row=\"molecular/pore-frames#molecular:ensemble\"]",
+        {
+          "drawn": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
+        },
+        {
+          "wait": 1500
+        }
       ]
     }
   ],

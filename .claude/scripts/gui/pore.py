@@ -5,12 +5,15 @@
 ``build(folder, residues=None)`` writes a project ``pore`` into ``folder``, a missing or empty
 folder, and returns it. It cuts the ATOM records of chains A to L of
 ``tests/data/structures/2wcd.pdb.gz``, to the residues ``(first, last)`` where given, into the
-project's inputs, and holds two molecular models, a continuum model and no study:
+project's inputs, and holds three molecular models, a continuum model and no study:
 
 - ``pore`` reads the file as deposited, point group C12. Its first build is refused by the
   orientation check, since the deposited file lies tilted from the z axis.
 - ``pore-prepared`` reads ``prepared_pore``'s file of it, the *cis* end the wider, and its store
   holds it built to its protonation.
+- ``pore-frames`` reads the prepared file's atoms as three ``MODEL`` records, the second and the
+  third displaced by normal draws of 0.02 nm a coordinate, seeded, point group C12, and its store
+  holds it built to its protonation: an ensemble of three frames (WP8.14's D13).
 - the continuum model ``pore`` holds no value of its own and is built over ``pore-prepared``.
   Its store holds it walked to its charge, as Meso builds it, with the walk's run record, from
   which Charge map draws the deployed charge.
@@ -28,6 +31,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import yaml
 
 from nanopnp.api.project import Project
@@ -42,6 +46,11 @@ CHAINS = "ABCDEFGHIJKL"
 POINT_GROUP = "C12"
 MODEL = "pore"
 PREPARED = "pore-prepared"
+FRAMES = "pore-frames"
+FRAME_COUNT = 3
+SPREAD_A = 0.2
+"""The standard deviation of each displaced frame's coordinates, in Å: 0.02 nm."""
+SEED = 814
 
 
 def cut(residues: tuple[int, int] | None = None) -> str:
@@ -57,6 +66,30 @@ def cut(residues: tuple[int, int] | None = None) -> str:
     return "\n".join([*kept, "END", ""])
 
 
+def frames(prepared: Path) -> str:
+    """Return the prepared file's atoms as three models, the second and third displaced."""
+    lines = prepared.read_text(encoding="ascii").splitlines()
+    head = [line for line in lines if line.startswith(("HEADER", "TITLE", "CRYST1", "REMARK"))]
+    atoms = [line for line in lines if line.startswith(("ATOM", "HETATM"))]
+    xyz = np.array([[float(a[30:38]), float(a[38:46]), float(a[46:54])] for a in atoms])
+    # Each chain moves whole: PDB2PQR rebuilds a side chain whose bonds a draw bent, and turns
+    # one a draw pushed against its neighbour.
+    keys = [atom[21] for atom in atoms]
+    residue = np.unique(keys, return_inverse=True)[1]
+    draws = np.random.default_rng(SEED)
+    written = list(head)
+    for frame in range(FRAME_COUNT):
+        shifts = draws.normal(0.0, SPREAD_A, (int(residue.max()) + 1, 3))
+        moved = xyz if frame == 0 else xyz + shifts[residue]
+        written.append(f"MODEL     {frame + 1:>4}")
+        written += [
+            f"{atom[:30]}{x:8.3f}{y:8.3f}{z:8.3f}{atom[54:]}"
+            for atom, (x, y, z) in zip(atoms, moved, strict=True)
+        ]
+        written.append("ENDMDL")
+    return "\n".join([*written, "END", ""])
+
+
 def build(folder: str | Path, residues: tuple[int, int] | None = None) -> Path:
     """Write the pore's project into ``folder`` and return its root."""
     project = Project.create(folder, "pore")
@@ -65,7 +98,11 @@ def build(folder: str | Path, residues: tuple[int, int] | None = None) -> Path:
     deposited = project.inputs.add(staged)
     staged.unlink()
     prepared = prepared_pore(deposited, directory=deposited.parent, cis_end="wider")
-    for name, source in ((MODEL, deposited), (PREPARED, prepared)):
+    staged = project.root / f"{FRAMES}.pdb"
+    staged.write_text(frames(prepared), encoding="ascii")
+    framed = project.inputs.add(staged)
+    staged.unlink()
+    for name, source in ((MODEL, deposited), (PREPARED, prepared), (FRAMES, framed)):
         location = project.models.new("molecular", name)
         body: dict[str, Any] = yaml.safe_load(location.read_text(encoding="utf-8"))
         body["structure"] = {
@@ -75,10 +112,10 @@ def build(folder: str | Path, residues: tuple[int, int] | None = None) -> Path:
         # The model is written whole: a value set alone is refused until the block forms a case.
         location.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
     project = Project.open(project.root)
-    case = project.models.build_case("molecular", PREPARED)
     session = project.session()
     session.write = False
-    session.run(case, upto="protonation")
+    for name in (PREPARED, FRAMES):
+        session.run(project.models.build_case("molecular", name), upto="protonation")
     # The continuum model's charge walk writes its run record, which Meso's Charge map reads.
     project.models.new("continuum", MODEL)
     project.models.set_built_with(MODEL, PREPARED)

@@ -281,9 +281,14 @@ with `accepts=list(TRAJECTORY_FORMATS)`; `_take` and `_write` copy it into the i
 `server.upload` with the share sent, and says a refusal in the view. `EMPTY_MOLECULE` becomes *No structure yet:
 drop a file here, or choose it in Prepare structure.*
 
-**Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, the second and
-third displaced by `numpy.random.default_rng(814)`'s normal draws of 0.02 nm a coordinate, point group C12, built to
-its protonation. The two states files gain the states items 21 and 23 draw. `tests/gui/gui_server.py` gains
+**Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, each chain of
+the second and third displaced whole by `numpy.random.default_rng(814)`'s normal draws of 0.02 nm a coordinate, point
+group C12, built to its protonation.
+
+> **Outcome — each chain moves whole.** A draw for each atom bent bonds, and PDB2PQR rebuilt 9 heavy atoms of the
+> 31-residue cut, which the protonation refuses; a draw for each residue pushed a valine against its neighbour and
+> PDB2PQR turned it (2 atoms). A draw for each chain keeps every residue's geometry, and the frames still differ
+> after the C-alpha superposition: `residue_rmsf_nm` 0.0085 to 0.036 nm on the cut. The fixture builds in 18 s. The two states files gain the states items 21 and 23 draw. `tests/gui/gui_server.py` gains
 `EMPTY_PROJECT = "empty-project"`, which `Servers._start` serves as it serves the pore: a project `Project.create`
 makes under the worker's temporary folder, given to the command line.
 
