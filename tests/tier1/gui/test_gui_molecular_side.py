@@ -609,6 +609,7 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
     assert isinstance(scene, dict)
     (series,) = scene["series"]
     assert series["x"] == [1.0, 2.0, 3.0]
+    assert scene["panels"][0]["x"]["ticks"] == [1.0, 2.0, 3.0]
     assert series["y"] == recorded
     # The first frame's fit on itself is zero to the superposition's rounding.
     assert abs(series["y"][0]) < 1e-12
