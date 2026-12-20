@@ -885,3 +885,51 @@ def test_fr38_an_atom_with_no_residue_row_is_refused_not_edited_or_misfiled(
     name, resname, resid = str(table.name[0]), str(table.resname[0]), int(table.resid[0])
     with pytest.raises(EditError, match=rf"chain 'Z'.*{resname} {resid}|{name!r}.*chain 'Z'"):
         apply_edits(orphan, [edit], TitratableGroups.load())
+
+
+def _two_chains_two_frames(fragment: Fragment) -> AlignedEnsemble:
+    one = _two_chains(fragment)
+    return dataclasses.replace(
+        one,
+        positions_nm=np.concatenate([one.positions_nm, one.positions_nm], axis=0),
+        header={"frames": {"indices": [0, 1]}},
+    )
+
+
+@pytest.mark.parametrize(
+    ("charge", "edits"),
+    [
+        (
+            _edit("ASP 21", state="neutral"),
+            [ResolvedEdit("ASP", 21, "", "state", "neutral")],
+        ),
+        (
+            _edit("ASP 25", charge_change_e=1),
+            [ResolvedEdit("ASP", 25, "", "charge", 1)],
+        ),
+        (
+            _edit("LEU 24", radius_scale=1.2),
+            [ResolvedEdit("LEU", 24, "", "radius", 1.2)],
+        ),
+    ],
+    ids=["state", "charge", "radius"],
+)
+def test_ver116_d_net_charge_change_foretells_the_built_variants_net_charge(
+    tmp_path: Path, fragment_2wcd: Fragment, charge: str, edits: list[ResolvedEdit]
+) -> None:
+    # VER-116 (d): Charge edit says the change before the build; a state read the wrong way, or
+    # a copy counted once, would promise a net charge the build then does not make.
+    from nanopnp.charge.edits import net_charge_change
+
+    artefact = _artefact(
+        tmp_path, _two_chains_two_frames(fragment_2wcd), charge=f"ph: 7.5, {charge}"
+    )
+    variant = ProtonationTable.read(artefact.payload["protonation"])
+    parent = _kept_as_parent(artefact)
+    foretold = net_charge_change(parent, edits)
+    assert foretold.shape == (2,)
+    np.testing.assert_allclose(foretold, variant.q_net_e() - parent.q_net_e(), rtol=0.0, atol=1e-9)
+    assert (
+        foretold.tolist()
+        == {"state": [2.0, 2.0], "charge": [2.0, 2.0], "radius": [0.0, 0.0]}[edits[0].kind]
+    )

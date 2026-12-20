@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.errors import EXIT_CASE, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.paths import charge_data_file
+from nanopnp.density.radii import ACID_PATCHES
 from nanopnp.io.case import CaseDocument, CaseValidationError, Charge
 from nanopnp.io.resolved import ResolvedEdit
 from nanopnp.structure.protonated import ProtonationTable, parent_residue
@@ -378,3 +379,49 @@ def check_edits(document: CaseDocument, charge: Charge) -> None:
                     rule=("§5.3.1",),
                 )
         seen[(residue, edit.kind)] = index
+
+
+_CHARGED_STATE_E = {"HIS": 1.0, "ASP": -1.0, "GLU": -1.0}
+"""The charge of a pinnable residue's charged state, in e; its neutral state's is 0."""
+
+
+def _held_state_e(parent: str, atoms: set[str]) -> float:
+    # A residue's state from its atoms, as the pins are checked: a histidine with both ring
+    # protons is charged, an acid with its patch's proton neutral.
+    if parent == "HIS":
+        return _CHARGED_STATE_E[parent] if {"HD1", "HE2"} <= atoms else 0.0
+    return 0.0 if ACID_PATCHES[parent][0] in atoms else _CHARGED_STATE_E[parent]
+
+
+def net_charge_change(table: ProtonationTable, edits: Sequence[ResolvedEdit]) -> np.ndarray:
+    """Return each frame's change of the net charge that ``edits`` make to ``table``, in e.
+
+    A charge edit adds its value on each chain's copy; a state edit adds, on each copy, its
+    target state's charge less that of the state the frame holds, read from the residue's atoms;
+    a radius edit changes no charge. ``table`` is the unedited one.
+
+    Raises
+    ------
+    EditError
+        If an edit names a residue a chain lacks, or holds under another parent name.
+    """
+    import numpy as np
+
+    residues = _residues(table)
+    owner = table.atom_residue_index()
+    change = np.zeros(table.frames)
+    for edit in edits:
+        targets = _targets(residues, edit)
+        if edit.kind == "charge":
+            change += float(edit.value) * len(targets)
+        if edit.kind != "state":
+            continue
+        target = _CHARGED_STATE_E[edit.parent] if edit.value == "charged" else 0.0
+        for frame in range(table.frames):
+            atoms = table.frame_slice(frame)
+            names = table.name[atoms].astype(str)
+            mine = owner[atoms]
+            for number in targets.values():
+                held = set(names[mine == number].tolist())
+                change[frame] += target - _held_state_e(edit.parent, held)
+    return change
