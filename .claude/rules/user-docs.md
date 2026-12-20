@@ -65,8 +65,8 @@ internal shorthand:
   an equation from the model when it helps the reader use `nanopnp`: to interpret an output, choose a
   parameter, or follow a sign convention. Each such equation must meet all three conditions:
   - It comes from a specification clause (§4 physics, §6 numerics, or a clause they cite) with the
-    same symbols, signs, and conventions. Do not rederive or rearrange it in a way that changes a sign
-    convention without saying so.
+    same symbols, signs, and conventions. Do not rederive it, and do not rearrange it in a way that
+    changes a symbol, a sign, or a convention.
   - A link next to it leads to that clause's section in the rendered specification under
     `docs/_generated/model/specification/`. Use a link, never a bare identifier.
   - It is written in Unicode inline notation or a plain code span, never as raw `$...$` or `$$` LaTeX.
