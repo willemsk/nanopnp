@@ -1,7 +1,7 @@
 # WP8.14 — The structure's layers and Molecular's second pass
 
-**Status: planned, not started.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high. Lanes:
-serial (D14). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 4.1-1 to 4.1-7,
+**Status: planned, not started.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high; the review's
+fixes by Opus 5.5 at high ([the report](../../code_reviews/wp8.14.md)). Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 4.1-1 to 4.1-7,
 4.1-9 and 4.1-10, [WP8.08](wp8.08-molecular.md), [WP8.09](wp8.09-meso.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
@@ -27,8 +27,8 @@ and the package's merge. Nothing new is installed.
 from the file's chains; a wrong guess stops the build with a message. A fetch downloads the entry as deposited,
 which for some pores holds only a part of the ring. A large trajectory is copied into the project. An earlier release cannot read a project this one saved.
 
-**Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
-merge; your three choices are in.
+**Your call.** Answer where the dielectric's transition width is kept, which decides whether Charge map can draw
+the dielectric for a model's own build; then merge this plan's pull request, or name the decision to change.
 
 ## Execution brief
 
@@ -53,16 +53,16 @@ plan is over its word caps by that count, as ruled (D1).
 | Decision | Choice | Why/source |
 |---|---|---|
 | D1. Size | One package, as the phase plan enters it, with the author's two additions. The plan holds fourteen decisions and exceeds its word caps by their count; no check is left out to meet them | RUL-P8.4-2; ruled by the author (RUL-8.14-3) |
-| D2. The layer list | One ordered list of at most eight layers for each molecular model, kept in the project file's `layers`, new, by `ProjectModels.layers` and `set_layers`: a change of it is an edit the history undoes, a rename carries it, a deletion drops it and an export holds it. Molecular's *Structure* and *Orientation* and Meso's *Structure* all draw it. A layer has *Draws* (everything, one chain, the charged residues, the tool's residues, or residues named as `GLU 57, 60-64`), *Style* (cartoon, backbone, putty, ball and stick, spheres or surface), *Colour* (as the tool colours, chain, residue charge, changed residues, variation, or one colour) and *Opacity* (0.1 to 1). The list opens as one layer, everything as the cartoon the tool colours, which is what is drawn today. A section *Layers*, a row a layer with *Add layer*, *Remove* and *Reset layers*, replaces *Representation* in Molecular's View and *Structure* in each Meso tool's form | WB-49, WB-125; REV-265; AV3; `built_with` is the file's precedent (Grounding); ruled by the author (RUL-8.14-4) |
+| D2. The layer list | One ordered list of at most eight layers for each molecular model, kept in the project file's `layers`, new, by `ProjectModels.layers` and `set_layers`: a change of it is an edit the history undoes, a rename carries it, a deletion drops it and an export holds it. Molecular's *Structure* and *Orientation* and Meso's *Structure* all draw it. A layer has *Draws* (everything, one chain, the charged residues, the tool's residues, or residues named as `GLU 57, 60-64`), *Style* (cartoon, backbone, putty, ball and stick, spheres or surface), *Colour* (as the tool colours, chain, residue charge, changed residues, variation, or one colour) and *Opacity* (0.1 to 1). The list opens as one layer, everything as the cartoon the tool colours, which is what is drawn today. A section *Layers*, a row a layer with *Add layer*, *Remove* and *Reset layers*, replaces *Representation* in Molecular's View and *Structure* in each Meso tool's form. Meso's list is the one of the molecular model `MesoModel.molecular()` names, a PQR model's too; where it names none, the walk to the charge is refused, no atoms are drawn, and *Layers* is held as *Structure* is today | WB-49, WB-125; REV-265; AV3; `built_with` is the file's precedent (Grounding); ruled by the author (RUL-8.14-4) |
 | D3. How a layer is drawn | Each layer is one MolViewSpec `component` of the structure with its `representation`, its colour and an `opacity`; a set of residues is a list of residue selectors. The molecule's view keeps each file it has read by its address while a scene names it, so a changed list reads no structure again, and the camera stays. A layer of the tool's residues redraws the molecule at each pick; the opening list holds none, so a pick stays a selection that reads no file. *Variation* colours each residue by `AlignedEnsemble.residue_rmsf_nm`, new: the root mean square distance of the residue's non-hydrogen atoms from their mean places over the aligned frames, on viridis from 0 to the largest, the bar's ends the server's text; it is held where the ensemble holds one frame | AV3 places the variation in the library (QR-13); the bundle's schema and `view.ts:load` (Grounding); decided by the plan |
 | D4. Prepare's view follows its draft | While the draft holds a typed value, *Orientation* draws the file the preparation reads under a `transform` of the draft's rotation and shift, with the axis and the leaflets where a save would put them; a blank tilt takes the estimate. `structure/orient.py` is split into `read_pore`, the atoms read once for a file and its chains, `placement`, the axis, rotation, shift and record with no file written, and `orient_pore`, which calls both and writes as today. A draft the preparation refuses shows that message in place of the molecule. An untyped draft draws the built ensemble, as today | REV-243; §8.2.39 AO2; QR-13; decided by the plan |
-| D5. A new molecular model | *Molecular models* gains the +, which asks a name and makes an empty model that opens on Prepare structure with an empty molecule. Its first structure file, whether browsed, sent, dropped or fetched, is written with its point group in one write, `ProjectModels.set_values`, new: C*n*, *n* the count of the file's protein chains, which the user then corrects with the chains. A model with neither a structure nor a PQR file is not held as a PQR model is: its file field is free. A new model that reads a PQR file stays WP8.17's | WB-126, amending WB-110; REV-242's first point; ruled by the author (RUL-8.14-1, RUL-8.14-5) |
+| D5. A new molecular model | *Molecular models* gains the +, which asks a name and makes an empty model that opens on Prepare structure with an empty molecule. Its first structure file, whether browsed, sent, dropped or fetched, is written with its point group in one write, `ProjectModels.set_values`, new: C*n*, *n* the count of the file's protein chains, which the user then corrects with the chains. A model with neither a structure nor a PQR file is not held as a PQR model is: its file field, its upload, the drop and the fetch are free, and every other value and draft of its tools is held with *Name a structure file first.* until it has one. A new model that reads a PQR file stays WP8.17's | WB-126, amending WB-110; REV-242's first point; ruled by the author (RUL-8.14-1, RUL-8.14-5) |
 | D6. Files | A `.pdb.gz`, `.ent.gz`, `.cif.gz` or `.mmcif.gz` is read and drawn, and any other `.gz` is refused at the write by `read.structure_format`. *Trajectory* is a `file` field over `read.TRAJECTORY_FORMATS`' suffixes: *Browse…* or *From this computer…*, copied into the project's inputs as the structure is. An empty molecule is a drop zone: a file dropped on it is sent as the structure file, with the share sent, and the form's two buttons stay the keyboard's way | Ledger 4.1-5 to 4.1-7; IF-04; RUL-P8.4-15; RUL-8.23-2; QR-16; decided by the plan |
 | D7. The fetch | `structure/fetch.py:fetch_structure(pdb_id, directory, *, form="cif")` downloads the deposited entry, `<ID>.cif.gz` or `<ID>.pdb.gz`, from `$NANOPNP_STRUCTURE_SERVER`, by default `https://files.rcsb.org/download`, with the standard library, a 30 s limit and no new dependency, and writes it whole or not at all as `<id>.cif.gz`. An ID is four characters, a digit then three letters or digits. `ProjectInputs.fetch` puts it in `inputs/`; `nanopnp project fetch PROJECT PDB_ID [--format {cif,pdb}]` prints its path and SHA-256. Settings gains *Network* with *Fetch structures by PDB ID*, the user's, off; once on, Prepare's form holds *PDB ID* and *Fetch*, and the server's download becomes the model's structure. An unknown entry and an unreachable server are each said in plain words. A biological assembly is not fetched (REV-8.14-1) | WB-109; RUL-P8.4-10; ADR-004's NOTE; the phase's decision 11; decided by the plan |
 | D8. Ensemble's frames | *Frame shown* is a slider from 1 to the frames' count, and the form names the frame's index in the file and its time where the file records one. A plot *Frames' RMSD* stands beside *Structure*: the RMSD the structure's stage recorded of each frame from the first after superposition, against the frame, a rule at the frame shown; a point clicked shows its frame. No playback | Ledger 4.1-2; QR-13; decided by the plan |
 | D9. Charge edit | *Residue* is found by typing: a `choice` with `search`, new, is drawn as a box that filters its choices. `charge/edits.py:net_charge_change(table, edits)`, new, gives each frame's change of the net charge: a charge edit its value times its copies; a state edit, on each copy, the target state's charge less the charge of the state the frame holds, read from its atoms as `_check_pins` reads it; a radius edit none. The form says, for the edit in hand and beside each listed edit, the copies, the change and the net charge before and after; unbuilt, it says to build the protonation | Ledger 4.1-3; FR-38; QR-13; decided by the plan |
 | D10. Protonation's frames and the curve | *Titratable groups* shows the frame shown, read through `gui/charge.py:ProtonationView.frame`, so a table with no PROPKA group lists a row a residue, with each group's pKa there and its lowest and highest over the frames; *Built* gains the chains' differences and the record's source and variant. `charge/titration.py:averaged_net_charge(table, ph, *, rounded=False)`, new, is PHY-16 step 3's NOTE. A plot *Net charge against pH*, from pH 0 to 14 in steps of 0.1: each frame's curve, their mean, lowest and highest, a rule at the case's pH with each frame's net charge marked there, and a marker for each group the curve titrates at its mean pKa. A marker clicked picks its residue, and the form's *Picked residue* links to Charge edit with that residue set. A model with no titration, or one that reads a PQR, says the charge does not vary | RUL-P8.4-9; PHY-16 step 3's NOTE; FR-43; criterion 18; ledger 4.1-4; REV-274's point 1; decided by the plan |
-| D11. The dielectric on the mesh | Charge map's *Layer* gains *Dielectric on the mesh*: each element's mean of the solid fraction, by `ChargeRequest(quantity="chi")`, written beside the charge's file as `chi.elements.npz` and drawn on viridis from 0 to 1. The form lists the dielectric's source and each material's mean from the charge's `eps_r` record. Where the record holds no solid fraction the layer is held, and says each material takes its constant | REV-274's point 3; PHY-20; decided by the plan |
+| D11. The dielectric on the mesh | Charge map's *Layer* gains *Dielectric on the mesh*: each element's mean of the solid fraction, by `ChargeRequest(quantity="chi")`, written beside the charge's file as `chi.elements.npz` and drawn on viridis from 0 to 1. The form lists the dielectric's source and each material's mean from the charge's `eps_r` record. Where the record holds no solid fraction the layer is held, and says each material takes its constant. Meso's walk holds the study's transition width at 0, so where that width is kept is Q1's | REV-274's point 3; PHY-20; decided by the plan; Q1 open |
 | D12. Faults and wording | A read writes no state: `pane` holds no tool, and Molecular takes the `shown` write as Meso does. The solid permittivities read a typed number: `PhysicsSide._material` reads the box's text by `number_typed`. *Cut away the front half* becomes the strip's switch *Cut*; the representation is the layer list's. *Value* for *Figure*, `×` for `times`, *Expected charge, e* for *State expects, e*; a PQR model's reason is said once, in its note | Ledger 4.1-9, 4.1-10; WB-52; the permittivities ruled into the package by the author (RUL-8.14-2); decided by the plan |
 | D13. Verification, the fixture, the digest | VER-116, new: the library's numbers (a) to (g), the workbench's side (h) to (p) and the browser (q) to (s); VER-104 (b) tightened. `pore.py` gains `pore-frames`, three models of the prepared file, the second and third displaced by a seeded amount, built to its protonation. One digest of the new screens | Criterion 18; RUL-P8.3-5; WP8.08's D13; decided by the plan |
 | D14. Lanes | Serial | The author's answer at the plan's start (RUL-p722-1); ruled by the author |
@@ -79,7 +79,9 @@ Facts at `41c4c7c`; D2's project file read again at `59078b0`, after the author'
 - `suites/molecular.py:MolecularSide.looks` holds `representation` and `colour` by project and model;
   `_Form._view` draws both, and `_Form.colour` also stands in Protonation's and Charge edit's forms.
   `suites/meso.py:_Held.representation` is held by continuum model, `gui/web/meso.py:representation` resolves it
-  and `colouring(model, look)` colours by the tool; `MesoModel.molecular()` names the molecular model.
+  and `colouring(model, look)` colours by the tool; `MesoModel.molecular()` names the molecular model, a PQR
+  model too (the `charged-tube` state's continuum model names its PQR model), and None for a pore or mesh of the
+  continuum model's own or a project with no molecular model, where `charge_case` refuses and no atoms are drawn.
 - `MolecularSide.picked` gives the residues drawn selected, every chain's copy in Charge edit;
   `gui/web/meso.py:group(model, tool, key)` gives a picked residue's copies and `MesoModel.moved()` the residues
   the held edit of the outline moves.
@@ -122,7 +124,9 @@ Facts at `41c4c7c`; D2's project file read again at `59078b0`, after the author'
   required*, and of `structure.symmetry.point_group` alone, *structure.source: Field required*. The model loads,
   with `has_structure()` false and `pqr()` None.
 - `_Form.held` and `MolecularSide._unlinked` give `PQR_HELD` to every model without a structure, so the empty
-  model's file field is held and its write refused. `ProjectModels._checked_write` checks a whole body once.
+  model's file field is held and its write refused. Every other Prepare write (`_chain`, `prepare.*`, a tool's field)
+  passes `_unlinked`, then reaches `set_value` or the draft, and `NO_STRUCTURE` is *Name a structure file first.*
+  `ProjectModels._checked_write` checks a whole body once.
 - `io/case.py:Symmetry.point_group` is `C<n>` with n ≥ 1; `orient.protein_chains(source)` lists the chains.
   `structure/read.py` refuses a build whose selected chains do not number the point group's n, naming both
   case paths; the deposited 2WCD holds 24 protein chains, two rings of twelve.
@@ -184,6 +188,10 @@ Facts at `41c4c7c`; D2's project file read again at `59078b0`, after the author'
   `CHARGE_ELEMENTS_FILENAME`. `gui/web/meso.py:start_render` asks for the charge alone and keeps one drawing a
   run record in `_RENDERS`; `MesoModel.elements` reads that one file. `gui/charge.py:_dielectric` words the
   summary's `eps_r` record, which is absent where the dielectric is the material split.
+- `charge.dielectric_transition_nm` is the study's (§5.3.1's owners; `io/models.py:OWNERS` has no row), a model
+  file refuses it, and `charge_case` layers the build layer, the molecular and the continuum model: Meso's record
+  never holds a solid fraction. `test_meso_charge.py:charged` writes no `charge:` block; `test_deployed.py:charged_run`
+  writes `DELTA_AND_SHELL`, whose record holds `eps_r`.
 
 **D12.**
 
@@ -201,7 +209,9 @@ Facts at `41c4c7c`; D2's project file read again at `59078b0`, after the author'
 
 - `tests/gui/gui_molecular.py:served(…, "pore")` serves a copy of the project `.claude/scripts/gui/pore.py`
   builds of residues 100 to 130: `pore`, `pore-prepared` and the continuum model `pore`, each of one frame.
-  `tests/conftest.py:fragment_2wcd(first, last, chain=, frames=)` builds an `AlignedEnsemble`, and
+  `gui_server.Servers._start` copies a project for `solved` and `pore` alone; `states.boot("empty")` opens no
+  project. `tests/conftest.py:DEPOSITED_2WCD` is `2wcd.pdb.gz`, and `fragment_2wcd(first, last, chain=, frames=)`
+  builds an `AlignedEnsemble`, and
   `tests/tier1/structure/test_meso.py:_table` a `ProtonationTable` by hand.
 - WP8.08's measure on residues 100 to 130: both stages build in 2.6 s, 180 titratable groups, −24 e.
 - `docs/project/modularity-layering.yaml`, which `test_layering.py` reads, holds `structure → core`,
@@ -257,7 +267,9 @@ refuses an unknown molecular model and writes the file; `rename` and `delete` tr
 `built_with`'s.
 
 **Item 8.** `OWN`'s molecular kind takes `add="app:new-model"`, and `new_model`'s refusal names the kinds it
-makes. `_Form.held` and `_unlinked` give `PQR_HELD` only where `model.pqr()` is a file. `MolecularSide._source`: a model with no structure writes `set_values({SOURCE: path,
+makes. `_Form.held` and `_unlinked` give `PQR_HELD` only where `model.pqr()` is a file; on a model with neither, `held`
+returns `NO_STRUCTURE` for every field but `SOURCE`, and `_unlinked(model, tool, *, source=False)` refuses with it
+every write but `SOURCE`'s, the upload, the drop and the fetch, which pass `source=True`. `MolecularSide._source`: a model with no structure writes `set_values({SOURCE: path,
 "structure.symmetry.point_group": f"C{n}"})`, `n = len(protein_chains(copied))`, refusing a file with no protein
 chain; another model writes the path alone. `STRUCTURE_SUFFIXES` becomes the four suffixes and their `.gz`;
 `structure_text` reads a `.gz` source through `gzip`. `_Form.field` makes `structure.ensemble.trajectory` a `file`
@@ -269,7 +281,9 @@ drop a file here, or choose it in Prepare structure.*
 
 **Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, the second and
 third displaced by `numpy.random.default_rng(814)`'s normal draws of 0.02 nm a coordinate, point group C12, built to
-its protonation. The two states files gain the states items 21 and 23 draw.
+its protonation. The two states files gain the states items 21 and 23 draw. `tests/gui/gui_server.py` gains
+`EMPTY_PROJECT = "empty-project"`, which `Servers._start` serves as it serves the pore: a project `Project.create`
+makes under the worker's temporary folder, given to the command line.
 
 **Items 10, 11.** `gui/web/layers.py`, new: `components(layers, *, backbone, sets, colours, cut) -> list[dict]`
 writes one `component` a layer: the selector `all`, `{auth_asym_id}` or a list of `{auth_asym_id, auth_seq_id,
@@ -282,7 +296,8 @@ the form's table: a row a layer with the fields `layers.<k>.draws`, `.of` (*Resi
 `add-layer` and `reset-layers`. `molview.scene` takes `components` in place of
 `representation`; `annotation` takes `variation`, viridis over `residue_rmsf_nm` from 0 to its largest, with the
 bar's ends as `Look.text` writes them. Molecular and Meso each give `sets`, the residues' keys of each layer (charged: a residue charge of 0.5 e or more
-in size in the frame shown), and their `tool` colouring, write through `set_layers`, and name the topic `molecular:layers`, which both suites' scenes list. `view.ts` keeps a map
+in size in the frame shown), and their `tool` colouring, write through `set_layers`, and name the topic `molecular:layers`, which both suites' scenes list; Meso's section
+is held with *Structure*'s words where `molecular()` is None. `view.ts` keeps a map
 of address to blob while a scene names the address, and fetches only an address it lacks.
 
 **Item 12.** `MolecularSide.scene`, part `orientation`, with `draft(model).typed`: the document's `download` is
@@ -373,7 +388,7 @@ it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refuse
 
 | Test file | Tier | Identifiers | Oracle | Tolerance |
 |---|---|---|---|---|
-| `tests/tier1/structure/test_structure_axis.py` | 1 | VER-116 (a) | `_tilted_ring_pdb`'s file; `placement`'s rotation and shift applied to `read_pore`'s atoms against the coordinates `orient_pore` wrote, for an estimated and a typed axis; the two records | 5 × 10⁻⁴ Å, the PDB's print; the records equal |
+| `tests/tier1/structure/test_structure_axis.py` | 1 | VER-116 (a) | Chains A to L of `DEPOSITED_2WCD` (WP8.08's 1.5 s) and `_tilted_ring_pdb`'s file; `placement`'s rotation and shift applied to `read_pore`'s atoms against the coordinates `orient_pore` wrote, for an estimated and a typed axis; the two records | 5 × 10⁻⁴ Å, the PDB's print; the records equal |
 | `tests/tier1/structure/test_structure_variation.py` | 1 | VER-116 (b) | `fragment_2wcd(frames=3)` with known displacements added to its float32 positions; the closed form in float64 from those positions; one frame; a hydrogen alone displaced | 10⁻¹² relative; zero exactly |
 | `tests/tier1/charge/test_charge_titration.py` | 1 | VER-116 (c); criterion 18 | A two-frame `ProtonationTable` built by hand as `test_meso.py:_table` builds one, with acid and base groups of chosen pKa, one pinned, one edited, one `unapplied` and one NaN; the NOTE's sum by hand at pH 0 to 14; `rounded` at the header's pH against `q_net_e()`; a group at `pH = pK` | 10⁻¹² e |
 | `tests/tier1/charge/test_protonation.py` | 1 | VER-116 (d) | `fragment_2wcd` protonated as `test_fr38_…` protonate it, parent and variant, for a state, a charge and a radius edit | 10⁻⁹ e, the charges' print summed |
@@ -381,10 +396,10 @@ it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refuse
 | `tests/tier1/cli/test_cli.py` | 1 | VER-116 (e) | `nanopnp project fetch` on a project in `tmp_path` against the same stand-in | Exit 0; the printed hash |
 | `tests/tier1/api/test_models.py` | 1 | VER-116 (f) | `Project.create` in `tmp_path`, `models.new("molecular", …)`, the kept 2WCD file | Exact: bytes |
 | `tests/tier1/api/test_project.py`, `tests/tier1/gui/test_gui_history.py` | 1 | VER-116 (g) | A project in `tmp_path` with two molecular models; `Bench` on the pore's project for undo and redo; a project file without the key | Exact: bytes |
-| `tests/tier1/gui/test_gui_molecular_side.py` | 1 | VER-116 (h) to (n), (p) | A `Bench` over `MolecularSide`, `MesoSide` and `FrameSide` on a copy of `fixture_project(…, "pore")`, as `test_gui_history.py:pored`; Meso's components against Molecular's for one list; the stand-in server for (n); each read of (p) with `looks`, `edits` and `dismissed` compared before and after | Exact; (k) to (m) equal to the library's arrays |
-| `tests/tier1/gui/test_meso_charge.py` | 1 | VER-116 (o) | Its `charged` fixture, whose record holds `eps_r` (`test_deployed.py`): `chi.elements.npz` beside `charge.elements.npz`, both kept; the layer held on a summary without `eps_r` | Exact |
+| `tests/tier1/gui/test_gui_molecular_side.py` | 1 | VER-116 (h) to (n), (p) | A `Bench` over `MolecularSide`, `MesoSide` and `FrameSide` on a copy of `fixture_project(…, "pore")`, as `test_gui_history.py:pored`; for (h), a chain, a tilt, a point group and a trajectory sent to the empty model before its file, each refused with `NO_STRUCTURE`, the file byte for byte; Meso's components against Molecular's for one list, and on `states.boot("charged-tube", …)`'s project the PQR model's list, its cartoon drawn as spheres; the stand-in server for (n); each read of (p) with `looks`, `edits` and `dismissed` compared before and after | Exact; (k) to (m) equal to the library's arrays |
+| `tests/tier1/gui/test_meso_charge.py` | 1 | VER-116 (o) | `render_charge_elements` for `charge` and `chi` on `test_deployed.py:charged_run`, written with `DELTA_AND_SHELL`: `chi.elements.npz` beside `charge.elements.npz`, both kept, and the form's materials' lines from its `eps_r` record; its `charged` fixture, whose record holds no `eps_r`, for the held layer | Exact |
 | `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-116 (p) | Its `Bench`: `set` with the text `4`, then `-2` | 4.0 in the file; the schema's refusal |
-| `tests/gui/suites/test_gui_molecular.py` | `gui` | VER-116 (q) to (s) | `servers.private(…)` on an empty project for (q); `pore` for (r) and (s), `pore-frames` for the frames; the page's count of requests for a structure's address | Exact |
+| `tests/gui/suites/test_gui_molecular.py` | `gui` | VER-116 (q) to (s) | `servers.private(EMPTY_PROJECT)`, item 9's, for (q); `pore` for (r) and (s), `pore-frames` for the frames; the page's count of requests for a structure's address | Exact |
 | `tests/gui/suites/test_gui_meso.py` | `gui` | VER-116 (r) | `pore`: a layer set in Molecular is drawn by Meso's *Structure* | Exact |
 | `tests/gui/suites/test_gui_physics.py` | `gui` | VER-104 (b) | `4` typed into the protein's permittivity stands in the file; `-2` shows the schema's refusal | Exact |
 
@@ -403,4 +418,5 @@ Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`.
 
 ### Open questions
 
-None (RUL-8.14-1 to RUL-8.14-5).
+- **Q1.** Where the dielectric transition width is kept, so that Meso's *Dielectric on the mesh* can draw a solid
+  fraction for the model's own build (D11; item 19). Put to the author at the review; item 19 waits for the answer.
