@@ -31,7 +31,8 @@ negative biases.
 ## Dual-route current verification
 
 `nanopnp` extracts every species' ionic current through **two independent finite-element routes**:
-a domain-indicator functional ([Hughes et al. (2000)][hughes2000]) and a variational reaction flux. Both routes must agree species by
+a domain-indicator functional and a variational reaction flux
+([Hughes et al. (2000)][hughes2000]). Both routes must agree species by
 species within tolerance before a result is accepted. If they disagree, `nanopnp` aborts with exit
 code `4` rather than reporting an untrustworthy current. Both values and their relative discrepancy
 are stored under `route_agreement`.
@@ -86,11 +87,13 @@ four output details change to match asymmetric electrophysiology:
   valid runs near the reversal potential (where opposing ion currents cancel) are checked cleanly.
 - **Electrode offset is included in the bias.** Applied bias represents the voltage between Ag/AgCl
   electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` enters the solution potential
-  difference (`φ_S,trans − φ_S,cis = V_bias + electrode_offset_V`). The reported
-  `reversal_potential_V` is the full electrode-to-electrode reversal bias (`E_j − electrode_offset_V`,
-  junction potential minus electrode offset); **add** `electrode_offset_V` when comparing against
-  literature values that already removed the electrode offset. Because concentrations stand in for
-  activities, expect a few millivolts difference at molar concentrations (see
+  difference (`φ_S,trans − φ_S,cis = V_bias + electrode_offset_V` for cis-referenced `V_bias`;
+  under `ground: trans`, `bias_V` carries the opposite sign relative to the cis-referenced
+  convention). The reported `reversal_potential_V` is the full cis-referenced
+  electrode-to-electrode reversal bias (`E_j − electrode_offset_V`, junction potential minus
+  electrode offset); **add** `electrode_offset_V` when comparing against literature values that
+  already removed the electrode offset. Because concentrations stand in for activities, expect a few
+  millivolts difference at molar concentrations (see
   [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)
   and [Planck (1890)][planck1890]).
 
