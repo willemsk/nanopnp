@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "CHARGE_ELEMENTS_FILENAME",
+    "CHI_ELEMENTS_FILENAME",
+    "ELEMENTS_FILENAMES",
     "VIEWER_DIRNAME",
     "ChargeRequest",
     "RenderFailed",
@@ -50,7 +52,16 @@ class RenderFailed:
 
 
 CHARGE_ELEMENTS_FILENAME = "charge.elements.npz"
-"""The file under a run's ``viewer/`` holding each element's deployed charge or ``chi``."""
+"""The file under a run's ``viewer/`` holding each element's deployed charge."""
+
+CHI_ELEMENTS_FILENAME = "chi.elements.npz"
+"""The file under a run's ``viewer/`` holding each element's deployed solid fraction."""
+
+ELEMENTS_FILENAMES: dict[ChargeQuantity, str] = {
+    "charge": CHARGE_ELEMENTS_FILENAME,
+    "chi": CHI_ELEMENTS_FILENAME,
+}
+"""Each quantity's file under a run's ``viewer/``: the two are drawn and kept side by side."""
 
 
 @dataclass(frozen=True)
@@ -171,7 +182,7 @@ def render_charge_elements(request: ChargeRequest) -> RenderedElements:
     means = element_means(_deployed(run, request.quantity, request.store))
     directory = run / VIEWER_DIRNAME
     directory.mkdir(parents=True, exist_ok=True)
-    path = means.write(directory / CHARGE_ELEMENTS_FILENAME)
+    path = means.write(directory / ELEMENTS_FILENAMES[request.quantity])
     return RenderedElements(
         path=str(path),
         quantity=request.quantity,
@@ -212,7 +223,7 @@ class RenderProcess:
         self._process = context.Process(
             target=_worker,
             args=(self.request, self._events),
-            name=f"nanopnp-render-{Path(self.request.run).name}",
+            name=f"nanopnp-render-{self.request.quantity}-{Path(self.request.run).name}",
             daemon=True,
         )
         self._process.start()

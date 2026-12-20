@@ -361,6 +361,13 @@ sentence moves it to the continuum model. `fields.FIELDS` gains it as `Field("Di
 unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `render_charge_elements` writes `chi.elements.npz` for `chi`;
 `start_render(model, quantity)` and `_RENDERS` are keyed by record and quantity; `MesoModel.elements(quantity="charge")`.
 
+> **Outcome — the dielectric's layer.** `render.ELEMENTS_FILENAMES` names each quantity's file, and
+> `MesoModel.solid_fraction()` reads the charge's `eps_r` record; `start_render(model, "chi")` starts nothing where it
+> holds none, and the layer's choice is held with `plane.NO_SOLID_FRACTION`, which a write of the layer also refuses
+> with. `meso.dielectric(record)` words the source and each material's mean, which *Materials* lists under *View*
+> with the side each mean must lie on; the chi bar names *Solid fraction*. *Map range* stays off the dielectric's
+> fixed scale from 0 to 1.
+
 ### Work items
 
 - [x] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when

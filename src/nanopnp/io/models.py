@@ -78,6 +78,7 @@ OWNERS: dict[str, Kind] = {
     "inputs.pqr": "molecular",
     "geometry": "continuum",
     "charge.exclusion_offset_nm": "continuum",
+    "charge.dielectric_transition_nm": "continuum",
     "numerics.mesh": "continuum",
     "inputs.mesh": "continuum",
     "inputs.profile": "continuum",

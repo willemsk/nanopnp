@@ -102,6 +102,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.artefact import Artefact
     from nanopnp.io.project import Layer
+    from nanopnp.post.deployed import ChargeQuantity
 
 __all__ = ["CHOSEN", "LOOK", "NAME", "POLL_S", "SCENE_TOPICS", "TOPIC", "MesoSide"]
 
@@ -123,7 +124,12 @@ POLL_S = 0.25
 """How often a measure of the outline, a seed or the deployed charge's drawing is read, in s."""
 
 TITLES = {"density": "Density", "outline": "Outline", "charge": "Charge map"}
-LAYER_TITLES = {"lattice": "Lattice map", "deployed": "Deployed on the mesh"}
+LAYER_TITLES = {
+    "lattice": "Lattice map",
+    "deployed": "Deployed on the mesh",
+    "dielectric": "Dielectric on the mesh",
+}
+LayerName = Literal["lattice", "deployed", "dielectric"]
 MINUS = "\N{MINUS SIGN}"
 NO_VALUE = "No value here."
 NO_ATOMS = "No atoms are built to draw yet."
@@ -136,7 +142,19 @@ STALE = "The outline changed while it was measured. Measure it again."
 SHARPNESS = "geometry.density.sharpness"
 SHARPNESS_HELP = "Each atom's kernel width is its radius times the kernel sharpness."
 NEAREST_HELP = "The five nearest the point, by distance in kernel widths."
-LAYER_HELP = "The charge on the lattice, or the deployed charge as the solve reads it."
+LAYER_HELP = (
+    "The charge on the lattice, the deployed charge as the solve reads it, or the solid "
+    "fraction by which the dielectric blends each element's permittivity."
+)
+TRANSITION = "charge.dielectric_transition_nm"
+DRAWN_WORDS = {"charge": "the deployed charge", "chi": "the dielectric"}
+"""What each layer on the mesh draws, as the form's notes name it."""
+BRANCHES = {"solid": "Solid", "fluid": "Fluid"}
+"""The side a material's mean solid fraction must lie on, as *Materials* says it."""
+TRANSITION_HELP = (
+    "How far the solid fraction falls from 1 to 0 across the protein's surface. At 0, each "
+    "material takes its constant permittivity."
+)
 TERMS = {
     "density": ["kernel-width", "kernel-sharpness"],
     "layer": ["deployed-charge"],
@@ -155,7 +173,7 @@ class _Held:
     residue: str = ""
     subunit: bool = False
     overlay: meso.Overlay = field(default_factory=meso.Overlay)
-    layer: Literal["lattice", "deployed"] = "lattice"
+    layer: LayerName = "lattice"
     spans: dict[str, float | None] = field(default_factory=dict)
     point: tuple[float, float] | None = None
     linked: bool = True
@@ -873,19 +891,21 @@ class MesoSide:
             return None
         return MesoModel(project, name, self.opened.bench.queue)
 
-    def _render(self, model: MesoModel) -> None:
-        process = meso.start_render(model)
-        if process is None or model.elements() is not None:
+    def _render(self, model: MesoModel, quantity: ChargeQuantity = "charge") -> None:
+        process = meso.start_render(model, quantity)
+        if process is None or model.elements(quantity) is not None:
             return
         self.held(model).drawing = None
         root, name = self._key(model)
         self.opened.later(
-            (NAME, "render", root, name), POLL_S, lambda: self._poll_render(root, name)
+            (NAME, "render", quantity, root, name),
+            POLL_S,
+            lambda: self._poll_render(root, name, quantity),
         )
 
-    def _poll_render(self, root: str, name: str) -> tuple[str, ...]:
+    def _poll_render(self, root: str, name: str, quantity: ChargeQuantity) -> tuple[str, ...]:
         model = self._opened_model(root, name)
-        process = None if model is None else meso.render_of(model)
+        process = None if model is None else meso.render_of(model, quantity)
         if model is None or process is None:
             return ()
         for event in process.drain():
@@ -893,7 +913,9 @@ class MesoSide:
                 self.held(model).drawing = plain(event.message)
         if process.running:
             self.opened.later(
-                (NAME, "render", root, name), POLL_S, lambda: self._poll_render(root, name)
+                (NAME, "render", quantity, root, name),
+                POLL_S,
+                lambda: self._poll_render(root, name, quantity),
             )
             return ()
         return (TOPIC, LOOK)
@@ -951,9 +973,18 @@ class MesoSide:
                 raise InvalidValueError(f"{TITLES[tool.id]} draws {named}.")
             held.images[tool.id] = "" if value is None else str(value)
         elif field == "look.layer":
-            held.layer = "deployed" if value == "deployed" else "lattice"
-            if held.layer == "deployed":
-                self._render(model)
+            layer: LayerName = (
+                "deployed"
+                if value == "deployed"
+                else "dielectric"
+                if value == "dielectric"
+                else "lattice"
+            )
+            if layer == "dielectric" and model.solid_fraction() is None:
+                raise InvalidValueError(meso.deployed_note(model, layer))
+            held.layer = layer
+            if layer in meso.LAYER_QUANTITIES:
+                self._render(model, meso.LAYER_QUANTITIES[layer])
         elif field in ("point.r", "point.z"):
             r, z = held.point or (0.0, 0.0)
             number = 0.0 if value is None else _float(value, "A point's place")
@@ -1410,17 +1441,24 @@ class _MesoForm(_Form):
     def layer(self) -> FormSection:
         model, held = self.meso, self.held
         built = "charge" in self.stored
+        solid = model.solid_fraction() if built else None
+        # Where the charge holds no solid fraction its layer is held, saying why.
+        unheld = None if solid is not None or not built else meso.deployed_note(model, "dielectric")
         layer = FormField(
             id="look.layer",
             label="Layer",
             kind="choice",
             value=held.layer,
-            choices=[Choice(value=key, label=label) for key, label in LAYER_TITLES.items()],
+            choices=[
+                Choice(value=key, label=label, held=unheld if key == "dielectric" else None)
+                for key, label in LAYER_TITLES.items()
+            ],
             held=None if built else "Build the charge map first.",
             help=LAYER_HELP,
             terms=TERMS["layer"],
         )
-        fields = [layer]
+        width = self.field(TRANSITION).model_copy(update={"help": TRANSITION_HELP})
+        fields = [width, layer]
         shown = meso.map_range(model, held.layer, held.spans.get(held.layer)) if built else None
         if shown is not None:
             fields.append(
@@ -1436,29 +1474,54 @@ class _MesoForm(_Form):
                     help="How far the colour scale runs each side of zero.",
                 )
             )
-        notes = []
-        if built and held.layer == "deployed":
-            process = meso.render_of(model)
-            if model.charge_record() is None:
-                line = "Build the charge map to see the deployed charge."
-                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
-            elif model.elements() is None and process is not None and process.running:
-                line = "Drawing the deployed charge\N{HORIZONTAL ELLIPSIS}"
-                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
-            elif model.elements() is None and held.drawing is not None:
-                notes.append(
-                    FormNote(
-                        id="drawing",
-                        tone="error",
-                        title="The deployed charge was not drawn",
-                        lines=[held.drawing],
-                    )
+        notes = self.drawing() if built and held.layer in meso.LAYER_QUANTITIES else []
+        tables = []
+        if solid is not None and held.layer == "dielectric":
+            dielectric = meso.dielectric(solid)
+            notes.append(FormNote(id="dielectric", tone="info", lines=[dielectric.source]))
+            tables.append(
+                FormTable(
+                    id="materials",
+                    title="Materials",
+                    columns=["Mean solid fraction", "Counts as"],
+                    rows=[
+                        TableRow(
+                            id=f"material-{k}",
+                            label=material,
+                            lines=[f"{mean:.3g}", BRANCHES.get(branch, branch)],
+                        )
+                        for k, (material, mean, branch) in enumerate(dielectric.means)
+                    ],
                 )
-            elif model.elements() is not None:
-                # The drawing's end is said as its start is: the pane's status reads a changed note.
-                line = "The deployed charge is drawn."
-                notes.append(FormNote(id="drawing", tone="info", lines=[line]))
-        return FormSection(title="View", fields=fields, notes=notes)
+            )
+        return FormSection(title="View", fields=fields, notes=notes, tables=tables)
+
+    def drawing(self) -> list[FormNote]:
+        # The drawing of the layer on the mesh: none yet, running, refused or ended.
+        model, held = self.meso, self.held
+        quantity = meso.LAYER_QUANTITIES[held.layer]
+        drawn = DRAWN_WORDS[quantity]
+        process = meso.render_of(model, quantity)
+        elements = model.elements(quantity)
+        if model.charge_record() is None or (quantity == "chi" and model.solid_fraction() is None):
+            line = meso.deployed_note(model, held.layer)
+        elif elements is None and process is not None and process.running:
+            line = f"Drawing {drawn}\N{HORIZONTAL ELLIPSIS}"
+        elif elements is None and held.drawing is not None:
+            return [
+                FormNote(
+                    id="drawing",
+                    tone="error",
+                    title=f"{drawn[:1].upper()}{drawn[1:]} was not drawn",
+                    lines=[held.drawing],
+                )
+            ]
+        elif elements is not None:
+            # The drawing's end is said as its start is: the pane's status reads a changed note.
+            line = f"{drawn[:1].upper()}{drawn[1:]} is drawn."
+        else:
+            return []
+        return [FormNote(id="drawing", tone="info", lines=[line])]
 
     def overlay(self) -> FormSection:
         overlay, built = self.held.overlay, "charge" in self.stored
@@ -1575,7 +1638,7 @@ def _shown_picture(look: MesoLook) -> str | None:
     # The picture the map draws: Density's and Outline's chosen one, the charge's lattice.
     if look.tool != "charge":
         return look.picture
-    return None if look.layer == "deployed" else "lattice"
+    return None if look.layer in meso.LAYER_QUANTITIES else "lattice"
 
 
 def _picture_words(model: MesoModel, identifier: str) -> tuple[str, str]:
