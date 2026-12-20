@@ -42,7 +42,10 @@ A case whose `models:` names files imports those files too, each under its `name
 is reused, a different file of a taken name is stored as `<name>-2`, and the study names the copies. An
 input file is **copied** into `inputs/` and written relative to the item, or **linked** where it lies
 (`link=True`) and written absolute; `Project.inputs.embed` copies a linked input in and rewrites each item that
-names it. A different file of a taken input name is refused, naming both. A key hashes an input's
+names it. A different file of a taken input name is refused, naming both. `Project.inputs.fetch` (`nanopnp
+project fetch`, WP8.14; WB-109) downloads a deposited entry by its PDB ID, four characters, a digit then three letters or
+digits, from `$NANOPNP_STRUCTURE_SERVER` (by default `https://files.rcsb.org/download`) into `inputs/` as
+`<id>.cif.gz` or `<id>.pdb.gz`, whole or not at all; it fetches no biological assembly (REV-8.14-1). A key hashes an input's
 contents and not its path (§5.3.2), so neither choice moves a key.
 A study is made by `Project.studies.new`, which pairs one model of each kind by name, and edited value by
 value: `Project.studies.set_value` sets a key the study owns, an override of a value its model gives, or

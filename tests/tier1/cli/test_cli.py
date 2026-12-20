@@ -423,3 +423,28 @@ def test_stage_export_writes_the_stored_region_and_the_solid_fraction_the_solve_
     assert field.grid.digest() == held.digest()
     notes = field.document.provenance.notes
     assert notes is not None and "held_at_one: membrane" in notes and str(DELTA_NM) in notes
+
+
+def test_ver116_e_project_fetch_prints_the_path_and_hash_of_the_fetched_entry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import hashlib
+
+    from tests.tier1.structure.test_structure_fetch import DEPOSITED_CIF, databank
+
+    monkeypatch.setenv("NANOPNP_CONFIG", str(tmp_path / "config"))
+    project = tmp_path / "project"
+    assert main(["project", "new", str(project)]) == EXIT_OK
+    capsys.readouterr()
+    with databank(monkeypatch):
+        assert main(["project", "fetch", str(project), "2wcd", "--json"]) == EXIT_OK
+    found = json.loads(capsys.readouterr().out)
+    expected = hashlib.sha256(DEPOSITED_CIF.read_bytes()).hexdigest()
+    assert found == {
+        "id": "2WCD",
+        "path": str((project / "inputs" / "2wcd.cif.gz").resolve()),
+        "sha256": expected,
+    }
+    with databank(monkeypatch):
+        assert main(["project", "fetch", str(project), "2wcd"]) == EXIT_OK
+    assert capsys.readouterr().out.strip().endswith(f"SHA-256 {expected}")
