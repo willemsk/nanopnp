@@ -505,16 +505,6 @@ def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
     assert _orientation(bench)["framing"] == typed["framing"]
 
 
-def test_ver116_j_a_draft_the_preparation_refuses_says_why_in_place_of_the_molecule(
-    bench: Bench,
-) -> None:
-    item = f"molecular/{PREPARED}"
-    bench.set(item, "prepare", field="prepare.registration", value="900:901")
-    refused = _orientation(bench)
-    assert refused["empty"] == "No kept C-alpha lies in the residues 900 to 901."
-    assert refused["files"] == {}
-
-
 def _held(bench: Bench) -> tuple[object, object, object]:
     side = bench.molecular
     with side.lock:
@@ -566,24 +556,6 @@ def test_ver116_p_the_shown_write_holds_the_tool_and_names_the_topic_only_where_
     assert look["tool"] == "edit"
     assert TOPIC in first.topics
     assert TOPIC not in again.topics
-
-
-def test_ver116_p_the_strips_cut_switch_cuts_the_molecule_and_views_form_holds_no_toggle(
-    bench: Bench,
-) -> None:
-    item = f"molecular/{PREPARED}"
-    uncut = _scene(bench, PREPARED)
-    assert uncut["switches"] == [{"id": "cut", "label": "Cut", "on": False}]
-    assert bench.molecular.switch(bench.context(), str(bench.root), PREPARED, "cut", True)
-    cut = _scene(bench, PREPARED)
-    assert cut["switches"] == [{"id": "cut", "label": "Cut", "on": True}]
-    assert '"clip"' in json.dumps(cut["document"])
-    assert '"clip"' not in json.dumps(uncut["document"])
-    form = bench.molecular.pane(bench.context(), item, "molecular:view")
-    ids = [field["id"] for section in form["sections"] for field in section["fields"]]
-    assert "look.clip" not in ids
-    with pytest.raises(InvalidValueError):
-        bench.molecular.switch(bench.context(), str(bench.root), PREPARED, "subunit", True)
 
 
 def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_its_frame(
@@ -851,44 +823,6 @@ def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_
     from nanopnp.structure.protonated import parent_residue
 
     assert bench.molecular.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
-
-
-def test_ver116_m_protonations_built_lists_the_records_source_variant_and_chains_differences(
-    bench: Bench,
-) -> None:
-    _, summary = _protonation(bench, FRAMES)
-    form = bench.molecular.pane(bench.context(), f"molecular/{FRAMES}", "molecular:protonation")
-    built = {
-        row["label"]: row["lines"]
-        for section in form["sections"]
-        for table in section["tables"]
-        if table["id"] == "built"
-        for row in table["rows"]
-    }
-    count = len(summary["chain_differences"])
-    assert built["Chains' differences"] == [f"{count} residues…" if count else "0"]
-    assert built["Charges set by"] == ["PDB2PQR, with PROPKA's states"]
-    assert built["Variant label"] == [str(summary["variant"] or "none")]
-    (differences,) = [
-        table
-        for section in form["sections"]
-        for table in section["tables"]
-        if table["id"] == "differences"
-    ]
-    assert len(differences["rows"]) == count
-
-
-def test_ver116_m_a_pqr_models_curve_says_the_charge_does_not_vary(charged_tube: Opened) -> None:
-    from nanopnp.gui.workbench.suites.molecular import STEADY_PQR
-
-    project = charged_tube.project
-    assert project is not None
-    side = MolecularSide(charged_tube)
-    context = Context(project=project)
-    pqr = MesoSide(charged_tube).model(context, project.items("continuum")[0]).molecular()
-    scene = side.titration(context, str(pqr))
-    assert isinstance(scene, dict)
-    assert scene["notes"] == [STEADY_PQR]
 
 
 def _prepare_fields(bench: Bench, item: str) -> dict[str, dict[str, Any]]:

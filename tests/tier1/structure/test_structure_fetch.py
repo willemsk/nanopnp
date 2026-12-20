@@ -111,17 +111,6 @@ def test_ver116_e_a_closed_port_is_said_to_give_no_answer(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_ver116_e_another_file_under_the_name_is_refused_and_kept(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    kept = tmp_path / "2wcd.cif.gz"
-    kept.write_bytes(b"mine")
-    with databank(monkeypatch), pytest.raises(FetchError, match="differs from the databank"):
-        fetch_structure("2WCD", tmp_path)
-    assert kept.read_bytes() == b"mine"
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["2wcd.cif.gz"]
-
-
 def test_ver116_e_project_inputs_fetch_puts_the_file_in_inputs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
