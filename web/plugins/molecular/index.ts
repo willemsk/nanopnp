@@ -25,11 +25,13 @@ interface Opened {
 
 const STRUCTURE: Opened = { kind: "views:molecule", read: "scene", part: "structure", title: "Structure" };
 const GROUPS: Opened = { kind: "views:table", read: "groups", title: "Titratable groups", beside: "right" };
+/** Each frame's RMSD from the first, under the molecule; a point clicked shows its frame (WP8.14, D8). */
+const RMSD: Opened = { kind: "views:plot", read: "rmsd", title: "Frames' RMSD", beside: "down" };
 
 /** The views each tool opens, by its noun. Every tool but Prepare shares one molecule, kept as the tool changes. */
 const VIEWS: Record<string, Opened[]> = {
   prepare: [{ kind: "views:molecule", read: "scene", part: "orientation", title: "Orientation" }],
-  ensemble: [STRUCTURE],
+  ensemble: [STRUCTURE, RMSD],
   protonation: [STRUCTURE, GROUPS],
   edit: [STRUCTURE, GROUPS],
   view: [STRUCTURE, GROUPS],

@@ -7,6 +7,7 @@ import json
 import tempfile
 import threading
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
@@ -14,6 +15,7 @@ from urllib.parse import urlencode
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
+from nanopnp.gui.web.chart import Axis, Chart, Panel, Rule, Series
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
 from nanopnp.gui.web.layers import acted, components, named, section, written
@@ -49,6 +51,7 @@ from nanopnp.gui.web.molview import (
     titration_states,
     variation_most_nm,
 )
+from nanopnp.gui.web.plane import SERIES
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench import scenes
@@ -134,6 +137,9 @@ EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare st
 # A molecule that takes no file dropped, as Meso's, points to Prepare alone.
 EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
 UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
+UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
+PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
+ONE_FRAME = "The ensemble holds one frame."
 PQR_GROUPS = "No titratable groups."
 PQR_BUILT = "Nothing to build."
 GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "Expected charge, e", "State")
@@ -557,6 +563,49 @@ class MolecularSide:
             context={"root": str(shown.project.root), "model": shown.name},
         )
 
+    def rmsd(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Frames' RMSD*: each frame's RMSD from the first, as the structure's stage has it.
+
+        The RMSD is the C-alpha fit's after superposition; a rule marks the frame shown, and a
+        point clicked shows its frame.
+        """
+        shown = self.model(context, model)
+        look = self.look(shown)
+        with shown.keyed_once():
+            recorded = _recorded_frames(shown)
+            note = None if recorded is not None else _no_rmsd(shown)
+        title = "Each frame's RMSD from the first, after superposition"
+        rmsd_label = "RMSD from the first frame (nm)"
+        if recorded is None:
+            empty = Panel(Axis("frame", range=(0.0, 1.0)), Axis(rmsd_label, range=(0.0, 1.0)))
+            chart = Chart((empty,), notes=(note or UNBUILT_RMSD,), label=f"{title}: nothing drawn")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        numbers = tuple(float(k + 1) for k in range(len(recorded.rmsd_nm)))
+        at = min(int(look["frame"]), len(numbers) - 1) + 1
+        chart = Chart(
+            (Panel(Axis("frame"), Axis(rmsd_label)),),
+            series=(
+                Series(
+                    "rmsd",
+                    "RMSD from the first frame",
+                    numbers,
+                    recorded.rmsd_nm,
+                    SERIES[0],
+                    marks=True,
+                ),
+            ),
+            rules=(Rule("shown", float(at), f"Frame shown, {at}"),),
+            label=title,
+        )
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=SCENE_TOPICS,
+            picks={"rmsd": [str(int(each)) for each in numbers]},
+            pick=f"{NAME}/frame",
+            context={"root": str(shown.project.root), "model": shown.name},
+        )
+
     def exposed(self, context: Context, model: str, **_view: str) -> object:
         """Return the table of the values ``model`` exposes: each field's label, then its name."""
         return self.exposing.table(context, self.model(context, model), SCENE_TOPICS)
@@ -621,6 +670,21 @@ class MolecularSide:
         context.changed(TOPIC)
         return bool(on)
 
+    def frame(self, context: Context, root: str, model: str, key: str | None = None) -> object:
+        """Show the frame ``key``, counted from 1, that a point of *Frames' RMSD* names."""
+        project_of(context, root)
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            count = frame_count(shown)
+        number = _float(key, "Frame shown")
+        if not (number.is_integer() and 1 <= number <= count):
+            raise InvalidValueError(
+                f"Frame shown is a whole number, 1 ≤ frame ≤ {count}, not {key}."
+            )
+        self._set_look(shown, frame=int(number) - 1)
+        context.changed(TOPIC)
+        return {"said": f"Frame shown: {int(number)}."}
+
     def pick(self, context: Context, root: str, model: str, key: str | None = None) -> object:
         """Pick the residue ``key``, or none; the one picked again unpicks."""
         project_of(context, root)
@@ -653,12 +717,19 @@ class MolecularSide:
             "scene": self.scene,
             "file": self.file,
             "groups": self.groups,
+            "rmsd": self.rmsd,
             "exposed": self.exposed,
         }
 
     def writes(self) -> dict[str, Handler]:
         """Return the writes by the names the page calls them by."""
-        return {"set": self.set, "shown": self.shown, "switch": self.switch, "pick": self.pick}
+        return {
+            "set": self.set,
+            "shown": self.shown,
+            "switch": self.switch,
+            "pick": self.pick,
+            "frame": self.frame,
+        }
 
     # -- what the writes do ------------------------------------------------------------------
 
@@ -1391,26 +1462,44 @@ class _Form:
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1
-        frame = self.own(
-            "look.frame",
-            "Frame shown",
-            "number",
-            int(self.look["frame"]) + 1,
+        at = min(int(self.look["frame"]), count - 1)
+        # One frame has no span for a slider to move along: its box is held instead.
+        frame = FormField(
+            id="look.frame",
+            label="Frame shown",
+            kind="slider" if count > 1 else "number",
+            value=at + 1,
+            min=1 if count > 1 else None,
+            max=count if count > 1 else None,
             step=1,
-            hint=f"1 to {count}.",
-            held=None if count > 1 else "The ensemble holds one frame.",
+            hint=self.frame_hint(at, count),
+            held=None if count > 1 else ONE_FRAME,
+            terms=TERMS.get("look.frame"),
         )
         overlay = self.own(
             "look.overlay",
             f"Overlay the frames, the first {OVERLAY_MOST}",
             "toggle",
             bool(self.look["overlay"]),
-            held=None if count > 1 else "The ensemble holds one frame.",
+            held=None if count > 1 else ONE_FRAME,
         )
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
             FormSection(title="Frames shown", fields=[frame, overlay]),
         ]
+
+    def frame_hint(self, at: int, count: int) -> str:
+        """Say which frame of the file the frame shown is, and its time where the file has one."""
+        recorded = _recorded_frames(self.model) if self.structure else None
+        if recorded is None or at >= len(recorded.indices):
+            return f"1 to {count}."
+        said = f"The file's frame {recorded.indices[at] + 1} of {recorded.available}"
+        case = self.model.case()
+        structure = None if case is None else case.structure
+        # A file with no trajectory records no times: MDAnalysis gives its models 1 ps apart.
+        if structure is not None and structure.ensemble.trajectory is not None:
+            said += f", at {self.text(recorded.times_ns[at], 'ns')}"
+        return f"{said}."
 
     def _protonation(self) -> list[FormSection]:
         unapplied = self.model.unapplied() if self.usable else []
@@ -1671,6 +1760,42 @@ def _variation_bar(text: Any, most_nm: float) -> dict[str, Any]:  # noqa: ANN401
         "high": text(most_nm, "nm"),
         "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
     }
+
+
+@dataclass(frozen=True)
+class _Frames:
+    # The frames the structure's stage recorded: each one's RMSD, index in the file and time.
+    rmsd_nm: tuple[float, ...]
+    indices: tuple[int, ...]
+    times_ns: tuple[float, ...]
+    available: int
+
+
+def _recorded_frames(model: MolecularModel) -> _Frames | None:
+    stored = model.artefacts().get("structure")
+    if stored is None:
+        return None
+    summary = stored.summary
+    rmsd = (summary.get("superposition") or {}).get("rmsd_nm")
+    frames = summary.get("frames") or {}
+    indices = frames.get("indices")
+    times = frames.get("times_ns")
+    if not (isinstance(rmsd, list) and isinstance(indices, list) and isinstance(times, list)):
+        return None
+    if not rmsd or len(rmsd) != len(indices) or len(times) != len(indices):
+        return None
+    return _Frames(
+        rmsd_nm=tuple(float(each) for each in rmsd),
+        indices=tuple(int(each) for each in indices),
+        times_ns=tuple(float(each) for each in times),
+        available=int(frames.get("available", len(indices))),
+    )
+
+
+def _no_rmsd(model: MolecularModel) -> str:
+    if model.pqr() is not None and not model.has_structure():
+        return PQR_RMSD
+    return UNBUILT_RMSD if model.has_structure() else EMPTY_ELSEWHERE
 
 
 def _empty() -> dict[str, Any]:
