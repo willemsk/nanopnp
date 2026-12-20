@@ -6,10 +6,18 @@
 
 When no `docs: WP<n> plan draft` commit exists yet, ask both questions in a single `AskUserQuestion` call (§8.2.56 BF9; RUL-p722-1):
 
-- Which model should plan: `"Fable 5.2 at high (Recommended)"`, or `"Opus 5.5 at xhigh"` when Fable's quota is spent (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`).
+- Which model should plan: `"Fable 5.2 at high"` or `"Opus 5.5 at xhigh"` (this model runs every `np-planner` until the draft's commit; for Opus, pass `model: "opus"` and `effort: "xhigh"`). Judge from the package's entry in the phase plan and the ledger lines it inherits, and recommend Fable when any of the following holds; otherwise recommend Opus (§8.4.5; RUL-p927-1):
+  - The package decides a physics, numerics, tolerance, or solver question, or amends a `PHY-`, `NUM-`, `VER-`, or `VAL-` clause.
+  - It designs a public interface, a schema, or a file format that others will build on, rather than opening one that an earlier package designed.
+  - It is the first package in its area, with no earlier plan or design of that area to follow.
+  - Its entry leaves three or more decisions open.
+
+  Give each option its consequence: Fable is `"the stronger first draft; spends Fable's quota and takes longer"`, and Opus is `"saves Fable's quota and is faster; expect a larger plan review"`. When Fable's quota is spent, recommend Opus whatever the package, and say so in the question.
 - Whether the build should run in parallel lanes where they pay (*The question* in `.claude/workflow/lanes.md`).
 
-Include both answers in the first helper's prompt—recording lanes as `Lanes: <the answer>.` together with the model—so that the helper can write them into its hand-off note's **Decided** section.
+If the author picks the option you did not recommend, ask one short follow-up question for the reason, offering `"to save Fable's quota"`, `"for speed"`, `"judged small"`, and `"Fable's quota spent"`. When the author takes the recommendation, the reason is `the package's signals` (or `Fable's quota spent` if you recommended Opus for that reason) (RUL-p927-2).
+
+Include both answers in the first helper's prompt—recording lanes as `Lanes: <the answer>.` together with the model and its reason as `On <model> at <effort>, for <reason>.`—so that the helper can write them into its hand-off note's **Decided** section and the plan's status line.
 
 ## After the draft
 

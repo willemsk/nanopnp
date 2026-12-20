@@ -23,9 +23,10 @@ If you are on `main`, switch to this session's development branch. If no develop
 ## Models and executors
 
 - Each role's model is fixed in `.claude/agents/` (§8.4.5; §8.2.56 BF1, BF9).
-- `/np-plan` asks first, then plans on Fable 5.2 at high effort (or on Opus 5.5 at `xhigh` when Fable's quota is spent); under `/np-carry`, a post-draft plan helper runs on the model the author picks for it (Sonnet, Opus, or Fable at high).
-- Opus 5.5 at high builds and reviews.
-- Sonnet 5.5 at medium ships (fixing only format and lint on a red CI) and runs `/np-carry`'s main session.
+- `/np-plan` asks first, then plans on Fable 5.2 at high effort or on Opus 5.5 at `xhigh`, recommending one from the package's signals (§8.4.5; RUL-p927-1) and recording the reason on the plan's status line (RUL-p927-2); under `/np-carry`, a post-draft plan helper runs on the model the author picks for it (Sonnet, Opus, or Fable at high).
+- Opus 5.5 at high builds and reviews; no option builds a whole package on Sonnet (RUL-p927-4).
+- Opus 5.5 at high runs `/np-carry`'s main session and a standalone `/np-ship`, because each runs the `/code-review` hunt, whose agents take the session's model (RUL-p927-6).
+- Sonnet 5.5 at medium runs `np-shipper` (fixing only format and lint on a red CI).
 - Because the author chooses each session's model, every pause prompt names the model for the next step.
 - Delegate codebase surveys to Sonnet, or to Haiku where `CLAUDE.md`'s *Models* allows; always read what a survey returns before acting on it.
 - Keep all physics and numerics decisions in this session.

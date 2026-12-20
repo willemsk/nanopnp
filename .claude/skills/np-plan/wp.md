@@ -87,7 +87,7 @@ Write the plan to `docs/plans/phase-<p>/wp<n>-<slug>.md` with the following sect
 
 | Section | Content |
 |---|---|
-| Title + status | Begin with `# WP<n> — <name>`, followed by **Status: planned, not started**, the date, the model and effort that wrote it (plus each helper's model and effort under `/np-carry`), and what it inherits. |
+| Title + status | Begin with `# WP<n> — <name>`, followed by **Status: planned, not started**, the date, the model and effort that wrote it with one reason (`the package's signals`, `Fable's quota spent`, `to save Fable's quota`, `for speed`, or `judged small`; RUL-p927-2), plus each helper's model and effort under `/np-carry`, and what it inherits. |
 | Normativity note | Include one paragraph stating the parent phase plan, that `SPECIFICATION.md` governs, and that all identifiers serve as pointers. |
 | `## In brief` | Place this before `## Execution brief`, following the template in `.claude/workflow/in-brief.md`. |
 | `## Execution brief` | State the scope, dependencies, requirement pointers, and the subsections below. Link to evidence rather than retelling earlier packages. |

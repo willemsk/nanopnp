@@ -301,12 +301,12 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   onto the branch, ticks them and lands, and the push gate checks the joined tree. Under
   `/np-carry` a builder hands back `LANES` and the main session starts the two workers.
   (RUL-p722-1 to RUL-p722-3; `.claude/workflow/lanes.md`)
-* Each level of `/np-plan` first asks the author which model plans: Fable 5.2 at high effort, or Opus
-  5.5 at `xhigh` when Fable's quota is spent. It pushes its plan, opens its pull request, reports and
+* Each level of `/np-plan` first asks the author which model plans, Fable 5.2 at high effort or Opus
+  5.5 at `xhigh`, recommending one as §8.4.5 says. It pushes its plan, opens its pull request, reports and
   pauses for a compaction. `/np-plan <level> [n] review` then reviews the plan, fixes or records each
   finding, gates and pushes again, and ends with a summary for the person who approves the plan,
   written for a reader who does not code. Every level's review is `/code-review medium --fix`, run in
-  a context that did not write the plan; a work-package plan's writer also runs a fixed self-check
+  a context that did not write the plan, whichever model drafted it (RUL-p927-3); a work-package plan's writer also runs a fixed self-check
   before the commit. (§8.2.33 AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1;
   `.claude/skills/np-plan/review.md`, `self-check.md`, `summary.md`)
 * A work-package plan merges before its build. Its pull request is titled `docs: plan WP<n>: <title>`,
@@ -354,12 +354,22 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 #### 8.4.5 Agents and models
 
 * The model follows the role, fixed in the role's agent file, not proposed by a plan. Each level of
-  `/np-plan` and its review run on Fable 5.2 at high effort, or on Opus 5.5 at `xhigh` where the
-  author picks it when asked at the plan's start, for when Fable's quota is spent. Under `/np-carry`
+  `/np-plan` and its review run on Fable 5.2 at high effort or on Opus 5.5 at `xhigh`, as the author
+  picks when asked at the plan's start. For a work package the question recommends Fable when the
+  package decides a physics, numerics, tolerance or solver question or amends a `PHY-`, `NUM-`,
+  `VER-` or `VAL-` clause; designs a public interface, a schema or a file format that others will
+  build on, rather than opening one an earlier package designed; is the first package in its area;
+  or leaves three or more decisions open. It recommends Opus otherwise, and at every level whenever
+  Fable's quota is spent; the other levels recommend Fable while its quota lasts. The plan's status
+  line names the planning model with one reason: `the package's signals`, `Fable's quota spent`,
+  `to save Fable's quota`, `for speed` or `judged small` (RUL-p927-1, RUL-p927-2). Under `/np-carry`
   that model runs the plan's helpers until its draft is committed; each later one, which goes on
   from its note and writes, self-checks or changes the plan or fixes its review's findings, runs on Sonnet 5.5, Opus 5.5 or Fable 5.2
   at high, as the author picks just before it starts, on the main session's recommendation from the
-  work left (RUL-p683-1; RUL-p855-1). Opus 5.5 at high effort builds and reviews; Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session. A
+  work left (RUL-p683-1; RUL-p855-1). Opus 5.5 at high effort builds and reviews, and no option
+  builds a whole package on Sonnet (RUL-p927-4). Opus 5.5 at high effort also runs `/np-carry`'s
+  main session and a standalone `/np-ship`, because each runs the `/code-review` hunt, whose agents
+  take the session's model (RUL-p927-6); Sonnet 5.5 at medium effort runs `np-shipper`. A
   `/np-chore` runs on Sonnet 5.5 at medium effort, and on Opus 5.5 at high where it touches `src/` or `tests/`
   (§8.2.57 BG6); `/np-adopt` reads on Sonnet 5.5 at medium, and its take-over runs as a chore.
   Of a red CI the ship fixes only format and lint and reruns a flaky runner once; every other failure,
@@ -369,8 +379,9 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   takes whole with its checks, runs on Sonnet 5.5 at high effort; WP6.04's three blind designers are
   excepted and run on Fable 5.2 and Opus 5.5, as its plan names them. Haiku 5.5 takes only
   mechanical, repetitive work that is fully specified and whose expected context stays under 100,000
-  tokens. An item a sub-agent fails goes to a new worker once, then to the next model. (§8.2.11 L6;
-  §8.2.38 AN8; §8.2.49 AY7; §8.2.52 BB3; §8.2.56 BF1, BF9)
+  tokens; RUL-p927-5 trials it for a builder's locating surveys on one package. An item a sub-agent
+  fails goes to a new worker once, then to the next model. (§8.2.11 L6; §8.2.38 AN8; §8.2.49 AY7;
+  §8.2.52 BB3; §8.2.56 BF1, BF9; RUL-p927-1 to RUL-p927-6)
 * A helper of `/np-carry` is a project agent: `np-planner` for the plan, `np-builder` for each
   stretch, each lane and its join (§8.4.4; RUL-p722-1) and a red CI's fix, `np-shipper` for the ship, each with its model, effort and tool list in
   its front matter, so the main session passes neither model nor effort, but Opus at `xhigh` for a
