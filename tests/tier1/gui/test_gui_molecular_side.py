@@ -544,6 +544,9 @@ def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_ho
     side.scene(context, PREPARED, part="orientation")
     side.file(context, PREPARED, "structure")
     side.groups(context, PREPARED)
+    side.groups(context, FRAMES)
+    side.titration(context, PREPARED)
+    side.titration(context, FRAMES)
     side.rmsd(context, PREPARED)
     side.rmsd(context, FRAMES)
     side.exposed(context, PREPARED)
@@ -726,3 +729,161 @@ def test_ver116_l_charge_edit_says_net_charge_changes_numbers_for_the_edit_in_ha
         f"{chains} copies: {text(second, 'e')}, the net charge from "
         f"{text(float(net[0] + first[0]), 'e')} to {text(float(net[0] + first[0] + second), 'e')}."
     ]
+
+
+def _protonation(bench: Bench, name: str) -> tuple[Any, dict[str, Any]]:
+    from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
+
+    stored = MolecularModel(bench.project, name).artefacts()["protonation"]
+    return ProtonationTable.read(Path(stored.payload[PAYLOAD_NAME])), dict(stored.summary)
+
+
+def test_ver116_m_titratable_groups_holds_the_frame_shown_with_each_groups_lowest_and_highest_pka(
+    bench: Bench,
+) -> None:
+    # A table that read the first frame whatever the frame shown, or took its range from one
+    # frame, reads plausibly: the frame shown here is the third, whose pKa differ from the first's.
+    import numpy as np
+
+    from nanopnp.charge.titration import titrated_groups
+    from nanopnp.gui.charge import ProtonationView
+
+    table, summary = _protonation(bench, FRAMES)
+    text = Context(project=None).look.text
+    root = str(bench.root)
+    bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    rows = ProtonationView.build(table, summary).frame(2).rows
+    first = ProtonationView.build(table, summary).frame(0).rows
+    pka = np.asarray(table.group_pka, dtype=np.float64)
+    assert any(a.pka != b.pka for a, b in zip(rows, first, strict=True))
+
+    scene = bench.molecular.groups(bench.context(), FRAMES)
+    assert isinstance(scene, dict)
+    assert scene["columns"][2:5] == ["pKa", "Lowest pKa", "Highest pKa"]
+    assert len(scene["rows"]) == len(rows) == len(table.group_type)
+
+    def said(value: float | None) -> str:
+        return "" if value is None or value != value else text(round(value, 2), "")
+
+    for index, (cells, row) in enumerate(zip(scene["rows"], rows, strict=True)):
+        assert cells[2] == said(row.pka)
+        assert cells[3] == said(float(np.nanmin(pka[:, index])))
+        assert cells[4] == said(float(np.nanmax(pka[:, index])))
+        assert cells[5] == text(round(row.applied_e, 3), "")
+        assert cells[7] == ("left unapplied" if row.unapplied else "applied")
+    # A third route to the range, over the groups the curve titrates.
+    for index, _, lowest, highest in titrated_groups(table):
+        assert scene["values"][index][3:5] == [round(lowest, 2), round(highest, 2)]
+
+
+def test_ver116_m_net_charge_against_ph_draws_averaged_net_charge_and_its_markers_keys_residues(
+    bench: Bench,
+) -> None:
+    # The curve's numbers are the library's at each pH of 0 to 14 by 0.1, each frame's and their
+    # mean; a marker keyed to another group's residue would pick plausibly and wrongly.
+    import numpy as np
+
+    from nanopnp.charge.titration import averaged_net_charge, titrated_groups
+    from nanopnp.gui.web.molview import titration_states
+
+    table, summary = _protonation(bench, FRAMES)
+    ph = np.arange(141) / 10.0
+    curves = averaged_net_charge(table, ph)
+    scene = bench.molecular.titration(bench.context(), FRAMES)
+    assert isinstance(scene, dict)
+    drawn = {series["id"]: series for series in scene["series"]}
+    for frame in range(table.frames):
+        series = drawn[f"frame-{frame + 1}"]
+        np.testing.assert_allclose(series["x"], ph, rtol=0, atol=1e-12)
+        assert series["y"] == curves[frame].tolist()
+    np.testing.assert_allclose(drawn["mean"]["y"], curves.mean(axis=0), rtol=0, atol=1e-12)
+    assert drawn["lowest"]["y"] == curves.min(axis=0).tolist()
+    assert drawn["highest"]["y"] == curves.max(axis=0).tolist()
+    case_ph = float(table.header["ph"])
+    assert [rule["x"] for rule in scene["rules"]] == [case_ph]
+    assert drawn["at-ph"]["y"] == table.q_net_e().tolist()
+    # Rounded at the case's pH, the curve is each frame's net charge (PHY-16 step 3's NOTE).
+    np.testing.assert_allclose(
+        averaged_net_charge(table, [case_ph], rounded=True)[:, 0], table.q_net_e(), atol=1e-9
+    )
+
+    titrated = titrated_groups(table)
+    assert 0 < len(titrated) <= len(table.group_type)
+    assert drawn["groups"]["x"] == [mean for _, mean, _, _ in titrated]
+    on_curve = averaged_net_charge(table, [mean for _, mean, _, _ in titrated]).mean(axis=0)
+    np.testing.assert_allclose(drawn["groups"]["y"], on_curve, rtol=0, atol=1e-12)
+    model = MolecularModel(bench.project, FRAMES)
+    with model.keyed_once():
+        keyed = [str(row["key"]) for row in titration_states(model)]
+    assert scene["picks"] == {"groups": [keyed[index] for index, _, _, _ in titrated]}
+    assert scene["writes"]["pick"] == "molecular/pick"
+    assert summary["ph"] == case_ph
+
+
+def test_ver116_s_a_marker_picked_names_its_residue_and_charge_edit_shown_takes_it(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{FRAMES}"
+    context = bench.context()
+    root = str(bench.root)
+    bench.molecular.shown(context, root, item, "molecular:protonation")
+    scene = bench.molecular.titration(context, FRAMES)
+    assert isinstance(scene, dict)
+    key = scene["picks"]["groups"][0]
+    assert bench.molecular.pick(bench.context(), root, FRAMES, key) == key
+    model = MolecularModel(bench.project, FRAMES)
+    form = bench.molecular.pane(bench.context(), item, "molecular:protonation")
+    (note,) = [
+        note for section in form["sections"] for note in section["notes"] if note["id"] == "picked"
+    ]
+    named = dict(residues(model))
+    assert note["lines"] == [named[key]]
+    (link,) = note["actions"]
+    assert (link["command"], link["args"]) == (
+        "app:show-tool",
+        {"item": item, "tool": "molecular:edit"},
+    )
+    bench.molecular.shown(bench.context(), root, item, "molecular:edit")
+    resname, _, rest = named[key].partition(" ")
+    number = rest.split(",")[0]
+    from nanopnp.structure.protonated import parent_residue
+
+    assert bench.molecular.edit(model)["residue"] == f"{parent_residue(resname)} {number}"
+
+
+def test_ver116_m_protonations_built_lists_the_records_source_variant_and_chains_differences(
+    bench: Bench,
+) -> None:
+    _, summary = _protonation(bench, FRAMES)
+    form = bench.molecular.pane(bench.context(), f"molecular/{FRAMES}", "molecular:protonation")
+    built = {
+        row["label"]: row["lines"]
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "built"
+        for row in table["rows"]
+    }
+    count = len(summary["chain_differences"])
+    assert built["Chains' differences"] == [f"{count} residues…" if count else "0"]
+    assert built["Charges set by"] == ["PDB2PQR, with PROPKA's states"]
+    assert built["Variant label"] == [str(summary["variant"] or "none")]
+    (differences,) = [
+        table
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "differences"
+    ]
+    assert len(differences["rows"]) == count
+
+
+def test_ver116_m_a_pqr_models_curve_says_the_charge_does_not_vary(charged_tube: Opened) -> None:
+    from nanopnp.gui.workbench.suites.molecular import STEADY_PQR
+
+    project = charged_tube.project
+    assert project is not None
+    side = MolecularSide(charged_tube)
+    context = Context(project=project)
+    pqr = MesoSide(charged_tube).model(context, project.items("continuum")[0]).molecular()
+    scene = side.titration(context, str(pqr))
+    assert isinstance(scene, dict)
+    assert scene["notes"] == [STEADY_PQR]

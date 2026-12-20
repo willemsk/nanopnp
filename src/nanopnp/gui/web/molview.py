@@ -13,6 +13,7 @@ from nanopnp.charge.edits import EditError, net_charge_change
 from nanopnp.charge.pqr import PQRError, PQRFrame, read_pqr
 from nanopnp.charge.protonation import PAYLOAD_NAME as TABLE_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
+from nanopnp.gui.charge import ProtonationView
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.io.case import CaseValidationError, ChargeEdit
 from nanopnp.io.resolved import ResolvedEdit
@@ -44,11 +45,13 @@ __all__ = [
     "charged_residues",
     "extent_a",
     "first_frame_pdb",
+    "group_keys",
     "has_backbone",
     "moved_rows",
     "overlaid",
     "pqr_frame",
     "pqr_pdb",
+    "protonation_view",
     "scene",
     "side_view",
     "source_text",
@@ -306,36 +309,68 @@ def net_changes(
     return found
 
 
-def titration_states(model: MolecularModel) -> list[dict[str, object]]:
-    """Return each titratable group of a built model's first frame, as a table's rows.
+def protonation_view(model: MolecularModel) -> ProtonationView | None:
+    """Return the built protonation's table and record as its view, or None where it is unbuilt."""
+    stored = model.artefacts().get("protonation")
+    if stored is None:
+        return None
+    table = ProtonationTable.read(Path(stored.payload[TABLE_PAYLOAD]))
+    return ProtonationView.build(table, stored.summary)
 
-    A row holds the group's label, its kind, its pKa, the charge the force field applied to its
-    residue, the charge PROPKA's state expects, and whether that state was left unapplied.
+
+def titration_states(model: MolecularModel, frame: int = 0) -> list[dict[str, object]]:
+    """Return a built model's titratable groups in one frame, as a table's rows.
+
+    The rows are :meth:`~nanopnp.gui.charge.ProtonationView.frame`'s: one a PROPKA group, or one
+    a residue where the table holds none. A row holds the group's label, its kind, its pKa in the
+    frame and its lowest and highest over the frames, the charge the force field applied to its
+    residue, the charge PROPKA's state expects, and whether that state was left unapplied. A
+    frame past the last gives the last.
     """
-    table = _table(model)
-    if table is None:
+    import numpy as np
+
+    view = protonation_view(model)
+    if view is None:
         return []
-    rows: list[dict[str, object]] = []
+    table = view.table
+    shown = view.frame(max(0, min(frame, view.frames - 1)))
+    groups = len(table.group_type)
+    pka = np.asarray(table.group_pka, dtype=np.float64).reshape(view.frames, groups)
     letters = table_letters(table)
-    for index, residue in enumerate(table.group_residue.tolist()):
-        expected = float(table.expected_charge_e[0][residue])
+    rows: list[dict[str, object]] = []
+    for index, row in enumerate(shown.rows):
+        residue = int(table.group_residue[index]) if view.titrated else index
+        over = pka[:, index] if view.titrated else np.empty(0)
+        held = over[~np.isnan(over)]
         rows.append(
             {
                 "id": index,
-                "group": " ".join(str(table.group_label[index]).split()),
-                "kind": str(table.group_type[index]),
-                "pka": round(float(table.group_pka[0][index]), 2),
-                "applied_e": round(float(table.residue_charge_e[0][residue]), 3),
-                "expected_e": None if expected != expected else round(expected, 3),
-                "unapplied": bool(table.unapplied[0][residue]),
-                "key": (
-                    f"{_chain_id(str(table.residue_chain[residue]), letters)}:"
-                    f"{int(table.residue_resid[residue])}"
-                    f"{str(table.residue_icode[residue]).strip()}"
-                ),
+                "group": " ".join((row.group or f"{row.residue} {row.chain}").split()),
+                "kind": str(table.group_type[index]) if view.titrated else "",
+                "pka": None if row.pka is None else round(row.pka, 2),
+                "lowest": round(float(held.min()), 2) if held.size else None,
+                "highest": round(float(held.max()), 2) if held.size else None,
+                "applied_e": round(row.applied_e, 3),
+                "expected_e": None if row.expected_e is None else round(row.expected_e, 3),
+                "unapplied": row.unapplied,
+                "key": _residue_key(table, residue, letters),
             }
         )
     return rows
+
+
+def group_keys(table: ProtonationTable) -> list[str]:
+    """Return the pick key of each titratable group's residue, in the table's order of groups."""
+    letters = table_letters(table)
+    return [_residue_key(table, int(residue), letters) for residue in table.group_residue.tolist()]
+
+
+def _residue_key(table: ProtonationTable, residue: int, letters: dict[str, str]) -> str:
+    return (
+        f"{_chain_id(str(table.residue_chain[residue]), letters)}:"
+        f"{int(table.residue_resid[residue])}"
+        f"{str(table.residue_icode[residue]).strip()}"
+    )
 
 
 def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
