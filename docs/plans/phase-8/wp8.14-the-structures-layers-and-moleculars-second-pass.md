@@ -356,7 +356,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
   document's Prepare and Ensemble rows amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 9. The fixture's third model and the new states (D13; item 9); done when, `ci`,
+- [x] 9. The fixture's third model and the new states (D13; item 9); done when, `ci`,
   `tests/gui/suites/test_gui_molecular.py` and `tests/gui/suites/test_gui_meso.py` pass. **Executor:** main
 - [ ] 10. The layers in Molecular, and the view's kept files (D2, D3; items 10, 11), the design document's View row
   amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
