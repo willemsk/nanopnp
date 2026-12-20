@@ -402,7 +402,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 17. Protonation's frames and *Net charge against pH* (D10; items 15 to 17), the design document's Protonation
   row amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 18. The fetch in the workbench (D7; item 18), §5.3.5's NOTE on a project's settings amended; done when
+- [x] 18. The fetch in the workbench (D7; item 18), §5.3.5's NOTE on a project's settings amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py` and `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
 - [ ] 19. The dielectric on the mesh and its width on the continuum model (D11; item 19), §5.3.1's owners and the
   design document's Meso row amended; done when `tests/tier1/gui/test_meso_charge.py` and
