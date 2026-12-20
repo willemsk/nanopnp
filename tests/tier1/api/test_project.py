@@ -724,6 +724,35 @@ def test_fr39_a_continuum_models_charge_keys_as_its_study_and_is_kept(tmp_path: 
             assert store.contains(artefact, mark=False), artefact.schema_id
 
 
+def test_ver116_o_a_cases_dielectric_width_is_its_continuum_models_and_a_studys_overrides_it(
+    tmp_path: Path,
+) -> None:
+    # A width left in the study would never reach the charge Meso builds for the model alone,
+    # and a study's own width lost on import would run another dielectric than it names.
+    tube = write_charged_tube(
+        tmp_path / "tube", charge_block="{dielectric_transition_nm: 0.2, exclusion_offset_nm: 0.3}"
+    )
+    project = Project.create(tmp_path / "project")
+    study = project.import_case(Case.load(tube))
+    (continuum,) = project.items("continuum")
+    model_file = project.root / "models" / "continuum" / f"{continuum}.yaml"
+    study_file = project.root / "studies" / f"{study}.yaml"
+    assert yaml.safe_load(model_file.read_text(encoding="utf-8"))["charge"] == {
+        "exclusion_offset_nm": 0.3,
+        "dielectric_transition_nm": 0.2,
+    }
+    assert "charge" not in yaml.safe_load(study_file.read_text(encoding="utf-8"))
+    alone = project.models.charge_case(continuum)
+    assert resolve(alone, base=alone.source.base).dielectric_transition_nm == 0.2
+
+    kept = model_file.read_bytes()
+    project.studies.set_value(study, "charge.dielectric_transition_nm", 0.1)
+    assert model_file.read_bytes() == kept
+    case = project.studies.case(study)
+    assert case.overrides["charge.dielectric_transition_nm"] == (0.2, 0.1)
+    assert resolve(case, base=case.source.base).dielectric_transition_nm == 0.1
+
+
 @pytest.fixture(scope="module")
 def solved_tube(tmp_path_factory: pytest.TempPathFactory) -> tuple[Project, str, Path, Path]:
     root = tmp_path_factory.mktemp("solved")

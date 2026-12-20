@@ -329,13 +329,14 @@ its kind owns; it names no model; a file with another `schema`, no `name`, a `mo
 SHALL be refused, naming the file, the key and the kind that owns it. Ownership is one table, and the longest dotted
 prefix decides; every path with no row is the study's. The molecular model owns `structure`, `charge.ph`,
 `charge.forcefield`, `charge.titration`, `charge.edits` and `inputs.pqr`. The continuum model owns `geometry`,
-`charge.exclusion_offset_nm`, `numerics.mesh`, `inputs.mesh` and `inputs.profile`. The physics model owns `physics`
+`charge.exclusion_offset_nm`, `charge.dielectric_transition_nm`, `numerics.mesh`, `inputs.mesh` and `inputs.profile`:
+the pore's surface, with its ion-exclusion shell and its dielectric's transition width, is the continuum model's
+(RUL-8.14-6). The physics model owns `physics`
 (the registered model, its switches, the solid permittivities and the fields' names), `electrolyte`, `boundary_conditions`,
 `numerics.elements`, `numerics.stabilisation`, `numerics.log_variables` and `numerics.wall_distance`, the PHY-02 field the wall corrections
 read, so the bias and the walls are the physics model's defaults, which a study overrides for a sweep or a ramp
-(WB-16). The study owns the rest: `schema`, `name`, `outputs`, `models`, `charge.smearing`,
-`charge.dielectric_transition_nm`, `inputs.charge`, `inputs.eps_r` and the Newton, continuation and linear-solver
-settings (`numerics.nonlinear`, `numerics.continuation`, `numerics.linear`). `numerics.mesh.wall_h_nm: auto` reads the
+(WB-16). The study owns the rest: `schema`, `name`, `outputs`, `models`, `charge.smearing`, `inputs.charge`,
+`inputs.eps_r` and the Newton, continuation and linear-solver settings (`numerics.nonlinear`, `numerics.continuation`, `numerics.linear`). `numerics.mesh.wall_h_nm: auto` reads the
 resolved case's electrolyte, so a continuum model's wall size follows the salt of the physics model its study pairs it
 with, as a case written inline does; `numerics.mesh.wall_for_concentration_M`, a continuum key, pins it.
 

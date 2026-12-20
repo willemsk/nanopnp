@@ -74,6 +74,7 @@ def test_fr39_every_case_leaf_has_one_owner() -> None:
         assert owner_of(path) in {"molecular", "continuum", "physics", "study"}
     assert owner_of("charge.ph") == "molecular"
     assert owner_of("charge.exclusion_offset_nm") == "continuum"
+    assert owner_of("charge.dielectric_transition_nm") == "continuum"
     assert owner_of("charge.smearing.sharpness") == "study"
     assert owner_of("numerics.mesh.maxh_nm") == "continuum"
     assert owner_of("numerics.nonlinear.rtol") == "study"
