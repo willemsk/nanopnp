@@ -26,11 +26,14 @@ verified:
 The forms are NUM-04 to NUM-07: the `r`-weighted Poisson, Nernst–Planck and Stokes forms (NUM-04),
 the hoop-strain term `2η u_r v_r / r²`, whose omission is a silent correctness bug (NUM-05), and the
 quadrature order of a `1/r` form (NUM-07). The published model's flow is the variable-density
-formulation of PHY-07; the `r` weighting and the hoop term apply to it identically.
+formulation of PHY-07; the `r` weighting and the hoop term apply to it identically (derivation:
+[Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md)).
 
 ### 2.1 The axis, `r = 0`
 
-NUM-06: `u_r = 0` is the only essential condition; the others are natural under the `r` weight.
+NUM-06: `u_r = 0` is the only essential condition; the others are natural under the `r` weight
+in the weighted space `H¹_1(Ω)` ([Mercier & Raugel (1982)][mercier1982];
+[Bernardi, Dauge & Maday (1999)][bernardi1999]).
 
 ### 2.2 Quadrature — verified experimentally
 
@@ -126,3 +129,8 @@ why `tests/tier1/physics/test_stabilisation.py` measures it rather than assuming
     `BilinearForm` and `LinearForm` on `tests/tier2/numerics/test_poisson_layers.py`'s `_capacitor()` mesh, Dirichlet at
     `cis` and `trans`, a direct solve, sampled where that file's VER-56 test samples:
     `docs/plans/phase-7/wp7.11-the-tolerances-argued-and-the-exports.md`, *Outcome*.
+
+<!-- bibliography-refs:start -->
+[bernardi1999]: ../../docs/reference/bibliography.md#bernardi1999
+[mercier1982]: ../../docs/reference/bibliography.md#mercier1982
+<!-- bibliography-refs:end -->

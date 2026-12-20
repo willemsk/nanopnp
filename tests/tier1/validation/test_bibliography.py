@@ -194,7 +194,7 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
             "category": "normative",
             "authors": ["Makarov, Vladimir A.", "S\u00f8ren, \u0141ukasz", "Wei\u00df, Karl"],
             "year": 1998,
-            "title": "Specials % _ # { } \\ $ ~ ^ \u03b2 \u2013 \u2014",
+            "title": "Specials % _ # { } \\ $ ~ ^ \u03b2 \u03b8 \u2013 \u2014",
             "journal": "Biophysical Journal",
             "volume": "75",
             "pages": "A150-A158",
@@ -242,6 +242,7 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     assert r"Sch{\"o}berl, Joachim" in bib
     assert r"{\o}" in bib and r"{\L}" in bib and r"{\ss}" in bib
     assert r"Accurate modeling \& test of $\alpha$-pores" in bib
+    assert r"$\theta$" in bib
     assert r"\textbackslash{}" in bib
     assert r"\textasciitilde{}" in bib and r"\textasciicircum{}" in bib
     assert re.search(r"author\s*=\s*\{\{ISO/IEC/IEEE\}\}", bib)

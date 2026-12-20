@@ -91,8 +91,9 @@ from the band to a cap; the leak is then identically zero.
 **Use a C¹ transition, not a linear ramp.** `S(t) = t²(3 − 2t)` has `S'(0) = S'(1) = 0`, so `∇ψ` is
 continuous at both ends of the band and the integrand has no jump inside an element.
 
-The reaction flux rests on Hughes, Engel, Mazzei & Larson, *J. Comput. Phys.* **163**, 467 (2000):
-"the continuous Galerkin method is locally conservative". NUM-27 states the derived quantities.
+The reaction flux rests on [Hughes et al. (2000)][hughes2000]: "the continuous Galerkin method is
+locally conservative" (derivation:
+[Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md)). NUM-27 states the derived quantities.
 
 ### 7.1 Measured: the two routes agree, and the band does not matter **[tested: tests/tier2/numerics/test_current_routes.py::test_ver11_the_two_current_routes_agree_at_the_lowest_envelope_bias]** **[tested: tests/tier2/numerics/test_current_routes.py::test_num24_the_indicator_current_does_not_depend_on_the_band]** {#71-measured-the-two-routes-agree-and-the-band-does-not-matter}
 
@@ -114,7 +115,7 @@ the direction of the flux, which is how a percent-level flux error becomes a fab
 rectification signal.
 
 **Maxwell–Hall, measured. [tested: tests/tier2/post/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall]** Uncharged pore at 1 M, classical PNP,
-`G = σ[L/(πa²) + 1/(2a)]⁻¹` with `σ = F Σ z_i² μ_i⁰ c_i` = 12.64 S/m: 0.15 % error at a 50 nm
+`G = σ[L/(πa²) + 1/(2a)]⁻¹` ([Hall (1975)][hall1975]) with `σ = F Σ z_i² μ_i⁰ c_i` = 12.64 S/m: 0.15 % error at a 50 nm
 reservoir and 0.39 % at 100 nm, with `G` moving 0.23 % between them, so the benchmark measures the
 discretisation and not the truncation of the domain. The transport number comes out 0.3963, the
 NaCl value `D_Na/(D_Na + D_Cl)`. This is the only Tier-2 benchmark that pins an *absolute* current,
@@ -143,11 +144,11 @@ a `2π` left in would be a factor of 6.3.
 > **No code or field data to regress against.** The thesis's trapping work used equilibrium APBS
 > Poisson–Boltzmann on a coarse-grained bead model plus a 1D analytic rate model, with no
 > Maxwell/hydrodynamic stress integral and no computed force profile. The one published continuum
-> force computation, Angew. Chem. 2022 (PlyAB + haemoglobin), evaluates exactly this tensor
+> force computation, [Huang et al. (2022)][huang2022] (PlyAB + haemoglobin), evaluates exactly this tensor
 > framework, but its simulation details sit in a Supporting Information that was not retrievable;
 > the main-text values are the regression targets of `knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md#106-validation-targets-plyab-hb`.
 > Consequence: verify the analyte force first against **analytic** benchmarks
-> (Smoluchowski/Hückel electrophoretic mobility limits, Stokes drag on a sphere, Maxwell stress on
+> ([Smoluchowski (1903)][smoluchowski1903]/[Hückel (1924)][huckel1924] electrophoretic mobility limits, Stokes drag on a sphere, Maxwell stress on
 > a sphere in a uniform field), then against those published targets.
 
 **Pore-averaged quantities.** The thesis's pore averages appear to omit the `2πr` Jacobian while
@@ -176,7 +177,7 @@ of freedom in total. The reaction flux and the indicator form disagree because t
 coefficient differently — the residual on the constrained `cis` dofs, against `∇ψ` over the fluid.
 
 **The mechanism is sharper than "under-resolved", and it is a sign error the field commits on its
-own [tested: tests/tier1/mesh/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall].** The P2 Varadhan distance field *undershoots below zero* at the re-entrant corner of
+own [tested: tests/tier1/mesh/test_wall_distance.py::test_ver06_distance_matches_the_exact_field_near_the_wall].** The P2 Varadhan distance field ([Varadhan (1967)][varadhan1967]) *undershoots below zero* at the re-entrant corner of
 the pore mouth (`r ≈ 2.0`, `z ≈ ±3.0`), and `FittedCorrection.evaluate` clamps the concentration
 driver but not `d`. A negative `d` puts `1 − exp(−6.2(d + 0.01))` below zero, so the diffusivity and
 mobility factors change sign in that neighbourhood: ions are driven *up* their own gradient there.
@@ -273,7 +274,9 @@ F_z = ∮_∂B (T·n_B)·e_z dS = −∫_Ω T:∇w dV − ∫_Ω (∇·T)·w dV
 ```
 
 **NUM-28 prints only the first term, and the second is not zero in this model. [verified][^specification]**
-`∇·T_M = ρ_ion E − ½|E|²∇ε` and `∇·T_H = −f_total + Re ϱ(u·∇)u`, so each *component* carries a
+`∇·T_M = (ρ_ion + ρ_pore) E − ½|E|²∇ε` ([Landau, Lifshitz & Pitaevskii (1984)][landau1984];
+derivation: [Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md))
+and `∇·T_H = −f_total + Re ϱ(u·∇)u`, so each *component* carries a
 body-force term of the same order as the force itself — `∫ρ_ion E·w` is the electrical body force
 on the fluid inside the shell where `w` varies, an O(10 pN) number that depends entirely on where
 that shell was put. **Omit it and each half of the force is a function of the band you chose**,
@@ -300,8 +303,9 @@ Measured on a charged sphere in an applied field at 0.3 M, with `F^em = −15.45
 being surface quadrature on a different support; A against C is 4.6 × 10⁻⁴ → 1.3 × 10⁻⁴ →
 3.4 × 10⁻⁵ pN and falls monotonically, being consistency error in A alone. **[tested: tests/tier2/physics/test_force_convergence.py::test_num29_the_reaction_route_converges_to_the_domain_route]**
 
-**The residual `−∫ ½|E|²∇ε·w` is the Korteweg–Helmholtz force PHY-23 omits**, not a discretisation
-error: it is the gap between NUM-28 *as printed* and the force all three routes agree on. It is
+**The residual `−∫ f_KH·w = +∫ ½|E|²∇ε·w` (from the omitted Korteweg–Helmholtz body force
+`f_KH = −½|E|²∇ε` that PHY-23 leaves off by default)** is not a discretisation error: it is the
+gap `F_true − F_printed` between NUM-28 *as printed* and the force all three routes agree on. It is
 identically zero classically and −4.0 × 10⁻⁴ pN on the reference-shaped ePNP-NS case, i.e. 0.02 %
 of `F^em` there. **[tested: tests/tier2/physics/test_force_convergence.py::test_rsk04_the_omitted_korteweg_helmholtz_term_is_measured_not_assumed]** **[tested: tests/tier2/physics/test_force_routes.py::test_ver22_the_korteweg_helmholtz_residual_vanishes_in_the_classical_model]**
 
@@ -322,3 +326,13 @@ units. **[tested: tests/tier1/post/test_forces.py::test_num28_force_scale_is_eps
 ---
 
 [^specification]: `SPECIFICATION.md` §4.2, PHY-06, NUM-24, NUM-28 and NUM-29.
+
+<!-- bibliography-refs:start -->
+[hall1975]: ../../docs/reference/bibliography.md#hall1975
+[huang2022]: ../../docs/reference/bibliography.md#huang2022
+[huckel1924]: ../../docs/reference/bibliography.md#huckel1924
+[hughes2000]: ../../docs/reference/bibliography.md#hughes2000
+[landau1984]: ../../docs/reference/bibliography.md#landau1984
+[smoluchowski1903]: ../../docs/reference/bibliography.md#smoluchowski1903
+[varadhan1967]: ../../docs/reference/bibliography.md#varadhan1967
+<!-- bibliography-refs:end -->

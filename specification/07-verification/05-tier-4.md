@@ -25,8 +25,7 @@ reproducing the success of the corrected one.
 
 ### 7.5.1 Analyte force validation targets
 
-The analyte force and PMF capability has a published continuum reference: Huang et al.,
-*Angew. Chem. Int. Ed.* **61**, e202206227 (2022), DOI `10.1002/anie.202206227`. That work solved
+The analyte force and PMF capability has a published continuum reference: [Huang et al. (2022)][huang2022]. That work solved
 the full ePNP-NS system in COMSOL 5.5, 2D-axisymmetric, with haemoglobin represented as a body of
 revolution of height 6.7 nm and width 5.8 nm carrying a uniform volumetric charge
 `rho_part = q_Hb/V`, scanned over −100 ≤ z ≤ 100 nm, and integrated the force to a PMF.
@@ -41,7 +40,12 @@ revolution of height 6.7 nm and width 5.8 nm carrying a uniform volumetric charg
 NOTE: `F^em` and `F^hd` nearly cancel, so the accuracy requirement on each integral (NUM-29) is set
 by the residual rather than by the magnitude of either term.
 
-NOTE: the ACS Nano 2019 trapping work is not a continuum analyte calculation. It uses equilibrium
+NOTE: the ACS Nano 2019 trapping work ([Willems et al. (2019)][willems2019]) is not a continuum analyte calculation. It uses equilibrium
 Poisson–Boltzmann in APBS on a coarse-grained bead model with a one-dimensional analytic rate
 model, and provides no stress-tensor force profile. Detail in
 `knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md`.
+
+<!-- bibliography-refs:start -->
+[huang2022]: ../../docs/reference/bibliography.md#huang2022
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+<!-- bibliography-refs:end -->

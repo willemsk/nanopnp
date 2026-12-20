@@ -37,7 +37,8 @@ verified:
 
 ## Tier 3 — COMSOL differential tests (hours, nightly)
 
-The field-oracle tier, optional while the author's COMSOL licence lasts (RSK-14).
+The field-oracle tier against the reference model ([Willems et al. (2020)][willems2020];
+[Willems (2020)][willems2020comsol]), optional while the author's COMSOL licence lasts (RSK-14).
 
 > **Scope** (`SPECIFICATION.md` §8.2.4 D6; §8.2.49 AY2; §8.2.51 BA5). The comparison that gates v0.13
 > is against the paper's *published* current–voltage relationships and in-pore averages (VAL-16,
@@ -142,3 +143,7 @@ defect in the transport format rather than a rounding budget being spent.
 
 ---
 
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+<!-- bibliography-refs:end -->

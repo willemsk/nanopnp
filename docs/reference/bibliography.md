@@ -368,6 +368,20 @@ Reto B. Schoch, Jongyoon Han, Philippe Renaud (2008). *Transport phenomena in na
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Comprehensive review of electrical double layers, surface conductance, confinement, and nanofluidic electrokinetics.
 
+### `ohshima1994`
+
+Hiroyuki Ohshima (1994). *A Simple Expression for Henry's Function for the Retardation Effect in Electrophoresis of Spherical Colloidal Particles*. *Journal of Colloid and Interface Science* **168**(1), 269–271. DOI: [`10.1006/jcis.1994.1419`](https://doi.org/10.1006/jcis.1994.1419)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Closed-form interpolation formula for Henry's electrophoretic retardation function f(κa) used as an analytic benchmark reference.
+
+### `happel1983`
+
+John Happel, Howard Brenner (1983). *Low Reynolds Number Hydrodynamics*. Martinus Nijhoff Publishers. Mechanics of Fluids and Transport Processes, Vol. 1, ISBN 978-90-247-2877-0. DOI: [`10.1007/978-94-009-8352-6`](https://doi.org/10.1007/978-94-009-8352-6)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata, ISBN, and DOI confirmed; full text is not open access.
+- **Used for:** Exact Stokes flow around a sphere and the concentric spherical container wall-correction factor 1 + (9/4)(a/b).
+
 ## Nanopore structures and biology
 
 ### `mueller2009`
@@ -442,6 +456,104 @@ Owe Axelsson, Xin He, Maya Neytcheva (2015). *Numerical Solution of the Time-Dep
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Variable-density, variable-viscosity Navier–Stokes formulation cited by the flow model.
 
+### `taylor1973`
+
+Cedric Taylor, Paul Hood (1973). *A numerical solution of the Navier-Stokes equations using the finite element technique*. *Computers & Fluids* **1**(1), 73–100. DOI: [`10.1016/0045-7930(73)90027-3`](<https://doi.org/10.1016/0045-7930(73)90027-3>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Inf-sup stable P2/P1 velocity–pressure finite-element pair (Taylor–Hood) used in the coupled flow block.
+
+### `boffi2013`
+
+Daniele Boffi, Franco Brezzi, Michel Fortin (2013). *Mixed Finite Element Methods and Applications*. Springer. Springer Series in Computational Mathematics, Vol. 44, ISBN 978-3-642-36518-8. DOI: [`10.1007/978-3-642-36519-5`](https://doi.org/10.1007/978-3-642-36519-5)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata, ISBN, and DOI confirmed; full text is paywalled.
+- **Used for:** Inf-sup (LBB) stability theory for Taylor–Hood P2/P1 elements and Stokes saddle-point Schur-complement preconditioning.
+
+### `mercier1982`
+
+B. Mercier, G. Raugel (1982). *Résolution d'un problème aux limites dans un ouvert axisymétrique par éléments finis en r, z et séries de Fourier en θ*. *RAIRO. Analyse numérique* **16**(4), 405–461. [Numdam](https://www.numdam.org/item/M2AN_1982__16_4_405_0/)
+
+- **Verification:** Verified — Open-access Numdam archival record and bibliographic metadata confirmed.
+- **Used for:** Weighted Sobolev space H¹_1(Ω) finite-element analysis and axis regularity for axisymmetric elliptic problems.
+
+### `bernardi1999`
+
+Christine Bernardi, Monique Dauge, Yvon Maday (1999). *Spectral Methods for Axisymmetric Domains*. Gauthier-Villars / Elsevier. Series in Applied Mathematics, Vol. 3, ISBN 978-2-84299-071-8.
+
+- **Verification:** Metadata verified (paywalled) — Standard reference monograph; ISBN and bibliographic metadata confirmed, full text is not open access.
+- **Used for:** Weighted Sobolev spaces, axis boundary conditions, and regularity analysis for axisymmetric elliptic and Stokes operators.
+
+### `slotboom1973`
+
+Jan W. Slotboom (1973). *Computer-aided two-dimensional analysis of bipolar transistors*. *IEEE Transactions on Electron Devices* **20**(8), 669–679. DOI: [`10.1109/T-ED.1973.17727`](https://doi.org/10.1109/T-ED.1973.17727)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Exponential Slotboom change of variables for drift-diffusion equations, rejected owing to six-decade coefficient spread at ±200 mV.
+
+### `brooks1982`
+
+Alexander N. Brooks, Thomas J. R. Hughes (1982). *Streamline upwind/Petrov-Galerkin formulations for convection dominated flows with particular emphasis on the incompressible Navier-Stokes equations*. *Computer Methods in Applied Mechanics and Engineering* **32**(1-3), 199–259. DOI: [`10.1016/0045-7825(82)90071-8`](<https://doi.org/10.1016/0045-7825(82)90071-8>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Streamline-upwind/Petrov–Galerkin (SUPG) stabilisation framework for advection–diffusion transport.
+
+### `galeao1988`
+
+Augusto C. Galeão, Eduardo G. Dutra do Carmo (1988). *A consistent approximate upwind Petrov-Galerkin method for convection-dominated problems*. *Computer Methods in Applied Mechanics and Engineering* **68**(1), 83–95.
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
+- **Used for:** Consistent approximate upwind (CAU) crosswind shock-capturing Petrov–Galerkin family behind the Do Carmo–Galeão crosswind term.
+
+### `docarmo1991`
+
+Eduardo G. Dutra do Carmo, Augusto C. Galeão (1991). *Feedback Petrov-Galerkin methods for convection-dominated problems*. *Computer Methods in Applied Mechanics and Engineering* **88**(1), 1–16.
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
+- **Used for:** Feedback Petrov–Galerkin crosswind-diffusion family referenced by COMSOL's Do Carmo and Galeão setting.
+
+### `hughes1986`
+
+Thomas J. R. Hughes, Leopoldo P. Franca, Marc Balestra (1986). *A new finite element formulation for computational fluid dynamics: V. Circumventing the Babuška-Brezzi condition: A stable Petrov-Galerkin formulation of the Stokes problem accommodating equal-order interpolations*. *Computer Methods in Applied Mechanics and Engineering* **59**(1), 85–99. DOI: [`10.1016/0045-7825(86)90025-3`](<https://doi.org/10.1016/0045-7825(86)90025-3>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Pressure-stabilising Petrov–Galerkin (PSPG) formulation enabling equal-order P1/P1 velocity–pressure elements.
+
+### `shakib1991`
+
+Farzin Shakib, Thomas J. R. Hughes, Zdeněk Johan (1991). *A new finite element formulation for computational fluid dynamics: X. The compressible Euler and Navier-Stokes equations*. *Computer Methods in Applied Mechanics and Engineering* **89**(1-3), 141–219. DOI: [`10.1016/0045-7825(91)90041-4`](<https://doi.org/10.1016/0045-7825(91)90041-4>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Shakib intrinsic-time stabilisation parameter τ_m combining convective and viscous element scales in the flow GLS/PSPG operator.
+
+### `gummel1964`
+
+Hermann K. Gummel (1964). *A self-consistent iterative scheme for one-dimensional steady state transistor calculations*. *IEEE Transactions on Electron Devices* **11**(10), 455–465. DOI: [`10.1109/T-ED.1964.15364`](https://doi.org/10.1109/T-ED.1964.15364)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Segregated Gummel fixed-point map with linearised screening in Poisson's equation, referenced in the hybrid segregated fallback.
+
+### `roache1994`
+
+Patrick J. Roache (1994). *Perspective: A Method for Uniform Reporting of Grid Refinement Studies*. *Journal of Fluids Engineering* **116**(3), 405–413. DOI: [`10.1115/1.2910291`](https://doi.org/10.1115/1.2910291)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Grid Convergence Index (GCI) error-bar safety factors (1.25 asymptotic, 3.0 cautious) used in mesh-error estimation.
+
+### `celik2008`
+
+Ismail B. Celik, Urmila Ghia, Patrick J. Roache, Christopher J. Freitas, Hugh Coleman, Peter E. Raad (2008). *Procedure for Estimation and Reporting of Uncertainty Due to Discretization in CFD Applications*. *Journal of Fluids Engineering* **130**(7), 078001. DOI: [`10.1115/1.2960953`](https://doi.org/10.1115/1.2960953)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Non-uniform grid Richardson extrapolation and apparent-order equation implemented in mesh-error estimation (`post/mesh_error.py`).
+
+### `varadhan1967`
+
+S. R. S. Varadhan (1967). *On the behavior of the fundamental solution of the heat equation with variable coefficients*. *Communications on Pure and Applied Mathematics* **20**(2), 431–455. DOI: [`10.1002/cpa.3160200210`](https://doi.org/10.1002/cpa.3160200210)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Varadhan short-time heat-kernel and screened-Poisson distance identity underlying the wall-distance field (`physics/distance.py`).
+
 ## Software
 
 ### `betteridge2024`
@@ -457,6 +569,13 @@ Nathan A. Baker, David Sept, Simpson Joseph, Michael J. Holst, J. Andrew McCammo
 
 - **Verification:** Verified — Full text open access via PubMed Central (Eq. 1 confirms APBS normalised PBE with kappa-bar squared).
 - **Used for:** APBS normalised Poisson–Boltzmann equation and biomolecular electrostatics solver.
+
+### `rehor2024`
+
+Martin Řehoř, Jack S. Hale (2024). *FEniCSx-pctools: Tools for PETSc block linear algebra preconditioning in FEniCSx*. arXiv:2402.02523. DOI: [`10.48550/arXiv.2402.02523`](https://doi.org/10.48550/arXiv.2402.02523) · [arXiv](https://arxiv.org/abs/2402.02523)
+
+- **Verification:** Software — Open-access arXiv preprint metadata and DOI confirmed.
+- **Used for:** Reference design for automated nested PETSc block/field-split preconditioners noted in the linear-solver survey.
 
 ## Standards
 

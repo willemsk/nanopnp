@@ -37,8 +37,9 @@ verified:
 
 NUM-16 states the strategy, monolithic damped Newton with a lower-bounded damping, and the
 reference's COMSOL settings (`knowledge/09-comsol-reference-settings/03-solver-3-4.md`); NUM-17 the
-checks at every step; NUM-20 the fallbacks in order. Mitscha-Baude et al. (2017), behind NUM-20's
-hybrid segregated fallback, report that segregated schemes outperform monolithic Newton at high
+checks at every step; NUM-20 the fallbacks in order (pseudo-transient continuation: [Kelley & Keyes (1998)][kelley1998];
+damped Newton backtracking: [Bank & Rose (1981)][bank1981]; Gummel map: [Gummel (1964)][gummel1964]).
+[Mitscha-Baude et al. (2017)][mitschabaude2017], behind NUM-20's hybrid segregated fallback, report that segregated schemes outperform monolithic Newton at high
 surface charge with constant properties. What follows is what building it measured.
 
 **The convergence criterion must not be the residual alone.** A relative test measured against the
@@ -125,7 +126,7 @@ charge weak enough not to overturn that -- at -0.02 C/m^2 it holds only below ab
 **The correction set is worth a factor of two in conductance at 3 M.** **[tested: tests/tier2/physics/test_envelope.py::test_num18_the_ablation_ladder_reaches_the_same_corner_without_the_corrections]** **[tested: tests/tier2/post/test_access_conductance.py::test_ver17_access_conductance_matches_maxwell_hall]** ePNP-NS against
 classical PNP-NS at 3 M, +200 mV, `-0.02 C/m^2`, same mesh and same code path: `G` falls by a factor
 0.452, which is the mobility correction (`mu/mu0` = 0.465 for Na+, 0.552 for Cl-) showing through
-almost undiluted, and `t+` moves 0.433 -> 0.384. The classical arm doubles as a Maxwell-Hall check at
+almost undiluted, and `t+` moves 0.433 -> 0.384. The classical arm doubles as a Maxwell-Hall check ([Hall (1975)][hall1975]) at
 the top of the salt range: with the double layer a tenth of the pore radius it gives 2.9495e-8 S
 against the closed form's 2.95e-8 S.
 
@@ -152,3 +153,10 @@ the same climb is 74 iterations and 134 s, so the reduction costs nothing in con
 
 ---
 
+<!-- bibliography-refs:start -->
+[bank1981]: ../../docs/reference/bibliography.md#bank1981
+[gummel1964]: ../../docs/reference/bibliography.md#gummel1964
+[hall1975]: ../../docs/reference/bibliography.md#hall1975
+[kelley1998]: ../../docs/reference/bibliography.md#kelley1998
+[mitschabaude2017]: ../../docs/reference/bibliography.md#mitschabaude2017
+<!-- bibliography-refs:end -->
