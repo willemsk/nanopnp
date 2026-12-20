@@ -41,7 +41,7 @@ The software is built around three core design principles:
 | Drive `nanopnp` from Python scripts or notebooks | [The Python interface](guide/python.md), [example 04](_generated/examples/04-python-api.md), and the [API reference](_generated/reference/api.md) |
 | Build models and explore results interactively | [The workbench](guide/workbench.md) |
 | Inspect the exact equations and verification plan | [The model](model/index.md) (normative specification and knowledge base) |
-| Browse cited peer-reviewed literature and BibTeX | [Bibliography](reference/bibliography.md) |
+| Browse cited literature and software references, with BibTeX | [Bibliography](reference/bibliography.md) |
 
 ## Who nanopnp is built for
 
