@@ -1,0 +1,134 @@
+"""VER-116 (e): a structure fetched by its PDB ID from a stand-in for the databank."""
+
+from __future__ import annotations
+
+import socket
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import pytest
+
+from nanopnp.core.paths import STRUCTURE_SERVER_VARIABLE
+from nanopnp.structure.fetch import FetchError, fetch_structure
+from tests import TESTS
+
+DEPOSITED_CIF = TESTS / "data" / "structures" / "2wcd.cif.gz"
+
+
+@dataclass
+class Databank:
+    """The stand-in's address and the paths it was asked for."""
+
+    address: str
+    asked: list[str] = field(default_factory=list)
+
+
+@contextmanager
+def databank(monkeypatch: pytest.MonkeyPatch) -> Iterator[Databank]:
+    """Serve 2WCD's deposited mmCIF on the loopback, 0XXX as unknown and 1BAD as no gzip."""
+    served = {"/2WCD.cif.gz": DEPOSITED_CIF.read_bytes(), "/1BAD.cif.gz": b"not a gzip file"}
+    asked: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+            body = served.get(self.path)
+            if body is None:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/gzip")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    address = f"http://127.0.0.1:{server.server_address[1]}/"
+    monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, address)
+    # The loopback is never sent through a proxy the host may set.
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
+    try:
+        yield Databank(address, asked)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=10)
+
+
+def test_ver116_e_a_fetch_writes_the_served_bytes_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # VER-116 (e): a truncated or re-encoded download would hand the preparation another file
+    # than the databank's, under the databank's name.
+    with databank(monkeypatch) as bank:
+        fetched = fetch_structure("2wcd", tmp_path / "inputs")
+        assert fetched == tmp_path / "inputs" / "2wcd.cif.gz"
+        assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
+        assert fetch_structure("2WCD", tmp_path / "inputs") == fetched
+        assert bank.asked == ["/2WCD.cif.gz", "/2WCD.cif.gz"]
+    assert sorted(path.name for path in (tmp_path / "inputs").iterdir()) == ["2wcd.cif.gz"]
+
+
+@pytest.mark.parametrize(
+    ("pdb_id", "said", "requests"),
+    [
+        ("0XXX", "The databank holds no entry 0XXX.", 1),
+        ("1BAD", "is not a whole gzip file", 1),
+        ("2WCDX", "A PDB ID is four characters", 0),
+        ("WCD2", "A PDB ID is four characters", 0),
+    ],
+)
+def test_ver116_e_a_refused_fetch_writes_nothing(
+    pdb_id: str, said: str, requests: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with databank(monkeypatch) as bank, pytest.raises(FetchError, match=said):
+        fetch_structure(pdb_id, tmp_path)
+    assert len(bank.asked) == requests
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ver116_e_a_closed_port_is_said_to_be_unreachable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, f"http://127.0.0.1:{port}")
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
+    with pytest.raises(FetchError, match=r"The databank could not be reached: .*add the file"):
+        fetch_structure("2WCD", tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_ver116_e_another_file_under_the_name_is_refused_and_kept(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    kept = tmp_path / "2wcd.cif.gz"
+    kept.write_bytes(b"mine")
+    with databank(monkeypatch), pytest.raises(FetchError, match="differs from the databank"):
+        fetch_structure("2WCD", tmp_path)
+    assert kept.read_bytes() == b"mine"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["2wcd.cif.gz"]
+
+
+def test_ver116_e_project_inputs_fetch_puts_the_file_in_inputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from nanopnp.api.project import Project
+
+    project = Project.create(tmp_path / "project")
+    with databank(monkeypatch):
+        fetched = project.inputs.fetch("2WCD")
+    assert fetched == project.root / "inputs" / "2wcd.cif.gz"
+    assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
