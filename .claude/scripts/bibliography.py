@@ -34,7 +34,15 @@ YAML_REL = "bibliography/references.yaml"
 BIB_REL = "bibliography/references.bib"
 MD_REL = "docs/reference/bibliography.md"
 REPO_BLOB = "https://github.com/willemsk/nanopnp/blob/main"
-EXCLUDED_PREFIXES = ("docs/_generated/", "docs/code_reviews/CODE_REVIEW_039/")
+# Generated pages, plus the immutable dated records that decision 2 (Corpus scope) of
+# docs/plans/sessions/scientific-rigour-and-bibliography.md keeps out of the bibliography.
+EXCLUDED_PREFIXES = (
+    "docs/_generated/",
+    "specification/history/",
+    "docs/plans/",
+    "docs/code_reviews/",
+    "docs/project/review/",
+)
 EXCLUDED_FILES = frozenset({MD_REL})
 FALLBACK_SKIP_DIRS = frozenset({".git", ".venv", "node_modules", "site", "__pycache__"})
 
@@ -106,6 +114,7 @@ VERIFICATION_LABELS: dict[str, str] = {
 # Entries carrying this value are copied from a secondary source, have not been opened, and may
 # stay uncited until an in-scope document cites them or they are promoted to ``verified``.
 UNOPENED_VERIFICATION = "metadata"
+UNOPENED_SECTION_TITLE = "Metadata only (works not yet opened)"
 ET_AL = "et al."
 REQUIRED_BY_TYPE: dict[str, tuple[str, ...]] = {
     "article": ("journal",),
@@ -143,6 +152,7 @@ COMBINING_ACCENTS: dict[str, str] = {
     "\u0302": "^",
     "\u0303": "~",
     "\u0308": '"',
+    "\u030b": "H",
     "\u030a": "r",
     "\u030c": "v",
     "\u0327": "c",
@@ -432,6 +442,7 @@ def _validate_categories(categories: object) -> tuple[set[str], set[str], list[s
             problems.append(f"duplicate category id {cid!r}")
         cat_ids.add(cid)
         reserved_slugs.add(_slug(title))
+    reserved_slugs.add(_slug(UNOPENED_SECTION_TITLE))
     return cat_ids, reserved_slugs, problems
 
 
@@ -529,6 +540,34 @@ def _format_links_md(entry: dict[str, Any]) -> str:
     return " \u00b7 ".join(links)
 
 
+def _render_entry_md(entry: dict[str, Any]) -> list[str]:
+    corporate = bool(entry.get("corporate_author", False))
+    authors = ", ".join(_format_author_md(a, corporate=corporate) for a in entry["authors"])
+    title = str(entry["title"]).replace("*", r"\*")
+    end_dot = "" if title.endswith((".", "?", "!")) else "."
+    citation = f"{authors} ({entry['year']}). *{title}*{end_dot}"
+    venue = _format_venue_md(entry).rstrip(".")
+    if venue:
+        citation += f" {venue}."
+    if note := entry.get("note"):
+        citation += f" {str(note).rstrip('.')}."
+    if links := _format_links_md(entry):
+        citation += f" {links}"
+    badge = VERIFICATION_LABELS[entry["verification"]]
+    ver_line = f"- **Verification:** {badge}"
+    if vnote := entry.get("verification_note"):
+        ver_line += f" \u2014 {vnote}"
+    return [
+        f"### `{entry['key']}`",
+        "",
+        citation,
+        "",
+        ver_line,
+        f"- **Used for:** {entry['usage']}",
+        "",
+    ]
+
+
 def render_markdown(data: dict[str, Any]) -> str:
     """Render ``docs/reference/bibliography.md`` from validated bibliography data."""
     lines = [
@@ -556,41 +595,33 @@ def render_markdown(data: dict[str, Any]) -> str:
         "",
     ]
     by_category: dict[str, list[dict[str, Any]]] = {}
+    unopened: list[dict[str, Any]] = []
     for entry in data["entries"]:
-        by_category.setdefault(entry["category"], []).append(entry)
+        if entry["verification"] == UNOPENED_VERIFICATION:
+            unopened.append(entry)
+        else:
+            by_category.setdefault(entry["category"], []).append(entry)
     for cat in data["categories"]:
         entries = by_category.get(cat["id"])
         if not entries:
             continue
         lines.extend([f"## {cat['title']}", ""])
         for entry in entries:
-            corporate = bool(entry.get("corporate_author", False))
-            authors = ", ".join(_format_author_md(a, corporate=corporate) for a in entry["authors"])
-            title = str(entry["title"]).replace("*", r"\*")
-            end_dot = "" if title.endswith((".", "?", "!")) else "."
-            citation = f"{authors} ({entry['year']}). *{title}*{end_dot}"
-            venue = _format_venue_md(entry).rstrip(".")
-            if venue:
-                citation += f" {venue}."
-            if note := entry.get("note"):
-                citation += f" {str(note).rstrip('.')}."
-            if links := _format_links_md(entry):
-                citation += f" {links}"
-            badge = VERIFICATION_LABELS[entry["verification"]]
-            ver_line = f"- **Verification:** {badge}"
-            if vnote := entry.get("verification_note"):
-                ver_line += f" \u2014 {vnote}"
-            lines.extend(
-                [
-                    f"### `{entry['key']}`",
-                    "",
-                    citation,
-                    "",
-                    ver_line,
-                    f"- **Used for:** {entry['usage']}",
-                    "",
-                ]
-            )
+            lines.extend(_render_entry_md(entry))
+    if unopened:
+        order = {cat["id"]: index for index, cat in enumerate(data["categories"])}
+        unopened.sort(key=lambda entry: order[entry["category"]])
+        lines.extend(
+            [
+                f"## {UNOPENED_SECTION_TITLE}",
+                "",
+                "Details in these entries were copied from a secondary source. Each entry stays "
+                "here until the work is opened and the entry is promoted to Verified.",
+                "",
+            ]
+        )
+        for entry in unopened:
+            lines.extend(_render_entry_md(entry))
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -601,7 +632,7 @@ def _accent_tex(base: str, accent: str) -> str:
         return r"{\AA}"
     if base in ("i", "j"):
         return f"{{\\{accent}\\{base}}}"
-    if accent in ("v", "c"):
+    if accent in ("v", "c", "H"):
         return f"{{\\{accent}{{{base}}}}}"
     return f"{{\\{accent}{base}}}"
 
