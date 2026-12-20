@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import tempfile
 import threading
 import time
@@ -738,7 +739,7 @@ class MolecularSide:
         numbers = tuple(float(k + 1) for k in range(len(recorded.rmsd_nm)))
         at = min(int(look["frame"]), len(numbers) - 1) + 1
         chart = Chart(
-            (Panel(Axis("frame"), Axis(rmsd_label)),),
+            (Panel(Axis("frame"), Axis(rmsd_label, range=_rmsd_range(recorded.rmsd_nm))),),
             series=(
                 Series(
                     "rmsd",
@@ -2062,6 +2063,18 @@ def _recorded_frames(model: MolecularModel) -> _Frames | None:
         times_ns=tuple(float(each) for each in times),
         available=int(frames.get("available", len(indices))),
     )
+
+
+def _rmsd_range(rmsd_nm: tuple[float, ...] | list[float]) -> tuple[float, float]:
+    # From just below zero, so the first frame's marker shows whole, in round steps: a fitted
+    # range's six figures, as -0.00137225, outgrew its box.
+    top = max(rmsd_nm, default=0.0)
+    if top <= 0.0:
+        return (-0.05, 1.0)
+    least = top / 20.0
+    power = 10.0 ** math.floor(math.log10(least))
+    pad = next(step * power for step in (1.0, 2.0, 5.0, 10.0) if step * power >= least)
+    return (-pad, (math.ceil(top / pad) + 1) * pad)
 
 
 def _no_rmsd(model: MolecularModel) -> str:

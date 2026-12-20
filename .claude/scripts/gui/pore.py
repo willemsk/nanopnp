@@ -11,9 +11,10 @@ project's inputs, and holds three molecular models, a continuum model and no stu
   orientation check, since the deposited file lies tilted from the z axis.
 - ``pore-prepared`` reads ``prepared_pore``'s file of it, the *cis* end the wider, and its store
   holds it built to its protonation.
-- ``pore-frames`` reads the prepared file's atoms as three ``MODEL`` records, the second and the
-  third displaced by normal draws of 0.02 nm a coordinate, seeded, point group C12, and its store
-  holds it built to its protonation: an ensemble of three frames (WP8.14's D13).
+- ``pore-frames`` reads the prepared file's atoms as three ``MODEL`` records, each chain of the
+  second and the third moved whole away from the axis by the size of a seeded normal draw of
+  0.02 nm, point group C12, and its store holds it built to its protonation: an ensemble of
+  three frames (WP8.14's D13).
 - the continuum model ``pore`` holds no value of its own and is built over ``pore-prepared``.
   Its store holds it walked to its charge, as Meso builds it, with the walk's run record, from
   which Charge map draws the deployed charge.
@@ -49,7 +50,7 @@ PREPARED = "pore-prepared"
 FRAMES = "pore-frames"
 FRAME_COUNT = 3
 SPREAD_A = 0.2
-"""The standard deviation of each displaced frame's coordinates, in Å: 0.02 nm."""
+"""The standard deviation of each displaced chain's outward move, in Å: 0.02 nm."""
 SEED = 814
 
 
@@ -72,15 +73,19 @@ def frames(prepared: Path) -> str:
     head = [line for line in lines if line.startswith(("HEADER", "TITLE", "CRYST1", "REMARK"))]
     atoms = [line for line in lines if line.startswith(("ATOM", "HETATM"))]
     xyz = np.array([[float(a[30:38]), float(a[38:46]), float(a[46:54])] for a in atoms])
-    # Each chain moves whole: PDB2PQR rebuilds a side chain whose bonds a draw bent, and turns
-    # one a draw pushed against its neighbour.
-    keys = [atom[21] for atom in atoms]
-    residue = np.unique(keys, return_inverse=True)[1]
+    # Each chain moves whole and away from the axis: PDB2PQR rebuilds a side chain whose bonds a
+    # draw bent, and turns one a draw pushed against its neighbour, in the same chain or the next.
+    chains, chain = np.unique([atom[21] for atom in atoms], return_inverse=True)
+    centre = xyz[:, :2].mean(axis=0)
+    outward = np.zeros((len(chains), 3))
+    for k in range(len(chains)):
+        away = xyz[chain == k, :2].mean(axis=0) - centre
+        outward[k, :2] = away / np.linalg.norm(away)
     draws = np.random.default_rng(SEED)
     written = list(head)
     for frame in range(FRAME_COUNT):
-        shifts = draws.normal(0.0, SPREAD_A, (int(residue.max()) + 1, 3))
-        moved = xyz if frame == 0 else xyz + shifts[residue]
+        amounts = np.abs(draws.normal(0.0, SPREAD_A, len(chains)))
+        moved = xyz if frame == 0 else xyz + (amounts[:, None] * outward)[chain]
         written.append(f"MODEL     {frame + 1:>4}")
         written += [
             f"{atom[:30]}{x:8.3f}{y:8.3f}{z:8.3f}{atom[54:]}"

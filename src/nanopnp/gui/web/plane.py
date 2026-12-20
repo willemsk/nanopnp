@@ -1127,7 +1127,8 @@ def deployed_layer(
         "bar": (
             {"quantity": "Fixed charge density", "unit": unit_text(units), "clipped": top < limit}
             if charge
-            else {"quantity": name.replace("_", " ").capitalize(), "unit": unit_text(units)}
+            # A fraction's unit is 1, which the bar's ends would read as 0 1 and 1 1.
+            else {"quantity": name.replace("_", " ").capitalize(), "unit": ""}
         ),
         **({"dark": {"palette": _charge_palette(positive, dark=True)}} if charge else {}),
         "largest": limit,
