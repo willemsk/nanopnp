@@ -82,6 +82,13 @@ indices and timestamps are recorded in the artefact summary.
     window longer than the recorded trajectory span (plus one frame interval). Verify your
     trajectory timestamps first, or select frames using `count` alone.
 
+To see which residues move most across the aligned frames, read stage 1's aligned ensemble with
+`nanopnp.structure.ensemble.AlignedEnsemble.read(path)` and call its `residue_rmsf_nm()`. It
+returns each residue's key `(chain, resid, icode)` in file order and the root-mean-square
+fluctuation of its heavy atoms about their mean places over the frames, in nanometres (zero for a
+single frame). The workbench colours a molecule's layer by these numbers with *Variation over the
+frames*.
+
 ## Detecting and gating the pore axis
 
 By default (`symmetry.axis: auto`), `nanopnp` locates the pore axis differently depending on the
@@ -138,6 +145,37 @@ aligns the pore axis onto `z` with your chosen *cis* end (`"wider"` or `"narrowe
 shifts a registration residue centroid to `z = 0`, and saves a `<output>.prepare.json` sidecar
 recording the input digest and every alignment decision. See `examples/06-pdb-to-mesh/prepare.py`
 for a worked example on ClyA (PDB `2WCD`).
+
+To see where a preparation would place a structure without writing a file, read the protein once
+with `nanopnp.structure.orient.read_pore(path, chains)` and pass it to
+`nanopnp.structure.orient.placement(atoms, cis_end="wider")`. The result holds the rotation and
+the shift (in ångströms) that move the file's atoms as `x @ rotation.T + shift_a`, together with the
+detected axis and tilt that `orient_pore()` would record. The workbench's **Prepare structure**
+uses it to turn the structure as you type.
+
+## Fetching a structure by its PDB ID
+
+To download a deposited entry from the RCSB Protein Data Bank into a project's `inputs/` folder:
+
+```console
+$ nanopnp project fetch my-project 2WCD
+```
+
+This writes `inputs/2wcd.cif.gz` (add `--format pdb` for `2wcd.pdb.gz`) and prints the file's path
+and SHA-256; with `--json`, the three values are printed as JSON. In Python, call
+`project.inputs.fetch("2WCD")` on an open `Project`, or
+`nanopnp.structure.fetch.fetch_structure("2WCD", folder)` for any folder. The file is written
+whole or not at all, and a file of the same name with different contents is never overwritten. An
+ID must be four characters, a digit followed by three letters or digits. Each download waits at
+most 30 s for the server. To use a mirror, set `NANOPNP_STRUCTURE_SERVER` to its download address
+(the default is `https://files.rcsb.org/download`); `nanopnp --env` prints the address in use.
+
+The entry is fetched as deposited, not as a biological assembly. Where the deposited entry holds
+the whole pore, select its chains when you prepare it: 2WCD, for example, holds two ClyA
+dodecamers, and chains A to L make one of them. Where it holds only part of the ring, build the full
+assembly yourself before preparing it. The workbench
+offers the same download in **Prepare structure** once you switch it on
+([The workbench](workbench.md#molecular)).
 
 ## Inspecting and exporting stage 1
 

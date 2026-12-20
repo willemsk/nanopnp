@@ -150,11 +150,11 @@ you are typing in a text or number box, `Ctrl+Z` undoes your typing in that box 
 type there, or once you leave the box, it undoes the last project edit.
 
 The history covers every edit except your settings: values set or reset, models and studies created,
-renamed, or deleted, study variables and sweep axes, outline vertices, and the values a tool holds
-before you save them (such as the orientation in **Prepare structure**, staged charge edits, and a
-range typed at one end). After an undo or redo, a notice states what changed and offers *Show*,
-which opens the edited model or study and, for a changed value, focuses its field; the workbench
-never switches suites on its own. Each line is also written to the log.
+renamed, or deleted, study variables and sweep axes, outline vertices, a molecular model's layers,
+and the values a tool holds before you save them (such as the orientation in **Prepare structure**,
+staged charge edits, and a range typed at one end). After an undo or redo, a notice states what
+changed and offers *Show*, which opens the edited model or study and, for a changed value, focuses
+its field; the workbench never switches suites on its own. Each line is also written to the log.
 
 Because every edit can be undone, the workbench no longer asks before a field's reset, *Reset* in
 the changed values, *Stop exposing*, *Remove variable*, *Remove axis*, or *Discard edit*. Deleting
@@ -200,12 +200,60 @@ band highlighting.
 **Prepare structure**, **Ensemble**, **Protonation**, **Charge edit**, **View**, and **Exposed
 values** guide you from raw structure files (browsed on the workbench's computer, or sent from
 yours with *From this computer…*, of any size, with its progress and *Cancel*) to
-protonated pore variants. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
-(*Estimate*, *Flip*, and *Save prepared structure*). **Ensemble**, **Protonation**, **Charge
+protonated pore variants. A structure file is PDB or mmCIF (`.pdb`, `.ent`, `.cif`, `.mmcif`),
+plain or gzipped. **Prepare structure** opens the side-on *Orientation* view with the pore axis and membrane leaflets
+(*Estimate*, *Flip*, and *Save prepared structure*). As you type a tilt, an azimuth, a flip, a
+centre, or registration residues, *Orientation* turns the structure to where *Save prepared
+structure* would place it, before you save; a value the preparation cannot use is explained in
+place of the molecule. **Ensemble**, **Protonation**, **Charge
 edit**, and **View** share a single 3D Mol* *Structure* viewer, with **Protonation**, **Charge
 edit**, and **View** opening the filterable *Titratable groups* table beside it—clicking residues or
 searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises across both views.
 **Charge edit** stages per-residue overrides before saving a linked or independent variant.
+
+**Starting from an empty project.** Click `+` beside *Molecular models* and give the model a name.
+The new model opens on **Prepare structure** with an empty molecule: drop a structure file on it,
+or choose one with *Browse…* or *From this computer…*. The workbench copies the file into the
+project and sets the point group to C*n*, where *n* is the number of protein chains in the file.
+If the pore is made of fewer chains than the file holds, correct the chains and the point group in
+**Prepare structure**; a build whose chains do not match the point group stops with a message.
+Until the model has a structure file, its other values are held.
+
+**Fetching a structure by its PDB ID.** In Settings, under *Network*, switch on *Fetch structures
+by PDB ID* (it is off by default, and while it is off the workbench reaches no address outside the
+computer it runs on). **Prepare structure** then shows *Fetch by PDB ID*: type an ID such as `2WCD`
+and press *Fetch* to download the entry from the RCSB Protein Data Bank into the project and use
+it as the model's structure file. The entry is downloaded as deposited, not as a biological
+assembly, so for some pores it holds only part of the ring;
+[Structures and trajectories](structures.md#fetching-a-structure-by-its-pdb-id) explains the
+choice.
+
+**Frames and charges.**
+
+- **Ensemble:** *Trajectory* is a file field (`.dcd`, `.xtc`, `.trr`, `.nc`, or `.ncdf`), copied
+  into the project like the structure file. *Frame shown* is a slider over the frames, naming the
+  frame's index in the file and, where the trajectory records it, its time. *Frames' RMSD*, below
+  the molecule, plots each frame's root-mean-square deviation from the first after superposition;
+  click a point to show that frame.
+- **Protonation:** *Titratable groups* lists the groups of the frame shown, with each group's lowest
+  and highest pKa over the frames. *Net charge against pH*, below the molecule, plots each frame's
+  averaged net charge from pH 0 to 14, the frames' mean and range, and a marker for each titrated
+  group at its mean pKa. This curve is a display only: a solve uses the whole charges that
+  protonation assigned at the case's pH, marked on the curve. Click a marker to pick its residue,
+  then *Edit in Charge edit* to edit it.
+- **Charge edit:** type into *Residue* to find a residue. Before you save, the form shows how many
+  copies each edit changes, its change of the net charge, and the net charge before and after it.
+
+**Layers.** **View** draws the structure as a list of up to eight *Layers*. Each layer draws a part
+of the structure (*Everything*, *One chain*, *Charged residues*, *The tool's residues*, or *Residues
+named*, such as `GLU 57, 60-64` or `A:57`) in a style (cartoon, backbone, putty, ball and stick,
+spheres, or surface), a colour (as the tool colours, by chain, by residue charge, by changed
+residues, by variation over the frames, or one colour of your choice), and an opacity from 0.1 to 1.
+*Variation over the frames* colours each residue by how far its heavy atoms move about their mean
+places across the aligned frames. Use *Add layer*, *Remove layer*, and *Reset layers* to edit the
+list. Each molecular model keeps one list, saved in the project, which Molecular's and Meso's
+molecule views all draw, and `Ctrl+Z` undoes a change to it. Press *Cut* at the end of the
+molecule's toolbar to cut away the front half of the structure.
 
 ![The Protonation tool of the Molecular suite: the pH, force field and titration beside the pore seen from above, coloured by residue charge, and the table of titratable groups with each group's pKa and charge](img/workbench-molecular.png)
 
@@ -218,7 +266,12 @@ searching in *Find a residue* (e.g. `GLU 57`, `57`, or `A:57`) synchronises acro
 *Measure* to check geometric gates and see which residues cross the pore wall, and save edits as a
 new continuum model. Its *Undo* and *Redo* buttons step through the same history as `Ctrl+Z`.
 **Charge map** displays full conservation metrics, adjustable colour-bar percentiles, a 3D charge
-overlay over the structure, and a *One subunit* wedge toggle.
+overlay over the structure, and a *One subunit* wedge toggle. Its *Layer* choice adds *Dielectric
+on the mesh*, each mesh element's mean solid fraction from 0 to 1, with the dielectric's source
+and each material's mean. The layer is held until the charge has a solid fraction, for example
+once you set the continuum model's *Dielectric transition width* above zero ([Optional interface
+switches](charge.md#the-two-fr-15-switches)). Each Meso tool's form holds the molecular model's
+*Layers*, the same list that Molecular's **View** sets.
 
 ![The Charge map tool of the Meso suite: the conservation checks and charges beside the cut molecule in 3D, the residues table, and a map of areal charge density in r and z with the two worst planes marked](img/workbench-meso.png)
 
