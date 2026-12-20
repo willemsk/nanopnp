@@ -164,6 +164,12 @@ def choose(page: Page, selector: str, key: str) -> None:
     page.locator(f"[role='option'][data-key='{key}']").click()
 
 
+def find(page: Page, selector: str, typed: str, key: str) -> None:
+    """Type ``typed`` into the searchable choice at ``selector``, then pick its option ``key``."""
+    page.locator(f"{selector} input").fill(typed)
+    page.locator(f"[role='option'][data-key='{key}']").click()
+
+
 def write(page: Page, name: str, body: dict[str, Any]) -> int:
     """Call Molecular's write ``name`` from the page, as its front end does; return the status."""
     status: int = page.evaluate(

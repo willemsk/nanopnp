@@ -652,3 +652,77 @@ def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench:
     assert isinstance(scene, dict)
     (point,) = scene["series"][0]["y"]
     assert abs(point) < 1e-12
+
+
+def _edit_form(bench: Bench) -> tuple[list[str], list[list[str]], dict[str, Any]]:
+    # Charge edit's sentence for the edit in hand, each listed edit's, and its residue field.
+    form = bench.molecular.pane(bench.context(), f"molecular/{PREPARED}", "molecular:edit")
+    notes = [
+        line
+        for section in form["sections"]
+        for note in section["notes"]
+        if note["id"] == "net-change"
+        for line in note["lines"]
+    ]
+    rows = [
+        row["lines"]
+        for section in form["sections"]
+        for table in section["tables"]
+        if table["id"] == "edits"
+        for row in table["rows"]
+    ]
+    (residue,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "edit.residue"
+    ]
+    return notes, rows, residue
+
+
+def test_ver116_l_charge_edit_says_net_charge_changes_numbers_for_the_edit_in_hand_and_each_listed(
+    bench: Bench,
+) -> None:
+    # The form's numbers are the library's, each edit counted after the ones listed before it:
+    # a sentence from another table, or each edit counted alone, would read plausibly.
+    from nanopnp.charge.edits import net_charge_change
+    from nanopnp.charge.protonation import PAYLOAD_NAME, ProtonationTable
+    from nanopnp.io.resolved import ResolvedEdit
+
+    item = f"molecular/{PREPARED}"
+    model = MolecularModel(bench.project, PREPARED)
+    table = ProtonationTable.read(Path(model.artefacts()["protonation"].payload[PAYLOAD_NAME]))
+    text = Context(project=None).look.text
+    named = model.residue_choices()
+    acid = next(label for label in named if label.startswith(("GLU ", "ASP ")))
+    other = next(label for label in named if label != acid and label.startswith("LYS "))
+    notes, rows, residue = _edit_form(bench)
+    assert residue["search"] is True
+    assert notes == []
+    assert rows == []
+
+    bench.set(item, "edit", field="edit.residue", value=acid)
+    bench.set(item, "edit", field="edit.kind", value="state")
+    bench.set(item, "edit", field="edit.state", value="neutral")
+    resid = int(acid.split()[1])
+    first = net_charge_change(table, [ResolvedEdit(acid[:3], resid, "", "state", "neutral")])
+    net = table.q_net_e()
+    (said,) = _edit_form(bench)[0]
+    chains = len(set(table.residue_chain.tolist()))
+    assert len(set(first.tolist())) == 1
+    assert said == (
+        f"{chains} copies: +{text(float(first[0]), 'e')}, the net charge from "
+        f"{text(float(net[0]), 'e')} to {text(float(net[0] + first[0]), 'e')}."
+    )
+
+    bench.set(item, "edit", action="add-edit")
+    bench.set(item, "edit", field="edit.residue", value=other)
+    bench.set(item, "edit", field="edit.kind", value="charge_change_e")
+    bench.set(item, "edit", field="edit.number", value="-1")
+    notes, rows, _ = _edit_form(bench)
+    assert rows == [[said]]
+    second = -1.0 * chains
+    assert notes == [
+        f"{chains} copies: {text(second, 'e')}, the net charge from "
+        f"{text(float(net[0] + first[0]), 'e')} to {text(float(net[0] + first[0] + second), 'e')}."
+    ]

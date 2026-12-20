@@ -30,6 +30,7 @@ from tests.gui.gui_molecular import (
     choose,
     drawn,
     field,
+    find,
     form,
     pore,
     probe,
@@ -447,7 +448,7 @@ def test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_ch
         page = shown.page
         item = shown.item(PREPARED)
         select_tool(page, item, "edit")
-        choose(page, field("edit", "edit.residue"), "GLU 129")
+        find(page, field("edit", "edit.residue"), "GLU 129", "GLU 129")
         choose(page, field("edit", "edit.kind"), "charge_change_e")
         number = page.locator(f"{field('edit', 'edit.number')} input")
         number.fill("1")
@@ -789,3 +790,36 @@ def test_ver116_q_a_new_model_in_an_empty_project_draws_the_file_dropped_and_its
     assert held
     assert kept == sent
     assert errors == []
+
+
+def test_ver116_s_residue_typed_into_lists_the_residues_that_match_and_takes_the_one_picked(
+    shown: Shown,
+) -> None:
+    # A box that filtered nothing, or matched by the start of the name alone, would list another
+    # set than the residues whose name holds the text typed.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "edit")
+    named = list(shown.model(PREPARED).residue_choices())
+    typed = "12"
+    matching = [label for label in named if typed in label]
+    assert 0 < len(matching) < len(named)
+    box = page.locator(f"{field('edit', 'edit.residue')} input")
+    box.fill(typed)
+    options = page.locator("[role='listbox'] [role='option']")
+    expect(options).to_have_count(len(matching), timeout=FORM_WAIT_MS)
+    assert options.evaluate_all("(found) => found.map((each) => each.dataset.key)") == matching
+    options.filter(has_text=matching[-1]).click()
+    expect(box).to_have_value(matching[-1], timeout=WRITTEN_WAIT_MS)
+
+    def held() -> object:
+        form = read(page, "molecular/pane", {"item": item, "tool": "molecular:edit"})
+        return next(
+            each["value"]
+            for section in form["sections"]
+            for each in section["fields"]
+            if each["id"] == "edit.residue"
+        )
+
+    until(lambda: held() == matching[-1], "the residue picked held as the edit's", WRITTEN_WAIT_MS)
+    assert shown.errors == []

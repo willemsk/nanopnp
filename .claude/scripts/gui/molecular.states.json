@@ -757,10 +757,16 @@
       ],
       "residue": [
         {
-          "focus": "[data-region=\"properties\"] [data-field=\"edit.residue\"] button.np-SelectButton"
+          "focus": "[data-region=\"properties\"] [data-field=\"edit.residue\"] input"
         },
         {
-          "choose": "GLU 129"
+          "type": "GLU 129"
+        },
+        {
+          "press": "ArrowDown"
+        },
+        {
+          "press": "Enter"
         }
       ],
       "kind": [

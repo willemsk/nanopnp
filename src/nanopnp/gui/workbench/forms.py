@@ -78,6 +78,8 @@ class FormField(_Part):
         A slider's or a range's ends, which it needs; written ``min`` and ``max``.
     lines
         The rows a code box shows, 6 where None.
+    search
+        Whether a choice is found by typing: the host draws a box that filters its choices.
 
     A ``slider`` holds a number, a ``range`` its ``[low, high]``, a ``multi`` the values of
     its ``choices`` ticked, a ``code`` a text of several lines in a fixed-width box, and a
@@ -111,6 +113,7 @@ class FormField(_Part):
     minimum: float | None = Field(default=None, alias="min")
     maximum: float | None = Field(default=None, alias="max")
     lines: int | None = Field(default=None, ge=1, le=60)
+    search: bool = False
 
     @model_validator(mode="after")
     def _shaped(self) -> Self:
