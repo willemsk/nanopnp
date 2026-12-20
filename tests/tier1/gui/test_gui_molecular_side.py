@@ -544,6 +544,8 @@ def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_ho
     side.scene(context, PREPARED, part="orientation")
     side.file(context, PREPARED, "structure")
     side.groups(context, PREPARED)
+    side.rmsd(context, PREPARED)
+    side.rmsd(context, FRAMES)
     side.exposed(context, PREPARED)
     assert _held(bench) == before
 
@@ -579,3 +581,74 @@ def test_ver116_p_the_strips_cut_switch_cuts_the_molecule_and_views_form_holds_n
     assert "look.clip" not in ids
     with pytest.raises(InvalidValueError):
         bench.molecular.switch(bench.context(), str(bench.root), PREPARED, "subunit", True)
+
+
+def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_its_frame(
+    bench: Bench,
+) -> None:
+    # The plot's numbers are the stage's record; a third route, the aligned frames' C-alphas
+    # against the first frame's, catches a record read from the wrong key or out of order.
+    import numpy as np
+
+    from nanopnp.structure.ensemble import PAYLOAD_NAME, AlignedEnsemble
+
+    item = f"molecular/{FRAMES}"
+    context = bench.context()
+    root = str(bench.root)
+    model = MolecularModel(bench.project, FRAMES)
+    stored = model.artefacts()["structure"]
+    recorded = stored.summary["superposition"]["rmsd_nm"]
+    ensemble = AlignedEnsemble.read(Path(stored.payload[PAYLOAD_NAME]))
+    carbons = ensemble.positions_nm[:, ensemble.name == "CA"].astype(np.float64)
+    third = np.sqrt(np.mean(np.sum((carbons - carbons[0]) ** 2, axis=2), axis=1))
+
+    scene = bench.molecular.rmsd(context, FRAMES)
+    assert isinstance(scene, dict)
+    (series,) = scene["series"]
+    assert series["x"] == [1.0, 2.0, 3.0]
+    assert series["y"] == recorded
+    # The first frame's fit on itself is zero to the superposition's rounding.
+    assert abs(series["y"][0]) < 1e-12
+    assert min(series["y"][1:]) > 1e-3
+    np.testing.assert_allclose(series["y"], third, rtol=0, atol=1e-5)
+    assert [rule["x"] for rule in scene["rules"]] == [1.0]
+    assert scene["picks"] == {"rmsd": ["1", "2", "3"]}
+    assert scene["writes"]["pick"] == "molecular/frame"
+
+    picked = bench.molecular.frame(bench.context(), root, FRAMES, "3")
+    assert picked == {"said": "Frame shown: 3."}
+    assert bench.molecular.look(model)["frame"] == 2
+    again = bench.molecular.rmsd(bench.context(), FRAMES)
+    assert isinstance(again, dict)
+    assert [rule["x"] for rule in again["rules"]] == [3.0]
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    (frame,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "look.frame"
+    ]
+    assert (frame["kind"], frame["value"], frame["min"], frame["max"]) == ("slider", 3, 1, 3)
+    # A file of models records no time, so the form names the file's frame alone.
+    assert frame["hint"] == "The file's frame 3 of 3."
+    for refused in ("0", "4", "1.5", None):
+        with pytest.raises(InvalidValueError):
+            bench.molecular.frame(bench.context(), root, FRAMES, refused)
+    assert bench.molecular.look(model)["frame"] == 2
+
+
+def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench: Bench) -> None:
+    item = f"molecular/{PREPARED}"
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    (frame,) = [
+        field
+        for section in form["sections"]
+        for field in section["fields"]
+        if field["id"] == "look.frame"
+    ]
+    assert frame["kind"] == "number"
+    assert frame["held"] == "The ensemble holds one frame."
+    scene = bench.molecular.rmsd(bench.context(), PREPARED)
+    assert isinstance(scene, dict)
+    (point,) = scene["series"][0]["y"]
+    assert abs(point) < 1e-12
