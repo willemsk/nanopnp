@@ -1,26 +1,25 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.13,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.14 building, items 1 to 22 built, its digest next.**
+WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.14 built and its pull request written, its review next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The structure's layers and Molecular's second pass are built, and the guides describe them. A
-plus on Molecular models makes an empty model, so a new project takes its first structure by browsing, by dropping
-a file on the empty view, or by fetching it by PDB ID once you switch that on. Each model keeps one list of layers,
-saved in your project and drawn alike in Molecular and Meso. Prepare shows the pore turning as you type; Ensemble has
-a frame slider; Charge edit finds a residue as you type and says how the net charge will change; Protonation draws
-the net charge against pH; Charge map draws the dielectric; and permittivities take typed numbers again.
+**What changes.** The structure's layers and Molecular's second pass are built and described in the guides. A plus
+on Molecular models makes an empty model that takes its first structure by browsing, dropping or fetching it. Each
+model keeps one list of layers, saved in your project and drawn alike in Molecular and Meso. Prepare turns the pore
+as you type; Ensemble has a frame slider; Charge edit foretells the net charge; Protonation draws the net charge
+against pH; Charge map draws the dielectric; and permittivities take typed numbers again.
 
-**Cost.** The screens' digest, the build's review and the package's merge remain: about 2 sessions and 2 times you
-act, the digest's marks among them.
+**Cost.** The build took 1 session, 19 helpers and about 6 agent hours, and you acted 10 times. Its review and
+merge remain: about 1 session, 2 to 4 agent hours, and your merge.
 
-**What could go wrong.** The digest could ask for changes to the new screens; two looks are put to you there. The
-build is large, and its review may find more. A project this release saves cannot be opened by an earlier one.
+**What could go wrong.** The build is large, and its review may find more. A project this release saves cannot be
+opened by an earlier one. The layer list's use of space waits for you, as you asked.
 
-**Your call.** None until the digest is published; then mark its screens.
+**Your call.** None until the review ends; then merge the pull request.
 
 ## Position
 
@@ -43,10 +42,12 @@ build is large, and its review may find more. A project this release saves canno
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project re-plans
   after the close (RUL-P8.4-13).
-- **WP8.14, building:** [the structure's layers and Molecular's second pass](wp8.14-the-structures-layers-and-moleculars-second-pass.md),
+- **WP8.14, built:** [the structure's layers and Molecular's second pass](wp8.14-the-structures-layers-and-moleculars-second-pass.md),
   with [RUL-8.14-1 to RUL-8.14-6](../../../specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md),
   VER-116, WB-125 and WB-126; all twenty-three items built, serial, the digest's round 3 collected
   ([its record](../../design/reviews/2026-12-20-molecular.md)); the ledger's 4.1-1 to 4.1-7, 4.1-9 and
-  4.1-10 fixed, REV-243 and REV-265 fixed, and REV-240, REV-242 and REV-274 fixed in part.
-- **Next:** `/np-implement wp 8.14`'s finish (`/np-carry`): its records and its PR; then its review.
+  4.1-10 fixed, REV-243 and REV-265 fixed, and REV-240, REV-242 and REV-274 fixed in part; its merge tagged
+  `v0.9.0-alpha.19` if first.
+- **Next:** `/np-ship wp 8.14` (`/np-carry`): its review, CI and merge; then REV-8.24-2's language polishing
+  chore for the rule on keys and names (RUL-p801-5), and WP8.26.
 - **Waiting on the author:** nothing.

@@ -1,6 +1,6 @@
 # Phase 8 (The workbench rebuilt): the kit tried, then the workbench rebuilt on it, one plugin at a time
 
-**Status: in progress. Delivered: WP8.01 to WP8.13, WP8.20 to WP8.25 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
+**Status: in progress. Delivered: WP8.01 to WP8.14, WP8.20 to WP8.25 and WP8.30. Amended on 6 December 2026 to plan the rebuild, after
 the author's ruling on the trial and Phase 7's close (RUL-P8.3-1 to RUL-P8.3-7): WP8.03 to WP8.19 planned, WP8.03
 delivered. Amended at WP8.04's plan for the look's reference (RUL-8.04-1) and the install pages' release
 (RUL-8.04-3). Amended at WP8.11's plan for the comparison item's leaving (RUL-8.11-1). Amended on 13 December 2026
@@ -193,19 +193,7 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### Each suite's second pass, Phase 5's residuals, and the composer
 
-- **WP8.14 — The structure's layers and Molecular's second pass** ([the plan](wp8.14-the-structures-layers-and-moleculars-second-pass.md);
-  WB-49, WB-109, WB-125, WB-126; FR-37, FR-38, FR-43's display; VER-116; REV-240's variation view, REV-242's first
-  point, REV-243, REV-265, REV-274's points 1 and 3; RUL-P8.4-9, RUL-P8.4-10; RUL-8.14-1 to RUL-8.14-5). One package,
-  its plan over its caps (RUL-8.14-3). The structure's layers, one list for each molecular model, kept in the
-  project's file (RUL-8.14-4); Prepare's view following its draft (REV-243); a + on *Molecular models*, a new model's
-  first structure taking its point group from the count of its file's chains (RUL-8.14-1, RUL-8.14-5); a `.pdb.gz` or
-  `.cif.gz` read and any other `.gz` refused; the trajectory's file picker, and a slider in Ensemble with the frames'
-  RMSD from the library; Charge edit's residue found by typing, with the change of the net charge across the copies
-  from the library; Protonation's pKa spread over the frames and the averaged net charge against pH (PHY-16 step 3's
-  NOTE; criterion 18), each step leading to its residue in Charge edit; a drop zone on an empty molecule
-  (RUL-P8.4-15); the fetch by PDB ID, `nanopnp project fetch`, the library and the command line first, off until
-  enabled (WB-109); the dielectric on the mesh in Charge map; a pane's read that writes no state; the solid
-  permittivities reading a typed number (RUL-8.14-2); the audit's wording.
+- **WP8.14 — The structure's layers and Molecular's second pass.** Delivered 20 December 2026, [the plan](wp8.14-the-structures-layers-and-moleculars-second-pass.md). Live: the project file's `layers` under `nanopnp/project/v0.9`, one list for each molecular model read and written by `ProjectModels.layers` and `set_layers`, which every molecule view draws through `gui/web/layers.py:components`, so a later view of a structure draws the same list (RUL-8.14-4; WB-125); `ProjectModels.set_values`, several values in one checked write; a new molecular model's first file takes C*n* from its chains, and a new model that reads a PQR file stays WP8.17's (RUL-8.14-5; WB-126); `charge.dielectric_transition_nm` the continuum model's, a study's own an override (RUL-8.14-6); the fetch by PDB ID off until switched on, so the workbench reaches no outside address by default, and `NANOPNP_STRUCTURE_SERVER` names its server (WB-109); a `choice` field's `search`, `scenes.molecule(drop=)` and a plot's `Chart(key="above")`, plugin interface version 0; the fixture state `pore-frames` and the browser tests' `EMPTY_PROJECT`. REV-8.14-1 waits for the project's re-plan, REV-8.14-2 for the next change of `Form.tsx`, and REV-8.14-3 is the author's; REV-8.24-2's language polishing package now also holds the digest's rule for keys and names (RUL-p801-5).
 - **WP8.26 — Meso's outline editor and charge probe** (WB-49, WB-95, WB-105, WB-107; RUL-P8.4-7). The outline:
   Ctrl+Z through WP8.22's history; *Move*; box and span selection; smoothing, and a snap to the isocontour or an
   axis, both the library's; a table of the vertices to copy and paste; *Zoom to* the constriction or a failed check;
