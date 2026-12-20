@@ -78,7 +78,8 @@ four output details change to match asymmetric electrophysiology:
 
 - **Chord conductance is `null`.** Simple `I / V_bias` diverges at zero bias and flips sign across
   the reversal potential. Request `slope_conductance` instead to compute the differential
-  conductance `G_d`, the central difference of the current at `V_bias ± δ` with `δ` = 1 mV
+  conductance `G_d`, the central-difference slope of the current between `V_bias ± δ` with
+  `δ` = 1 mV
   ([specification §6.7](../_generated/model/specification/06-numerics.md#67-quantity-of-interest-extraction)),
   via two warm-started solves (available for equal reservoirs too).
 - **Transport number works at zero bias** (where genuine junction/electrode current flows), and

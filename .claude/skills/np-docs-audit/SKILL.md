@@ -20,8 +20,9 @@ editing any user-facing Markdown file.
      (`docs/model/index.md`, `CONTRIBUTING.md`).
    - Enforce British spelling in prose and Unicode superscripts (`10⁻⁸`) instead of `$...$` math on
      MkDocs pages.
-   - Check that every model equation matches its specification clause in symbols and signs, links
-     next to it to that clause in the rendered specification, and uses Unicode or a code span.
+   - Check that every model equation matches its specification clause in symbols, signs, and
+     conventions, has a link next to it to that clause in the rendered specification, and uses
+     Unicode or a code span.
      Remove copied correction formulas and fitted coefficients, and never quote unasserted result
      numbers.
 3. **Protect tested command blocks and anchors.**

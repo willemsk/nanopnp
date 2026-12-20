@@ -47,9 +47,9 @@ documents what it ships, and a phase's examples are executed by VER-46. The mode
 documented by rendering this specification and the companion knowledge base (§11) verbatim. A user
 guide, example README or README may show an equation from the model where it helps the reader use
 `nanopnp`. Each such equation comes from a clause of §4 or §6, or one they cite, with the same
-symbols, signs and conventions; links next to it to that clause in the rendered specification; and is
-written in Unicode or a code span. Correction formulas and fitted coefficients are not copied
-(RUL-p925-1):
+symbols, signs and conventions; has a link next to it to that clause in the rendered
+specification; and is written in Unicode or a code span. Correction formulas and fitted
+coefficients are not copied (RUL-p925-1):
 
 | Phase | Documentation increment |
 |---|---|
