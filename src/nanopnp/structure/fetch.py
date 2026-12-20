@@ -26,7 +26,7 @@ _CHUNK = 1 << 20
 
 
 class FetchError(NanopnpError):
-    """A structure could not be fetched: its ID does not read, or the databank gave no file."""
+    """A structure was not fetched: its ID does not read, or the databank gave no file."""
 
     exit_code = EXIT_CASE
 
@@ -59,7 +59,7 @@ def fetch_structure(
     ------
     FetchError
         If the ID is not four characters, a digit then three letters or digits; the databank
-        holds no such entry or cannot be reached; its answer is not a gzip file; or another
+        holds no such entry or does not answer; its answer is not a gzip file; or another
         file holds the name in ``directory``.
     """
     if not PDB_ID.fullmatch(pdb_id):
@@ -85,13 +85,13 @@ def fetch_structure(
             if error.code == 404:
                 raise FetchError(f"The databank holds no entry {entry}.") from error
             raise FetchError(
-                f"The databank could not be reached: it answered {error.code} {error.reason}. "
+                f"The databank refused the download: it answered {error.code} {error.reason}. "
                 "Check the connection, or add the file by hand."
             ) from error
         except (urllib.error.URLError, OSError) as error:
             reason = getattr(error, "reason", None) or error
             raise FetchError(
-                f"The databank could not be reached: {reason}. Check the connection, or add the "
+                f"The databank did not answer: {reason}. Check the connection, or add the "
                 "file by hand."
             ) from error
         if not _whole_gzip(staged):
