@@ -1,7 +1,7 @@
 # Choosing the planning and building models: the evidence
 
-**Status: report, written 20 December 2026 at the author's request; it proposes changes to §8.4.5 and the planning
-question for a `/np-chore` to apply, and changes no rule itself.**
+**Status: report, written 20 December 2026 at the author's request; it proposes changes to §8.4.5, the planning question and the main
+session's model for a `/np-chore` to apply, and changes no rule itself.**
 
 The author asked which work packages should be planned on Fable 5.2 and which on Opus 5.5, and which should be built
 on Opus 5.5 and which on Sonnet 5.5, using the record of past sessions. This note gathers that record, states what it
@@ -173,6 +173,19 @@ reading of the sessions failed for want of it: a carried package's model questio
 model reading the pages costs more than a script and can miss one silently. It touches `.claude/scripts/`, so it is
 its own reviewed change.
 
+**D8. `/np-carry`'s main session runs on Opus 5.5 at high by default**, in place of BF1's Sonnet 5.5 at medium. The
+main session runs the `/code-review` hunt itself (§8.2.61 BK1), because inside an `Agent` the skill returns no
+findings, and the skill's review agents take the main session's model
+(`knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md`). On Sonnet the hunt is a Sonnet hunt. The
+author has run the main session on Opus at high for this reason, so the rule follows the practice, and the measures
+stop recording the main session's tokens against a model the rule does not name. A standalone `/np-ship` session
+also calls the hunt directly, so it runs on Opus 5.5 at high too; `np-shipper` under `/np-carry` stays on Sonnet 5.5
+at medium, since the main session runs the hunt there. Two alternatives were weighed and set aside. A child session on
+Opus for the hunt alone, started with `create_session`, works, since the skill ran in a child at its own model, but it
+adds a child's start of about 93,000 tokens, an approval and a message back that a child does not send unasked. A
+switch of the main session's model for the hunt costs two touches at every ship. The main session's share of a
+package's cost is small beside the builders' and reviewers' cache reads, so neither saving is worth its parts.
+
 ### Where the text changes
 
 | File | Change |
@@ -182,6 +195,7 @@ its own reviewed change.
 | `.claude/skills/np-plan/SKILL.md`, step 2 | As `planner.md`, for a standalone `/np-plan` |
 | `.claude/skills/np-plan/wp.md`, *Title + status* row | The status line names the planning model's reason (D2) |
 | `.claude/workflow/core.md`, *Models and executors* | Its first planning bullet points to D1 instead of the quota |
+| §8.4.5 first bullet; `.claude/workflow/core.md`, *Models and executors*; `.claude/skills/np-carry/SKILL.md`, its opening paragraph; `.claude/skills/np-ship/wp.md`, its opening paragraph | D8: "Sonnet 5.5 at medium effort ships and runs `/np-carry`'s main session" becomes Opus 5.5 at high for `/np-carry`'s main session and a standalone `/np-ship`, and Sonnet 5.5 at medium for `np-shipper` |
 | `specification/history/pr<pr>-<slug>.md` | D6's trial is a ruling alone: §8.4.5 already allows the work on Haiku, and the trial package's plan names it in its executor lines |
 
 ## Limits
