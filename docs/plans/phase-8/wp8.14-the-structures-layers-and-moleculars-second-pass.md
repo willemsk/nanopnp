@@ -389,6 +389,12 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 > (`_rmsd_range`), the dielectric's bar names no unit, and the kit's keys follow item 14's *Cut* and item 9's rail.
 > Two looks go to the digest: the mesh's edges over the protein at the whole map, and the curve's legend.
 
+> **Outcome — the review ([the report](../../code_reviews/wp8.14-2.md)).** The reviewer fixed six findings and left none
+> open: a state edit of a residue with no state table, and edits the build refuses, were foretold a change by
+> `net_charge_change`; `read_pore` read the elements of a PDB that has none; `placed` let a reader's errors fail the
+> scene. A docstring's prose and six tests outside the test scope were dropped. The red `tests (gui-frame)` leg was the
+> example plugin's interface file lacking the field `search`, copied from the workbench's (VER-101 (h)).
+
 ### Work items
 
 - [x] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when
