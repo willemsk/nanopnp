@@ -1,7 +1,7 @@
 # Phase 8: where the stream stands
 
 **Status: planned on 4 December 2026 and amended on 5, 6, 13, 14, 15, 16, 17, 18 and 20 December; WP8.01 to WP8.13,
-WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.14 planned, its plan awaiting review and merge.**
+WP8.20 to WP8.25 and WP8.30 delivered and merged; WP8.14 planned and reviewed, its plan awaiting one answer and merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 8's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -48,5 +48,6 @@ change.
   with [RUL-8.14-1 to RUL-8.14-5](../../../specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md),
   VER-116, WB-125 and WB-126; twenty-three items, serial; one package over its plan's caps (RUL-8.14-3). It
   depends on nothing unmerged.
-- **Next:** `/np-plan wp 8.14 review` (RUL-p855-1); then the plan's merge; then `/np-implement wp 8.14`.
-- **Waiting on the author:** the merge of WP8.14's plan, once its review is done.
+- **Next:** the plan's review fixes landed ([the report](../../code_reviews/wp8.14.md)); the author's answer to its Q1
+  recorded in the plan; then the plan's merge; then `/np-implement wp 8.14`.
+- **Waiting on the author:** Q1 of WP8.14's plan, where the dielectric transition width is kept; then its merge.
