@@ -1,10 +1,24 @@
 # WP8.14 — The structure's layers and Molecular's second pass
 
-**Status: planned, not started.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high; the review's
+**Status: delivered, 20 December 2026.** Drafted at `41c4c7c` and finished on 20 December 2026 by Fable 5.2 at high; the review's
 fixes by Opus 5.5 at high ([the report](../../code_reviews/wp8.14.md)). Lanes: serial (D14). Inherits the Phase 8 plan's entry, [the audit's ledger](audit-ledger.md)'s lines 4.1-1 to 4.1-7,
 4.1-9 and 4.1-10, [WP8.08](wp8.08-molecular.md), [WP8.09](wp8.09-meso.md),
 [WP8.21](wp8.21-the-shared-views-second-pass.md), [WP8.22](wp8.22-undo-and-redo.md) and
 [WP8.23](wp8.23-the-plugin-interface-opened.md).
+
+**Delivered.** A + on *Molecular models* makes an empty model whose first structure file, however it arrives, takes
+C*n* from its chains (RUL-8.14-1, RUL-8.14-5; WB-126). Each molecular model's
+*Layers*, at most eight, stand in the project file's `layers` and are drawn alike by Molecular and Meso
+(RUL-8.14-4; WB-125). Prepare draws its draft through `placement`; Ensemble has a frame slider and *Frames' RMSD*;
+Charge edit finds a residue by typing and foretells the net charge's change; Protonation shows the frame shown and
+*Net charge against pH* (PHY-16 step 3's NOTE; criterion 18); the fetch by PDB ID is the library's, the command
+line's and, switched on, the workbench's (WB-109); Charge map draws the dielectric, its width the continuum model's
+(RUL-8.14-6); the permittivities take typed numbers (RUL-8.14-2). VER-116 (a) to (s) is new and VER-104 (b)
+tightened; the ledger's 4.1-1 to 4.1-7, 4.1-9 and 4.1-10 are fixed. [The measures](../../design/audit/wp8.14.json)
+meet K1, K2, K3, K11 and the cut mark, and round 3's cards are acted on
+([the record](../../design/reviews/2026-12-20-molecular.md)). Open: REV-8.14-1 (an assembly's chains, the
+project's re-plan), REV-8.14-2 (the next change of `Form.tsx`) and REV-8.14-3 (the layer list's space, the
+author's).
 
 This plan executes the [Phase 8 plan](phase-8-the-workbench-rebuilt.md)'s WP8.14 entry. `SPECIFICATION.md` governs;
 every identifier here is a pointer into it, and where they disagree the plan is wrong.
