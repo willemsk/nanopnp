@@ -44,6 +44,7 @@ from nanopnp.gui.web.molview import (
     charged_keys,
     extent_a,
     frame_count,
+    net_changes,
     residues,
     scene,
     source_text,
@@ -88,6 +89,7 @@ from nanopnp.structure.orient import protein_chains
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.web.molview import NetChange
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
@@ -137,6 +139,7 @@ EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare st
 # A molecule that takes no file dropped, as Meso's, points to Prepare alone.
 EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
 UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
+UNBUILT_CHANGE = "Build the protonation to see how the edit changes the net charge."
 UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
 PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
 ONE_FRAME = "The ensemble holds one frame."
@@ -1301,6 +1304,7 @@ class _Form:
         hint: str | None = None,
         held: str | None = None,
         step: float | None = None,
+        search: bool = False,
     ) -> FormField:
         return FormField(
             id=id,
@@ -1313,6 +1317,7 @@ class _Form:
             hint=hint,
             held=held,
             step=step,
+            search=search,
             terms=TERMS.get(id),
         )
 
@@ -1551,7 +1556,8 @@ class _Form:
                 "choice",
                 edit["residue"],
                 choices=[Choice(value=label, label=label) for label in named],
-                help="Pick one in the molecule or the titratable groups too.",
+                help="Type to find one, or pick one in the molecule or the titratable groups.",
+                search=True,
                 held=held
                 or (None if named else "Build the ensemble first: its residues are listed."),
             ),
@@ -1589,10 +1595,16 @@ class _Form:
             )
         listed_edits = model.edits() if self.usable else []
         staged = model.staged()
+        in_hand = _in_hand(edit)
+        changes = (
+            net_changes(model, [*listed_edits, in_hand]) if self.structure and not held else None
+        )
+        said = [] if changes is None else [self.net_change(each) for each in changes]
         rows = [
             TableRow(
                 id=str(index),
                 label=edit_text(entry),
+                lines=[line for line in said[index : index + 1] if line],
                 actions=[
                     Action(
                         id=f"remove-edit:{index}",
@@ -1614,6 +1626,10 @@ class _Form:
             if staged
             else []
         )
+        if changes is None:
+            change = [UNBUILT_CHANGE] if self.structure and not held else []
+        else:
+            change = [line for line in said[-1:] if line]
         sections = [
             FormSection(
                 title="Edit a residue",
@@ -1622,7 +1638,8 @@ class _Form:
                         id="every",
                         tone="info",
                         lines=["An edit acts on the residue in every chain and frame."],
-                    )
+                    ),
+                    *([FormNote(id="net-change", tone="info", lines=change)] if change else []),
                 ],
                 fields=fields,
                 actions=[Action(id="add-edit", label="Add edit", held=held)],
@@ -1651,6 +1668,17 @@ class _Form:
             sections.append(FormSection(title="Save as variant", fields=variant, actions=[save]))
         sections.append(FormSection(title="The molecule", fields=[self.colour()]))
         return sections
+
+    def net_change(self, found: NetChange | None) -> str | None:
+        """Say an edit's copies and how it moves the net charge."""
+        if found is None:
+            return None
+        if found.refusal is not None:
+            return found.refusal
+        change = _over_frames(found.change_e, self.text, signed=True)
+        before = _over_frames(found.before_e, self.text)
+        after = _over_frames(found.after_e, self.text)
+        return f"{found.copies} copies: {change}, the net charge from {before} to {after}."
 
     def _view(self) -> list[FormSection]:
         held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED
@@ -1796,6 +1824,32 @@ def _no_rmsd(model: MolecularModel) -> str:
     if model.pqr() is not None and not model.has_structure():
         return PQR_RMSD
     return UNBUILT_RMSD if model.has_structure() else EMPTY_ELSEWHERE
+
+
+def _in_hand(edit: dict[str, Any]) -> dict[str, object] | None:
+    # Charge edit's edit in hand as an entry of the model's edits; None until it is whole.
+    residue, kind = edit["residue"], str(edit["kind"])
+    value = edit["state"] if kind == "state" else edit["number"]
+    if not residue or value is None or value == "":
+        return None
+    if kind == "charge_change_e":
+        number = float(str(value))
+        if not number.is_integer():
+            return None
+        value = int(number)
+    return {"residue": str(residue), kind: value}
+
+
+def _over_frames(values: tuple[float, ...], text: Any, *, signed: bool = False) -> str:  # noqa: ANN401 - the look's text
+    # One value where every frame shares it, else the frames' lowest and highest.
+    def said(value: float) -> str:
+        shown = str(text(value, "e"))
+        return f"+{shown}" if signed and value > 0 else shown
+
+    if not values:
+        return "unknown"
+    low, high = min(values), max(values)
+    return said(low) if low == high else f"{said(low)} to {said(high)} over the frames"
 
 
 def _empty() -> dict[str, Any]:

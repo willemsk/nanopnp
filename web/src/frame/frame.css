@@ -415,6 +415,21 @@ code {
   font-variant-numeric: tabular-nums;
 }
 
+/* A choice found by typing: its box, and the list's button beside it. */
+.np-ComboBox {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.np-ComboBox > .np-Input {
+  flex: 1 1 auto;
+}
+
+.np-ComboButton {
+  flex: 0 0 auto;
+}
+
 /* The tree */
 .np-Tree {
   outline: none;

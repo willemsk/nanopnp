@@ -334,6 +334,13 @@ each entry a `ResolvedEdit` from `ChargeEdit.model_validate(entry)`'s `residue_p
 reads `ProtonationView.build(table, summary).frame(look["frame"])`. The link *Edit in Charge edit* is an `Action`
 with `command="app:show-tool"`; `shown` with Charge edit takes the picked residue as the edit's.
 
+> **Outcome — one frame holds a number box, and each edit counts after the ones before it.** A slider needs two
+> ends, so an ensemble of one frame keeps *Frame shown* a held number box. The form gives the frame's time only where
+> the model names a trajectory: MDAnalysis reads a file of models 1 ps apart, which no file records. Charge edit
+> counts each listed edit's net charge after the edits listed before it, and the edit in hand after them all, through
+> `molview.net_changes`; `ChargeEdit.model_validate` refuses an edit in hand that is not whole, which then says
+> nothing. The kit's `residue` steps type into the box.
+
 **Item 18.** `SECTIONS["network"] = "Network"`; the setting `fetch_structures`, a boolean, the user's, default off.
 Prepare's form holds `fetch.id`, a text the side holds as it holds `look.find`, and the action `fetch`, only where
 it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refused where the setting is off.

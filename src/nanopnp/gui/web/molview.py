@@ -4,19 +4,22 @@ from __future__ import annotations
 
 import gzip
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from nanopnp.charge.edits import EditError, net_charge_change
 from nanopnp.charge.pqr import PQRError, PQRFrame, read_pqr
 from nanopnp.charge.protonation import PAYLOAD_NAME as TABLE_PAYLOAD
 from nanopnp.charge.protonation import ProtonationTable
 from nanopnp.gui.geometry import lookup_table
+from nanopnp.io.case import CaseValidationError, ChargeEdit
+from nanopnp.io.resolved import ResolvedEdit
 from nanopnp.plot.data import chain_letters, residue_key, table_letters
 from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
 from nanopnp.structure.ensemble import AlignedEnsemble
-from nanopnp.structure.protonated import parent_residue
+from nanopnp.structure.protonated import PARENT_PAYLOAD_NAME, parent_residue
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -241,6 +244,66 @@ def _named_residues(held: Any, framed: bool) -> list[tuple[str, str]]:  # noqa: 
         (f"{_chain_id(chain, letters)}:{resid}{icode}", f"{resname} {resid}{icode}, chain {chain}")
         for chain, resid, icode, resname in found
     ]
+
+
+@dataclass(frozen=True)
+class NetChange:
+    """What one charge edit does to the net charge, frame by frame, in e.
+
+    ``before`` is the net charge with the edits listed before it, and ``after`` with it too;
+    ``refusal`` says why the library refuses the edit, where it does, and the numbers are empty.
+    """
+
+    copies: int
+    change_e: tuple[float, ...]
+    before_e: tuple[float, ...]
+    after_e: tuple[float, ...]
+    refusal: str | None = None
+
+
+def net_changes(
+    model: MolecularModel, entries: Sequence[Mapping[str, object] | None]
+) -> list[NetChange | None] | None:
+    """Return each edit's change of the net charge, each counted after the ones before it.
+
+    The changes are ``charge.edits.net_charge_change``'s, over the unedited table the built
+    protonation keeps. An entry that is None, or no whole edit, gives None and moves nothing.
+    None where the protonation is not built.
+    """
+    stored = model.artefacts().get("protonation")
+    if stored is None:
+        return None
+    path = stored.payload.get(PARENT_PAYLOAD_NAME) or stored.payload[TABLE_PAYLOAD]
+    table = ProtonationTable.read(Path(path))
+    net = table.q_net_e()
+    copies = len({str(chain) for chain in table.residue_chain.tolist()})
+    found: list[NetChange | None] = []
+    for entry in entries:
+        try:
+            edit = None if entry is None else ChargeEdit.model_validate(entry)
+        except (CaseValidationError, ValueError):
+            edit = None
+        if edit is None:
+            found.append(None)
+            continue
+        parent, resid, icode = edit.residue_parts
+        try:
+            resolved = ResolvedEdit(parent, resid, icode, edit.kind, edit.value)
+            change = net_charge_change(table, [resolved])
+        except EditError as refused:
+            found.append(NetChange(0, (), (), (), refusal=str(refused)))
+            continue
+        after = net + change
+        found.append(
+            NetChange(
+                copies=copies,
+                change_e=tuple(change.tolist()),
+                before_e=tuple(net.tolist()),
+                after_e=tuple(after.tolist()),
+            )
+        )
+        net = after
+    return found
 
 
 def titration_states(model: MolecularModel) -> list[dict[str, object]]:
