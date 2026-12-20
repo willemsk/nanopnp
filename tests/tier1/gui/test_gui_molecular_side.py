@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import json
 import shutil
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,9 @@ import yaml
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.molecular import STRUCTURE_SUFFIXES, TRAJECTORY_SUFFIXES
+from nanopnp.gui.web.layers import selector_of
+from nanopnp.gui.web.molecular import STRUCTURE_SUFFIXES, TRAJECTORY_SUFFIXES, MolecularModel
+from nanopnp.gui.web.molview import residues
 from nanopnp.gui.web.states import Workbench
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Text, Upload
@@ -24,7 +27,7 @@ from nanopnp.gui.workbench.suites.molecular import (
     NO_STRUCTURE,
     MolecularSide,
 )
-from nanopnp.io.project import INPUTS_FOLDER
+from nanopnp.io.project import INPUTS_FOLDER, Layer
 from tests import TESTS
 from tests.gui.gui_server import PORE, fixture_project
 
@@ -251,3 +254,133 @@ def test_ver116_h_a_trajectory_sent_stands_in_the_inputs_and_in_the_model(
     )
     assert field["kind"] == "file"
     assert field["accepts"] == list(TRAJECTORY_SUFFIXES)
+
+
+PREPARED = "pore-prepared"
+FRAMES = "pore-frames"
+
+
+def _scene(bench: Bench, name: str) -> dict[str, Any]:
+    drawn = bench.molecular.scene(bench.context(), name)
+    assert isinstance(drawn, dict)
+    return drawn
+
+
+def _components(scene: dict[str, Any]) -> list[dict[str, Any]]:
+    # The layers under the first frame's structure.
+    download = scene["document"]["root"]["children"][0]
+    assert download["kind"] == "download"
+    found: list[dict[str, Any]] = download["children"][0]["children"][0]["children"]
+    return found
+
+
+def _structure_addresses(scene: dict[str, Any]) -> set[str]:
+    return {address for address in scene["files"].values() if "what=structure" in address}
+
+
+def test_ver116_i_the_opening_list_draws_everything_as_one_cartoon_the_tool_colours(
+    bench: Bench,
+) -> None:
+    # The opening list is what was drawn before the layers: one component of everything,
+    # coloured by the tool's colouring, the built pore's residue charge.
+    (component,) = _components(_scene(bench, PREPARED))
+    assert component["params"] == {"selector": "all"}
+    (representation,) = component["children"]
+    assert representation["params"] == {"type": "cartoon"}
+    kinds = [child["kind"] for child in representation["children"]]
+    assert kinds == ["color", "color_from_uri"]
+    assert "by=charge" in representation["children"][1]["params"]["uri"]
+    assert bench.project.models.layers(PREPARED) == [Layer()]
+
+
+def test_ver116_i_each_layer_is_one_component_and_a_changed_list_keeps_the_structures_address(
+    bench: Bench,
+) -> None:
+    # A layer drawn otherwise than its row says, or a structure read again for a changed list,
+    # would each pass unseen on screen at a glance.
+    item = f"molecular/{PREPARED}"
+    before = _scene(bench, PREPARED)
+    bench.set(item, "view", action="add-layer")
+    label = residues(MolecularModel(bench.project, PREPARED))[0][1].partition(",")[0]
+    for part, value in (
+        ("draws", "named"),
+        ("of", label),
+        ("style", "spacefill"),
+        ("colour", "one"),
+        ("tint", "#5B3FD6"),
+        ("opacity", "0.5"),
+    ):
+        bench.set(item, "view", field=f"layers.1.{part}", value=value)
+    after = _scene(bench, PREPARED)
+    first, second = _components(after)
+    copies = [
+        key
+        for key, named_as in residues(MolecularModel(bench.project, PREPARED))
+        if named_as.partition(",")[0] == label
+    ]
+    assert first == _components(before)[0]
+    assert second["params"]["selector"] == [selector_of(key) for key in copies]
+    assert len(copies) > 1
+    (representation,) = second["children"]
+    assert representation["params"] == {"type": "spacefill"}
+    assert representation["children"] == [
+        {"kind": "color", "params": {"color": "#5b3fd6"}},
+        {"kind": "opacity", "params": {"opacity": 0.5}},
+    ]
+    assert _structure_addresses(after) == _structure_addresses(before)
+    assert after["framing"] == before["framing"]
+    kept = bench.project.models.layers(PREPARED)
+    assert kept[1] == Layer(
+        draws="named", of=label, style="spacefill", colour="one", tint="#5b3fd6", opacity=0.5
+    )
+    with pytest.raises(InvalidValueError, match="No residue matches"):
+        bench.set(item, "view", field="layers.1.of", value="GLU 9999")
+    bench.set(item, "view", action="reset-layers")
+    assert _components(_scene(bench, PREPARED)) == _components(before)
+
+
+def test_ver116_i_a_layer_of_the_tools_residues_draws_the_picked_residue(bench: Bench) -> None:
+    # The layer *Add layer* appends draws what is picked: none drawn before a pick, every
+    # picked residue's selector after it.
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "view", action="add-layer")
+    assert len(_components(_scene(bench, PREPARED))) == 1
+    bench.molecular.pick(bench.context(), str(bench.root), PREPARED, "A:110")
+    _, picked = _components(_scene(bench, PREPARED))
+    assert picked["params"]["selector"] == [selector_of("A:110")]
+    assert picked["children"][0]["params"] == {"type": "ball_and_stick"}
+
+
+def test_ver116_i_a_layer_coloured_by_variation_takes_residue_rmsf_nm(bench: Bench) -> None:
+    # The variation's colours, one a residue, are viridis over the library's numbers from 0 to
+    # the largest; the bar's ends are the server's text of 0 and that largest.
+    import numpy as np
+
+    from nanopnp.gui.geometry import lookup_table
+    from nanopnp.structure.ensemble import PAYLOAD_NAME, AlignedEnsemble
+
+    item = f"molecular/{FRAMES}"
+    bench.set(item, "view", field="layers.0.colour", value="variation")
+    scene = _scene(bench, FRAMES)
+    (representation,) = _components(scene)[0]["children"]
+    address = representation["children"][1]["params"]["uri"]
+    assert "by=variation" in address
+    shown = bench.molecular.file(bench.context(), FRAMES, "colours", by="variation")
+    assert isinstance(shown, Text)
+    rows = json.loads(shown.text)
+    model = MolecularModel(bench.project, FRAMES)
+    stored = model.artefacts()["structure"]
+    keys, spread = AlignedEnsemble.read(Path(stored.payload[PAYLOAD_NAME])).residue_rmsf_nm()
+    colours = lookup_table("viridis")
+    last, most = len(colours) - 1, float(np.max(spread))
+    expected = [
+        "#{:02x}{:02x}{:02x}".format(*(int(c) for c in colours[round(last * value / most)]))
+        for value in spread.tolist()
+    ]
+    assert len(rows) == len(keys)
+    assert [row["auth_seq_id"] for row in rows] == [resid for _, resid, _ in keys]
+    assert [row["color"] for row in rows] == expected
+    assert most > 0
+    bar = scene["bar"]
+    assert bar is not None
+    assert bar["high"] == Context(project=None).look.text(most, "nm")

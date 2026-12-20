@@ -16,6 +16,7 @@ from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
 from nanopnp.gui.web.checks import said
 from nanopnp.gui.web.fields import FIELDS, label_of, plain
+from nanopnp.gui.web.layers import acted, components, named, section, written
 from nanopnp.gui.web.molecular import (
     EDIT_KINDS,
     EDIT_STATES,
@@ -35,14 +36,16 @@ from nanopnp.gui.web.molecular import (
 )
 from nanopnp.gui.web.molview import (
     COLOURINGS,
-    REPRESENTATIONS,
     annotation,
+    backbone,
+    charged_keys,
     extent_a,
     frame_count,
     residues,
     scene,
     structure_text,
     titration_states,
+    variation_most_nm,
 )
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.settings import SETTINGS
@@ -83,8 +86,17 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.io.project import Layer
 
-__all__ = ["EMPTY_ELSEWHERE", "EMPTY_MOLECULE", "NAME", "SCENE_TOPICS", "TOPIC", "MolecularSide"]
+__all__ = [
+    "EMPTY_ELSEWHERE",
+    "EMPTY_MOLECULE",
+    "LAYERS_TOPIC",
+    "NAME",
+    "SCENE_TOPICS",
+    "TOPIC",
+    "MolecularSide",
+]
 
 NAME = "molecular"
 """The plugin Molecular's front end reads and writes through."""
@@ -92,7 +104,11 @@ NAME = "molecular"
 TOPIC = "molecular:model"
 """The topic a write of a molecular model names; Molecular's forms and views read again on it."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings")
+LAYERS_TOPIC = "molecular:layers"
+"""The topic a write of a molecular model's layers names; Molecular's and Meso's molecules read
+again on it."""
+
+SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:settings")
 """The topics on which Molecular's views read their scenes again."""
 
 SOURCE = "structure.source.path"
@@ -134,7 +150,6 @@ HELPS = {
 }
 """Each field's help, which names the field's glossary term, the host marking it."""
 LOOKS: dict[str, tuple[str, ...]] = {
-    "look.representation": tuple(REPRESENTATIONS),
     "look.colour": tuple(COLOURINGS),
     "look.background": (SETTING, *BACKGROUNDS),
     "look.charges": (SETTING, *CHARGES),
@@ -184,10 +199,6 @@ class MolecularSide:
         """Return what is shown of the model, its colouring the charge where one stands."""
         with self.lock:
             held = dict(self.looks.get(self._key(model), {}))
-        if "representation" not in held:
-            # A model read from a PQR file may hold no chain to draw as a cartoon: its atoms show.
-            atoms = model.case() is not None and not model.has_structure()
-            held["representation"] = "spacefill" if atoms else "cartoon"
         if "colour" not in held:
             held["colour"] = "charge" if model.charged("charge") else "chain"
         for name, value in (("frame", 0), ("overlay", False), ("clip", False), ("find", "")):
@@ -241,7 +252,7 @@ class MolecularSide:
                 id=f"{NAME}:{tool.id}",
                 title=tool.title,
                 paths=[*tool.fields, *tool.parts, *tool.conditional],
-                topics=[TOPIC, "frame:queue", "frame:settings"],
+                topics=list(SCENE_TOPICS),
             ).model_dump(mode="json")
             for tool in _suite_tools()
         ]
@@ -301,28 +312,29 @@ class MolecularSide:
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
             structure_url = _file_url(shown.name, "structure", v=stamp)
-            colour = str(look["colour"])
-            rows = annotation(shown, colour, positive=positive)  # type: ignore[arg-type]
-            coloured = bool(rows)
-            # An edit moves a residue's charge, or the residues changed, and leaves the text alone.
-            tint = hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:12]
-            annotation_url = (
-                _file_url(shown.name, "colours", by=colour, v=f"{stamp}-{tint}")
-                if coloured
-                else None
-            )
             count = frame_count(shown)
             frames = (
                 range(min(count, OVERLAY_MOST))
                 if look["overlay"]
                 else (max(0, min(int(look["frame"]), count - 1)),)
             )
+            layers = shown.project.models.layers(shown.name)
+            colours = self.colours(
+                shown, look, [layer.colour for layer in layers], stamp, positive=positive
+            )
             membrane = shown.membrane()[0]
             document = scene(
                 shown,
                 structure_url=structure_url,
-                annotation_url=annotation_url,
-                representation=look["representation"],
+                components=components(
+                    layers,
+                    backbone=backbone(shown),
+                    sets=[self.drawn(shown, look, layer, frames[0]) for layer in layers],
+                    colours={
+                        **{name: address for name, (address, _) in colours.items()},
+                        "tool": colours[str(look["colour"])][0],
+                    },
+                ),
                 form=form,
                 frames=frames,
                 side_on=membrane if part == "orientation" or look["clip"] else None,
@@ -332,21 +344,84 @@ class MolecularSide:
                 f"{structure_url}&frame={frame}": f"{structure_url}&frame={frame}"
                 for frame in frames
             }
-            if annotation_url is not None:
-                files[annotation_url] = annotation_url
-            charged = coloured and shown.charged(colour)
+            for address, _ in colours.values():
+                if address is not None:
+                    files[address] = address
             return scenes.molecule(
                 document,
                 files,
                 background=background,
                 topics=SCENE_TOPICS,
                 picked=self.picked(shown, look),
-                bar=_bar(positive) if charged else None,
+                bar=self.bar(context, shown, look, layers, colours, positive=positive),
                 pick=f"{NAME}/pick",
                 context=where,
                 framing=stamp,
                 axis=extent_a(shown),
             )
+
+    def colours(
+        self,
+        model: MolecularModel,
+        look: dict[str, Any],
+        used: list[str],
+        stamp: str,
+        *,
+        positive: Literal["blue", "red"],
+    ) -> dict[str, tuple[str | None, bool]]:
+        """Return each colouring the tool and the layers use, with its address and its rows' say.
+
+        The address is None, and the viewer's own colours stand, where it colours no residue.
+        """
+        found: dict[str, tuple[str | None, bool]] = {}
+        for colour in dict.fromkeys([str(look["colour"]), *used]):
+            if colour in ("tool", "one"):
+                continue
+            rows = annotation(model, colour, positive=positive)  # type: ignore[arg-type]
+            # An edit moves a residue's charge, or the residues changed, and leaves the text alone.
+            tint = hashlib.sha256(json.dumps(rows).encode()).hexdigest()[:12]
+            address = (
+                _file_url(model.name, "colours", by=colour, v=f"{stamp}-{tint}") if rows else None
+            )
+            found[colour] = (address, bool(rows))
+        return found
+
+    def drawn(
+        self, model: MolecularModel, look: dict[str, Any], layer: Layer, frame: int
+    ) -> list[str] | None:
+        """Return the keys of the residues a layer draws; None for everything or one chain."""
+        if layer.draws in ("all", "chain"):
+            return None
+        if layer.draws == "charged":
+            return charged_keys(model, frame)
+        if layer.draws == "tool":
+            return self.picked(model, look)
+        try:
+            return named(layer.of, residues(model)) if layer.of.strip() else []
+        except InvalidValueError:
+            # A name the structure no longer holds, as after a new file, draws nothing.
+            return []
+
+    def bar(
+        self,
+        context: Context,
+        model: MolecularModel,
+        look: dict[str, Any],
+        layers: list[Layer],
+        colours: dict[str, tuple[str | None, bool]],
+        *,
+        positive: Literal["blue", "red"],
+    ) -> dict[str, Any] | None:
+        """Return the colour bar of the first layer coloured by charge or variation, if any."""
+        for layer in layers:
+            colour = str(look["colour"]) if layer.colour == "tool" else layer.colour
+            if not colours.get(colour, (None, False))[1]:
+                continue
+            if colour == "charge" and model.charged(colour):
+                return _bar(positive)
+            if colour == "variation" and (most := variation_most_nm(model)) is not None:
+                return _variation_bar(context.look.text, most)
+        return None
 
     def drop(self, model: MolecularModel) -> dict[str, Any] | None:
         """Return where a file dropped on the empty molecule is sent: its structure file's write.
@@ -394,8 +469,10 @@ class MolecularSide:
                 text, form = structure_text(shown, index)
                 return Text(text, "chemical/x-mmcif" if form == "mmcif" else "chemical/x-pdb")
             if what == "colours":
-                if by not in COLOURINGS:
-                    raise InvalidValueError(f"The molecule is coloured by {_choices(COLOURINGS)}.")
+                if by not in (*COLOURINGS, "variation"):
+                    raise InvalidValueError(
+                        f"The molecule is coloured by {_choices([*COLOURINGS, 'variation'])}."
+                    )
                 positive = self.positive(context, self.look(shown))
                 rows = annotation(shown, by, positive=positive)
                 return Text(json.dumps(rows), "application/json")
@@ -542,12 +619,8 @@ class MolecularSide:
             with self.lock:
                 self.dismissed.setdefault(self._key(model), set()).add(what)
             context.changed(TOPIC)
-        elif verb == "estimate":
-            tilt, azimuth, _ = estimate(model, draft(model))
-            draft(model).update(tilt=tilt, azimuth=azimuth, typed=True)
-            context.changed(TOPIC)
-        elif verb == "flip":
-            draft(model).flip()
+        elif verb in ("estimate", "flip"):
+            _moved(model, verb)
             context.changed(TOPIC)
         elif verb == "save-prepared":
             self._unlinked(model, "prepare")
@@ -573,12 +646,23 @@ class MolecularSide:
             self._put_edits(context, model, held)
         elif verb == "save-variant":
             return self._save_variant(context, model)
+        elif verb in ("add-layer", "remove-layer", "reset-layers"):
+            self._set_layers(context, model, acted(model.project.models.layers(model.name), action))
         elif verb == "unexpose" and what:
             self.exposing.unexpose(model, what)
             file_changed(context, TOPIC)
         else:
             raise InvalidValueError(f"Molecular's forms have no action {action!r}.")
         return True
+
+    def _set_layers(
+        self, context: Context, model: MolecularModel, layers: list[Layer] | None
+    ) -> None:
+        # A model with no structure has nothing to draw; a PQR model's atoms take layers too.
+        if _empty_model(model):
+            raise InvalidValueError(NO_STRUCTURE)
+        model.project.models.set_layers(model.name, layers)
+        context.changed(LAYERS_TOPIC)
 
     def _build(self, context: Context, model: MolecularModel, stage: str) -> None:
         held = NO_STRUCTURE if _empty_model(model) else model.build_held()
@@ -742,6 +826,10 @@ class MolecularSide:
         if field.startswith("look."):
             self._look(context, model, field, value)
             return
+        if field.startswith("layers."):
+            held = model.project.models.layers(model.name)
+            self._set_layers(context, model, written(held, field, value, residues(model)))
+            return
         if field.startswith(("edit.", "variant.")):
             self._edit_field(context, model, field, value)
             return
@@ -781,7 +869,7 @@ class MolecularSide:
                     f"{label_of_field(field)} is one of {_choices(LOOKS[field])}."
                 )
             held = None if value in (None, SETTING) else str(value)
-            if name in ("representation", "colour") and held is None:
+            if name == "colour" and held is None:
                 with self.lock:
                     self.looks.get(self._key(model), {}).pop(name, None)
             else:
@@ -1419,14 +1507,6 @@ class _Form:
         held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else UNLOADED
         settings = self.side.opened.settings
         fields = [
-            self.own(
-                "look.representation",
-                "Representation",
-                "choice",
-                self.look["representation"],
-                choices=[Choice(value=k, label=v) for k, v in REPRESENTATIONS.items()],
-                held=held,
-            ),
             self.colour(),
             self.setting("look.background", "viewer_background", self.look["background"], settings),
             self.setting("look.charges", "charge_colours", self.look["charges"], settings),
@@ -1445,7 +1525,8 @@ class _Form:
                         lines=["For this model, until the workbench closes."],
                     )
                 ],
-            )
+            ),
+            section(self.model.project.models.layers(self.model.name), held),
         ]
 
     def setting(self, id: str, setting: str, value: object, settings: Any) -> FormField:  # noqa: ANN401 - the window's settings
@@ -1502,6 +1583,27 @@ def _bar(positive: str) -> dict[str, Any]:
         "title": "Residue charge",
         "low": "\N{LESS-THAN OR EQUAL TO} \N{MINUS SIGN}1 e",
         "high": "\N{GREATER-THAN OR EQUAL TO} +1 e",
+        "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
+    }
+
+
+def _moved(model: MolecularModel, verb: str) -> None:
+    # Prepare's draft turned: flipped end for end, or onto the estimated axis.
+    if verb == "flip":
+        draft(model).flip()
+        return
+    tilt, azimuth, _ = estimate(model, draft(model))
+    draft(model).update(tilt=tilt, azimuth=azimuth, typed=True)
+
+
+def _variation_bar(text: Any, most_nm: float) -> dict[str, Any]:  # noqa: ANN401 - the look's text
+    colours = lookup_table("viridis")
+    last = len(colours) - 1
+    stops = [colours[round(k * last / (BAR_STOPS - 1))] for k in range(BAR_STOPS)]
+    return {
+        "title": "Variation over the frames",
+        "low": text(0.0, "nm"),
+        "high": text(most_nm, "nm"),
         "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
     }
 
