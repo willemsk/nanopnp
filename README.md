@@ -21,7 +21,7 @@
 
 `nanopnp` is a Python package for simulating ion transport and electro-osmotic flow through
 biological nanopores. It implements the extended Poisson–Nernst–Planck / Navier–Stokes
-(**ePNP-NS**) framework of Willems *et al.* (*Nanoscale* **12**, 16775–16795, 2020;
+(**ePNP-NS**) framework of [Willems et al. (2020)][willems2020] (*Nanoscale* **12**, 16775–16795;
 [10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)), replacing a manual COMSOL Multiphysics
 workflow with an automated, reproducible open-source pipeline.
 
@@ -45,9 +45,10 @@ flow rate, and the underlying 2D spatial fields.
 ## Key capabilities
 
 - **End-to-end structure pipeline.** Turn a PDB/mmCIF structure or MD trajectory directly into a
-  charged continuum model: align the pore axis, protonate with PDB2PQR and PROPKA, smear atomic
-  density and fixed charges onto the axisymmetric plane, extract and condition the pore contour,
-  and generate a quality-checked finite-element mesh.
+  charged continuum model: align the pore axis, protonate with PDB2PQR
+  ([Dolinsky et al. (2004)][dolinsky2004]) and PROPKA ([Olsson et al. (2011)][olsson2011]), smear
+  atomic density and fixed charges onto the axisymmetric plane, extract and condition the pore
+  contour, and generate a quality-checked finite-element mesh.
 - **Validated physics with modular ablations.** Every ePNP-NS concentration and pore-wall
   correction (diffusivity, mobility, permittivity, viscosity, density, and steric exclusion) can be
   toggled independently. All fitted electrolyte parameters live in versioned YAML data files rather
@@ -146,8 +147,8 @@ nanopnp gui my-pore-project
 pipelines, YAML case format, Python API, CLI, sweep engine, provenance system, and browser
 workbench are all implemented and covered by automated tests.
 
-A preliminary end-to-end comparison against the published ClyA-AS results from Willems *et al.*
-(2020) was recorded in [`v0.8.0`](CHANGELOG.md#080). Full, gated validation against the published
+A preliminary end-to-end comparison against the published ClyA-AS results from
+[Willems et al. (2020)][willems2020] was recorded in [`v0.8.0`](CHANGELOG.md#080). Full, gated validation against the published
 datasets and experimental measurements is scheduled for `v0.13`. Until `v1.0`, the case schema and
 Python API may still evolve.
 
@@ -179,6 +180,7 @@ and hosted at [nanopnp.readthedocs.io](https://nanopnp.readthedocs.io/).
 | [Interactive notebooks](notebooks/) | Six marimo notebooks walking through geometry, charge, solving, and sweeps |
 | [`SPECIFICATION.md`](SPECIFICATION.md) | Normative physics equations, numerical methods, architecture, and verification plan |
 | [`knowledge/`](knowledge/index.md) | Verified technical background: electrokinetics, nanopore biology, FEM numerics, and published errata |
+| [Bibliography](docs/reference/bibliography.md) | Unified peer-reviewed literature references cited across the specification, knowledge base, and docs |
 | [`data/corrections/`](data/corrections) | Versioned electrolyte correction parameter files |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Development setup, testing, and how to contribute |
 
@@ -188,12 +190,13 @@ If you use `nanopnp` in your research, please cite both this software (GitHub's 
 repository* button reads [`CITATION.cff`](CITATION.cff)) and the paper whose model it implements:
 
 ```bibtex
-@article{willems2020accurate,
+@article{willems2020,
   title   = {Accurate modeling of a biological nanopore with an extended continuum framework},
   author  = {Willems, Kherim and Rui{\'c}, Dino and Lucas, Florian L. R. and Barman, Ujjal and
              Verellen, Niels and Hofkens, Johan and Maglia, Giovanni and Van Dorpe, Pol},
   journal = {Nanoscale},
   volume  = {12},
+  number  = {32},
   pages   = {16775--16795},
   year    = {2020},
   doi     = {10.1039/D0NR03114C}
@@ -219,3 +222,9 @@ the default direct linear solver (SuiteSparse UMFPACK) is GPL-2+ and is bundled 
 wheel. Full details of every third-party component and its licence are listed in
 [`src/nanopnp/THIRD-PARTY-LICENSES.md`](src/nanopnp/THIRD-PARTY-LICENSES.md), which is included in
 every installation and reported by `nanopnp --env`.
+
+<!-- bibliography-refs:start -->
+[dolinsky2004]: docs/reference/bibliography.md#dolinsky2004
+[olsson2011]: docs/reference/bibliography.md#olsson2011
+[willems2020]: docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

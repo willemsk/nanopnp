@@ -5,7 +5,7 @@
 **Requirements:** `nanopnp` installed with the `structure` extra (see the *Getting started* guide).
 
 This example takes the Cytolysin A (ClyA) crystal structure directly from the Protein Data Bank
-(entry `2WCD`) through geometry stages 1–6—structure alignment, protonated atomic density
+(entry `2WCD`, [Mueller et al. (2009)][mueller2009]) through geometry stages 1–6—structure alignment, protonated atomic density
 smearing, azimuthal symmetry averaging, contour extraction, membrane registration, and finite-element
 meshing—stopping before any PDE solve. Along the way, you will see why an unoriented PDB entry is
 rejected, export intermediate artefacts for molecular viewers, and feed an extracted pore profile
@@ -46,9 +46,10 @@ $ nanopnp inspect run-profile
 
 1. **`python prepare.py`** calls `nanopnp.structure.orient_pore()` with ClyA-specific choices:
    keeping protein chains A–L, aligning the pore axis onto `z` with the wide *cis* cap pointing
-   toward `+z`, and placing the C-alpha centroid of residues 8–292 at `z = 5.655 nm` so the lipid
+   towards `+z`, and placing the C-alpha centroid of residues 8–292 at `z = 5.655 nm` so the lipid
    bilayer midplane sits at `z = 0`.
-2. **`nanopnp run 2wcd.case.yaml --upto mesh`** executes stages 1–6 (including PDB2PQR protonation
+2. **`nanopnp run 2wcd.case.yaml --upto mesh`** executes stages 1–6 (including PDB2PQR protonation,
+   [Dolinsky et al. (2004)][dolinsky2004],
    before stage 2, because `geometry.density.atoms: protonated` includes added hydrogens in the
    density map; set `as_loaded` to smear only input atoms). Every stage passes its geometric and
    quality gates and caches its artefact in `store/`.
@@ -91,3 +92,8 @@ verifies that:
   ePNP-NS on `2WCD`.
 - Read *Structures and trajectories* and *From a structure to a mesh* in the user guide for MD
   trajectories and manual contour editing.
+
+<!-- bibliography-refs:start -->
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[mueller2009]: ../../docs/reference/bibliography.md#mueller2009
+<!-- bibliography-refs:end -->

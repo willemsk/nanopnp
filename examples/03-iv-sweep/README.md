@@ -5,7 +5,8 @@
 **Requirements:** `nanopnp` installed (add the `examples` extra to generate the plot).
 
 A nanopore whose fixed charge is distributed asymmetrically along its length conducts differently
-at positive and negative applied biases—a phenomenon known as *ionic current rectification*. This
+at positive and negative applied biases—a phenomenon known as *ionic current rectification*
+([Siwy (2006)][siwy2006]; [Daiguji et al. (2005)][daiguji2005]). This
 example sweeps voltage across a pore charged on its *cis* half alongside an uncharged symmetric
 control pore from [example 01](../01-quickstart/README.md), then plots both I–V curves.
 
@@ -54,3 +55,8 @@ $ python plot_iv.py iv-charged iv-uncharged
   that reversing bias on a z-symmetric uncharged pore reverses current cleanly without numerical
   bias); and
 - every point in both sweeps exits `0` and populates a valid ionic current in `dataset.csv`.
+
+<!-- bibliography-refs:start -->
+[daiguji2005]: ../../docs/reference/bibliography.md#daiguji2005
+[siwy2006]: ../../docs/reference/bibliography.md#siwy2006
+<!-- bibliography-refs:end -->

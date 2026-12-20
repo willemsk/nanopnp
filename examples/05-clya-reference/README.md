@@ -7,7 +7,8 @@ reference sweep is designed for a cluster.
 **Requirements:** `nanopnp` installed (plus SLURM if submitting the generated cluster scripts).
 
 While examples 01–04 use coarse idealised cylinders, this example runs the **ClyA reference
-geometry**—the conditioned contour of Cytolysin A meshed at the published "Finer" preset—and shows
+geometry**—the conditioned contour of Cytolysin A meshed at the published "Finer" preset
+([Willems et al. (2020)][willems2020]; [Willems (2020)][willems2020comsol])—and shows
 how to plan and submit a large multi-parameter sweep on SLURM.
 
 Run all commands from this directory (prefix each command with `uv run` if running from a source
@@ -65,3 +66,8 @@ LSF, or another scheduler requires changing only a few lines.
   verbatim, verifying exit code `0` and dual-route ionic-current agreement.
 - The `plan` block and `render_slurm.py` are meant to be inspected and adapted to your local
   cluster configuration rather than executed by automated tests.
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+<!-- bibliography-refs:end -->

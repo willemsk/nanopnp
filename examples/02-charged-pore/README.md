@@ -7,7 +7,8 @@
 Fixed protein charges are what make biological nanopores selective for cations or anions. Building
 on the cylindrical pore from [example 01](../01-quickstart/README.md), this example adds a
 negative fixed-charge ring behind the pore wall and solves the same geometry twice: once with the
-validated ePNP-NS model and once with classical PNP-NS (all electrolyte corrections turned off).
+validated ePNP-NS model ([Willems et al. (2020)][willems2020]) and once with classical PNP-NS (all
+electrolyte corrections turned off).
 
 Run all commands from this directory (prefix each command with `uv run` if running from a source
 checkout).
@@ -61,3 +62,7 @@ differing case fields, each run's deviations, and relative differences for every
 
 - Continue to [Example 03](../03-iv-sweep/README.md) to run a full I–V sweep and measure current
   rectification in an asymmetrically charged pore.
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

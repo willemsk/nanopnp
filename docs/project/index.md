@@ -10,7 +10,7 @@ open engineering records.
 | Page | Description |
 |---|---|
 | [Contributing](contributing.md) | Overview of setup, quality guards, and how to report findings or submit pull requests |
-| [Citing](citing.md) | How to cite both `nanopnp` and Willems *et al.* (2020) |
+| [Citing](citing.md) | How to cite both `nanopnp` and [Willems et al. (2020)][willems2020] |
 | [Release notes](../_generated/project/changelog.md) | Tagged releases and what each version delivered |
 | [Licence](licence.md) | BSD-3-Clause source licence, GPL-2+ runtime obligations, and third-party notices |
 | [Adding a physics model](physics-models.md) | Walkthrough of implementing a new physics model, using `poisson` as an example |
@@ -25,3 +25,7 @@ open engineering records.
 | [Decisions register](../_generated/project/decisions.md) & [closed decisions](../_generated/project/decisions-closed.md) | Active and historical design decisions, generated from the repository |
 | [Review register](../_generated/project/review-register.md) | Open and resolved review items across work packages |
 | [Plans](../_generated/project/plans.md), [code reviews](../_generated/project/code-reviews.md), & [design reviews](../_generated/project/design-reviews.md) | Auto-generated indexes of development plans and reviews |
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

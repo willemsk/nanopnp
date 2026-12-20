@@ -93,7 +93,7 @@ beside the base case file, cluster tasks can execute from any working directory.
 
 ## Current rectification
 
-Current rectification compares ionic current at opposite biases (`+V` vs `−V`), so it is computed
+Current rectification ([Siwy (2006)][siwy2006]) compares ionic current at opposite biases (`+V` vs `−V`), so it is computed
 automatically when collecting a sweep rather than during a single-point run. The collector pairs
 every two points that differ only in the sign of `boundary_conditions.bias_V` and writes the
 resulting ratios into `dataset.json` (viewable with `nanopnp inspect <sweep-dir>/dataset.json`).
@@ -124,6 +124,7 @@ currents_A.Na+  9.73511e-11  1.75   2.917e-13  0.003        asymptotic
 
 This runs a 4-point refinement sweep (`numerics.mesh.size_scale` divided by `1`, `1.5`, `2.25`, and
 `3.375`), estimates the observed convergence order for each scalar quantity, and computes a
+Grid Convergence Index (GCI; [Roache (1994)][roache1994]; [Celik et al. (2008)][celik2008])
 discretisation error bar around the value on your original mesh. Expect the 4-mesh ladder to cost
 roughly 8–12× a single run.
 
@@ -144,3 +145,9 @@ or refinement ratio (3 meshes cost ~4–5× a single run and use the conservativ
 You can also include `mesh_error` in `outputs:` for any custom sweep that varies
 `numerics.mesh.size_scale` across three or more values; `nanopnp` computes a separate refinement
 ladder for each combination of the other axes.
+
+<!-- bibliography-refs:start -->
+[celik2008]: ../reference/bibliography.md#celik2008
+[roache1994]: ../reference/bibliography.md#roache1994
+[siwy2006]: ../reference/bibliography.md#siwy2006
+<!-- bibliography-refs:end -->

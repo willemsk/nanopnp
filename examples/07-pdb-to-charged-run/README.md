@@ -6,8 +6,10 @@ ePNP-NS simulation.
 **Requirements:** `nanopnp` installed with the `structure` extra (see the *Getting started* guide).
 
 Picking up where [example 06](../06-pdb-to-mesh/README.md) left off, this example takes Cytolysin
-A (PDB `2WCD`) through the full pipeline: PDB2PQR/PROPKA protonation, axisymmetric fixed-charge
-deposition with charge-conservation checks, and a complete charged ePNP-NS solve. It also shows how
+A (PDB `2WCD`, [Mueller et al. (2009)][mueller2009]) through the full pipeline: PDB2PQR
+([Dolinsky et al. (2004)][dolinsky2004]) and PROPKA ([Olsson et al. (2011)][olsson2011])
+protonation, axisymmetric fixed-charge deposition with charge-conservation checks, and a complete
+charged ePNP-NS solve ([Willems et al. (2020)][willems2020]). It also shows how
 to export and reuse PQR files, toggle the optional ion-exclusion shell and smooth dielectric
 switches, and why feeding an exported high-resolution charge lattice back onto a coarse mesh is
 rejected.
@@ -88,3 +90,10 @@ that:
   conservation metrics, and supported physics models.
 - Revisit [Example 06](../06-pdb-to-mesh/README.md) for exporting structure, density, and contour
   artefacts.
+
+<!-- bibliography-refs:start -->
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[mueller2009]: ../../docs/reference/bibliography.md#mueller2009
+[olsson2011]: ../../docs/reference/bibliography.md#olsson2011
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

@@ -32,7 +32,8 @@ and the ClyA geometry notes
 
 ## Geometry configuration
 
-Every key in the `geometry:` block is optional; defaults match the published ClyA model:
+Every key in the `geometry:` block is optional; defaults match the published ClyA model
+([Willems et al. (2020)][willems2020]):
 
 ```yaml
 geometry:
@@ -52,13 +53,13 @@ artefact key so runs that passed different verification standards can never be c
 By default (`atoms: protonated`), stage 2 smears the protonated atoms—including added hydrogens—from
 PDB2PQR; set `atoms: as_loaded` to use the input coordinates as loaded (see
 [From a structure to a charge](charge.md)). Each atom is represented as a 3D Gaussian whose width is
-its CHARMM van der Waals radius multiplied by `sharpness`. Radii are looked up strictly by residue
-and atom name from the bundled PDB2PQR CHARMM table; unrecognised atoms are rejected rather than
-falling back to guessed element radii.
+its CHARMM van der Waals radius ([Best et al. (2012)][best2012]) multiplied by `sharpness`. Radii
+are looked up strictly by residue and atom name from the bundled PDB2PQR CHARMM table; unrecognised
+atoms are rejected rather than falling back to guessed element radii.
 
-Within each frame, atomic Gaussians are combined via a probabilistic union so the density runs
-smoothly from `0` in bulk solvent to `1` inside the protein core. For multi-frame ensembles, the
-per-frame density maps are averaged.
+Within each frame, atomic Gaussians are combined via a probabilistic union
+([Li et al. (2013)][li2013]) so the density runs smoothly from `0` in bulk solvent to `1` inside
+the protein core. For multi-frame ensembles, the per-frame density maps are averaged.
 
 `grid_spacing_nm` controls grid resolution between 0.025 nm and 0.05 nm, aligned to integer
 multiples in the stage-1 frame so a column of grid nodes falls directly on the symmetry axis. All
@@ -89,10 +90,10 @@ conditions the closed polygon for finite-element meshing:
 
 1. Morphological closing and opening with a disc of radius `2 × grid_spacing_nm` removes unmeshable
    slivers and narrow fins.
-2. Optional Taubin smoothing (`smoothing: taubin`) reduces grid stair-stepping without shrinking
-   the loop.
-3. Polyline simplification within `simplify_tol_nm` (which must be smaller than `grid_spacing_nm`)
-   and vertex-spacing cleanup produce a clean polygon.
+2. Optional Taubin smoothing (`smoothing: taubin`; [Taubin (1995)][taubin1995]) reduces grid
+   stair-stepping without shrinking the loop.
+3. Polyline simplification ([Douglas & Peucker (1973)][douglas1973]) within `simplify_tol_nm` (which
+   must be smaller than `grid_spacing_nm`) and vertex-spacing cleanup produce a clean polygon.
 
 The resulting contour must pass the geometric gates of
 [§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate):
@@ -126,7 +127,7 @@ surface of the pore profile, surrounds the assembly with hemispherical reservoir
 no gaps or overlaps remain.
 
 If `charge.exclusion_offset_nm` is set, stage 5 also offsets the pore outline outward to create an
-ion-exclusion Stern shell (`exclusion` domain); see
+ion-exclusion Stern shell ([Stern (1924)][stern1924]; `exclusion` domain); see
 [Optional charge-pipeline switches](charge.md#the-two-fr-15-switches).
 
 ## Stage 6: meshing
@@ -137,8 +138,9 @@ running Netgen by default or Gmsh when configured (see
 [Choosing the mesher of a generated mesh](meshes.md#choosing-the-mesher-of-a-generated-mesh)).
 
 `numerics.mesh.wall_h_nm` sets the target element size along the pore wall. With `auto`, `nanopnp`
-scales the wall size to the electrolyte's Debye length (capped at the reference model's wall size),
-so simulations at higher salt concentrations automatically receive finer wall resolution.
+scales the wall size to the electrolyte's Debye length ([Debye & Hückel (1923)][debye1923]; capped
+at the reference model's wall size), so simulations at higher salt concentrations automatically
+receive finer wall resolution.
 `size_scale` multiplies every target size uniformly, making mesh-convergence studies as simple as
 sweeping a single number.
 
@@ -208,3 +210,13 @@ files behind.
 such as VMD, ChimeraX, or PyMOL (CCP4/MRC grids also define their unit cell in ångströms). All
 internal `nanopnp` artefacts and `.npz` exports remain in nanometres. To export stage 7's solid
 fraction `χ`, see [Exporting the solid fraction](charge.md#exporting-the-solid-fraction).
+
+<!-- bibliography-refs:start -->
+[best2012]: ../reference/bibliography.md#best2012
+[debye1923]: ../reference/bibliography.md#debye1923
+[douglas1973]: ../reference/bibliography.md#douglas1973
+[li2013]: ../reference/bibliography.md#li2013
+[stern1924]: ../reference/bibliography.md#stern1924
+[taubin1995]: ../reference/bibliography.md#taubin1995
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->
