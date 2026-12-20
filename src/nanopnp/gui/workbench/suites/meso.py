@@ -32,6 +32,7 @@ from nanopnp.gui.web.builds import BUILDS, tool_states
 from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED, held_edits, hold_edits
 from nanopnp.gui.web.fields import plain
+from nanopnp.gui.web.layers import acted, section, written
 from nanopnp.gui.web.meso import (
     IMAGE_TITLES,
     MOVED_TITLES,
@@ -40,7 +41,7 @@ from nanopnp.gui.web.meso import (
     MesoLook,
     MesoModel,
 )
-from nanopnp.gui.web.molview import MOVED_COLOURS, REPRESENTATIONS
+from nanopnp.gui.web.molview import MOVED_COLOURS, atom_residues, variation_most_nm
 from nanopnp.gui.web.plane import (
     IMAGE_BARS,
     IMAGES,
@@ -74,7 +75,14 @@ from nanopnp.gui.workbench.suites.continuum import (
     _held_reason,
     _value_of,
 )
-from nanopnp.gui.workbench.suites.molecular import BACKGROUNDS, EMPTY_ELSEWHERE, _bar, _empty
+from nanopnp.gui.workbench.suites.molecular import (
+    BACKGROUNDS,
+    EMPTY_ELSEWHERE,
+    LAYERS_TOPIC,
+    _bar,
+    _empty,
+    _variation_bar,
+)
 from nanopnp.gui.workbench.suites.served import (
     UNLOADED,
     every_state,
@@ -93,6 +101,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.artefact import Artefact
+    from nanopnp.io.project import Layer
 
 __all__ = ["CHOSEN", "LOOK", "NAME", "POLL_S", "SCENE_TOPICS", "TOPIC", "MesoSide"]
 
@@ -107,7 +116,7 @@ CHOSEN = "meso:chosen"
 """The topic of the vertex chosen alone, which the marks and the form show and no scene draws:
 a press that chooses the vertex it drags reads no scene again."""
 
-SCENE_TOPICS = (TOPIC, "frame:queue", "frame:settings", LOOK)
+SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:settings", LOOK)
 """The topics on which Meso's views read their scenes again."""
 
 POLL_S = 0.25
@@ -117,6 +126,7 @@ TITLES = {"density": "Density", "outline": "Outline", "charge": "Charge map"}
 LAYER_TITLES = {"lattice": "Lattice map", "deployed": "Deployed on the mesh"}
 MINUS = "\N{MINUS SIGN}"
 NO_VALUE = "No value here."
+NO_ATOMS = "No atoms are built to draw yet."
 VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
 SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later phase."
 WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included."
@@ -143,7 +153,6 @@ class _Held:
     tool: str = "density"
     images: dict[str, str] = field(default_factory=dict)
     residue: str = ""
-    representation: str = ""
     subunit: bool = False
     overlay: meso.Overlay = field(default_factory=meso.Overlay)
     layer: Literal["lattice", "deployed"] = "lattice"
@@ -212,7 +221,6 @@ class MesoSide:
             image=image if image in pictures else "",
             residue=held.residue,
             positive=context.look.positive,
-            representation=held.representation,
             subunit=held.subunit,
             overlay=held.overlay.drawn(),
             layer=held.layer,
@@ -235,6 +243,7 @@ class MesoSide:
                 # Outline's Undo and Redo follow the project's history, which any write moves.
                 topics=[
                     TOPIC,
+                    LAYERS_TOPIC,
                     "frame:queue",
                     LOOK,
                     CHOSEN,
@@ -303,12 +312,11 @@ class MesoSide:
                     context=where,
                     empty=EMPTY_ELSEWHERE,
                 )
-            colour, _ = meso.colouring(shown, look)
             found = meso.group(shown, look.tool, look.residue)
             keys = [
                 {"text": MOVED_TITLES[which], "colour": MOVED_COLOURS[which]}
                 for which in ("out", "in")
-                if colour == "moved"
+                if "moved" in drawn.colourings
             ]
             positive, negative = charge_ends(look.positive)
             for which, level in look.overlay:
@@ -330,7 +338,7 @@ class MesoSide:
                 background=background,
                 topics=SCENE_TOPICS,
                 picked=[] if found is None else list(found[1]),
-                bar=_bar(look.positive) if colour == "charge" else None,
+                bar=self.bar(context, shown, look, drawn.colourings),
                 pick=f"{NAME}/pick" if pickable else None,
                 context=where,
                 # A structure of fewer than two chains has no subunit to draw alone.
@@ -343,6 +351,18 @@ class MesoSide:
                 framing=meso.scene_key(shown) + ("-alone" if look.subunit and drawn.ring else ""),
                 axis=drawn.extent_a,
             )
+
+    def bar(
+        self, context: Context, model: MesoModel, look: MesoLook, colourings: tuple[str, ...]
+    ) -> dict[str, Any] | None:
+        """Return the colour bar of the first layer coloured by charge or variation, if any."""
+        for colour in colourings:
+            if colour == "charge" and meso.held_atoms(model).charged:
+                return _bar(look.positive)
+            molecular = meso.molecular_model(model) if colour == "variation" else None
+            if molecular is not None and (most := variation_most_nm(molecular)) is not None:
+                return _variation_bar(context.look.text, most)
+        return None
 
     def file(  # noqa: PLR0913 - a scene's file names one of these
         self,
@@ -702,9 +722,19 @@ class MesoSide:
         elif verb == "unpick":
             held.residue = ""
             context.changed(LOOK)
+        elif verb in ("add-layer", "remove-layer", "reset-layers"):
+            self._set_layers(context, model, acted(meso.layers_of(model), action))
         else:
             raise InvalidValueError(f"Meso's forms have no action {action!r}.")
         return True
+
+    def _set_layers(self, context: Context, model: MesoModel, layers: list[Layer] | None) -> None:
+        # The list is the molecular model's, which Molecular draws too.
+        name = model.molecular()
+        if name is None:
+            raise InvalidValueError(NO_ATOMS)
+        model.project.models.set_layers(name, layers)
+        context.changed(LAYERS_TOPIC)
 
     def _outline(self, context: Context, model: MesoModel, verb: str) -> object:
         held = self.held(model)
@@ -884,6 +914,13 @@ class MesoSide:
         if field.startswith(("look.", "point.", "vertex.", "overlay.", "map.", "edit.")):
             self._look(context, model, tool, field, value)
             return
+        if field.startswith("layers."):
+            atoms = meso.held_atoms(model)
+            found = written(
+                meso.layers_of(model), field, value, atom_residues(atoms.table, atoms.frame)
+            )
+            self._set_layers(context, model, found)
+            return
         if field == BUILT_OVER:
             model.pair(None if value is None else str(value))
         elif field in _paths():
@@ -908,11 +945,6 @@ class MesoSide:
                 named = listed([IMAGE_TITLES[name] for name in pictures], "or")
                 raise InvalidValueError(f"{TITLES[tool.id]} draws {named}.")
             held.images[tool.id] = "" if value is None else str(value)
-        elif field == "look.representation":
-            if value is not None and value not in REPRESENTATIONS:
-                named = listed(list(REPRESENTATIONS.values()), "or")
-                raise InvalidValueError(f"The structure is drawn as {named}.")
-            held.representation = "" if value is None else str(value)
         elif field == "look.layer":
             held.layer = "deployed" if value == "deployed" else "lattice"
             if held.layer == "deployed":
@@ -1047,17 +1079,10 @@ class _MesoForm(_Form):
             held=None if drawn else "Build the density to draw its pictures.",
         )
 
-    def structure(self) -> FormField:
-        drawn = self.usable and bool(meso.scene_key(self.meso))
-        return FormField(
-            id="look.representation",
-            label="Structure",
-            kind="choice",
-            value=meso.representation(self.meso, self.held.representation) if drawn else None,
-            choices=[Choice(value=key, label=label) for key, label in REPRESENTATIONS.items()],
-            held=None if drawn else "No atoms are built to draw yet.",
-            resets=bool(self.held.representation),
-        )
+    def layers(self) -> FormSection:
+        # The molecular model's list; none where the pore is the continuum model's own.
+        named = self.usable and self.meso.molecular() is not None
+        return section(meso.layers_of(self.meso), None if named else NO_ATOMS)
 
     def own_fields(self) -> list[FormField]:
         named = {"help": SHARPNESS_HELP, "terms": TERMS["density"]}
@@ -1089,7 +1114,8 @@ class _MesoForm(_Form):
         return [
             self.built_over(),
             FormSection(fields=[*self.own_fields(), *self.point_group()]),
-            FormSection(title="View", fields=[self.picture(IMAGES), self.structure()]),
+            FormSection(title="View", fields=[self.picture(IMAGES)]),
+            self.layers(),
             FormSection(title="Point", fields=places),
         ]
 
@@ -1131,7 +1157,8 @@ class _MesoForm(_Form):
         return [
             self.built_over(),
             FormSection(fields=fields, notes=notes),
-            FormSection(title="View", fields=[self.picture(STAGE_THREE), self.structure()]),
+            FormSection(title="View", fields=[self.picture(STAGE_THREE)]),
+            self.layers(),
             self.editing(),
         ]
 
@@ -1320,6 +1347,7 @@ class _MesoForm(_Form):
             self.conservation(),
             self.built_over(),
             self.layer(),
+            self.layers(),
             self.overlay(),
             *self.wedge(),
             self.residue(),
@@ -1403,7 +1431,6 @@ class _MesoForm(_Form):
                     help="How far the colour scale runs each side of zero.",
                 )
             )
-        fields.append(self.structure())
         notes = []
         if built and held.layer == "deployed":
             process = meso.render_of(model)
