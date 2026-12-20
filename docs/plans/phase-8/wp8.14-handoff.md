@@ -1,44 +1,34 @@
-# WP8.14 hand-off, implement item 23 (the render)
+# WP8.14 hand-off, implement item 23 (the digest's cards)
 
-- **Step:** Implement, item 23 (the digest, `/np-gui publish molecular`, round 3). Step 1 (group) is done and
-  step 2 (describe) is handed back as `WORKER`; steps 3 to 6 and 9 are next. No package PR is open yet.
-- **Done:** `1fab17e` *Frames' RMSD* ticks whole frames (it ticked 1.5 and 2.5); `4279926` a colour's box narrows
-  within a narrow row (a layer's *One colour* box ran under the layer's edge); and this note. Both were found by eye
-  in the render and are small findings, fixed.
-- **Measured:** the seven states rendered with `render_workbench.py --kit <out> --states <file> --only k1 --json
-  --state-ids <ids> --shots <out>/shots`: K1 0 violations in 14 runs, no page error; Molecular's five in 57 s
-  on four servers, Meso's two in 33 s, one state alone 22 s. After the fixes, `view-layered` and
-  `density-layered` again with `cut`: 0 listed in 4 runs each. `test_gui_molecular_side.py` 35 passed; the three
-  browser tests of colours and layers passed.
+- **Step:** Implement, item 23 (the digest, `/np-gui publish molecular`, round 3). Steps 1 to 5 are done: the cards
+  are picked, written and built. Step 6's crop check is handed back as `WORKER`; then step 6's own look, step 9 and
+  `PUBLISH`. No package PR is open yet.
+- **Done:** this note.
+- **Measured:** `digest.py build`: 15 cards (3 feel, 12 detail) cover the 7 light shots; the 7 dark shots are
+  unjudged.
 - **Decided:**
-  - The render is kept at `<git common dir>/wp8.14/render/` (14 PNGs and one `index.json`, light and dark), since
-    the scratchpad is the session's. The kit's shots carry no `boxes`: every card's `region` is in pixels.
-  - `protonation-frames-light` was shot again alone: in the four-server run its molecule had not drawn yet.
-  - The earlier round is `docs/design/molecular/round-2/shots/` (its PNGs; `earlier.render` takes a directory).
-  - Cards proposed, by eye (regions `[x, y, w, h]` at 1440 × 900; check each by eye before writing it):
-    - feel: `frame-view-layered-light` (the layer list and the molecule), `frame-protonation-frames-light`.
-    - detail `new-model`: the + and the empty model, tree and form `[55, 45, 420, 820]`; `drop-zone`: the empty
-      molecule `[485, 45, 950, 800]` (D5, D6).
-    - `frame-slider` `[245, 300, 230, 190]` and `rmsd-plot` `[485, 455, 950, 400]` of `ensemble-frames` (D8).
-    - `layers` `[245, 320, 230, 510]` of `view-layered`, before round 2's `frame-view-light` (its form at x 325);
-      `layer-drawn` `[493, 150, 455, 655]`, chain A a surface at 0.5 (D2, D3). The View note *For this model, until
-      the workbench closes.* stands over the colours while the layers are saved in the project: ask whether that
-      reads clearly.
-    - `cut-switch` `[493, 90, 460, 60]`: *Cut* in the strip (D12), before round 2's `frame-view-clipped-light`.
-    - `fetch` `[245, 420, 230, 150]` of `prepare-fetch` (D7).
-    - `pka-range` `[965, 130, 470, 700]` of `protonation-frames`, before round 2's `frame-protonation-picked-light`
-      `[1025, 45, 412, 815]` (D10).
-    - `net-charge-plot` `[485, 455, 470, 400]`: the audit's second look (legend half the pane, *The case's pH* cut);
-      also, by eye, the markers of 1,092 groups cover the curves (D10).
-    - `meso-layers` `[245, 470, 230, 320]` and the molecule of `density-layered` (D2).
-    - `dielectric` `[965, 130, 470, 700]` of `charge-dielectric`: the audit's first look (D11).
-  - Unjudged: `*-dark` (measured by K1); Charge edit's search and net-charge change (D9) and Prepare's draft view
-    (D4) have no new state, so the digest says so in `unjudged.why` or the lede.
+  - The picks are `<git common dir>/wp8.14/digest/molecular/picks.json`; the built page is
+    `<git common dir>/wp8.14/gallery/molecular/` (`index.html`, `digest.json`, `shots/`, `cards/`). Both sit under
+    the git common dir because the scratchpad is the session's. `earlier.render` is
+    `docs/design/molecular/round-2/shots`.
+  - Feel: `layered` (View with two layers), `frames` (Protonation over three frames), `empty-model` (the new model's
+    whole screen, which also stands for the drop zone, D6, so no `drop-zone` card). Detail: `new-model`,
+    `frame-slider`, `rmsd-plot`, `view-note`, `layers` (before round 2's `frame-view-light` `[325, 215, 270, 190]`),
+    `layer-drawn`, `cut-switch` (before `frame-view-clipped-light` `[325, 360, 270, 50]`), `fetch`, `pka-range`,
+    `net-charge-plot`, `meso-layers`, `dielectric`. `view-note` was added to ask the hand-off's question of the
+    View note over the colours; its hint names two defects confirmed by eye (Background's label runs into its box;
+    both colours' boxes cut *As in the settings*).
+  - Describers' defects confirmed by eye and carried in hints: the RMSD rule's label on the axis (`rmsd-plot`); *The
+    case's* pH label cut (`net-charge-plot`). The rows' cut-off rows at a form's or table's bottom edge are
+    scrolling, not defects; the tooltip over Prepare's button is the hovered +.
+  - Charge edit's search (D9) and Prepare's draft view (D4) are named in the lede as having no screen this round.
 - **Open:** none.
-- **Next:** the next helper, on Opus 5.5 at high, continues `/np-gui publish molecular` at step 3 with the
-  describers' rows in its prompt (or at `<git common dir>/wp8.14/describe/batch-1.jsonl`): it reads
-  `.claude/skills/np-gui/publish.md`, writes `<s>/digest/molecular/picks.json` (round 3, `label` *Round 3, layers
-  and Molecular's second pass*), builds with `uv run python .claude/scripts/gui/digest.py build <picks.json>
-  <git common dir>/wp8.14/render/index.json <s>/gallery/molecular/`, hands back `WORKER` for step 6's crop checks,
-  then commits step 9 under `docs/design/molecular/round-3/` and hands back `PUBLISH` (topic `molecular`, round 3,
-  `url:` none unless the main session holds round 2's URL).
+- **Next:** the next helper, on Opus 5.5 at high, takes the crop checker's rows (in its prompt, or at
+  `<git common dir>/wp8.14/describe/crops-1.jsonl`): for any row whose `shows` is not `yes`, or whose `changed`
+  names a different change, adjusts that card's `region` in the picks and rebuilds with `uv run python
+  .claude/scripts/gui/digest.py build <git common dir>/wp8.14/digest/molecular/picks.json <git common
+  dir>/wp8.14/render/index.json <git common dir>/wp8.14/gallery/molecular/`; reads every card's crops and
+  thumbnail in `cards/` by eye; then copies `picks.json`, `digest.json` and the 7 `shots/` PNGs to
+  `docs/design/molecular/round-3/` (step 9), commits, and hands back `PUBLISH` (`folder:` the gallery path,
+  `topic: molecular`, `round: 3`, `url-file:` `<git common dir>/wp8.14/gallery/molecular/url`, `url: none` unless
+  the main session holds round 2's URL; none is held in the records).
