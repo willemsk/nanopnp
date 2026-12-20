@@ -352,6 +352,10 @@ with `command="app:show-tool"`; `shown` with Charge edit takes the picked residu
 Prepare's form holds `fetch.id`, a text the side holds as it holds `look.find`, and the action `fetch`, only where
 it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refused where the setting is off.
 
+> **Outcome — the fetch is a section of Prepare's form.** *Fetch by PDB ID* stands under the file's field and is
+> held as that field is, so an empty model takes it. *Fetch* is held until an ID is typed, and a download whose file
+> holds no protein chain is removed from `inputs/` unless it was there before.
+
 **Item 19.** `io/models.py:OWNERS` gains `"charge.dielectric_transition_nm": "continuum"`, and §5.3.1's owners
 sentence moves it to the continuum model. `fields.FIELDS` gains it as `Field("Dielectric transition width", "number",
 unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `render_charge_elements` writes `chi.elements.npz` for `chi`;

@@ -87,6 +87,7 @@ from nanopnp.gui.workbench.suites.served import (
 )
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.pipeline.checks import options_at
+from nanopnp.structure.fetch import fetched_name
 from nanopnp.structure.orient import protein_chains
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -149,6 +150,10 @@ PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
 ONE_FRAME = "The ensemble holds one frame."
 PQR_GROUPS = "No titratable groups."
 PQR_BUILT = "Nothing to build."
+FETCH_SETTING = "fetch_structures"
+FETCH_ID = "fetch.id"
+FETCH_OFF = "Fetching by PDB ID is off. Switch on Fetch structures by PDB ID in Settings, Network."
+FETCH_UNTYPED = "Type a PDB ID first, such as 2WCD."
 GROUP_COLUMNS = (
     "Group",
     "Kind",
@@ -233,7 +238,13 @@ class MolecularSide:
             held = dict(self.looks.get(self._key(model), {}))
         if "colour" not in held:
             held["colour"] = "charge" if model.charged("charge") else "chain"
-        for name, value in (("frame", 0), ("overlay", False), ("clip", False), ("find", "")):
+        for name, value in (
+            ("frame", 0),
+            ("overlay", False),
+            ("clip", False),
+            ("find", ""),
+            ("fetch", ""),
+        ):
             held.setdefault(name, value)
         held.setdefault("picked", [])
         held.setdefault("background", None)
@@ -906,16 +917,9 @@ class MolecularSide:
         elif verb in ("estimate", "flip"):
             _moved(model, verb)
             context.changed(TOPIC)
-        elif verb == "save-prepared":
-            self._unlinked(model, "prepare")
-            written = save_prepared(model, draft(model))
-            path = model.project.inputs.path_for("molecular", written)
-            model.project.models.set_value("molecular", model.name, SOURCE, path)
-            model.dismiss()
-            file_changed(context, TOPIC)
-            self._build(
-                context, MolecularModel(model.project, model.name, model.queue), "structure"
-            )
+        elif verb in ("save-prepared", "fetch"):
+            # Each writes the model's structure file: the draft saved, or the download.
+            (self._save_prepared if verb == "save-prepared" else self._fetch)(context, model)
         elif verb == "chain" and what:
             self._chain(context, model, what)
         elif verb == "pick" and what:
@@ -1084,6 +1088,35 @@ class MolecularSide:
         model.dismiss()
         file_changed(context, TOPIC)
 
+    def _save_prepared(self, context: Context, model: MolecularModel) -> None:
+        self._unlinked(model, "prepare")
+        written = save_prepared(model, draft(model))
+        path = model.project.inputs.path_for("molecular", written)
+        model.project.models.set_value("molecular", model.name, SOURCE, path)
+        model.dismiss()
+        file_changed(context, TOPIC)
+        self._build(context, MolecularModel(model.project, model.name, model.queue), "structure")
+
+    def _fetch(self, context: Context, model: MolecularModel) -> None:
+        # The download is the model's structure file, as a file browsed or sent would be.
+        if self.opened.settings.value(FETCH_SETTING) is not True:
+            raise InvalidValueError(FETCH_OFF)
+        self._unlinked(model, "prepare", source=True)
+        pdb_id = str(self.look(model)["fetch"])
+        if not pdb_id:
+            raise InvalidValueError(FETCH_UNTYPED)
+        target = model.project.root / INPUTS_FOLDER / fetched_name(pdb_id)
+        kept = target.is_file()
+        fetched = model.project.inputs.fetch(pdb_id)
+        try:
+            group = self._first_group(model, fetched)
+        except InvalidValueError:
+            # A download the model cannot take is not left among the inputs.
+            if not kept:
+                fetched.unlink(missing_ok=True)
+            raise
+        self._source(context, model, fetched, group)
+
     def _trajectory(self, context: Context, model: MolecularModel, copied: Path) -> None:
         path = model.project.inputs.path_for("molecular", copied)
         model.project.models.set_value("molecular", model.name, TRAJECTORY, path)
@@ -1107,7 +1140,7 @@ class MolecularSide:
             draft(model).update(**{name: value, "typed": True})
             context.changed(TOPIC)
             return
-        if field.startswith("look."):
+        if field.startswith("look.") or field == FETCH_ID:
             self._look(context, model, field, value)
             return
         if field.startswith("layers."):
@@ -1147,7 +1180,11 @@ class MolecularSide:
 
     def _look(self, context: Context, model: MolecularModel, field: str, value: object) -> None:
         name = field.removeprefix("look.")
-        if field in LOOKS:
+        if field == FETCH_ID:
+            self._unlinked(model, "prepare", source=True)
+            # The ID is held as the residue typed is: the fetch reads it, and says what an ID is.
+            self._set_look(model, fetch="" if value is None else str(value).strip())
+        elif field in LOOKS:
             if value is not None and value not in LOOKS[field]:
                 raise InvalidValueError(
                     f"{label_of_field(field)} is one of {_choices(LOOKS[field])}."
@@ -1611,9 +1648,31 @@ class _Form:
         ]
         return [
             FormSection(fields=fields, tables=[chains]),
+            *self.fetch(),
             FormSection(title="Orientation", notes=[cis], fields=orientation, actions=moves),
             FormSection(title="Membrane", notes=[leaflets], fields=membrane),
         ]
+
+    def fetch(self) -> list[FormSection]:
+        """Return *PDB ID* and *Fetch* where the setting allows a fetch, else nothing."""
+        if self.side.opened.settings.value(FETCH_SETTING) is not True:
+            return []
+        held = self.held(path=SOURCE)
+        typed = str(self.look["fetch"])
+        pdb_id = self.own(
+            FETCH_ID,
+            "PDB ID",
+            "text",
+            typed or None,
+            hint="Four characters, as 2WCD: the entry as deposited becomes the structure file.",
+            held=held,
+        )
+        action = Action(
+            id="fetch",
+            label="Fetch",
+            held=held or (None if typed else FETCH_UNTYPED),
+        )
+        return [FormSection(title="Fetch by PDB ID", fields=[pdb_id], actions=[action])]
 
     def _ensemble(self) -> list[FormSection]:
         count = frame_count(self.model) if self.structure else 1
