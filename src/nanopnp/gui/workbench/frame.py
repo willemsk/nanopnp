@@ -972,8 +972,8 @@ class FrameSide:
     def new_model(self, context: Context, kind: str, name: str, root: str | None = None) -> object:
         """Make a model of the defaults named ``name``; answer it.
 
-        A molecular model is made empty: it names no structure until its first file is written
-        (WB-126). A plugin's kind, ``<plugin>:<noun>``, makes an item of its template.
+        A molecular model is made empty: it names no structure until its first file is
+        written. A plugin's kind, ``<plugin>:<noun>``, makes an item of its template.
         """
         current = _project(context, root)
         if is_plugin_kind(kind):

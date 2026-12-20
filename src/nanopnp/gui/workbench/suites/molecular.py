@@ -1066,7 +1066,7 @@ class MolecularSide:
         """Return the point group a model's first structure file is written with, else None.
 
         C*n*, *n* the count of the file's protein chains, which the user corrects with the
-        chains (WB-126). A file absent is left to the copy, which refuses it.
+        chains. A file absent is left to the copy, which refuses it.
         """
         if model.has_structure() or not file.is_file():
             return None
