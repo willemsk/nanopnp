@@ -15,7 +15,7 @@ When no `docs: WP<n> plan draft` commit exists yet, ask both questions in a sing
   Give each option its consequence: Fable is `"the stronger first draft; spends Fable's quota and takes longer"`, and Opus is `"saves Fable's quota and is faster; expect a larger plan review"`. When Fable's quota is spent, recommend Opus whatever the package, and say so in the question.
 - Whether the build should run in parallel lanes where they pay (*The question* in `.claude/workflow/lanes.md`).
 
-If the author picks the option you did not recommend, ask one short follow-up question for the reason, offering `"to save Fable's quota"`, `"for speed"`, `"judged small"`, and `"Fable's quota spent"`. When the author takes the recommendation, the reason is `the package's signals` (or `Fable's quota spent` if you recommended Opus for that reason) (RUL-p927-2).
+If the author picks Opus against a recommended Fable, ask one short follow-up question for the reason, offering `"to save Fable's quota"`, `"for speed"`, `"judged small"`, and `"Fable's quota spent"`. If the author picks Fable against a recommended Opus, the reason is `judged harder`, and no follow-up is asked, since it is the only reason for that pick (RUL-p927-7). When the author takes the recommendation, the reason is `the package's signals` (or `Fable's quota spent` if you recommended Opus for that reason) (RUL-p927-2).
 
 Include both answers in the first helper's prompt—recording lanes as `Lanes: <the answer>.` together with the model and its reason as `On <model> at <effort>, for <reason>.`—so that the helper can write them into its hand-off note's **Decided** section and the plan's status line.
 

@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Chore: `$ARGUMENTS`
 
-A chore is a single change with no plan, package number, or stream (§8.2.57 BG1 to BG6); the author merges it and nothing tags it. Its session runs on Sonnet 5.5 at medium effort, or on Opus 5.5 at high effort whenever the change touches `src/` or `tests/` (§8.4.5; BG6).
+A chore is a single change with no plan, package number, or stream (§8.2.57 BG1 to BG6); the author merges it and nothing tags it. Its session runs on Sonnet 5.5 at medium effort, or on Opus 5.5 at high effort whenever the change touches `src/` or `tests/` or any path that starts the hunt in step 6, because the hunt's agents take this session's model (§8.4.5; BG6; RUL-p927-8).
 
 1. If no argument is given, print `Usage: /np-chore <what to change>` and stop. Read *Gate and push* in `${CLAUDE_SKILL_DIR}/../../workflow/core.md`.
 2. Run `git fetch origin main`, then **refuse** and explain why if the working tree is dirty, the session's branch holds commits past `origin/main`, or this is `/np-carry`'s main session. Evaluate this checkout alone; another stream or chore in flight elsewhere stops nothing (§8.4.4).
