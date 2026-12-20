@@ -57,7 +57,9 @@ BIB_HEADER = (
     "bibliography/references.yaml. Do not edit by hand."
 )
 
-ENTRY_TYPES = frozenset({"article", "book", "incollection", "phdthesis", "techreport", "misc"})
+ENTRY_TYPES = frozenset(
+    {"article", "book", "incollection", "inproceedings", "phdthesis", "techreport", "misc"}
+)
 TOP_KEYS = frozenset({"schema", "categories", "entries"})
 CATEGORY_KEYS = frozenset({"id", "title"})
 ENTRY_KEYS = frozenset(
@@ -109,17 +111,19 @@ VERIFICATION_LABELS: dict[str, str] = {
     "primary-source": "Primary source",
     "standard": "Standard",
     "software": "Software",
-    "metadata": "Metadata only",
+    "unopened": "Unopened",
 }
-# Entries carrying this value are copied from a secondary source, have not been opened, and may
-# stay uncited until an in-scope document cites them or they are promoted to ``verified``.
-UNOPENED_VERIFICATION = "metadata"
-UNOPENED_SECTION_TITLE = "Metadata only (works not yet opened)"
+# Entries carrying this value are copied from a secondary source and have not been opened. They
+# may stay uncited, but no in-scope document may cite one until the work has been opened and the
+# entry carries another verification value.
+UNOPENED_VERIFICATION = "unopened"
+UNOPENED_SECTION_TITLE = "Unopened works"
 ET_AL = "et al."
 REQUIRED_BY_TYPE: dict[str, tuple[str, ...]] = {
     "article": ("journal",),
     "book": ("publisher",),
     "incollection": ("booktitle", "publisher"),
+    "inproceedings": ("booktitle",),
     "phdthesis": ("school",),
     "techreport": ("institution",),
     "misc": (),
@@ -518,11 +522,12 @@ def _format_venue_md(entry: dict[str, Any]) -> str:
         return ", ".join(parts)
     if entry_type == "book":
         return str(entry["publisher"])
-    if entry_type == "incollection":
+    if entry_type in ("incollection", "inproceedings"):
         venue = f"In *{entry['booktitle']}*"
         if editor := entry.get("editor"):
             venue += f", edited by {editor}"
-        venue += f", {entry['publisher']}"
+        if publisher := entry.get("publisher"):
+            venue += f", {publisher}"
         if pages := entry.get("pages"):
             venue += f", pp. {_format_pages_md(str(pages))}"
         return venue
@@ -590,8 +595,9 @@ def render_markdown(data: dict[str, Any]) -> str:
         "- **Primary source:** thesis or archival model report serving as a normative reference.",
         "- **Standard:** engineering standard or RFC specification.",
         "- **Software:** peer-reviewed software paper or tool citation.",
-        "- **Metadata only:** bibliographic details copied from a secondary source; the work has "
-        "not been opened and the details have not been checked against it.",
+        "- **Unopened:** bibliographic details copied from a secondary source; the work has not "
+        "been opened and the details have not been checked against it. No page cites these "
+        "entries until the work is opened and the entry is promoted.",
         "",
     ]
     by_category: dict[str, list[dict[str, Any]]] = {}
@@ -616,7 +622,8 @@ def render_markdown(data: dict[str, Any]) -> str:
                 f"## {UNOPENED_SECTION_TITLE}",
                 "",
                 "Details in these entries were copied from a secondary source. Each entry stays "
-                "here until the work is opened and the entry is promoted to Verified.",
+                "here until the work is opened and the entry is promoted to another verification "
+                "label.",
                 "",
             ]
         )
@@ -904,6 +911,11 @@ def check_citations(root: Path, data: dict[str, Any]) -> list[str]:
         for entry in data["entries"]
         if entry.get("verification") == UNOPENED_VERIFICATION
     }
+    for cited in sorted(cited_anywhere & unopened):
+        problems.append(
+            f"{YAML_REL}: '{cited}' is cited but still unopened; open the work and give it "
+            "another verification value"
+        )
     for orphan in sorted(bib_keys - cited_anywhere - unopened):
         problems.append(f"{YAML_REL}: orphaned entry '{orphan}' is never cited")
     return problems
