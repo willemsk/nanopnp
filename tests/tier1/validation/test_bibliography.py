@@ -210,6 +210,21 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     )
     data["entries"].append(
         {
+            "key": "akiba2019",
+            "type": "inproceedings",
+            "category": "normative",
+            "authors": ["Akiba, T."],
+            "year": 2019,
+            "title": "A conference paper",
+            "booktitle": "Proceedings of a Conference",
+            "pages": "2623-2631",
+            "doi": "10.1145/3292500.3330701",
+            "verification": "metadata-only-paywalled",
+            "usage": "Conference papers must not render as journal articles.",
+        }
+    )
+    data["entries"].append(
+        {
             "key": "jakalian2000",
             "type": "article",
             "category": "normative",
@@ -266,6 +281,8 @@ def test_render_markdown_and_bibtex_formatting_and_escaping() -> None:
     assert r"Sch{\"o}berl, Joachim" in bib
     assert r"{\o}" in bib and r"{\L}" in bib and r"{\ss}" in bib
     assert r"Dezs{\H{o}}" in bib
+    assert "@inproceedings{akiba2019," in bib and "booktitle = {Proceedings of a Conference}" in bib
+    assert "In *Proceedings of a Conference*, pp. 2623\u20132631." in md
     assert r"Accurate modeling \& test of $\alpha$-pores" in bib
     assert r"$\theta$" in bib
     assert r"\textbackslash{}" in bib
@@ -410,18 +427,17 @@ def test_check_citations_detects_manual_bib_defs_stale_block_markers_and_orphan(
     assert any("orphaned entry 'iso29148'" in p for p in problems), problems
 
 
-def test_orphan_exemption_covers_only_metadata_entries_never_verified_ones(
+def test_unopened_entries_may_stay_uncited_but_may_not_be_cited_while_unopened(
     tmp_path: Path,
 ) -> None:
     bib_mod = _bibliography()
     data = _write_synthetic_repo(tmp_path)
-    (tmp_path / "specification" / "12-references.md").write_text(
-        "See [Willems et al. (2020)][willems2020].\n", encoding="utf-8"
-    )
+    spec = tmp_path / "specification" / "12-references.md"
+    spec.write_text("See [Willems et al. (2020)][willems2020].\n", encoding="utf-8")
     bib_mod.sync_refs(tmp_path, data, write=True)
-
     iso = next(entry for entry in data["entries"] if entry["key"] == "iso29148")
-    iso["verification"] = "metadata"
+
+    iso["verification"] = "unopened"
     assert bib_mod.validate_schema(data) == []
     assert bib_mod.check_citations(tmp_path, data) == []
 
@@ -429,19 +445,29 @@ def test_orphan_exemption_covers_only_metadata_entries_never_verified_ones(
     problems = bib_mod.check_citations(tmp_path, data)
     assert any("orphaned entry 'iso29148'" in p for p in problems), problems
 
+    spec.write_text(
+        "See [Willems et al. (2020)][willems2020] and [ISO 29148][iso29148].\n", encoding="utf-8"
+    )
+    bib_mod.sync_refs(tmp_path, data, write=True)
+    assert bib_mod.check_citations(tmp_path, data) == []
 
-def test_metadata_badge_is_in_legend_and_et_al_renders_as_bibtex_others() -> None:
+    iso["verification"] = "unopened"
+    problems = bib_mod.check_citations(tmp_path, data)
+    assert any("'iso29148' is cited but still unopened" in p for p in problems), problems
+
+
+def test_unopened_badge_is_in_legend_and_et_al_renders_as_bibtex_others() -> None:
     bib_mod = _bibliography()
     data = _sample_data()
     data["entries"][0]["authors"] = ["Sehnal, D.", "et al."]
-    data["entries"][0]["verification"] = "metadata"
+    data["entries"][0]["verification"] = "unopened"
 
     md = bib_mod.render_markdown(data)
     bib = bib_mod.render_bibtex(data)
 
-    assert "- **Metadata only:**" in md
-    assert "- **Verification:** Metadata only" in md
-    section = md.index("## Metadata only (works not yet opened)")
+    assert "- **Unopened:**" in md
+    assert "- **Verification:** Unopened" in md
+    section = md.index("## Unopened works")
     assert md.index("### `iso29148`") < section < md.index("### `willems2020`")
     assert "D. Sehnal, et al. (2020)" in md
     assert "author  = {Sehnal, D. and others}," in bib
