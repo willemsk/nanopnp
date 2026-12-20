@@ -387,6 +387,11 @@ export interface MoleculeScene {
   axis?: [number, number] | null;
   /** A sentence shown in place of the canvas, where there is no structure to draw. */
   empty?: string | null;
+  /**
+   * Where `empty` stands, a file dropped on it is sent to `write` as the part `file`, beside `context`; `accepts`
+   * names the suffixes of the files it takes.
+   */
+  drop?: { write: string; context: Record<string, string>; accepts: string[] } | null;
 }
 
 /** One equation: its LaTeX, the symbols it defines and the notes under it. */

@@ -1,0 +1,253 @@
+"""Molecular's Python side over the pore's project, no browser: a new model and its files."""
+
+from __future__ import annotations
+
+import gzip
+import io
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from nanopnp.api.project import Project
+from nanopnp.core.errors import InvalidValueError
+from nanopnp.gui.web.molecular import STRUCTURE_SUFFIXES, TRAJECTORY_SUFFIXES
+from nanopnp.gui.web.states import Workbench
+from nanopnp.gui.workbench.frame import FrameSide
+from nanopnp.gui.workbench.interface import Context, Text, Upload
+from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.suites.meso import MesoSide
+from nanopnp.gui.workbench.suites.molecular import (
+    EMPTY_MOLECULE,
+    NO_STRUCTURE,
+    MolecularSide,
+)
+from nanopnp.io.project import INPUTS_FOLDER
+from tests import TESTS
+from tests.gui.gui_server import PORE, fixture_project
+
+STRUCTURES = TESTS / "data" / "structures"
+SOURCE = "structure.source.path"
+POINT_GROUP = "structure.symmetry.point_group"
+TRAJECTORY = "structure.ensemble.trajectory"
+FRESH = "fresh"
+"""The name of the molecular model each test makes."""
+DEPOSITED_CHAINS = 24
+"""The protein chains of the deposited 2WCD entry: two rings of twelve."""
+
+
+@pytest.fixture(scope="module")
+def pored(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return fixture_project(tmp_path_factory, PORE)
+
+
+class Bench:
+    def __init__(self, root: Path) -> None:
+        self.opened = Opened(Workbench(PORE, project=Project.open(root)))
+        self.root = root
+        self.frame = FrameSide(self.opened, stop=lambda: None)
+        self.molecular = MolecularSide(self.opened)
+        self.meso = MesoSide(self.opened)
+
+    @property
+    def project(self) -> Project:
+        project = self.opened.project
+        assert project is not None
+        return project
+
+    def context(self) -> Context:
+        return Context(project=self.opened.project)
+
+    def new(self, name: str = FRESH) -> str:
+        made = self.frame.new_model(self.context(), "molecular", name, str(self.root))
+        assert made == {"select": f"molecular/{name}"}
+        return f"molecular/{name}"
+
+    def set(self, item: str, tool: str, **values: object) -> object:
+        return self.molecular.set(
+            self.context(), str(self.root), item, f"molecular:{tool}", **values
+        )
+
+    def model_file(self, name: str = FRESH) -> Path:
+        return self.project.path("molecular", name)
+
+    def body(self, name: str = FRESH) -> dict[str, Any]:
+        loaded = yaml.safe_load(self.model_file(name).read_text(encoding="utf-8"))
+        assert isinstance(loaded, dict)
+        return loaded
+
+    def named(self, value: object, name: str = FRESH) -> Path:
+        # The file a model's path names: one relative to the model's own folder.
+        return (self.model_file(name).parent / str(value)).resolve()
+
+    def inputs(self) -> set[str]:
+        return {each.name for each in (self.root / INPUTS_FOLDER).iterdir()}
+
+
+@pytest.fixture
+def bench(pored: Path, tmp_path: Path) -> Bench:
+    shutil.copytree(pored, tmp_path / "pore")
+    return Bench(tmp_path / "pore")
+
+
+def _upload(name: str, data: bytes) -> Upload:
+    return Upload(name, len(data), io.BytesIO(data))
+
+
+def _value(body: dict[str, Any], path: str) -> object:
+    found: object = body
+    for part in path.split("."):
+        if not isinstance(found, dict) or part not in found:
+            return None
+        found = found[part]
+    return found
+
+
+def test_ver116_h_the_suffixes_written_out_are_the_readers() -> None:
+    # The workbench writes the reader's suffixes out, so that it imports no MDAnalysis: a
+    # suffix the reader gained and the forms lacked would refuse a file the build reads.
+    from nanopnp.structure.read import STRUCTURE_SUFFIXES as READS
+    from nanopnp.structure.read import TRAJECTORY_FORMATS
+
+    assert set(STRUCTURE_SUFFIXES) == {*READS, *(f"{suffix}.gz" for suffix in READS)}
+    assert set(TRAJECTORY_SUFFIXES) == set(TRAJECTORY_FORMATS)
+
+
+@pytest.mark.parametrize(
+    ("tool", "values"),
+    [
+        ("prepare", {"action": "chain:A"}),
+        ("prepare", {"field": "prepare.tilt", "value": 10}),
+        ("prepare", {"field": POINT_GROUP, "value": "C12"}),
+        ("prepare", {"action": "build"}),
+        ("ensemble", {"field": TRAJECTORY, "file": _upload("frames.dcd", b"frames")}),
+        ("ensemble", {"field": "structure.ensemble.frames.count", "value": 3}),
+        ("protonation", {"field": "charge.ph", "value": 7.0}),
+    ],
+    ids=["chain", "tilt", "point-group", "build", "trajectory", "frames", "ph"],
+)
+def test_ver116_h_a_new_model_refuses_every_value_before_its_structure_file(
+    bench: Bench, tool: str, values: dict[str, object]
+) -> None:
+    # A value written to a model with no structure would form no case, or be lost with a
+    # draft no structure backs: each is refused, and nothing is written or copied.
+    item = bench.new()
+    before, inputs = bench.model_file().read_bytes(), bench.inputs()
+    with pytest.raises(InvalidValueError, match=NO_STRUCTURE):
+        bench.set(item, tool, **values)
+    assert bench.model_file().read_bytes() == before
+    assert bench.inputs() == inputs
+
+
+def test_ver116_h_a_new_models_form_holds_every_field_but_its_structure_file(
+    bench: Bench,
+) -> None:
+    # The structure file's field is the one way in: were it held as a PQR model's is, the
+    # empty model could never take a file.
+    item = bench.new()
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    assert isinstance(form, dict)
+    fields = {
+        field["id"]: field["held"]
+        for section in form["sections"]
+        for field in section.get("fields") or []
+    }
+    assert fields.pop(SOURCE) is None
+    assert set(fields.values()) == {NO_STRUCTURE}
+    notes = [note["id"] for section in form["sections"] for note in section.get("notes") or []]
+    assert "pqr" not in notes
+
+
+def test_ver116_h_the_first_file_dropped_is_written_with_its_chains_point_group(
+    bench: Bench,
+) -> None:
+    # The drop's write is the form's: a first file written alone forms no case, so its point
+    # group comes with it, C*n* of its n protein chains (RUL-8.14-5); a `.cif.gz` is drawn as
+    # the text it unzips to.
+    item = bench.new()
+    scene = bench.molecular.scene(bench.context(), FRESH)
+    assert isinstance(scene, dict)
+    assert scene["empty"] == EMPTY_MOLECULE
+    drop = scene["drop"]
+    assert drop["write"] == "molecular/set"
+    assert drop["context"] == {
+        "root": str(bench.root),
+        "item": item,
+        "tool": "molecular:prepare",
+        "field": SOURCE,
+    }
+    deposited = STRUCTURES / "2wcd.cif.gz"
+    context = drop["context"]
+    bench.molecular.set(
+        bench.context(), **context, file=_upload(deposited.name, deposited.read_bytes())
+    )
+    body = bench.body()
+    assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
+    copied = bench.root / INPUTS_FOLDER / deposited.name
+    assert copied.read_bytes() == deposited.read_bytes()
+    assert bench.named(_value(body, SOURCE)) == copied.resolve()
+    drawn = bench.molecular.scene(bench.context(), FRESH)
+    assert isinstance(drawn, dict)
+    assert drawn["empty"] is None
+    text = bench.molecular.file(bench.context(), FRESH, "structure")
+    assert isinstance(text, Text)
+    with gzip.open(deposited, "rt", encoding="utf-8") as unzipped:
+        assert text.text == unzipped.read()
+
+
+def test_ver116_h_a_second_file_keeps_the_point_group_the_user_set(bench: Bench) -> None:
+    # Once the model has a structure, its point group is the user's: a new file names the
+    # path alone.
+    item = f"molecular/{PORE}"
+    group = _value(bench.body(PORE), POINT_GROUP)
+    deposited = STRUCTURES / "2wcd.pdb.gz"
+    bench.set(item, "prepare", field=SOURCE, file=_upload(deposited.name, deposited.read_bytes()))
+    assert _value(bench.body(PORE), POINT_GROUP) == group
+    assert str(_value(bench.body(PORE), SOURCE)).endswith(deposited.name)
+
+
+@pytest.mark.parametrize("name", ["notes.txt.gz", "pore.gz"])
+def test_ver116_h_a_gz_of_no_structure_suffix_is_refused_with_no_file_copied(
+    bench: Bench, name: str
+) -> None:
+    # The reader takes a `.gz` only of a structure's suffix: one taken here would be copied
+    # into the inputs and refused at the build.
+    item = bench.new()
+    before, inputs = bench.model_file().read_bytes(), bench.inputs()
+    with pytest.raises(InvalidValueError, match="A structure file is"):
+        bench.set(item, "prepare", field=SOURCE, file=_upload(name, gzip.compress(b"ATOM")))
+    assert bench.model_file().read_bytes() == before
+    assert bench.inputs() == inputs
+
+
+@pytest.mark.parametrize("sent", ["upload", "path"])
+def test_ver116_h_a_trajectory_sent_stands_in_the_inputs_and_in_the_model(
+    bench: Bench, tmp_path: Path, sent: str
+) -> None:
+    # A trajectory named where it lies on the workbench's disk would leave the project with
+    # an input outside it: both ways copy it into the inputs, as the structure is.
+    item = f"molecular/{PORE}"
+    data = b"a trajectory's bytes"
+    if sent == "upload":
+        bench.set(item, "ensemble", field=TRAJECTORY, file=_upload("frames.dcd", data))
+    else:
+        lying = tmp_path / "elsewhere" / "frames.dcd"
+        lying.parent.mkdir()
+        lying.write_bytes(data)
+        bench.set(item, "ensemble", field=TRAJECTORY, value=str(lying))
+    copied = bench.root / INPUTS_FOLDER / "frames.dcd"
+    assert copied.read_bytes() == data
+    named = _value(bench.body(PORE), TRAJECTORY)
+    assert bench.named(named, PORE) == copied.resolve()
+    form = bench.molecular.pane(bench.context(), item, "molecular:ensemble")
+    assert isinstance(form, dict)
+    field = next(
+        field
+        for section in form["sections"]
+        for field in section.get("fields") or []
+        if field["id"] == TRAJECTORY
+    )
+    assert field["kind"] == "file"
+    assert field["accepts"] == list(TRAJECTORY_SUFFIXES)

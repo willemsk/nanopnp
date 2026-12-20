@@ -70,7 +70,7 @@ OWN: Mapping[str, tuple[tuple[PluginSuite, ...], tuple[PluginKind, ...]]] = Mapp
                     "molecular model",
                     "molecular models",
                     "molecular",
-                    None,
+                    "app:new-model",
                 ),
             ),
         ),
