@@ -86,12 +86,12 @@ four output details change to match asymmetric electrophysiology:
 - **Dual-route agreement scales by the larger of `|I|` and the largest single-species current**, so
   valid runs near the reversal potential (where opposing ion currents cancel) are checked cleanly.
 - **Electrode offset is included in the bias.** Applied bias represents the voltage between Ag/AgCl
-  electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` enters the solution potential
-  difference (`φ_S,trans − φ_S,cis = V_bias + electrode_offset_V` for cis-referenced `V_bias`;
-  under `ground: trans`, `bias_V` carries the opposite sign relative to the cis-referenced
-  convention). The reported `reversal_potential_V` is the full cis-referenced
-  electrode-to-electrode reversal bias (`E_j − electrode_offset_V`, junction potential minus
-  electrode offset); **add** `electrode_offset_V` when comparing against literature values that
+  electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` is added to the cis-referenced bias
+  to give the potential difference between the trans and cis solutions (under `ground: trans`,
+  `bias_V` carries the opposite sign to the cis-referenced bias). The reported
+  `reversal_potential_V` is the full cis-referenced electrode-to-electrode reversal bias: the
+  junction potential **minus** the electrode offset. **Add** `electrode_offset_V` when comparing
+  against literature values that
   already removed the electrode offset. Because concentrations stand in for activities, expect a few
   millivolts difference at molar concentrations (see
   [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)

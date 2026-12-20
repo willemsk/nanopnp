@@ -180,7 +180,7 @@ and hosted at [nanopnp.readthedocs.io](https://nanopnp.readthedocs.io/).
 | [Interactive notebooks](notebooks/) | Six marimo notebooks walking through geometry, charge, solving, and sweeps |
 | [`SPECIFICATION.md`](SPECIFICATION.md) | Normative physics equations, numerical methods, architecture, and verification plan |
 | [`knowledge/`](knowledge/index.md) | Verified technical background: electrokinetics, nanopore biology, FEM numerics, and published errata |
-| [Bibliography](docs/reference/bibliography.md) | Unified peer-reviewed literature references cited across the specification, knowledge base, and docs |
+| [Bibliography](docs/reference/bibliography.md) | Unified literature and software references cited across the specification, knowledge base, and docs |
 | [`data/corrections/`](data/corrections) | Versioned electrolyte correction parameter files |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Development setup, testing, and how to contribute |
 

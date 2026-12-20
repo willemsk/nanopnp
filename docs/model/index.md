@@ -13,9 +13,10 @@ rendered here **verbatim**:
   literature errata.
 
 Neither this page nor the user guide restates the model equations. Several third-party summaries of
-the ePNP-NS framework ([Willems et al. (2020)][willems2020]; [Willems (2021)][willems2021thesis])
-contain sign errors (in the wall function and steric flux) or misprinted coefficients. All six
-known errata in the original printed sources are documented with full arithmetic in the
+the ePNP-NS framework contain sign errors (in the wall function and steric flux) or misprinted
+coefficients. All six known errata in the original printed sources
+([Willems et al. (2020)][willems2020]; [Willems (2021)][willems2021thesis]) are documented with
+full arithmetic in the
 [errata note](../_generated/model/knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md)
 and in [§4.6 of the specification](../_generated/model/specification/04-physics.md#46-errata-in-the-source-material).
 Where printed sources and the reference COMSOL model report ([Willems (2020)][willems2020comsol])
