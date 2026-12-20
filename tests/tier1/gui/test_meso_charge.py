@@ -271,6 +271,8 @@ def test_ver116_o_the_dielectric_on_the_mesh_is_the_continuum_models_own_build(d
     (mesh,) = (layer for layer in drawing["layers"] if layer["kind"] == "mesh")
     assert mesh["values"] == chi.values.tolist()
     assert mesh["scale"] == [0.0, 1.0]
+    # The fraction's unit, 1, read after each end of the bar as 0 1 and 1 1.
+    assert mesh["bar"] == {"quantity": "Solid fraction", "unit": ""}
 
     # The form lists the record's materials, each with its mean and the branch it must lean to.
     view = _charge_form(model, "dielectric")

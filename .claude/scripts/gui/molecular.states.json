@@ -44,6 +44,14 @@
     "frames": {
       "project": "pore",
       "recent": true
+    },
+    "layered": {
+      "project": "pore",
+      "recent": true
+    },
+    "fetching": {
+      "project": "pore",
+      "recent": true
     }
   },
   "views": {
@@ -189,13 +197,12 @@
         }
       },
       {
-        "write": "molecular/set",
+        "write": "molecular/switch",
         "values": {
           "root": "@root",
-          "item": "molecular/pore-prepared",
-          "tool": "molecular:view",
-          "field": "look.clip",
-          "value": false
+          "model": "pore-prepared",
+          "id": "cut",
+          "on": false
         }
       },
       {
@@ -444,13 +451,12 @@
         "@reset",
         "@view",
         {
-          "write": "molecular/set",
+          "write": "molecular/switch",
           "values": {
             "root": "@root",
-            "item": "molecular/pore-prepared",
-            "tool": "molecular:view",
-            "field": "look.clip",
-            "value": true
+            "model": "pore-prepared",
+            "id": "cut",
+            "on": true
           },
           "reloads": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
         },
@@ -513,7 +519,12 @@
         {
           "wait": 800
         },
-        "button[aria-label=\"New molecular model\"]",
+        {
+          "focus": "button[aria-label=\"New molecular model\"]"
+        },
+        {
+          "press": "Enter"
+        },
         {
           "fill": "[role=\"dialog\"] input",
           "value": "fresh"
@@ -541,6 +552,143 @@
         "[data-tool-row=\"molecular/pore-frames#molecular:ensemble\"]",
         {
           "drawn": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "view-layered",
+      "server": "layered",
+      "steps": [
+        "@reset",
+        "@view",
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "action": "reset-layers"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "action": "add-layer"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.draws",
+            "value": "chain"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.of",
+            "value": "A"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.style",
+            "value": "surface"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.colour",
+            "value": "one"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.tint",
+            "value": "#d9822b"
+          }
+        },
+        {
+          "write": "molecular/set",
+          "values": {
+            "root": "@root",
+            "item": "molecular/pore-prepared",
+            "tool": "molecular:view",
+            "field": "layers.1.opacity",
+            "value": 0.5
+          },
+          "reloads": "views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared"
+        },
+        {
+          "wait": 2500
+        }
+      ]
+    },
+    {
+      "id": "prepare-fetch",
+      "server": "fetching",
+      "steps": [
+        {
+          "write": "frame/setting",
+          "values": {
+            "id": "fetch_structures",
+            "value": true,
+            "scope": "user"
+          }
+        },
+        "@reset",
+        "@prepare",
+        {
+          "fill": "[data-region=\"properties\"] [data-field=\"fetch.id\"] input",
+          "value": "2WCD"
+        },
+        {
+          "press": "Enter"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "id": "protonation-frames",
+      "server": "frames",
+      "steps": [
+        "@reset",
+        "[data-item=\"molecular/pore-frames\"]",
+        {
+          "wait": 500
+        },
+        "[data-tool-row=\"molecular/pore-frames#molecular:protonation\"]",
+        {
+          "drawn": "views:molecule?item=molecular%2Fpore-frames&model=pore-frames&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-frames"
+        },
+        {
+          "drawn": "views:table?item=molecular%2Fpore-frames&model=pore-frames&source=molecular%2Fgroups&title=Titratable%20groups%2C%20pore-frames"
         },
         {
           "wait": 1500
@@ -832,10 +980,12 @@
       ],
       "clip": [
         {
-          "focus": "[data-region=\"properties\"] [data-field=\"look.clip\"] input"
+          "strip": "[data-view-id=\"views:molecule?item=molecular%2Fpore-prepared&model=pore-prepared&part=structure&source=molecular%2Fscene&title=Structure%2C%20pore-prepared\"]",
+          "tool": "cut",
+          "back": true
         },
         {
-          "press": "Space"
+          "press": "Enter"
         },
         {
           "wait": 2000
@@ -947,19 +1097,19 @@
     "checks": {
       "show-molecular": "(s) => s.suite === 'molecular'",
       "prepared-row": "(s) => s.selection === 'molecular/pore-prepared'",
-      "protonation-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:protonation']) && s.views.includes(V.structure) && s.views.includes(V.groups)",
+      "protonation-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:protonation']) && s.views.includes(V.structure) && s.views.includes(V.groups) && 'look.find' in s.fields",
       "find-residue": "(s) => JSON.stringify(s.probes[V.structure]?.picked) === '[\"A:129\"]'",
       "group-row": "(s, b) => (s.probes[V.structure]?.picked || []).length === 1 && JSON.stringify(s.probes[V.structure]?.picked) !== JSON.stringify(b.probes[V.structure]?.picked)",
       "filter": "(s) => (s.probes[V.groups]?.kept ?? 0) > 0 && s.probes[V.groups].kept < s.probes[V.groups].rows",
-      "edit-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:edit'])",
+      "edit-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:edit']) && 'edit.residue' in s.fields",
       "residue": "(s) => s.fields['edit.residue'] === 'GLU 129'",
       "kind": "(s) => s.fields['edit.kind'] === 'Charge change' && 'edit.number' in s.fields",
       "number": "(s) => s.fields['edit.number'] === '1'",
       "add-edit": "(s) => s.notes.includes('staged')",
       "remove-edit": "(s) => !s.notes.includes('staged')",
-      "view-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:view'])",
+      "view-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:view']) && 'look.background' in s.fields",
       "background": "(s, b) => s.probes[V.structure]?.background !== b.probes[V.structure]?.background",
-      "clip": "(s, b) => s.fields['look.clip'] !== b.fields['look.clip']",
+      "clip": "(s, b) => JSON.stringify(s.probes[V.structure]?.switches) !== JSON.stringify(b.probes[V.structure]?.switches)",
       "settings-background": "(s, b) => s.probes[V.structure]?.background !== b.probes[V.structure]?.background",
       "exposed-row": "(s) => JSON.stringify(s.rows) === JSON.stringify(['molecular/pore-prepared#molecular:exposed']) && s.views.includes(V.exposed)",
       "expose": "(s) => s.listed.includes('exposed/charge.ph')",

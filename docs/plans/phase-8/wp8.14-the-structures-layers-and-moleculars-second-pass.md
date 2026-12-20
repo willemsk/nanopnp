@@ -282,8 +282,8 @@ with `accepts=list(TRAJECTORY_FORMATS)`; `_take` and `_write` copy it into the i
 drop a file here, or choose it in Prepare structure.*
 
 **Item 9.** `pore.py:build` adds `pore-frames`: the prepared file's atoms as three `MODEL` records, each chain of
-the second and third displaced whole by `numpy.random.default_rng(814)`'s normal draws of 0.02 nm a coordinate, point
-group C12, built to its protonation.
+the second and third moved whole away from the axis by the size of `numpy.random.default_rng(814)`'s normal draw of
+0.02 nm, point group C12, built to its protonation.
 
 > **Outcome — each chain moves whole.** A draw for each atom bent bonds, and PDB2PQR rebuilt 9 heavy atoms of the
 > 31-residue cut, which the protonation refuses; a draw for each residue pushed a valine against its neighbour and
@@ -367,6 +367,13 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 > with. `meso.dielectric(record)` words the source and each material's mean, which *Materials* lists under *View*
 > with the side each mean must lie on; the chi bar names *Solid fraction*. *Map range* stays off the dielectric's
 > fixed scale from 0 to 1.
+
+> **Outcome — the measures ([the audit](../../design/audit/wp8.14.json)).** K1, K2 and the cut mark over the
+> seven new states, K3 and K11 over both files, are met with no page error. The whole pore's `pore-frames` did not
+> build: a chain moved in any direction slid into its neighbour and PDB2PQR turned a side chain, so each chain moves
+> away from the axis (122 s; RMSD 0.0177 and 0.0140 nm). *Frames' RMSD* opens its axis on a round step below zero
+> (`_rmsd_range`), the dielectric's bar names no unit, and the kit's keys follow item 14's *Cut* and item 9's rail.
+> Two looks go to the digest: the mesh's edges over the protein at the whole map, and the curve's legend.
 
 ### Work items
 
