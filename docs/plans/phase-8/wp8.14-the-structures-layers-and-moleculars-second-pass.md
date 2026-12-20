@@ -348,7 +348,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_project.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
+- [x] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
   document's Prepare and Ensemble rows amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
 - [ ] 9. The fixture's third model and the new states (D13; item 9); done when, `ci`,
