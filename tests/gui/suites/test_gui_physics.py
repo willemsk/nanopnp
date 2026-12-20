@@ -33,7 +33,7 @@ from tests.gui.gui_physics import (
     state,
     view_id,
 )
-from tests.gui.gui_server import reset, until
+from tests.gui.gui_server import quiet, reset, until
 from tests.gui.gui_views import execute, read
 
 if TYPE_CHECKING:
@@ -173,16 +173,33 @@ def test_ver104_b_a_typed_value_stands_in_the_file_with_its_marks_and_a_refused_
         arg=count_before + 1,
         timeout=WRITTEN_WAIT_MS,
     )
-    written = shown.file.read_bytes()
     select_tool(page, shown.item, "conditions")
     solid = page.locator(f"{field('conditions', PROTEIN)} input")
+    # A number box sends its text: the solids' table reads it as a number.
+    solid.fill("4")
+    solid.press("Enter")
+    until(
+        lambda: (
+            shown.body().get("physics", {}).get("solid_permittivities", {}).get("protein") == 4.0
+        ),
+        "permittivity set",
+    )
+    # The form read again shows the value before the next is typed over it.
+    page.wait_for_selector(
+        f"{field('conditions', PROTEIN)} [data-changed='value']", timeout=WRITTEN_WAIT_MS
+    )
+    written = shown.file.read_bytes()
+    # The reads the first write set off land before the second is typed (REV-8.14-2).
+    quiet(page)
     solid.fill("-2")
     solid.press("Enter")
     refusal = page.locator(f"{field('conditions', PROTEIN)} .np-Refusal")
     refusal.wait_for(timeout=WRITTEN_WAIT_MS)
     refused = refusal.text_content()
     assert marked_before == 0
+    # The schema's refusal of the value, not a refusal of the text.
     assert refused
+    assert "> 0" in refused
     assert shown.file.read_bytes() == written
     assert shown.errors == [] or all("status of 422" in error for error in shown.errors)
 

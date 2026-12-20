@@ -125,7 +125,8 @@ BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
 CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 """The colour a positive charge takes for each value of the setting."""
 BAR_STOPS = 5
-PQR_HELD = "This model reads its atoms and charges from a PQR file: it has no structure to set."
+# A PQR model says why in its note ``pqr``: a held field and an empty table say it no more.
+PQR_HELD = "Set by the PQR file."
 LINKED_HELD = "A linked variant reads this from its parent. Change it there."
 GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
 NO_STRUCTURE = "Name a structure file first."
@@ -133,9 +134,9 @@ EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare st
 # A molecule that takes no file dropped, as Meso's, points to Prepare alone.
 EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
 UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
-PQR_GROUPS = "A PQR file supplies the charges, so there are no titratable groups."
-PQR_BUILT = "Nothing to build: a PQR file supplies the atoms and charges."
-GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "State expects, e", "State")
+PQR_GROUPS = "No titratable groups."
+PQR_BUILT = "Nothing to build."
+GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "Expected charge, e", "State")
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
     "charge.ph": ["pka"],
@@ -264,8 +265,6 @@ class MolecularSide:
         """Return the form of ``tool`` for the molecular model ``item``."""
         found = _tool(tool)
         model = self.model(context, item)
-        # The view's picks name every chain's copy while Charge edit is the tool shown.
-        self._set_look(model, tool=found.id)
         with model.keyed_once():
             sections = _Form(self, context, model, found).sections()
         return ServedForm(sections=sections).model_dump(mode="json")
@@ -373,6 +372,8 @@ class MolecularSide:
                 picked=self.picked(shown, look),
                 bar=self.bar(context, shown, look, layers, colours, positive=positive),
                 pick=f"{NAME}/pick",
+                switches=[{"id": "cut", "label": "Cut", "on": bool(look["clip"])}],
+                switch=f"{NAME}/switch",
                 context=where,
                 framing=stamp,
                 axis=extent_a(shown),
@@ -584,7 +585,6 @@ class MolecularSide:
         project = project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
-        self._set_look(model, tool=found.id)
         with refused(project, field), model.keyed_once():
             if action is not None:
                 return self._act(context, model, found, action)
@@ -595,6 +595,31 @@ class MolecularSide:
             else:
                 self._write(context, model, found, field, None if reset else value)
         return True
+
+    def shown(
+        self, context: Context, root: str, item: str, tool: str, entry: int | None = None
+    ) -> object:
+        """Hold ``tool`` as the one shown of ``item``, which the view's picks follow.
+
+        ``entry`` names the queue's entry whose line showed the tool; Molecular follows none.
+        """
+        project_of(context, root)
+        found = _tool(tool)
+        model = self.model(context, item)
+        # The view's picks name every chain's copy while Charge edit is the tool shown.
+        if self.look(model).get("tool") != found.id:
+            self._set_look(model, tool=found.id)
+            context.changed(TOPIC)
+        return True
+
+    def switch(self, context: Context, root: str, model: str, id: str, on: bool) -> object:
+        """Press a switch of the molecule's strip: ``cut`` cuts the front half away."""
+        project_of(context, root)
+        if id != "cut":
+            raise InvalidValueError(f"The molecule has no switch {id}.")
+        self._set_look(self.model(context, model), clip=bool(on))
+        context.changed(TOPIC)
+        return bool(on)
 
     def pick(self, context: Context, root: str, model: str, key: str | None = None) -> object:
         """Pick the residue ``key``, or none; the one picked again unpicks."""
@@ -633,7 +658,7 @@ class MolecularSide:
 
     def writes(self) -> dict[str, Handler]:
         """Return the writes by the names the page calls them by."""
-        return {"set": self.set, "pick": self.pick}
+        return {"set": self.set, "shown": self.shown, "switch": self.switch, "pick": self.pick}
 
     # -- what the writes do ------------------------------------------------------------------
 
@@ -912,8 +937,8 @@ class MolecularSide:
         elif name == "frame":
             number = 1 if value is None else int(_float(value, "Frame shown"))
             self._set_look(model, frame=max(0, number - 1))
-        elif name in ("overlay", "clip"):
-            self._set_look(model, **{name: bool(value)})
+        elif name == "overlay":
+            self._set_look(model, overlay=bool(value))
         elif name == "find":
             text = "" if value is None else str(value).strip()
             # A residue the structure lacks is refused before the box or the pick changes.
@@ -1249,7 +1274,7 @@ class _Form:
         ]
         # Each row's value stands under its figure, so one head names the column.
         empty = PQR_BUILT if self.pqr else "Not built yet."
-        table = FormTable(id="built", title="Built", columns=["Figure"], rows=rows, empty=empty)
+        table = FormTable(id="built", title="Built", columns=["Value"], rows=rows, empty=empty)
         return FormSection(title="Built", tables=[table])
 
     # -- each tool's sections ----------------------------------------------------------------
@@ -1468,7 +1493,7 @@ class _Form:
                     EDIT_KINDS[kind],
                     "number",
                     edit["number"],
-                    unit="e" if kind == "charge_change_e" else "times",
+                    unit="e" if kind == "charge_change_e" else "\u00d7",
                     step=1 if kind == "charge_change_e" else None,
                     held=held,
                 )
@@ -1545,9 +1570,6 @@ class _Form:
             self.colour(),
             self.setting("look.background", "viewer_background", self.look["background"], settings),
             self.setting("look.charges", "charge_colours", self.look["charges"], settings),
-            self.own(
-                "look.clip", "Cut away the front half", "toggle", bool(self.look["clip"]), held=held
-            ),
             self.find(),
         ]
         return [

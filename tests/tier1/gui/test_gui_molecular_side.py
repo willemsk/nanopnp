@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import gzip
 import io
 import json
@@ -22,6 +23,7 @@ from nanopnp.gui.web.molecular import (
     draft,
 )
 from nanopnp.gui.web.molview import NEUTRAL, residues
+from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.interface import Context, Text, Upload
@@ -30,6 +32,7 @@ from nanopnp.gui.workbench.suites.meso import MesoSide
 from nanopnp.gui.workbench.suites.molecular import (
     EMPTY_MOLECULE,
     NO_STRUCTURE,
+    TOPIC,
     MolecularSide,
 )
 from nanopnp.io.project import INPUTS_FOLDER, Layer
@@ -510,3 +513,69 @@ def test_ver116_j_a_draft_the_preparation_refuses_says_why_in_place_of_the_molec
     refused = _orientation(bench)
     assert refused["empty"] == "No kept C-alpha lies in the residues 900 to 901."
     assert refused["files"] == {}
+
+
+def _held(bench: Bench) -> tuple[object, object, object]:
+    side = bench.molecular
+    with side.lock:
+        return copy.deepcopy((side.looks, side.edits, side.dismissed))
+
+
+def test_ver116_p_no_read_of_a_form_scene_table_or_plot_changes_what_the_side_holds(
+    bench: Bench,
+) -> None:
+    # A read that held the tool would move the view's picks to every chain's copy while a
+    # form of Charge edit was read under another tool shown.
+    item = f"molecular/{PREPARED}"
+    context = bench.context()
+    root = str(bench.root)
+    bench.molecular.shown(context, root, item, "molecular:view")
+    bench.set(item, "view", field="look.colour", value="chain")
+    before = _held(bench)
+    side = bench.molecular
+    side.tools(context)
+    for tool in next(suite for suite in SUITES if suite.id == "molecular").tools:
+        side.pane(context, item, f"molecular:{tool.id}")
+    # Last a tool other than the one shown, whichever the suite's order ends on.
+    side.pane(context, item, "molecular:edit")
+    side.states(context, item)
+    side.states(context)
+    side.scene(context, PREPARED)
+    side.scene(context, PREPARED, part="orientation")
+    side.file(context, PREPARED, "structure")
+    side.groups(context, PREPARED)
+    side.exposed(context, PREPARED)
+    assert _held(bench) == before
+
+
+def test_ver116_p_the_shown_write_holds_the_tool_and_names_the_topic_only_where_it_changed(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    root = str(bench.root)
+    first = bench.context()
+    bench.molecular.shown(first, root, item, "molecular:edit")
+    again = bench.context()
+    bench.molecular.shown(again, root, item, "molecular:edit")
+    look = bench.molecular.look(MolecularModel(bench.project, PREPARED))
+    assert look["tool"] == "edit"
+    assert TOPIC in first.topics
+    assert TOPIC not in again.topics
+
+
+def test_ver116_p_the_strips_cut_switch_cuts_the_molecule_and_views_form_holds_no_toggle(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    uncut = _scene(bench, PREPARED)
+    assert uncut["switches"] == [{"id": "cut", "label": "Cut", "on": False}]
+    assert bench.molecular.switch(bench.context(), str(bench.root), PREPARED, "cut", True)
+    cut = _scene(bench, PREPARED)
+    assert cut["switches"] == [{"id": "cut", "label": "Cut", "on": True}]
+    assert '"clip"' in json.dumps(cut["document"])
+    assert '"clip"' not in json.dumps(uncut["document"])
+    form = bench.molecular.pane(bench.context(), item, "molecular:view")
+    ids = [field["id"] for section in form["sections"] for field in section["fields"]]
+    assert "look.clip" not in ids
+    with pytest.raises(InvalidValueError):
+        bench.molecular.switch(bench.context(), str(bench.root), PREPARED, "subunit", True)
