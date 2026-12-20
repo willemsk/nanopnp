@@ -61,16 +61,16 @@ the ruling, before its merge. RUL-P8.4-12's corrections bind each line they name
 
 | # | Finding | At `b4703a0` | Package | Status |
 |---|---|---|---|---|
-| 4.1-1 | Prepare's view ignores its draft | Holds | WP8.14 (REV-243) | open |
-| 4.1-2 | A trajectory scrubber with the frames' RMSD in Ensemble | Holds: absent | WP8.14 | open |
-| 4.1-3 | Charge edit's residue found by typing; the net charge's change across the copies | Holds: a flat choice | WP8.14 | open |
-| 4.1-4 | A curve of the net charge against pH; the pKa spread over frames | Holds: frame 0 alone | WP8.14 (PHY-16 step 3's NOTE; RUL-P8.4-9) | open |
-| 4.1-5 | A drop zone on an empty molecule; a fetch by PDB ID | Holds: neither exists | WP8.14 (WB-109) | open |
-| 4.1-6 | A `.pdb.gz` or `.cif.gz` draws nothing | Holds; any `*.gz` is admitted too | WP8.14 | open |
-| 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | open |
+| 4.1-1 | Prepare's view ignores its draft | Holds | WP8.14 (REV-243) | fixed |
+| 4.1-2 | A trajectory scrubber with the frames' RMSD in Ensemble | Holds: absent | WP8.14 | fixed |
+| 4.1-3 | Charge edit's residue found by typing; the net charge's change across the copies | Holds: a flat choice | WP8.14 | fixed |
+| 4.1-4 | A curve of the net charge against pH; the pKa spread over frames | Holds: frame 0 alone | WP8.14 (PHY-16 step 3's NOTE; RUL-P8.4-9) | fixed |
+| 4.1-5 | A drop zone on an empty molecule; a fetch by PDB ID | Holds: neither exists | WP8.14 (WB-109) | fixed |
+| 4.1-6 | A `.pdb.gz` or `.cif.gz` draws nothing | Holds; any `*.gz` is admitted too | WP8.14 | fixed |
+| 4.1-7 | The trajectory has no file picker | Holds | WP8.14 | fixed |
 | 4.1-8 | The molecule's text is rebuilt and hashed at every read | Holds | WP8.15 | open |
-| 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | open |
-| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer fixed by WP8.20) | open |
+| 4.1-9 | `pane()` writes state on a read | Holds | WP8.14 | fixed |
+| 4.1-10 | Save in the footer; the cut and representation on the strip; the PQR note repeated; the wording | Partly: the PQR wording repeats across notes | WP8.14 (the footer fixed by WP8.20; the representation the layer list's, D12) | fixed |
 
 ## §4.2 Meso
 

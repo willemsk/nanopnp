@@ -83,6 +83,27 @@ For every frame, the protonation artefact records:
 Inspect this record with `nanopnp stage protonation case.yaml --json`, or export the protonated
 charges and radii as a multi-model PQR file with `--export protein.pqr`.
 
+### The net charge against pH
+
+The protonation assigns each titratable group a whole charge at `charge.ph`. To see how sensitive
+the net charge is to that choice, `nanopnp.charge.titration.averaged_net_charge(table, ph)` returns
+each frame's net charge at every pH you pass, with each titrated group taking its fractional charge
+from its PROPKA pKa in that frame (the definition is in the note on the averaged net charge under
+[§4.4](../_generated/model/specification/04-physics.md#44-fixed-charge-and-dielectric-model)).
+Groups whose state or charge you edited, groups whose state the force field could not apply, and
+groups without a pKa in a frame keep their assigned charge. With `rounded=True`, each group takes
+its whole charge instead, so the curve at `charge.ph` equals each frame's `Q_net`.
+`titrated_groups(table)` lists the groups the curve titrates with their mean, lowest, and highest
+pKa over the frames. This curve is a display only: no solve reads it, and every run uses the whole
+charges. The workbench draws it in **Protonation** as *Net charge against pH*
+([The workbench](workbench.md#molecular)).
+
+To know what a charge edit will do before you build it, call
+`nanopnp.charge.edits.net_charge_change(table, edits)` with the unedited table and a list of
+resolved edits. It returns each frame's change of the net charge: a charge edit adds its value on
+every chain's copy of the residue, a state edit adds the difference between the target state's
+charge and the charge of the state the frame holds, and a radius edit adds nothing.
+
 ### Supplying a PQR
 
 To bypass PDB2PQR/PROPKA and supply pre-computed charges and radii (either exported from an earlier
@@ -186,6 +207,12 @@ recorded as deviations when enabled—let you explore alternative interface trea
 
 Both switches are rejected if they would have no effect (for example, alongside a supplied mesh) or
 if set below the resolution of the underlying density grid.
+
+In a workbench project, both widths belong to the continuum model, because they describe the pore's
+surface: importing a case puts them there, and a study that sets either holds it as an override of
+the model's value. Meso's **Charge map** sets *Dielectric transition width* and, once it is above
+zero, draws the solid fraction on the mesh as its *Dielectric on the mesh* layer
+([The workbench](workbench.md#meso)).
 
 ## Which physics models accept fixed charge {#which-models-take-a-charge}
 
