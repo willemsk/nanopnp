@@ -19,8 +19,8 @@ generated:
 
 ## 5. Solver and sweeps
 
-Stated: **COMSOL Multiphysics v5.4** (`epnpns.tex` L234-235) **[verified][^thesis]**. Everything else — PARDISO direct
-solver, damped Newton with a lower-bounded variable damping factor — is author correspondence, not
+Stated: **COMSOL Multiphysics v5.4** (`epnpns.tex` L234-235; [Willems et al. (2020)][willems2020]) **[verified][^thesis]**. Everything else — PARDISO direct
+solver ([Schenk & Gärtner (2004)][schenk2004]), damped Newton with a lower-bounded variable damping factor — comes from the model report ([Willems (2020)][willems2020comsol]) and author correspondence, not
 the thesis; see `knowledge/01-physics-epnpns/07-implementation-notes-carried-forward.md`. No tolerances, no continuation/ramping scheme, no initial
 guess, and no sweep ordering are recorded.
 
@@ -34,3 +34,9 @@ c_bulk < 0.3 M), i.e. zero was approached from both signs rather than solved onc
 ---
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, `epnpns.tex` = `chapters/epnpns/epnpns.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[schenk2004]: ../../docs/reference/bibliography.md#schenk2004
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+<!-- bibliography-refs:end -->

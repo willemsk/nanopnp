@@ -24,11 +24,15 @@ generated:
 - The model depends on **N_tag only**; variants with identical N_body but different charge
   *locations* (DHFR-4I / -4C / -4O1) differ 10-fold in dwell time and are **not** describable
   (`trapping_appendix.tex §sec:trapping_appendix:body_charge_variations`; `trapping.tex` L630, 10-fold lower dwell times) **[verified][^thesis]**. Verdict: a location-aware
-  analytic model "*would drastically increase in complexity*", use refined APBS or MD **[verified][^thesis]**. Charges far
-  from the tag are harmless; charges near it effectively renormalise N_tag (unverified).
+  analytic model "*would drastically increase in complexity*", use refined APBS or MD **[verified][^thesis]**.
+  Body charge variations close to the electrostatically trapped tag alter barrier heights more strongly than modifications far from the tag ([Willems et al. (2019)][willems2019]) **[verified]**.
 - Multiple current levels (L1/L2/L3) imply **several axial minima**, uninvestigated (`trapping.tex`, `sec:trapping:conclusion`) **[verified][^thesis]**.
 - Generally, `conclusion.tex`: axisymmetric averaging "*imposes an inherent limit on the accuracy*",
   smears corrugation, and puts some charge in the electrolyte rather than the dielectric. 3D is the
   long-term fix; 2D-axisymmetric is kept for speed/screening (`conclusion.tex`, `sec:con:perspectives`) **[verified][^thesis]**.
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping.tex` = `chapters/trapping/trapping.tex`, `trapping_appendix.tex` = `chapters/trapping_appendix/trapping_appendix.tex`, `conclusion.tex` = `chapters/conclusion/conclusion.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+<!-- bibliography-refs:end -->

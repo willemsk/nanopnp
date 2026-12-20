@@ -16,9 +16,9 @@ generated:
 
 ## 3. Dielectric constant and boundary conditions
 
-| Quantity | Trapping / APBS (`trapping.tex §methods`) | ePNP-NS (`knowledge/01-physics-epnpns/index.md`) |
+| Quantity | Trapping / APBS ([Willems et al. (2019)][willems2019]; [Baker et al. (2001)][baker2001]; `trapping.tex §methods`) | ePNP-NS ([Willems et al. (2020)][willems2020]; `knowledge/01-physics-epnpns/index.md`) |
 |---|---|---|
-| Solute (protein) ε_r | **10** (cites Li 2013; `trapping.tex` L1340-1341) | **20** (ε_r,p, cites Li 2013; `epnpns.tex` L452) **[verified][^thesis]** |
+| Solute (protein) ε_r | **10** (cites [Li et al. (2013)][li2013]; `trapping.tex` L1340-1341) | **20** (ε_r,p, cites [Li et al. (2013)][li2013]; `epnpns.tex` L452) **[verified][^thesis]** |
 | Solvent ε_r | 78.15 (`trapping.tex` L1340-1341) | 78.15 × ε_r,f^c(⟨c⟩) (`epnpns.tex` L454) **[verified][^thesis]** |
 | Salt | 0.150 M monovalent, ion radius 0.2 nm (`trapping.tex` L1340) **[verified][^thesis]** | full ePNP |
 | Solver | non-linear PBE `npbe`, `mg-auto`, `bcfl mdh`; coarse box 40×40×110 nm @ 0.138/0.138/0.122 nm; focused box 15×15×70 nm @ 0.052 nm (`trapping.tex` L1335-1339) **[verified][^thesis]** | FEM |
@@ -32,3 +32,10 @@ jump; `knowledge/01-physics-epnpns/02-governing-equations.md`). The author ruled
 analyte: no-flux, no-slip and a dielectric jump, as at the pore wall (ruling 4; FR-21).
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping.tex` = `chapters/trapping/trapping.tex`, `epnpns.tex` = `chapters/epnpns/epnpns.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[baker2001]: ../../docs/reference/bibliography.md#baker2001
+[li2013]: ../../docs/reference/bibliography.md#li2013
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

@@ -74,7 +74,7 @@ Citation keys: T = `chapters/transport/transport.tex`, TA = `chapters/transport_
   = 4.76e6 nodes **[verified][^wp28-plan]** ([§3.1](03-fixed-charge-pipeline.md#31-the-delivered-table-measured)).
 - **G11 — nothing on mesh or solver tolerances.** See §4 and §5. No convergence study of any kind is
   reported, so the published numbers carry no stated discretisation error bar.
-- **G12 — MD ion parameters unspecified beyond "CHARMM36"** (no NBFIX / Beglov-Roux statement).
+- **G12 — MD ion parameters unspecified beyond "CHARMM36"** ([Best et al. (2012)][best2012]; no NBFIX / [Beglov & Roux (1994)][beglov1994] statement).
   Irrelevant to the continuum solve, needed only if the MD is rerun.
 - **G13 — "average between cis and trans" arithmetic.** T L770-774 says the measured 0.66 corresponds
   to the average of 0.57 (1 M) and 0.84 (0.15 M) **[verified][^thesis]**; the arithmetic mean is 0.705, and for `P_Na` the
@@ -83,3 +83,8 @@ Citation keys: T = `chapters/transport/transport.tex`, TA = `chapters/transport_
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, E = `chapters/electrostatics/electrostatics.tex`; `Lnnn` is the line in that commit.
 [^wp18-plan]: `git show 0ff2d619:docs/plans/wp18-structure-ingestion.md`, Design §4 (MD archive frame spacing and PQR correspondence).
 [^wp28-plan]: `git show 0ff2d619:docs/plans/wp28-charge-deposition.md`, Design §1 (`prod5_clya_charge` grid dimensions and integral).
+
+<!-- bibliography-refs:start -->
+[beglov1994]: ../../docs/reference/bibliography.md#beglov1994
+[best2012]: ../../docs/reference/bibliography.md#best2012
+<!-- bibliography-refs:end -->

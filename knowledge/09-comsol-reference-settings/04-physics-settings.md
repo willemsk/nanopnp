@@ -29,8 +29,8 @@ verified:
 | **Streamline diffusion** | **On** |
 | **Crosswind diffusion** | **On** |
 | **Equation residual** | **Approximate residual** |
-| **Crosswind diffusion type** | **Do Carmo and Galeão** |
-| Streamline diffusion type | NOT IN REPORT (COMSOL 5.4 TDS default: *Streamline upwind Petrov–Galerkin*) |
+| **Crosswind diffusion type** | **Do Carmo and Galeão** ([Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]) |
+| Streamline diffusion type | NOT IN REPORT (COMSOL 5.4 TDS default: *Streamline upwind Petrov–Galerkin*, [Brooks & Hughes (1982)][brooks1982]) |
 | *Inconsistent stabilization*: isotropic diffusion | **Off** |
 | Advanced: **convective term** | **Conservative form** |
 
@@ -289,3 +289,9 @@ Pore averages use `is_inside_pore`, `is_inside_pore_bulk` (`wdf.wd > 0.5 nm`) an
 
 [^comsol-report]: COMSOL model report (5.4), §1.1 and §2.1 to §2.6, pp. 3–122, and §5.1, pp. 143–145, each part's heading naming its subsection; pages as in [the document map](01-document-map.md), the PDF as [the overview](00-overview.md) says.
 [^author-2026-11]: The author, 10 November 2026, at WP5.12's source checklist (REV-227, `docs/project/review/REV-227.md`).
+
+<!-- bibliography-refs:start -->
+[brooks1982]: ../../docs/reference/bibliography.md#brooks1982
+[docarmo1991]: ../../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../../docs/reference/bibliography.md#galeao1988
+<!-- bibliography-refs:end -->

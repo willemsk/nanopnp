@@ -20,9 +20,9 @@ generated:
 
 # ClyA-AS — geometry, fixed charge, and validation targets
 
-**Status:** authoritative for the *reference case*. Transcribed from the thesis ch. 6 and ch. 6 SI
+**Status:** authoritative for the *reference case*. Transcribed from the thesis [Willems (2021)][willems2021thesis] ch. 6 and ch. 6 SI
 (`chapters/transport/transport.tex`, `chapters/transport_appendix/transport_appendix.tex`) =
-Willems et al., *Nanoscale* **12**, 16775 (2020). MD setup details are cross-referenced by ch. 6
+[Willems et al. (2020)][willems2020], *Nanoscale* **12**, 16775–16795. MD setup details are cross-referenced by ch. 6
 into ch. 4 (`chapters/electrostatics/electrostatics.tex`, `sec:elec:methods:molec`) and are
 transcribed from there.
 
@@ -33,3 +33,7 @@ repeated. Citation keys below: **T** = `transport.tex`, **TA** = `transport_appe
 
 ---
 
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

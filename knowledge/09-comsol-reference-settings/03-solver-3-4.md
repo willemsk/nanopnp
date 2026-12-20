@@ -84,7 +84,7 @@ Inner stationary **Parametric 1 (p1)** / Study extensions:
 | Residual/solution termination criterion | NOT IN REPORT |
 
 The presence of *initial*, *minimum* and *recovery* damping factors means the damping was
-**variable with a lower bound of 0.01**, started at 0.2. **[verified][^comsol-report]**
+**variable with a lower bound of 0.01**, started at 0.2 (damped Newton; cf. [Bank & Rose (1981)][bank1981]). **[verified][^comsol-report]**
 
 ### B.4 Stationary Solver 1 (`s1`) and linear solver
 
@@ -94,7 +94,7 @@ The presence of *initial*, *minimum* and *recovery* damping factors means the da
 | Absolute tolerance | NOT IN REPORT |
 | Reuse sparsity pattern (Advanced) | On |
 | Results while solving (Study 2) | Probes: None |
-| **Direct solver** | **PARDISO** |
+| **Direct solver** | **PARDISO** ([Schenk & Gärtner (2004)][schenk2004]) |
 | **Pivoting perturbation** | **1.0 × 10⁻¹³** |
 | Memory allocation factor | NOT IN REPORT |
 | Preordering algorithm | NOT IN REPORT |
@@ -109,3 +109,8 @@ Dependent variables solved as one block: `comp1.cneg`, `comp1.cpos`, `comp1.p`,
 ---
 
 [^comsol-report]: COMSOL model report (5.4), §3 Study 1, pp. 132–134, and §4 Study 2, pp. 135–142; pages as in [the document map](01-document-map.md), the PDF as [the overview](00-overview.md) says.
+
+<!-- bibliography-refs:start -->
+[bank1981]: ../../docs/reference/bibliography.md#bank1981
+[schenk2004]: ../../docs/reference/bibliography.md#schenk2004
+<!-- bibliography-refs:end -->

@@ -25,7 +25,7 @@ verified:
 Stage 2 smears the atoms of the protonation table when `geometry.density.atoms` is `protonated`
 (PHY-16; §5.3.1 NOTE on `geometry.density`). Each atom's radius must be the one PDB2PQR itself wrote.
 
-* **Residue names do not tell the state.** Under `--ff=CHARMM`, PDB2PQR writes a histidine as `HSD`,
+* **Residue names do not tell the state.** Under `--ff=CHARMM`, PDB2PQR ([Dolinsky et al. (2004)][dolinsky2004]; [Jurrus et al. (2018)][jurrus2018]) writes a histidine as `HSD`,
   `HSE` or `HSP`, an aspartate holding `HD2` as `ASPP`, and a terminus with an `NTER` or `CTER` patch.
   Its N-terminal GLU 18 on the 2WCD fragment at pH 2 is protonated and written `GLU`, holding `HE2`
   with `OE2` at 1.77 Å. A lookup by residue name alone gives `OE2` the neutral glutamate's 1.70 Å and
@@ -42,7 +42,7 @@ Stage 2 smears the atoms of the protonation table when `geometry.density.atoms` 
 * **The polar hydrogens' aliasing moves the profile by less than the contour resolves.** A polar hydrogen's
   CHARMM radius, 0.2245 Å, gives a kernel 0.0209 nm wide at sharpness 0.93, narrower than the default spacing of
   0.05 nm, so its nearest-node deposit is aliased. The 2WCD pore walked to `contour` at `grid_spacing_nm` 0.05
-  and 0.025 (C12; protonated at pH 7.5 under CHARMM and PROPKA, 54,084 atoms of which 27,228 hydrogens; as
+  and 0.025 (C12; protonated at pH 7.5 under CHARMM ([Best et al. (2012)][best2012]) and PROPKA ([Olsson et al. (2011)][olsson2011]), 54,084 atoms of which 27,228 hydrogens; as
   loaded, 26,844 atoms and none): the largest distance between the two grids' profiles is 0.0408 nm protonated
   and 0.0297 nm as loaded, an excess of 0.0110 nm against `simplify_tol_nm`'s 0.02 nm. The constriction reads
   1.609 and 1.612 nm protonated, at 157 and 165 vertices. At 0.025 nm (630 × 545 × 545 nodes) the protonated
@@ -50,3 +50,10 @@ Stage 2 smears the atoms of the protonation table when `geometry.density.atoms` 
   **[tested: tests/tier2/density/test_density_2wcd.py::test_ver49_aliased_polar_hydrogens_move_the_2wcd_profile_within_the_simplify_tolerance]**
 
 [^wp503-plan]: `docs/plans/phase-5/wp5.03-protonation-before-the-density.md`, Grounding for D2 (PDB2PQR 3.8 under `--ff=SWANSON` and `PEOEPB` on `data/structures/2wcd-a-18-26.pdb`).
+
+<!-- bibliography-refs:start -->
+[best2012]: ../../docs/reference/bibliography.md#best2012
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[jurrus2018]: ../../docs/reference/bibliography.md#jurrus2018
+[olsson2011]: ../../docs/reference/bibliography.md#olsson2011
+<!-- bibliography-refs:end -->

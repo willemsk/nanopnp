@@ -25,9 +25,9 @@ verified:
 
 # COMSOL reference settings — the published model report
 
-Source: **`clya_epnp-ns_report.pdf`**, the COMSOL Multiphysics auto-generated model report for the
-2D-axisymmetric ePNP-NS model of ClyA-AS, distributed as the ESI of Willems et al., *Nanoscale*
-**12**, 16775–16795 (2020), DOI `10.1039/D0NR03114C`. Read in full; the PDF is published with the article's ESI.
+Source: **`clya_epnp-ns_report.pdf`** ([Willems (2020)][willems2020comsol]), the COMSOL Multiphysics auto-generated model report for the
+2D-axisymmetric ePNP-NS model of ClyA-AS, distributed as the ESI of [Willems et al. (2020)][willems2020], *Nanoscale*
+**12**, 16775–16795, DOI `10.1039/D0NR03114C`. Read in full; the PDF is published with the article's ESI.
 
 | Field | Value |
 |---|---|
@@ -53,3 +53,8 @@ was off.
 ---
 
 [^comsol-report]: COMSOL model report (5.4), its table of contents and last page, p. 162; pages as in [the document map](01-document-map.md), the PDF as the Source line above says.
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+<!-- bibliography-refs:end -->

@@ -16,7 +16,7 @@ generated:
 
 ## 1. Analyte geometry (APBS bead model)
 
-`trapping.tex §sec:trapping:methods`, `fig:trapping_apbs_model`.
+`trapping.tex §sec:trapping:methods`, `fig:trapping_apbs_model` ([Willems et al. (2019)][willems2019]; solved with APBS, [Baker et al. (2001)][baker2001]).
 
 | Item | Value |
 |---|---|
@@ -38,3 +38,8 @@ effectively a body of revolution; (2) the **shrunken body** (3.2 vs 3.5–4 nm) 
 Consequence, verbatim: the **energy maxima "should be viewed as indicative and not absolute."** (`trapping.tex`, "Energy landscape of DHFR in ClyA") **[verified][^thesis]**
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping.tex` = `chapters/trapping/trapping.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[baker2001]: ../../docs/reference/bibliography.md#baker2001
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+<!-- bibliography-refs:end -->

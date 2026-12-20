@@ -27,8 +27,8 @@ verified:
 What the model report settled against the rest of this knowledge base. Each settlement is now
 recorded where it governs; this file keeps the one that rests on arithmetic.
 
-**The permittivity parameters.** The model used Gavish's parameters, `epsr_ms = 30.08`,
-`epsr_alpha = 11.5`, as the ESI text says, not the authors' Buchner fit (29.50, 11.74). With
+**The permittivity parameters.** The model used Gavish's parameters ([Gavish & Promislow (2016)][gavish2016]), `epsr_ms = 30.08`,
+`epsr_alpha = 11.5`, as the ESI text says, not the authors' Buchner fit ([Buchner et al. (1999)][buchner1999]; 29.50, 11.74). With
 30.08/11.5, `εr(5.3 M) = 42.67`; with 29.50/11.74, 42.13. The printed 42.12 cap came from the Buchner
 fit, **not** from what was solved. Ruling 2 and `knowledge/01-physics-epnpns/08-errata-in-the-source-with-the-arithmetic.md`
 E6 record Gavish as governing; `SPECIFICATION.md` §4.6 erratum 6 carries the arithmetic
@@ -47,3 +47,8 @@ isotropically graded, as the reference was; boundary layers are an optional late
 
 [^esi]: Electronic supplementary information of the paper.
 [^comsol-report]: COMSOL model report (5.4), §1.1 Parameters, pp. 3–5, for the permittivity parameters, and §2.4, §2.5, §2.7, §3 and §4, pp. 66–142, for the settings settled there; pages as in [the document map](01-document-map.md), the PDF as [the overview](00-overview.md) says.
+
+<!-- bibliography-refs:start -->
+[buchner1999]: ../../docs/reference/bibliography.md#buchner1999
+[gavish2016]: ../../docs/reference/bibliography.md#gavish2016
+<!-- bibliography-refs:end -->

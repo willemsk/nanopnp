@@ -16,7 +16,7 @@ generated:
 
 ## 6. Electro-osmosis vs electrophoresis
 
-The dimensionless characterisation is `N_eo` itself, and the ratio `N_eo / |N_net|`:
+The dimensionless characterisation is `N_eo` itself, and the ratio `N_eo / |N_net|` ([Willems et al. (2019)][willems2019]; [Willems (2021)][willems2021thesis]):
 
 | Quantity | Value |
 |---|---|
@@ -29,3 +29,8 @@ The dimensionless characterisation is `N_eo` itself, and the ratio `N_eo / |N_ne
 No Péclet, Dukhin or Debye-ratio number is used.
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping.tex` = `chapters/trapping/trapping.tex`, `conclusion.tex` = `chapters/conclusion/conclusion.tex`, `nanopores.tex` = `chapters/nanopores/nanopores.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->
