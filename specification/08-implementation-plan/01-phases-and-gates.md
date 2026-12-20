@@ -49,7 +49,7 @@ guide, example README or README may show an equation from the model where it hel
 `nanopnp`. Each such equation comes from a clause of §4 or §6, or one they cite, with the same
 symbols, signs and conventions; links next to it to that clause in the rendered specification; and is
 written in Unicode or a code span. Correction formulas and fitted coefficients are not copied
-(RUL-p<pr>-1):
+(RUL-p925-1):
 
 | Phase | Documentation increment |
 |---|---|
