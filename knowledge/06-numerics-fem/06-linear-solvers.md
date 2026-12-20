@@ -70,7 +70,7 @@ within 2.9 × 10⁻¹³ of UMFPACK's. QR-07's numbers come from the UMFPACK run
     (`docs/plans/phase-7/wp7.16-the-speed-up.md`).
 
 **Iterative path (required for 3D):** NUM-22's split-preconditioned GMRES, built from the pip wheel's own
-objects (§6.3), not `PCFIELDSPLIT`, which needs NUM-21's source build. FEniCSx-pctools (arXiv:2402.02523)
+objects (§6.3), not `PCFIELDSPLIT`, which needs NUM-21's source build. FEniCSx-pctools ([Řehoř & Hale (2024)][rehor2024])
 shows how such nested field-split specifications are automated.
 
 ### 6.2 Measured: UMFPACK on the pore's 3D mesh **[verified]** {#62-measured-umfpack-on-the-pores-3d-mesh}
@@ -126,7 +126,7 @@ screen the potential within 0.3 nm, so the fields do not decouple. One backward 
 21 iterations at 94,152 unknowns in 1.24 s; a sweep each side 23 in 2.19 s; a forward sweep before it 31.
 
 **The flow's block, in 2D.** On a charged pore, 0.15 M and 0.1 V, the Stokes Schur complement taken as the
-pressure mass matrix takes 43 to 47 iterations at both 14,110 and 40,044 unknowns; `selfp` takes 55 to 70, then
+pressure mass matrix ([Boffi, Brezzi & Fortin (2013)][boffi2013]) takes 43 to 47 iterations at both 14,110 and 40,044 unknowns; `selfp` takes 55 to 70, then
 75 to 100. Weighting the mass matrix by the state's `1/η̃` saves a fifth on the corrected model: 40 to 43
 iterations against 45 to 54.
 
@@ -167,3 +167,7 @@ thousand to one, it takes 25 to 300 iterations for 1,794 unknowns.
 
 ---
 
+<!-- bibliography-refs:start -->
+[boffi2013]: ../../docs/reference/bibliography.md#boffi2013
+[rehor2024]: ../../docs/reference/bibliography.md#rehor2024
+<!-- bibliography-refs:end -->

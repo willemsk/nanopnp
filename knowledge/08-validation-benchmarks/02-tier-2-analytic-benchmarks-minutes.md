@@ -36,12 +36,13 @@ verified:
 ## Tier 2 — Analytic benchmarks (minutes)
 
 ### 2.1 Gouy–Chapman, 1:1 electrolyte
-VER-12 states the closed form, Grahame's relation and the tolerance (`SPECIFICATION.md` §7.2). The
+VER-12 states the closed form ([Gouy (1910)][gouy1910]; [Chapman (1913)][chapman1913]),
+Grahame's relation ([Grahame (1947)][grahame1947]) and the tolerance (`SPECIFICATION.md` §7.2). The
 potential and Grahame's relation are mutually consistent to 6 digits by numerical differentiation. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
 
 ### 2.1.1 Gouy–Chapman–Stern through stage 5: Gauss's law across a cylindrical shell **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_drop_across_a_generated_shell_obeys_gausss_law]** **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_potential_is_logarithmic_across_the_shell]** **[tested: tests/tier2/solve/test_exclusion_stern.py::test_ver59_the_shell_drop_is_a_tenth_of_the_wall_potential_or_more]** {#211-gouychapmanstern-through-stage-5-gausss-law-across-a-cylindrical-shell}
 
-A planar Stern layer (VER-31) cannot be posed through stage 5, whose region is axisymmetric, so
+A planar Stern layer (VER-31; [Stern (1924)][stern1924]) cannot be posed through stage 5, whose region is axisymmetric, so
 VER-59 poses it on a long tube, `r ∈ [3, 5]` nm, with stage 5's shell of `a` = 0.25 nm on its lumen
 side. On a plane where `φ` is flat in `z`, the charge-free shell carries the flux of the mobile
 charge it encloses:
@@ -62,12 +63,12 @@ shell is 17.8 % of the wall potential (−36.8 mV), so a shell holding ions cann
 `tests/tier2/solve/test_exclusion_stern.py`.
 
 ### 2.2 Debye–Hückel in a cylinder
-VER-13's closed form satisfies `∇²φ = φ/λ_D²` in cylindrical coordinates to 6 digits. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
+VER-13's closed form ([Debye & Hückel (1923)][debye1923]) satisfies `∇²φ = φ/λ_D²` in cylindrical coordinates to 6 digits. **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_gouy_chapman_and_debye_huckel_closed_forms]**
 **The cleanest single test of the axisymmetric Poisson weak form and the axis BC**: it exercises
 the `r`-weighted measure and the natural condition at `r = 0` with an exact answer.
 
 ### 2.3 Electro-osmosis in a cylindrical capillary
-VER-14: Rice & Whitehead (1965), coupled Poisson + Stokes.
+VER-14: [Rice & Whitehead (1965)][rice1965], coupled Poisson + Stokes.
 
 **On a 3D tube, VER-86.** **[tested: tests/tier2/mesh/test_three_d_flow.py::test_ver86_rice_and_whitehead_profile_on_a_3d_tube]**
 VER-14's own builder, which takes the mesh, the measure and the velocity space, solves the linear double layer and
@@ -111,10 +112,10 @@ wall, the membrane at a permittivity of 10⁻⁶. Relative to the twin, six Newt
   and 3.0 in the flow rate, to limits 0.006 % and 0.07 % from the twin's own (measured at the plan, not tested).
 
 ### 2.4 Helmholtz–Smoluchowski limit
-VER-15: the asymptotic correctness of the coupled solve.
+VER-15 ([Helmholtz (1879)][helmholtz1879]; [Smoluchowski (1903)][smoluchowski1903]): the asymptotic correctness of the coupled solve.
 
 ### 2.5 1D steady PNP with limiting current
-Bazant, Chu & Bayly, *SIAM J. Appl. Math.* **65**, 1463 (2005). Tests the full PNP system. At the
+[Bazant, Chu & Bayly (2005)][bazant2005]. Tests the full PNP system. At the
 largest bias the current reaches the electroneutral limiting value to 3 %. **[tested: tests/tier2/mesh/test_pnp_benchmarks.py::test_ver16_current_saturates_at_the_limiting_value]**
 
 - **Two errors can cancel and hide both.** The benchmark passed for a while at the wrong film
@@ -131,7 +132,7 @@ largest bias the current reaches the electroneutral limiting value to 3 %. **[te
   electrode concentration at all (not tested).
 
 ### 2.6 Maxwell–Hall access conductance
-VER-17, with its NOTE on Hall's factor of two: the frequently copied access term is wrong by 2×, so
+VER-17 ([Hall (1975)][hall1975]), with its NOTE on Hall's factor of two: the frequently copied access term is wrong by 2×, so
 a correct solver would fail a gate set on it.
 
 **On a 3D mesh, VER-84.** **[tested: tests/tier2/numerics/test_three_d_benchmarks.py::test_ver84_access_conductance_on_a_3d_mesh_matches_maxwell_hall]**
@@ -152,16 +153,15 @@ VER-18, on the full coupled axisymmetric system with `r`-weighted forms: **the o
 the `u_r/r²` hoop term and the axis treatment.**
 
 ### 2.8 Analyte force benchmarks
-The thesis's trapping work used equilibrium APBS on a bead model with a 1D analytic rate model,
+The thesis's trapping work ([Willems et al. (2019)][willems2019]) used equilibrium APBS on a bead model with a 1D analytic rate model,
 with no stress-tensor integrals and no force profile (see `knowledge/05-analyte-and-forces/01-read-this-first-the-acs-nano-2019-work.md`–§9). The
-only published force profile is Angew. Chem. 2022 (`knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md`), which gives main-text targets
+only published force profile is [Huang et al. (2022)][huang2022] (`knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md`), which gives main-text targets
 (`knowledge/05-analyte-and-forces/11-correction-continuum-force-computation.md#106-validation-targets-plyab-hb`) but no code or field data. Verify against analytics first, then those targets:
 
-- Stokes drag on a sphere in the exact Stokes far field, with no confinement correction (VER-19).
-- Maxwell stress on a dielectric sphere in a uniform field, the zero test with its `qE₀` anchor (VER-20).
-- Electrophoretic mobility against Henry's function, Hückel at small `κa` and the Smoluchowski gap
-  under 15 % (VER-21).
-- Domain-form vs surface-form force must agree (VER-22; `knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md`).
+- Stokes drag on a sphere in the exact Stokes far field, with no confinement correction (VER-19; [Happel & Brenner (1983)][happel1983]).
+- Maxwell stress on a dielectric sphere in a uniform field, the zero test with its `qE₀` anchor (VER-20; [Landau, Lifshitz & Pitaevskii (1984)][landau1984]).
+- Electrophoretic mobility against Henry's function ([Henry (1931)][henry1931]; [Ohshima (1994)][ohshima1994]), Hückel ([Hückel (1924)][huckel1924]) at small `κa` and the Smoluchowski ([Smoluchowski (1903)][smoluchowski1903]) gap under 15 % (VER-21).
+- Domain-form vs surface-form force must agree (VER-22; `knowledge/06-numerics-fem/07-quantities-of-interest-and-the-flux-trap.md`; derivations in [Derivations of numerical methods and analytic benchmarks](../06-numerics-fem/derivations-of-numerical-methods.md)).
 
 ### Measured values
 
@@ -171,3 +171,22 @@ and `22-tier-2-test-evidence-analytic.md` (Tier 2), `knowledge/05-analyte-and-fo
 
 ---
 
+<!-- bibliography-refs:start -->
+[bazant2005]: ../../docs/reference/bibliography.md#bazant2005
+[chapman1913]: ../../docs/reference/bibliography.md#chapman1913
+[debye1923]: ../../docs/reference/bibliography.md#debye1923
+[gouy1910]: ../../docs/reference/bibliography.md#gouy1910
+[grahame1947]: ../../docs/reference/bibliography.md#grahame1947
+[hall1975]: ../../docs/reference/bibliography.md#hall1975
+[happel1983]: ../../docs/reference/bibliography.md#happel1983
+[helmholtz1879]: ../../docs/reference/bibliography.md#helmholtz1879
+[henry1931]: ../../docs/reference/bibliography.md#henry1931
+[huang2022]: ../../docs/reference/bibliography.md#huang2022
+[huckel1924]: ../../docs/reference/bibliography.md#huckel1924
+[landau1984]: ../../docs/reference/bibliography.md#landau1984
+[ohshima1994]: ../../docs/reference/bibliography.md#ohshima1994
+[rice1965]: ../../docs/reference/bibliography.md#rice1965
+[smoluchowski1903]: ../../docs/reference/bibliography.md#smoluchowski1903
+[stern1924]: ../../docs/reference/bibliography.md#stern1924
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+<!-- bibliography-refs:end -->

@@ -19,7 +19,8 @@ generated:
 
 ## Tier 4 — Experimental reproduction (release gate)
 
-VAL-07 to VAL-10 state the targets, the ±200 mV envelope and the acceptance, and require the
+VAL-07 to VAL-10 state the targets from [Willems et al. (2020)][willems2020] and
+[Willems (2021)][willems2021thesis], the ±200 mV envelope and the acceptance, and require the
 classical model to reproduce the paper's over-estimation of current (`SPECIFICATION.md` §7.5).
 Detailed numeric targets are tabulated in `knowledge/04-clya-geometry-and-charge/06-validation-targets.md`.
 
@@ -31,3 +32,7 @@ Detailed numeric targets are tabulated in `knowledge/04-clya-geometry-and-charge
 
 ---
 
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

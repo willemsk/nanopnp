@@ -1264,3 +1264,296 @@ entries:
     verification: metadata-only-paywalled
     verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
     usage: Comprehensive review of electrical double layers, surface conductance, confinement, and nanofluidic electrokinetics.
+
+  - key: taylor1973
+    type: article
+    category: numerics
+    authors:
+      - Taylor, Cedric
+      - Hood, Paul
+    year: 1973
+    title: "A numerical solution of the Navier-Stokes equations using the finite element technique"
+    journal: "Computers & Fluids"
+    volume: "1"
+    number: "1"
+    pages: "73-100"
+    doi: 10.1016/0045-7930(73)90027-3
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Inf-sup stable P2/P1 velocity–pressure finite-element pair (Taylor–Hood) used in the coupled flow block.
+
+  - key: boffi2013
+    type: book
+    category: numerics
+    authors:
+      - Boffi, Daniele
+      - Brezzi, Franco
+      - Fortin, Michel
+    year: 2013
+    title: "Mixed Finite Element Methods and Applications"
+    publisher: Springer
+    note: "Springer Series in Computational Mathematics, Vol. 44, ISBN 978-3-642-36518-8"
+    doi: 10.1007/978-3-642-36519-5
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata, ISBN, and DOI confirmed; full text is paywalled.
+    usage: Inf-sup (LBB) stability theory for Taylor–Hood P2/P1 elements and Stokes saddle-point Schur-complement preconditioning.
+
+  - key: mercier1982
+    type: article
+    category: numerics
+    authors:
+      - Mercier, B.
+      - Raugel, G.
+    year: 1982
+    title: "Résolution d'un problème aux limites dans un ouvert axisymétrique par éléments finis en r, z et séries de Fourier en θ"
+    journal: "RAIRO. Analyse numérique"
+    volume: "16"
+    number: "4"
+    pages: "405-461"
+    doi: null
+    doi_reason: Pre-DOI archival journal article hosted on Numdam.
+    open_access:
+      - label: Numdam
+        url: https://www.numdam.org/item/M2AN_1982__16_4_405_0/
+    verification: verified
+    verification_note: Open-access Numdam archival record and bibliographic metadata confirmed.
+    usage: Weighted Sobolev space H¹_1(Ω) finite-element analysis and axis regularity for axisymmetric elliptic problems.
+
+  - key: bernardi1999
+    type: book
+    category: numerics
+    authors:
+      - Bernardi, Christine
+      - Dauge, Monique
+      - Maday, Yvon
+    year: 1999
+    title: "Spectral Methods for Axisymmetric Domains"
+    publisher: "Gauthier-Villars / Elsevier"
+    note: "Series in Applied Mathematics, Vol. 3, ISBN 978-2-84299-071-8"
+    doi: null
+    doi_reason: Reference monograph identified by ISBN 978-2-84299-071-8.
+    verification: metadata-only-paywalled
+    verification_note: Standard reference monograph; ISBN and bibliographic metadata confirmed, full text is not open access.
+    usage: Weighted Sobolev spaces, axis boundary conditions, and regularity analysis for axisymmetric elliptic and Stokes operators.
+
+  - key: slotboom1973
+    type: article
+    category: numerics
+    authors:
+      - Slotboom, Jan W.
+    year: 1973
+    title: "Computer-aided two-dimensional analysis of bipolar transistors"
+    journal: "IEEE Transactions on Electron Devices"
+    volume: "20"
+    number: "8"
+    pages: "669-679"
+    doi: 10.1109/T-ED.1973.17727
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Exponential Slotboom change of variables for drift-diffusion equations, rejected owing to six-decade coefficient spread at ±200 mV.
+
+  - key: brooks1982
+    type: article
+    category: numerics
+    authors:
+      - Brooks, Alexander N.
+      - Hughes, Thomas J. R.
+    year: 1982
+    title: "Streamline upwind/Petrov-Galerkin formulations for convection dominated flows with particular emphasis on the incompressible Navier-Stokes equations"
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: "32"
+    number: "1-3"
+    pages: "199-259"
+    doi: 10.1016/0045-7825(82)90071-8
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Streamline-upwind/Petrov–Galerkin (SUPG) stabilisation framework for advection–diffusion transport.
+
+  - key: galeao1988
+    type: article
+    category: numerics
+    authors:
+      - Galeão, Augusto C.
+      - Dutra do Carmo, Eduardo G.
+    year: 1988
+    title: "A consistent approximate upwind Petrov-Galerkin method for convection-dominated problems"
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: "68"
+    number: "1"
+    pages: "83-95"
+    doi: null
+    doi_reason: Crossref DOI not confirmed during metadata audit; archival Elsevier volume 68(1), pp. 83–95.
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
+    usage: Consistent approximate upwind (CAU) crosswind shock-capturing Petrov–Galerkin family behind the Do Carmo–Galeão crosswind term.
+
+  - key: docarmo1991
+    type: article
+    category: numerics
+    authors:
+      - Dutra do Carmo, Eduardo G.
+      - Galeão, Augusto C.
+    year: 1991
+    title: "Feedback Petrov-Galerkin methods for convection-dominated problems"
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: "88"
+    number: "1"
+    pages: "1-16"
+    doi: null
+    doi_reason: Crossref DOI not confirmed during metadata audit; archival Elsevier volume 88(1), pp. 1–16.
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata confirmed from secondary citations; publisher full text is paywalled.
+    usage: Feedback Petrov–Galerkin crosswind-diffusion family referenced by COMSOL's Do Carmo and Galeão setting.
+
+  - key: hughes1986
+    type: article
+    category: numerics
+    authors:
+      - Hughes, Thomas J. R.
+      - Franca, Leopoldo P.
+      - Balestra, Marc
+    year: 1986
+    title: "A new finite element formulation for computational fluid dynamics: V. Circumventing the Babuška-Brezzi condition: A stable Petrov-Galerkin formulation of the Stokes problem accommodating equal-order interpolations"
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: "59"
+    number: "1"
+    pages: "85-99"
+    doi: 10.1016/0045-7825(86)90025-3
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Pressure-stabilising Petrov–Galerkin (PSPG) formulation enabling equal-order P1/P1 velocity–pressure elements.
+
+  - key: shakib1991
+    type: article
+    category: numerics
+    authors:
+      - Shakib, Farzin
+      - Hughes, Thomas J. R.
+      - Johan, Zdeněk
+    year: 1991
+    title: "A new finite element formulation for computational fluid dynamics: X. The compressible Euler and Navier-Stokes equations"
+    journal: "Computer Methods in Applied Mechanics and Engineering"
+    volume: "89"
+    number: "1-3"
+    pages: "141-219"
+    doi: 10.1016/0045-7825(91)90041-4
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Shakib intrinsic-time stabilisation parameter τ_m combining convective and viscous element scales in the flow GLS/PSPG operator.
+
+  - key: gummel1964
+    type: article
+    category: numerics
+    authors:
+      - Gummel, Hermann K.
+    year: 1964
+    title: "A self-consistent iterative scheme for one-dimensional steady state transistor calculations"
+    journal: "IEEE Transactions on Electron Devices"
+    volume: "11"
+    number: "10"
+    pages: "455-465"
+    doi: 10.1109/T-ED.1964.15364
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Segregated Gummel fixed-point map with linearised screening in Poisson's equation, referenced in the hybrid segregated fallback.
+
+  - key: roache1994
+    type: article
+    category: numerics
+    authors:
+      - Roache, Patrick J.
+    year: 1994
+    title: "Perspective: A Method for Uniform Reporting of Grid Refinement Studies"
+    journal: "Journal of Fluids Engineering"
+    volume: "116"
+    number: "3"
+    pages: "405-413"
+    doi: 10.1115/1.2910291
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Grid Convergence Index (GCI) error-bar safety factors (1.25 asymptotic, 3.0 cautious) used in mesh-error estimation.
+
+  - key: celik2008
+    type: article
+    category: numerics
+    authors:
+      - Celik, Ismail B.
+      - Ghia, Urmila
+      - Roache, Patrick J.
+      - Freitas, Christopher J.
+      - Coleman, Hugh
+      - Raad, Peter E.
+    year: 2008
+    title: "Procedure for Estimation and Reporting of Uncertainty Due to Discretization in CFD Applications"
+    journal: "Journal of Fluids Engineering"
+    volume: "130"
+    number: "7"
+    pages: "078001"
+    doi: 10.1115/1.2960953
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Non-uniform grid Richardson extrapolation and apparent-order equation implemented in mesh-error estimation (`post/mesh_error.py`).
+
+  - key: varadhan1967
+    type: article
+    category: numerics
+    authors:
+      - Varadhan, S. R. S.
+    year: 1967
+    title: "On the behavior of the fundamental solution of the heat equation with variable coefficients"
+    journal: "Communications on Pure and Applied Mathematics"
+    volume: "20"
+    number: "2"
+    pages: "431-455"
+    doi: 10.1002/cpa.3160200210
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Varadhan short-time heat-kernel and screened-Poisson distance identity underlying the wall-distance field (`physics/distance.py`).
+
+  - key: ohshima1994
+    type: article
+    category: electrokinetics
+    authors:
+      - Ohshima, Hiroyuki
+    year: 1994
+    title: "A Simple Expression for Henry's Function for the Retardation Effect in Electrophoresis of Spherical Colloidal Particles"
+    journal: "Journal of Colloid and Interface Science"
+    volume: "168"
+    number: "1"
+    pages: "269-271"
+    doi: 10.1006/jcis.1994.1419
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Closed-form interpolation formula for Henry's electrophoretic retardation function f(κa) used as an analytic benchmark reference.
+
+  - key: happel1983
+    type: book
+    category: electrokinetics
+    authors:
+      - Happel, John
+      - Brenner, Howard
+    year: 1983
+    title: "Low Reynolds Number Hydrodynamics"
+    publisher: "Martinus Nijhoff Publishers"
+    note: "Mechanics of Fluids and Transport Processes, Vol. 1, ISBN 978-90-247-2877-0"
+    doi: 10.1007/978-94-009-8352-6
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata, ISBN, and DOI confirmed; full text is not open access.
+    usage: Exact Stokes flow around a sphere and the concentric spherical container wall-correction factor 1 + (9/4)(a/b).
+
+  - key: rehor2024
+    type: misc
+    category: software
+    authors:
+      - Řehoř, Martin
+      - Hale, Jack S.
+    year: 2024
+    title: "FEniCSx-pctools: Tools for PETSc block linear algebra preconditioning in FEniCSx"
+    howpublished: "arXiv:2402.02523"
+    doi: 10.48550/arXiv.2402.02523
+    open_access:
+      - label: arXiv
+        url: https://arxiv.org/abs/2402.02523
+    verification: software
+    verification_note: Open-access arXiv preprint metadata and DOI confirmed.
+    usage: Reference design for automated nested PETSc block/field-split preconditioners noted in the linear-solver survey.

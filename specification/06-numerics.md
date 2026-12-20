@@ -24,11 +24,12 @@ of §6.2.
 | `u` | P2, vector-valued | `Ω_w` | Lagrange, linear |
 | `p` | P1 | `Ω_w` | Lagrange, linear |
 
-Rationale: the Taylor–Hood P2/P1 pair is inf-sup stable, so the flow block needs no pressure
-stabilisation of its own.
+Rationale: the Taylor–Hood P2/P1 pair is inf-sup stable ([Taylor & Hood (1973)][taylor1973];
+[Boffi, Brezzi & Fortin (2013)][boffi2013]), so the flow block needs no pressure stabilisation of
+its own.
 
 **NUM-02.** The Nernst–Planck equations SHALL be discretised in primitive concentrations `c_i` by
-default. A log-variable branch `c_i = exp(w_i)` SHALL be provided behind a flag. Slotboom variables
+default. A log-variable branch `c_i = exp(w_i)` SHALL be provided behind a flag. Slotboom variables ([Slotboom (1973)][slotboom1973])
 SHALL NOT be used.
 
 | Form | Positivity | Conditioning at ±200 mV | Status |
@@ -39,8 +40,7 @@ SHALL NOT be used.
 | Mixed / HDG | yes | locally conservative | deferred to post-v1 |
 
 Rationale: `φ̃ = φF/RT` spans ±7.78 over the ±200 mV envelope, so the Slotboom exponential weights
-span six decades within one solve. The log form (Metti, Xu & Liu, *J. Comput. Phys.* **306**, 1,
-2016) gives provable positivity and a discrete energy law, at the cost of a harder nonlinear
+span six decades within one solve. The log form ([Metti, Xu & Liu (2016)][metti2016]) gives provable positivity and a discrete energy law, at the cost of a harder nonlinear
 problem.
 
 NOTE (NUM-02, the flag; §8.2.62 BL7; §8.2.63 BM1): the flag is the case key `numerics.log_variables`, off
@@ -108,14 +108,16 @@ multiplication by the `r` weight it appears as `2η u_r v_r / r`, which is integ
 
 Rationale: the term is the weak-form counterpart of the strong-form `−u_r/r²` contribution the
 reference carries inside its axisymmetric interface. Omitting it produces plausible but incorrect
-flow fields with no solver diagnostic.
+flow fields with no solver diagnostic (derivation:
+`knowledge/06-numerics-fem/derivations-of-numerical-methods.md`).
 
 **NUM-06.** At `r = 0` the only essential condition SHALL be `u_r = 0`. The conditions
 `∂_r φ = ∂_r c_i = ∂_r u_z = 0` SHALL be left natural. Dirichlet conditions on `φ` or `c_i` at the
 axis SHALL NOT be imposed.
 
 Rationale: the `r` weight annihilates the axis boundary term. The analysis is set in the weighted
-space `H¹_1(Ω)` (Mercier & Raugel 1982; Bernardi, Dauge & Maday) with standard convergence rates.
+space `H¹_1(Ω)` ([Mercier & Raugel (1982)][mercier1982];
+[Bernardi, Dauge & Maday (1999)][bernardi1999]) with standard convergence rates.
 
 **NUM-07.** Every form containing a `1/r` factor SHALL be assembled at integration order ≥ 3, and
 the implementation SHALL assert this at assembly time rather than rely on defaults.
@@ -195,9 +197,9 @@ this fine at the wall, and its `Pe_h` at most this.
 
 `Pe_h < 1` is a heuristic sufficient condition derived for one-dimensional linear
 constant-coefficient advection–diffusion on a uniform mesh. It is stated here as a mesh design rule,
-not as a proof for this nonlinear, coupled, `r`-weighted system. Chaudhry, Comer, Aksimentiev &
-Olson (*Commun. Comput. Phys.* **15**, 93, 2014) report spurious negative concentrations near
-charged nanopore walls with plain Galerkin on under-resolved meshes, removed by SUPG with
+not as a proof for this nonlinear, coupled, `r`-weighted system. [Chaudhry et al. (2014)][chaudhry2014] report spurious negative concentrations near
+charged nanopore walls with plain Galerkin on under-resolved meshes, removed by SUPG
+([Brooks & Hughes (1982)][brooks1982]) with
 `σ_± = (h_τ / 2‖b_±‖)·ψ(Pe_τ)`, `ψ(q) = min(q, 1)`.
 
 **NUM-11.** The production solve SHALL run without stabilisation. SUPG SHALL be available behind a
@@ -254,7 +256,8 @@ therefore fixed here rather than left to the implementation.
   decrement carries `∇∇φ̃`. The streamline term is then inconsistent by construction — its residual does not vanish on the exact
   solution — and the resulting loss of one order in the L² convergence rate of VER-18 is a property
   of the mode rather than a defect, and SHALL be measured and reported rather than assumed away.
-- **Crosswind diffusion, Do Carmo and Galeão** means a term of that family: residual-scaled, acting
+- **Crosswind diffusion, Do Carmo and Galeão** ([Galeão & Dutra do Carmo (1988)][galeao1988];
+  [Dutra do Carmo & Galeão (1991)][docarmo1991]) means a term of that family: residual-scaled, acting
   across the streamline, and vanishing identically where the element Péclet number is at or below
   the reciprocal of its tuning constant. On a mesh meeting NUM-30 that condition holds everywhere, so
   the term SHALL be verified on a mesh coarse enough to activate it, and the fraction of elements on
@@ -267,7 +270,8 @@ therefore fixed here rather than left to the implementation.
   (Taylor–Hood) velocity–pressure pair the flow terms are **not** asymptotically inert, and the
   resulting loss is one further order in L² — the mode converges at first order where the transport
   stabilisation alone converges at second. The reference ran its flow stabilisation on an equal-order
-  pair (RSK-18), where it is what makes the pair admissible at all, so no configuration the reference
+  pair (RSK-18), where it is what makes the pair admissible at all
+  ([Hughes, Franca & Balestra (1986)][hughes1986]; [Shakib, Hughes & Johan (1991)][shakib1991]), so no configuration the reference
   itself ran is affected. A §7.4 comparison that pairs this mode with a stable element pair SHALL
   record that its residual is dominated by the flow terms rather than by the transport ones.
 
@@ -426,10 +430,10 @@ place.
 
 | Fallback | Specification | Source |
 |---|---|---|
-| Pseudo-transient continuation | Add `M/Δt` to the Poisson and Nernst–Planck diagonal blocks and grow `Δt` by SER | Kelley & Keyes, *SIAM J. Numer. Anal.* **35**, 508 (1998) |
-| Hybrid segregated | Newton on the PNP block, fixed point for Stokes, with a corrected Poisson step adding the linearised screening term `χ_F (2q²c₀/kT) φ^(k+1)` to the LHS, evaluated at `φ^k` on the RHS | Mitscha-Baude et al., *J. Comput. Phys.* **338**, 452 (2017); semiconductor Gummel map |
-| Poisson–Boltzmann initial guess | Initialise from the PB solution rather than `φ = 0`, `u = 0`, `c_i = c₀`, to cure the high-surface-charge failure mode | Mitscha-Baude et al. (2017) |
-| Damped Newton with ℓ₂ backtracking | Backtracking line search under the NUM-17 increment cap | Bank & Rose, *Numer. Math.* **37**, 279 (1981) |
+| Pseudo-transient continuation | Add `M/Δt` to the Poisson and Nernst–Planck diagonal blocks and grow `Δt` by SER | [Kelley & Keyes (1998)][kelley1998] |
+| Hybrid segregated | Newton on the PNP block, fixed point for Stokes, with a corrected Poisson step adding the linearised screening term `χ_F (2q²c₀/kT) φ^(k+1)` to the LHS, evaluated at `φ^k` on the RHS | [Mitscha-Baude et al. (2017)][mitschabaude2017]; semiconductor Gummel map ([Gummel (1964)][gummel1964]) |
+| Poisson–Boltzmann initial guess | Initialise from the PB solution rather than `φ = 0`, `u = 0`, `c_i = c₀`, to cure the high-surface-charge failure mode | [Mitscha-Baude et al. (2017)][mitschabaude2017] |
+| Damped Newton with ℓ₂ backtracking | Backtracking line search under the NUM-17 increment cap | [Bank & Rose (1981)][bank1981] |
 
 NOTE (NUM-20): because the ePNP-NS model violates the Einstein relation (§4.3), the PB solution is an
 approximate initialiser and not the exact zero-bias limit.
@@ -561,8 +565,8 @@ boundary (9.8% off, unchecked). No current is offered through a reservoir's sect
 of the sampled density (NUM-23).
 
 **NUM-25.** The variational reaction flux SHALL also be implemented: the assembled residual
-evaluated against a test function equal to 1 on a Dirichlet electrode (Hughes, Engel, Mazzei &
-Larson, *J. Comput. Phys.* **163**, 467, 2000).
+evaluated against a test function equal to 1 on a Dirichlet electrode
+([Hughes et al. (2000)][hughes2000]).
 
 **NUM-26.** Both routes SHALL be exercised on the same solution in continuous integration and their
 agreement asserted against a declared tolerance. **That tolerance is 1 × 10⁻³ relative**, on the
@@ -678,7 +682,9 @@ theorem gives, in full,
 F_z = ∮_∂B (T·n_B)·e_z dS = −∫_Ω T : ∇w dV − ∫_Ω (∇·T)·w dV
 ```
 
-and in this model neither tensor is divergence-free: `∇·T_M = ρ_ion E − ½|E|²∇ε` and, from PHY-07
+and in this model neither tensor is divergence-free: `∇·T_M = ρ_ion E − ½|E|²∇ε`
+([Landau, Lifshitz & Pitaevskii (1984)][landau1984]; derivation:
+`knowledge/06-numerics-fem/derivations-of-numerical-methods.md`) and, from PHY-07
 and PHY-08, `∇·T_H = −f + Re ϱ(u·∇)u` with `f` the body force the momentum equation actually
 carries. Each contribution SHALL therefore carry its own consistency term,
 
@@ -767,11 +773,11 @@ than stage 4's contour resolution, and five times the validated reference's pore
 NOTE (NUM-30): the reference reached the published results with graded free triangular meshing and no
 boundary-layer node, at 120,917 triangles with minimum element quality 0.6378 and average 0.9765.
 
-**NUM-31.** The wall-distance field `d` is PHY-02's. Mollification to C¹ MAY be applied as that
-clause allows.
+**NUM-31.** The wall-distance field `d` is PHY-02's (screened-Poisson approximation via
+[Varadhan (1967)][varadhan1967]). Mollification to C¹ MAY be applied as that clause allows.
 
-**NUM-32.** Goal-oriented dual-weighted-residual adaptivity targeting the ionic current (Becker &
-Rannacher, *Acta Numerica* **10**, 1, 2001) MAY be provided as an optional refinement loop. It
+**NUM-32.** Goal-oriented dual-weighted-residual adaptivity targeting the ionic current
+([Becker & Rannacher (2001)][becker2001]) MAY be provided as an optional refinement loop. It
 SHALL NOT be a v1 default.
 
 NOTE (NUM-32; §8.2.53 BC9): an estimate of a quantity's mesh error comes before any adaptivity, as
@@ -783,7 +789,7 @@ NOTE (NUM-32, the estimate; FR-46; RUL-7.13-1): the estimate is taken on a *ladd
 one case that differ only in `numerics.mesh.size_scale`, and is of the coarsest, whose value is reported
 untouched. With `h_k = N_k^(−1/2)`, `N_k` the element count, each three neighbouring meshes, coarse to fine, give
 an observed order `p` from `(f₂ − f₁)/(f₃ − f₂) = r₃₂^p (r₂₁^p − 1)/(r₃₂^p − 1)`, `r₂₁ = h₁/h₂` and
-`r₃₂ = h₂/h₃`, where the two differences share a sign. A difference under `10 × numerics.nonlinear.rtol` of the
+`r₃₂ = h₂/h₃`, where the two differences share a sign ([Celik et al. (2008)][celik2008]). A difference under `10 × numerics.nonlinear.rtol` of the
 finest value SHALL NOT be read: NUM-16 bounds a field's last update by `rtol`, and the two current routes differ
 by up to 9.0 × 10⁻⁶ on the shipped examples (NUM-26). The finest three meshes whose two differences are read give
 the reported order and Richardson's limit `F = f₃ + (f₃ − f₂)/(r₃₂^p − 1)`, with `p` capped at twice the element
@@ -791,7 +797,7 @@ order, the highest of the fields the model solves, the rate of a functional. The
 the latter alone where those three give no order or one under 0.5. The bar is `1.25 δ` where the ladder is
 asymptotic: two triples or more, each with an order in [0.5, twice the element order + 0.5], their spread at most
 0.5. Otherwise it is `3 δ`, on a ladder of three meshes among them; these are the two factors of Roache's grid
-convergence index. No bar is under the floor. The record holds the orders, the limit, the estimate, the factor,
+convergence index ([Roache (1994)][roache1994]). No bar is under the floor. The record holds the orders, the limit, the estimate, the factor,
 the floor, the bar and a verdict: `asymptotic`, `not-asymptotic`, `no-order`, or `floor` where no difference is
 read. A ladder with a member that failed, or whose element count grows by under 1.21 between neighbours, a tenth
 in `h`, SHALL get no estimate and a note. `size_scale` does not scale the mesher's grading: on VER-17's pore a
@@ -829,3 +835,28 @@ under-resolved at the wall rather than marginally inaccurate, which NUM-26's rou
 reports independently and which the measured transition confirms: the minimum steps from
 `−9.6 × 10⁻¹` nm to `+7.9 × 10⁻³` nm across a single refinement, so this gate discriminates a regime
 and does not shave a tolerance.
+
+<!-- bibliography-refs:start -->
+[bank1981]: ../docs/reference/bibliography.md#bank1981
+[becker2001]: ../docs/reference/bibliography.md#becker2001
+[bernardi1999]: ../docs/reference/bibliography.md#bernardi1999
+[boffi2013]: ../docs/reference/bibliography.md#boffi2013
+[brooks1982]: ../docs/reference/bibliography.md#brooks1982
+[celik2008]: ../docs/reference/bibliography.md#celik2008
+[chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
+[docarmo1991]: ../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../docs/reference/bibliography.md#galeao1988
+[gummel1964]: ../docs/reference/bibliography.md#gummel1964
+[hughes1986]: ../docs/reference/bibliography.md#hughes1986
+[hughes2000]: ../docs/reference/bibliography.md#hughes2000
+[kelley1998]: ../docs/reference/bibliography.md#kelley1998
+[landau1984]: ../docs/reference/bibliography.md#landau1984
+[mercier1982]: ../docs/reference/bibliography.md#mercier1982
+[metti2016]: ../docs/reference/bibliography.md#metti2016
+[mitschabaude2017]: ../docs/reference/bibliography.md#mitschabaude2017
+[roache1994]: ../docs/reference/bibliography.md#roache1994
+[shakib1991]: ../docs/reference/bibliography.md#shakib1991
+[slotboom1973]: ../docs/reference/bibliography.md#slotboom1973
+[taylor1973]: ../docs/reference/bibliography.md#taylor1973
+[varadhan1967]: ../docs/reference/bibliography.md#varadhan1967
+<!-- bibliography-refs:end -->

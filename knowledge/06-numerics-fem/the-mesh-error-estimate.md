@@ -45,10 +45,11 @@ measured.[^num32]
 
 Netgen's meshes are not nested, so the ratio between two meshes is read from their element counts,
 `h_k = N_k^(−1/2)`. Each three neighbouring meshes give an observed order `p`, solved for their unequal ratios
-(Celik's form of Richardson's). The finest readable three give Richardson's limit `F`, with `p` capped at twice the
+([Celik et al. (2008)][celik2008] form of Richardson's; derivation:
+[Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md)). The finest readable three give Richardson's limit `F`, with `p` capped at twice the
 element order. The estimate `δ` is the larger of `|f₁ − F|` and the largest change from the case's value `f₁`.
 The bar is `1.25 δ` on an *asymptotic* ladder, two orders or more in [0.5, 2 × the element order + 0.5] within 0.5
-of each other, and `3 δ` otherwise: the two factors of Roache's grid convergence index. A change under ten times
+of each other, and `3 δ` otherwise: the two factors of Roache's grid convergence index ([Roache (1994)][roache1994]). A change under ten times
 `numerics.nonlinear.rtol` of the value is Newton's noise and is not read [tested: test_ver100_b_three_meshes_take_the_factor_three_and_the_floor_reads_none].[^num32]
 
 ### What it measured
@@ -84,7 +85,7 @@ between rungs: an estimate of a point value or of a quantity near zero is `no-or
 
 VER-16's thin-film current shows no order: it stands 1.65 × 10⁻² from its closed form, the thin layer's limit, and
 moves by under 10⁻⁵ between meshes. VER-100 (c) builds a current that is exact on any mesh refined towards it. On an
-annulus `a ≤ r ≤ b`, `0 ≤ z ≤ H`, a Gouy–Chapman layer on the charged wall `z = 0`,
+annulus `a ≤ r ≤ b`, `0 ≤ z ≤ H`, a Gouy–Chapman layer ([Gouy (1910)][gouy1910]; [Chapman (1913)][chapman1913]) on the charged wall `z = 0`,
 `ψ = 2 ln((1 + t e^(−z/λ_D))/(1 − t e^(−z/λ_D)))`, `t = tanh(ζ̃/4)`, with the Boltzmann concentrations
 `c̃_i = e^(−z_i ψ)`, plus a radial potential `V ln(r/b)/ln(a/b)` between electrodes at `r = a` and `r = b`, solves
 PNP exactly, since the radial field is divergence-free and acts on a layer uniform in `r`. Its current into the
@@ -120,3 +121,10 @@ The bar is therefore the error of the sizes at the grading the mesh was built wi
 [^ledger]: `tests/data/ledger.json`, VER-100's measurements, linux-x86_64.
 [^trial]: WP7.13 item 8, run again on `55fc923`, linux-x86_64, NGSolve 6.2.2608, one thread: the mesh artefacts'
     `quality` and `sizing.wall_statistics`.
+
+<!-- bibliography-refs:start -->
+[celik2008]: ../../docs/reference/bibliography.md#celik2008
+[chapman1913]: ../../docs/reference/bibliography.md#chapman1913
+[gouy1910]: ../../docs/reference/bibliography.md#gouy1910
+[roache1994]: ../../docs/reference/bibliography.md#roache1994
+<!-- bibliography-refs:end -->

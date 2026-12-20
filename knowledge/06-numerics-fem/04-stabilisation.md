@@ -67,11 +67,12 @@ term for term — note that the *true* advective velocity is `−b̃_i`; the sig
 negated bracket. Every parameter below is evaluated at the **iterate**, never at the trial function
 (COMSOL's `nojac()`), so none of `max(0, ·)`, `1/‖b̃_i‖` or `1/‖∇c̃_i‖` reaches the Jacobian.
 
-**Streamline.** `τ_i = (h_K/2‖b̃_i‖)·ψ(Pe_K)`, `ψ(q) = min(q,1)`, `Pe_K = ‖b̃_i‖h_K/(2D̃_i)`. Written
+**Streamline.** `τ_i = (h_K/2‖b̃_i‖)·ψ(Pe_K)`, `ψ(q) = min(q,1)`, `Pe_K = ‖b̃_i‖h_K/(2D̃_i)`
+([Brooks & Hughes (1982)][brooks1982]; [Chaudhry et al. (2014)][chaudhry2014]). Written
 as the two branches rather than as a `min`, because the diffusive branch `h_K²/(4D̃_i)` is the finite
 limit of a `0/0`; the two agree at `Pe_K = 1`, so `τ_i` is continuous at the crossover.
 
-**Crosswind (Do Carmo–Galeão type).** `ν_K = max(0, C_cw h_K‖R̃_i‖/(2‖∇c̃_i‖) − D̃_i)` with
+**Crosswind (Do Carmo–Galeão type; [Galeão & Dutra do Carmo (1988)][galeao1988]; [Dutra do Carmo & Galeão (1991)][docarmo1991]).** `ν_K = max(0, C_cw h_K‖R̃_i‖/(2‖∇c̃_i‖) − D̃_i)` with
 `C_cw = 1`, acting through `P_b = I − b̂⊗b̂`. Both terms enter with a **minus**, the sign of the
 Galerkin diffusion they augment in this flux-form residual. The residual is *approximate* (NUM-14):
 every second derivative of a trial field is dropped, leaving `R̃_i = b̃_i·∇c̃_i − s̃_i`.
@@ -247,8 +248,10 @@ run carries no manufactured source, so it does not pay this cost.
 
 ### 4.3.4 A stabilisation residual missing its source switches the term **off** **[tested: tests/tier2/numerics/test_stabilised_mode.py::test_ver42_withholding_the_manufactured_source_switches_the_term_off]** {#434-a-stabilisation-residual-missing-its-source-switches-the-term-off}
 
-`R̃_i = b̃_i·∇c̃_i − s̃_i`, and on the exact solution the two sides balance the diffusion that was
-dropped: `b̃_i·∇c̃_i − s̃_i = ∇·(D̃∇c̃_i)`. Withholding `s̃_i` — the easiest wiring mistake in the
+`R̃_i = b̃_i·∇c̃_i − s̃_i`, and on the exact solution the two sides balance the diffusive and wind-divergence terms that were
+dropped: `b̃_i·∇c̃_i − s̃_i = −∇·(D̃_i∇c̃_i) − c̃_i (∇·b̃_i)` (since
+`s̃_i = −∇·J̃_i = ∇·(D̃_i∇c̃_i + b̃_i c̃_i)`, see
+[Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md)). Withholding `s̃_i` — the easiest wiring mistake in the
 module — is usually described as making the term inconsistent. On a **diffusion-dominated** problem
 it does the opposite. At `Pe_K ≤ 0.084` the source *is* the residual, so dropping it nearly erases
 the term: the `supg` rate rises from 2.01 towards `none`'s 2.91, and the coarse-level error falls
@@ -269,7 +272,7 @@ Two orders of separation, and no dependence on which direction the rate moves.
 ### 4.4 At `Re = 6 × 10⁻⁴` the flow stabilisation is pure PSPG **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_reynolds_number_and_pspg_parameter_at_reference_scales]** {#44-at-re-6-104-the-flow-stabilisation-is-pure-pspg}
 
 `NondimensionalCoefficients.reynolds = ρ₀ε V_T²/η₀²` is length-independent and equals
-**6 × 10⁻⁴**. In the Shakib parameter with `h̃ ≈ 0.03` and `‖ũ‖ ~ 1`:
+**6 × 10⁻⁴**. In the Shakib parameter ([Shakib, Hughes & Johan (1991)][shakib1991]) with `h̃ ≈ 0.03` and `‖ũ‖ ~ 1`:
 
 ```
 (2 Re ρ̃‖ũ‖ / h_K)  =  2 · 6e−4 / 0.03  =  4.0e−2
@@ -278,7 +281,7 @@ Two orders of separation, and no dependence on which direction the rate moves.
 ```
 
 The convective branch is **five orders** below the viscous one, so the `τ_m ∫∇q·∇p̃` piece inside
-the GLS operator is the whole of what makes an equal-order pair legal. The grad-div parameter
+the GLS operator is the whole of what makes an equal-order pair legal ([Hughes, Franca & Balestra (1986)][hughes1986]). The grad-div parameter
 `τ_c = Re ρ̃‖ũ‖h_K/2 = 9 × 10⁻⁶` is numerically inert by the same margin. Both are assembled
 regardless, so a later case at a Reynolds number this project does not yet reach is not silently
 running a Stokes-only stabilisation.
@@ -298,3 +301,12 @@ other.
     41 s) and was rejected: the push gate runs four workers on four cores, so no core is idle.
 [^wp12-plan]: `docs/plans/phase-1/wp12-reference-stabilised-mode.md`, the Outcome's table of the three
     modes on VER-18's problem.
+
+<!-- bibliography-refs:start -->
+[brooks1982]: ../../docs/reference/bibliography.md#brooks1982
+[chaudhry2014]: ../../docs/reference/bibliography.md#chaudhry2014
+[docarmo1991]: ../../docs/reference/bibliography.md#docarmo1991
+[galeao1988]: ../../docs/reference/bibliography.md#galeao1988
+[hughes1986]: ../../docs/reference/bibliography.md#hughes1986
+[shakib1991]: ../../docs/reference/bibliography.md#shakib1991
+<!-- bibliography-refs:end -->

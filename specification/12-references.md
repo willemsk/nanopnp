@@ -48,10 +48,34 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [Bazant et al. (2005)][bazant2005] — 1D Poisson–Nernst–Planck limiting-current analysis.
 - [Rice & Whitehead (1965)][rice1965] — electro-osmotic flow in a narrow cylindrical capillary.
 - [Hall (1975)][hall1975] — access resistance of a small circular pore.
+- [Taylor & Hood (1973)][taylor1973] — inf-sup stable P2/P1 velocity–pressure finite-element pair.
+- [Boffi, Brezzi & Fortin (2013)][boffi2013] — mixed finite-element stability theory and Stokes
+  Schur-complement preconditioning.
+- [Mercier & Raugel (1982)][mercier1982] — weighted Sobolev space `H¹_1(Ω)` finite-element analysis
+  for axisymmetric elliptic problems.
+- [Bernardi, Dauge & Maday (1999)][bernardi1999] — weighted Sobolev spaces and regularity for
+  axisymmetric elliptic and Stokes operators.
+- [Slotboom (1973)][slotboom1973] — exponential Slotboom change of variables for drift-diffusion
+  equations (rejected in NUM-02).
+- [Brooks & Hughes (1982)][brooks1982] — streamline-upwind/Petrov–Galerkin (SUPG) stabilisation.
+- [Galeão & Dutra do Carmo (1988)][galeao1988] — consistent approximate upwind (CAU) crosswind
+  Petrov–Galerkin stabilisation family.
+- [Dutra do Carmo & Galeão (1991)][docarmo1991] — feedback Petrov–Galerkin crosswind-diffusion
+  family referenced by COMSOL's Do Carmo and Galeão setting.
+- [Hughes, Franca & Balestra (1986)][hughes1986] — pressure-stabilising Petrov–Galerkin (PSPG)
+  formulation for equal-order Stokes elements.
+- [Shakib, Hughes & Johan (1991)][shakib1991] — Shakib intrinsic-time stabilisation parameter
+  `τ_m` for the flow GLS/PSPG operator.
+- [Gummel (1964)][gummel1964] — segregated Gummel fixed-point map with linearised screening.
+- [Roache (1994)][roache1994] — Grid Convergence Index (GCI) error-bar safety factors.
+- [Celik et al. (2008)][celik2008] — non-uniform grid Richardson extrapolation and apparent-order
+  procedure.
+- [Varadhan (1967)][varadhan1967] — short-time heat-kernel / screened-Poisson distance identity.
 
 ### 12.3 Software
 
 - [Betteridge et al. (2024)][betteridge2024] — ngsPETSc coupling between Netgen/NGSolve and PETSc.
+- [Řehoř & Hale (2024)][rehor2024] — FEniCSx-pctools automated nested PETSc block preconditioning.
 - [NGSolve/Netgen](https://ngsolve.org/) (LGPL-2.1) ·
   [DOLFINx](https://github.com/FEniCS/dolfinx) (LGPL-3) ·
   [EchemFEM](https://github.com/LLNL/echemfem) (MIT) · [Gmsh](https://gmsh.info) (GPLv2+)
@@ -117,6 +141,10 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [Dreyer, Guhlke & Müller (2013)][dreyer2013] — total mass conservation and barycentric momentum
   balance for diffusive charged electrolyte mixtures.
 - [Planck (1890)][planck1890] — classical liquid-junction potential theory for binary electrolytes.
+- [Ohshima (1994)][ohshima1994] — closed-form interpolation formula for Henry's electrophoretic
+  retardation function.
+- [Happel & Brenner (1983)][happel1983] — exact Stokes flow past a sphere and concentric spherical
+  container wall-correction factor.
 
 ---
 
@@ -127,18 +155,27 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [bazant2009]: ../docs/reference/bibliography.md#bazant2009
 [becker2001]: ../docs/reference/bibliography.md#becker2001
 [benyaakov2011]: ../docs/reference/bibliography.md#benyaakov2011
+[bernardi1999]: ../docs/reference/bibliography.md#bernardi1999
 [betteridge2024]: ../docs/reference/bibliography.md#betteridge2024
 [bianchi1989]: ../docs/reference/bibliography.md#bianchi1989
 [bikerman1942]: ../docs/reference/bibliography.md#bikerman1942
+[boffi2013]: ../docs/reference/bibliography.md#boffi2013
 [borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
+[brooks1982]: ../docs/reference/bibliography.md#brooks1982
 [buchner1999]: ../docs/reference/bibliography.md#buchner1999
+[celik2008]: ../docs/reference/bibliography.md#celik2008
 [chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
+[docarmo1991]: ../docs/reference/bibliography.md#docarmo1991
 [dreyer2013]: ../docs/reference/bibliography.md#dreyer2013
+[galeao1988]: ../docs/reference/bibliography.md#galeao1988
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
 [gramse2013]: ../docs/reference/bibliography.md#gramse2013
+[gummel1964]: ../docs/reference/bibliography.md#gummel1964
 [hall1975]: ../docs/reference/bibliography.md#hall1975
+[happel1983]: ../docs/reference/bibliography.md#happel1983
 [huang2020]: ../docs/reference/bibliography.md#huang2020
 [huang2022]: ../docs/reference/bibliography.md#huang2022
+[hughes1986]: ../docs/reference/bibliography.md#hughes1986
 [hughes2000]: ../docs/reference/bibliography.md#hughes2000
 [ieee1012]: ../docs/reference/bibliography.md#ieee1012
 [ieee1016]: ../docs/reference/bibliography.md#ieee1016
@@ -151,18 +188,26 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [li2013]: ../docs/reference/bibliography.md#li2013
 [lu2011]: ../docs/reference/bibliography.md#lu2011
 [makarov1998]: ../docs/reference/bibliography.md#makarov1998
+[mercier1982]: ../docs/reference/bibliography.md#mercier1982
 [metti2016]: ../docs/reference/bibliography.md#metti2016
 [mills1989]: ../docs/reference/bibliography.md#mills1989
 [mitschabaude2017]: ../docs/reference/bibliography.md#mitschabaude2017
 [mueller2009]: ../docs/reference/bibliography.md#mueller2009
 [noskov2004]: ../docs/reference/bibliography.md#noskov2004
+[ohshima1994]: ../docs/reference/bibliography.md#ohshima1994
 [pederson2015]: ../docs/reference/bibliography.md#pederson2015
 [planck1890]: ../docs/reference/bibliography.md#planck1890
 [pronk2014]: ../docs/reference/bibliography.md#pronk2014
+[rehor2024]: ../docs/reference/bibliography.md#rehor2024
 [rfc2119]: ../docs/reference/bibliography.md#rfc2119
 [rice1965]: ../docs/reference/bibliography.md#rice1965
 [rigo2019]: ../docs/reference/bibliography.md#rigo2019
+[roache1994]: ../docs/reference/bibliography.md#roache1994
+[shakib1991]: ../docs/reference/bibliography.md#shakib1991
 [simakov2010]: ../docs/reference/bibliography.md#simakov2010
+[slotboom1973]: ../docs/reference/bibliography.md#slotboom1973
+[taylor1973]: ../docs/reference/bibliography.md#taylor1973
+[varadhan1967]: ../docs/reference/bibliography.md#varadhan1967
 [willems2019]: ../docs/reference/bibliography.md#willems2019
 [willems2020]: ../docs/reference/bibliography.md#willems2020
 [willems2020comsol]: ../docs/reference/bibliography.md#willems2020comsol

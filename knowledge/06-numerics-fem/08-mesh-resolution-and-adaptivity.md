@@ -34,10 +34,11 @@ verified:
 
 - NUM-30 states the resolution targets: the first wall layer at `min(0.05 nm, λ_D/5)`, the grading
   and the cell count. PHY-02 and NUM-31 the wall-distance field, unsmoothed by default; NUM-32 and NUM-33 the
-  optional goal-oriented loop, with its estimator from the linear PB surrogate.
-- **The published results carry no discretisation error bar.** The *thesis* states only "COMSOL
+  optional goal-oriented loop ([Becker & Rannacher (2001)][becker2001]), with its estimator from the linear PB surrogate.
+- **The published results carry no discretisation error bar.** The *thesis* ([Willems (2021)][willems2021thesis]) states only "COMSOL
   Multiphysics (v5.4" (`epnpns.tex`:234) and "the final (computational) mesh" (`transport.tex`:396,
-  426), by grep over `thesis/chapters/`. **[verified][^thesis]** The paper's *ESI* model report holds
+  426), by grep over `thesis/chapters/`. **[verified][^thesis]** The paper's *ESI* model report
+  ([Willems et al. (2020)][willems2020]; [Willems (2020)][willems2020comsol]) holds
   the mesh (§2.7), the solver configurations (§3.2, §4.3) and the mesh quality (§5.4), transcribed in
   `knowledge/09-comsol-reference-settings/index.md`; no convergence study is published.
   **[verified][^esi]** Our mesh convergence study is therefore new work, and small disagreements
@@ -105,3 +106,10 @@ that call site, with its reasoning, not in the floor.
 
 [^esi]: Electronic supplementary information of the paper; the author confirmed the sections, 10 November 2026 (REV-227).
 [^thesis]: Willems, PhD thesis (LaTeX source), `github.com/willemsk/phdthesis-text` at `43d0f0f`.
+
+<!-- bibliography-refs:start -->
+[becker2001]: ../../docs/reference/bibliography.md#becker2001
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2020comsol]: ../../docs/reference/bibliography.md#willems2020comsol
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

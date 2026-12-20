@@ -35,7 +35,8 @@ to a section `z = z₀`; this concept records why that is exact and what was mea
 ### Why the band can move
 
 Two indicators that are each 1 on cis and 0 on trans differ by a function that vanishes on both electrodes, which is
-a test function of the converged residual. Their currents therefore differ by what Newton left in the residual, not
+a test function of the converged residual ([Hughes et al. (2000)][hughes2000]; derivation:
+[Derivations of numerical methods and analytic benchmarks](derivations-of-numerical-methods.md)). Their currents therefore differ by what Newton left in the residual, not
 by any discretisation error, so each section's current is the run's own to the nonlinear tolerance. A cross-section
 sum of the sampled current density has no such property: it misses by the projection's error, 1.6 × 10⁻⁴ on the test
 pore ([the sampled current density](the-sampled-current-density-at-a-wall.md)).
@@ -62,3 +63,7 @@ span [tested: `tests/tier1/post/test_results.py::test_ver114_d_a_section_at_a_fa
 and no current is offered through a reservoir's section (RUL-8.24-2).
 
 [^wp824-plan]: WP8.24's plan, *Grounding* D4: measured outside the repository on the Tier 1 fixture `cylindrical_pore_case` before the plan was written, 18 December 2026.
+
+<!-- bibliography-refs:start -->
+[hughes2000]: ../../docs/reference/bibliography.md#hughes2000
+<!-- bibliography-refs:end -->
