@@ -414,7 +414,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 19. The dielectric on the mesh and its width on the continuum model (D11; item 19), §5.3.1's owners and the
   design document's Meso row amended; done when `tests/tier1/gui/test_meso_charge.py` and
   `tests/tier1/api/test_project.py` pass. **Executor:** main
-- [ ] 20. Compaction checkpoint. **Executor:** main
+- [x] 20. Compaction checkpoint. **Executor:** main
 - [ ] 21. The measures: the new states of `molecular.states.json` and `meso.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.14.json` holds them and the land's push gate
   passes. **Executor:** main
