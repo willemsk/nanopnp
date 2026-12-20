@@ -10,10 +10,10 @@ argument-hint: <project | phase n | amend n | wp n> [review]
    `5.01`), and optionally `review`. If the level is missing or unknown, or if `n` is missing for any
    level other than `project`, print `Usage: /np-plan <project | phase n | amend n | wp n> [review]`
    and stop.
-2. **The planning model** (§8.2.56 BF9; RUL-p927-1, RUL-p927-2). First, ask with `AskUserQuestion`
+2. **The planning model** (§8.2.56 BF9; RUL-p927-1, RUL-p927-2, RUL-p927-7). First, ask with `AskUserQuestion`
    which model should plan: "Fable 5.2 at high" or "Opus 5.5 at xhigh". For `wp`, recommend and word
    the options as *At the plan's start* in `${CLAUDE_SKILL_DIR}/../np-carry/planner.md` specifies,
-   and ask its follow-up for the reason when the author picks against the recommendation. At the
+   and take the reason as it specifies when the author picks against the recommendation. At the
    other levels, recommend Fable unless Fable's quota is spent. For
    `wp` without `review`, ask in the same call whether to build in lanes where they pay (see *The
    question* in `.claude/workflow/lanes.md`; RUL-p722-1). If this session's model or effort differs
