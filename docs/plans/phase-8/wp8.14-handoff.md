@@ -1,43 +1,40 @@
-# WP8.14 hand-off, implement to the first checkpoint
+# WP8.14 hand-off, implement items 8 and 9
 
-- **Step:** Implement. Items 1 to 6 are built and ticked, and item 7, the first compaction checkpoint, is ticked.
-  The branch restarted from `origin/main`; its first land takes `--lease 92cc315249594d71c8c40e24ec17ba0233cbf877`.
-  No package PR is open yet: `finish.md` opens it after item 23.
-- **Done:** `bb48ac4` item 1, `read_pore` and `placement` under `orient_pore`; `8d41aaa` item 2,
-  `AlignedEnsemble.residue_rmsf_nm`; `b7dc6e7` item 3, `charge/titration.py` (`averaged_net_charge`,
-  `titrated_groups`) and `charge/edits.py:net_charge_change`; `ce08448` item 4, `structure/fetch.py`,
-  `ProjectInputs.fetch`, `nanopnp project fetch`, `structure_server()` in `nanopnp --env`; `b55e803` item 5,
-  `ProjectModels.set_values`; `29dbee3` item 6, `io/project.py:Layer`, `ProjectFile.layers`,
-  `ProjectModels.layers` and `set_layers`; `7902bbc` the fetch's messages fixed for VER-88; each item's tick
-  commit; `c1db6f4` item 7's tick; and this note.
-- **Measured:** `test_structure_axis.py` 93 passed in 30 s; the item-3 tests 46 passed in 11 s; `test_models.py`
-  17 in 46 s; `test_project.py` with `test_gui_history.py` 66 in 38 s on 4 workers; the static Tier 1 checks
-  38 in 41 s; `tests/tier1/architecture` and `tests/tier1/structure` 219 in 52 s on 4 workers.
+- **Step:** Implement. Items 1 to 9 are built and ticked; item 10 is next. No package PR is open yet: `finish.md`
+  opens it after item 23.
+- **Done:** `80fd5e7` item 8, a new molecular model, its first structure and the files; `ac17229` its tick;
+  `84b31fb` item 9, `pore-frames`, `EMPTY_PROJECT` and VER-116 (q); `afd7209` its tick; and this note.
+- **Measured:** `test_gui_molecular_side.py` 15 passed in 11 s; with `test_gui_history.py` 65 in 14 s on 4 workers;
+  `test_gui_molecular.py`, `test_gui_meso.py` and `test_gui_frame_robust.py` 44 passed in 125 s on 4 workers; the
+  pore fixture of residues 100 to 130 builds in 18 s with `pore-frames`; its `residue_rmsf_nm` is 0.0085 to
+  0.036 nm; `protein_chains` of `2wcd.cif.gz` 1.5 s, 24 chains.
 - **Decided:**
-  - VER-116 (a)'s tolerance is amended with its derivation in item 1's commit: 5 × 10⁻⁴ Å, the print's half unit,
-    plus two float32 spacings of the largest coordinate. A value on the half unit is rounded once more by the
-    float32 the coordinate is stored in as written and as read, and was measured 5.0154 × 10⁻⁴ Å off on the ring.
-    The plan's Verification row follows.
-  - `placement` returns `Placement` (`rotation`, `shift_a`, the record's fields, and `record(source)` giving the
-    `PreparationRecord`). `PoreAtoms` holds read-only float64 arrays (`positions_a`, `calpha_a`, `calpha_resids`,
-    `heavy_a`), `chains`, `chain_key`, `source` and the MDAnalysis `group`. `orient_pore` puts the group's
-    positions back after writing, so a cached `read_pore` (item 12) stays as read.
-  - `estimate` now calls `placement` and writes no temporary file.
-  - The fetch says an unreachable server as *The databank did not answer: <reason>. Check the connection, or
-    add the file by hand.*, and an HTTP status other than 404 as *The databank refused the download: …*,
-    because VER-88 refuses *could*. The plan's item 4 is corrected.
-  - `FetchError` exits 3, as `ProjectError` does.
-  - The stand-in databank is `tests/tier1/structure/test_structure_fetch.py:databank(monkeypatch)`, a context
-    manager that also sets `no_proxy` for the loopback. `test_cli.py` reuses it, and item 18's tests can too.
-  - `ProjectModels.set_value` is now `set_values` of one path; the refusals are unchanged.
-  - `set_layers` refuses a list outside 1 to 8 with `InvalidValueError`; `Layer` is frozen.
-  - VER-116 (g)'s undo is in `test_gui_history.py`'s `MOLECULAR` edits, *layers set* and *layers reset*,
-    written through `project.models.set_layers` until item 10 adds the side's write.
+  - An empty model is one whose file loads and names neither a structure nor a PQR file
+    (`suites/molecular.py:_empty_model`, `_Form.empty`). Its build is held and refused with `NO_STRUCTURE` too; the
+    note `pqr` and `PQR_BUILT` now show only for a PQR model; `look.find`, `look.representation` and `look.clip`
+    are held with `NO_STRUCTURE` on an empty model.
+  - The first file's point group is read before the copy (`_first_group`), so a file with no protein chain, or a
+    `.gz` of no structure suffix (`_named`), leaves nothing in `inputs/`.
+  - `gui/web/molecular.py` writes `STRUCTURE_SUFFIXES` and `TRAJECTORY_SUFFIXES` out, because `structure.read`
+    imports MDAnalysis, an extra; `test_ver116_h_the_suffixes_written_out_are_the_readers` holds them equal.
+  - The drop's scene field is `MoleculeScene.drop` (`scenes.MoleculeDrop`, `scenes.d.ts`); the view's probe gains
+    `drop` and `drops`. Meso's empty molecule takes no drop and keeps the old sentence as `EMPTY_ELSEWHERE`.
+  - `pore-frames` displaces each chain whole: a draw for each atom or residue made PDB2PQR rebuild or turn side
+    chains, which the protonation refuses (the plan's item 9 Outcome).
+  - `render_workbench.py` keys the built pore by `pore.py`'s digest and serves `{"project": "empty"}` by
+    `.claude/scripts/gui/empty.py`. `molecular.states.json` gains `new-model` and `ensemble-frames`; neither is
+    rendered yet. Each later item adds the state of its own screen to `molecular.states.json` or
+    `meso.states.json` as it builds it (layers, a typed tilt, *Frames' RMSD*, Charge edit, *Net charge against
+    pH*, the fetch, the dielectric), because a state's steps name field ids that do not exist before.
+  - The browser host here has no Playwright 1255 shell: run browser tests with
+    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  - `/np-gui render` was not run on the changed screens; the digest (item 23) shows them.
 - **Open:** none.
-- **Next:** the main session lands these commits with `--lease 92cc315249594d71c8c40e24ec17ba0233cbf877`. The
-  next helper, on Opus 5.5 at high, starts item 8 (a new molecular model, its first structure and the files) in
-  `src/nanopnp/gui/workbench/suites/__init__.py` (`OWN`'s molecular kind takes `add="app:new-model"`), then
-  `suites/molecular.py` (`_Form.held`, `_unlinked`, `_source`, `_take`, `_write`) and `gui/web/molecular.py`
-  (`STRUCTURE_SUFFIXES`, `structure_text`). It reads `screens.md` first, and checks the item with
-  `uv run pytest tests/tier1/gui/test_gui_molecular_side.py`, then, after `uv run just web`,
-  `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -n auto --dist load tests/gui/suites/test_gui_molecular.py`.
+- **Next:** the main session lands these commits. The next helper, on Opus 5.5 at high, starts item 10 (the layers
+  in Molecular and the view's kept files): it creates `src/nanopnp/gui/web/layers.py` (`components`, `named`,
+  `section`), changes `molview.scene` to take `components` and `annotation` to take `variation`, replaces View's
+  *Representation* in `suites/molecular.py:_Form._view` by the *Layers* section written through
+  `project.models.set_layers`, and makes `web/plugins/views/molecule/view.ts` keep a map of address to blob. It
+  reads `screens.md` first, and checks the item with `uv run pytest tests/tier1/gui/test_gui_molecular_side.py`,
+  then, after `uv run just web`, `NANOPNP_REQUIRE_BROWSER=1 uv run pytest -n auto --dist load
+  tests/gui/suites/test_gui_molecular.py`.
