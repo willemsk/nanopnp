@@ -481,9 +481,9 @@ def _register_project(subparsers: Subparsers) -> None:
         actions.add_parser(
             "fetch",
             help="Download a deposited structure by its PDB ID into the project's inputs.",
-            description="Download the entry as deposited, not a biological assembly, from the "
-            "databank's file server into the project's inputs/ folder, as <id>.cif.gz or "
-            "<id>.pdb.gz, and print its path and SHA-256. NANOPNP_STRUCTURE_SERVER names "
+            description="Download the entry as deposited from the databank's file server into "
+            "the project's inputs/ folder, as <id>.cif.gz or <id>.pdb.gz. Print its path and "
+            "SHA-256. A biological assembly is not fetched. NANOPNP_STRUCTURE_SERVER names "
             "another server.",
         )
     )

@@ -97,7 +97,7 @@ def test_ver116_e_a_refused_fetch_writes_nothing(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_ver116_e_a_closed_port_is_said_to_be_unreachable(
+def test_ver116_e_a_closed_port_is_said_to_give_no_answer(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     with socket.socket() as probe:
@@ -106,7 +106,7 @@ def test_ver116_e_a_closed_port_is_said_to_be_unreachable(
     monkeypatch.setenv(STRUCTURE_SERVER_VARIABLE, f"http://127.0.0.1:{port}")
     for name in ("no_proxy", "NO_PROXY"):
         monkeypatch.setenv(name, "127.0.0.1,localhost")
-    with pytest.raises(FetchError, match=r"The databank could not be reached: .*add the file"):
+    with pytest.raises(FetchError, match=r"The databank did not answer: .*add the file"):
         fetch_structure("2WCD", tmp_path)
     assert list(tmp_path.iterdir()) == []
 

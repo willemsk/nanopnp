@@ -252,8 +252,8 @@ which `nanopnp --env` lists. `structure/fetch.py`: `FetchError(NanopnpError)`;
 `<server>/<ID in upper case>.<form>.gz` by `urllib.request.urlopen` with `timeout=30`, writes it to
 `.<name>.<pid>.partial`, checks the gzip opens, and replaces `<id in lower case>.<form>.gz`; a file there with the
 same bytes is returned, and other bytes are refused as `ProjectInputs.add` refuses them. Messages:
-*The databank holds no entry 0XXX.*; *The databank could not be reached: <reason>. Check the connection, or add the
-file by hand.*; *A PDB ID is four characters, a digit then three letters or digits, such as 2WCD.*
+*The databank holds no entry 0XXX.*; *The databank did not answer: <reason>. Check the connection, or add the
+file by hand.* (VER-88 refuses *could*); *A PDB ID is four characters, a digit then three letters or digits, such as 2WCD.*
 `ProjectInputs.fetch(pdb_id, *, form="cif")` fetches into `inputs/`. `nanopnp project fetch PROJECT PDB_ID
 [--format {cif,pdb}]` prints `fetched <ID> as <path>, SHA-256 <hash>`, and with `--json` the three values.
 
