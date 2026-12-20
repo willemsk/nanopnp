@@ -82,8 +82,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
 * The workflow is three commands with levels: `/np-plan <project | phase n | amend n | wp n> [review]`,
   `/np-implement [wp n]` and `/np-ship [wp n | phase n]`, with no aliases. Each routes to a shared
   core and the file of its level. (§8.2.16 R5, R12; `.claude/workflow/core.md`)
-* Beside them, `/np-carry wp <n>` carries one package in one session the author starts, on Sonnet
-  5.5 at medium effort, and resumes it in a new one. It hands each step to a fresh helper with an
+* Beside them, `/np-carry wp <n>` carries one package in one session the author starts, on Opus
+  5.5 at high effort (RUL-p927-6), and resumes it in a new one. It hands each step to a fresh helper with an
   empty context, the project agent of its role (§8.4.5): the plan in two helpers, one that surveys,
   grounds and asks and one that writes, checks and commits it; each stretch of the implementation
   up to a checkpoint; and the ship. A helper ends with one `HANDBACK` block, and the hand-back ends
@@ -283,8 +283,8 @@ The scope itself, with the tolerance rule, is the NOTE of [7.1](../07-verificati
   word or decision cap, and keeps its compaction checkpoints (§8.2.23 Y11). WP5.08's plan holds the
   words its seven decisions need (§8.2.33 AI11).
 * Each work item names its executor: the main session, or a sub-agent by type and model. The plan's
-  status line names the model and effort that wrote it, each helper's under `/np-carry`
-  (RUL-p683-1); the models of the build and the ship are the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
+  status line names the model and effort that wrote it, with its reason (RUL-p927-2), each helper's
+  under `/np-carry` (RUL-p683-1); the models of the build and the ship are the agents' (§8.4.5). One commit per work item, ticked `[x]`, its commit's subject ending
   `(WP<n> item <k>)`: a tick names no commit, so a rebase moves none. A commit that an Outcome or a
   review report names is the pull request's own, which `refs/pull/<n>/head` keeps reachable, and a
   merge's rewrite of it is not corrected. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the
