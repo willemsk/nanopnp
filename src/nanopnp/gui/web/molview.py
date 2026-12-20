@@ -48,6 +48,7 @@ __all__ = [
     "pqr_pdb",
     "scene",
     "side_view",
+    "source_text",
     "structure_text",
     "study_side_view",
     "variation_most_nm",
@@ -316,10 +317,14 @@ def structure_text(model: MolecularModel, frame: int = 0) -> tuple[str, str]:
     case = model.case()
     if case is None or case.structure is None:
         return "", "pdb"
-    source = Path(case.structure.source.path)
-    suffixes = [suffix.lower() for suffix in source.suffixes]
-    if not source.is_file():
+    return source_text(Path(case.structure.source.path))
+
+
+def source_text(source: Path | None) -> tuple[str, str]:
+    """Return a structure file's text, a gzipped one unzipped, and its format; none where unread."""
+    if source is None or not source.is_file():
         return "", "pdb"
+    suffixes = [suffix.lower() for suffix in source.suffixes]
     form = "mmcif" if {".cif", ".mmcif"} & set(suffixes) else "pdb"
     if suffixes[-1:] != [".gz"]:
         return source.read_text(encoding="utf-8", errors="replace"), form
@@ -770,7 +775,7 @@ def _wedge_cuts(wedge: tuple[float, float], centre_deg: float) -> list[dict[str,
     return cuts
 
 
-def scene(
+def scene(  # noqa: PLR0913 - each part of the view is a keyword of its own
     model: MolecularModel | None,
     *,
     structure_url: str,
@@ -779,6 +784,8 @@ def scene(
     clip: bool = False,
     frames: Sequence[int] = (0,),
     side_on: Membrane | SideView | None = None,
+    transform: dict[str, object] | None = None,
+    extent: tuple[float, float] | None = None,
 ) -> dict[str, object]:
     """Return the MolViewSpec document of one view: the structure, its layers and the pore's axis.
 
@@ -799,6 +806,12 @@ def scene(
         Open the view from the side, z up, as a pore is drawn in its membrane, with this
         membrane's two leaflets, at its centre less and plus half its thickness. A side view
         opens along its cut, or across its first chain drawn alone, with no leaflet.
+    transform
+        A MolViewSpec ``transform``'s parameters, which move the structure as drawn: a
+        preparation's draft, before it is saved.
+    extent
+        The structure's lowest and highest z, in Å, where the axis is drawn; by default the
+        model's aligned structure's.
     """
     side = side_on if isinstance(side_on, SideView) else None
     chain = side.chain if side is not None and side.alone else None
@@ -817,14 +830,26 @@ def scene(
                     "kind": "parse",
                     "params": {"format": form},
                     "children": [
-                        {"kind": "structure", "params": {"type": "model"}, "children": drawn}
+                        {
+                            "kind": "structure",
+                            "params": {"type": "model"},
+                            "children": [
+                                *(
+                                    []
+                                    if transform is None
+                                    else [{"kind": "transform", "params": transform}]
+                                ),
+                                *drawn,
+                            ],
+                        }
                     ],
                 }
             ],
         }
         for frame in frames
     ]
-    extent = extent_a(model) if model is not None else None if side is None else side.extent_a
+    if extent is None:
+        extent = extent_a(model) if model is not None else None if side is None else side.extent_a
     if extent is not None:
         low, high = extent
         children.append(

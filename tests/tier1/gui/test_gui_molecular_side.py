@@ -15,7 +15,12 @@ import yaml
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.layers import selector_of
-from nanopnp.gui.web.molecular import STRUCTURE_SUFFIXES, TRAJECTORY_SUFFIXES, MolecularModel
+from nanopnp.gui.web.molecular import (
+    STRUCTURE_SUFFIXES,
+    TRAJECTORY_SUFFIXES,
+    MolecularModel,
+    draft,
+)
 from nanopnp.gui.web.molview import NEUTRAL, residues
 from nanopnp.gui.web.states import Workbench, boot
 from nanopnp.gui.workbench.frame import FrameSide
@@ -448,3 +453,60 @@ def test_ver116_i_a_pqr_models_list_draws_its_cartoon_as_spheres(charged_tube: O
     assert isinstance(scene, dict)
     ((selector, style, _),) = _drawn_as(_components(scene))
     assert (selector, style) == ("all", "spacefill")
+
+
+def _orientation(bench: Bench) -> dict[str, Any]:
+    drawn = bench.molecular.scene(bench.context(), PREPARED, part="orientation")
+    assert isinstance(drawn, dict)
+    return drawn
+
+
+def test_ver116_j_a_typed_draft_draws_the_source_where_a_save_would_place_it(
+    bench: Bench,
+) -> None:
+    # Orientation drawing the built ensemble while a tilt is typed would show the pore where it
+    # is, not where a save puts it (REV-243); the transform is the library's own placement.
+    import numpy as np
+
+    from nanopnp.structure.orient import axis_of_angles, placement, read_pore
+
+    item = f"molecular/{PREPARED}"
+    untyped = _orientation(bench)
+    assert _structure_addresses(untyped)
+    bench.set(item, "prepare", field="prepare.tilt", value=10)
+    bench.set(item, "prepare", field="prepare.azimuth", value=30)
+    typed = _orientation(bench)
+    download = typed["document"]["root"]["children"][0]
+    assert "what=source" in download["params"]["url"]
+    structure = download["children"][0]["children"][0]
+    transform = structure["children"][0]
+    assert transform["kind"] == "transform"
+    model = MolecularModel(bench.project, PREPARED)
+    source = model.raw_source()
+    assert source is not None
+    held = draft(model)
+    placed = placement(
+        read_pore(source, "all"),
+        cis_end=held.cis_end,
+        centroid_z_nm=float(held.centre),
+        axis=axis_of_angles(10.0, 30.0),
+    )
+    rotation = np.asarray(transform["params"]["rotation"]).reshape(3, 3).T
+    assert np.array_equal(rotation, placed.rotation)
+    assert transform["params"]["translation"] == [float(each) for each in placed.shift_a]
+    shown = bench.molecular.file(bench.context(), PREPARED, "source")
+    assert isinstance(shown, Text)
+    assert shown.text == source.read_text(encoding="utf-8")
+    assert typed["framing"] != untyped["framing"]
+    bench.set(item, "prepare", field="prepare.tilt", value=20)
+    assert _orientation(bench)["framing"] == typed["framing"]
+
+
+def test_ver116_j_a_draft_the_preparation_refuses_says_why_in_place_of_the_molecule(
+    bench: Bench,
+) -> None:
+    item = f"molecular/{PREPARED}"
+    bench.set(item, "prepare", field="prepare.registration", value="900:901")
+    refused = _orientation(bench)
+    assert refused["empty"] == "No kept C-alpha lies in the residues 900 to 901."
+    assert refused["files"] == {}
