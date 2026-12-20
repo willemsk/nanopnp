@@ -18,17 +18,18 @@ project as you chose, drawn alike in Molecular and Meso: each layer is a part of
 structure in a style, a colour and an opacity. Prepare shows the pore turning as you type. Ensemble gets a frame
 slider and a plot of each frame's distance from the first. Charge edit finds a residue as you type and says how
 the net charge will change. Protonation shows every frame and a curve of the net charge against pH. Charge map can
-draw the dielectric, and permittivities take typed numbers again.
+draw the dielectric, whose transition width the continuum model now holds, as you chose, and permittivities take
+typed numbers again.
 
-**Cost.** About 4 sessions, 16 to 27 agent hours and about 6 times you act: this plan's merge, the digest's marks
+**Cost.** About 4 sessions, 17 to 29 agent hours and about 6 times you act: this plan's merge, the digest's marks
 and the package's merge. Nothing new is installed.
 
 **What could go wrong.** The package is large; review may find more. A new model's point group is a guess
 from the file's chains; a wrong guess stops the build with a message. A fetch downloads the entry as deposited,
 which for some pores holds only a part of the ring. A large trajectory is copied into the project. An earlier release cannot read a project this one saved.
 
-**Your call.** Answer where the dielectric's transition width is kept, which decides whether Charge map can draw
-the dielectric for a model's own build; then merge this plan's pull request, or name the decision to change.
+**Your call.** Merge this plan's pull request to approve it, or name the decision to change. *Recommendation:*
+merge; your four choices are in.
 
 ## Execution brief
 
@@ -42,8 +43,8 @@ rebuilt and on the desktop wrapper; §5.3.5; WB-37, WB-49, WB-52, WB-75, WB-107,
 RUL-P8.4-9, RUL-P8.4-10, RUL-P8.4-15, RUL-8.20-2, RUL-8.23-2. **Amended with the plan:** VER-116, new, and Appendix
 A; WB-125 and WB-126, with WB-49's and WB-110's pointers; the phase plan's WP8.14 and WP8.17 entries and its
 decision 11; REV-242; [the ruling record](../../../specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md)
-(RUL-8.14-1 to RUL-8.14-5). **Amended with their items:** §5.3.5's project NOTE (items 4 to 6) and its NOTE on a
-project's settings (item 18), VER-104 (b) (item 14), and the design document's row of each tool an item changes.
+(RUL-8.14-1 to RUL-8.14-6). **Amended with their items:** §5.3.5's project NOTE (items 4 to 6) and its NOTE on a
+project's settings (item 18), §5.3.1's owners (item 19), VER-104 (b) (item 14), and the design document's row of each tool an item changes.
 
 ### Decisions
 
@@ -62,7 +63,7 @@ plan is over its word caps by that count, as ruled (D1).
 | D8. Ensemble's frames | *Frame shown* is a slider from 1 to the frames' count, and the form names the frame's index in the file and its time where the file records one. A plot *Frames' RMSD* stands beside *Structure*: the RMSD the structure's stage recorded of each frame from the first after superposition, against the frame, a rule at the frame shown; a point clicked shows its frame. No playback | Ledger 4.1-2; QR-13; decided by the plan |
 | D9. Charge edit | *Residue* is found by typing: a `choice` with `search`, new, is drawn as a box that filters its choices. `charge/edits.py:net_charge_change(table, edits)`, new, gives each frame's change of the net charge: a charge edit its value times its copies; a state edit, on each copy, the target state's charge less the charge of the state the frame holds, read from its atoms as `_check_pins` reads it; a radius edit none. The form says, for the edit in hand and beside each listed edit, the copies, the change and the net charge before and after; unbuilt, it says to build the protonation | Ledger 4.1-3; FR-38; QR-13; decided by the plan |
 | D10. Protonation's frames and the curve | *Titratable groups* shows the frame shown, read through `gui/charge.py:ProtonationView.frame`, so a table with no PROPKA group lists a row a residue, with each group's pKa there and its lowest and highest over the frames; *Built* gains the chains' differences and the record's source and variant. `charge/titration.py:averaged_net_charge(table, ph, *, rounded=False)`, new, is PHY-16 step 3's NOTE. A plot *Net charge against pH*, from pH 0 to 14 in steps of 0.1: each frame's curve, their mean, lowest and highest, a rule at the case's pH with each frame's net charge marked there, and a marker for each group the curve titrates at its mean pKa. A marker clicked picks its residue, and the form's *Picked residue* links to Charge edit with that residue set. A model with no titration, or one that reads a PQR, says the charge does not vary | RUL-P8.4-9; PHY-16 step 3's NOTE; FR-43; criterion 18; ledger 4.1-4; REV-274's point 1; decided by the plan |
-| D11. The dielectric on the mesh | Charge map's *Layer* gains *Dielectric on the mesh*: each element's mean of the solid fraction, by `ChargeRequest(quantity="chi")`, written beside the charge's file as `chi.elements.npz` and drawn on viridis from 0 to 1. The form lists the dielectric's source and each material's mean from the charge's `eps_r` record. Where the record holds no solid fraction the layer is held, and says each material takes its constant. Meso's walk holds the study's transition width at 0, so where that width is kept is Q1's | REV-274's point 3; PHY-20; decided by the plan; Q1 open |
+| D11. The dielectric on the mesh | `charge.dielectric_transition_nm` becomes the continuum model's, beside `charge.exclusion_offset_nm`: a case imported into a project puts it there, a study that sets it holds an override, and Charge map's form gains *Dielectric transition width*. Charge map's *Layer* gains *Dielectric on the mesh*: each element's mean of the solid fraction, by `ChargeRequest(quantity="chi")`, written beside the charge's file as `chi.elements.npz` and drawn on viridis from 0 to 1. The form lists the dielectric's source and each material's mean from the charge's `eps_r` record. Where the record holds no solid fraction, as at a width of 0, the layer is held, and says each material takes its constant | REV-274's point 3; PHY-20; §5.3.1's overrides; ruled by the author (RUL-8.14-6) |
 | D12. Faults and wording | A read writes no state: `pane` holds no tool, and Molecular takes the `shown` write as Meso does. The solid permittivities read a typed number: `PhysicsSide._material` reads the box's text by `number_typed`. *Cut away the front half* becomes the strip's switch *Cut*; the representation is the layer list's. *Value* for *Figure*, `×` for `times`, *Expected charge, e* for *State expects, e*; a PQR model's reason is said once, in its note | Ledger 4.1-9, 4.1-10; WB-52; the permittivities ruled into the package by the author (RUL-8.14-2); decided by the plan |
 | D13. Verification, the fixture, the digest | VER-116, new: the library's numbers (a) to (g), the workbench's side (h) to (p) and the browser (q) to (s); VER-104 (b) tightened. `pore.py` gains `pore-frames`, three models of the prepared file, the second and third displaced by a seeded amount, built to its protonation. One digest of the new screens | Criterion 18; RUL-P8.3-5; WP8.08's D13; decided by the plan |
 | D14. Lanes | Serial | The author's answer at the plan's start (RUL-p722-1); ruled by the author |
@@ -190,7 +191,8 @@ Facts at `41c4c7c`; D2's project file read again at `59078b0`, after the author'
   summary's `eps_r` record, which is absent where the dielectric is the material split.
 - `charge.dielectric_transition_nm` is the study's (§5.3.1's owners; `io/models.py:OWNERS` has no row), a model
   file refuses it, and `charge_case` layers the build layer, the molecular and the continuum model: Meso's record
-  never holds a solid fraction. `test_meso_charge.py:charged` writes no `charge:` block; `test_deployed.py:charged_run`
+  never holds a solid fraction. A study may set a model's key, which §5.3.1 reads as an override
+  (`io/models.py:study_layer`, `differences`). `test_meso_charge.py:charged` writes no `charge:` block; `test_deployed.py:charged_run`
   writes `DELTA_AND_SHELL`, whose record holds `eps_r`.
 
 **D12.**
@@ -326,8 +328,10 @@ with `command="app:show-tool"`; `shown` with Charge edit takes the picked residu
 Prepare's form holds `fetch.id`, a text the side holds as it holds `look.find`, and the action `fetch`, only where
 it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refused where the setting is off.
 
-**Item 19.** `render_charge_elements` writes `chi.elements.npz` for `chi`; `start_render(model, quantity)` and
-`_RENDERS` are keyed by record and quantity; `MesoModel.elements(quantity="charge")`.
+**Item 19.** `io/models.py:OWNERS` gains `"charge.dielectric_transition_nm": "continuum"`, and §5.3.1's owners
+sentence moves it to the continuum model. `fields.FIELDS` gains it as `Field("Dielectric transition width", "number",
+unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `render_charge_elements` writes `chi.elements.npz` for `chi`;
+`start_render(model, quantity)` and `_RENDERS` are keyed by record and quantity; `MesoModel.elements(quantity="charge")`.
 
 ### Work items
 
@@ -372,8 +376,9 @@ it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refuse
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
 - [ ] 18. The fetch in the workbench (D7; item 18), §5.3.5's NOTE on a project's settings amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py` and `tests/tier1/gui/test_gui_settings.py` pass. **Executor:** main
-- [ ] 19. The dielectric on the mesh (D11; item 19), the design document's Meso row amended; done when
-  `tests/tier1/gui/test_meso_charge.py` passes. **Executor:** main
+- [ ] 19. The dielectric on the mesh and its width on the continuum model (D11; item 19), §5.3.1's owners and the
+  design document's Meso row amended; done when `tests/tier1/gui/test_meso_charge.py` and
+  `tests/tier1/api/test_project.py` pass. **Executor:** main
 - [ ] 20. Compaction checkpoint. **Executor:** main
 - [ ] 21. The measures: the new states of `molecular.states.json` and `meso.states.json`; a `RUN`, a miss fixed or
   put to the author (RUL-P7.1-8); done when `docs/design/audit/wp8.14.json` holds them and the land's push gate
@@ -395,9 +400,10 @@ it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refuse
 | `tests/tier1/structure/test_structure_fetch.py` | 1 | VER-116 (e) | `http.server` on the loopback in a thread, ended by the test, serving `tests/data/structures/2wcd.cif.gz` under `/2WCD.cif.gz`, a 404, and a body that is no gzip; a port just closed; the count of requests; `NANOPNP_STRUCTURE_SERVER` set by `monkeypatch` | Exact: bytes, no file left |
 | `tests/tier1/cli/test_cli.py` | 1 | VER-116 (e) | `nanopnp project fetch` on a project in `tmp_path` against the same stand-in | Exit 0; the printed hash |
 | `tests/tier1/api/test_models.py` | 1 | VER-116 (f) | `Project.create` in `tmp_path`, `models.new("molecular", …)`, the kept 2WCD file | Exact: bytes |
+| `tests/tier1/api/test_project.py` | 1 | VER-116 (o) | `charged_tube` with `DELTA_AND_SHELL` imported: the width in the continuum model's file; a study setting 0.1 nm keeps it as an override, and its case resolves to 0.1 | Exact |
 | `tests/tier1/api/test_project.py`, `tests/tier1/gui/test_gui_history.py` | 1 | VER-116 (g) | A project in `tmp_path` with two molecular models; `Bench` on the pore's project for undo and redo; a project file without the key | Exact: bytes |
 | `tests/tier1/gui/test_gui_molecular_side.py` | 1 | VER-116 (h) to (n), (p) | A `Bench` over `MolecularSide`, `MesoSide` and `FrameSide` on a copy of `fixture_project(…, "pore")`, as `test_gui_history.py:pored`; for (h), a chain, a tilt, a point group and a trajectory sent to the empty model before its file, each refused with `NO_STRUCTURE`, the file byte for byte; Meso's components against Molecular's for one list, and on `states.boot("charged-tube", …)`'s project the PQR model's list, its cartoon drawn as spheres; the stand-in server for (n); each read of (p) with `looks`, `edits` and `dismissed` compared before and after | Exact; (k) to (m) equal to the library's arrays |
-| `tests/tier1/gui/test_meso_charge.py` | 1 | VER-116 (o) | `render_charge_elements` for `charge` and `chi` on `test_deployed.py:charged_run`, written with `DELTA_AND_SHELL`: `chi.elements.npz` beside `charge.elements.npz`, both kept, and the form's materials' lines from its `eps_r` record; its `charged` fixture, whose record holds no `eps_r`, for the held layer | Exact |
+| `tests/tier1/gui/test_meso_charge.py` | 1 | VER-116 (o) | A `MesoModel` over a project imported from `charged_tube.write(…, charge_block=DELTA_AND_SHELL)` and walked as the `charged` fixture walks: its continuum model holds 0.2 nm, its record `eps_r`, `chi.elements.npz` beside `charge.elements.npz`, both kept, and the form's materials' lines from the `eps_r` record; the `charged` fixture, at 0, for the held layer | Exact |
 | `tests/tier1/gui/test_gui_physics_side.py` | 1 | VER-116 (p) | Its `Bench`: `set` with the text `4`, then `-2` | 4.0 in the file; the schema's refusal |
 | `tests/gui/suites/test_gui_molecular.py` | `gui` | VER-116 (q) to (s) | `servers.private(EMPTY_PROJECT)`, item 9's, for (q); `pore` for (r) and (s), `pore-frames` for the frames; the page's count of requests for a structure's address | Exact |
 | `tests/gui/suites/test_gui_meso.py` | `gui` | VER-116 (r) | `pore`: a layer set in Molecular is drawn by Meso's *Structure* | Exact |
@@ -418,5 +424,4 @@ Run with `uv run pytest <file>`, the browser's with `NANOPNP_REQUIRE_BROWSER=1`.
 
 ### Open questions
 
-- **Q1.** Where the dielectric transition width is kept, so that Meso's *Dielectric on the mesh* can draw a solid
-  fraction for the model's own build (D11; item 19). Put to the author at the review; item 19 waits for the answer.
+None (RUL-8.14-1 to RUL-8.14-6).
