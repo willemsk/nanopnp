@@ -73,6 +73,8 @@ export interface Field {
   unit?: string;
   /** A choice's values, each with its label, and with why it cannot be chosen where it cannot. */
   choices?: { value: string; label: string; held?: string }[];
+  /** Whether a choice is found by typing: a box that filters its choices as the user types, in place of a list. */
+  search?: boolean;
   default?: Value;
   /** `value` where it is away from its default, `override` where it overrides a model's. */
   changed?: "value" | "override";
