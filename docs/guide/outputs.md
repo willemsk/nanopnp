@@ -78,22 +78,26 @@ four output details change to match asymmetric electrophysiology:
 
 - **Chord conductance is `null`.** Simple `I / V_bias` diverges at zero bias and flips sign across
   the reversal potential. Request `slope_conductance` instead to compute the differential
-  conductance `G_d = (I(V + δ) − I(V − δ)) / (2δ)` with `δ = 1 mV` via two warm-started solves
-  (available for equal reservoirs too).
+  conductance `G_d`, the central difference of the current at `V_bias ± δ` with `δ` = 1 mV
+  ([specification §6.7](../_generated/model/specification/06-numerics.md#67-quantity-of-interest-extraction)),
+  via two warm-started solves (available for equal reservoirs too).
 - **Transport number works at zero bias** (where genuine junction/electrode current flows), and
   returns `null` very close to the reversal potential (when total current drops below `10⁻³` of the
   summed species currents, where the ratio would amplify solver noise).
 - **Dual-route agreement scales by the larger of `|I|` and the largest single-species current**, so
   valid runs near the reversal potential (where opposing ion currents cancel) are checked cleanly.
 - **Electrode offset is included in the bias.** Applied bias represents the voltage between Ag/AgCl
-  electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` is added to the cis-referenced bias
-  to give the potential difference between the trans and cis solutions (under `ground: trans`,
-  `bias_V` carries the opposite sign to the cis-referenced bias). The reported
-  `reversal_potential_V` is the full cis-referenced electrode-to-electrode reversal bias: the
-  junction potential **minus** the electrode offset. **Add** `electrode_offset_V` when comparing
-  against literature values that
-  already removed the electrode offset. Because concentrations stand in for activities, expect a few
-  millivolts difference at molar concentrations (see
+  electrodes, so the potential difference between the trans and cis solutions is
+  `φ_S,trans − φ_S,cis = V_bias + V_T ln(c_Cl,trans / c_Cl,cis)` for the cis-referenced bias
+  `V_bias`
+  ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations);
+  under `ground: trans`, `bias_V` carries the opposite sign). The logarithmic term is reported as
+  `electrode_offset_V`. The reported `reversal_potential_V` is the full cis-referenced
+  electrode-to-electrode reversal bias, `E_rev = E_j − V_T ln(c_Cl,trans / c_Cl,cis)`
+  ([specification §4.2](../_generated/model/specification/04-physics.md#42-governing-equations)),
+  where `E_j` is the junction's zero-current potential. **Add** `electrode_offset_V` when comparing
+  against literature values that already removed the electrode offset. Because concentrations stand
+  in for activities, expect a few millivolts difference at molar concentrations (see
   [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)
   and [Planck (1890)][planck1890]).
 
