@@ -98,7 +98,10 @@ interface Viewer {
         selection: { fromLoci(mode: "set", loci: unknown): void; clear(): void };
         hierarchy: {
           current: {
-            structures: { cell: { obj?: { data: unknown } }; components: { representations: unknown[] }[] }[];
+            structures: {
+              cell: { obj?: { data: unknown } };
+              components: { cell: { obj?: { data: unknown } }; representations: unknown[] }[];
+            }[];
           };
         };
       };
@@ -592,6 +595,28 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     return { picks, ahead, cut: cut !== null };
   };
 
+  // The mean place of the first layer's residues, each by its first atom, in Å, as a transform moved them: a
+  // layer is drawn from the structure as the transform leaves it. Null for none.
+  const centroid = (): Vec3 | null => {
+    const first = viewer?.plugin.managers.structure.hierarchy.current.structures[0]?.components[0];
+    const structure = first?.cell.obj?.data;
+    if (!structure) return null;
+    const sum: Vec3 = [0, 0, 0];
+    let count = 0;
+    const query = lib.Queries.generators.atoms({
+      residueTest: (at) => {
+        const { atom } = lib.StructureProperties;
+        sum[0] += atom.x(at.element);
+        sum[1] += atom.y(at.element);
+        sum[2] += atom.z(at.element);
+        count += 1;
+        return false;
+      },
+    });
+    query(new lib.QueryContext(structure));
+    return count === 0 ? null : scale(sum, 1 / count);
+  };
+
   const show = async (next: MoleculeScene): Promise<void> => {
     if (disposed) return;
     const made = await build();
@@ -976,7 +1001,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       };
     },
     // A grid of picks, each reading the canvas's pixels back: found only when the measures ask for it.
-    measures: { front },
+    measures: { front, centroid },
     dispose() {
       disposed = true;
       unpin(context.id);

@@ -17,6 +17,8 @@ from nanopnp.io.case import ChargeEdit, Membrane
 from nanopnp.io.models import ModelKind, read_model_file
 from nanopnp.io.project import INPUTS_FOLDER
 from nanopnp.structure.orient import (
+    Placement,
+    PoreAtoms,
     PreparationRecord,
     angles_of_axis,
     axis_of_angles,
@@ -42,6 +44,7 @@ __all__ = [
     "Readout",
     "Shown",
     "draft",
+    "draft_placement",
     "edit_text",
     "estimate",
     "held_drafts",
@@ -49,6 +52,7 @@ __all__ = [
     "hold_drafts",
     "hold_staged",
     "move_drafts",
+    "pore_atoms",
     "prepare_choices",
     "save_prepared",
 ]
@@ -187,6 +191,9 @@ def move_drafts(root: Path, name: str, new: str | None) -> None:
 
 # A structure file's chains, by its path and modification time: reading them loads the file.
 _CHAINS: dict[tuple[Path, int], tuple[str, ...]] = {}
+# The atoms a preparation reads, by file, its time and the chains kept; the last few alone.
+_PORES: dict[tuple[Path, int, str], PoreAtoms] = {}
+PORES_KEPT = 4
 
 
 @dataclass
@@ -580,9 +587,47 @@ def estimate(model: MolecularModel, held: Draft) -> tuple[float, float, str]:
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=False)
-    placed = placement(read_pore(source, chosen.pop("chains")), **chosen)
+    placed = placement(pore_atoms(source, chosen.pop("chains")), **chosen)
     tilt, azimuth = _angles_of(placed.axis)
     return tilt, azimuth, placed.method
+
+
+def pore_atoms(source: Path, chains: str) -> PoreAtoms:
+    """Return the atoms a preparation reads of ``source``, read once for its time and chains."""
+    key = (source, source.stat().st_mtime_ns, chains)
+    if key not in _PORES:
+        while len(_PORES) >= PORES_KEPT:
+            _PORES.pop(next(iter(_PORES)))
+        _PORES[key] = read_pore(source, chains)
+    return _PORES[key]
+
+
+def draft_placement(
+    model: MolecularModel, held: Draft
+) -> tuple[Path, Placement, tuple[float, float]]:
+    """Return the file a preparation reads, where a save of the draft would place it, and its z.
+
+    The z is the placed C-alphas' lowest and highest, in Å. A blank tilt takes the estimated
+    axis; nothing is written.
+
+    Raises
+    ------
+    InvalidValueError
+        If the model names no structure file, or its registration residues do not read.
+    NanopnpError
+        If the preparation refuses the file.
+    """
+    source = model.raw_source()
+    if source is None or not source.is_file():
+        raise InvalidValueError(
+            "The model names no structure file to prepare.",
+            case_paths=("structure.source.path",),
+        )
+    chosen = prepare_choices(model, held, typed=True)
+    atoms = pore_atoms(source, chosen.pop("chains"))
+    placed = placement(atoms, **chosen)
+    z = (atoms.calpha_a @ placed.rotation.T + placed.shift_a)[:, 2]
+    return source, placed, (float(z.min()), float(z.max()))
 
 
 def save_prepared(model: MolecularModel, held: Draft) -> Path:

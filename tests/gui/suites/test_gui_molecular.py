@@ -691,6 +691,47 @@ def test_ver116_r_a_layer_added_draws_with_the_camera_kept_no_structure_read_and
     assert shown.errors == []
 
 
+def test_ver116_s_a_typed_tilt_turns_orientation_with_no_save(shown: Shown) -> None:
+    # A typed draft drawn nowhere until it is saved left the user guessing (REV-243): the file
+    # the preparation reads is drawn moved as a save would move it, the ring's centre onto the
+    # axis, and nothing is written.
+    import math
+
+    from nanopnp.structure.orient import read_pore
+
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "prepare")
+    (orientation,) = view_ids("prepare", item)
+    drawn(page, orientation)
+    page.wait_for_function(
+        "(id) => { const p = window.__nanopnp.probe(id); return p && !p.busy; }",
+        arg=orientation,
+        timeout=WRITTEN_WAIT_MS,
+    )
+    loads = probe(page, orientation)["loads"]
+    before = shown.file(PREPARED).read_bytes()
+    inputs = sorted(each.name for each in (shown.root / "inputs").iterdir())
+    box = page.locator(f"{field('prepare', 'prepare.tilt')} input")
+    box.fill("30")
+    box.press("Enter")
+    page.wait_for_function(
+        "([id, n]) => { const p = window.__nanopnp.probe(id); return p?.loads > n && !p.busy; }",
+        arg=[orientation, loads],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    centre = measure(page, orientation, "centroid")
+    source = shown.model(PREPARED).raw_source()
+    assert source is not None
+    raw = read_pore(source).positions_a.mean(axis=0)
+    assert math.hypot(centre[0], centre[1]) < 2.0
+    assert math.hypot(raw[0], raw[1]) > 20.0
+    assert shown.file(PREPARED).read_bytes() == before
+    assert sorted(each.name for each in (shown.root / "inputs").iterdir()) == inputs
+    assert page.locator(VIEW_REFUSAL).count() == 0
+    assert shown.errors == []
+
+
 # A file dropped on an element: the page builds the drag's data, as the browser hands a drop over.
 DROP = """([selector, name, text]) => {
   const zone = document.querySelector(selector);

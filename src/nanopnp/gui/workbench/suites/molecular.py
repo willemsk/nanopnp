@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
 
-from nanopnp.core.errors import InvalidValueError, UnknownNameError, listed
+from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
 from nanopnp.gui.web.checks import said
@@ -26,6 +26,7 @@ from nanopnp.gui.web.molecular import (
     TRAJECTORY_SUFFIXES,
     MolecularModel,
     draft,
+    draft_placement,
     edit_text,
     estimate,
     held_drafts,
@@ -43,6 +44,7 @@ from nanopnp.gui.web.molview import (
     frame_count,
     residues,
     scene,
+    source_text,
     structure_text,
     titration_states,
     variation_most_nm,
@@ -87,6 +89,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.io.project import Layer
+    from nanopnp.structure.orient import Placement
 
 __all__ = [
     "EMPTY_ELSEWHERE",
@@ -297,8 +300,19 @@ class MolecularSide:
         positive = self.positive(context, look)
         where = {"root": str(shown.project.root), "model": shown.name}
         with shown.keyed_once():
-            text, form = structure_text(shown)
             background = self.background(context, look)
+            placed = self.placed(shown) if part == "orientation" else None
+            if isinstance(placed, str):
+                # A draft the preparation refuses says why in place of the molecule.
+                return scenes.molecule(
+                    _empty(),
+                    {},
+                    background=background,
+                    topics=SCENE_TOPICS,
+                    context=where,
+                    empty=placed,
+                )
+            text, form = structure_text(shown) if placed is None else source_text(placed[0])
             if not text:
                 return scenes.molecule(
                     _empty(),
@@ -311,11 +325,13 @@ class MolecularSide:
                 )
             # The viewer keeps what it read from an address, so a rebuilt structure takes a new one.
             stamp = hashlib.sha256(text.encode()).hexdigest()[:12]
-            structure_url = _file_url(shown.name, "structure", v=stamp)
-            count = frame_count(shown)
+            structure_url = _file_url(
+                shown.name, "structure" if placed is None else "source", v=stamp
+            )
+            count = frame_count(shown) if placed is None else 1
             frames = (
                 range(min(count, OVERLAY_MOST))
-                if look["overlay"]
+                if look["overlay"] and placed is None
                 else (max(0, min(int(look["frame"]), count - 1)),)
             )
             layers = shown.project.models.layers(shown.name)
@@ -339,6 +355,8 @@ class MolecularSide:
                 frames=frames,
                 side_on=membrane if part == "orientation" or look["clip"] else None,
                 clip=bool(look["clip"]),
+                transform=None if placed is None else _transform(placed[1]),
+                extent=None if placed is None else placed[2],
             )
             files = {
                 f"{structure_url}&frame={frame}": f"{structure_url}&frame={frame}"
@@ -359,6 +377,20 @@ class MolecularSide:
                 framing=stamp,
                 axis=extent_a(shown),
             )
+
+    def placed(
+        self, model: MolecularModel
+    ) -> tuple[Path, Placement, tuple[float, float]] | str | None:
+        """Return the draft Prepare holds as a save would place it, or why it is refused.
+
+        None where no value is typed, and *Orientation* draws the built ensemble.
+        """
+        if not model.has_structure() or not draft(model).typed:
+            return None
+        try:
+            return draft_placement(model, draft(model))
+        except (InvalidValueError, NanopnpError) as error:
+            return plain(str(error))
 
     def colours(
         self,
@@ -467,6 +499,9 @@ class MolecularSide:
                 except ValueError:
                     raise InvalidValueError(f"A frame is a whole number, not {frame}.") from None
                 text, form = structure_text(shown, index)
+                return Text(text, "chemical/x-mmcif" if form == "mmcif" else "chemical/x-pdb")
+            if what == "source":
+                text, form = source_text(shown.raw_source())
                 return Text(text, "chemical/x-mmcif" if form == "mmcif" else "chemical/x-pdb")
             if what == "colours":
                 if by not in (*COLOURINGS, "variation"):
@@ -1584,6 +1619,14 @@ def _bar(positive: str) -> dict[str, Any]:
         "low": "\N{LESS-THAN OR EQUAL TO} \N{MINUS SIGN}1 e",
         "high": "\N{GREATER-THAN OR EQUAL TO} +1 e",
         "stops": [f"#{int(c[0]):02x}{int(c[1]):02x}{int(c[2]):02x}" for c in stops],
+    }
+
+
+def _transform(placed: Placement) -> dict[str, object]:
+    # MolViewSpec's rotation is the matrix in column-major order; the shift is in Å.
+    return {
+        "rotation": [float(each) for each in placed.rotation.T.reshape(-1)],
+        "translation": [float(each) for each in placed.shift_a],
     }
 
 
