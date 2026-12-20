@@ -25,6 +25,7 @@ from nanopnp.io.project import (
     DockSplit,
     DockTabs,
     FrameSizes,
+    Layer,
     Workspace,
     read_project,
     write_project,
@@ -761,3 +762,49 @@ def test_fr32_qr08_a_run_cleaned_from_the_store_is_rebuilt_to_its_record(
     recorded = json.loads((first / "run.json").read_text(encoding="utf-8"))
     assert reproduction.run.artefacts["solve"].hash == recorded["artefacts"]["solve"]["hash"]
     assert [project.runs.state(run) for run in (first, second)] == ["solved", "removed"]
+
+
+def test_ver116_g_a_models_layers_stand_in_the_project_file_through_rename_delete_and_export(
+    tmp_path: Path,
+) -> None:
+    # VER-116 (g): a list dropped at a rename, kept for a deleted model or lost from an export
+    # would draw a project's structure otherwise than it was left.
+    project = Project.create(tmp_path / "project")
+    project.models.new("molecular", "first")
+    project.models.new("molecular", "second")
+    drawn = [
+        Layer(),
+        Layer(draws="named", of="GLU 57, 60-64", style="ball_and_stick", colour="charge"),
+        Layer(draws="chain", of="B", style="surface", colour="one", tint="#3366cc", opacity=0.4),
+    ]
+    project.models.set_layers("first", drawn)
+    assert Project.open(project.root).models.layers("first") == drawn
+    assert project.models.layers("second") == [Layer()]
+    with pytest.raises(ProjectError, match="no molecular 'third'"):
+        project.models.set_layers("third", drawn)
+
+    project.models.rename("molecular", "first", "renamed")
+    reopened = Project.open(project.root)
+    assert reopened.models.layers("renamed") == drawn
+    assert "first" not in read_project(project.root).layers
+
+    exported = Project.open(project.export(tmp_path / "exported"))
+    assert exported.models.layers("renamed") == drawn
+
+    project.models.delete("molecular", "renamed")
+    assert read_project(project.root).layers == {}
+    project.models.set_layers("second", drawn[:1])
+    project.models.set_layers("second", None)
+    assert read_project(project.root).layers == {}
+
+
+def test_ver116_g_a_project_file_written_before_the_layers_reads_as_it_did(tmp_path: Path) -> None:
+    project = Project.create(tmp_path / "project")
+    project.models.new("molecular", "pore")
+    path = project.root / PROJECT_FILENAME
+    current = read_project(project.root)
+    body = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del body["layers"]
+    path.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
+    assert read_project(project.root) == current
+    assert Project.open(project.root).models.layers("pore") == [Layer()]

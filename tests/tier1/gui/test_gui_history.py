@@ -32,6 +32,7 @@ from nanopnp.io.project import (
     RUNS_FOLDER,
     STORE_FOLDER,
     SWEEPS_FOLDER,
+    Layer,
 )
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.validation.charged_tube import write_charged_tube
@@ -230,6 +231,18 @@ MOLECULAR: dict[str, tuple[Prepare | None, Callable[[Bench], Call]]] = {
             and None
         ),
         lambda b: b.set("molecular", "protonation", f"molecular/{PORE}", field=PH, reset=True),
+    ),
+    "layers set": (
+        None,
+        lambda b: (
+            lambda c: b.project.models.set_layers(
+                PORE, [Layer(), Layer(draws="charged", style="ball_and_stick", opacity=0.5)]
+            )
+        ),
+    ),
+    "layers reset": (
+        lambda b: b.project.models.set_layers(PORE, [Layer(style="surface")]),
+        lambda b: lambda c: b.project.models.set_layers(PORE, None),
     ),
     "variant saved": (
         lambda b: MolecularModel(b.project, PREPARED).stage(

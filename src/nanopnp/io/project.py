@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Literal, TypeGuard
+from typing import Annotated, Any, Literal, TypeGuard
 
 import yaml
 from pydantic import (
@@ -207,6 +207,43 @@ LIBRARY_FIELDS: dict[ItemKind, str] = {
 }
 
 
+MAX_LAYERS = 8
+"""The most layers one molecular model draws its structure in."""
+
+LayerDraws = Literal["all", "chain", "charged", "tool", "named"]
+
+LayerStyle = Literal["cartoon", "backbone", "putty", "ball_and_stick", "spacefill", "surface"]
+
+LayerColour = Literal["tool", "chain", "charge", "changed", "variation", "one"]
+
+
+class Layer(_Strict):
+    """One layer of a molecular model's structure: a part of it, in a style, colour and opacity.
+
+    Parameters
+    ----------
+    draws
+        Everything, one chain, the charged residues, the tool's residues, or residues named.
+    of
+        The chain, for ``chain``, or the residues named, for ``named``, such as ``GLU 57, 60-64``.
+    colour
+        As the tool colours, by chain, by residue charge, the changed residues, the variation
+        over the frames, or ``one``, the colour ``tint``.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    draws: LayerDraws = "all"
+    of: str = Field(default="", max_length=256)
+    style: LayerStyle = "cartoon"
+    colour: LayerColour = "tool"
+    tint: str = Field(default="#b9bcc2", pattern=r"^#[0-9a-fA-F]{6}$")
+    opacity: float = Field(default=1.0, ge=0.1, le=1.0)
+
+
+LayerList = Annotated[list[Layer], Field(min_length=1, max_length=MAX_LAYERS)]
+
+
 class ProjectFile(_Strict):
     """The project file: names, the window, the project's settings and build pairs, and no physics.
 
@@ -222,6 +259,8 @@ class ProjectFile(_Strict):
     settings: dict[str, JsonValue] = Field(default_factory=dict)
     built_with: dict[str, str] = Field(default_factory=dict)
     """The molecular model each continuum model is built alone over, where one was chosen."""
+    layers: dict[str, LayerList] = Field(default_factory=dict)
+    """Each molecular model's layers, where they were set; one cartoon of everything elsewhere."""
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     def names(self, kind: str) -> list[str]:
