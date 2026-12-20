@@ -619,3 +619,23 @@ Analysis's plots alone, and the console IPython's prompt where it is installed
 
 Decision 11's row read "Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24" for the console's process, its limits
 and Marimo's pin, and the tests' row for WP8.25 named criterion 20 with no `VER-`.
+
+## Amended 20 December 2026 (RUL-8.14-1 to RUL-8.14-5)
+
+At WP8.14's plan the author added a + on *Molecular models* and the solid permittivities' fault to the package, kept
+it one package over its plan's caps, ruled the layer list one for each molecular model and saved in the project, and
+ruled that a new model's first structure takes its point group from the count of its file's chains
+([the record](../../../specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md)). WP8.14's
+entry read:
+
+> - **WP8.14 — The structure's layers and Molecular's second pass** (WB-49, WB-109; FR-37, FR-38, FR-43's display;
+>   REV-240's variation view, REV-243, REV-265, REV-274's points 1 and 3; RUL-P8.4-9, RUL-P8.4-10). The structure's
+>   layers; Prepare's view following its draft (REV-243); a `.pdb.gz` or `.cif.gz` read and any other `.gz` refused;
+>   the trajectory's file picker, and a scrubber in Ensemble with the frames' RMSD from the library; Charge edit's
+>   residue found by typing, with the change of the net charge across the copies from the library; Protonation's pKa
+>   spread over the frames and the averaged net charge against pH (PHY-16 step 3's NOTE; criterion 18), each step
+>   leading to its residue in Charge edit; a drop zone on an empty molecule (RUL-P8.4-15); the fetch by PDB ID, the library and the
+>   command line first, off until enabled (WB-109); a pane's read that writes no state; the audit's wording.
+
+WP8.17's entry named "REV-242's points 1 and 2", and the tests' row for WP8.14 named criterion 18 with no `VER-`.
+Decision 11's row left the fetch's command name to WP8.14's plan.

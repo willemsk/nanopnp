@@ -12,7 +12,8 @@ things of today's Settings it keeps (RUL-8.13-1, RUL-8.13-2). Amended on 17 Dece
 (RUL-P8.5-1 to RUL-P8.5-4), by Opus 5.5 at high effort, and at WP8.30's plan for the browser's cache and the
 page's count of requests (RUL-8.30-1, RUL-8.30-2), and at WP8.30's build for the tests' reorganisation folded into it
 (RUL-8.30-3 to RUL-8.30-6) and its macOS check (RUL-8.30-8). Amended on 18 December 2026 at WP8.25's plan for its script, its
-views and its console (RUL-8.25-1 to RUL-8.25-3). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
+views and its console (RUL-8.25-1 to RUL-8.25-3). Amended on 20 December 2026 at WP8.14's plan for its two additions,
+its layer list and a new model's first structure (RUL-8.14-1 to RUL-8.14-5). Written by Fable 5.2 at high effort (RUL-P8.1-1 to RUL-P8.1-9;
 RUL-P8.2-1 to RUL-P8.2-14). Release: v0.9 (`v0.9.0`).**
 
 ## In brief
@@ -192,14 +193,19 @@ WP8.13 a library change that moves a screen is made in both shells.
 
 ### Each suite's second pass, Phase 5's residuals, and the composer
 
-- **WP8.14 — The structure's layers and Molecular's second pass** (WB-49, WB-109; FR-37, FR-38, FR-43's display;
-  REV-240's variation view, REV-243, REV-265, REV-274's points 1 and 3; RUL-P8.4-9, RUL-P8.4-10). The structure's
-  layers; Prepare's view following its draft (REV-243); a `.pdb.gz` or `.cif.gz` read and any other `.gz` refused;
-  the trajectory's file picker, and a scrubber in Ensemble with the frames' RMSD from the library; Charge edit's
-  residue found by typing, with the change of the net charge across the copies from the library; Protonation's pKa
-  spread over the frames and the averaged net charge against pH (PHY-16 step 3's NOTE; criterion 18), each step
-  leading to its residue in Charge edit; a drop zone on an empty molecule (RUL-P8.4-15); the fetch by PDB ID, the library and the
-  command line first, off until enabled (WB-109); a pane's read that writes no state; the audit's wording.
+- **WP8.14 — The structure's layers and Molecular's second pass** ([the plan](wp8.14-the-structures-layers-and-moleculars-second-pass.md);
+  WB-49, WB-109, WB-125, WB-126; FR-37, FR-38, FR-43's display; VER-116; REV-240's variation view, REV-242's first
+  point, REV-243, REV-265, REV-274's points 1 and 3; RUL-P8.4-9, RUL-P8.4-10; RUL-8.14-1 to RUL-8.14-5). One package,
+  its plan over its caps (RUL-8.14-3). The structure's layers, one list for each molecular model, kept in the
+  project's file (RUL-8.14-4); Prepare's view following its draft (REV-243); a + on *Molecular models*, a new model's
+  first structure taking its point group from the count of its file's chains (RUL-8.14-1, RUL-8.14-5); a `.pdb.gz` or
+  `.cif.gz` read and any other `.gz` refused; the trajectory's file picker, and a slider in Ensemble with the frames'
+  RMSD from the library; Charge edit's residue found by typing, with the change of the net charge across the copies
+  from the library; Protonation's pKa spread over the frames and the averaged net charge against pH (PHY-16 step 3's
+  NOTE; criterion 18), each step leading to its residue in Charge edit; a drop zone on an empty molecule
+  (RUL-P8.4-15); the fetch by PDB ID, `nanopnp project fetch`, the library and the command line first, off until
+  enabled (WB-109); the dielectric on the mesh in Charge map; a pane's read that writes no state; the solid
+  permittivities reading a typed number (RUL-8.14-2); the audit's wording.
 - **WP8.26 — Meso's outline editor and charge probe** (WB-49, WB-95, WB-105, WB-107; RUL-P8.4-7). The outline:
   Ctrl+Z through WP8.22's history; *Move*; box and span selection; smoothing, and a snap to the isocontour or an
   axis, both the library's; a table of the vertices to copy and paste; *Zoom to* the constriction or a failed check;
@@ -239,8 +245,8 @@ WP8.13 a library change that moves a screen is made in both shells.
   REV-8.21-2). The audit
   marks on the whole workbench; the wording; the digests' wishes; the ledger walked, each line fixed or ruled
   (criterion 14).
-- **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's points 1
-  and 2, REV-249, REV-8.08-1, REV-8.08-3; AW3). From the audit: an empty or unbuilt state with its next action in every
+- **WP8.17 — The guided route and the full guide** (FR-36; REV-240's safeguards, REV-241's PQR, REV-242's point 2,
+  REV-249, REV-8.08-1, REV-8.08-3; AW3). A new molecular model's + and its first structure are WP8.14's (RUL-8.14-1). From the audit: an empty or unbuilt state with its next action in every
   suite, and the route led for an experimental user first.
 - **WP8.18 — The composer's tool** (FR-40; S3; BC6). Opens with its design round; the library's side first, with its
   Tier 1 test. From the audit: *Equations*' terms as chips that show and switch a term and lead to its slot.
@@ -267,7 +273,7 @@ the next steps, which reads [the audit's input note](../sessions/beyond-v1-the-a
 | 8 | Whether a version of the plugin interface is kept stable | The author, when asked for; not before (RUL-P8.3-6) |
 | 9 | The audit of 13 December 2026: its scope, its packages and their order, undo, the frame's three changes, a click on a map, Mesh's parts, the curve against pH, the fetch, the corrections and when the project re-plans | **Settled by the author, 13 December 2026** (RUL-P8.4-1 to RUL-P8.4-13) |
 | 10 | The audit's Wireframe B for Analysis, and how *Data* groups runs and sweeps | **Settled by the author, 15 December 2026, at WP8.12's design round**: layout B opens, tiles one command away, a run chosen in each view's strip (WB-113, WB-114; RUL-8.12-4, RUL-8.12-5), and *Data* as decision 4 |
-| 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24. The console's and Marimo's **settled at [WP8.25's plan](wp8.25-python-beside-the-workbench.md), 18 December 2026**: IPython's prompt where it is installed, by the author (RUL-8.25-3), one process per project folder with the plan's D6 for its limits, and the pin kept at `marimo>=0.26.0` |
+| 11 | The fetch's and the cluster script's command names; the console's process and its limits; Marimo's pin; the relative difference's floor | Each package's plan: WP8.14, WP8.29, WP8.25 and WP8.24. The fetch's **settled at [WP8.14's plan](wp8.14-the-structures-layers-and-moleculars-second-pass.md), 20 December 2026**: `nanopnp project fetch PROJECT PDB_ID`, the entry as deposited. The console's and Marimo's **settled at [WP8.25's plan](wp8.25-python-beside-the-workbench.md), 18 December 2026**: IPython's prompt where it is installed, by the author (RUL-8.25-3), one process per project folder with the plan's D6 for its limits, and the pin kept at `marimo>=0.26.0` |
 | 12 | The audit's multiscale workflow, its trajectory datasets, inverse design and a trial of another dock | The `/np-plan project` after Phase 8's close, from [the input note](../sessions/beyond-v1-the-audits-platform-vision.md) (RUL-P8.4-1, RUL-P8.4-13) |
 | 13 | How a shared server resets the state a test reads; the solved fixtures' key and lock; which polling helper, if any, keeps a `noqa` | **Settled by [WP8.30's plan](wp8.30-the-gui-tests-made-fast-and-steady.md), 17 December 2026**: a reset at each test's entry, built once per run under a lock by name, `gui_server.until` alone (its D2 to D4) |
 
@@ -297,7 +303,7 @@ uv run just docs
 | WP8.17, WP8.18 | 1 | FR-36's smoke test; FR-40's content hash |
 | WP8.20 to WP8.29 | 1 | VER-78 on the rebuilt workbench; each package's own claims |
 | WP8.22 | 1 | An undone edit restores the files (criterion 17) |
-| WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18) |
+| WP8.14, WP8.24, WP8.29 | 1 | The new library numbers (criterion 18); VER-116 (a) to (g) for WP8.14's |
 | WP8.23 | 1 | The kept plugin test, extended (criterion 19) |
 | WP8.25 | 1 | VER-115: a change from the console or a notebook reaches the workbench (criterion 20) |
 | WP8.30 | 1 | The guard test, reading `tests/gui/` and `tests/tier1/gui/` at any depth from the source tree, refuses a fixed wait; VER-79 holds each test the knowledge base and the specification name to the tree; the five steady runs are read from the pull request's checks on one head and recorded in WP8.30's plan, not a test (criterion 21) |

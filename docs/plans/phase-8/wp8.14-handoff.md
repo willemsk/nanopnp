@@ -1,41 +1,26 @@
-# WP8.14 hand-off, plan draft
+# WP8.14 hand-off, plan finished
 
-- **Step:** Plan, at *Putting the decisions to the author* of `np-plan/wp.md`. The draft holds a short *Execution
-  brief*, `### Decisions` (D1 to D14) and `### Grounding`; every other section is still to write. Fable 5.2 at high;
-  lanes serial, by the author.
-- **Done:** `docs: WP8.14 plan draft` (this commit): the draft, REV-8.14-1 and this note.
-- **Measured:** 2,958 words in the draft, 1,733 of them outside `### Grounding`.
-  `files.rcsb.org/download/<ID>.cif.gz` answers 200, an unknown ID 404. On 1UUN's assembly file, `protein_chains`
-  reads 8 chains and `orient_pore`'s file reads back as 3. Comparable packages measured 4.8 to 11.6 agent hours;
-  the estimate for one package is about 4 sessions, 14 to 24 agent hours and about 6 touches.
-- **Decided:** The carrying session relayed two additions in the author's words on 20 December 2026, each to be
-  recorded as a ruling row of WP8.14's record: "the molecular suite does not have a "+" icon, so I could not load a
-  structure starting from a empty project" (D5; amends WB-110 and RUL-8.20-2's holds, and takes REV-242's first
-  point from WP8.17), and "In continuum, I could not set the permittivities, as it was interpreting my numeric
-  input as strings", answered "Fold it into WP8.14" (D12). The second's cause is read, not run. Decided by the plan and told in the round's
-  brief: the fetch downloads the deposited entry as mmCIF and is `nanopnp project fetch`; a trajectory is copied
-  into the inputs; no playback of frames; the strip takes *Cut*; the opening list holds no layer of the tool's
-  residues.
-- **Open:**
-  1. "WP8.14 is entered in the Phase 8 plan as one step of eleven additions to Molecular and Meso, and you added
-     two today. Planned out, it is larger than the results extended (WP8.24), and its plan runs past the length a
-     plan is allowed, which the workflow settles by a split or by your ruling. Should it stay one package or become
-     two? (Size, D1)"
-  2. "The structure's layers let you choose how a molecule is drawn: a list in which each layer draws a part of the
-     structure in a style, a colour and an opacity. Today each molecule view has one Representation choice, kept
-     until the workbench closes. You ruled that Molecular's and Meso's views all draw the list; whether they share
-     one list, and whether it outlives the session, is not ruled. Whose is the list, and how long is it kept? (The
-     layer list, D2; WB-49)"
-  3. "You noted that Molecular has no +, so an empty project cannot take a structure. The + will make an empty
-     molecular model whose first structure file is browsed, sent, dropped on the empty molecule or fetched. A
-     model's file cannot hold a structure without its point group (C12 for ClyA), and the earlier review left the
-     way out to you. How should a new model's first structure take its point group? (A new molecular model, D5;
-     REV-242)"
-- **Next:** Read the draft, `docs/plans/phase-8/wp8.14-the-structures-layers-and-moleculars-second-pass.md`. Record
-  the three answers and the two relayed additions as RUL-8.14-1 to RUL-8.14-5 in
-  `specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md` with its `.holds.yaml`
-  (`np-plan/rulings.md`), set D1, D2, D5 and D12 to what was ruled, and amend the phase plan's WP8.14 and WP8.17
-  entries with `phase-8-record.md` if the scope moved. Then follow `np-plan/write.md` from *Work items*: the In
-  brief, the remaining sections, VER-116 with its Appendix A row, WB-125 onwards, the ledger's lines, `current.md`,
-  the self-check, and `docs: WP8.14 implementation plan`. An answer of two packages needs `/np-plan amend 8`
-  first: hand back `BLOCKED` naming it.
+- **Step:** Plan, finished: the plan is written and self-checked, and waits for the main session's review in a
+  context that did not write it (RUL-p855-1), then the author's merge. Fable 5.2 at high wrote the draft and the
+  finish; lanes serial, by the author.
+- **Done:** `e9fc1ca docs: WP8.14 plan draft`; `docs: WP8.14 implementation plan` (this commit): the plan, the
+  ruling record and its holds, VER-116 with its Appendix A rows, WB-125 and WB-126, the Phase 8 plan's entries and
+  its record, REV-242's placement, RUL-8.20-2's pointer, `current.md` and this note.
+- **Measured:** the plan is 5,935 words, 1,347 of them `### Grounding` and 1,282 `### Implementation details`; its
+  In brief 274 words. `current.md` is 498 words. `decisions.py --check`, `duplicates.py`, the six `records` tests and
+  `uv run just docs` each passed on the tree before the commit.
+- **Decided:** the author's answers, recorded as RUL-8.14-3 (one package), RUL-8.14-4 (one layer list a model, saved
+  in the project, against the recommendation) and RUL-8.14-5 (a first structure's point group from the count of its
+  file's chains); the two additions relayed earlier as RUL-8.14-1 and RUL-8.14-2. After the ruling on the layers, the
+  list goes in a new top-level key of the project file, `layers`, beside `built_with`, since the history counts a
+  change under `workspace` as no edit. The faults' item was moved before Ensemble's, as Protonation's link needs the
+  `shown` write: the record's item numbers follow the plan's.
+- **Open:** none for the author before the review. The plan is over its word caps, as ruled (RUL-8.14-3); the
+  implementation details exceed their own cap by 182 words for the same reason.
+- **Next:** the main session lands this commit, opens the plan's pull request from `np-pr-title` and `np-pr.md` in
+  the git common directory, and runs the plan's review, `code-review` at medium on the plan's head
+  (`.claude/skills/np-plan/review.md`, the paragraph on `/np-carry`). With findings, it starts a fresh planning
+  helper as the review's fixer, whose prompt carries them; without, it ticks the pull request's *Fresh-context
+  review* box and gives the author the manager's summary. After the author's merge: `/np-implement wp 8.14`, whose
+  first action is item 1, `read_pore` and `placement` in `src/nanopnp/structure/orient.py`, checked by
+  `uv run pytest tests/tier1/structure/test_structure_axis.py`.
