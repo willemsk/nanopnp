@@ -23,7 +23,9 @@ generated:
 - Claims whose source or supplementary information cannot be inspected directly are marked
   `[unverified — OPN-nn / paywalled SI]` (or `[unverified — paywalled]`); paywalled bibliography
   entries whose DOI and metadata alone are confirmed carry `verification: metadata-only-paywalled`
-  in `bibliography/references.yaml`.
+  in `bibliography/references.yaml`. Entries whose details were copied from a secondary source,
+  without opening the work, carry `verification: metadata` and may stay uncited until an in-scope
+  document cites them or they are promoted to `verified`.
 
 ---
 

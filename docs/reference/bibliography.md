@@ -11,6 +11,7 @@ Peer-reviewed literature, normative sources, numerical methods, and standards ci
 - **Primary source:** thesis or archival model report serving as a normative reference.
 - **Standard:** engineering standard or RFC specification.
 - **Software:** peer-reviewed software paper or tool citation.
+- **Metadata only:** bibliographic details copied from a secondary source; the work has not been opened and the details have not been checked against it.
 
 ## Normative sources
 
@@ -190,6 +191,202 @@ Dmitrii Beglov, Benoît Roux (1994). *Finite representation of an infinite bulk 
 
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Solvent boundary potential and standard CHARMM ion Lennard-Jones parameters noted in the MD provenance gap.
+
+### `frydel2011`
+
+D. Frydel (2011). *Polarizable Poisson–Boltzmann equation: The study of polarizability effects on the structure of a double layer*. *The Journal of Chemical Physics* **134**(23), 234704. DOI: [`10.1063/1.3598476`](https://doi.org/10.1063/1.3598476)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `hatlo2012`
+
+M. M. Hatlo, R. van Roij, L. Lue (2012). *The electric double layer at high surface potentials: The influence of excess ion polarizability*. *EPL* **97**(2), 28010. DOI: [`10.1209/0295-5075/97/28010`](https://doi.org/10.1209/0295-5075/97/28010)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `gillespie2002`
+
+D. Gillespie, W. Nonner, R. S. Eisenberg (2002). *Coupling Poisson–Nernst–Planck and density functional theory to calculate ion flux*. *Journal of Physics: Condensed Matter* **14**(46), 12129–12145. DOI: [`10.1088/0953-8984/14/46/317`](https://doi.org/10.1088/0953-8984/14/46/317)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `rothgillespie2016`
+
+R. Roth, D. Gillespie (2016). *Shells of charge: a density functional theory for charged hard spheres*. *Journal of Physics: Condensed Matter* **28**(24), 244006. DOI: [`10.1088/0953-8984/28/24/244006`](https://doi.org/10.1088/0953-8984/28/24/244006)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `ninham1971`
+
+B. W. Ninham, V. A. Parsegian (1971). *Electrostatic potential between surfaces bearing ionizable groups in ionic equilibrium with physiologic saline solution*. *Journal of Theoretical Biology* **31**(3), 405–428. DOI: [`10.1016/0022-5193(71)90019-1`](<https://doi.org/10.1016/0022-5193(71)90019-1>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `persat2009a`
+
+A. Persat, R. D. Chambers, J. G. Santiago (2009). *Basic principles of electrolyte chemistry for microfluidic electrokinetics. Part I: Acid–base equilibria and pH buffers*. *Lab on a Chip* **9**(17), 2437–2453. DOI: [`10.1039/b906465f`](https://doi.org/10.1039/b906465f)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `persat2009b`
+
+A. Persat, M. E. Suss, J. G. Santiago (2009). *Basic principles of electrolyte chemistry for microfluidic electrokinetics. Part II: Coupling between ion mobility, electrolysis, and acid–base equilibria*. *Lab on a Chip* **9**(17), 2454–2469. DOI: [`10.1039/b906468k`](https://doi.org/10.1039/b906468k)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `bernard1992a`
+
+O. Bernard, W. Kunz, P. Turq, L. Blum (1992). *Self-diffusion in electrolyte solutions using the mean spherical approximation*. *Journal of Physical Chemistry* **96**(1), 398–403. DOI: [`10.1021/j100180a074`](https://doi.org/10.1021/j100180a074)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `bernard1992b`
+
+O. Bernard, W. Kunz, P. Turq, L. Blum (1992). *Conductance in electrolyte solutions using the mean spherical approximation*. *Journal of Physical Chemistry* **96**(9), 3833–3840. DOI: [`10.1021/j100188a049`](https://doi.org/10.1021/j100188a049)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `dufreche2005`
+
+J.-F. Dufrêche, O. Bernard, S. Durand-Vidal, P. Turq (2005). *Analytical Theories of Transport in Concentrated Electrolyte Solutions from the MSA*. *Journal of Physical Chemistry B* **109**(20), 9873–9884. DOI: [`10.1021/jp050387y`](https://doi.org/10.1021/jp050387y)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `bsk2011`
+
+M. Z. Bazant, B. D. Storey, A. A. Kornyshev (2011). *Double Layer in Ionic Liquids: Overscreening versus Crowding*. *Physical Review Letters* **106**(4), 046102. Erratum: Physical Review Letters 109, 149903 (2012), DOI 10.1103/PhysRevLett.109.149903. DOI: [`10.1103/PhysRevLett.106.046102`](https://doi.org/10.1103/PhysRevLett.106.046102)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `desouza2020`
+
+J. P. de Souza, M. Z. Bazant (2020). *Continuum Theory of Electrostatic Correlations at Charged Surfaces*. *Journal of Physical Chemistry C* **124**(21), 11414–11421. DOI: [`10.1021/acs.jpcc.0c01261`](https://doi.org/10.1021/acs.jpcc.0c01261)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `nekoubin2026`
+
+N. Nekoubin, D. Fertig, D. Boda, M. Janssen (2026). *Modeling electrolytes in nanopores by Monte Carlo simulations and the Bazant–Storey–Kornyshev model*. arXiv:2609.10103 (preprint). [Link](https://arxiv.org/abs/2609.10103)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `rosenfeld1989`
+
+Y. Rosenfeld (1989). *Free-energy model for the inhomogeneous hard-sphere fluid mixture and density-functional theory of freezing*. *Physical Review Letters* **63**(9), 980–983. DOI: [`10.1103/PhysRevLett.63.980`](https://doi.org/10.1103/PhysRevLett.63.980)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `roth2010`
+
+R. Roth (2010). *Fundamental measure theory for hard-sphere mixtures: a review*. *Journal of Physics: Condensed Matter* **22**(6), 063102. DOI: [`10.1088/0953-8984/22/6/063102`](https://doi.org/10.1088/0953-8984/22/6/063102)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `boublik1970`
+
+T. Boublík (1970). *Hard-Sphere Equation of State*. *The Journal of Chemical Physics* **53**(1), 471–472. DOI: [`10.1063/1.1673824`](https://doi.org/10.1063/1.1673824)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `mansoori1971`
+
+G. A. Mansoori, N. F. Carnahan, K. E. Starling, T. W. Leland (1971). *Equilibrium Thermodynamic Properties of the Mixture of Hard Spheres*. *The Journal of Chemical Physics* **54**(4), 1523–1525. DOI: [`10.1063/1.1675048`](https://doi.org/10.1063/1.1675048)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `blum1975`
+
+L. Blum (1975). *Mean spherical model for asymmetric electrolytes: I. Method of solution*. *Molecular Physics* **30**(5), 1529–1535. DOI: [`10.1080/00268977500103051`](https://doi.org/10.1080/00268977500103051)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `blumhoye1977`
+
+L. Blum, J. S. Høye (1977). *Mean spherical model for asymmetric electrolytes. 2. Thermodynamic properties and the pair correlation function*. *Journal of Physical Chemistry* **81**(13), 1311–1316. DOI: [`10.1021/j100528a019`](https://doi.org/10.1021/j100528a019)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `simonin1996`
+
+J.-P. Simonin, L. Blum, P. Turq (1996). *Real Ionic Solutions in the Mean Spherical Approximation. 1. Simple Salts in the Primitive Model*. *Journal of Physical Chemistry* **100**(18), 7704–7709. DOI: [`10.1021/jp953567o`](https://doi.org/10.1021/jp953567o)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `booth1951`
+
+F. Booth (1951). *The Dielectric Constant of Water and the Saturation Effect*. *The Journal of Chemical Physics* **19**(4), 391–394. DOI: [`10.1063/1.1748233`](https://doi.org/10.1063/1.1748233)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `hubbard1977`
+
+J. Hubbard, L. Onsager (1977). *Dielectric dispersion and dielectric friction in electrolyte solutions. I.* *The Journal of Chemical Physics* **67**(11), 4850–4857. DOI: [`10.1063/1.434664`](https://doi.org/10.1063/1.434664)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `gonzalez2010`
+
+M. A. González, J. L. F. Abascal (2010). *The shear viscosity of rigid water models*. *The Journal of Chemical Physics* **132**(9), 096101. DOI: [`10.1063/1.3330544`](https://doi.org/10.1063/1.3330544)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `izadi2014`
+
+S. Izadi, R. Anandakrishnan, A. V. Onufriev (2014). *Building Water Models: A Different Approach*. *Journal of Physical Chemistry Letters* **5**(21), 3863–3871. DOI: [`10.1021/jz501780a`](https://doi.org/10.1021/jz501780a)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `abascal2005`
+
+J. L. F. Abascal, C. Vega (2005). *A general purpose model for the condensed phases of water: TIP4P/2005*. *The Journal of Chemical Physics* **123**(23), 234505. DOI: [`10.1063/1.2121687`](https://doi.org/10.1063/1.2121687)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `zeron2019`
+
+I. M. Zeron, J. L. F. Abascal, C. Vega (2019). *A force field of Li+, Na+, K+, Mg2+, Ca2+, Cl−, and SO42− in aqueous solution based on the TIP4P/2005 water model and scaled charges for the ions*. *The Journal of Chemical Physics* **151**(13), 134504. DOI: [`10.1063/1.5121392`](https://doi.org/10.1063/1.5121392)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `leontyev2011`
+
+I. Leontyev, A. Stuchebrukhov (2011). *Accounting for electronic polarization in non-polarizable force fields*. *Physical Chemistry Chemical Physics* **13**(7), 2613–2626. DOI: [`10.1039/c0cp01971b`](https://doi.org/10.1039/c0cp01971b)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `shaik2016`
+
+S. Shaik, D. Mandal, R. Ramanan (2016). *Oriented electric fields as future smart reagents in chemistry*. *Nature Chemistry* **8**(12), 1091–1098. DOI: [`10.1038/nchem.2651`](https://doi.org/10.1038/nchem.2651)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
 
 ## Electrokinetics and transport theory
 
@@ -403,6 +600,153 @@ H. A. Kramers (1940). *Brownian motion in a field of force and the diffusion mod
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Overdamped and underdamped barrier-escape rate theory contrasted against the Arrhenius model used in ClyA trapping.
 
+### `palusinski1986`
+
+O. A. Palusinski, A. Graham, R. A. Mosher, M. Bier, D. A. Saville (1986). *Theory of electrophoretic separations. Part II: Construction of a numerical simulation scheme and its applications*. *AIChE Journal* **32**(2), 215–223. DOI: [`10.1002/aic.690320207`](https://doi.org/10.1002/aic.690320207)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `bercovici2009`
+
+M. Bercovici, S. K. Lele, J. G. Santiago (2009). *Open source simulation tool for electrophoretic stacking, focusing, and separation*. *Journal of Chromatography A* **1216**(6), 1008–1018. DOI: [`10.1016/j.chroma.2008.12.022`](https://doi.org/10.1016/j.chroma.2008.12.022)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `miller1966`
+
+D. G. Miller (1966). *Application of Irreversible Thermodynamics to Electrolyte Solutions. I. Determination of Ionic Transport Coefficients l_ij for Isothermal Vector Transport Processes in Binary Electrolyte Systems*. *Journal of Physical Chemistry* **70**(8), 2639–2659. DOI: [`10.1021/j100880a033`](https://doi.org/10.1021/j100880a033)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `newman2004`
+
+J. Newman, K. E. Thomas-Alyea (2004). *Electrochemical Systems*. Wiley-Interscience. 3rd edition, ISBN 978-0-471-47756-3.
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `onsager1931`
+
+L. Onsager (1931). *Reciprocal Relations in Irreversible Processes. I.* *Physical Review* **37**(4), 405–426. Part II: Physical Review 38(12), 2265-2279 (1931), DOI 10.1103/PhysRev.38.2265. DOI: [`10.1103/PhysRev.37.405`](https://doi.org/10.1103/PhysRev.37.405)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `green1954`
+
+M. S. Green (1954). *Markoff Random Processes and the Statistical Mechanics of Time-Dependent Phenomena. II. Irreversible Processes in Fluids*. *The Journal of Chemical Physics* **22**(3), 398–413. DOI: [`10.1063/1.1740082`](https://doi.org/10.1063/1.1740082)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `kubo1957`
+
+R. Kubo (1957). *Statistical-Mechanical Theory of Irreversible Processes. I. General Theory and Simple Applications to Magnetic and Conduction Problems*. *Journal of the Physical Society of Japan* **12**(6), 570–586. DOI: [`10.1143/JPSJ.12.570`](https://doi.org/10.1143/JPSJ.12.570)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `fong2020`
+
+K. D. Fong, H. K. Bergstrom, B. D. McCloskey, K. K. Mandadapu (2020). *Transport phenomena in electrolyte solutions: Nonequilibrium thermodynamics and statistical mechanics*. *AIChE Journal* **66**(12), e17091. DOI: [`10.1002/aic.17091`](https://doi.org/10.1002/aic.17091)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models and multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `lyklema1961`
+
+J. Lyklema, J. Th. G. Overbeek (1961). *On the interpretation of electrokinetic potentials*. *Journal of Colloid Science* **16**(5), 501–512. DOI: [`10.1016/0095-8522(61)90029-0`](<https://doi.org/10.1016/0095-8522(61)90029-0>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `jin2022`
+
+D. Jin, Y. Hwang, L. Chai, N. Kampf, J. Klein (2022). *Direct measurement of the viscoelectric effect in water*. *Proceedings of the National Academy of Sciences of the United States of America* **119**(1), e2113690119. DOI: [`10.1073/pnas.2113690119`](https://doi.org/10.1073/pnas.2113690119)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `onsagerfuoss1932`
+
+L. Onsager, R. M. Fuoss (1932). *Irreversible Processes in Electrolytes. Diffusion, Conductance and Viscous Flow in Arbitrary Mixtures of Strong Electrolytes*. *Journal of Physical Chemistry* **36**(11), 2689–2778. DOI: [`10.1021/j150341a001`](https://doi.org/10.1021/j150341a001)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `rezaei2021`
+
+M. Rezaei, B. G. Mitterwallner, P. Loche, Y. Uematsu, R. R. Netz, D. J. Bonthuis (2021). *Interfacial, Electroviscous, and Nonlinear Dielectric Effects on Electrokinetics at Highly Charged Surfaces*. *Journal of Physical Chemistry B* **125**(18), 4767–4778. DOI: [`10.1021/acs.jpcb.0c11280`](https://doi.org/10.1021/acs.jpcb.0c11280)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `valisko2026`
+
+M. Valiskó, S. Shabbir, E. Molnárné Lakics, Z. Ható, D. Boda (2026). *Multiscale Modeling of Ion Transport in Nanopores: Fitting Implicit-Water Radial Diffusion Profiles to Explicit-Water Molecular Dynamics*. arXiv:2609.23575 (preprint). [Link](https://arxiv.org/abs/2609.23575)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The arXiv identifier has not been checked.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `bungay1973`
+
+P. M. Bungay, H. Brenner (1973). *The motion of a closely-fitting sphere in a fluid-filled tube*. *International Journal of Multiphase Flow* **1**(1), 25–56. DOI: [`10.1016/0301-9322(73)90003-7`](<https://doi.org/10.1016/0301-9322(73)90003-7>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `ermak1978`
+
+D. L. Ermak, J. A. McCammon (1978). *Brownian dynamics with hydrodynamic interactions*. *The Journal of Chemical Physics* **69**(4), 1352–1360. DOI: [`10.1063/1.436761`](https://doi.org/10.1063/1.436761)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `lau2007`
+
+A. W. C. Lau, T. C. Lubensky (2007). *State-dependent diffusion: Thermodynamic consistency and its path integral formulation*. *Physical Review E* **76**(1), 011123. DOI: [`10.1103/PhysRevE.76.011123`](https://doi.org/10.1103/PhysRevE.76.011123)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `debiase2014`
+
+P. M. De Biase, S. Markosyan, S. Noskov (2014). *Microsecond simulations of DNA and ion transport in nanopores with novel ion–ion and ion–nucleotides effective potentials*. *Journal of Computational Chemistry* **35**(9), 711–721. DOI: [`10.1002/jcc.23544`](https://doi.org/10.1002/jcc.23544)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `im2000`
+
+W. Im, S. Seefeld, B. Roux (2000). *A Grand Canonical Monte Carlo-Brownian dynamics algorithm for simulating ion channels*. *Biophysical Journal* **79**(2), 788–801. DOI: [`10.1016/S0006-3495(00)76336-3`](<https://doi.org/10.1016/S0006-3495(00)76336-3>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `comer2012`
+
+J. Comer, A. Aksimentiev (2012). *Predicting the DNA Sequence Dependence of Nanopore Ion Current Using Atomic-Resolution Brownian Dynamics*. *Journal of Physical Chemistry C* **116**(5), 3376–3393. DOI: [`10.1021/jp210641j`](https://doi.org/10.1021/jp210641j)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `yeh2004`
+
+I.-C. Yeh, G. Hummer (2004). *System-Size Dependence of Diffusion Coefficients and Viscosities from Molecular Dynamics Simulations with Periodic Boundary Conditions*. *Journal of Physical Chemistry B* **108**(40), 15873–15879. DOI: [`10.1021/jp0477147`](https://doi.org/10.1021/jp0477147)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `wheeler2004`
+
+D. R. Wheeler, J. Newman (2004). *Molecular Dynamics Simulations of Multicomponent Diffusion. 1. Equilibrium Method*. *Journal of Physical Chemistry B* **108**(47), 18353–18361. Part 2, Nonequilibrium Method: Journal of Physical Chemistry B 108(47), 18362-18367 (2004), DOI 10.1021/jp047849c. DOI: [`10.1021/jp047850b`](https://doi.org/10.1021/jp047850b)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
 ## Nanopore structures and biology
 
 ### `mueller2009`
@@ -537,6 +881,132 @@ Robert B. Best, Xiao Zhu, Jihyun Shim, Pedro E. M. Lopes, Jeetain Mittal, Michae
 
 - **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
 - **Used for:** CHARMM36 all-atom protein force field (re-optimised backbone and side-chain dihedrals, inheriting additive CHARMM partial charges and Rmin/2 atomic radii).
+
+### `smeets2008`
+
+R. M. M. Smeets, U. F. Keyser, N. H. Dekker, C. Dekker (2008). *Noise in solid-state nanopores*. *Proceedings of the National Academy of Sciences of the United States of America* **105**(2), 417–421. DOI: [`10.1073/pnas.0705349105`](https://doi.org/10.1073/pnas.0705349105)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `rosenstein2012`
+
+J. K. Rosenstein, M. Wanunu, C. A. Merchant, M. Drndic, K. L. Shepard (2012). *Integrated nanopore sensing platform with sub-microsecond temporal resolution*. *Nature Methods* **9**(5), 487–492. DOI: [`10.1038/nmeth.1932`](https://doi.org/10.1038/nmeth.1932)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `fragasso2020`
+
+A. Fragasso, S. Schmid, C. Dekker (2020). *Comparing Current Noise in Biological and Solid-State Nanopores*. *ACS Nano* **14**(2), 1338–1349. DOI: [`10.1021/acsnano.9b09353`](https://doi.org/10.1021/acsnano.9b09353)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `dieckhaus2024`
+
+H. Dieckhaus, M. Brocidiacono, N. Z. Randolph, B. Kuhlman (2024). *Transfer learning to leverage larger datasets for improved prediction of protein stability changes*. *Proceedings of the National Academy of Sciences of the United States of America* **121**(6), e2314853121. DOI: [`10.1073/pnas.2314853121`](https://doi.org/10.1073/pnas.2314853121)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet.
+
+### `dauparas2022`
+
+J. Dauparas, et al. (2022). *Robust deep learning–based protein sequence design using ProteinMPNN*. *Science* **378**(6615), 49–56. DOI: [`10.1126/science.add2187`](https://doi.org/10.1126/science.add2187)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet.
+
+### `kroncke2016`
+
+B. M. Kroncke, A. M. Duran, J. L. Mendenhall, J. Meiler, J. D. Blume, C. R. Sanders (2016). *Documentation of an Imperative To Improve Methods for Predicting Membrane Protein Stability*. *Biochemistry* **55**(36), 5002–5009. DOI: [`10.1021/acs.biochem.6b00537`](https://doi.org/10.1021/acs.biochem.6b00537)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet.
+
+### `meier2021`
+
+J. Meier, et al. (2021). *Language models enable zero-shot prediction of the effects of mutations on protein function*. *Advances in Neural Information Processing Systems* **34**. NeurIPS 2021. [bioRxiv preprint](https://doi.org/10.1101/2021.07.09.450648)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote's DOI (10.1101/2021.07.09.450648) is a bioRxiv preprint DOI, so it is listed as the preprint link and not as the article DOI.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet.
+
+### `xu2020`
+
+C. Xu, et al. (2020). *Computational design of transmembrane pores*. *Nature* **585**(7823), 129–134. DOI: [`10.1038/s41586-020-2646-5`](https://doi.org/10.1038/s41586-020-2646-5)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `berhanu2024`
+
+S. Berhanu, et al. (2024). *Sculpting conducting nanopore size and shape through de novo protein design*. *Science* **385**(6706), 282–288. DOI: [`10.1126/science.adn3796`](https://doi.org/10.1126/science.adn3796)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `pnas2025`
+
+D. E. Kim, et al. (2025). *Parametrically guided design of beta barrels and transmembrane nanopores using deep learning*. *Proceedings of the National Academy of Sciences of the United States of America* **122**(38), e2425459122. DOI: [`10.1073/pnas.2425459122`](https://doi.org/10.1073/pnas.2425459122)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `watson2023`
+
+J. L. Watson, et al. (2023). *De novo design of protein structure and function with RFdiffusion*. *Nature* **620**(7976), 1089–1100. DOI: [`10.1038/s41586-023-06415-8`](https://doi.org/10.1038/s41586-023-06415-8)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `tmb2026`
+
+A. Philomin, et al. (2026). *Generative design of programmable asymmetric β-barrel nanopores (TMB_RFD2 / TMB_MPNN)*. bioRxiv preprint (PMC13252360). DOI: [`10.64898/2026.06.04.729630`](https://doi.org/10.64898/2026.06.04.729630)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `abramson2024`
+
+J. Abramson, et al. (2024). *Accurate structure prediction of biomolecular interactions with AlphaFold 3*. *Nature* **630**(8016), 493–500. DOI: [`10.1038/s41586-024-07487-w`](https://doi.org/10.1038/s41586-024-07487-w)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `wohlwend2024`
+
+J. Wohlwend, et al. (2024). *Boltz-1: Democratizing Biomolecular Interaction Modeling*. bioRxiv preprint. DOI: [`10.1101/2024.11.19.624167`](https://doi.org/10.1101/2024.11.19.624167)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `passaro2025`
+
+S. Passaro, et al. (2025). *Boltz-2: Towards Accurate and Efficient Binding Affinity Prediction*. bioRxiv preprint. DOI: [`10.1101/2025.06.14.659707`](https://doi.org/10.1101/2025.06.14.659707)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `chemrev2026`
+
+A. A. Vorobieva, R. Samanta, T. Van Thillo (2026). *De Novo Design of Protein Nanopores: From Minimal Peptides to AI-Driven Design*. *Chemical Reviews* **126**(15), 8284–8305. DOI: [`10.1021/acs.chemrev.5c00990`](https://doi.org/10.1021/acs.chemrev.5c00990)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `lin2023`
+
+Z. Lin, et al. (2023). *Evolutionary-scale prediction of atomic-level protein structure with a language model*. *Science* **379**(6637), 1123–1130. DOI: [`10.1126/science.ade2574`](https://doi.org/10.1126/science.ade2574)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
+
+### `alford2017`
+
+R. F. Alford, et al. (2017). *The Rosetta All-Atom Energy Function for Macromolecular Modeling and Design*. *Journal of Chemical Theory and Computation* **13**(6), 3031–3048. DOI: [`10.1021/acs.jctc.7b00125`](https://doi.org/10.1021/acs.jctc.7b00125)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier C); no specification or user documentation cites it yet.
 
 ## Numerical methods
 
@@ -715,6 +1185,118 @@ Olaf Schenk, Klaus Gärtner (2004). *Solving unsymmetric sparse systems of linea
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
 
+### `john2017`
+
+V. John, A. Linke, C. Merdon, M. Neilan, L. G. Rebholz (2017). *On the Divergence Constraint in Mixed Finite Element Methods for Incompressible Flows*. *SIAM Review* **59**(3), 492–544. DOI: [`10.1137/15M1047696`](https://doi.org/10.1137/15M1047696)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `fuhrmann2015`
+
+J. Fuhrmann (2015). *Comparison and numerical treatment of generalised Nernst–Planck models*. *Computer Physics Communications* **196**, 166–178. DOI: [`10.1016/j.cpc.2015.06.004`](https://doi.org/10.1016/j.cpc.2015.06.004)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `roache2002`
+
+P. J. Roache (2002). *Code Verification by the Method of Manufactured Solutions*. *Journal of Fluids Engineering* **124**(1), 4–10. DOI: [`10.1115/1.1436090`](https://doi.org/10.1115/1.1436090)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on first-principles electrolyte models; no specification or user documentation cites it yet.
+
+### `torrie1977`
+
+G. M. Torrie, J. P. Valleau (1977). *Nonphysical sampling distributions in Monte Carlo free-energy estimation: Umbrella sampling*. *Journal of Computational Physics* **23**(2), 187–199. DOI: [`10.1016/0021-9991(77)90121-8`](<https://doi.org/10.1016/0021-9991(77)90121-8>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `laio2002`
+
+A. Laio, M. Parrinello (2002). *Escaping free-energy minima*. *Proceedings of the National Academy of Sciences of the United States of America* **99**(20), 12562–12566. DOI: [`10.1073/pnas.202427399`](https://doi.org/10.1073/pnas.202427399)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `bannwarth2019`
+
+C. Bannwarth, S. Ehlert, S. Grimme (2019). *GFN2-xTB—An Accurate and Broadly Parametrized Self-Consistent Tight-Binding Quantum Chemical Method with Multipole Electrostatics and Density-Dependent Dispersion Contributions*. *Journal of Chemical Theory and Computation* **15**(3), 1652–1671. DOI: [`10.1021/acs.jctc.8b01176`](https://doi.org/10.1021/acs.jctc.8b01176)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `jakalian2000`
+
+A. Jakalian, B. L. Bush, D. B. Jack, C. I. Bayly (2000). *Fast, efficient generation of high-quality atomic charges. AM1-BCC model: I. Method*. *Journal of Computational Chemistry* **21**(2), 132–146. DOI: [`10.1002/(SICI)1096-987X(20000130)21:2<132::AID-JCC5>3.0.CO;2-P`](<https://doi.org/10.1002/(SICI)1096-987X(20000130)21:2%3C132::AID-JCC5%3E3.0.CO;2-P>)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `jakalian2002`
+
+A. Jakalian, D. B. Jack, C. I. Bayly (2002). *Fast, efficient generation of high-quality atomic charges. AM1-BCC model: II. Parameterization and validation*. *Journal of Computational Chemistry* **23**(16), 1623–1641. DOI: [`10.1002/jcc.10128`](https://doi.org/10.1002/jcc.10128)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `bayly1993`
+
+C. I. Bayly, P. Cieplak, W. Cornell, P. A. Kollman (1993). *A well-behaved electrostatic potential based method using charge restraints for deriving atomic charges: the RESP model*. *Journal of Physical Chemistry* **97**(40), 10269–10280. DOI: [`10.1021/j100142a004`](https://doi.org/10.1021/j100142a004)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `kovacs2025`
+
+D. P. Kovács, et al. (2025). *MACE-OFF: Short-Range Transferable Machine Learning Force Fields for Organic Molecules*. *Journal of the American Chemical Society* **147**(21), 17598–17611. DOI: [`10.1021/jacs.4c07099`](https://doi.org/10.1021/jacs.4c07099)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `gangl2021`
+
+P. Gangl, K. Sturm, M. Neunteufel, J. Schöberl (2021). *Fully and semi-automated shape differentiation in NGSolve*. *Structural and Multidisciplinary Optimization* **63**(3), 1579–1607. DOI: [`10.1007/s00158-020-02742-w`](https://doi.org/10.1007/s00158-020-02742-w)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A); no specification or user documentation cites it yet.
+
+### `crane2013`
+
+K. Crane, C. Weischedel, M. Wardetzky (2013). *Geodesics in heat: A new approach to computing distance based on heat flow*. *ACM Transactions on Graphics* **32**(5), 152. DOI: [`10.1145/2516971.2516977`](https://doi.org/10.1145/2516971.2516977)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
+### `hansen2001`
+
+N. Hansen, A. Ostermeier (2001). *Completely Derandomized Self-Adaptation in Evolution Strategies*. *Evolutionary Computation* **9**(2), 159–195. DOI: [`10.1162/106365601750190398`](https://doi.org/10.1162/106365601750190398)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
+### `daulton2020`
+
+S. Daulton, M. Balandat, E. Bakshy (2020). *Differentiable Expected Hypervolume Improvement for Parallel Multi-Objective Bayesian Optimization*. *Advances in Neural Information Processing Systems* **33**. NeurIPS 2020. [arXiv:2006.05078](https://arxiv.org/abs/2006.05078)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
+### `byrd1995`
+
+R. H. Byrd, P. Lu, J. Nocedal, C. Zhu (1995). *A Limited Memory Algorithm for Bound Constrained Optimization*. *SIAM Journal on Scientific Computing* **16**(5), 1190–1208. DOI: [`10.1137/0916069`](https://doi.org/10.1137/0916069)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
+### `borrvall2003`
+
+T. Borrvall, J. Petersson (2003). *Topology optimization of fluids in Stokes flow*. *International Journal for Numerical Methods in Fluids* **41**(1), 77–107. DOI: [`10.1002/fld.426`](https://doi.org/10.1002/fld.426)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
 ## Software
 
 ### `betteridge2024`
@@ -794,6 +1376,83 @@ William Humphrey, Andrew Dalke, Klaus Schulten (1996). *VMD: Visual molecular dy
 - **Verification:** Software — Bibliographic metadata and DOI confirmed.
 - **Used for:** Molecular visualisation and system-preparation toolkit (solvate, autoionize, and RMSD alignment).
 
+### `sehnal2021`
+
+D. Sehnal, et al. (2021). *Mol\* Viewer: modern web app for 3D visualization and analysis of large biomolecular structures*. *Nucleic Acids Research* **49**(W1), W431–W437. DOI: [`10.1093/nar/gkab314`](https://doi.org/10.1093/nar/gkab314)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on agentic AI and reverse design (tier A); no specification or user documentation cites it yet.
+
+### `eastman2024`
+
+P. Eastman, et al. (2024). *OpenMM 8: Molecular Dynamics Simulation with Machine Learning Potentials*. *Journal of Physical Chemistry B* **128**(1), 109–116. DOI: [`10.1021/acs.jpcb.3c06662`](https://doi.org/10.1021/acs.jpcb.3c06662)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling and reverse design (tier A); no specification or user documentation cites it yet.
+
+### `abraham2015`
+
+M. J. Abraham, et al. (2015). *GROMACS: High performance molecular simulations through multi-level parallelism from laptops to supercomputers*. *SoftwareX* **1–2**, 19–25. DOI: [`10.1016/j.softx.2015.06.001`](https://doi.org/10.1016/j.softx.2015.06.001)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `phillips2020`
+
+J. C. Phillips, et al. (2020). *Scalable molecular dynamics on CPU and GPU architectures with NAMD*. *The Journal of Chemical Physics* **153**(4), 044130. DOI: [`10.1063/5.0014475`](https://doi.org/10.1063/5.0014475)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `neese2022`
+
+F. Neese (2022). *Software update: The ORCA program system—Version 5.0*. *WIREs Computational Molecular Science* **12**(5), e1606. DOI: [`10.1002/wcms.1606`](https://doi.org/10.1002/wcms.1606)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `sun2020`
+
+Q. Sun, et al. (2020). *Recent developments in the PySCF program package*. *The Journal of Chemical Physics* **153**(2), 024109. DOI: [`10.1063/5.0006074`](https://doi.org/10.1063/5.0006074)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling; no specification or user documentation cites it yet.
+
+### `sondergaard2011`
+
+C. R. Søndergaard, M. H. M. Olsson, M. Rostkowski, J. H. Jensen (2011). *Improved Treatment of Ligands and Coupling Effects in Empirical Calculation and Rationalization of pKa Values*. *Journal of Chemical Theory and Computation* **7**(7), 2284–2295. DOI: [`10.1021/ct200133y`](https://doi.org/10.1021/ct200133y)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on multiscale BD, MD and quantum-chemistry coupling and reverse design (tier A); no specification or user documentation cites it yet.
+
+### `schymkowitz2005`
+
+J. Schymkowitz, et al. (2005). *The FoldX web server: an online force field*. *Nucleic Acids Research* **33**(suppl. 2), W382–W388. DOI: [`10.1093/nar/gki387`](https://doi.org/10.1093/nar/gki387)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet.
+
+### `delgado2019`
+
+J. Delgado, L. G. Radusky, D. Cianferoni, L. Serrano (2019). *FoldX 5.0: working with RNA, small molecules and a new graphical interface*. *Bioinformatics* **35**(20), 4168–4169. DOI: [`10.1093/bioinformatics/btz184`](https://doi.org/10.1093/bioinformatics/btz184)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier A) and reverse design (tier C); no specification or user documentation cites it yet.
+
+### `akiba2019`
+
+T. Akiba, S. Sano, T. Yanase, T. Ohta, M. Koyama (2019). *Optuna: A Next-generation Hyperparameter Optimization Framework*. *Proceedings of the 25th ACM SIGKDD International Conference on Knowledge Discovery & Data Mining*, 2623–2631. DOI: [`10.1145/3292500.3330701`](https://doi.org/10.1145/3292500.3330701)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
+### `balandat2020`
+
+M. Balandat, et al. (2020). *BoTorch: A Framework for Efficient Monte-Carlo Bayesian Optimization*. *Advances in Neural Information Processing Systems* **33**. NeurIPS 2020. [arXiv:1910.06403](https://arxiv.org/abs/1910.06403)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on reverse design (tier B); no specification or user documentation cites it yet.
+
 ## Standards
 
 ### `iso29148`
@@ -823,3 +1482,17 @@ Scott Bradner (1997). *Key words for use in RFCs to Indicate Requirement Levels*
 
 - **Verification:** Standard — Open-access IETF RFC specification and DOI verified.
 - **Used for:** Normative requirement keywords (must, should, may) used in the specification.
+
+### `mcp`
+
+Model Context Protocol (2026). *Model Context Protocol Specification*. Online specification, version 2026-07-28. [Link](https://modelcontextprotocol.io/specification/2026-07-28)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it. The footnote names no author or year; both are inferred from the title and the dated URL.
+- **Used for:** Cited in the post-v1 planning notes on agentic AI; no specification or user documentation cites it yet.
+
+### `rfc9110`
+
+R. Fielding, M. Nottingham, J. Reschke (2022). *HTTP Semantics*. IETF, RFC 9110. IETF STD 97. DOI: [`10.17487/RFC9110`](https://doi.org/10.17487/RFC9110)
+
+- **Verification:** Metadata only — Details copied from a footnote in the project's future-directions planning notes; the work has not been opened and the details have not been checked against it.
+- **Used for:** Cited in the post-v1 planning notes on agentic AI; no specification or user documentation cites it yet.
