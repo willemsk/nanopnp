@@ -337,6 +337,8 @@ export interface PlotScene {
   notes: string[];
   omitted: number;
   label: string;
+  /** Where each panel's key stands: beside it on its right, as where absent, or above it in one row. */
+  key?: "beside" | "above";
   topics: string[];
   /** The cut the plot draws along: while it moves, the view reads its source again with `parameter` set. */
   follows: { cut: string; parameter: string } | null;

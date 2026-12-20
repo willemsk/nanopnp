@@ -633,8 +633,9 @@ def test_ver116_k_frames_rmsd_draws_the_stages_numbers_and_a_points_pick_shows_i
         if field["id"] == "look.frame"
     ]
     assert (frame["kind"], frame["value"], frame["min"], frame["max"]) == ("slider", 3, 1, 3)
-    # A file of models records no time, so the form names the file's frame alone.
-    assert frame["hint"] == "The file's frame 3 of 3."
+    # A file of models records no time and each of its frames is kept: the slider's value is the
+    # file's frame, so the form says nothing under it.
+    assert frame["hint"] is None
     for refused in ("0", "4", "1.5", None):
         with pytest.raises(InvalidValueError):
             bench.molecular.frame(bench.context(), root, FRAMES, refused)

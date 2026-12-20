@@ -288,7 +288,9 @@ function figure(
   });
   const shapes: Record<string, unknown>[] = [];
   const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
-  const labelled = bandLabels(scene, width, keys);
+  // A key above its panel, in one row, leaves the curves the panel's whole width.
+  const above = scene.key === "above";
+  const labelled = bandLabels(scene, width, keys && !above);
   for (const [at, band] of scene.bands.entries()) {
     const scale = panels[band.panel].x.scale;
     shapes.push({
@@ -368,7 +370,7 @@ function figure(
     shapes,
   };
   // The panels stand one above the other, a gap of 0.3 of a panel's height between them; each key stands at
-  // the top of its panel, on its right.
+  // the top of its panel, on its right, or over its top in one row where the scene puts it above.
   const tall = 1 / (panels.length + PANEL_GAP * (panels.length - 1));
   panels.forEach((panel, index) => {
     const mine = scene.series.filter((each) => each.panel === index);
@@ -399,10 +401,9 @@ function figure(
       // A click hides or shows the entry's series, a double click shows it alone (WB-85).
       itemclick: "toggle",
       itemdoubleclick: "toggleothers",
-      x: 1.02,
-      xanchor: "left",
-      y: top,
-      yanchor: "top",
+      ...(above
+        ? { orientation: "h", x: 0, xanchor: "left", y: top, yanchor: "bottom" }
+        : { x: 1.02, xanchor: "left", y: top, yanchor: "top" }),
     };
   });
   return { data: data as unknown as Data[], layout: layout as Partial<Layout> };

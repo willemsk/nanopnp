@@ -651,20 +651,16 @@ class MolecularSide:
             series.append(
                 Series(
                     f"frame-{frame + 1}",
-                    "Each frame" if several else "Net charge",
+                    "Frames" if several else "Net charge",
                     xs,
                     tuple(curve),
                     SERIES[1] if several else SERIES[0],
                 )
             )
         if several:
-            series.append(
-                Series("mean", "Mean over the frames", xs, tuple(curves.mean(axis=0)), SERIES[0])
-            )
+            series.append(Series("mean", "Mean", xs, tuple(curves.mean(axis=0)), SERIES[0]))
             for which, values in (("lowest", curves.min(axis=0)), ("highest", curves.max(axis=0))):
-                series.append(
-                    Series(which, "Lowest and highest", xs, tuple(values), SERIES[2], dash=(4, 3))
-                )
+                series.append(Series(which, "Range", xs, tuple(values), SERIES[2], dash=(4, 3)))
         notes: list[str] = []
         rules: list[Rule] = []
         case_ph = table.header.get("ph")
@@ -679,7 +675,7 @@ class MolecularSide:
             series.append(
                 Series(
                     "at-ph",
-                    "Each frame at the case's pH",
+                    "At the case's pH",
                     tuple(at for _ in view.q_net_e),
                     tuple(view.q_net_e),
                     SERIES[3],
@@ -695,7 +691,7 @@ class MolecularSide:
             series.append(
                 Series(
                     "groups",
-                    "A titrated group, at its mean pKa",
+                    "Groups' pKa",
                     tuple(means),
                     tuple(float(each) for each in on_curve.tolist()),
                     SERIES[4],
@@ -709,6 +705,7 @@ class MolecularSide:
             rules=tuple(rules),
             notes=tuple(notes),
             label=title,
+            key="above",
         )
         return scenes.plot(
             chart,
@@ -1711,16 +1708,23 @@ class _Form:
             FormSection(title="Frames shown", fields=[frame, overlay]),
         ]
 
-    def frame_hint(self, at: int, count: int) -> str:
-        """Say which frame of the file the frame shown is, and its time where the file has one."""
+    def frame_hint(self, at: int, count: int) -> str | None:
+        """Say which frame of the file the frame shown is, and its time, where the slider does not.
+
+        None where the ensemble kept each of the file's frames and the file records no time: the
+        slider's value is then the file's frame.
+        """
         recorded = _recorded_frames(self.model) if self.structure else None
         if recorded is None or at >= len(recorded.indices):
             return f"1 to {count}."
-        said = f"The file's frame {recorded.indices[at] + 1} of {recorded.available}"
         case = self.model.case()
         structure = None if case is None else case.structure
         # A file with no trajectory records no times: MDAnalysis gives its models 1 ps apart.
-        if structure is not None and structure.ensemble.trajectory is not None:
+        timed = structure is not None and structure.ensemble.trajectory is not None
+        if not timed and recorded.indices == tuple(range(recorded.available)):
+            return None
+        said = f"The file's frame {recorded.indices[at] + 1} of {recorded.available}"
+        if timed:
             said += f", at {self.text(recorded.times_ns[at], 'ns')}"
         return f"{said}."
 
@@ -1943,16 +1947,7 @@ class _Form:
             self.find(),
         ]
         return [
-            FormSection(
-                fields=fields,
-                notes=[
-                    FormNote(
-                        id="look",
-                        tone="info",
-                        lines=["For this model, until the workbench closes."],
-                    )
-                ],
-            ),
+            FormSection(fields=fields),
             section(self.model.project.models.layers(self.model.name), held),
         ]
 
