@@ -1,28 +1,31 @@
-# WP8.14 hand-off, implement items 19 and 20
+# WP8.14 hand-off, implement item 21
 
-- **Step:** Implement. Items 1 to 20 are built and ticked; item 21 is next. No package PR is open yet: `finish.md`
-  opens it after item 23.
-- **Done:** `212f851` item 19, the dielectric on the mesh and its width on the continuum model; `0c376e4` its tick;
-  `109e292` item 20, the compaction checkpoint's tick; and this note.
-- **Measured:** `test_meso_charge.py` 7 passed in 4 s; `tests/tier1/gui`, `tests/tier1/api`,
-  `test_case_fields.py` and the fast static Tier 1 checks 548 passed in 139 s on 4 workers; `tests/tier1/sweep`,
-  `tests/tier1/pipeline`, `tests/tier1/post`, `test_physics_model.py` and `test_derived_dielectric.py` 388 passed in
-  23 s on 4 workers; `test_gui_meso.py` under `NANOPNP_REQUIRE_BROWSER=1` 17 passed in 77 s on 4 workers.
+- **Step:** Implement. Items 1 to 21 are built and ticked; item 22 (the records) is next, then item 23 (the digest).
+  No package PR is open yet: `finish.md` opens it after item 23.
+- **Done:** `8e4e643` item 21, the measures of the new states and what they found; `0dadbb7` its tick; and this note.
+- **Measured:** In `docs/design/audit/wp8.14.json`. Beyond it: the whole pore fixture (`pore.py`) builds in 190 s on
+  four cores; `test_gui_molecular_side.py` 35 passed in 21 s; `test_meso_charge.py` 7 passed in 7 s;
+  `test_gui_molecular.py` and `test_gui_meso.py` under `NANOPNP_REQUIRE_BROWSER=1` 36 passed in 128 s on 4 workers;
+  the fast static Tier 1 checks 38 passed in 33 s. Kit runs: K1, K2 and cut over 3 to 5 states take 35 to 76 s;
+  K3 over Molecular 133 s and over Meso 113 s once met (a broken K3 ran 351 s, every miss waiting its deadline).
 - **Decided:**
-  - The plan's Outcome under *Item 19* records `render.ELEMENTS_FILENAMES`, `MesoModel.solid_fraction()`,
-    `meso.dielectric(record)`, the held choice with `plane.NO_SOLID_FRACTION` and *Map range* left off the
-    dielectric's fixed scale.
-  - *Dielectric transition width* stands first in Charge map's *View*, with its help; *Materials* (columns *Mean
-    solid fraction* and *Counts as*, *Solid* or *Fluid*) shows only while the layer is *Dielectric on the mesh*.
-  - A render's poll key carries its quantity: `(NAME, "render", quantity, root, name)`.
-  - `/np-gui render` was not run on the changed screen; the digest (item 23) shows it.
-  - The browser host has no Playwright 1255 shell: run browser tests with
-    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`.
+  - `pore-frames` moves each chain of frames 2 and 3 whole and away from the axis by the size of its seeded draw:
+    the old draw in any direction made PDB2PQR turn TRP 37 of chain F on the whole pore (item 9 built only the cut).
+    The plan's item 9 paragraph says so.
+  - *Frames' RMSD* opens its axis on a round step of 1, 2 or 5 below zero (`molecular.py:_rmsd_range`); the
+    dielectric's bar names no unit (`plane.py:deployed_layer`), asserted in VER-116 (o).
+  - The kit's keys: `as-booted` and `view-clipped` write `molecular/switch` for the cut, K3's `clip` presses the
+    strip's *Cut*, Meso's `density-row` presses ArrowDown six times, and `protonation-row`, `edit-row` and `view-row`
+    each wait for their form's field.
+  - Two looks for the digest (the audit's `looks`): the mesh's edges over the protein in *Dielectric on the mesh* at
+    the whole map, and *Net charge against pH*'s legend taking half its pane with the rule's label cut.
+  - The browser host runs the kit with
+    `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell`,
+    after `npm ci` in `.claude/scripts/gui/`. The pore is cached at `<git common dir>/wp8.08/pore-9e4dc0b6acdb`.
 - **Open:** none.
 - **Next:** the main session lands these commits. The next helper, on Opus 5.5 at high, resumes with
-  `/np-implement wp 8.14` at item 21 (the measures). It reads the plan's item 21 and `.claude/skills/np-gui/render.md`
-  (the `render_workbench.py --kit` paragraph), then measures the new states of
-  `.claude/scripts/gui/molecular.states.json` and `.claude/scripts/gui/meso.states.json` a few states at a time,
-  handing back `RUN` for any run over about 4 minutes, and writes `docs/design/audit/wp8.14.json` as
-  `docs/design/audit/wp8.24.json` is laid out. A miss is fixed or put to the author (RUL-P7.1-8). Items 22 (the
-  records) and 23 (the digest) follow.
+  `/np-implement wp 8.14` at item 22 (the records): it reads the plan's item 22 and *Execution brief*, then writes
+  the ledger lines 4.1-1 to 4.1-7, 4.1-9 and 4.1-10 in `docs/plans/phase-8/audit-ledger.md`, the REV files named
+  there, `changelog.d/wp8.14.md`, the four guides (after reading `.claude/rules/user-docs.md`), a knowledge note
+  of what the build found (the fixture's outward move and PDB2PQR's turn among it), and `current.md`. Item 23
+  (`/np-gui publish`) follows, and its digest shows the audit's two looks.
