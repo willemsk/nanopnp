@@ -11,7 +11,9 @@ to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 **project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.9` from WP8.04, which reads a `v0.6` file as
 its upgrade, and holds the item index, the open items, the current item,
 the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
-is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), and no physics; a `layout`,
+is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
+layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
+holds and the history undoes, a file without the key reading as one with none; WB-125; RUL-8.14-4), and no physics; a `layout`,
 the first shell's sizes of each suite, which an earlier release wrote, is dropped as the file is read and never
 written), `models/molecular/`,
 `models/continuum/`, `models/physics/`, `studies/`, `comparisons/` (until Phase 8's tree of results, WP5.22 before §8.2.47 AW1; then `results.yaml`, below),
