@@ -366,7 +366,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
   **Executor:** main
 - [x] 12. Prepare's view of its draft (D4; item 12); done when `tests/tier1/gui/test_gui_molecular_side.py` and,
   `ci`, `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 13. Compaction checkpoint. **Executor:** main
+- [x] 13. Compaction checkpoint. **Executor:** main
 - [ ] 14. The faults and the wording (D12; item 14), VER-104 (b) amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py`, `tests/tier1/gui/test_gui_physics_side.py` and, `ci`,
   `tests/gui/suites/test_gui_physics.py` and `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
