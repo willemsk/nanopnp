@@ -80,8 +80,8 @@ $$\tilde{f}(\{c_j\}, \mathbf{E}, T) = f_{\text{id}}(\{c_j\}, T) + f_{\text{ex}}(
 
 - **Poisson (`PHY-03`):**
   $\mathbf{D}_{\text{phys}} = -\partial\tilde{f}/\partial\mathbf{E} = \varepsilon_0\varepsilon_r\mathbf{E}$.
-  `PHY-09` writes $\mathbf{D} = \varepsilon_0\varepsilon_r\nabla\phi$, the opposite sign, so the
-  surface-charge jump keeps `PHY-09`'s signs.
+  `PHY-09` writes $\mathbf{D} = -\varepsilon_0\varepsilon_r\nabla\phi$, which is the same field, so
+  the surface-charge jump at `Γ_p+m` needs no sign reconciliation.
 - **Nernst–Planck (`PHY-05`, `PHY-23`):**
   $\tilde{\mu}_i = \partial\tilde{f}/\partial c_i + z_i F\phi$, whose dielectric part is
   $$\mu_i^{\text{diel}} = -\int_0^{|\mathbf{E}|} \varepsilon_0 \frac{\partial\varepsilon_r(\{c_j\}, E', T)}{\partial c_i}\,E'\,dE'$$
@@ -162,9 +162,12 @@ step 3's NOTE already defines that average for display; `FR-43` makes the solve 
   runs before the solve can supply. The customised PDB2PQR then serves as a reference for a
   cross-check.
 - **One protonation run for a whole pH sweep:** run PDB2PQR once at a reference pH and
-  apply each group's fractional charge as `FR-38` applies a charge change, spread over PROPKA's
+  apply each group's fractional charge the way `FR-38` applies a charge change, spread over PROPKA's
   charge-centre atoms. A charge change moves no atom, so every pH shares one density, contour and
-  mesh. The price is that the titratable hydrogens keep the reference state's positions.
+  mesh. The price is that the titratable hydrogens keep the reference state's positions. `FR-38`
+  itself changes a net charge "by an integer placed on its titratable group ... on every chain", so
+  only its deposition mechanism is reused; a fractional charge needs the clause amended, which
+  `/np-plan phase 9` records beside §8.2.51 BA9's.
 - **A ruling to amend:** §8.2.51 BA9 starts `FR-43` from the customised PDB2PQR and moves the
   package to after v1.0 if it has not arrived by `/np-plan phase 9`. The route chosen
   removes that condition; the amendment is recorded at that round.

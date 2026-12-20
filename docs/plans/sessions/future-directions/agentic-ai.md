@@ -29,8 +29,10 @@ manifests (`FR-25`).
    - **Cross-tool composability:** Connects `nanopnp` alongside external RCSB PDB, literature,
      Boltz/RFdiffusion, and OpenMM MCP servers.
 3. **Layer 3 — Opt-in Workbench Assistant Plugin (`web/plugins/assistant/`):**
-   Shipped separately (`Registrar.workbench_plugin`) so core `nanopnp` stays strictly offline and
-   zero-telemetry (`WB-109`), with **first-class local/on-premise OpenAI-compatible endpoints**
+   Shipped separately (`Registrar.workbench_plugin`) so core `nanopnp` reaches no network unless
+   the user opts in (`WB-109` gives the workbench a *Network* section, off by default) and sends
+   no telemetry, which no clause states yet, with **first-class local/on-premise
+   OpenAI-compatible endpoints**
    (Ollama, vLLM) and **enterprise API keys** alongside consumer cloud APIs.
    - Adds live visual context injection (selected Mol*[^sehnal2021] residue, active vtk.js probe/cutline, active
      refusal), one-click `WP8.22` Undo/Redo with changed-default diamonds (`FR-34`), and

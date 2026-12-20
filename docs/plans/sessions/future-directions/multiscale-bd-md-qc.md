@@ -45,8 +45,9 @@ PlyAB.
     `BrownianIntegrator` assumes scalar constant friction). *Chosen (author, 18 December 2026), "Numba as
     optional speed-up", against the review's recommendation of NumPy alone:* the NumPy kernel is the
     reference, and BD-1 uses Numba where the user has installed it. Numba is a JIT, and `CON-07`
-    allows no JIT toolchain on the end-user path, so `/np-plan project` records the exception in
-    `CON-07`'s NOTE: an optional accelerator with a pure-NumPy fallback. A test holds the two paths to
+    allows no JIT toolchain the end-user path requires. `CON-07` carries no NOTE today, so
+    `/np-plan project` rules whether the pure-NumPy fallback already satisfies the clause and,
+    where it does not, adds one for an optional accelerator with that fallback. A test holds the two paths to
     the same trajectories from one seed. Include the **Itô spurious-drift term
     $+D'(z)\,\mathrm{d}t$**[^lau2007] (valid strictly for overdamped Smoluchowski equations, *not* inertial
     Langevin) and verify Boltzmann equilibrium recovery on conservative test potentials.
@@ -96,8 +97,11 @@ NAMD.[^phillips2020]
        state point—HPC-class compute, best supported via automated HPC deck generation + ingestion.
    - **Schema bump required (`nanopnp/corrections/v0.6+`):** Current `CorrectionDocument`
      (`src/nanopnp/materials/corrections.py:155–169`, `extra="forbid"`) supports only one salt,
-     fixed `temperature_K`, six `CORRECTION_FORMS`, and coupled wall definitions. Extending to
-     separated $f^w_D(d)$ vs. $f^w_\eta(d)$, temperature dependence, mixed salts, and uncertainty
+     fixed `temperature_K`, six `CORRECTION_FORMS`, and one `ion_wall_function` shared by both ion
+     transport properties. The viscosity already carries its own wall fit at `solvent.viscosity.fw`,
+     with `PHY-11`'s opposite offset sign, so $f^w_\eta$ is separate today; what is coupled is
+     $f^w_D$ and $f^w_\mu$, which `PHY-11` gives the same coefficients. Extending to
+     separated $f^w_D(d)$ vs. $f^w_\mu(d)$, temperature dependence, mixed salts, and uncertainty
      intervals requires a versioned `v0.6+` corrections schema.
 3. **MD-3 — Short-range analyte–pore PMFs (HPC-backed):** Umbrella sampling[^torrie1977] / metadynamics[^laio2002] decks
    exported to HPC and ingested back to supply short-range H-bonding/sticking $\Delta U_{\text{short}}(z)$
