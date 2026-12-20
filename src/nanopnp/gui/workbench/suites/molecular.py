@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import urlencode
 
+from nanopnp.charge.titration import averaged_net_charge, titrated_groups
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError, listed
 from nanopnp.gui.geometry import lookup_table
 from nanopnp.gui.web.builds import BUILDS, REFUSED, STAGE_TITLES, tool_states
@@ -44,7 +45,9 @@ from nanopnp.gui.web.molview import (
     charged_keys,
     extent_a,
     frame_count,
+    group_keys,
     net_changes,
+    protonation_view,
     residues,
     scene,
     source_text,
@@ -89,6 +92,7 @@ from nanopnp.structure.orient import protein_chains
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.core.errors import Refusal
     from nanopnp.core.plugins import Handler
+    from nanopnp.gui.charge import ProtonationView
     from nanopnp.gui.web.molview import NetChange
     from nanopnp.gui.web.screens import Tool
     from nanopnp.gui.workbench.interface import Context
@@ -145,7 +149,22 @@ PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
 ONE_FRAME = "The ensemble holds one frame."
 PQR_GROUPS = "No titratable groups."
 PQR_BUILT = "Nothing to build."
-GROUP_COLUMNS = ("Group", "Kind", "pKa", "Residue's charge, e", "Expected charge, e", "State")
+GROUP_COLUMNS = (
+    "Group",
+    "Kind",
+    "pKa",
+    "Lowest pKa",
+    "Highest pKa",
+    "Residue's charge, e",
+    "Expected charge, e",
+    "State",
+)
+UNBUILT_CURVE = "Build the protonation to see the net charge against pH."
+STEADY_PQR = "The net charge does not vary with pH: the PQR file sets every charge."
+STEADY_UNTITRATED = "The net charge does not vary with pH: the protonation titrated no group."
+PH_RANGE = (0.0, 14.0)
+PH_STEPS = 140
+"""*Net charge against pH* from pH 0 to 14 in steps of 0.1."""
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
     "charge.ph": ["pka"],
@@ -524,19 +543,30 @@ class MolecularSide:
         raise InvalidValueError(f"A molecule's file is its structure or its colours, not {what}.")
 
     def groups(self, context: Context, model: str, **_view: str) -> object:
-        """Return the table of the titratable groups of the model's first frame."""
+        """Return the table of the titratable groups of the frame shown.
+
+        A row a group, with its pKa in the frame and its lowest and highest over the frames; a
+        row a residue where the protonation titrated none.
+        """
         shown = self.model(context, model)
         look = self.look(shown)
         with shown.keyed_once():
-            rows = titration_states(shown)
+            rows = titration_states(shown, int(look["frame"]))
         text = context.look.text
+
+        def said(value: object) -> str:
+            number = _number(value)
+            return "" if number is None else text(number, "")
+
         cells = [
             (
                 str(row["group"]),
                 str(row["kind"]),
-                text(_number(row["pka"]), ""),
-                text(_number(row["applied_e"]), ""),
-                "none" if row["expected_e"] is None else text(_number(row["expected_e"]), ""),
+                said(row["pka"]),
+                said(row["lowest"]),
+                said(row["highest"]),
+                said(row["applied_e"]),
+                "none" if row["expected_e"] is None else said(row["expected_e"]),
                 "left unapplied" if row["unapplied"] else "applied",
             )
             for row in rows
@@ -546,6 +576,8 @@ class MolecularSide:
                 None,
                 None,
                 _number(row["pka"]),
+                _number(row["lowest"]),
+                _number(row["highest"]),
                 _number(row["applied_e"]),
                 _number(row["expected_e"]),
                 None,
@@ -563,6 +595,115 @@ class MolecularSide:
             picked=[str(each) for each in look["picked"]],
             filter=True,
             pick=f"{NAME}/pick",
+            context={"root": str(shown.project.root), "model": shown.name},
+        )
+
+    def titration(self, context: Context, model: str, **_view: str) -> object:
+        """Return *Net charge against pH*: each frame's averaged net charge from pH 0 to 14.
+
+        Over two frames or more, their mean, lowest and highest too. A rule marks the case's pH,
+        where each frame's net charge is marked, and a marker stands for each group the curve
+        titrates at its mean pKa, on the mean curve: one clicked picks its residue.
+        """
+        shown = self.model(context, model)
+        with shown.keyed_once():
+            view = protonation_view(shown)
+            pqr = shown.pqr() is not None
+        title = "The averaged net charge against pH"
+        ph_label = "pH"
+        charge_label = "Net charge (e)"
+        if view is None:
+            empty = Panel(Axis(ph_label, range=PH_RANGE), Axis(charge_label, range=(-1.0, 1.0)))
+            note = STEADY_PQR if pqr else UNBUILT_CURVE
+            chart = Chart((empty,), notes=(note,), label=f"{title}: nothing drawn")
+            return scenes.plot(chart, look=context.look, topics=SCENE_TOPICS)
+        return self._titration_plot(context, shown, view, title, (ph_label, charge_label))
+
+    def _titration_plot(
+        self,
+        context: Context,
+        shown: MolecularModel,
+        view: ProtonationView,
+        title: str,
+        labels: tuple[str, str],
+    ) -> object:
+        import numpy as np
+
+        table = view.table
+        ph = np.round(np.arange(PH_STEPS + 1) * (PH_RANGE[1] - PH_RANGE[0]) / PH_STEPS, 10)
+        curves = averaged_net_charge(table, ph)
+        xs = tuple(float(each) for each in ph.tolist())
+        series: list[Series] = []
+        several = len(curves) > 1
+        for frame, curve in enumerate(curves.tolist()):
+            series.append(
+                Series(
+                    f"frame-{frame + 1}",
+                    "Each frame" if several else "Net charge",
+                    xs,
+                    tuple(curve),
+                    SERIES[1] if several else SERIES[0],
+                )
+            )
+        if several:
+            series.append(
+                Series("mean", "Mean over the frames", xs, tuple(curves.mean(axis=0)), SERIES[0])
+            )
+            for which, values in (("lowest", curves.min(axis=0)), ("highest", curves.max(axis=0))):
+                series.append(
+                    Series(which, "Lowest and highest", xs, tuple(values), SERIES[2], dash=(4, 3))
+                )
+        notes: list[str] = []
+        rules: list[Rule] = []
+        case_ph = table.header.get("ph")
+        source = view.summary.get("source")
+        if source == "inputs.pqr":
+            notes.append(STEADY_PQR)
+        elif not view.titrated:
+            notes.append(STEADY_UNTITRATED)
+        if isinstance(case_ph, int | float) and not isinstance(case_ph, bool):
+            at = float(case_ph)
+            rules.append(Rule("ph", at, f"The case's pH, {context.look.text(at, '')}"))
+            series.append(
+                Series(
+                    "at-ph",
+                    "Each frame at the case's pH",
+                    tuple(at for _ in view.q_net_e),
+                    tuple(view.q_net_e),
+                    SERIES[3],
+                    marks=True,
+                    joined=False,
+                )
+            )
+        titrated = titrated_groups(table)
+        keys = group_keys(table)
+        if titrated:
+            means = [mean for _, mean, _, _ in titrated]
+            on_curve = averaged_net_charge(table, means).mean(axis=0)
+            series.append(
+                Series(
+                    "groups",
+                    "A titrated group, at its mean pKa",
+                    tuple(means),
+                    tuple(float(each) for each in on_curve.tolist()),
+                    SERIES[4],
+                    marks=True,
+                    joined=False,
+                )
+            )
+        chart = Chart(
+            (Panel(Axis(labels[0], range=PH_RANGE), Axis(labels[1])),),
+            series=tuple(series),
+            rules=tuple(rules),
+            notes=tuple(notes),
+            label=title,
+        )
+        return scenes.plot(
+            chart,
+            look=context.look,
+            topics=SCENE_TOPICS,
+            picks={"groups": [keys[index] for index, _, _, _ in titrated]} if titrated else None,
+            pick=f"{NAME}/pick" if titrated else None,
             context={"root": str(shown.project.root), "model": shown.name},
         )
 
@@ -659,8 +800,13 @@ class MolecularSide:
         found = _tool(tool)
         model = self.model(context, item)
         # The view's picks name every chain's copy while Charge edit is the tool shown.
-        if self.look(model).get("tool") != found.id:
+        look = self.look(model)
+        if look.get("tool") != found.id:
             self._set_look(model, tool=found.id)
+            if found.id == "edit" and look["picked"]:
+                # Charge edit shown takes the residue picked elsewhere as its edit's.
+                with model.keyed_once():
+                    self._as_edit(model, str(look["picked"][0]))
             context.changed(TOPIC)
         return True
 
@@ -702,14 +848,17 @@ class MolecularSide:
     def _picked(self, context: Context, shown: MolecularModel, picked: list[str]) -> None:
         self._set_look(shown, picked=picked)
         if picked and self.look(shown).get("tool") == "edit":
-            # A residue picked is the edit's: the parent residue, as an edit names it.
-            number = picked[0].partition(":")[2]
             with shown.keyed_once():
-                named = shown.residue_choices()
-            label = next((n for n, k in named.items() if k.partition(":")[2] == number), None)
-            if label is not None:
-                self._set_edit(shown, residue=label)
+                self._as_edit(shown, picked[0])
         context.changed(TOPIC)
+
+    def _as_edit(self, shown: MolecularModel, key: str) -> None:
+        # A residue picked is the edit's: the parent residue, as an edit names it.
+        number = key.partition(":")[2]
+        named = shown.residue_choices()
+        label = next((n for n, k in named.items() if k.partition(":")[2] == number), None)
+        if label is not None:
+            self._set_edit(shown, residue=label)
 
     def reads(self) -> dict[str, Handler]:
         """Return the reads by the names the page calls them by."""
@@ -720,6 +869,7 @@ class MolecularSide:
             "scene": self.scene,
             "file": self.file,
             "groups": self.groups,
+            "titration": self.titration,
             "rmsd": self.rmsd,
             "exposed": self.exposed,
         }
@@ -1536,11 +1686,46 @@ class _Form:
             empty="None.",
             folds=True,
         )
+        differed = self.model.chain_differences() if self.usable else []
+        differences = FormTable(
+            id="differences",
+            title="Chains' differences",
+            columns=["Residue"],
+            rows=[TableRow(id=str(k), label=line) for k, line in enumerate(differed)],
+            empty="None.",
+            folds=True,
+        )
         return [
             FormSection(fields=[self.field(path) for path in self.tool.fields]),
             FormSection(
-                title="The molecule", fields=[self.colour(), self.find()], tables=[states, warnings]
+                title="The molecule",
+                fields=[self.colour(), self.find()],
+                notes=self.picked_residue(),
+                tables=[states, warnings, differences],
             ),
+        ]
+
+    def picked_residue(self) -> list[FormNote]:
+        """Name the residue picked, with a link to Charge edit that takes it as the edit's."""
+        picked = [str(each) for each in self.look["picked"]]
+        if not picked or not self.structure:
+            return []
+        named = dict(residues(self.model))
+        return [
+            FormNote(
+                id="picked",
+                tone="info",
+                title="Picked residue",
+                lines=[named.get(picked[0], picked[0])],
+                actions=[
+                    Action(
+                        id="show-edit",
+                        label="Edit in Charge edit",
+                        command="app:show-tool",
+                        args={"item": f"{NAME}/{self.model.name}", "tool": f"{NAME}:edit"},
+                    )
+                ],
+            )
         ]
 
     def _edit(self) -> list[FormSection]:

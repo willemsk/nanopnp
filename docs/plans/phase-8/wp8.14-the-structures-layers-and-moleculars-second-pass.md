@@ -341,6 +341,13 @@ with `command="app:show-tool"`; `shown` with Charge edit takes the picked residu
 > `molview.net_changes`; `ChargeEdit.model_validate` refuses an edit in hand that is not whole, which then says
 > nothing. The kit's `residue` steps type into the box.
 
+> **Outcome — Protonation's curve and frames.** `molview.titration_states(model, frame)` reads its rows through
+> `ProtonationView.frame` and gives each group's lowest and highest pKa over the frames; `group_keys` gives the
+> markers' residues. *Built* words the charges' source from the record and whether PROPKA titrated a group, because
+> `test_if09_…` refuses a case value written in `gui/`. Protonation's curve shares the molecule's column, so
+> VER-106 (e) waits for it and opens a page 1,200 px tall: at 720 px the molecule's 8 deep points missed its atoms in
+> about one run in three. The kit's `view_ids` escapes a title as `encodeURIComponent` does, which leaves `'` as it is.
+
 **Item 18.** `SECTIONS["network"] = "Network"`; the setting `fetch_structures`, a boolean, the user's, default off.
 Prepare's form holds `fetch.id`, a text the side holds as it holds `look.find`, and the action `fetch`, only where
 it is on; `fetch` calls `project.inputs.fetch` and then `_source`, and is refused where the setting is off.

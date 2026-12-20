@@ -31,10 +31,12 @@ BUILD_WAIT_MS = 120_000
 
 STRUCTURE = ("views:molecule", "scene", "structure", "Structure")
 GROUPS = ("views:table", "groups", None, "Titratable groups")
+RMSD = ("views:plot", "rmsd", None, "Frames' RMSD")
+TITRATION = ("views:plot", "titration", None, "Net charge against pH")
 TOOLS: dict[str, tuple[tuple[str, str, str | None, str], ...]] = {
     "prepare": (("views:molecule", "scene", "orientation", "Orientation"),),
-    "ensemble": (STRUCTURE,),
-    "protonation": (STRUCTURE, GROUPS),
+    "ensemble": (STRUCTURE, RMSD),
+    "protonation": (STRUCTURE, GROUPS, TITRATION),
     "edit": (STRUCTURE, GROUPS),
     "view": (STRUCTURE, GROUPS),
     "exposed": (("views:table", "exposed", None, "Exposed values"),),
@@ -120,7 +122,10 @@ def view_ids(tool: str, item: str) -> list[str]:
             "title": f"{title}, {model}",
             **({} if part is None else {"part": part}),
         }
-        query = "&".join(f"{key}={quote(value, safe='')}" for key, value in sorted(subject.items()))
+        # As encodeURIComponent writes the subject: it leaves !'()* unescaped.
+        query = "&".join(
+            f"{key}={quote(value, safe="!'()*")}" for key, value in sorted(subject.items())
+        )
         found.append(f"{kind}?{query}")
     return found
 

@@ -100,8 +100,9 @@ STAGED_HELD = (
 
 Shown = Callable[[object, str], str]
 """A number as a shell shows it, its unit a symbol after it, as ``Look.text`` writes it."""
-Opens = Literal["groups", "unapplied", "warnings"]
-"""What a readout row opens: the titratable groups, the states left unapplied, the warnings."""
+Opens = Literal["groups", "unapplied", "warnings", "differences"]
+"""What a readout row opens: the titratable groups, the states left unapplied, the warnings, the
+chains' differences."""
 Readout = tuple[str, str, Opens | None]
 """A readout row: the figure's name, its value as shown, and what it opens, or None."""
 
@@ -395,6 +396,13 @@ class MolecularModel(BuiltModel):
             _warnings(held["protonation"].summary.get("warnings")) if "protonation" in held else []
         )
 
+    def chain_differences(self) -> list[str]:
+        """Return each residue whose charge differs between identical chains, one line a residue."""
+        held = self.artefacts()
+        recorded = held["protonation"].summary if "protonation" in held else {}
+        listed = recorded.get("chain_differences")
+        return _differences(listed) if isinstance(listed, list) else []
+
     def readout(self, tool: str, text: Shown) -> list[Readout]:
         """Return the built figures a tool shows: each name, value as ``text`` shows it, opener."""
         held = self.artefacts()
@@ -439,7 +447,10 @@ class MolecularModel(BuiltModel):
         elif tool in {"protonation", "edit", "view"} and table is not None:
             rows.append(("Net charge per frame", _joined(table.get("q_net_e"), " e"), None))
             rows.append(("Residues", str(table.get("residues", "?")), None))
-            rows.append(("Titratable groups", f"{len(titration_states(self))} groups…", "groups"))
+            found = titration_states(self)
+            # A table PROPKA titrated nothing in lists a row a residue.
+            counted = "groups" if any(row["kind"] for row in found) else "residues"
+            rows.append(("Titratable groups", f"{len(found)} {counted}…", "groups"))
             listed = table.get("unapplied")
             count = len(listed) if isinstance(listed, list) else 0
             rows.append(
@@ -457,6 +468,8 @@ class MolecularModel(BuiltModel):
                     "warnings" if warned else None,
                 )
             )
+            if tool == "protonation":
+                rows.extend(_record_rows(table, titrated=counted == "groups"))
         return rows
 
     def warnings(self, tool: str, text: Shown) -> list[tuple[str, str]]:
@@ -732,6 +745,51 @@ def _unapplied_keys(listed: list[object], recorded: object) -> list[str]:
         number = str(row.get("residue", "")).split(" ")[-1]
         keys.append(f"{_chain_id(str(row.get('chain', '')), letters)}:{number}")
     return keys
+
+
+def _differences(listed: list[object]) -> list[str]:
+    lines = []
+    for entry in listed:
+        row = _mapping(entry)
+        charges = _mapping(row.get("charges_e"))
+        frames = row.get("frames")
+        numbers = [int(each) + 1 for each in frames] if isinstance(frames, list) else []
+        said = ", ".join(
+            f"chain {chain} {_signed(charge)} e" for chain, charge in sorted(charges.items())
+        )
+        lines.append(
+            f"{row.get('residue', '?')}: {said}, in frame{'' if len(numbers) == 1 else 's'} "
+            f"{', '.join(str(each) for each in numbers) or '?'}"
+        )
+    return lines
+
+
+def _signed(value: object) -> str:
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return "?"
+    return f"{value:+g}".replace("-", "\N{MINUS SIGN}")
+
+
+def _record_rows(table: Mapping[str, Any], *, titrated: bool) -> list[Readout]:
+    # The record's source of the charges and the prepared structure's variant label.
+    listed = table.get("chain_differences")
+    count = len(listed) if isinstance(listed, list) else 0
+    if table.get("source") == "inputs.pqr":
+        charges = "The PQR file"
+    elif titrated:
+        charges = "PDB2PQR, with PROPKA's states"
+    else:
+        charges = "PDB2PQR, with no titration"
+    variant = table.get("variant")
+    return [
+        (
+            "Chains' differences",
+            f"{count} residues…" if count else "0",
+            "differences" if count else None,
+        ),
+        ("Charges set by", charges, None),
+        ("Variant label", str(variant) if variant else "none", None),
+    ]
 
 
 def _warnings(value: object) -> list[str]:

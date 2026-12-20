@@ -15,13 +15,14 @@ from playwright.sync_api import expect
 from nanopnp.api.project import Project
 from nanopnp.gui.web.fields import label_of
 from nanopnp.gui.web.molecular import PQR_REASON, MolecularModel
-from nanopnp.gui.web.molview import titration_states
+from nanopnp.gui.web.molview import residues, titration_states
 from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.workbench.interface import Look
 from nanopnp.gui.workbench.suites.molecular import EMPTY_MOLECULE
 from nanopnp.io.project import Layer
 from nanopnp.structure.axis import SymmetryGateError
 from nanopnp.structure.orient import PreparationRecord
+from nanopnp.structure.protonated import parent_residue
 from tests.gui.gui_molecular import (
     BUILD_WAIT_MS,
     PORE,
@@ -192,7 +193,8 @@ def test_ver106_a_each_state_shows_each_tools_form_and_views_with_no_error_or_ou
         url for url in asked if not url.startswith((f"{found.origin}/", f"blob:{found.origin}/"))
     ]
     assert banners == 0
-    assert len(drawn_views) == 4
+    # Orientation, Structure, Frames' RMSD, Titratable groups, Net charge against pH, Exposed.
+    assert len(drawn_views) == 6
     assert all(count >= 1 for count in drawn_views.values()), drawn_views
     assert all(count >= 1 for count in formed.values()), formed
     assert refusals == []
@@ -294,10 +296,15 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     shown: Shown,
 ) -> None:
     page = shown.page
+    # Protonation's curve shares the molecule's column: a taller page keeps the molecule large
+    # enough that a click lands on its atoms.
+    page.set_viewport_size({"width": 1280, "height": 1200})
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure = view_ids("protonation", item)[0]
+    structure, _, curve = view_ids("protonation", item)
     drawn(page, structure)
+    # The curve below the molecule moves the molecule's box as it is laid out; clicks wait for it.
+    drawn(page, curve)
     loads = probe(page, structure)["loads"]
     reads = len(_file_reads(shown.asked))
     box = page.locator(f"{field('protonation', 'look.find')} input")
@@ -358,7 +365,7 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
     page = shown.page
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure, groups = view_ids("protonation", item)
+    structure, groups, _ = view_ids("protonation", item)
     drawn(page, structure)
     drawn(page, groups)
     page.wait_for_selector(f"[data-view-id='{groups}'] tbody tr[data-key]", timeout=FORM_WAIT_MS)
@@ -367,11 +374,17 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
         listed = titration_states(model)
         summary = model.artefacts()["protonation"].summary
     rows = _cells(page, groups)
+
+    def said(value: object) -> str:
+        return "" if value is None else LOOK.text(float(str(value)), "")
+
     expected = [
         [
             str(each["group"]),
             str(each["kind"]),
-            LOOK.text(float(each["pka"]), "") if each["pka"] is not None else "",
+            said(each["pka"]),
+            said(each["lowest"]),
+            said(each["highest"]),
             LOOK.text(float(each["applied_e"]), ""),
             "none" if each["expected_e"] is None else LOOK.text(float(each["expected_e"]), ""),
             "left unapplied" if each["unapplied"] else "applied",
@@ -822,4 +835,44 @@ def test_ver116_s_residue_typed_into_lists_the_residues_that_match_and_takes_the
         )
 
     until(lambda: held() == matching[-1], "the residue picked held as the edit's", WRITTEN_WAIT_MS)
+    assert shown.errors == []
+
+
+def test_ver116_s_a_marker_of_the_curve_picks_its_residue_and_the_link_shows_charge_edit_with_it(
+    shown: Shown,
+) -> None:
+    # A marker keyed to another group's residue, or a link that showed Charge edit with the edit
+    # it held before, would each look plausible on the page.
+    page = shown.page
+    item = shown.item(PREPARED)
+    select_tool(page, item, "protonation")
+    structure, _, titration = view_ids("protonation", item)
+    drawn(page, structure)
+    drawn(page, titration)
+    scene = read(page, "molecular/titration", {"model": PREPARED})
+    ids = [each["id"] for each in scene["series"]]
+    key = scene["picks"]["groups"][0]
+    chart = page.locator(f"[data-view-id='{titration}'] [role='application']")
+    chart.focus()
+    # From the first series, up wraps to the last, the groups' markers; Home their first.
+    assert ids[-1] == "groups"
+    page.keyboard.press("ArrowUp")
+    page.keyboard.press("Home")
+    page.keyboard.press("Enter")
+    page.wait_for_function(
+        "([id, key]) => JSON.stringify(window.__nanopnp.probe(id)?.picked)"
+        " === JSON.stringify([key])",
+        arg=[structure, key],
+        timeout=WRITTEN_WAIT_MS,
+    )
+    named = dict(residues(shown.model(PREPARED)))
+    note = page.locator(form("protonation", "[data-note='picked']"))
+    expect(note).to_contain_text(named[key], timeout=WRITTEN_WAIT_MS)
+    note.locator("[data-action='show-edit']").click()
+    page.wait_for_selector(form("edit", "[data-table='built']"), timeout=FORM_WAIT_MS)
+    resname, _, rest = named[key].partition(" ")
+    label = f"{parent_residue(resname)} {rest.split(',')[0]}"
+    box = page.locator(f"{field('edit', 'edit.residue')} input")
+    expect(box).to_have_value(label, timeout=WRITTEN_WAIT_MS)
+    assert page.evaluate("() => window.__nanopnp.state().selection") == item
     assert shown.errors == []
