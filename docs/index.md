@@ -3,7 +3,7 @@
 **Open-source continuum simulation of biological nanopores in Python.**
 
 `nanopnp` implements the extended Poisson–Nernst–Planck and Navier–Stokes (**ePNP-NS**) framework
-of Willems *et al.* (*Nanoscale* **12**, 16775–16795, 2020;
+of [Willems et al. (2020)][willems2020] (*Nanoscale* **12**, 16775–16795;
 [10.1039/D0NR03114C](https://doi.org/10.1039/D0NR03114C)). It replaces a manual COMSOL
 Multiphysics workflow with a reproducible, scriptable open-source pipeline.
 
@@ -41,6 +41,7 @@ The software is built around three core design principles:
 | Drive `nanopnp` from Python scripts or notebooks | [The Python interface](guide/python.md), [example 04](_generated/examples/04-python-api.md), and the [API reference](_generated/reference/api.md) |
 | Build models and explore results interactively | [The workbench](guide/workbench.md) |
 | Inspect the exact equations and verification plan | [The model](model/index.md) (normative specification and knowledge base) |
+| Browse cited peer-reviewed literature and BibTeX | [Bibliography](reference/bibliography.md) |
 
 ## Who nanopnp is built for
 
@@ -53,3 +54,7 @@ The software is built around three core design principles:
 - **Experimental nanopore laboratories**, who want an interactive browser workbench (`nanopnp gui`)
   to load a pore structure, adjust salt concentration and bias, and visualise predicted currents and
   fields without writing Python.
+
+<!-- bibliography-refs:start -->
+[willems2020]: reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

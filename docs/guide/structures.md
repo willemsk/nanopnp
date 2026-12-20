@@ -25,8 +25,9 @@ structure:
 ## Supported structure files
 
 `structure.source.path` accepts PDB or mmCIF files, plain or gzipped (`.pdb`, `.ent`, `.cif`,
-`.mmcif`). `MDAnalysis` reads PDB files and `gemmi` reads mmCIF files. As with all case-file
-inputs, relative paths resolve beside the case file.
+`.mmcif`). `MDAnalysis` ([Michaud-Agrawal et al. (2011)][michaudagrawal2011]) reads PDB files and
+`gemmi` reads mmCIF files. As with all case-file inputs, relative paths resolve beside the case
+file.
 
 `source.selection` uses standard MDAnalysis selection syntax (default: `protein`). Only selected
 atoms contribute to the density map, allowing you to control whether hydrogens or bound ligands are
@@ -47,10 +48,12 @@ Chains are identified by chain ID (falling back to segment ID when the chain col
 `source.chains` to `all` or a comma-separated list such as `A,B,C`.
 
 The number of selected chains must exactly match `n` in `symmetry.point_group` (`C<n>`—for example,
-`C12` for ClyA, `C7` for α-hemolysin, or `C8` for MspA). `nanopnp` also checks that every listed
-chain exists, each chain has at least half as many C-alpha atoms as the most complete chain, and
-shared residue numbers have consistent residue names across chains (treating histidine protonation
-states as equivalent). Any mismatch halts the run with a clear message naming the offending chain.
+`C12` for ClyA ([Mueller et al. (2009)][mueller2009]), `C7` for α-haemolysin
+([Song et al. (1996)][song1996]), or `C8` for MspA ([Faller et al. (2004)][faller2004])). `nanopnp`
+also checks that every listed chain exists, each chain has at least half as many C-alpha atoms as
+the most complete chain, and shared residue numbers have consistent residue names across chains
+(treating histidine protonation states as equivalent). Any mismatch halts the run with a clear
+message naming the offending chain.
 
 ## Ensembles and MD trajectories
 
@@ -127,7 +130,7 @@ feeding a structure to stage 1, ensure that it:
 - contains a single pore assembly with the desired chains;
 - has missing pore-lining residues or loops modelled (using tools such as PDBFixer or Modeller);
 - includes explicit element symbols on every atom and no alternate conformations; and
-- has its pore axis within `10°` of `z`, with `+z` pointing toward the *cis* reservoir.
+- has its pore axis within `10°` of `z`, with `+z` pointing towards the *cis* reservoir.
 
 To handle the final orientation step explicitly outside the solver pipeline, use `nanopnp prepare`
 on the command line (or `nanopnp.structure.orient_pore()` in Python). It selects your chains,
@@ -151,3 +154,10 @@ This exports the first aligned frame as `aligned.pdb` (alongside `aligned.dcd` c
 frames, in ångströms). Any downstream case pointing at `aligned.pdb` can use `symmetry.axis: z`.
 You can also review the preparation record interactively in the workbench's **Molecular** suite
 ([The workbench](workbench.md)).
+
+<!-- bibliography-refs:start -->
+[faller2004]: ../reference/bibliography.md#faller2004
+[michaudagrawal2011]: ../reference/bibliography.md#michaudagrawal2011
+[mueller2009]: ../reference/bibliography.md#mueller2009
+[song1996]: ../reference/bibliography.md#song1996
+<!-- bibliography-refs:end -->

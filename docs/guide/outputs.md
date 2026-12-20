@@ -31,7 +31,7 @@ negative biases.
 ## Dual-route current verification
 
 `nanopnp` extracts every species' ionic current through **two independent finite-element routes**:
-a domain-indicator functional and a variational reaction flux. Both routes must agree species by
+a domain-indicator functional ([Hughes et al. (2000)][hughes2000]) and a variational reaction flux. Both routes must agree species by
 species within tolerance before a result is accepted. If they disagree, `nanopnp` aborts with exit
 code `4` rather than reporting an untrustworthy current. Both values and their relative discrepancy
 are stored under `route_agreement`.
@@ -86,11 +86,13 @@ four output details change to match asymmetric electrophysiology:
   valid runs near the reversal potential (where opposing ion currents cancel) are checked cleanly.
 - **Electrode offset is included in the bias.** Applied bias represents the voltage between Ag/AgCl
   electrodes, so `electrode_offset_V = V_T ln(c_trans / c_cis)` enters the solution potential
-  difference. The reported `reversal_potential_V` is the full electrode-to-electrode reversal bias
-  (junction potential plus electrode offset); subtract `electrode_offset_V` when comparing against
+  difference (`φ_S,trans − φ_S,cis = V_bias + electrode_offset_V`). The reported
+  `reversal_potential_V` is the full electrode-to-electrode reversal bias (`E_j − electrode_offset_V`,
+  junction potential minus electrode offset); **add** `electrode_offset_V` when comparing against
   literature values that already removed the electrode offset. Because concentrations stand in for
   activities, expect a few millivolts difference at molar concentrations (see
-  [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)).
+  [Planck's limit and the reversal potential](../_generated/model/knowledge/02-electrokinetics-background/plancks-limit-and-the-reversal-potential.md)
+  and [Planck (1890)][planck1890]).
 
 **Finding the reversal potential:**
 - `reversal_potential` runs a secant search from the converged run (typically 3–10 warm solves, up
@@ -231,3 +233,8 @@ run's [sign convention](#sign-convention). Once a global plot group lists the en
 the simulation less the measurement at each measured bias (read on straight lines between the
 solved points), with its RMSE, MAE, largest residual and, where the file has error bars, χ². A
 measured point outside the solved biases is counted as left out rather than extrapolated.
+
+<!-- bibliography-refs:start -->
+[hughes2000]: ../reference/bibliography.md#hughes2000
+[planck1890]: ../reference/bibliography.md#planck1890
+<!-- bibliography-refs:end -->

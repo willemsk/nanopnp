@@ -62,7 +62,7 @@ A model accepts only the case keys that affect its equations or provenance. Ever
 ## The worked example: `poisson`
 
 `poisson` solves `−∇·(ε₀ε_r∇φ) = ρ_pore` over the whole domain, with no mobile ions (the PHY-21
-NOTE on the electrostatic models). It is the configuration VAL-06 compares with APBS.
+NOTE on the electrostatic models). It is the configuration VAL-06 compares with APBS ([Baker et al. (2001)][baker2001]).
 
 **The equation, in the mesh's units.** On the NUM-09 scales, `φ̃ = φ/V_T` and
 `ρ̃ = ρ a²/(ε₀ ε_r,f⁰ V_T)` with `a = 1 nm`, the weak form is
@@ -200,3 +200,7 @@ an analytic benchmark that localises an error to a single term first (for `poiss
 three-layer capacitor in `tests/tier2/numerics/test_poisson_layers.py`, whose exact solution the P2 space
 contains), then a comparison against an independent code. Anything that departs from the validated
 model goes behind a switch, default off, and is recorded in the provenance of every result.
+
+<!-- bibliography-refs:start -->
+[baker2001]: ../reference/bibliography.md#baker2001
+<!-- bibliography-refs:end -->

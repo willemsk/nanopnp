@@ -22,10 +22,11 @@ Each manifest is organised into eight sections:
 
 ## Deviations from the validated model
 
-The published agreement between ePNP-NS and experiment came from one specific configuration: the
-**validated default**, with every ePNP-NS electrolyte correction enabled at its fitted parameters,
-Borukhov steric exclusion, variable-density Navier–Stokes flow with inertia, no stabilisation, and
-no dielectric-gradient force.
+The published agreement between ePNP-NS and experiment ([Willems et al. (2020)][willems2020]) came
+from one specific configuration: the **validated default**, with every ePNP-NS electrolyte
+correction enabled at its fitted parameters, Borukhov steric exclusion
+([Borukhov et al. (1997)][borukhov1997]), variable-density Navier–Stokes flow with inertia, no
+stabilisation, and no dielectric-gradient force.
 
 Whenever a run changes any switch away from that validated baseline, the manifest lists it under
 `deviations` alongside both the value used and the validated default.
@@ -62,3 +63,8 @@ Differences in library versions, Python interpreter, or platform are reported al
 comparison; pass `--strict-environment` to treat environment differences as failures. Input files
 referenced by the case must still exist at their recorded paths, and if you specify `--store`, it
 must not already contain the run's cached artefacts.
+
+<!-- bibliography-refs:start -->
+[borukhov1997]: ../reference/bibliography.md#borukhov1997
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

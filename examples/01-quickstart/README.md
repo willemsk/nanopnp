@@ -5,8 +5,9 @@
 **Requirements:** `nanopnp` installed (see the *Getting started* guide).
 
 This example simulates an uncharged cylindrical pore in a lipid membrane with 0.1 M NaCl at
-+50 mV using the validated ePNP-NS model (all electrolyte corrections enabled at their published
-parameters). You will run the simulation, inspect its provenance manifest, and verify that it
++50 mV using the validated ePNP-NS model ([Willems et al. (2020)][willems2020]; all electrolyte
+corrections enabled at their published parameters). You will run the simulation, inspect its
+provenance manifest, and verify that it
 reproduces from scratch. Because the case file defines the pore geometry directly, `nanopnp`
 generates the mesh automatically.
 
@@ -52,3 +53,7 @@ copy of this directory and checks that:
   against classical PNP-NS.
 - Browse the *Case file* reference in the documentation for a complete description of every YAML
   key.
+
+<!-- bibliography-refs:start -->
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

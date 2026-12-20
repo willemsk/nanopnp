@@ -3,8 +3,9 @@
 Stage 7 assigns the fixed-charge distribution of a protein pore in two phases:
 
 1. **Protonation:** Assigns atomic partial charges and radii to each structure frame using PDB2PQR
-   and PROPKA (or reads a pre-computed PQR file). This runs right after stage 1 so changes in pH
-   also propagate through the density map, contour, and mesh.
+   ([Dolinsky et al. (2004)][dolinsky2004]; [Jurrus et al. (2018)][jurrus2018]) and PROPKA
+   ([Olsson et al. (2011)][olsson2011]), or reads a pre-computed PQR file. This runs right after
+   stage 1 so changes in pH also propagate through the density map, contour, and mesh.
 2. **Deposition:** Smears those atomic charges into an axisymmetric fixed-charge density and
    projects it onto the finite-element mesh, followed by strict charge-conservation checks. This
    runs after stage 6 once the mesh is built.
@@ -36,7 +37,7 @@ externally supplied gridded fields instead of structure-derived charges, see
 ## Charge configuration
 
 Any case with a `structure:` block may include a `charge:` section. All keys are optional and
-default to the validated ClyA reference settings:
+default to the validated ClyA reference settings ([Willems et al. (2020)][willems2020]):
 
 ```yaml
 charge:
@@ -66,9 +67,9 @@ their parent names so the assigned states reflect PROPKA at the requested pH rat
 left in the input file. Chain identifiers are preserved.
 
 Setting `titration: none` skips PROPKA and assigns standard force-field protonation states to every
-residue. Three force fields are supported—`CHARMM`, `PEOEPB`, and `SWANSON`—because other PDB2PQR
-force fields assign zero radius to certain charged atoms, which cannot be smeared with a Gaussian
-kernel.
+residue. Three force fields are supported—`CHARMM` ([Best et al. (2012)][best2012]), `PEOEPB`, and
+`SWANSON`—because other PDB2PQR force fields assign zero radius to certain charged atoms, which
+cannot be smeared with a Gaussian kernel.
 
 For every frame, the protonation artefact records:
 
@@ -175,9 +176,9 @@ pore wall directly. Two optional switches—both off by default, built from the 
 recorded as deviations when enabled—let you explore alternative interface treatments:
 
 - **`exclusion_offset_nm` (ion-exclusion shell):** Stage 5 offsets the pore outline outward by this
-  distance and meshes the resulting band as an `exclusion` domain that ions cannot enter. No-slip,
-  no-flux, and wall-distance calculations move to the outer boundary of this shell (see
-  [Stage 5: region assembly](geometry.md#stage-5-region-assembly)).
+  distance and meshes the resulting band as an `exclusion` Stern layer ([Stern (1924)][stern1924])
+  that ions cannot enter. No-slip, no-flux, and wall-distance calculations move to the outer
+  boundary of this shell (see [Stage 5: region assembly](geometry.md#stage-5-region-assembly)).
 - **`dielectric_transition_nm` (smooth dielectric transition):** Stage 7 builds a smooth solid
   fraction `χ` transitioning from `1` in the protein to `0` in water over this width centred on the
   pore outline, blending the protein and electrolyte permittivities while keeping the lipid bilayer
@@ -194,3 +195,12 @@ built-in models, `epnp-ns`, `pnp-ns`, `pnp`, and `poisson` accept both `fixed_ch
 `pb-linear` skip protonation automatically, and supplying `inputs.pqr` alongside them is rejected.
 See [Adding a physics model](../project/physics-models.md) for how custom models declare their
 required inputs.
+
+<!-- bibliography-refs:start -->
+[best2012]: ../reference/bibliography.md#best2012
+[dolinsky2004]: ../reference/bibliography.md#dolinsky2004
+[jurrus2018]: ../reference/bibliography.md#jurrus2018
+[olsson2011]: ../reference/bibliography.md#olsson2011
+[stern1924]: ../reference/bibliography.md#stern1924
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

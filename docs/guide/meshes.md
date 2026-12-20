@@ -44,7 +44,7 @@ from `wall`, intentionally excluding the lipid bilayer (`membrane`). Labelling a
 `wall` will change the physics.
 
 Every solid domain must be assigned a relative permittivity in `physics.solid_permittivities`,
-except `exclusion` (an optional ion-exclusion Stern layer, which automatically uses the pure-water
+except `exclusion` (an optional ion-exclusion Stern layer, [Stern (1924)][stern1924], which automatically uses the pure-water
 dielectric constant because no ions are present inside it). Using an `exclusion` domain is recorded
 as a deviation from the validated model.
 
@@ -74,7 +74,7 @@ numerics:
 ```
 
 Here `maxh_nm` sets the global element size and `wall_h_nm` sets the mesh spacing along the pore
-wall (or `auto` to scale with the Debye length). These two options apply only to generated meshes
+wall (or `auto` to scale with the Debye length, [Debye & Hückel (1923)][debye1923]). These two options apply only to generated meshes
 and are rejected alongside an external `inputs.mesh`. Per-part sizing overrides
 (`numerics.mesh.sizes`) and `numerics.mesh.backend: gmsh` are rejected (exit code `3`) when
 combined with `geometry.pore`. In the generated mesh, the pore lumen is tagged `electrolyte`, the
@@ -164,3 +164,8 @@ A mesh is identified by a canonical hash of its vertex coordinates, element conn
 physical group tags—never by its filename, path, or file-format metadata. Copying or renaming a
 mesh file hits the existing store cache, whereas adding or retagging even a single boundary edge
 produces a distinct mesh hash.
+
+<!-- bibliography-refs:start -->
+[debye1923]: ../reference/bibliography.md#debye1923
+[stern1924]: ../reference/bibliography.md#stern1924
+<!-- bibliography-refs:end -->

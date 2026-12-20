@@ -31,7 +31,8 @@ outputs: [current, transport_numbers]
 
 This minimal case is valid and runnable, but note that it solves **classical PNP-NS** rather than
 the validated ePNP-NS model. Each correction's schema default is `none`, whereas the validated model
-selects `willems2020_nacl` for each property and `borukhov` for steric exclusion (see the
+selects `willems2020_nacl` for each property ([Willems et al. (2020)][willems2020]) and `borukhov`
+for steric exclusion ([Borukhov et al. (1997)][borukhov1997]; see the
 *Validated default* column in the [case-file reference](../_generated/reference/case-file.md)).
 Because the corrections are omitted here, the run manifest will explicitly list them as deviations.
 To run the full validated ePNP-NS model, include the `electrolyte.corrections` block as shown in
@@ -100,9 +101,10 @@ electrolyte:
 ```
 
 When `trans_concentration_M` is set, the applied bias represents the potential between two Ag/AgCl
-electrodes (including the Nernst electrode offset `V_T ln(c_trans / c_cis)` with concentrations
-standing in for activities), producing equivalent physics regardless of whether `cis` or `trans` is
-grounded.
+electrodes, so the Nernst electrode offset `V_T ln(c_trans / c_cis)` (with concentrations standing
+in for activities) enters the solution potential difference
+(`φ_S,trans − φ_S,cis = V_bias + V_T ln(c_trans / c_cis)`), producing equivalent physics regardless
+of whether `cis` or `trans` is grounded ([Planck (1890)][planck1890]).
 
 Because asymmetric reservoirs go beyond the symmetric reference model, setting
 `trans_concentration_M` is recorded as a deviation in the manifest and enters the case hash. It
@@ -177,3 +179,9 @@ paths. Only in-memory cases without a backing file (created via `Case.cylinder()
 `electrolyte.parameters` selects the versioned YAML parameter file containing fitted electrolyte
 properties and correction coefficients. See [Correction data files](../reference/corrections.md)
 for details on shipped and custom parameter sets.
+
+<!-- bibliography-refs:start -->
+[borukhov1997]: ../reference/bibliography.md#borukhov1997
+[planck1890]: ../reference/bibliography.md#planck1890
+[willems2020]: ../reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->
