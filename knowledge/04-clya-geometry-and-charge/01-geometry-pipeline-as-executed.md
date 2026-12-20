@@ -66,13 +66,13 @@ verified:
 
 | Stage | Detail | Source |
 |---|---|---|
-| Start structure | Dodecameric *E. coli* ClyA crystal **2WCD**; missing N-term res. 1-7 and C-term 293-303; **Glu7 added back manually** (N-term sits at the trans entry and matters electrostatically); C-term left missing | E L301-308 **[verified][^thesis]** |
+| Start structure | Dodecameric *E. coli* ClyA crystal **2WCD** ([Mueller et al. (2009)][mueller2009]); missing N-term res. 1-7 and C-term 293-303; **Glu7 added back manually** (N-term sits at the trans entry and matters electrostatically); C-term left missing | E L301-308 **[verified][^thesis]** |
 | Variant | ClyA-AS built with `psfgen` by 27 point mutations: Q8K, N15S, Q38K, A57E, T67V, C87A, A90V, A95S, L99Q, E103G, K118R, L119I, I124V, T125K, V136T, F166Y, K172R, V185I, K212N, K214R, S217T, T224S, N227A, T244A, E276G, C285S, K290Q | E L312-315 **[verified][^thesis]** |
 | Membrane | 200 x 200 Angstrom **DPhPC** patch, CHARMM-GUI membrane builder; lipids with headgroups inside the lumen/protein core deleted; 100 ps steered-MD push-out using ClyA mass density as a virtual repulsive force | E L315-319 **[verified][^thesis]** |
-| Solvation / ions | **213364 TIP3P** waters (VMD `solvate`); neutralised to 0.15 M with **674 Na+ and 602 Cl-** (VMD `autoionize`) | E L320-322 **[verified][^thesis]** |
-| Pre-equilibration | **NAMD**, **CHARMM36** (Best 2012), **NPT**, Langevin thermostat + Nose-Hoover Langevin barostat, **5 ns at 298.15 K**, C-alpha harmonic restraint k = 1 kcal/mol/A^2 | E L322-325 **[verified][^thesis]** |
+| Solvation / ions | **213364 TIP3P** waters ([Jorgensen et al. (1983)][jorgensen1983]; VMD `solvate`, [Humphrey et al. (1996)][humphrey1996]); neutralised to 0.15 M with **674 Na+ and 602 Cl-** (VMD `autoionize`) | E L320-322 **[verified][^thesis]** |
+| Pre-equilibration | **NAMD** ([Phillips et al. (2005)][phillips2005]), **CHARMM36** ([Best et al. (2012)][best2012]), **NPT**, Langevin thermostat + Nose-Hoover Langevin barostat, **5 ns at 298.15 K**, C-alpha harmonic restraint k = 1 kcal/mol/A^2 | E L322-325 **[verified][^thesis]** |
 | Production | **30 ns NVT at 298.15 K**, explicit solvent, coordinates every **5 ps**, C-alpha harmonically restrained to their *crystal* positions with **k = 695 pN/nm** | T `sec:transport:pore_geometry` L270-277 **[verified][^thesis]** |
-| Frame set | **50 coordinate sets from the final 5 ns**, aligned by backbone-RMSD minimisation (VMD `RMSD tool`) | T L279-282 **[verified][^thesis]** |
+| Frame set | **50 coordinate sets from the final 5 ns**, aligned by backbone-RMSD minimisation (VMD `RMSD tool`, [Humphrey et al. (1996)][humphrey1996]) | T L279-282 **[verified][^thesis]** |
 
 `k = 1 kcal/mol/A^2 = 694.8 pN/nm`, so the two restraint numbers are the same constant expressed
 twice **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_md_restraint_and_isolated_atom_isolevel]**, not stated in the thesis.
@@ -87,7 +87,7 @@ sigma = 0.93        R_i = Van der Waals radius of atom i
 
 **Which radii.** The thesis says only "Van der Waals radius" **[verified][^thesis]**. The author ruled on 25 September 2026 that R_i is the CHARMM Rmin/2 of PDB2PQR's `CHARMM.DAT`, the set carried by the reference ensemble's per-frame PQR files (§1.1). For an isolated atom `ρ = g`, so the 25 % isolevel sits at `d = σR√ln 4 = 0.93 × 1.1774 R = 1.095 R`, just outside the van der Waals radius itself, so for an isolated atom the contour scales as 1.095 R **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_md_restraint_and_isolated_atom_isolevel]**.
 
-A probabilistic-union ("at least one atom here") field bounded in [0,1], after Li 2013. Grid
+A probabilistic-union ("at least one atom here") field bounded in [0,1], after [Li et al. (2013)][li2013]. Grid
 **0.5 Angstrom** isotropic, computed in **3D for each of the 50 frames**, then the **50 maps are
 averaged in 3D**, and only then **radially averaged about the z-axis** relative to the pore centre
 to give `rho_mol(r,z)`. Order matters: average-then-project, not project-then-average **[verified][^thesis]**.
@@ -100,7 +100,7 @@ follow a 30-degree wedge of the all-atom structure (T L396-397) **[verified][^th
 reproduced in the thesis and **the number of boundary vertices is nowhere stated**.
 
 Sanity check on the isolevel (TA `sec:transport_appendix:radius_comparision`): the MD structure does
-not deviate materially from 2WCD or the cryo-EM 6MRT; mean lumen diameter is **6.0 nm** (all
+not deviate materially from 2WCD or the cryo-EM 6MRT ([Peng et al. (2019)][peng2019]); mean lumen diameter is **6.0 nm** (all
 corrugations included), whereas the frequently quoted **5.5 nm** is the largest protein that fits
 without touching the wall **[verified][^thesis]**.
 
@@ -112,9 +112,9 @@ Measured on 25 September 2026. The archive is held locally by the author at
 
 | Item | Measured |
 |---|---|
-| `prod5_clya_as.pdb` | 54,075 atoms, all protein and hydrogens included: no lipids, waters or ions. Chains A–L, with the chain identifier equal to the segment identifier. Residues 7–292, 286 Cα per chain, histidines as `HSE`. Elements present in the file. Written by MDAnalysis |
+| `prod5_clya_as.pdb` | 54,075 atoms, all protein and hydrogens included: no lipids, waters or ions. Chains A–L, with the chain identifier equal to the segment identifier. Residues 7–292, 286 Cα per chain, histidines as `HSE`. Elements present in the file. Written by MDAnalysis ([Michaud-Agrawal et al. (2011)][michaudagrawal2011]) |
 | `prod5_clya_as.dcd` | **98 frames. The time metadata reads 1.0 ps per frame**, a 0.097 ns span, which is the default of a DCD written without a timestep. **The true spacing is 100 ps**, and the frames are PQRs 02–99 of the archive below, in order. The paper's 50 frames are DCD frames 48–97 (G1, closed) |
-| `prod5_trajectory_last_10ns.7z` | **99 PQR files**, `prod5_protein_aligned_100ps_NN.pdb.pqr` with NN = 01–99, written by PDB2PQR 2.1.1 with `--with-ph=7.5 --ph-calc-method=propka --ff=charmm --ffout=charmm --chain`. Each holds 54,075 atoms, 27,134 of them hydrogens. The author confirmed on 25 September 2026 that these are all the PQR files, taken from the full-atom MD trajectory. **The frames are 100 ps apart**, and the DCD was built from them. Matched by coordinates, **DCD frames 0–97 are PQRs 02–99 in time order**, to 3.8e-6 Å, and PQR 01 is not in the DCD. `notebooks/clya_md_trajectory_analysis.ipynb` built the pair with `mda.Universe(*glob(...), dt=100)`, and its first file served as the topology only. The PDB's coordinates are PQR 02's. So the paper's "50 coordinate sets from the final 5 ns" at 100 ps are **PQRs 50–99, which are DCD frames 48–97**. That is inferred from the thesis's own wording, the spacing and the order both being measured. **The radii are CHARMM Rmin/2.** Frame 01 holds 318 distinct (residue, atom) pairs. 313 of them carry exactly the radius of PDB2PQR 3.7.1's `dat/CHARMM.DAT`, and the other five (`GLU HT1–HT3`, `HSE OT1–OT2`) are that file's `NTER` and `CTER` patch entries. By element the radii span C 1.80–2.275, N 1.85, O 1.70–1.77, S 2.00 and H 0.2245–1.468 Å. The author ruled on 25 September 2026 that these are the density map's van der Waals radii, and that the map was built from the full-atom trajectory, hydrogens included (`SPECIFICATION.md` §5.2 NOTE on stage 2) **[verified][^wp18-plan]**, 25 Sep 2026 |
+| `prod5_trajectory_last_10ns.7z` | **99 PQR files**, `prod5_protein_aligned_100ps_NN.pdb.pqr` with NN = 01–99, written by PDB2PQR 2.1.1 ([Dolinsky et al. (2004)][dolinsky2004]) with `--with-ph=7.5 --ph-calc-method=propka --ff=charmm --ffout=charmm --chain` (PROPKA, [Olsson et al. (2011)][olsson2011]). Each holds 54,075 atoms, 27,134 of them hydrogens. The author confirmed on 25 September 2026 that these are all the PQR files, taken from the full-atom MD trajectory. **The frames are 100 ps apart**, and the DCD was built from them. Matched by coordinates, **DCD frames 0–97 are PQRs 02–99 in time order**, to 3.8e-6 Å, and PQR 01 is not in the DCD. `notebooks/clya_md_trajectory_analysis.ipynb` built the pair with `mda.Universe(*glob(...), dt=100)`, and its first file served as the topology only. The PDB's coordinates are PQR 02's. So the paper's "50 coordinate sets from the final 5 ns" at 100 ps are **PQRs 50–99, which are DCD frames 48–97**. That is inferred from the thesis's own wording, the spacing and the order both being measured. **The radii are CHARMM Rmin/2.** Frame 01 holds 318 distinct (residue, atom) pairs. 313 of them carry exactly the radius of PDB2PQR 3.7.1's `dat/CHARMM.DAT`, and the other five (`GLU HT1–HT3`, `HSE OT1–OT2`) are that file's `NTER` and `CTER` patch entries. By element the radii span C 1.80–2.275, N 1.85, O 1.70–1.77, S 2.00 and H 0.2245–1.468 Å. The author ruled on 25 September 2026 that these are the density map's van der Waals radii, and that the map was built from the full-atom trajectory, hydrogens included (`SPECIFICATION.md` §5.2 NOTE on stage 2) **[verified][^wp18-plan]**, 25 Sep 2026 |
 | Also present | `2wcd.pdb` (12 × 285 Cα, residues 8–292, protein only), `6mrt.pdb`, and a `prod5_trajectory_last_10ns.7z`. `radius_comparison/2wcd_h.pdb` is 2WCD **flipped** (+z at the narrow *trans* end) |
 | Frame orientation | The Cₙ axis is 0.69° from the file's z in the MD frame, through (0.35, 0.02) Å. It is 0.047° from z in 2WCD and 0.006° in 6MRT. In all three the wide *cis* cap lies at +z |
 | The deposited 2WCD | **Not the author's `2wcd.pdb`.** The wwPDB entry's asymmetric unit holds two dodecamers, chains A–L and M–X (53,832 atoms, 24 × 285 Cα), in the crystal frame. The A–L axis is 22.92° from z and the M–X axis 22.98°, nearly parallel. Signed to +z, the axis has its narrow *trans* end up (mean Cα radius 3.42 nm in the top fifth of the axial extent, 4.28 nm in the bottom fifth). Chains A–L superpose on the author's copy with an RMSD of 1.0e-4 nm, and that superposition takes the deposited +z-signed axis to −z. So the author's file is chains A–L moved rigidly and flipped, *cis* up. Stage 1 refuses the deposited frame by its 10° rule **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_the_deposited_2wcd_frame_is_refused_by_the_orientation_gate]**. On the author's copy it measures a 29.99896° turn, a worst spacing error of 0.193°, a permutation RMSD of 0.0262 nm, a tilt of 0.047° and an `axis: z` displacement of 0.0062 nm. The Design §4 "2WCD" column of the WP18 plan is this copy **[verified][^wp18-plan]**, 25 Sep 2026 |
@@ -136,7 +136,7 @@ it for ClyA.
 | Radial average | `np.histogram` of the node radii, at bin width `w = (x_max − x_min + 1)/N_x` | `w/h = (2L + 1)/(2L + h)`, not 1: the `+1` is in nm, where one spacing was meant. It is 1.0316 at L = 15 nm and 1.0701 at L = 6.75 nm **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_pqr2grid_bin_width_and_coordinate_shift]** |
 | Contour | `find_contours(D, 0.25)`, then `contours[0]` | The first contour in scan order, not the largest |
 | Coordinates | `r = col·h`, `z = row·h + z_min` | Bin j's centre is `(j + ½)w`, so a feature at true radius r is written at `r_a = (r/w − ½)h`. At L = 15, 1.65 nm reads 1.5744 nm and 5.66 nm reads 5.4615 nm **[tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_pqr2grid_bin_width_and_coordinate_shift]** **[tested: tests/tier1/geometry/test_val05_geometry.py::test_val05_pqr2grid_radius_check_values]** (`validation/geometry.py`, `pqr2grid_radius`) |
-| Simplify | `Polygon.simplify(0.1)`, topology preserved | Douglas–Peucker, with no smoothing, no spacing step and no gate |
+| Simplify | `Polygon.simplify(0.1)`, topology preserved | Douglas–Peucker ([Douglas & Peucker (1973)][douglas1973]), with no smoothing, no spacing step and no gate |
 | Output | A z offset (PlyAB: −0.5 nm), then `savetxt(fmt='%.2f')` | Vertices rounded to 0.01 nm |
 
 **The erratum, measured.** We applied the script's binning and coordinate map to the 2WCD density
@@ -192,7 +192,7 @@ margin of +0.173 to +0.869 nm and the constriction at 1.610 nm. The largest marg
 sits at z = −1.925 nm, the lowest mid-plane that crosses the loop. The ensemble's z is the MD
 frame, whose bilayer centre is z = 0 (G9) (WP20 plan, Design §6).
 
-Taubin's umbrella operator on a closed loop is circulant: mode `k = 1 - cos θ` is scaled by
+Taubin's umbrella operator ([Taubin (1995)][taubin1995]) on a closed loop is circulant: mode `k = 1 - cos θ` is scaled by
 `(1 - λk)(1 - μk)` per pass, with λ = 0.5, μ = -0.53, N = 10. The pass band is wavelengths above 13.08
 samples (0.33 nm at h/2 spacing), and the grid-scale staircase (k = 1) keeps 0.069 of its amplitude
 [tested: tests/tier1/physics/test_knowledge_arithmetic.py::test_taubin_circulant_pass_band_and_staircase_attenuation]. Source: `geometry/contour.py` (`taubin`), WP20 plan Design §3.
@@ -302,3 +302,18 @@ MD frame (G9). It uses the same planes and metric as §1.4.
 [^wp18-plan]: `git show 0ff2d619:docs/plans/wp18-structure-ingestion.md`, Design §4 and Outcomes (25 September 2026).
 [^wp20-plan]: `git show 0ff2d619:docs/plans/wp20-contour-extraction.md`, Design §1 (`pqr2grid` `create_polygon_contour`, commit `a8e2898`).
 [^wp22-plan]: `docs/plans/phase-2/wp22-val05-reference-geometry.md`, Outcomes, '`Z_MD` is 5.655 nm, not 5.63' (30 September 2026), and the Outcomes before it for the 5.63 nm figures.
+
+<!-- bibliography-refs:start -->
+[best2012]: ../../docs/reference/bibliography.md#best2012
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[douglas1973]: ../../docs/reference/bibliography.md#douglas1973
+[humphrey1996]: ../../docs/reference/bibliography.md#humphrey1996
+[jorgensen1983]: ../../docs/reference/bibliography.md#jorgensen1983
+[li2013]: ../../docs/reference/bibliography.md#li2013
+[michaudagrawal2011]: ../../docs/reference/bibliography.md#michaudagrawal2011
+[mueller2009]: ../../docs/reference/bibliography.md#mueller2009
+[olsson2011]: ../../docs/reference/bibliography.md#olsson2011
+[peng2019]: ../../docs/reference/bibliography.md#peng2019
+[phillips2005]: ../../docs/reference/bibliography.md#phillips2005
+[taubin1995]: ../../docs/reference/bibliography.md#taubin1995
+<!-- bibliography-refs:end -->

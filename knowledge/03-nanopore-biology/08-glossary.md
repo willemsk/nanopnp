@@ -34,17 +34,17 @@ generated:
 | **I–V curve** | current vs applied bias |
 | **ICR**, α | ionic current rectification, `G(+V)/G(-V)` |
 | **EDL / EOF / EP / EO / DEP** | electrical double layer / electro-osmotic flow / electrophoretic / electro-osmotic / dielectrophoretic |
-| **GHK** | Goldman–Hodgkin–Katz equation, converts reversal potential to permeability ratio |
+| **GHK** | Goldman–Hodgkin–Katz equation ([Goldman (1943)][goldman1943]; [Hodgkin & Katz (1949)][hodgkin1949]), converts reversal potential to permeability ratio |
 | **transport number `t_i`** | fraction of current carried by species i |
 | **DPhPC** | 1,2-diphytanoyl-*sn*-glycero-3-phosphocholine, the bilayer lipid |
 | **MOPS** | 4-morpholinepropanesulfonic acid, the buffer |
 | **SM** | sphingomyelin; a structural component of the FraC pore |
 | **MACPF** | membrane attack complex/perforin-like fold (PlyB) |
 | **PDB / PQR** | structure file / structure + per-atom charge and radius |
-| **PDB2PQR, PROPKA, DelPhiPKa** | assign protonation states and pKa values |
-| **APBS** | Adaptive Poisson-Boltzmann Solver |
-| **CHARMM36 / PARSE** | force fields supplying partial charges and radii |
-| **VMD / NAMD** | molecular visualisation / MD engine |
+| **PDB2PQR, PROPKA, DelPhiPKa** | assign protonation states and pKa values ([Dolinsky et al. (2004)][dolinsky2004]; [Olsson et al. (2011)][olsson2011]) |
+| **APBS** | Adaptive Poisson-Boltzmann Solver ([Baker et al. (2001)][baker2001]) |
+| **CHARMM36 / PARSE** | force fields supplying partial charges and radii ([Best et al. (2012)][best2012]) |
+| **VMD / NAMD** | molecular visualisation ([Humphrey et al. (1996)][humphrey1996]) / MD engine ([Phillips et al. (2005)][phillips2005]) |
 | **cryo-EM, MDFF** | electron microscopy, MD flexible fitting into an EM map |
 | **ssDNA / dsDNA / bp** | single-/double-stranded DNA / base pair |
 | **ClyA-AS** | stabilised ClyA variant used throughout; **not** wild type |
@@ -52,3 +52,14 @@ generated:
 | **PlyAB-E2 / -R** | stabilised PlyAB variants; -R has a reversed-charge constriction |
 
 Project shorthands: `knowledge/00-orientation/07-glossary.md`.
+
+<!-- bibliography-refs:start -->
+[baker2001]: ../../docs/reference/bibliography.md#baker2001
+[best2012]: ../../docs/reference/bibliography.md#best2012
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[goldman1943]: ../../docs/reference/bibliography.md#goldman1943
+[hodgkin1949]: ../../docs/reference/bibliography.md#hodgkin1949
+[humphrey1996]: ../../docs/reference/bibliography.md#humphrey1996
+[olsson2011]: ../../docs/reference/bibliography.md#olsson2011
+[phillips2005]: ../../docs/reference/bibliography.md#phillips2005
+<!-- bibliography-refs:end -->

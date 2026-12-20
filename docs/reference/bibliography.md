@@ -51,9 +51,9 @@ Gang Huang, Kherim Willems, Mart Bartelds, Pol Van Dorpe, Misha Soskine, Giovann
 
 ### `huang2022`
 
-Gang Huang, Aderik Voorspoels, Roderick Corstiaan Abraham Versloot, Nieck Jordy van der Heide, Enrico Carlon, Kherim Willems, Giovanni Maglia (2022). *PlyAB Nanopores Detect Single Amino Acid Differences in Folded Haemoglobin from Blood*. *Angewandte Chemie International Edition* **61**(34), e202206227. DOI: [`10.1002/anie.202206227`](https://doi.org/10.1002/anie.202206227) · [PMC9541544](https://pmc.ncbi.nlm.nih.gov/articles/PMC9541544/)
+Gang Huang, Aderik Voorspoels, Roderick Corstiaan Abraham Versloot, Nieck Jordy van der Heide, Enrico Carlon, Kherim Willems, Giovanni Maglia (2022). *PlyAB Nanopores Detect Single Amino Acid Differences in Folded Haemoglobin from Blood*. *Angewandte Chemie International Edition* **61**(34), e202206227. DOI: [`10.1002/anie.202206227`](https://doi.org/10.1002/anie.202206227) · [PMC9541544](https://pmc.ncbi.nlm.nih.gov/articles/PMC9541544/) · [ChemRxiv preprint (with experimental SI)](https://doi.org/10.26434/chemrxiv-2021-7gb4h)
 
-- **Verification:** Verified — Main text open access via PubMed Central; Supporting Information is paywalled.
+- **Verification:** Verified — Main text (PMC) and ChemRxiv preprint experimental SI inspected; published journal Supporting Information is paywalled.
 - **Used for:** Continuum force and potential-of-mean-force calculations on folded analytes inside PlyAB.
 
 ## Electrolyte and dielectric models
@@ -176,6 +176,20 @@ Peter Debye, Erich Hückel (1923). *Zur Theorie der Elektrolyte. I. Gefrierpunkt
 
 - **Verification:** Metadata verified (paywalled) — Classical 1923 reference verified against archival bibliographies; no publisher DOI exists.
 - **Used for:** Debye screening length and linearised Poisson–Boltzmann (Debye–Hückel) equation.
+
+### `jorgensen1983`
+
+William L. Jorgensen, Jayaraman Chandrasekhar, Jeffry D. Madura, Roger W. Impey, Michael L. Klein (1983). *Comparison of simple potential functions for simulating liquid water*. *The Journal of Chemical Physics* **79**(2), 926–935. DOI: [`10.1063/1.445869`](https://doi.org/10.1063/1.445869)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Three-site TIP3P explicit water model used to solvate the ClyA-AS molecular dynamics simulations.
+
+### `beglov1994`
+
+Dmitrii Beglov, Benoît Roux (1994). *Finite representation of an infinite bulk system: Solvent boundary potential for computer simulations*. *The Journal of Chemical Physics* **100**(12), 9050–9063. DOI: [`10.1063/1.466711`](https://doi.org/10.1063/1.466711)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Solvent boundary potential and standard CHARMM ion Lennard-Jones parameters noted in the MD provenance gap.
 
 ## Electrokinetics and transport theory
 
@@ -382,6 +396,13 @@ John Happel, Howard Brenner (1983). *Low Reynolds Number Hydrodynamics*. Martinu
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata, ISBN, and DOI confirmed; full text is not open access.
 - **Used for:** Exact Stokes flow around a sphere and the concentric spherical container wall-correction factor 1 + (9/4)(a/b).
 
+### `kramers1940`
+
+H. A. Kramers (1940). *Brownian motion in a field of force and the diffusion model of chemical reactions*. *Physica* **7**(4), 284–304. DOI: [`10.1016/S0031-8914(40)90098-2`](<https://doi.org/10.1016/S0031-8914(40)90098-2>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Overdamped and underdamped barrier-escape rate theory contrasted against the Arrhenius model used in ClyA trapping.
+
 ## Nanopore structures and biology
 
 ### `mueller2009`
@@ -397,6 +418,125 @@ G. Gramse, A. Dols-Perez, M. A. Edwards, L. Fumagalli, G. Gomila (2013). *Nanosc
 
 - **Verification:** Verified — Full text open access via PubMed Central; measures DPPC supported lipid bilayers.
 - **Used for:** Source of the lipid-bilayer relative permittivity value adopted for the membrane domain.
+
+### `song1996`
+
+Langzhou Song, Michael R. Hobaugh, Christopher Shustak, Stephen Cheley, Hagan Bayley, J. Eric Gouaux (1996). *Structure of Staphylococcal α-Hemolysin, a Heptameric Transmembrane Pore*. *Science* **274**(5294), 1859–1866. DOI: [`10.1126/science.274.5294.1859`](https://doi.org/10.1126/science.274.5294.1859)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Primary crystal structure of heptameric α-haemolysin (PDB 7AHL).
+
+### `wallace2000`
+
+A. J. Wallace, T. J. Stillman, A. Atkins, S. J. Jamieson, P. A. Bullough, J. Green, P. J. Artymiuk (2000). *E. coli Hemolysin E (HlyE, ClyA, SheA): X-Ray Crystal Structure of the Toxin and Observation of Membrane Pores by Electron Microscopy*. *Cell* **100**(2), 265–276. DOI: [`10.1016/S0092-8674(00)81564-0`](<https://doi.org/10.1016/S0092-8674(00)81564-0>)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Crystal structure of the soluble ClyA monomer (PDB 1QOY) and early electron microscopy of membrane pores.
+
+### `peng2019`
+
+Weihong Peng, Marcela de Souza Santos, Yang Li, Diana R. Tomchick, Kim Orth (2019). *High-resolution cryo-EM structures of the E. coli hemolysin ClyA oligomers*. *PLoS ONE* **14**(5), e0213423. DOI: [`10.1371/journal.pone.0213423`](https://doi.org/10.1371/journal.pone.0213423) · [PMC6497250](https://pmc.ncbi.nlm.nih.gov/articles/PMC6497250/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Cryo-EM structures of dodecameric, tridecameric, and tetradecameric ClyA pores (including PDB 6MRT).
+
+### `soskine2012`
+
+Misha Soskine, Annemie Biesemans, Benjamien Moeyaert, Stephen Cheley, Hagan Bayley, Giovanni Maglia (2012). *An Engineered ClyA Nanopore Detects Folded Target Proteins by Selective External Association and Pore Entry*. *Nano Letters* **12**(9), 4895–4900. DOI: [`10.1021/nl3024438`](https://doi.org/10.1021/nl3024438) · [PMC3440510](https://pmc.ncbi.nlm.nih.gov/articles/PMC3440510/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Early ClyA engineering and folded-protein capture inside the pore lumen.
+
+### `soskine2013`
+
+Misha Soskine, Annemie Biesemans, Marc De Maeyer, Giovanni Maglia (2013). *Tuning the Size and Properties of ClyA Nanopores Assisted by Directed Evolution*. *Journal of the American Chemical Society* **135**(36), 13456–13463. DOI: [`10.1021/ja4053398`](https://doi.org/10.1021/ja4053398) · [PMC4410319](https://pmc.ncbi.nlm.nih.gov/articles/PMC4410319/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Directed evolution of the stabilised ClyA-AS variant and separation of ClyA oligomeric types I–III.
+
+### `franceschini2016`
+
+Lorenzo Franceschini, Tine Brouns, Kherim Willems, Enrico Carlon, Giovanni Maglia (2016). *DNA Translocation through Nanopores at Physiological Ionic Strengths Requires Precise Nanoscale Engineering*. *ACS Nano* **10**(9), 8394–8402. DOI: [`10.1021/acsnano.6b03159`](https://doi.org/10.1021/acsnano.6b03159) · [PMC5221729](https://pmc.ncbi.nlm.nih.gov/articles/PMC5221729/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central inspected for ClyA-RR electrostatics and reversal-potential data.
+- **Used for:** ClyA-RR engineering, APBS lumen potentials at 150 mM NaCl, and reversal-potential selectivity measurements.
+
+### `tanaka2015`
+
+Koji Tanaka, Jose M. M. Caaveiro, Koldo Morante, Juan M. González-Mañas, Kouhei Tsumoto (2015). *Structural basis for self-assembly of a cytolytic pore lined by protein and lipid*. *Nature Communications* **6**, 6337. DOI: [`10.1038/ncomms7337`](https://doi.org/10.1038/ncomms7337) · [PMC4351601](https://pmc.ncbi.nlm.nih.gov/articles/PMC4351601/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Crystal structure of the octameric FraC pore lined with sphingomyelin (PDB 4TSY).
+
+### `huang2017`
+
+Gang Huang, Kherim Willems, Misha Soskine, Carsten Wloka, Giovanni Maglia (2017). *Electro-osmotic capture and ionic discrimination of peptide and protein biomarkers with FraC nanopores*. *Nature Communications* **8**(1), 935. DOI: [`10.1038/s41467-017-01006-4`](https://doi.org/10.1038/s41467-017-01006-4) · [PMC5715100](https://pmc.ncbi.nlm.nih.gov/articles/PMC5715100/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Electro-osmotic peptide and protein sensing in wild-type and engineered FraC nanopores (WtFraC and ReFraC).
+
+### `huang2019`
+
+Gang Huang, Arnout Voet, Giovanni Maglia (2019). *FraC nanopores with adjustable diameter identify the mass of opposite-charge peptides with 44 dalton resolution*. *Nature Communications* **10**(1), 835. DOI: [`10.1038/s41467-019-08761-6`](https://doi.org/10.1038/s41467-019-08761-6) · [PMC6381162](https://pmc.ncbi.nlm.nih.gov/articles/PMC6381162/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Sub-stoichiometric FraC oligomers (6-, 7-, and 8-mers) and high-resolution peptide mass discrimination.
+
+### `lukoyanova2015`
+
+Natalya Lukoyanova, Stephanie C. Kondos, Irene Farabella, Ruby H. P. Law, Cyril F. Reboul, Tom T. Caradoc-Davies, Bradley A. Spicer, Oded Kleifeld, Daouda A. K. Traore, Sarah M. Ekkel, Ilia Voskoboinik, Joseph A. Trapani, Tamas Hatfaludi, Karen Oliver, Eileen M. Hotze, Rodney K. Tweten, James C. Whisstock, Maya Topf, Helen R. Saibil, Michelle A. Dunstone (2015). *Conformational Changes during Pore Formation by the Perforin-Related Protein Pleurotolysin*. *PLoS Biology* **13**(2), e1002049. DOI: [`10.1371/journal.pbio.1002049`](https://doi.org/10.1371/journal.pbio.1002049) · [PMC4318580](https://pmc.ncbi.nlm.nih.gov/articles/PMC4318580/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Cryo-EM pore model (PDB 4V2T) and monomer crystal structures (PDB 4OEB, 4OEJ) of pleurotolysin AB (PlyAB).
+
+### `faller2004`
+
+Michael Faller, Michael Niederweis, Georg E. Schulz (2004). *The Structure of a Mycobacterial Outer-Membrane Channel*. *Science* **303**(5661), 1189–1192. DOI: [`10.1126/science.1094114`](https://doi.org/10.1126/science.1094114)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata, PubMed abstract, and DOI confirmed; full text is paywalled.
+- **Used for:** Crystal structure of octameric Mycobacterium smegmatis porin A (MspA, PDB 1UUN) with its ~1.2 nm constriction.
+
+### `iacovache2016`
+
+Ioan Iacovache, Sacha De Carlo, Nuria Cirauqui, Matteo Dal Peraro, F. Gisou van der Goot, Benoît Zuber (2016). *Cryo-EM structure of aerolysin variants reveals a novel protein fold and the pore-formation process*. *Nature Communications* **7**, 12062. DOI: [`10.1038/ncomms12062`](https://doi.org/10.1038/ncomms12062) · [PMC4947156](https://pmc.ncbi.nlm.nih.gov/articles/PMC4947156/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Cryo-EM structure of the heptameric aerolysin pore (PDB 5JZT).
+
+### `goyal2014`
+
+P. Goyal, P. V. Krasteva, N. Van Gerven, F. Gubellini, I. Van den Broeck, A. Troupiotis-Tsaïlaki, W. Jonckheere, G. Péhau-Arnaudet, J. S. Pinkner, M. R. Chapman, S. J. Hultgren, S. Howorka, R. Fronzes, H. Remaut (2014). *Structural and mechanistic insights into the bacterial amyloid secretion channel CsgG*. *Nature* **516**(7530), 250–253. DOI: [`10.1038/nature13768`](https://doi.org/10.1038/nature13768) · [PMC4268158](https://pmc.ncbi.nlm.nih.gov/articles/PMC4268158/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Crystal structure of the nonameric CsgG channel (PDB 4UV3) with its 0.9 nm constriction.
+
+### `montal1972`
+
+M. Montal, P. Mueller (1972). *Formation of Bimolecular Membranes from Lipid Monolayers and a Study of Their Electrical Properties*. *Proceedings of the National Academy of Sciences of the United States of America* **69**(12), 3561–3566. DOI: [`10.1073/pnas.69.12.3561`](https://doi.org/10.1073/pnas.69.12.3561) · [PMC389821](https://pmc.ncbi.nlm.nih.gov/articles/PMC389821/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Classical Montal–Mueller solvent-free planar lipid bilayer folding method used in single-channel electrophysiology.
+
+### `hille2001`
+
+Bertil Hille (2001). *Ion Channels of Excitable Membranes*. Sinauer Associates. 3rd ed.
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and ISBN confirmed; print monograph is not open access.
+- **Used for:** Standard reference on single-channel electrophysiology, ion conductance, selectivity, and reversal potentials.
+
+### `park2006`
+
+Sam-Yong Park, Takeshi Yokoyama, Naoya Shibayama, Yoshitsugu Shiro, Jeremy R. H. Tame (2006). *1.25 Å Resolution Crystal Structures of Human Haemoglobin in the Oxy, Deoxy and Carbonmonoxy Forms*. *Journal of Molecular Biology* **360**(3), 690–701. DOI: [`10.1016/j.jmb.2006.05.036`](https://doi.org/10.1016/j.jmb.2006.05.036)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** High-resolution human haemoglobin A crystal structure (PDB 2DN1) cited in the PlyAB haemoglobin studies.
+
+### `best2012`
+
+Robert B. Best, Xiao Zhu, Jihyun Shim, Pedro E. M. Lopes, Jeetain Mittal, Michael Feig, Jr. MacKerell, Alexander D. (2012). *Optimization of the Additive CHARMM All-Atom Protein Force Field Targeting Improved Sampling of the Backbone φ, ψ and Side-Chain χ1 and χ2 Dihedral Angles*. *Journal of Chemical Theory and Computation* **8**(9), 3257–3273. DOI: [`10.1021/ct300400x`](https://doi.org/10.1021/ct300400x) · [PMC3549273](https://pmc.ncbi.nlm.nih.gov/articles/PMC3549273/)
+
+- **Verification:** Verified — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** CHARMM36 all-atom protein force field supplying MD parameters, partial charges, and Rmin/2 atomic radii.
 
 ## Numerical methods
 
@@ -554,6 +694,27 @@ S. R. S. Varadhan (1967). *On the behavior of the fundamental solution of the he
 - **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
 - **Used for:** Varadhan short-time heat-kernel and screened-Poisson distance identity underlying the wall-distance field (`physics/distance.py`).
 
+### `douglas1973`
+
+David H. Douglas, Thomas K. Peucker (1973). *Algorithms for the Reduction of the Number of Points Required to Represent a Digitized Line or its Caricature*. *The Canadian Cartographer* **10**(2), 112–122. DOI: [`10.3138/FM57-6770-U75U-7727`](https://doi.org/10.3138/FM57-6770-U75U-7727)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Polyline simplification algorithm used in contour extraction (Shapely simplify).
+
+### `taubin1995`
+
+Gabriel Taubin (1995). *A Signal Processing Approach to Fair Surface Design*. In *Proceedings of the 22nd Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '95)*, ACM, pp. 351–358. DOI: [`10.1145/218380.218473`](https://doi.org/10.1145/218380.218473)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Shrinkage-free two-pass λ–μ smoothing operator applied to extracted nanopore contours.
+
+### `schenk2004`
+
+Olaf Schenk, Klaus Gärtner (2004). *Solving unsymmetric sparse systems of linear equations with PARDISO*. *Future Generation Computer Systems* **20**(3), 475–487. DOI: [`10.1016/j.future.2003.07.011`](https://doi.org/10.1016/j.future.2003.07.011)
+
+- **Verification:** Metadata verified (paywalled) — Bibliographic metadata and DOI confirmed; full text is paywalled.
+- **Used for:** Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.
+
 ## Software
 
 ### `betteridge2024`
@@ -576,6 +737,62 @@ Martin Řehoř, Jack S. Hale (2024). *FEniCSx-pctools: Tools for PETSc block lin
 
 - **Verification:** Software — Open-access arXiv preprint metadata and DOI confirmed.
 - **Used for:** Reference design for automated nested PETSc block/field-split preconditioners noted in the linear-solver survey.
+
+### `dolinsky2004`
+
+Todd J. Dolinsky, Jens E. Nielsen, J. Andrew McCammon, Nathan A. Baker (2004). *PDB2PQR: an automated pipeline for the setup, execution, and analysis of Poisson-Boltzmann electrostatics calculations*. *Nucleic Acids Research* **32**(suppl_2), W665–W667. DOI: [`10.1093/nar/gkh381`](https://doi.org/10.1093/nar/gkh381)
+
+- **Verification:** Software — Bibliographic metadata and DOI confirmed.
+- **Used for:** PDB2PQR structure-preparation and PQR charge/radius assignment pipeline.
+
+### `jurrus2018`
+
+Elizabeth Jurrus, Dave Engel, Keith Star, Kyle Monson, Juan Brandi, Lisa E. Felberg, David H. Brookes, Leighton Wilson, Jiahui Chen, Karina Liles, Minju Chun, Peter Li, David W. Gohara, Todd Dolinsky, Robert Konecny, David R. Koes, Jens E. Nielsen, Teresa Head-Gordon, Weihua Geng, Robert Krasny, Guo-Wei Wei, Michael J. Holst, J. Andrew McCammon, Nathan A. Baker (2018). *Improvements to the APBS biomolecular solvation software suite*. *Protein Science* **27**(1), 112–128. DOI: [`10.1002/pro.3280`](https://doi.org/10.1002/pro.3280) · [PMC5734301](https://pmc.ncbi.nlm.nih.gov/articles/PMC5734301/)
+
+- **Verification:** Software — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Updated APBS and PDB2PQR biomolecular electrostatics software suite.
+
+### `olsson2011`
+
+Mats H. M. Olsson, Chresten R. Søndergaard, Michał Rostkowski, Jan H. Jensen (2011). *PROPKA3: Consistent Treatment of Internal and Surface Residues in Empirical pKa Predictions*. *Journal of Chemical Theory and Computation* **7**(2), 525–537. DOI: [`10.1021/ct100578z`](https://doi.org/10.1021/ct100578z)
+
+- **Verification:** Software — Bibliographic metadata and DOI confirmed.
+- **Used for:** Empirical protein pKa prediction and protonation-state assignment invoked via PDB2PQR.
+
+### `callenberg2010`
+
+Keith M. Callenberg, Om P. Choudhary, Gabriel L. de Forest, David W. Gohara, Nathan A. Baker, Michael Grabe (2010). *APBSmem: A Graphical Interface for Electrostatic Calculations at the Membrane*. *PLoS ONE* **5**(9), e12722. DOI: [`10.1371/journal.pone.012722`](https://doi.org/10.1371/journal.pone.012722) · [PMC2947494](https://pmc.ncbi.nlm.nih.gov/articles/PMC2947494/)
+
+- **Verification:** Software — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Membrane-insertion electrostatics tooling (including draw_membrane2) used for APBS nanopore calculations.
+
+### `smart1996`
+
+Oliver S. Smart, Joseph G. Neduvelil, Xiaonan Wang, B. A. Wallace, Mark S. P. Sansom (1996). *HOLE: a program for the analysis of the pore dimensions of ion channel structural models*. *Journal of Molecular Graphics* **14**(6), 354–360. DOI: [`10.1016/S0263-7855(97)00009-X`](<https://doi.org/10.1016/S0263-7855(97)00009-X>)
+
+- **Verification:** Software — Bibliographic metadata and DOI confirmed.
+- **Used for:** Spherical-probe pore-radius analysis algorithm underlying mdahole2 comparisons.
+
+### `michaudagrawal2011`
+
+Naveen Michaud-Agrawal, Elizabeth J. Denning, Thomas B. Woolf, Oliver Beckstein (2011). *MDAnalysis: A Toolkit for the Analysis of Molecular Dynamics Simulations*. *Journal of Computational Chemistry* **32**(10), 2319–2327. DOI: [`10.1002/jcc.21787`](https://doi.org/10.1002/jcc.21787) · [PMC3144279](https://pmc.ncbi.nlm.nih.gov/articles/PMC3144279/)
+
+- **Verification:** Software — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Trajectory analysis toolkit used for ClyA MD frame processing and B-factor/QCP calculations.
+
+### `phillips2005`
+
+James C. Phillips, Rosemary Braun, Wei Wang, James Gumbart, Emad Tajkhorshid, Elizabeth Villa, Christophe Chipot, Robert D. Skeel, Laxmikant Kalé, Klaus Schulten (2005). *Scalable molecular dynamics with NAMD*. *Journal of Computational Chemistry* **26**(16), 1781–1802. DOI: [`10.1002/jcc.20289`](https://doi.org/10.1002/jcc.20289) · [PMC2486339](https://pmc.ncbi.nlm.nih.gov/articles/PMC2486339/)
+
+- **Verification:** Software — Open-access full text via PubMed Central and DOI confirmed.
+- **Used for:** Molecular dynamics engine used for ClyA-AS equilibration, production runs, and MDFF homology refinement.
+
+### `humphrey1996`
+
+William Humphrey, Andrew Dalke, Klaus Schulten (1996). *VMD: Visual molecular dynamics*. *Journal of Molecular Graphics* **14**(1), 33–38. DOI: [`10.1016/0263-7855(96)00018-5`](<https://doi.org/10.1016/0263-7855(96)00018-5>)
+
+- **Verification:** Software — Bibliographic metadata and DOI confirmed.
+- **Used for:** Molecular visualisation and system-preparation toolkit (solvate, autoionize, and RMSD alignment).
 
 ## Standards
 

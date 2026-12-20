@@ -21,7 +21,7 @@ verified:
 
 ## 4. Force computation — the analytic model actually used
 
-`trapping_appendix.tex §sec:trapping_appendix:single_barrier_system`. Both external forces are
+`trapping_appendix.tex §sec:trapping_appendix:single_barrier_system` ([Willems et al. (2019)][willems2019]; [Willems (2021)][willems2021thesis]). Both external forces are
 assumed **constant along the pore** (linear potential drop over L = 14 nm), i.e. spatially uniform
 1-D scalars, not fields (`trapping_appendix.tex` `eq:forceep`, `eq:osmoticforce`; `trapping.tex` `eq:external-barrier`; **[verified][^thesis]**):
 
@@ -37,7 +37,7 @@ to create an equal electrophoretic force*"; asserted to be "*an invariant relate
 and shape of the molecule*" (`trapping.tex`, after `eq:external-barrier`) **[verified][^thesis]**. That is the entire force model: **no Maxwell stress, no
 dielectric-gradient term, no pressure/viscous decomposition, no surface integral.**
 
-The *general* framework the author endorses (background ch. 2, `nanopores.tex`; adopted by the spec; `eq:nanopores_electric_force`, `eq:nanopores_hydrodynamic_force`; **[verified][^thesis]**):
+The *general* framework the author endorses (background ch. 2, `nanopores.tex`; adopted by the spec; `eq:nanopores_electric_force`, `eq:nanopores_hydrodynamic_force`; **[verified][^thesis]**; [Landau, Lifshitz & Pitaevskii (1984)][landau1984]; [Landau & Lifshitz (1987)][landau1987]):
 
 ```
 F_ele = ∮_Γ (T_E · n) dΓ ,   T_E = ε E E − ½ ε (E·E) I        (eq:nanopores_electric_force)
@@ -63,3 +63,10 @@ and the tensor in the residual must be the same one. `T_M = ε(E ⊗ E − ½|E|
 — `E` appears twice, so the sign of `E` cannot leak into it.
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping_appendix.tex` = `chapters/trapping_appendix/trapping_appendix.tex`, `trapping.tex` = `chapters/trapping/trapping.tex`, `nanopores.tex` = `chapters/nanopores/nanopores.tex`, `conclusion.tex` = `chapters/conclusion/conclusion.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[landau1984]: ../../docs/reference/bibliography.md#landau1984
+[landau1987]: ../../docs/reference/bibliography.md#landau1987
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

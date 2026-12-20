@@ -71,6 +71,12 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [Celik et al. (2008)][celik2008] — non-uniform grid Richardson extrapolation and apparent-order
   procedure.
 - [Varadhan (1967)][varadhan1967] — short-time heat-kernel / screened-Poisson distance identity.
+- [Douglas & Peucker (1973)][douglas1973] — polyline simplification algorithm used in contour
+  extraction.
+- [Taubin (1995)][taubin1995] — shrinkage-free two-pass `λ–μ` smoothing operator for nanopore
+  contours.
+- [Schenk & Gärtner (2004)][schenk2004] — PARDISO parallel sparse direct solver used in the
+  reference COMSOL workflow.
 
 ### 12.3 Software
 
@@ -79,12 +85,15 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [NGSolve/Netgen](https://ngsolve.org/) (LGPL-2.1) ·
   [DOLFINx](https://github.com/FEniCS/dolfinx) (LGPL-3) ·
   [EchemFEM](https://github.com/LLNL/echemfem) (MIT) · [Gmsh](https://gmsh.info) (GPLv2+)
-- [MDAnalysis](https://docs.mdanalysis.org/) (LGPLv3) ·
+- [MDAnalysis](https://docs.mdanalysis.org/) (LGPLv3; [Michaud-Agrawal et al. (2011)][michaudagrawal2011]) ·
   [GridDataFormats](https://github.com/MDAnalysis/GridDataFormats) ·
-  [mdahole2](https://github.com/MDAnalysis/mdahole2)
-- [PDB2PQR](https://github.com/Electrostatics/pdb2pqr) (BSD) ·
-  [PROPKA3](https://github.com/jensengroup/propka) ·
-  [APBS](https://github.com/Electrostatics/apbs) (BSD-3)
+  [mdahole2](https://github.com/MDAnalysis/mdahole2) (HOLE algorithm, [Smart et al. (1996)][smart1996])
+- [PDB2PQR](https://github.com/Electrostatics/pdb2pqr) (BSD; [Dolinsky et al. (2004)][dolinsky2004]) ·
+  [PROPKA3](https://github.com/jensengroup/propka) ([Olsson et al. (2011)][olsson2011]) ·
+  [APBS](https://github.com/Electrostatics/apbs) (BSD-3; [Baker et al. (2001)][baker2001]; [Jurrus et al. (2018)][jurrus2018]) ·
+  APBSmem (`draw_membrane2`, [Callenberg et al. (2010)][callenberg2010])
+- [NAMD](https://www.ks.uiuc.edu/Research/namd/) ([Phillips et al. (2005)][phillips2005]) ·
+  [VMD](https://www.ks.uiuc.edu/Research/vmd/) ([Humphrey et al. (1996)][humphrey1996])
 - [scikit-image](https://scikit-image.org/) · [Shapely](https://shapely.readthedocs.io/) ·
   [meshio](https://pypi.org/project/meshio/)
 
@@ -141,21 +150,59 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 - [Dreyer, Guhlke & Müller (2013)][dreyer2013] — total mass conservation and barycentric momentum
   balance for diffusive charged electrolyte mixtures.
 - [Planck (1890)][planck1890] — classical liquid-junction potential theory for binary electrolytes.
+- [Goldman (1943)][goldman1943] · [Hodgkin & Katz (1949)][hodgkin1949] — Goldman–Hodgkin–Katz
+  reversal-potential equation for permeability ratios.
+- [von Helmholtz (1879)][helmholtz1879] · [Smoluchowski (1903)][smoluchowski1903] ·
+  [Hückel (1924)][huckel1924] · [Henry (1931)][henry1931] — classical electro-osmotic slip and
+  electrophoretic mobility limits.
 - [Ohshima (1994)][ohshima1994] — closed-form interpolation formula for Henry's electrophoretic
   retardation function.
 - [Happel & Brenner (1983)][happel1983] — exact Stokes flow past a sphere and concentric spherical
   container wall-correction factor.
+- [Kramers (1940)][kramers1940] — barrier-escape rate theory contrasted against the Arrhenius
+  model used in ClyA trapping.
+- [Jorgensen et al. (1983)][jorgensen1983] — TIP3P explicit water model used in ClyA-AS MD.
+- [Beglov & Roux (1994)][beglov1994] — solvent boundary potential and CHARMM ion parameters noted
+  in the MD provenance gap.
+
+### 12.6 Nanopore structures and experimental biology
+
+- [Song et al. (1996)][song1996] — crystal structure of heptameric α-haemolysin (PDB `7AHL`).
+- [Wallace et al. (2000)][wallace2000] — soluble ClyA monomer crystal structure (PDB `1QOY`).
+- [Peng et al. (2019)][peng2019] — cryo-EM structures of ClyA oligomers (including PDB `6MRT`).
+- [Soskine et al. (2012)][soskine2012] — engineered ClyA nanopore capture of folded proteins.
+- [Soskine et al. (2013)][soskine2013] — directed evolution of ClyA-AS and oligomeric types I–III.
+- [Franceschini et al. (2016)][franceschini2016] — ClyA-RR engineering, APBS lumen potentials at
+  150 mM NaCl, and reversal-potential selectivity measurements.
+- [Tanaka et al. (2015)][tanaka2015] — crystal structure of octameric FraC with sphingomyelin
+  (PDB `4TSY`).
+- [Huang et al. (2017)][huang2017] — electro-osmotic sensing in WtFraC and ReFraC nanopores.
+- [Huang et al. (2019)][huang2019] — sub-stoichiometric FraC oligomers (6-, 7-, and 8-mers).
+- [Lukoyanova et al. (2015)][lukoyanova2015] — cryo-EM pore model (PDB `4V2T`) and monomer crystal
+  structures (PDB `4OEB`, `4OEJ`) of pleurotolysin AB (PlyAB).
+- [Faller et al. (2004)][faller2004] — crystal structure of octameric MspA (PDB `1UUN`, ~1.2 nm
+  constriction).
+- [Iacovache et al. (2016)][iacovache2016] — cryo-EM structure of heptameric aerolysin (PDB `5JZT`).
+- [Goyal et al. (2014)][goyal2014] — crystal structure of nonameric CsgG (PDB `4UV3`, 0.9 nm
+  constriction).
+- [Montal & Mueller (1972)][montal1972] — solvent-free planar lipid bilayer folding method.
+- [Hille (2001)][hille2001] — standard reference monograph on single-channel electrophysiology.
+- [Best et al. (2012)][best2012] — CHARMM36 all-atom protein force field and atomic radii.
+- [Park et al. (2006)][park2006] — human haemoglobin A crystal structure (PDB `2DN1`).
 
 ---
 
 <!-- bibliography-refs:start -->
 [axelsson2015]: ../docs/reference/bibliography.md#axelsson2015
+[baker2001]: ../docs/reference/bibliography.md#baker2001
 [bank1981]: ../docs/reference/bibliography.md#bank1981
 [bazant2005]: ../docs/reference/bibliography.md#bazant2005
 [bazant2009]: ../docs/reference/bibliography.md#bazant2009
 [becker2001]: ../docs/reference/bibliography.md#becker2001
+[beglov1994]: ../docs/reference/bibliography.md#beglov1994
 [benyaakov2011]: ../docs/reference/bibliography.md#benyaakov2011
 [bernardi1999]: ../docs/reference/bibliography.md#bernardi1999
+[best2012]: ../docs/reference/bibliography.md#best2012
 [betteridge2024]: ../docs/reference/bibliography.md#betteridge2024
 [bianchi1989]: ../docs/reference/bibliography.md#bianchi1989
 [bikerman1942]: ../docs/reference/bibliography.md#bikerman1942
@@ -163,39 +210,65 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [borukhov1997]: ../docs/reference/bibliography.md#borukhov1997
 [brooks1982]: ../docs/reference/bibliography.md#brooks1982
 [buchner1999]: ../docs/reference/bibliography.md#buchner1999
+[callenberg2010]: ../docs/reference/bibliography.md#callenberg2010
 [celik2008]: ../docs/reference/bibliography.md#celik2008
 [chaudhry2014]: ../docs/reference/bibliography.md#chaudhry2014
 [docarmo1991]: ../docs/reference/bibliography.md#docarmo1991
+[dolinsky2004]: ../docs/reference/bibliography.md#dolinsky2004
+[douglas1973]: ../docs/reference/bibliography.md#douglas1973
 [dreyer2013]: ../docs/reference/bibliography.md#dreyer2013
+[faller2004]: ../docs/reference/bibliography.md#faller2004
+[franceschini2016]: ../docs/reference/bibliography.md#franceschini2016
 [galeao1988]: ../docs/reference/bibliography.md#galeao1988
 [gavish2016]: ../docs/reference/bibliography.md#gavish2016
+[goldman1943]: ../docs/reference/bibliography.md#goldman1943
+[goyal2014]: ../docs/reference/bibliography.md#goyal2014
 [gramse2013]: ../docs/reference/bibliography.md#gramse2013
 [gummel1964]: ../docs/reference/bibliography.md#gummel1964
 [hall1975]: ../docs/reference/bibliography.md#hall1975
 [happel1983]: ../docs/reference/bibliography.md#happel1983
+[helmholtz1879]: ../docs/reference/bibliography.md#helmholtz1879
+[henry1931]: ../docs/reference/bibliography.md#henry1931
+[hille2001]: ../docs/reference/bibliography.md#hille2001
+[hodgkin1949]: ../docs/reference/bibliography.md#hodgkin1949
+[huang2017]: ../docs/reference/bibliography.md#huang2017
+[huang2019]: ../docs/reference/bibliography.md#huang2019
 [huang2020]: ../docs/reference/bibliography.md#huang2020
 [huang2022]: ../docs/reference/bibliography.md#huang2022
+[huckel1924]: ../docs/reference/bibliography.md#huckel1924
 [hughes1986]: ../docs/reference/bibliography.md#hughes1986
 [hughes2000]: ../docs/reference/bibliography.md#hughes2000
+[humphrey1996]: ../docs/reference/bibliography.md#humphrey1996
+[iacovache2016]: ../docs/reference/bibliography.md#iacovache2016
 [ieee1012]: ../docs/reference/bibliography.md#ieee1012
 [ieee1016]: ../docs/reference/bibliography.md#ieee1016
 [iso29148]: ../docs/reference/bibliography.md#iso29148
 [jones1929]: ../docs/reference/bibliography.md#jones1929
+[jorgensen1983]: ../docs/reference/bibliography.md#jorgensen1983
+[jurrus2018]: ../docs/reference/bibliography.md#jurrus2018
 [kelley1998]: ../docs/reference/bibliography.md#kelley1998
 [kilic2007]: ../docs/reference/bibliography.md#kilic2007
+[kramers1940]: ../docs/reference/bibliography.md#kramers1940
 [landau1984]: ../docs/reference/bibliography.md#landau1984
 [landau1987]: ../docs/reference/bibliography.md#landau1987
 [li2013]: ../docs/reference/bibliography.md#li2013
 [lu2011]: ../docs/reference/bibliography.md#lu2011
+[lukoyanova2015]: ../docs/reference/bibliography.md#lukoyanova2015
 [makarov1998]: ../docs/reference/bibliography.md#makarov1998
 [mercier1982]: ../docs/reference/bibliography.md#mercier1982
 [metti2016]: ../docs/reference/bibliography.md#metti2016
+[michaudagrawal2011]: ../docs/reference/bibliography.md#michaudagrawal2011
 [mills1989]: ../docs/reference/bibliography.md#mills1989
 [mitschabaude2017]: ../docs/reference/bibliography.md#mitschabaude2017
+[montal1972]: ../docs/reference/bibliography.md#montal1972
 [mueller2009]: ../docs/reference/bibliography.md#mueller2009
 [noskov2004]: ../docs/reference/bibliography.md#noskov2004
 [ohshima1994]: ../docs/reference/bibliography.md#ohshima1994
+[olsson2011]: ../docs/reference/bibliography.md#olsson2011
+[park2006]: ../docs/reference/bibliography.md#park2006
 [pederson2015]: ../docs/reference/bibliography.md#pederson2015
+[peng2019]: ../docs/reference/bibliography.md#peng2019
+[phillips2005]: ../docs/reference/bibliography.md#phillips2005
 [planck1890]: ../docs/reference/bibliography.md#planck1890
 [pronk2014]: ../docs/reference/bibliography.md#pronk2014
 [rehor2024]: ../docs/reference/bibliography.md#rehor2024
@@ -203,11 +276,20 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
 [rice1965]: ../docs/reference/bibliography.md#rice1965
 [rigo2019]: ../docs/reference/bibliography.md#rigo2019
 [roache1994]: ../docs/reference/bibliography.md#roache1994
+[schenk2004]: ../docs/reference/bibliography.md#schenk2004
 [shakib1991]: ../docs/reference/bibliography.md#shakib1991
 [simakov2010]: ../docs/reference/bibliography.md#simakov2010
 [slotboom1973]: ../docs/reference/bibliography.md#slotboom1973
+[smart1996]: ../docs/reference/bibliography.md#smart1996
+[smoluchowski1903]: ../docs/reference/bibliography.md#smoluchowski1903
+[song1996]: ../docs/reference/bibliography.md#song1996
+[soskine2012]: ../docs/reference/bibliography.md#soskine2012
+[soskine2013]: ../docs/reference/bibliography.md#soskine2013
+[tanaka2015]: ../docs/reference/bibliography.md#tanaka2015
+[taubin1995]: ../docs/reference/bibliography.md#taubin1995
 [taylor1973]: ../docs/reference/bibliography.md#taylor1973
 [varadhan1967]: ../docs/reference/bibliography.md#varadhan1967
+[wallace2000]: ../docs/reference/bibliography.md#wallace2000
 [willems2019]: ../docs/reference/bibliography.md#willems2019
 [willems2020]: ../docs/reference/bibliography.md#willems2020
 [willems2020comsol]: ../docs/reference/bibliography.md#willems2020comsol

@@ -147,8 +147,10 @@ entries:
     open_access:
       - label: PMC9541544
         url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9541544/
+      - label: ChemRxiv preprint (with experimental SI)
+        url: https://doi.org/10.26434/chemrxiv-2021-7gb4h
     verification: verified
-    verification_note: Main text open access via PubMed Central; Supporting Information is paywalled.
+    verification_note: Main text (PMC) and ChemRxiv preprint experimental SI inspected; published journal Supporting Information is paywalled.
     usage: Continuum force and potential-of-mean-force calculations on folded analytes inside PlyAB.
 
   - key: li2013
@@ -1557,3 +1559,689 @@ entries:
     verification: software
     verification_note: Open-access arXiv preprint metadata and DOI confirmed.
     usage: Reference design for automated nested PETSc block/field-split preconditioners noted in the linear-solver survey.
+
+  - key: song1996
+    type: article
+    category: biology
+    authors:
+      - Song, Langzhou
+      - Hobaugh, Michael R.
+      - Shustak, Christopher
+      - Cheley, Stephen
+      - Bayley, Hagan
+      - Gouaux, J. Eric
+    year: 1996
+    title: "Structure of Staphylococcal α-Hemolysin, a Heptameric Transmembrane Pore"
+    journal: "Science"
+    volume: "274"
+    number: "5294"
+    pages: "1859-1866"
+    doi: 10.1126/science.274.5294.1859
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Primary crystal structure of heptameric α-haemolysin (PDB 7AHL).
+
+  - key: wallace2000
+    type: article
+    category: biology
+    authors:
+      - Wallace, A. J.
+      - Stillman, T. J.
+      - Atkins, A.
+      - Jamieson, S. J.
+      - Bullough, P. A.
+      - Green, J.
+      - Artymiuk, P. J.
+    year: 2000
+    title: "E. coli Hemolysin E (HlyE, ClyA, SheA): X-Ray Crystal Structure of the Toxin and Observation of Membrane Pores by Electron Microscopy"
+    journal: "Cell"
+    volume: "100"
+    number: "2"
+    pages: "265-276"
+    doi: 10.1016/S0092-8674(00)81564-0
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Crystal structure of the soluble ClyA monomer (PDB 1QOY) and early electron microscopy of membrane pores.
+
+  - key: peng2019
+    type: article
+    category: biology
+    authors:
+      - Peng, Weihong
+      - de Souza Santos, Marcela
+      - Li, Yang
+      - Tomchick, Diana R.
+      - Orth, Kim
+    year: 2019
+    title: "High-resolution cryo-EM structures of the E. coli hemolysin ClyA oligomers"
+    journal: "PLoS ONE"
+    volume: "14"
+    number: "5"
+    pages: "e0213423"
+    doi: 10.1371/journal.pone.0213423
+    open_access:
+      - label: PMC6497250
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6497250/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Cryo-EM structures of dodecameric, tridecameric, and tetradecameric ClyA pores (including PDB 6MRT).
+
+  - key: soskine2012
+    type: article
+    category: biology
+    authors:
+      - Soskine, Misha
+      - Biesemans, Annemie
+      - Moeyaert, Benjamien
+      - Cheley, Stephen
+      - Bayley, Hagan
+      - Maglia, Giovanni
+    year: 2012
+    title: "An Engineered ClyA Nanopore Detects Folded Target Proteins by Selective External Association and Pore Entry"
+    journal: "Nano Letters"
+    volume: "12"
+    number: "9"
+    pages: "4895-4900"
+    doi: 10.1021/nl3024438
+    open_access:
+      - label: PMC3440510
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3440510/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Early ClyA engineering and folded-protein capture inside the pore lumen.
+
+  - key: soskine2013
+    type: article
+    category: biology
+    authors:
+      - Soskine, Misha
+      - Biesemans, Annemie
+      - De Maeyer, Marc
+      - Maglia, Giovanni
+    year: 2013
+    title: "Tuning the Size and Properties of ClyA Nanopores Assisted by Directed Evolution"
+    journal: "Journal of the American Chemical Society"
+    volume: "135"
+    number: "36"
+    pages: "13456-13463"
+    doi: 10.1021/ja4053398
+    open_access:
+      - label: PMC4410319
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4410319/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Directed evolution of the stabilised ClyA-AS variant and separation of ClyA oligomeric types I–III.
+
+  - key: franceschini2016
+    type: article
+    category: biology
+    authors:
+      - Franceschini, Lorenzo
+      - Brouns, Tine
+      - Willems, Kherim
+      - Carlon, Enrico
+      - Maglia, Giovanni
+    year: 2016
+    title: "DNA Translocation through Nanopores at Physiological Ionic Strengths Requires Precise Nanoscale Engineering"
+    journal: "ACS Nano"
+    volume: "10"
+    number: "9"
+    pages: "8394-8402"
+    doi: 10.1021/acsnano.6b03159
+    open_access:
+      - label: PMC5221729
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5221729/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central inspected for ClyA-RR electrostatics and reversal-potential data.
+    usage: ClyA-RR engineering, APBS lumen potentials at 150 mM NaCl, and reversal-potential selectivity measurements.
+
+  - key: tanaka2015
+    type: article
+    category: biology
+    authors:
+      - Tanaka, Koji
+      - Caaveiro, Jose M. M.
+      - Morante, Koldo
+      - González-Mañas, Juan M.
+      - Tsumoto, Kouhei
+    year: 2015
+    title: "Structural basis for self-assembly of a cytolytic pore lined by protein and lipid"
+    journal: "Nature Communications"
+    volume: "6"
+    pages: "6337"
+    doi: 10.1038/ncomms7337
+    open_access:
+      - label: PMC4351601
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4351601/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Crystal structure of the octameric FraC pore lined with sphingomyelin (PDB 4TSY).
+
+  - key: huang2017
+    type: article
+    category: biology
+    authors:
+      - Huang, Gang
+      - Willems, Kherim
+      - Soskine, Misha
+      - Wloka, Carsten
+      - Maglia, Giovanni
+    year: 2017
+    title: "Electro-osmotic capture and ionic discrimination of peptide and protein biomarkers with FraC nanopores"
+    journal: "Nature Communications"
+    volume: "8"
+    number: "1"
+    pages: "935"
+    doi: 10.1038/s41467-017-01006-4
+    open_access:
+      - label: PMC5715100
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5715100/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Electro-osmotic peptide and protein sensing in wild-type and engineered FraC nanopores (WtFraC and ReFraC).
+
+  - key: huang2019
+    type: article
+    category: biology
+    authors:
+      - Huang, Gang
+      - Voet, Arnout
+      - Maglia, Giovanni
+    year: 2019
+    title: "FraC nanopores with adjustable diameter identify the mass of opposite-charge peptides with 44 dalton resolution"
+    journal: "Nature Communications"
+    volume: "10"
+    number: "1"
+    pages: "835"
+    doi: 10.1038/s41467-019-08761-6
+    open_access:
+      - label: PMC6381162
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC6381162/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Sub-stoichiometric FraC oligomers (6-, 7-, and 8-mers) and high-resolution peptide mass discrimination.
+
+  - key: lukoyanova2015
+    type: article
+    category: biology
+    authors:
+      - Lukoyanova, Natalya
+      - Kondos, Stephanie C.
+      - Farabella, Irene
+      - Law, Ruby H. P.
+      - Reboul, Cyril F.
+      - Caradoc-Davies, Tom T.
+      - Spicer, Bradley A.
+      - Kleifeld, Oded
+      - Traore, Daouda A. K.
+      - Ekkel, Sarah M.
+      - Voskoboinik, Ilia
+      - Trapani, Joseph A.
+      - Hatfaludi, Tamas
+      - Oliver, Karen
+      - Hotze, Eileen M.
+      - Tweten, Rodney K.
+      - Whisstock, James C.
+      - Topf, Maya
+      - Saibil, Helen R.
+      - Dunstone, Michelle A.
+    year: 2015
+    title: "Conformational Changes during Pore Formation by the Perforin-Related Protein Pleurotolysin"
+    journal: "PLoS Biology"
+    volume: "13"
+    number: "2"
+    pages: "e1002049"
+    doi: 10.1371/journal.pbio.1002049
+    open_access:
+      - label: PMC4318580
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4318580/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Cryo-EM pore model (PDB 4V2T) and monomer crystal structures (PDB 4OEB, 4OEJ) of pleurotolysin AB (PlyAB).
+
+  - key: faller2004
+    type: article
+    category: biology
+    authors:
+      - Faller, Michael
+      - Niederweis, Michael
+      - Schulz, Georg E.
+    year: 2004
+    title: "The Structure of a Mycobacterial Outer-Membrane Channel"
+    journal: "Science"
+    volume: "303"
+    number: "5661"
+    pages: "1189-1192"
+    doi: 10.1126/science.1094114
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata, PubMed abstract, and DOI confirmed; full text is paywalled.
+    usage: Crystal structure of octameric Mycobacterium smegmatis porin A (MspA, PDB 1UUN) with its ~1.2 nm constriction.
+
+  - key: iacovache2016
+    type: article
+    category: biology
+    authors:
+      - Iacovache, Ioan
+      - De Carlo, Sacha
+      - Cirauqui, Nuria
+      - Dal Peraro, Matteo
+      - van der Goot, F. Gisou
+      - Zuber, Benoît
+    year: 2016
+    title: "Cryo-EM structure of aerolysin variants reveals a novel protein fold and the pore-formation process"
+    journal: "Nature Communications"
+    volume: "7"
+    pages: "12062"
+    doi: 10.1038/ncomms12062
+    open_access:
+      - label: PMC4947156
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4947156/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Cryo-EM structure of the heptameric aerolysin pore (PDB 5JZT).
+
+  - key: goyal2014
+    type: article
+    category: biology
+    authors:
+      - Goyal, P.
+      - Krasteva, P. V.
+      - Van Gerven, N.
+      - Gubellini, F.
+      - Van den Broeck, I.
+      - Troupiotis-Tsaïlaki, A.
+      - Jonckheere, W.
+      - Péhau-Arnaudet, G.
+      - Pinkner, J. S.
+      - Chapman, M. R.
+      - Hultgren, S. J.
+      - Howorka, S.
+      - Fronzes, R.
+      - Remaut, H.
+    year: 2014
+    title: "Structural and mechanistic insights into the bacterial amyloid secretion channel CsgG"
+    journal: "Nature"
+    volume: "516"
+    number: "7530"
+    pages: "250-253"
+    doi: 10.1038/nature13768
+    open_access:
+      - label: PMC4268158
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC4268158/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Crystal structure of the nonameric CsgG channel (PDB 4UV3) with its 0.9 nm constriction.
+
+  - key: montal1972
+    type: article
+    category: biology
+    authors:
+      - Montal, M.
+      - Mueller, P.
+    year: 1972
+    title: "Formation of Bimolecular Membranes from Lipid Monolayers and a Study of Their Electrical Properties"
+    journal: "Proceedings of the National Academy of Sciences of the United States of America"
+    volume: "69"
+    number: "12"
+    pages: "3561-3566"
+    doi: 10.1073/pnas.69.12.3561
+    open_access:
+      - label: PMC389821
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC389821/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Classical Montal–Mueller solvent-free planar lipid bilayer folding method used in single-channel electrophysiology.
+
+  - key: hille2001
+    type: book
+    category: biology
+    authors:
+      - Hille, Bertil
+    year: 2001
+    title: "Ion Channels of Excitable Membranes"
+    publisher: "Sinauer Associates"
+    note: "3rd ed."
+    doi: null
+    doi_reason: "Print monograph without a single publisher-assigned DOI (ISBN 978-0-87893-321-1)."
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and ISBN confirmed; print monograph is not open access.
+    usage: Standard reference on single-channel electrophysiology, ion conductance, selectivity, and reversal potentials.
+
+  - key: park2006
+    type: article
+    category: biology
+    authors:
+      - Park, Sam-Yong
+      - Yokoyama, Takeshi
+      - Shibayama, Naoya
+      - Shiro, Yoshitsugu
+      - Tame, Jeremy R. H.
+    year: 2006
+    title: "1.25 Å Resolution Crystal Structures of Human Haemoglobin in the Oxy, Deoxy and Carbonmonoxy Forms"
+    journal: "Journal of Molecular Biology"
+    volume: "360"
+    number: "3"
+    pages: "690-701"
+    doi: 10.1016/j.jmb.2006.05.036
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: High-resolution human haemoglobin A crystal structure (PDB 2DN1) cited in the PlyAB haemoglobin studies.
+
+  - key: kramers1940
+    type: article
+    category: electrokinetics
+    authors:
+      - Kramers, H. A.
+    year: 1940
+    title: "Brownian motion in a field of force and the diffusion model of chemical reactions"
+    journal: "Physica"
+    volume: "7"
+    number: "4"
+    pages: "284-304"
+    doi: 10.1016/S0031-8914(40)90098-2
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Overdamped and underdamped barrier-escape rate theory contrasted against the Arrhenius model used in ClyA trapping.
+
+  - key: jorgensen1983
+    type: article
+    category: electrolytes
+    authors:
+      - Jorgensen, William L.
+      - Chandrasekhar, Jayaraman
+      - Madura, Jeffry D.
+      - Impey, Roger W.
+      - Klein, Michael L.
+    year: 1983
+    title: "Comparison of simple potential functions for simulating liquid water"
+    journal: "The Journal of Chemical Physics"
+    volume: "79"
+    number: "2"
+    pages: "926-935"
+    doi: 10.1063/1.445869
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Three-site TIP3P explicit water model used to solvate the ClyA-AS molecular dynamics simulations.
+
+  - key: beglov1994
+    type: article
+    category: electrolytes
+    authors:
+      - Beglov, Dmitrii
+      - Roux, Benoît
+    year: 1994
+    title: "Finite representation of an infinite bulk system: Solvent boundary potential for computer simulations"
+    journal: "The Journal of Chemical Physics"
+    volume: "100"
+    number: "12"
+    pages: "9050-9063"
+    doi: 10.1063/1.466711
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Solvent boundary potential and standard CHARMM ion Lennard-Jones parameters noted in the MD provenance gap.
+
+  - key: best2012
+    type: article
+    category: biology
+    authors:
+      - Best, Robert B.
+      - Zhu, Xiao
+      - Shim, Jihyun
+      - Lopes, Pedro E. M.
+      - Mittal, Jeetain
+      - Feig, Michael
+      - MacKerell, Alexander D., Jr.
+    year: 2012
+    title: "Optimization of the Additive CHARMM All-Atom Protein Force Field Targeting Improved Sampling of the Backbone φ, ψ and Side-Chain χ1 and χ2 Dihedral Angles"
+    journal: "Journal of Chemical Theory and Computation"
+    volume: "8"
+    number: "9"
+    pages: "3257-3273"
+    doi: 10.1021/ct300400x
+    open_access:
+      - label: PMC3549273
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3549273/
+    verification: verified
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: CHARMM36 all-atom protein force field supplying MD parameters, partial charges, and Rmin/2 atomic radii.
+
+  - key: dolinsky2004
+    type: article
+    category: software
+    authors:
+      - Dolinsky, Todd J.
+      - Nielsen, Jens E.
+      - McCammon, J. Andrew
+      - Baker, Nathan A.
+    year: 2004
+    title: "PDB2PQR: an automated pipeline for the setup, execution, and analysis of Poisson-Boltzmann electrostatics calculations"
+    journal: "Nucleic Acids Research"
+    volume: "32"
+    number: "suppl_2"
+    pages: "W665-W667"
+    doi: 10.1093/nar/gkh381
+    verification: software
+    verification_note: Bibliographic metadata and DOI confirmed.
+    usage: PDB2PQR structure-preparation and PQR charge/radius assignment pipeline.
+
+  - key: jurrus2018
+    type: article
+    category: software
+    authors:
+      - Jurrus, Elizabeth
+      - Engel, Dave
+      - Star, Keith
+      - Monson, Kyle
+      - Brandi, Juan
+      - Felberg, Lisa E.
+      - Brookes, David H.
+      - Wilson, Leighton
+      - Chen, Jiahui
+      - Liles, Karina
+      - Chun, Minju
+      - Li, Peter
+      - Gohara, David W.
+      - Dolinsky, Todd
+      - Konecny, Robert
+      - Koes, David R.
+      - Nielsen, Jens E.
+      - Head-Gordon, Teresa
+      - Geng, Weihua
+      - Krasny, Robert
+      - Wei, Guo-Wei
+      - Holst, Michael J.
+      - McCammon, J. Andrew
+      - Baker, Nathan A.
+    year: 2018
+    title: "Improvements to the APBS biomolecular solvation software suite"
+    journal: "Protein Science"
+    volume: "27"
+    number: "1"
+    pages: "112-128"
+    doi: 10.1002/pro.3280
+    open_access:
+      - label: PMC5734301
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC5734301/
+    verification: software
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Updated APBS and PDB2PQR biomolecular electrostatics software suite.
+
+  - key: olsson2011
+    type: article
+    category: software
+    authors:
+      - Olsson, Mats H. M.
+      - Søndergaard, Chresten R.
+      - Rostkowski, Michał
+      - Jensen, Jan H.
+    year: 2011
+    title: "PROPKA3: Consistent Treatment of Internal and Surface Residues in Empirical pKa Predictions"
+    journal: "Journal of Chemical Theory and Computation"
+    volume: "7"
+    number: "2"
+    pages: "525-537"
+    doi: 10.1021/ct100578z
+    verification: software
+    verification_note: Bibliographic metadata and DOI confirmed.
+    usage: Empirical protein pKa prediction and protonation-state assignment invoked via PDB2PQR.
+
+  - key: callenberg2010
+    type: article
+    category: software
+    authors:
+      - Callenberg, Keith M.
+      - Choudhary, Om P.
+      - de Forest, Gabriel L.
+      - Gohara, David W.
+      - Baker, Nathan A.
+      - Grabe, Michael
+    year: 2010
+    title: "APBSmem: A Graphical Interface for Electrostatic Calculations at the Membrane"
+    journal: "PLoS ONE"
+    volume: "5"
+    number: "9"
+    pages: "e12722"
+    doi: 10.1371/journal.pone.012722
+    open_access:
+      - label: PMC2947494
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2947494/
+    verification: software
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Membrane-insertion electrostatics tooling (including draw_membrane2) used for APBS nanopore calculations.
+
+  - key: smart1996
+    type: article
+    category: software
+    authors:
+      - Smart, Oliver S.
+      - Neduvelil, Joseph G.
+      - Wang, Xiaonan
+      - Wallace, B. A.
+      - Sansom, Mark S. P.
+    year: 1996
+    title: "HOLE: a program for the analysis of the pore dimensions of ion channel structural models"
+    journal: "Journal of Molecular Graphics"
+    volume: "14"
+    number: "6"
+    pages: "354-360"
+    doi: 10.1016/S0263-7855(97)00009-X
+    verification: software
+    verification_note: Bibliographic metadata and DOI confirmed.
+    usage: Spherical-probe pore-radius analysis algorithm underlying mdahole2 comparisons.
+
+  - key: michaudagrawal2011
+    type: article
+    category: software
+    authors:
+      - Michaud-Agrawal, Naveen
+      - Denning, Elizabeth J.
+      - Woolf, Thomas B.
+      - Beckstein, Oliver
+    year: 2011
+    title: "MDAnalysis: A Toolkit for the Analysis of Molecular Dynamics Simulations"
+    journal: "Journal of Computational Chemistry"
+    volume: "32"
+    number: "10"
+    pages: "2319-2327"
+    doi: 10.1002/jcc.21787
+    open_access:
+      - label: PMC3144279
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC3144279/
+    verification: software
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Trajectory analysis toolkit used for ClyA MD frame processing and B-factor/QCP calculations.
+
+  - key: phillips2005
+    type: article
+    category: software
+    authors:
+      - Phillips, James C.
+      - Braun, Rosemary
+      - Wang, Wei
+      - Gumbart, James
+      - Tajkhorshid, Emad
+      - Villa, Elizabeth
+      - Chipot, Christophe
+      - Skeel, Robert D.
+      - Kalé, Laxmikant
+      - Schulten, Klaus
+    year: 2005
+    title: "Scalable molecular dynamics with NAMD"
+    journal: "Journal of Computational Chemistry"
+    volume: "26"
+    number: "16"
+    pages: "1781-1802"
+    doi: 10.1002/jcc.20289
+    open_access:
+      - label: PMC2486339
+        url: https://pmc.ncbi.nlm.nih.gov/articles/PMC2486339/
+    verification: software
+    verification_note: Open-access full text via PubMed Central and DOI confirmed.
+    usage: Molecular dynamics engine used for ClyA-AS equilibration, production runs, and MDFF homology refinement.
+
+  - key: humphrey1996
+    type: article
+    category: software
+    authors:
+      - Humphrey, William
+      - Dalke, Andrew
+      - Schulten, Klaus
+    year: 1996
+    title: "VMD: Visual molecular dynamics"
+    journal: "Journal of Molecular Graphics"
+    volume: "14"
+    number: "1"
+    pages: "33-38"
+    doi: 10.1016/0263-7855(96)00018-5
+    verification: software
+    verification_note: Bibliographic metadata and DOI confirmed.
+    usage: Molecular visualisation and system-preparation toolkit (solvate, autoionize, and RMSD alignment).
+
+  - key: douglas1973
+    type: article
+    category: numerics
+    authors:
+      - Douglas, David H.
+      - Peucker, Thomas K.
+    year: 1973
+    title: "Algorithms for the Reduction of the Number of Points Required to Represent a Digitized Line or its Caricature"
+    journal: "The Canadian Cartographer"
+    volume: "10"
+    number: "2"
+    pages: "112-122"
+    doi: 10.3138/FM57-6770-U75U-7727
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Polyline simplification algorithm used in contour extraction (Shapely simplify).
+
+  - key: taubin1995
+    type: incollection
+    category: numerics
+    authors:
+      - Taubin, Gabriel
+    year: 1995
+    title: "A Signal Processing Approach to Fair Surface Design"
+    booktitle: "Proceedings of the 22nd Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '95)"
+    publisher: "ACM"
+    pages: "351-358"
+    doi: 10.1145/218380.218473
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Shrinkage-free two-pass λ–μ smoothing operator applied to extracted nanopore contours.
+
+  - key: schenk2004
+    type: article
+    category: numerics
+    authors:
+      - Schenk, Olaf
+      - Gärtner, Klaus
+    year: 2004
+    title: "Solving unsymmetric sparse systems of linear equations with PARDISO"
+    journal: "Future Generation Computer Systems"
+    volume: "20"
+    number: "3"
+    pages: "475-487"
+    doi: 10.1016/j.future.2003.07.011
+    verification: metadata-only-paywalled
+    verification_note: Bibliographic metadata and DOI confirmed; full text is paywalled.
+    usage: Parallel sparse direct linear solver used inside the reference COMSOL Multiphysics workflow.

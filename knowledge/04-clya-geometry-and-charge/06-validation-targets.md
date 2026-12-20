@@ -102,9 +102,15 @@ Cell values are those of T `sec:transport:comparison_corrections`, T L1534-1560 
 - Flow rate: `Q = integral_S (n . u) dS` (`eq:flowrate`, T L1395-1396) **[verified][^thesis]**.
 - Radial average: `<phi>(z) = (1/(pi R(z)^2)) * integral_0^R(z) phi(r,z) 2 pi r dr` (`eq:epnp-ns_radpot`, T L1092-1093) **[verified][^thesis]**.
 - Pore average: `<X>_a = II beta_a X dr dz / II beta_a dr dz` (`eq:pore_surface_integral` as printed, TA L187-192) **[verified][^thesis]**, with the `2πr` Jacobian (ruling 6).
-- B-factor: `B_i = (8/3) pi^2 MSD_i`, last 10 ns, QCP via MDAnalysis (`eq:bfactor`, T L287-296) **[verified][^thesis]**.
+- B-factor: `B_i = (8/3) pi^2 MSD_i`, last 10 ns, QCP via MDAnalysis ([Michaud-Agrawal et al. (2011)][michaudagrawal2011]) (`eq:bfactor`, T L287-296; [Willems et al. (2020)][willems2020]; [Willems (2021)][willems2021thesis]) **[verified][^thesis]**.
 
 ---
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, E = `chapters/electrostatics/electrostatics.tex`; `Lnnn` is the line in that commit.
 [^eof-arithmetic]: By arithmetic from the table above (T L1400-1405, L1372-1374): Q/V = 11.3 nm³ ns⁻¹ V⁻¹ at 0.5 M and −150 mV, taken as the same at −100 mV, gives Q = 1.13 nm³/ns; 1.13 / (π × 1.65²) = 0.132 nm/ns = 0.132 m/s, and a parabola's peak is twice its mean.
+
+<!-- bibliography-refs:start -->
+[michaudagrawal2011]: ../../docs/reference/bibliography.md#michaudagrawal2011
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

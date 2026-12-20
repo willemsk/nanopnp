@@ -37,12 +37,12 @@ sources:
 
 ## 3. Fixed-charge pipeline
 
-Protonation and parameters: partial charges and radii from **CHARMM36**, assigned at **pH 7.5** with
-**PROPKA** + **PDB2PQR** (printed "PBD2PQR" in the source) — T L421-423 **[verified][^thesis]**.
+Protonation and parameters: partial charges and radii from **CHARMM36** ([Best et al. (2012)][best2012]), assigned at **pH 7.5** with
+**PROPKA** ([Olsson et al. (2011)][olsson2011]) + **PDB2PQR** ([Dolinsky et al. (2004)][dolinsky2004]; [Jurrus et al. (2018)][jurrus2018]; printed "PBD2PQR" in the source) — T L421-423 **[verified][^thesis]**.
 
 Same 50 aligned frames as the geometry. Each atom's charge is spread over all azimuthal angles,
 `q_i -> q_i / (2 pi r_i)` with `r_i = sqrt(x_i^2 + y_i^2)`, and smeared as a 2D Gaussian in (r,z)
-(T L402-416, eq. `eq:scdpore`; formula and σ = 0.5 **[verified][^thesis]**):
+(T L402-416, eq. `eq:scdpore`; [Willems et al. (2020)][willems2020]; formula and σ = 0.5 **[verified][^thesis]**):
 
 ```
 rhoq_pore(r,z) = SUM_i  e * q_i / (pi * (sigma * R_i)^2)
@@ -193,10 +193,18 @@ Measured implementing it (WP28, 1 October 2026) **[tested: tests/tier1/charge/te
   Off the axis, `2πr ρ̄_i` is the 2D Gaussian times `(r/r_i)^½ (1 + O(w²/r r_i))`. The difference is
   `(r − r_i)/(2 r_i)` of the local value, odd about the atom, and peaks at
   `(w/2r_i)/√(2e) = 0.214 w/r_i` of the peak. The charge and every z-marginal agree, and the 3D
-  construction's radial centroid lies `w²/(4 r_i)` further out: 0.6 pm for a 0.1 nm atom at
-  `r_i = 1.6` nm.
+  construction's radial centroid lies `w²/(4 r_i)` further out: 1.56 pm for Gaussian width `w = 0.1` nm at
+  `r_i = 1.6` nm (`0.1²/(4 × 1.6) = 0.0015625` nm).
 
 ---
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, E = `chapters/electrostatics/electrostatics.tex`; `Lnnn` is the line in that commit.
 [^wp28-plan]: `git show 0ff2d619:docs/plans/wp28-charge-deposition.md`, Design §1 (`prod5_clya_charge` table and reference-mesh quadrature audit).
+
+<!-- bibliography-refs:start -->
+[best2012]: ../../docs/reference/bibliography.md#best2012
+[dolinsky2004]: ../../docs/reference/bibliography.md#dolinsky2004
+[jurrus2018]: ../../docs/reference/bibliography.md#jurrus2018
+[olsson2011]: ../../docs/reference/bibliography.md#olsson2011
+[willems2020]: ../../docs/reference/bibliography.md#willems2020
+<!-- bibliography-refs:end -->

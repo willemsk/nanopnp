@@ -19,7 +19,7 @@ generated:
 
 ## 7. Validation targets
 
-**Forces / fields** (V_b negative = *cis*→*trans*; F_eo pushes *cis*→*trans*, i.e. **into** the pore):
+**Forces / fields** ([Willems et al. (2019)][willems2019]; [Willems (2021)][willems2021thesis]; V_b negative = *cis*→*trans*; F_eo pushes *cis*→*trans*, i.e. **into** the pore):
 
 | Quantity | Value | Condition |
 |---|---|---|
@@ -67,3 +67,8 @@ rises ≈ 2.5 % from −60 → −100 mV (position shift, not stretching — unf
 [^feo-arithmetic]: By arithmetic from [§4](05-force-computation-the-analytic-model.md)'s `F_eo = e·N_eo·V_b/L`: 1.602 × 10⁻¹⁹ C × 15.5 × 0.050 V / 14 × 10⁻⁹ m = 8.87 × 10⁻¹² N; with N_net = −6 in place of N_eo, 3.43 × 10⁻¹² N.
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. `trapping.tex` = `chapters/trapping/trapping.tex`, `trapping_appendix.tex` = `chapters/trapping_appendix/trapping_appendix.tex`, `nanopores.tex` = `chapters/nanopores/nanopores.tex`; `Lnnn` is the line in that commit.
+
+<!-- bibliography-refs:start -->
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->

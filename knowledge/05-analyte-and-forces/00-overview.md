@@ -17,8 +17,8 @@ generated:
 # Analyte bodies and forces: the thesis's trapping work, the PlyAB force reference, and the tests
 
 **Status:** authoritative *for what the source says*, and explicitly negative where the source is
-silent. Transcribed from `chapters/trapping/trapping.tex` (= Willems, Ruić, Biesemans et al.,
-*ACS Nano* **13**(9), 9980–9992, 2019) and `chapters/trapping_appendix/trapping_appendix.tex`, with
+silent. Transcribed from [Willems (2021)][willems2021thesis], `chapters/trapping/trapping.tex` (= [Willems et al. (2019)][willems2019],
+*ACS Nano* **13**(9), 9980–9992) and `chapters/trapping_appendix/trapping_appendix.tex`, with
 supporting material from `chapters/nanopores/nanopores.tex` (background theory),
 `chapters/electrostatics/electrostatics.tex` (APBS method), `chapters/transport/transport.tex`
 (ch. 6) and `chapters/conclusion/conclusion.tex`. Governing equations, corrections and symbols live
@@ -28,3 +28,7 @@ own test evidence is files 12 and 13.
 
 ---
 
+<!-- bibliography-refs:start -->
+[willems2019]: ../../docs/reference/bibliography.md#willems2019
+[willems2021thesis]: ../../docs/reference/bibliography.md#willems2021thesis
+<!-- bibliography-refs:end -->
