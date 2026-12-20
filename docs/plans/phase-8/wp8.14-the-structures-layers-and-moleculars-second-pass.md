@@ -361,7 +361,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 10. The layers in Molecular, and the view's kept files (D2, D3; items 10, 11), the design document's View row
   amended; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
-- [ ] 11. The layers in Meso (D2, D3; items 10, 11), the design document's Meso row amended; done when
+- [x] 11. The layers in Meso (D2, D3; items 10, 11), the design document's Meso row amended; done when
   `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`, `tests/gui/suites/test_gui_meso.py` pass.
   **Executor:** main
 - [ ] 12. Prepare's view of its draft (D4; item 12); done when `tests/tier1/gui/test_gui_molecular_side.py` and,
