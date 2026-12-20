@@ -29,6 +29,7 @@ CHANGED: dict[str, Any] = {
     "threads_per_solve": 4,
     "significant_figures": 6,
     "number_style": "powers",
+    "fetch_structures": True,
 }
 
 INVALID = ["not", "a", "value"]

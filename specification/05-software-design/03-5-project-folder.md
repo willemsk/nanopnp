@@ -167,7 +167,10 @@ owns it. The workbench shows both and computes neither (VER-60).
 NOTE (a project's settings, VER-78; WP5.15; §8.2.34 AJ9; §8.2.38 AN2, AN3): the workbench's settings are
 one declared list (`nanopnp.gui.web.settings.SETTINGS`): each setting has its section, its scope (the
 user's, the project's, or both), its default, its description and search words, and when it applies. A
-later package or a plugin adds to the list. From WP8.23 an installed plugin declares its settings through
+later package or a plugin adds to the list. From WP8.14 the section *Network* holds *Fetch structures by PDB ID*
+(`fetch_structures`), the user's and off by default: only while it is on does Prepare structure offer a PDB ID and its
+fetch, and the server refuses the fetch otherwise, so the workbench reaches no address beyond the loopback unasked
+(WB-109; RUL-P8.4-10). From WP8.23 an installed plugin declares its settings through
 `workbench_plugin` (§5.5), each `<plugin>.<name>`, listed in a section of its own headed by the plugin's title and read by
 the plugin's `context.setting` (RUL-P8.4-1). A user's values, key bindings and themes are per user, in
 `workbench.yaml` under `NANOPNP_CONFIG`, else the operating system's configuration folder; each entry is

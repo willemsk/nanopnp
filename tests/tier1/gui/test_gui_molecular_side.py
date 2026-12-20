@@ -887,3 +887,45 @@ def test_ver116_m_a_pqr_models_curve_says_the_charge_does_not_vary(charged_tube:
     scene = side.titration(context, str(pqr))
     assert isinstance(scene, dict)
     assert scene["notes"] == [STEADY_PQR]
+
+
+def _prepare_fields(bench: Bench, item: str) -> dict[str, dict[str, Any]]:
+    form = bench.molecular.pane(bench.context(), item, "molecular:prepare")
+    return {field["id"]: field for section in form["sections"] for field in section["fields"]}
+
+
+def test_ver116_n_the_fetch_is_offered_only_switched_on_and_its_download_becomes_the_structure(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A fetch that ran with the setting off would reach the network unasked; one whose download
+    # was not written as the model's first file would leave the model with no case.
+    from nanopnp.gui.web.settings import Settings
+    from nanopnp.gui.workbench.suites.molecular import FETCH_OFF
+    from tests.tier1.structure.test_structure_fetch import DEPOSITED_CIF, databank
+
+    item = bench.new()
+    with databank(monkeypatch) as served:
+        bench.opened.settings = Settings().with_user("fetch_structures", False)
+        assert "fetch.id" not in _prepare_fields(bench, item)
+        with pytest.raises(InvalidValueError, match=FETCH_OFF):
+            bench.set(item, "prepare", action="fetch")
+        assert served.asked == []
+
+        bench.opened.settings = Settings().with_user("fetch_structures", True)
+        assert _prepare_fields(bench, item)["fetch.id"]["held"] is None
+        before = bench.model_file().read_bytes()
+        bench.set(item, "prepare", field="fetch.id", value="0XXX")
+        with pytest.raises(InvalidValueError, match="no entry 0XXX"):
+            bench.set(item, "prepare", action="fetch")
+        assert bench.model_file().read_bytes() == before
+        assert not any(name.startswith("0xxx") for name in bench.inputs())
+
+        bench.set(item, "prepare", field="fetch.id", value=" 2wcd ")
+        assert bench.set(item, "prepare", action="fetch") is True
+        assert served.asked == ["/0XXX.cif.gz", "/2WCD.cif.gz"]
+    body = bench.body()
+    fetched = bench.root / INPUTS_FOLDER / "2wcd.cif.gz"
+    assert fetched.read_bytes() == DEPOSITED_CIF.read_bytes()
+    assert bench.named(_value(body, SOURCE)) == fetched.resolve()
+    assert _value(body, POINT_GROUP) == f"C{DEPOSITED_CHAINS}"
+    assert _prepare_fields(bench, item)["fetch.id"]["value"] == "2wcd"

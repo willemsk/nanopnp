@@ -49,6 +49,7 @@ SECTIONS: dict[str, str] = {
     "runs": "Runs and storage",
     "compute": "Compute",
     "numbers": "Units and numbers",
+    "network": "Network",
 }
 """The settings page's sections, by identifier, in the order it lists them."""
 
@@ -389,6 +390,20 @@ register(
         "prefixes",
         TypeAdapter(Literal["prefixes", "powers"]),
         {"prefixes": "Unit prefixes (12.5 nm)", "powers": "Powers of ten (1.25e-8 m)"},
+    )
+)
+
+register(
+    Setting(
+        "fetch_structures",
+        "network",
+        "Fetch structures by PDB ID",
+        "Prepare structure downloads an entry from the RCSB databank by its PDB ID. Off, the "
+        "workbench reaches no address outside this computer.",
+        ("network", "internet", "download", "fetch", "pdb", "rcsb", "databank", "structure"),
+        "user",
+        False,
+        _BOOL,
     )
 )
 
