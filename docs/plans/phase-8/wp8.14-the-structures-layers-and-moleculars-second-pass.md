@@ -335,7 +335,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 
 ### Work items
 
-- [ ] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when
+- [x] 1. `read_pore` and `placement` under `orient_pore` (D4; item 1); done when
   `tests/tier1/structure/test_structure_axis.py` passes. **Executor:** main
 - [ ] 2. `AlignedEnsemble.residue_rmsf_nm` (D3; item 2); done when
   `tests/tier1/structure/test_structure_variation.py` passes. **Executor:** main
