@@ -385,7 +385,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
 - [x] 15. Ensemble's slider and *Frames' RMSD* (D8; items 15 to 17); done when
   `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`, `tests/gui/suites/test_gui_molecular.py` pass.
   **Executor:** main
-- [ ] 16. Charge edit's search and the net charge's change (D9; items 15 to 17), the plugin interface's
+- [x] 16. Charge edit's search and the net charge's change (D9; items 15 to 17), the plugin interface's
   `search`; done when `tests/tier1/gui/test_gui_molecular_side.py` and, `ci`,
   `tests/gui/suites/test_gui_molecular.py` pass. **Executor:** main
 - [ ] 17. Protonation's frames and *Net charge against pH* (D10; items 15 to 17), the design document's Protonation
