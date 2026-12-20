@@ -345,7 +345,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
   `tests/tier1/structure/test_structure_fetch.py` and `tests/tier1/cli/test_cli.py` pass. **Executor:** main
 - [x] 5. `ProjectModels.set_values` (D5; item 5), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_models.py` passes. **Executor:** main
-- [ ] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
+- [x] 6. The project file's `layers` (D2; item 6), §5.3.5's project NOTE amended; done when
   `tests/tier1/api/test_project.py` and `tests/tier1/gui/test_gui_history.py` pass. **Executor:** main
 - [ ] 7. Compaction checkpoint. **Executor:** main
 - [ ] 8. A new molecular model, its first structure and the files (D5, D6; item 8), WB-110's and the design
