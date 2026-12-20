@@ -28,6 +28,7 @@ from nanopnp.structure.axis import (
     measure_axis,
     z_displacement,
 )
+from tests import TESTS
 
 logger = logging.getLogger(__name__)
 
@@ -847,7 +848,7 @@ def test_ver48_each_structure_check_carries_its_criterion_and_numbers_and_is_wor
     assert all(each is not None and each.title and len(each.lines) == 2 for each in worded.values())
 
 
-DEPOSITED_2WCD = Path(__file__).parents[2] / "data" / "structures" / "2wcd.pdb.gz"
+DEPOSITED_2WCD = TESTS / "data" / "structures" / "2wcd.pdb.gz"
 
 
 def _placement_against_the_written_file(
