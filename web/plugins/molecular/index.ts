@@ -65,7 +65,7 @@ const plugin: Plugin = {
         title: tool.title,
         paths: tool.paths,
         topics: tool.topics,
-        served: { read: `${NAME}/pane`, write: `${NAME}/set`, states: `${NAME}/states` },
+        served: { read: `${NAME}/pane`, write: `${NAME}/set`, states: `${NAME}/states`, shown: `${NAME}/shown` },
         views: (item) => views(noun, tool.title, item),
       });
     }

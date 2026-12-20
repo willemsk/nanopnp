@@ -627,15 +627,19 @@ def test_ver106_m_with_the_front_half_cut_away_no_atom_is_drawn_in_front_of_the_
     select_tool(page, item, "view")
     structure = view_ids("view", item)[0]
     drawn(page, structure)
-    shown.write("set", item=item, tool="molecular:view", field="look.clip", value=True)
+    # The cut is the strip's switch, no longer a toggle of View's form.
+    button = f"[data-view-id='{structure}'] [data-switches] button[data-tool='cut']"
+    page.locator(button).click()
     page.wait_for_function(
         "(id) => window.__nanopnp.probe(id)?.cut === true",
         arg=structure,
         timeout=WRITTEN_WAIT_MS,
     )
+    expect(page.locator(button)).to_have_attribute("aria-pressed", "true")
     still(page, structure)
     front = measure(page, structure, "front")
-    shown.write("set", item=item, tool="molecular:view", field="look.clip", reset=True)
+    shown.write("switch", model=PREPARED, id="cut", on=False)
+    assert page.locator(f"{field('view', 'look.clip')}").count() == 0
     assert front["ahead"] == 0
     assert front["picks"] >= 1
     assert shown.errors == []

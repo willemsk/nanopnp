@@ -46,6 +46,7 @@ from nanopnp.gui.workbench.suites.served import (
     Exposing,
     default,
     file_changed,
+    number_typed,
     project_of,
     refused,
     shown_default,
@@ -344,6 +345,9 @@ class PhysicsSide:
     def _material(self, model: PhysicsModel, solid: str, value: object) -> None:
         held = model.own(PERMITTIVITIES)
         mapping = dict(held) if isinstance(held, dict) else {}
+        if isinstance(value, str):
+            # A number box sends the text typed.
+            value = number_typed(value, f"{PERMITTIVITIES}.{solid}")
         if isinstance(value, int | float) and not isinstance(value, bool):
             mapping[solid] = float(value)
         elif value is None:

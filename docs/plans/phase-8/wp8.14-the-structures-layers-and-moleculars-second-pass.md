@@ -320,6 +320,11 @@ scene gives `switches=[{id: "cut", label: "Cut", on}]` and `switch="molecular/sw
 *State expects, e* becomes *Expected charge, e*. `PQR_HELD` becomes *Set by the PQR file.* and `PQR_BUILT`
 *Nothing to build.*; the note `pqr` keeps its sentence.
 
+> **Outcome — the reason said once, and `shown` takes the entry.** `PQR_GROUPS` repeated the note's reason too and
+> becomes *No titratable groups.* Molecular's `shown` and Meso's take `entry`, which `served.ts` sends where a queue's
+> line showed the tool and which Meso's refused as a value it could not take. VER-104 (b) waits for the page to be
+> quiet before typing `-2`: typed sooner, the refusal vanished in seven runs of eight (REV-8.14-2).
+
 **Items 15 to 17.** Molecular's `index.ts` adds `{kind: "views:plot", read: "rmsd", title: "Frames' RMSD", beside:
 "down"}` to Ensemble and `{read: "titration", title: "Net charge against pH", beside: "down"}` to Protonation.
 *Frames' RMSD* picks by the write `frame`, new, whose `key` is the frame's number; the curve's markers by `pick`.

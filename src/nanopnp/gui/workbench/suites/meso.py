@@ -543,8 +543,13 @@ class MesoSide:
             self._write(context, model, found, field, None if reset else value)
         return True
 
-    def shown(self, context: Context, root: str, item: str, tool: str) -> object:
-        """Hold ``tool`` as the one shown of ``item``, which the views follow."""
+    def shown(
+        self, context: Context, root: str, item: str, tool: str, entry: int | None = None
+    ) -> object:
+        """Hold ``tool`` as the one shown of ``item``, which the views follow.
+
+        ``entry`` names the queue's entry whose line showed the tool; Meso follows none.
+        """
         project_of(context, root)
         found = _tool(tool)
         model = self.model(context, item)
