@@ -8,8 +8,10 @@ import logging
 import math
 import os
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from types import ModuleType
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -26,13 +28,17 @@ __all__ = [
     "DEGENERACY",
     "MEMBRANE_OFF_NM",
     "OFF_AXIS_WARNING_NM",
+    "Placement",
+    "PoreAtoms",
     "PreparationRecord",
     "SourceFile",
     "angles_of_axis",
     "axis_of_angles",
     "orient_pore",
+    "placement",
     "prepared_pore",
     "protein_chains",
+    "read_pore",
 ]
 
 logger = logging.getLogger(__name__)
@@ -226,6 +232,217 @@ def _onto_z(axis: np.ndarray) -> np.ndarray:
     return np.asarray(np.eye(3) + sine * skew + (1.0 - cosine) * (skew @ skew))
 
 
+@dataclass(frozen=True)
+class PoreAtoms:
+    """The kept protein of a structure file, read once for a preparation and its placement.
+
+    Positions are in ångströms in the file's frame, as float64 copies of the file's float32;
+    ``group`` is the MDAnalysis group they were read from.
+    """
+
+    source: Path
+    chains: str
+    chain_key: str
+    positions_a: np.ndarray
+    calpha_a: np.ndarray
+    calpha_resids: np.ndarray
+    heavy_a: np.ndarray
+    group: Any
+
+
+@dataclass(frozen=True)
+class Placement:
+    """Where a preparation puts a structure: ``x @ rotation.T + shift_a``, in ångströms.
+
+    The remaining fields are those of the :class:`PreparationRecord` the preparation writes,
+    which :meth:`record` completes with the source file.
+    """
+
+    rotation: np.ndarray
+    shift_a: np.ndarray
+    chains: str
+    cis_end: Literal["wider", "narrower"]
+    registration_residues: tuple[int, int] | None
+    centroid_z_nm: float
+    axis: tuple[float, float, float]
+    tilt_deg: float
+    method: Literal["covariance", "channel", "typed"]
+    off_axis_nm: float
+    warnings: tuple[str, ...]
+
+    def record(self, source: SourceFile) -> PreparationRecord:
+        """Return the record a preparation of ``source`` writes for this placement."""
+        return PreparationRecord(
+            source=source,
+            chains=self.chains,
+            cis_end=self.cis_end,
+            registration_residues=self.registration_residues,
+            centroid_z_nm=self.centroid_z_nm,
+            axis=self.axis,
+            tilt_deg=self.tilt_deg,
+            method=self.method,
+            off_axis_nm=self.off_axis_nm,
+            warnings=self.warnings,
+        )
+
+
+def _structure_reader(caller: str) -> ModuleType:
+    try:
+        import MDAnalysis  # noqa: F401 - imported for its error only
+
+        from nanopnp.structure import read
+    except ImportError as error:
+        missing = error.name or "MDAnalysis"
+        raise MissingExtraError(
+            f"{caller} reads a structure with MDAnalysis and needs the 'structure' extra. "
+            f"Importing {missing!r} failed. Install the extras with `uv sync --all-extras`.",
+            name=missing,
+        ) from error
+    return read
+
+
+def _checked_choices(cis_end: str, axis: tuple[float, float, float] | None) -> np.ndarray | None:
+    # The end's word and the typed axis, unit length, checked before any file is read.
+    import numpy as np
+
+    if cis_end not in ("wider", "narrower"):
+        raise InvalidValueError(f"cis_end is {cis_end!r}. Set it to 'wider' or 'narrower'.")
+    if axis is None:
+        return None
+    typed = np.asarray(axis, dtype=np.float64)
+    length = float(np.linalg.norm(typed)) if typed.shape == (3,) else float("nan")
+    if not 0.0 < length < float("inf"):
+        raise InvalidValueError(
+            f"The axis is {worded(axis)}. Give three finite numbers, not all zero."
+        )
+    return np.asarray(typed / length)
+
+
+def read_pore(source: str | Path, chains: str = "all") -> PoreAtoms:
+    """Read the protein a preparation keeps of a structure file: the chains named, or all.
+
+    Raises
+    ------
+    MissingExtraError
+        MDAnalysis is not installed; the message names the ``structure`` extra.
+    InvalidValueError
+        A chain is not in the file, or the chains kept hold fewer than 3 C-alpha.
+    """
+    read = _structure_reader("read_pore")
+    import numpy as np
+
+    path = Path(source)
+    universe = read.load_universe(path)
+    protein = universe.select_atoms("protein")
+    keys, chain_key = read.chain_keys(protein)
+    listed = parse_chains(chains)
+    if listed is not None:
+        present = tuple(dict.fromkeys(keys))
+        missing_chains = [chain for chain in listed if chain not in present]
+        if missing_chains:
+            raise InvalidValueError(
+                f"The chains {', '.join(missing_chains)} are not in {path.name}. Its "
+                f"protein holds the chains {', '.join(present)} by {chain_key}."
+            )
+        protein = protein[np.isin(np.asarray(keys), np.asarray(listed))]
+    calpha_atoms = protein.select_atoms("name CA")
+    if len(calpha_atoms) < 3:
+        raise InvalidValueError(
+            f"The chains kept hold {len(calpha_atoms)} C-alpha atoms. An axis needs at least 3."
+        )
+    positions = protein.positions.astype(np.float64)
+    elements = np.char.upper(np.asarray(protein.elements, dtype=str))
+    heavy = positions[~np.isin(elements, sorted(cavity.HYDROGENS))]
+    arrays = (
+        positions,
+        calpha_atoms.positions.astype(np.float64),
+        np.asarray(calpha_atoms.resids, dtype=np.int64),
+        heavy,
+    )
+    for array in arrays:
+        array.setflags(write=False)
+    return PoreAtoms(path, chains, chain_key, *arrays, group=protein)
+
+
+def placement(
+    atoms: PoreAtoms,
+    *,
+    cis_end: Literal["wider", "narrower"],
+    registration_residues: tuple[int, int] | None = None,
+    centroid_z_nm: float = 0.0,
+    axis: tuple[float, float, float] | None = None,
+) -> Placement:
+    """Return where a preparation puts ``atoms``: the axis, the turn onto z and the shift.
+
+    Nothing is written. The choices are ``orient_pore``'s, which writes the atoms so placed.
+
+    Raises
+    ------
+    InvalidValueError
+        ``cis_end`` is neither of its two words, the axis is a zero vector, or no kept C-alpha
+        lies in the registration residues.
+    ComputedValueError
+        No axis can be estimated: none of the three covariance axes gives a channel that
+        converges and covers the structure.
+    """
+    import numpy as np
+
+    typed = _checked_choices(cis_end, axis)
+    calpha = atoms.calpha_a
+    method: Literal["covariance", "channel", "typed"]
+    point = calpha.mean(axis=0)
+    notes: list[str] = []
+    if typed is not None:
+        found, method = typed, "typed"
+    else:
+        values, vectors = _covariance(calpha)
+        distinct = _distinct_axis(values, vectors)
+        if distinct is not None:
+            found, method = distinct, "covariance"
+        else:
+            found, point, warned = _channel_line(atoms.heavy_a, vectors, values)
+            method = "channel"
+            for note in warned:
+                logger.warning("%s", note)
+                notes.append(note)
+    axis_used = _signed(calpha, found, cis_end)
+    tilt = float(np.degrees(np.arccos(min(1.0, abs(float(axis_used[2]))))))
+    logger.info(
+        "pore axis %s by %s, %.2f° from the file's z", np.round(axis_used, 4).tolist(), method, tilt
+    )
+
+    anchor = calpha
+    if registration_residues is not None:
+        first, last = registration_residues
+        anchor = calpha[(atoms.calpha_resids >= first) & (atoms.calpha_resids <= last)]
+        if len(anchor) == 0:
+            raise InvalidValueError(f"No kept C-alpha lies in the residues {first} to {last}.")
+    centroid = anchor.mean(axis=0)
+    offset = centroid - point
+    off_axis = float(np.linalg.norm(offset - (offset @ axis_used) * axis_used)) / _ANGSTROM_PER_NM
+    if off_axis > OFF_AXIS_WARNING_NM:
+        logger.warning(
+            "The registration centroid is %.2f nm off the pore axis, so the pore axis sits "
+            "that far from r = 0. A chain perhaps lacks some of the registration residues.",
+            off_axis,
+        )
+    rotation = _onto_z(axis_used)
+    target = np.array([0.0, 0.0, centroid_z_nm * _ANGSTROM_PER_NM])
+    return Placement(
+        rotation=rotation,
+        shift_a=target - rotation @ centroid,
+        chains=atoms.chains,
+        cis_end=cis_end,
+        registration_residues=registration_residues,
+        centroid_z_nm=centroid_z_nm,
+        axis=(float(axis_used[0]), float(axis_used[1]), float(axis_used[2])),
+        tilt_deg=tilt,
+        method=method,
+        off_axis_nm=off_axis,
+        warnings=tuple(notes),
+    )
+
+
 def orient_pore(
     source: str | Path,
     *,
@@ -244,7 +461,8 @@ def orient_pore(
     laterally on the registration residues' centroid, which lies on the axis for a full ring; a
     warning is logged where it is more than :data:`OFF_AXIS_WARNING_NM` off, as when a chain
     lacks some of those residues. A :class:`PreparationRecord` is written beside ``out``, at
-    ``out.with_suffix(".prepare.json")``. Returns ``out``.
+    ``out.with_suffix(".prepare.json")``. The file is :func:`read_pore`'s atoms moved by
+    :func:`placement`. Returns ``out``.
 
     Parameters
     ----------
@@ -275,111 +493,31 @@ def orient_pore(
         No axis can be estimated: none of the three covariance axes gives a channel that
         converges and covers the structure.
     """
-    try:
-        import MDAnalysis  # noqa: F401 - imported for its error only
-
-        from nanopnp.structure import read
-    except ImportError as error:
-        missing = error.name or "MDAnalysis"
-        raise MissingExtraError(
-            "orient_pore reads a structure with MDAnalysis and needs the 'structure' extra. "
-            f"Importing {missing!r} failed. Install the extras with `uv sync --all-extras`.",
-            name=missing,
-        ) from error
-    import numpy as np
-
-    if cis_end not in ("wider", "narrower"):
-        raise InvalidValueError(f"cis_end is {cis_end!r}. Set it to 'wider' or 'narrower'.")
-    typed: np.ndarray | None = None
-    if axis is not None:
-        typed = np.asarray(axis, dtype=np.float64)
-        length = float(np.linalg.norm(typed)) if typed.shape == (3,) else float("nan")
-        if not 0.0 < length < float("inf"):
-            raise InvalidValueError(
-                f"The axis is {worded(axis)}. Give three finite numbers, not all zero."
-            )
-        typed = typed / length
-    universe = read.load_universe(Path(source))
-    protein = universe.select_atoms("protein")
-    keys, chain_key = read.chain_keys(protein)
-    listed = parse_chains(chains)
-    if listed is not None:
-        present = tuple(dict.fromkeys(keys))
-        missing_chains = [chain for chain in listed if chain not in present]
-        if missing_chains:
-            raise InvalidValueError(
-                f"The chains {', '.join(missing_chains)} are not in {Path(source).name}. Its "
-                f"protein holds the chains {', '.join(present)} by {chain_key}."
-            )
-        protein = protein[np.isin(np.asarray(keys), np.asarray(listed))]
-    calpha_atoms = protein.select_atoms("name CA")
-    if len(calpha_atoms) < 3:
-        raise InvalidValueError(
-            f"The chains kept hold {len(calpha_atoms)} C-alpha atoms. An axis needs at least 3."
-        )
-    calpha = calpha_atoms.positions.astype(np.float64)
-    method: Literal["covariance", "channel", "typed"]
-    point = calpha.mean(axis=0)
-    notes: list[str] = []
-    if typed is not None:
-        found, method = typed, "typed"
-    else:
-        values, vectors = _covariance(calpha)
-        distinct = _distinct_axis(values, vectors)
-        if distinct is not None:
-            found, method = distinct, "covariance"
-        else:
-            elements = np.char.upper(np.asarray(protein.elements, dtype=str))
-            heavy = protein.positions.astype(np.float64)[
-                ~np.isin(elements, sorted(cavity.HYDROGENS))
-            ]
-            found, point, warned = _channel_line(heavy, vectors, values)
-            method = "channel"
-            for note in warned:
-                logger.warning("%s", note)
-                notes.append(note)
-    axis_used = _signed(calpha, found, cis_end)
-    tilt = float(np.degrees(np.arccos(min(1.0, abs(float(axis_used[2]))))))
-    logger.info(
-        "pore axis %s by %s, %.2f° from the file's z", np.round(axis_used, 4).tolist(), method, tilt
-    )
-
-    anchor = calpha_atoms
-    if registration_residues is not None:
-        first, last = registration_residues
-        anchor = calpha_atoms.select_atoms(f"resid {first}:{last}")
-        if len(anchor) == 0:
-            raise InvalidValueError(f"No kept C-alpha lies in the residues {first} to {last}.")
-    centroid = anchor.positions.astype(np.float64).mean(axis=0)
-    offset = centroid - point
-    off_axis = float(np.linalg.norm(offset - (offset @ axis_used) * axis_used)) / _ANGSTROM_PER_NM
-    if off_axis > OFF_AXIS_WARNING_NM:
-        logger.warning(
-            "The registration centroid is %.2f nm off the pore axis, so the pore axis sits "
-            "that far from r = 0. A chain perhaps lacks some of the registration residues.",
-            off_axis,
-        )
-    target = np.array([0.0, 0.0, centroid_z_nm * _ANGSTROM_PER_NM])
-    moved = (protein.positions.astype(np.float64) - centroid) @ _onto_z(axis_used).T + target
-    protein.positions = moved.astype(np.float32)
-    destination = Path(out)
-    with warnings.catch_warnings():
-        # The writer warns of the defaults it fills in; none of it concerns the coordinates.
-        warnings.simplefilter("ignore")
-        protein.write(str(destination))
-    record = PreparationRecord(
-        source=SourceFile(
-            name=Path(source).name, sha256=hashlib.sha256(Path(source).read_bytes()).hexdigest()
-        ),
-        chains=chains,
+    _structure_reader("orient_pore")
+    _checked_choices(cis_end, axis)
+    atoms = read_pore(source, chains)
+    placed = placement(
+        atoms,
         cis_end=cis_end,
         registration_residues=registration_residues,
         centroid_z_nm=centroid_z_nm,
-        axis=(float(axis_used[0]), float(axis_used[1]), float(axis_used[2])),
-        tilt_deg=tilt,
-        method=method,
-        off_axis_nm=off_axis,
-        warnings=tuple(notes),
+        axis=axis,
+    )
+    protein = atoms.group
+    read_positions = protein.positions.copy()
+    protein.positions = (atoms.positions_a @ placed.rotation.T + placed.shift_a).astype("float32")
+    destination = Path(out)
+    try:
+        with warnings.catch_warnings():
+            # The writer warns of the defaults it fills in; none of it concerns the coordinates.
+            warnings.simplefilter("ignore")
+            protein.write(str(destination))
+    finally:
+        protein.positions = read_positions
+    record = placed.record(
+        SourceFile(
+            name=Path(source).name, sha256=hashlib.sha256(Path(source).read_bytes()).hexdigest()
+        )
     )
     destination.with_suffix(".prepare.json").write_text(
         record.model_dump_json(indent=2) + "\n", encoding="utf-8"
@@ -393,17 +531,7 @@ def protein_chains(source: str | Path) -> tuple[str, ...]:
 
     A chain is its chain identifier, or its segment identifier where the chain column is blank.
     """
-    try:
-        import MDAnalysis  # noqa: F401 - imported for its error only
-
-        from nanopnp.structure import read
-    except ImportError as error:
-        missing = error.name or "MDAnalysis"
-        raise MissingExtraError(
-            "protein_chains reads a structure with MDAnalysis and needs the 'structure' extra. "
-            f"Importing {missing!r} failed. Install the extras with `uv sync --all-extras`.",
-            name=missing,
-        ) from error
+    read = _structure_reader("protein_chains")
     protein = read.load_universe(Path(source)).select_atoms("protein")
     keys, _ = read.chain_keys(protein)
     return tuple(dict.fromkeys(keys))

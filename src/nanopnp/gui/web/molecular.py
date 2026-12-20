@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-import tempfile
 import typing
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
@@ -21,9 +20,10 @@ from nanopnp.structure.orient import (
     PreparationRecord,
     angles_of_axis,
     axis_of_angles,
-    orient_pore,
+    placement,
     prepared_pore,
     protein_chains,
+    read_pore,
 )
 from nanopnp.structure.protonated import parent_residue
 
@@ -564,14 +564,9 @@ def estimate(model: MolecularModel, held: Draft) -> tuple[float, float, str]:
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=False)
-    with tempfile.TemporaryDirectory(prefix="nanopnp-estimate-") as folder:
-        out = Path(folder) / "estimate.pdb"
-        orient_pore(source, out=out, **chosen)
-        record = PreparationRecord.model_validate_json(
-            out.with_suffix(".prepare.json").read_text(encoding="utf-8")
-        )
-    tilt, azimuth = _angles_of(record.axis)
-    return tilt, azimuth, record.method
+    placed = placement(read_pore(source, chosen.pop("chains")), **chosen)
+    tilt, azimuth = _angles_of(placed.axis)
+    return tilt, azimuth, placed.method
 
 
 def save_prepared(model: MolecularModel, held: Draft) -> Path:
