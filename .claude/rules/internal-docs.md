@@ -53,7 +53,12 @@ not leak terse or cryptic phrasing into user docs, PR descriptions, docstrings, 
 - **`bibliography/references.yaml`:** Never hand-edit `docs/reference/bibliography.md` or
   `bibliography/references.bib`. Edit `bibliography/references.yaml`, cite entries with
   CommonMark reference-style links (`[Author (Year)][citekey]`), run
-  `uv run .claude/scripts/bibliography.py --render --sync-refs`, and verify with `--check`.
+  `uv run .claude/scripts/bibliography.py --render --sync-refs`, and verify with `--check`. This
+  citation form applies only to documents inside the bibliography's corpus. The immutable dated
+  records `specification/history/`, `docs/plans/`, `docs/code_reviews/`, and `docs/project/review/`
+  are out of scope (decision 2, *Corpus scope*, of
+  `docs/plans/sessions/scientific-rigour-and-bibliography.md`), so a plan may carry its own inline
+  footnotes and is not rewritten into citekey links.
 - **Bulk parallel rewrites:** When editing many Markdown files concurrently via subagents, assign
   strictly disjoint file lists per subagent and run an automated post-edit audit checking verbatim
   frontmatter, zero dropped identifiers, preserved headings, and British spelling, followed by a
