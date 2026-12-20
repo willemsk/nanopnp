@@ -107,5 +107,35 @@
     "Dielectric on the mesh, the whole map: the mesh's edges hide the protein's small elements, which read grey though their mean solid fraction is 0.979; the layer reads clearly zoomed in. For the digest: keep it, or draw a fine mesh's edges fainter.",
     "Net charge against pH at 1440 x 900: the legend beside the plot takes half the pane, the curve is about 140 px wide, and the rule's label 'The case's pH' is cut at the plot's foot. For the digest: keep it, or put the legend under the plot."
   ],
-  "page_errors": 0
+  "page_errors": 0,
+  "after_the_digest": {
+    "states": [
+      "ensemble-frames",
+      "view-layered",
+      "protonation-frames"
+    ],
+    "why": "The author's round-3 marks (docs/design/reviews/2026-12-20-molecular.md): Net charge against pH across the view area with its key in one row above it, Frame shown without its line where the slider says it, and View without its note.",
+    "K1": {
+      "met": true,
+      "runs": 10,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 20,
+      "failing": 0,
+      "listed": 0
+    },
+    "K3": {
+      "met": true,
+      "good": "every action in both themes",
+      "regions": "all six reached both ways"
+    },
+    "K11": {
+      "met": true,
+      "tabs": 5,
+      "separators": 2
+    },
+    "note": "render_workbench.py --kit <out> --states molecular.states.json --only k1,cut over the three states, then view-layered and protonation-frames alone, whose molecule had not drawn in the three-server run; --only k3,k11 --state-ids none."
+  }
 }

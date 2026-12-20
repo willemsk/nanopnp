@@ -201,6 +201,9 @@ class Chart:
         What is not drawn, and why, said under the chart.
     label
         What the chart shows, for a reader that cannot see it.
+    key
+        Where each panel's key stands: beside the panel on its right, or above it in one row,
+        which leaves the curves the panel's whole width.
     """
 
     panels: tuple[Panel, ...]
@@ -209,6 +212,7 @@ class Chart:
     rules: tuple[Rule, ...] = ()
     notes: tuple[str, ...] = ()
     label: str = ""
+    key: Literal["beside", "above"] = "beside"
 
     def __post_init__(self) -> None:
         if not self.panels:
@@ -247,4 +251,5 @@ class Chart:
             "notes": list(self.notes),
             "omitted": self.omitted(),
             "label": self.label,
+            "key": self.key,
         }

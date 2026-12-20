@@ -231,16 +231,17 @@ choice.
 **Frames and charges.**
 
 - **Ensemble:** *Trajectory* is a file field (`.dcd`, `.xtc`, `.trr`, `.nc`, or `.ncdf`), copied
-  into the project like the structure file. *Frame shown* is a slider over the frames, naming the
-  frame's index in the file and, where the trajectory records it, its time. *Frames' RMSD*, below
-  the molecule, plots each frame's root-mean-square deviation from the first after superposition;
-  click a point to show that frame.
+  into the project like the structure file. *Frame shown* is a slider over the frames. Where the
+  ensemble keeps only some of the file's frames, or the trajectory records times, the form also
+  names the frame's index in the file and its time. *Frames' RMSD*, below the molecule, plots each
+  frame's root-mean-square deviation from the first after superposition; click a point to show that
+  frame.
 - **Protonation:** *Titratable groups* lists the groups of the frame shown, with each group's lowest
-  and highest pKa over the frames. *Net charge against pH*, below the molecule, plots each frame's
-  averaged net charge from pH 0 to 14, the frames' mean and range, and a marker for each titrated
-  group at its mean pKa. This curve is a display only: a solve uses the whole charges that
-  protonation assigned at the case's pH, marked on the curve. Click a marker to pick its residue,
-  then *Edit in Charge edit* to edit it.
+  and highest pKa over the frames. *Net charge against pH*, across the bottom of the view area,
+  plots each frame's averaged net charge from pH 0 to 14, the frames' mean and range, and a marker
+  for each titrated group at its mean pKa. This curve is a display only: a solve uses the whole
+  charges that protonation assigned at the case's pH, marked on the curve. Click a marker to pick
+  its residue, then *Edit in Charge edit* to edit it.
 - **Charge edit:** type into *Residue* to find a residue. Before you save, the form shows how many
   copies each edit changes, its change of the net charge, and the net charge before and after it.
 
@@ -252,8 +253,9 @@ residues, by variation over the frames, or one colour of your choice), and an op
 *Variation over the frames* colours each residue by how far its heavy atoms move about their mean
 places across the aligned frames. Use *Add layer*, *Remove layer*, and *Reset layers* to edit the
 list. Each molecular model keeps one list, saved in the project, which Molecular's and Meso's
-molecule views all draw, and `Ctrl+Z` undoes a change to it. Press *Cut* at the end of the
-molecule's toolbar to cut away the front half of the structure.
+molecule views all draw, and `Ctrl+Z` undoes a change to it. The colours set above the layers
+(*Colour by*, *Background*, and *Charge colours*) apply to one model until the workbench closes.
+Press *Cut* at the end of the molecule's toolbar to cut away the front half of the structure.
 
 ![The Protonation tool of the Molecular suite: the pH, force field and titration beside the pore seen from above, coloured by residue charge, and the table of titratable groups with each group's pKa and charge](img/workbench-molecular.png)
 

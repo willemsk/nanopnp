@@ -38,13 +38,15 @@ build is large, and its review may find more. A project this release saves canno
   author's nit), REV-8.21-1 and REV-8.21-2 (WP8.16), REV-8.22-1 and REV-8.22-2 (the author's), REV-8.13-1 (the next
   change of each screen), REV-8.30-2 (Continuum's next change), REV-8.24-1 (a browser-suite problem, cause not
   found), REV-8.24-2 and REV-8.24-3 (the author's), REV-8.25-1 and REV-8.25-2 (the author's), REV-8.14-1 (an
-  assembly's chains lost in Prepare; the project's re-plan), REV-8.14-2 (the next change of `Form.tsx`).
+  assembly's chains lost in Prepare; the project's re-plan), REV-8.14-2 (the next change of `Form.tsx`), REV-8.14-3
+  (the layer list's space; the author's).
 - **The order** ([RUL-P8.4-11](../../../specification/history/phase-8.4-the-workbench-audit-folded-in.md);
   [the ledger](audit-ledger.md)): WP8.14, WP8.26 to WP8.29, WP8.15 to WP8.18, then WP8.19; the project re-plans
   after the close (RUL-P8.4-13).
 - **WP8.14, building:** [the structure's layers and Molecular's second pass](wp8.14-the-structures-layers-and-moleculars-second-pass.md),
   with [RUL-8.14-1 to RUL-8.14-6](../../../specification/history/wp8.14-the-structures-layers-and-moleculars-second-pass.md),
-  VER-116, WB-125 and WB-126; items 1 to 22 of twenty-three built, serial; the ledger's 4.1-1 to 4.1-7, 4.1-9 and
+  VER-116, WB-125 and WB-126; all twenty-three items built, serial, the digest's round 3 collected
+  ([its record](../../design/reviews/2026-12-20-molecular.md)); the ledger's 4.1-1 to 4.1-7, 4.1-9 and
   4.1-10 fixed, REV-243 and REV-265 fixed, and REV-240, REV-242 and REV-274 fixed in part.
-- **Next:** `/np-implement wp 8.14` at item 23, the digest (`/np-carry`); then its review.
-- **Waiting on the author:** nothing until the digest is published.
+- **Next:** `/np-implement wp 8.14`'s finish (`/np-carry`): its records and its PR; then its review.
+- **Waiting on the author:** nothing.

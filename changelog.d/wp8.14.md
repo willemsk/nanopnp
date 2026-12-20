@@ -33,16 +33,17 @@ records the work, [the record of the measures](../docs/design/audit/wp8.14.json)
   drawing the source file where a save would place it with the axis and the leaflets; a value the preparation
   refuses is said in place of the molecule.
 - **Added**: Ensemble's *Frame shown* is a slider over the frames, naming the frame's index in the file and its
-  time where a trajectory records one; *Frames' RMSD* below the molecule plots each frame's RMSD from the first, as
+  time where the ensemble keeps some of the file's frames or a trajectory records times; *Frames' RMSD* below the molecule plots each frame's RMSD from the first, as
   the structure's stage recorded it, with a rule at the frame shown, and a point clicked shows its frame.
 - **Added**: Charge edit's *Residue* is found by typing, and the form says, for the edit in hand and beside each
   listed edit, the copies it changes, its change of the net charge, and the net charge before and after.
 - **Added**: Protonation's *Titratable groups* shows the frame shown, with each group's lowest and highest pKa over
   the frames, and a row a residue where nothing was titrated; *Built* lists the chains' differences, the charges'
-  source and the variant. *Net charge against pH* below the molecule plots each frame's averaged net charge from
-  pH 0 to 14 with the frames' mean and range, a rule at the case's pH with each frame's net charge marked, and a
-  marker for each titrated group at its mean pKa, which picks its residue; *Picked residue*'s *Edit in Charge edit*
-  shows Charge edit with that residue set. The curve is a display: no solve reads it.
+  source and the variant. *Net charge against pH*, across the view area under the molecule and the groups, its key
+  in one row above the curves, plots each frame's averaged net charge from pH 0 to 14 with the frames' mean and
+  range, a rule at the case's pH with each frame's net charge marked, and a marker for each titrated group at its
+  mean pKa, which picks its residue; *Picked residue*'s *Edit in Charge edit* shows Charge edit with that residue
+  set. The curve is a display: no solve reads it.
 - **Added**: Meso's Charge map gains *Dielectric transition width* and the layer *Dielectric on the mesh*, each
   element's mean solid fraction from 0 to 1, written beside the charge as `chi.elements.npz`, with the
   dielectric's source and each material's mean; it is held, and says why, where the charge holds no solid
@@ -53,7 +54,8 @@ records the work, [the record of the measures](../docs/design/audit/wp8.14.json)
   `Project.models.set_values`, `layers` and `set_layers`.
 - **Added** (the plugin interface, version 0; [Plugins](../docs/guide/plugins.md)): a `choice` field's `search`,
   drawn as a box that filters its choices as the user types, and `scenes.molecule(drop=)`, which makes an empty
-  molecule take a file dropped on it. No part of version 0 breaks.
+  molecule take a file dropped on it; and a plot's `Chart(key="above")`, which draws each panel's key in one row
+  above it, leaving the curves the panel's whole width. No part of version 0 breaks.
 - **Changed**: `charge.dielectric_transition_nm` belongs to the continuum model, beside
   `charge.exclusion_offset_nm`: a case imported into a project puts it there, and a study that sets it holds an
   override (RUL-8.14-6).

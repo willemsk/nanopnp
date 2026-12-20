@@ -27,14 +27,19 @@ const STRUCTURE: Opened = { kind: "views:molecule", read: "scene", part: "struct
 const GROUPS: Opened = { kind: "views:table", read: "groups", title: "Titratable groups", beside: "right" };
 /** Each frame's RMSD from the first, under the molecule; a point clicked shows its frame (WP8.14, D8). */
 const RMSD: Opened = { kind: "views:plot", read: "rmsd", title: "Frames' RMSD", beside: "down" };
-/** The averaged net charge against pH, under the molecule; a group's marker clicked picks its residue (WP8.14, D10). */
+/**
+ * The averaged net charge against pH, under the molecule and the groups' table across the view area; a group's marker
+ * clicked picks its residue (WP8.14, D10).
+ */
 const TITRATION: Opened = { kind: "views:plot", read: "titration", title: "Net charge against pH", beside: "down" };
 
 /** The views each tool opens, by its noun. Every tool but Prepare shares one molecule, kept as the tool changes. */
 const VIEWS: Record<string, Opened[]> = {
   prepare: [{ kind: "views:molecule", read: "scene", part: "orientation", title: "Orientation" }],
   ensemble: [STRUCTURE, RMSD],
-  protonation: [STRUCTURE, GROUPS, TITRATION],
+  // The plot opens second, under the molecule, so that the groups' table, split from the molecule after it, leaves
+  // the plot the view area's whole width.
+  protonation: [STRUCTURE, TITRATION, GROUPS],
   edit: [STRUCTURE, GROUPS],
   view: [STRUCTURE, GROUPS],
   exposed: [{ kind: "views:table", read: "exposed" }],

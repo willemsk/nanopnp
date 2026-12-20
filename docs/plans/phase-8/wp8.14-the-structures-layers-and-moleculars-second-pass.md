@@ -429,7 +429,7 @@ unit="nm")`, leaving `NAMED`, and Charge map's `layer()` section holds it. `rend
   REV-243, REV-265 and REV-274's points 1 and 3; `changelog.d/wp8.14.md`; `docs/guide/structures.md`,
   `docs/guide/charge.md`, `docs/guide/workbench.md` and `docs/guide/plugins.md`; a knowledge note of what the
   build found; `current.md`; done when the code and review say so. **Executor:** main
-- [ ] 23. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
+- [x] 23. The digest (`/np-gui publish`); done when its marks are collected. **Executor:** main
 
 ### Verification
 

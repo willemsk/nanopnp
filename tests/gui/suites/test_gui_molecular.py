@@ -296,12 +296,12 @@ def test_ver106_e_a_residue_found_by_keys_and_one_clicked_are_drawn_selected_wit
     shown: Shown,
 ) -> None:
     page = shown.page
-    # Protonation's curve shares the molecule's column: a taller page keeps the molecule large
+    # Protonation's curve stands under the molecule: a taller page keeps the molecule large
     # enough that a click lands on its atoms.
     page.set_viewport_size({"width": 1280, "height": 1200})
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure, _, curve = view_ids("protonation", item)
+    structure, curve, _ = view_ids("protonation", item)
     drawn(page, structure)
     # The curve below the molecule moves the molecule's box as it is laid out; clicks wait for it.
     drawn(page, curve)
@@ -365,7 +365,7 @@ def test_ver106_f_the_groups_table_holds_each_group_as_its_text_picks_by_enter_a
     page = shown.page
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure, groups, _ = view_ids("protonation", item)
+    structure, _, groups = view_ids("protonation", item)
     drawn(page, structure)
     drawn(page, groups)
     page.wait_for_selector(f"[data-view-id='{groups}'] tbody tr[data-key]", timeout=FORM_WAIT_MS)
@@ -846,7 +846,7 @@ def test_ver116_s_a_marker_of_the_curve_picks_its_residue_and_the_link_shows_cha
     page = shown.page
     item = shown.item(PREPARED)
     select_tool(page, item, "protonation")
-    structure, _, titration = view_ids("protonation", item)
+    structure, titration, _ = view_ids("protonation", item)
     drawn(page, structure)
     drawn(page, titration)
     scene = read(page, "molecular/titration", {"model": PREPARED})

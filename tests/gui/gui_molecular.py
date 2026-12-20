@@ -36,7 +36,7 @@ TITRATION = ("views:plot", "titration", None, "Net charge against pH")
 TOOLS: dict[str, tuple[tuple[str, str, str | None, str], ...]] = {
     "prepare": (("views:molecule", "scene", "orientation", "Orientation"),),
     "ensemble": (STRUCTURE, RMSD),
-    "protonation": (STRUCTURE, GROUPS, TITRATION),
+    "protonation": (STRUCTURE, TITRATION, GROUPS),
     "edit": (STRUCTURE, GROUPS),
     "view": (STRUCTURE, GROUPS),
     "exposed": (("views:table", "exposed", None, "Exposed values"),),
